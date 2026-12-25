@@ -53,6 +53,7 @@
 //   whether a machine read a page's words                 `machineRead` (`held.ts`), from the chain
 //   how a landing would end                               `judgeEnd` (`ending.ts`), for `bodyText` and `endBody` alike
 //   which pages two texts differ on                       `pagesDiffer` (`ending.ts`)
+//   what a text is compared by with another              `toCompare` (`held.ts`)
 //   what a page was before it was read again in place     `PAGE_PAST`, of the reading before
 //   which pictures stand beside a text, and where         `picturesBeside` (`picture-places.ts`)
 //   whether a place lies in its document                  `outsideOf` (`cited.ts`)

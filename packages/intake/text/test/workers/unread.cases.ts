@@ -287,6 +287,11 @@ export const Cases = casesObject({
     assert.deepEqual([await places(), await stands()], [listed.slice(2), ["read", "partial", false, false, false]]);
     assert.equal((await w.done("ann", picturesOf, all)).undetermined, false);
 
+    // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
+    value(land(id, member("map"), "again", { ...read("a map"), partlyLegible: true } as never));
+    const legible = listed.map(([code, at]) => [code === "picture-unread" ? "picture-partly-legible" : code, at]);
+    assert.deepEqual([await places(), await stands()], [legible, ["read", "partial", false, false, false]]);
+
     // An unopened part that may hold more pictures leaves nobody to say that all were read.
     landed("whole", images, [shown(0), { ...part, misses: ["images"] }]);
     assert.deepEqual(await places(), [listed[0], listed[2]]);
@@ -348,6 +353,76 @@ export const Cases = casesObject({
     value(end(anew, reading(1).finished()));
     const [latest] = await readings();
     assert.deepEqual([latest?.reading, latest?.current, latest?.compared], [anew, true, null]);
+  },
+
+  // canon:7kjcr1 — Reading provenance
+  // canon:yb20jr — A reading records, per page, which tier and worker produced it, and a hash of the exact text it classified
+  "a reading that nobody finished says who read what, and is compared page by page as any other": async (
+    state,
+    env,
+  ) => {
+    const r = await one(state, env);
+    const { begin, land, whole, end, giveUp } = r;
+    const { readings } = told(r);
+    const latest = async () => (await readings())[0]?.compared;
+    const page = (number: number, before: unknown, now: unknown) => ({ pages: [number], before, now });
+    const [zero, one2, two] = [{ words: ["zero"] }, { words: ["one"] }, { words: ["two"], by: OCR }];
+    // Refused whole after an engine had read a page of it.
+    const refused = value(begin("first"));
+    whole(refused, reading(3).piece({ 0: two }));
+    value(end(refused, reading(3).finished({ stated: ENCRYPTED, chain: null, facts: null })));
+    assert.deepEqual((await readings())[0]?.producers, [OCR]);
+    const first = value(begin("first"));
+    whole(first, reading(3).piece({ 0: zero, 1: one2 }));
+    value(giveUp(first));
+    // Given up beside it, and then ended in its place.
+    const beside = value(begin("whole"));
+    whole(beside, reading(3).piece({ 0: zero }));
+    value(giveUp(beside));
+    assert.deepEqual(await latest(), { compared: "differs", changed: [page(1, [MAIN], null)] });
+    const over = value(begin("whole"));
+    const ladder = reading(3);
+    whole(over, ladder.piece({ 0: zero, 1: one2, 2: two }));
+    value(end(over, ladder.finished()));
+    assert.deepEqual(await latest(), { compared: "differs", changed: [page(2, null, [OCR])] });
+
+    // In place: one page alike, one half landed, and then that one whole.
+    const pages = value(begin("pages"));
+    const some = reading(3, { 0: zero, 1: one2, 2: two });
+    whole(pages, some.piece({ 1: one2 }));
+    value(land(pages, some.piece({ 2: { words: runs(2, 300), by: OCR } })));
+    value(giveUp(pages));
+    assert.deepEqual(await latest(), { compared: "differs", changed: [page(2, [OCR], [OCR])] });
+    const same = value(begin("pages"));
+    whole(same, reading(3, {}).piece({ 1: one2 }));
+    value(giveUp(same));
+    assert.deepEqual(await latest(), { compared: "agrees" });
+  },
+
+  // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
+  "a scan that no engine read is never said to hold no text": async (state, env) => {
+    const r = await readOf(state, env, [{ unread: "no-ocr-worker" }]);
+    const { held } = told(r);
+    const noChain = async () => ((await held()) as TextHeld).reading.noChain;
+    assert.equal(await noChain(), "not_transcribed");
+    const id = value(r.begin("whole"));
+    const ladder = reading(1);
+    r.whole(id, ladder.piece({ 0: {} }));
+    value(r.end(id, ladder.finished()));
+    assert.equal(await noChain(), "no_text");
+  },
+
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  "a page half landed tells of the pictures it shows": async (state, env) => {
+    const r = await one(state, env);
+    const { held, unread, pictures: shown } = told(r);
+    const id = value(r.begin("first"));
+    value(r.land(id, reading(1).piece({ 0: { words: runs(0, 300), pictures: [PLACE] } })));
+    value(r.giveUp(id));
+    const half: UnreadItem = { of: "page", page: 0, why: "reader-ended", refusal: null, owed: true };
+    assert.deepEqual(await unread(), [half, inPart(0, { unreadPictures: 1 })]);
+    const { picturesUnread, onlyPictures } = (await held()) as TextHeld;
+    assert.deepEqual([(await shown()).length, picturesUnread, onlyPictures], [1, true, false]);
   },
 
   // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time

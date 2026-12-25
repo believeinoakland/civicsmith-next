@@ -161,6 +161,22 @@ export const Cases = casesObject({
     assert.equal(codeOf(giveUp(third)), "landing_over");
   },
 
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  "a page read again to its own number alone has not come as far as the words an engine read there": async (
+    state,
+    env,
+  ) => {
+    const { w, document, begin, whole, end } = await one(state, env);
+    const lost = value(begin("first"));
+    whole(lost, reading(2).piece({ 0: { words: ["7\nthe fee is forty"], by: OCR } }));
+    const again = value(begin("first", lost));
+    const ladder = reading(2);
+    whole(again, ladder.piece({ 0: { words: ["7"], unread: "worker-failed" }, 1: { words: ["one"] } }));
+    assert.equal(w.searched(document).current, lost);
+    assert.deepEqual(value(end(again, ladder.finished())), { took: true, pages: null, reading: lost });
+    assert.deepEqual(seen(w, document), ["7\nthe fee is forty"]);
+  },
+
   "a document without pages is caught up with by its bytes": async (state, env) => {
     const { w, document, begin, whole, giveUp } = await one(state, env);
     const lost = value(begin("first"));

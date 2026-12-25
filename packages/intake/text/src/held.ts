@@ -1,7 +1,7 @@
 // What stands in the tables of one text, read back and written: its units, its pages, its account and what is told of it
 // whole. Whoever asks says which text; none of this asks whether it may be given.
 import { type ListNumber, type Unread, unitKinds } from "@civicsmith/found-formats";
-import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
+import { canonicalExtent, type Extent, extentRelation, type PdfPageExtent } from "@civicsmith/found-passages";
 import type {
   Counters,
   OcrLine,
@@ -16,6 +16,7 @@ import { type Chain, machineReadKinds, stepCovers } from "@civicsmith/found-text
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { overlap } from "./places.ts";
 import type { Body, State, Writing } from "./state.ts";
 import { BESIDE, LINES, MISSED, PAGE, PICTURE_TRY, READING, SAYS, UNIT } from "./tables.ts";
 import { packed, unpacked } from "./values.ts";
@@ -250,6 +251,28 @@ export function* unitsOf(
     if (rows.length < BATCH) return;
   }
 }
+/** The last unit of a text's own, of those among which it is looked for, or of those whose place has a field. */
+export function lastUnit(
+  state: State,
+  body: Body,
+  of: Exclude<Among, { readonly by: "page" }> | { readonly has: string },
+): UnitKept | undefined {
+  const table = UNIT[body.side];
+  const last = (): Statement => {
+    if ("has" in of)
+      return sql`SELECT * FROM ${table} WHERE body = ${body.body} AND at_seq = 0 AND place ->> ${`$.${of.has}`} IS NOT NULL ORDER BY seq DESC, n DESC LIMIT 1`;
+    switch (of.by) {
+      case "spot":
+        return sql`SELECT * FROM ${table} WHERE body = ${body.body} AND at_seq = 0 AND spot = ${of.is} ORDER BY seq DESC, n DESC LIMIT 1`;
+      case "place":
+        return sql`SELECT * FROM ${table} WHERE body = ${body.body} AND at_seq = 0 AND place ->> ${`$.${of.field}`} = ${of.is} ORDER BY seq DESC, n DESC LIMIT 1`;
+      case "cell":
+        return sql`SELECT * FROM ${table} WHERE body = ${body.body} AND at_seq = 0 AND cell ->> ${`$.${of.field}`} = ${of.is} ORDER BY seq DESC, n DESC LIMIT 1`;
+    }
+  };
+  const [row] = state.rows(last());
+  return row === undefined ? undefined : unitOf(row);
+}
 export const holdsUnits = (state: State, body: Body): boolean =>
   state.rows(sql`SELECT 1 FROM ${UNIT[body.side]} WHERE body = ${body.body} LIMIT 1`).length > 0;
 
@@ -330,6 +353,26 @@ export function* linesIn(state: State, body: Body, spot: string, from = 0): Gene
     row += LINES_A_ROW;
   }
 }
+/** The lines an engine read that stand in a rectangle of a page, each at its place: `isInside` for one wholly in it, and
+ *  not for one that crosses its edge. One whose place in the page's own space isn't known has none, and may be there. */
+export function* linesAt(
+  state: State,
+  body: Body,
+  { page, rect }: PdfPageExtent,
+): Generator<{ readonly place: Extent | null; readonly text: string; readonly isInside: boolean }> {
+  if (rect === undefined) return;
+  const at: Extent = { kind: "pdf-page", ref: "", page, rect, space: "user" };
+  for (const [, { text, source }] of linesIn(state, body, pageSpot(page))) {
+    if (source.space !== "user") {
+      yield { place: null, text, isInside: false };
+      continue;
+    }
+    const ref = source.ref ?? `p. ${page + 1}`;
+    const place: Extent = { kind: "pdf-page", ref, page, rect: source.rect, space: "user" };
+    const isInside = ["same", "narrower"].includes(extentRelation(at, place));
+    if (isInside || overlap(source.rect, rect)) yield { place, text, isInside };
+  }
+}
 /** Each program that read any of a text, once. */
 export function producersOf(state: State, body: Body): readonly PageProducer[] {
   const paged = state.rows(
@@ -361,6 +404,55 @@ export function provenanceOf(
     textSha256,
   }));
   return { ...kept, pages };
+}
+type PagesRead = NonNullable<ReadingProvenance["pages"]>;
+/** The digest of a page's text: of one half landed, which has none in its account, of the words that landed. */
+export function digestOf(state: State, body: Body, { half, record }: PageKept): PagesRead[number]["textSha256"] {
+  if (!half) return record.textSha256;
+  const words = state.rows(
+    sql`SELECT text FROM ${UNIT[body.side]} WHERE body = ${body.body} AND seq = ${record.page} AND at_seq = 0 AND page = ${record.page} ORDER BY n`,
+  );
+  return sha256(words.map(({ text }) => String(text)).join("")) as string as PagesRead[number]["textSha256"];
+}
+/** Who read each page of a text, and the digest of what they read there. */
+export const pagesRead = (state: State, body: Body): PagesRead =>
+  [...pagesIn(state, body)].map((kept) => {
+    const { page, producers, chars } = kept.record;
+    return { page, producers, chars, textSha256: digestOf(state, body, kept) };
+  });
+/** What a text is held against another by (`compareProvenance`): as the ladder said it at the end, or, of one that nobody
+ *  finished, worked out from what landed. The digest of such a one is over a stretch that no ladder gives, so that it is
+ *  held against another of its own kind alone, and pages against pages. */
+// canon:7kjcr1 — Reading provenance
+export function toCompare(
+  state: State,
+  body: Body,
+  kept: ReadingProvenance | null = says(state, body, "provenance"),
+  pages: PagesRead = pagesRead(state, body),
+): ReadingProvenance {
+  if (kept !== null) return kept.pages === null ? kept : { ...kept, pages };
+  let digest: string | null = null;
+  let chars = 0;
+  if (pages.length > 0)
+    for (const { page, chars: more, textSha256 } of pages) {
+      if (textSha256 !== null) digest = sha256(`${digest} ${page} ${textSha256}`);
+      chars += more;
+    }
+  else
+    for (const { text, tried } of unitsOf(state, body)) {
+      if (tried !== null) continue;
+      digest = sha256(`${digest} ${text}`);
+      chars += text.length;
+    }
+  return {
+    scheme: "reading-provenance/1",
+    textSha256: digest as PagesRead[number]["textSha256"],
+    noDigest: digest === null ? "no-text-read" : null,
+    chars,
+    scope: { of: pages.length > 0 ? "pages" : "units", from: 0, to: 0 },
+    producers: producersOf(state, body).map((producer) => ({ producer, pages: null })),
+    pages: pages.length > 0 ? pages : null,
+  };
 }
 export const sayProvenance = (w: Writing, body: Body, provenance: ReadingProvenance): void =>
   say(w, body, "provenance", { ...provenance, pages: provenance.pages === null ? null : [] });

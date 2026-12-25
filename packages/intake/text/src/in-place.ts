@@ -13,15 +13,17 @@ import {
   type Account,
   accountOf,
   countUnits,
+  digestOf,
   indexed,
   type PageKept,
   type PageStated,
   pageAt,
+  pagesRead,
   pagesWithWords,
-  provenanceOf,
   say,
   sayProvenance,
   says,
+  toCompare,
   writeMissed,
   writePage,
 } from "./held.ts";
@@ -113,10 +115,11 @@ function takeOver(w: Writing, body: Body, reading: C.ReadingId, was: Account): v
 /** Keeps a page as the reading before had it, once. */
 // canon:7kjcr1 — Reading provenance
 function leavePage(w: Writing, earlier: C.ReadingId, body: Body, page: number): void {
-  const record = pageAt(w.state, body, page)?.record;
-  const { producers = [], chars = 0, textSha256 = null } = record ?? {};
+  const kept = pageAt(w.state, body, page);
+  const { producers = [], chars = 0 } = kept?.record ?? {};
+  const digest = kept === null ? null : digestOf(w.state, body, kept);
   w.run(
-    sql`INSERT OR IGNORE INTO ${PAGE_PAST} (reading, page, document, producers, chars, digest) VALUES (${earlier}, ${page}, ${w.document}, ${packed(producers)}, ${chars}, ${textSha256})`,
+    sql`INSERT OR IGNORE INTO ${PAGE_PAST} (reading, page, document, producers, chars, digest) VALUES (${earlier}, ${page}, ${w.document}, ${packed(producers)}, ${chars}, ${digest})`,
   );
 }
 /** The reading some pages of which this one read again: the last before it that a text was of. */
@@ -215,7 +218,7 @@ export function endInPlace(w: Writing, landing: Landing, ending: Ending): C.Body
   const { units, words } = countUnits(state, body, null);
   const total = ending.finished === null || ending.finished.words.total === null ? null : words;
   w.run(
-    sql`UPDATE ${READING.held} SET at = ${w.at}, counts = ${packed({ ...counts, written: units })}, words_read = ${words}, words_total = ${total}, tier = ${tierOf(state, body)}, digest = ${provenance?.textSha256 ?? null}, compared = ${packed(compareProvenance(was, provenanceOf(state, body)))} WHERE reading = ${reading}`,
+    sql`UPDATE ${READING.held} SET at = ${w.at}, counts = ${packed({ ...counts, written: units })}, words_read = ${words}, words_total = ${total}, tier = ${tierOf(state, body)}, digest = ${provenance?.textSha256 ?? null}, compared = ${packed(compareProvenance(was, toCompare(state, body)))} WHERE reading = ${reading}`,
   );
   tellEnded(w, reading, earlier);
   return { took: true, pages: pagesChanged(state, body, earlier), reading };
@@ -240,7 +243,9 @@ function attemptedInPlace(
     (unpacked(String(producers)) as unknown[]).map(packed),
   );
   const producers = `[${[...new Set(tried)].join(",")}]`;
-  const compared = provenance === null ? null : packed(compareProvenance(provenanceOf(state, body), provenance));
+  // One that gave no word, and that nobody finished, leaves the text it was to read again as it is.
+  const stood = toCompare(state, body);
+  const compared = packed(compareProvenance(stood, provenance ?? stood));
   const complete = finished?.stated ? "stated" : "partial";
   w.run(
     sql`UPDATE ${READING.held} SET n = ${nextOf(w)}, at = ${w.at}, why = ${why}, counts = ${packed(counts)}, complete = ${complete}, producers = ${producers}, words_read = 0, compared = ${compared} WHERE reading = ${reading}`,
@@ -249,10 +254,8 @@ function attemptedInPlace(
 const pastPages = (state: State, reading: C.ReadingId): readonly Row[] =>
   state.rows(sql`SELECT page, producers, chars, digest FROM ${PAGE_PAST} WHERE reading = ${reading}`);
 /** The provenance of the reading before, each page as that one had it. */
-function provenanceBefore(state: State, body: Body, earlier: C.ReadingId): ReadingProvenance | null {
-  const kept = says(state, body, "before");
-  if (kept === null || kept.pages === null) return kept;
-  const pages = new Map((provenanceOf(state, body, kept)?.pages ?? []).map((page) => [page.page, page]));
+function provenanceBefore(state: State, body: Body, earlier: C.ReadingId): ReadingProvenance {
+  const pages = new Map(pagesRead(state, body).map((page) => [page.page, page]));
   for (const { page, producers, chars, digest } of pastPages(state, earlier))
     pages.set(Number(page), {
       page: Number(page),
@@ -260,7 +263,8 @@ function provenanceBefore(state: State, body: Body, earlier: C.ReadingId): Readi
       chars: Number(chars),
       textSha256: digest,
     } as NonNullable<ReadingProvenance["pages"]>[number]);
-  return { ...kept, pages: [...pages.values()].sort((a, b) => a.page - b.page) };
+  const inOrder = [...pages.values()].sort((a, b) => a.page - b.page);
+  return toCompare(state, body, says(state, body, "before"), inOrder);
 }
 /** The pages whose words, or whose reader, are others than in the reading before, of those either has words of. One half
  *  landed has no digest to tell its words by, and got others from this reading, or it wouldn't be asked about. */

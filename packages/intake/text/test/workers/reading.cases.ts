@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { besideOf, besideText, linesOf, readText, type UnitShown, unitsNamed } from "../../contract.ts";
-import { cells, landed, para, unit, unread } from "./office.ts";
+import { besideOf, besideText, linesOf, readText, textsHeld, type UnitShown, unitsNamed } from "../../contract.ts";
+import { cell, cells, landed, madeOf, para, part, slide, unit, unread } from "./office.ts";
 import { FILE, one, readOf, runs } from "./one.ts";
 import { OTHER, PLACE, painted, pictures, read } from "./pictures.ts";
 import { MAIN, OCR, PROFILE, reading } from "./pieces.ts";
@@ -82,6 +82,50 @@ export const Cases = casesObject({
     assert.equal(codeOf(await w.ask("ann", readText, { ...all, from: { after: "7" } })), "position_malformed");
     const both = { after: "7", place: null } as never;
     assert.equal(codeOf(await w.ask("ann", readText, { ...all, from: both })), "arguments_malformed");
+  },
+
+  // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
+  "a text read from a place without words begins with the picture it shows, or with what follows it": async (
+    state,
+    env,
+  ) => {
+    const r = await one(state, env);
+    const { w, document } = r;
+    const from = async (place: object) =>
+      texts((await w.done("ann", readText, { document, from: { place: json(place) }, limit: 200 })).items);
+    const seal = { kind: "image", ref: "image", part: w.digestOf("seal"), mime: "image/png", name: "seal.png" };
+    landed(r, "pptx", {
+      units: [
+        unit(0, slide(1), "First"),
+        unit(1, part("notes 1", "ppt/notes1.xml"), "said", { kind: "speaker-note" as never, anchor: slide(1) }),
+        unit(2, slide(4), "Last"),
+      ],
+      lists: { images: [seal], unread: [unread({ code: "picture-unread", at: slide(3) })] },
+      facts: { container: "presentation", slides: 5 },
+    });
+    const picture = { kind: "image", part: w.digestOf("seal") };
+    assert.deepEqual(await from(picture), ["Last"]);
+    const [held] = textsHeld(w.text, r.ctx, [document]);
+    assert.ok(typeof held === "object" && held !== null);
+    value(pictures(r).land(held.reading.reading, picture as never, "ask", read("SEAL")));
+    assert.deepEqual(await from(slide(3)), ["SEAL", "said", "Last"]);
+    assert.deepEqual(await from(slide(2)), ["SEAL", "said", "Last"]);
+    assert.deepEqual([await from(slide(4)), await from(slide(5))], [["Last"], []]);
+
+    const id = value(r.begin("whole"));
+    const rows = (...lineRows: number[]) => ({ kind: "sheet-rows", lineRows }) as const;
+    const { piece, finished } = madeOf("xlsx", {
+      units: [
+        unit(0, cells("A1:B2"), "fees", rows(1)),
+        unit(1, cells("A1:B3", "Notes"), "top", rows(1)),
+        unit(2, cells("A8:B9", "Notes"), "low", rows(8)),
+        unit(3, cells("A1:A1", "More"), "more", rows(1)),
+      ],
+    });
+    r.whole(id, piece);
+    value(r.end(id, finished));
+    assert.deepEqual(await from(cell("C5", "Notes")), ["low", "more"]);
+    assert.deepEqual(await from(cell("C12", "Notes")), ["more"]);
   },
 
   // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time

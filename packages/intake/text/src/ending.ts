@@ -16,13 +16,15 @@ import {
   indexed,
   type Missed,
   missedOf,
+  pageAt,
   pagesIn,
   pagesWithWords,
-  provenanceOf,
+  producersOf,
   say,
   sayProvenance,
   says,
   spotOf,
+  toCompare,
   type UnitKept,
   unitsOf,
   wordsRead,
@@ -75,14 +77,11 @@ function judgeEnd(state: State, { body }: Landing, ending: Ending): Judged {
   const why = costsWords(state, told, body, cut);
   return why === null ? { ends: "takes", told } : { ends: "stays", told, why };
 }
-/** Why a page has no words, as the reason of an attempt that came to nothing for it. */
+/** Why a page has no words, or fewer, as the reason of an attempt that came to nothing for it. */
 function whyOnPage(state: State, body: Body, page: number | null): StatedWhy {
-  if (page === null) return ENDED_EARLY;
-  const [row] = state.rows(
-    sql`SELECT record ->> '$.unread' AS unread FROM ${PAGE[body.side]} WHERE body = ${body.body} AND page = ${page}`,
-  );
-  const code = row?.unread ?? "reader-ended";
-  return code === "reader-ended" ? ENDED_EARLY : { why: "reader-failed", code: String(code) };
+  const record = page === null ? undefined : pageAt(state, body, page)?.record;
+  const code = (record === undefined ? null : whyUnread(record)) ?? "reader-ended";
+  return code === "reader-ended" ? ENDED_EARLY : { why: "reader-failed", code };
 }
 
 /** Of a page an engine was asked for: it found nothing there that it could give. */
@@ -361,6 +360,7 @@ function refuseWhole(w: Writing, body: Body, why: StatedWhy, profile: C.Document
   promised(said !== null, "a document is refused whole, and nothing says what its bytes were told to be");
   const { build, asked, counts } = accountOf(w.state, body);
   const was = textAt(w.state, body);
+  const producers = producersOf(w.state, body);
   dropText(w, body);
   if (was.told) w.index.current(w.theirs, w.document, null);
   w.run(
@@ -368,7 +368,7 @@ function refuseWhole(w: Writing, body: Body, why: StatedWhy, profile: C.Document
   );
   say(w, { ...body, side: "held" }, "profile", said);
   w.run(
-    sql`INSERT INTO ${READING.held} (reading, document, capture, n, at, build, asked, counts, why, complete, producers) VALUES (${body.reading}, ${w.document}, ${body.capture}, ${nextOf(w)}, ${w.at}, ${build}, ${asked === null ? null : packed(asked)}, ${packed({ ...counts, written: 0 })}, ${packed(why)}, 'stated', '[]')`,
+    sql`INSERT INTO ${READING.held} (reading, document, capture, n, at, build, asked, counts, why, complete, producers) VALUES (${body.reading}, ${w.document}, ${body.capture}, ${nextOf(w)}, ${w.at}, ${build}, ${asked === null ? null : packed(asked)}, ${packed({ ...counts, written: 0 })}, ${packed(why)}, 'stated', ${packed(producers)})`,
   );
   tellEnded(w, null, null);
 }
@@ -400,14 +400,15 @@ function sayGivenUp(w: Writing, body: Body): void {
 }
 /** Writes what the ladder says of a reading into its account, and how it compares with the one held. */
 function sayAccount(w: Writing, body: Body, { finished }: Ending, judged: Judged): void {
-  w.run(sql`UPDATE ${READING.waiting} SET at = ${w.at} WHERE reading = ${body.reading}`);
-  if (finished === null) return;
-  const { chain, counters, words, tier, provenance } = finished;
   // canon:yb20jr — A reading records, per page, which tier and worker produced it, and a hash of the exact text it classified
   const against = judged.ends === "takes" || judged.ends === "stays" ? judged.told : null;
-  const compared = against === null ? null : compareProvenance(provenanceOf(w.state, against), provenance);
+  const now = () => finished?.provenance ?? toCompare(w.state, body);
+  const compared = against === null ? null : packed(compareProvenance(toCompare(w.state, against), now()));
+  w.run(sql`UPDATE ${READING.waiting} SET at = ${w.at}, compared = ${compared} WHERE reading = ${body.reading}`);
+  if (finished === null) return;
+  const { chain, counters, words, tier, provenance } = finished;
   w.run(
-    sql`UPDATE ${READING.waiting} SET chain = ${chain === null ? null : packed(chain)}, counts = ${packed(counters)}, words_read = ${words.read}, words_total = ${words.total}, tier = ${tier}, digest = ${provenance.textSha256}, compared = ${compared === null ? null : packed(compared)} WHERE reading = ${body.reading}`,
+    sql`UPDATE ${READING.waiting} SET chain = ${chain === null ? null : packed(chain)}, counts = ${packed(counters)}, words_read = ${words.read}, words_total = ${words.total}, tier = ${tier}, digest = ${provenance.textSha256} WHERE reading = ${body.reading}`,
   );
 }
 

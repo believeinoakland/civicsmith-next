@@ -7,8 +7,8 @@ import { recordUncaptured } from "@civicsmith/intake-gathering";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { citedFacts, passageParts, passageText, registerRegisterFiles, textReader } from "../../contract.ts";
-import { cell, cells, landed, para, part, slide, unit, unread } from "./office.ts";
-import { ENCRYPTED, FILE, one, readOf } from "./one.ts";
+import { cell, cells, landed, madeOf, para, part, slide, unit, unread } from "./office.ts";
+import { CUT, ENCRYPTED, FILE, one, readOf } from "./one.ts";
 import { OTHER, officeFile, PLACE, painted, pictures, type Read, read } from "./pictures.ts";
 import { chainOf, OCR, PICTURE_CHAIN, PROFILE, paragraphs, reading } from "./pieces.ts";
 import { codeOf, value, type World } from "./world.ts";
@@ -108,18 +108,24 @@ export const Cases = casesObject({
     const r = await one(state, env);
     const { begin, whole, end } = r;
     const id = value(begin("first"));
-    const ladder = reading(1);
+    const ladder = reading(2);
     const given = ladder.piece({ 0: { words: ["fees\nforty\nseal"], by: OCR } });
     const lines = [
       line("fees", [10, 10, 60, 20]),
       line("forty", [10, 30, 200, 40]),
       line("seal", [10, 12, 20, 18], "px"),
     ];
+    const next = ladder.piece({ 1: { words: ["fees\nforty"], by: OCR } });
+    const onNext = [line("fees", [10, 10, 60, 20]), line("forty", [10, 30, 200, 40])].map(
+      (one: { source: object }) => ({ ...one, source: { ...one.source, page: 1 } }) as never,
+    );
     whole(id, { ...given, piece: { ...given.piece, lines } });
+    whole(id, { ...next, piece: { ...next.piece, lines: onNext } });
     value(end(id, ladder.finished()));
     const { at, words } = await reader(r);
     const all = page(0, { rect: [0, 100, 300, 0] });
-    assert.deepEqual(words(all), [["fees", "forty"], "whole"]);
+    // Nobody can say whether the line in another space stands there, nor is one that crosses the edge given.
+    assert.deepEqual(words(all), [["fees", "forty"], "in_part"]);
     assert.deepEqual(
       value(at(all)).parts.map(({ place, machineRead }) => [(place as { rect?: unknown }).rect, machineRead]),
       [
@@ -127,8 +133,10 @@ export const Cases = casesObject({
         [[10, 30, 200, 40], true],
       ],
     );
-    assert.deepEqual(words(page(0, { rect: [0, 0, 100, 50] })), [["fees"], "whole"]);
+    assert.deepEqual(words(page(0, { rect: [0, 0, 100, 50] })), [["fees"], "in_part"]);
     assert.deepEqual(words(page(0, { rect: [0, 60, 100, 90] })), [["fees\nforty\nseal"], "whole"]);
+    assert.deepEqual(words(page(1, { rect: [0, 0, 100, 25] })), [["fees"], "whole"]);
+    assert.deepEqual(words(page(1, { rect: [0, 0, 100, 50] })), [["fees"], "in_part"]);
   },
 
   // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
@@ -144,6 +152,8 @@ export const Cases = casesObject({
         unit(1, run("B4:D5", 0), "a\tlong ", rows([4])),
         unit(1, run("B4:D5", 1), "words\tc\nd", rows([4, 5])),
         unit(2, cells("A1:A1", "Notes"), "n", rows([1])),
+        // Three cells where the block has two columns: a tab stands inside one, and nobody can tell in which.
+        unit(3, cells("A3:B4", "Notes"), "a\tx\ty\nc\td", rows([3, 4])),
       ],
       facts: {
         container: "spreadsheet",
@@ -163,8 +173,12 @@ export const Cases = casesObject({
       [cells("B1:C1"), ["h1\th2"]],
       [cells("C3:D3"), ["x\ny\tz"]],
       [cells("C3:C5"), ["x\ny", "long words"]],
-      [cells("A1:Z9"), ["h1\th2\th3\n\tx\ny\tz", "a\tlong ", "words\tc\nd"]],
+      // Rows with none between them are told apart by the place of each piece.
+      [cells("A1:Z9"), ["h1\th2\th3", "\tx\ny\tz", "a\tlong ", "words\tc\nd"]],
+      [cells("D1:D3"), ["h3", "z"]],
       [cell("A1", "Notes"), ["n"]],
+      [cell("B3", "Notes"), ["a\tx\ty\nc\td"]],
+      [cell("B4", "Notes"), ["d"]],
       // Read whole, and nothing in it.
       [cell("B3"), []],
       [cell("C5"), []],
@@ -173,9 +187,14 @@ export const Cases = casesObject({
       assert.deepEqual(words(place), [text, "whole"], JSON.stringify(place));
     const [first] = value(at(cell("$c$3"))).parts;
     assert.deepEqual(first?.place, { kind: "sheet-cell", ref: "Fees!C3", sheet: "Fees", cell: "C3" });
+    const ranges = (range: string) =>
+      value(at(cells(range))).parts.map(({ place }) => (place as { range?: string }).range);
     assert.deepEqual(
-      value(at(cells("C3:C5"))).parts.map(({ place }) => (place as { range?: string }).range),
-      ["C3", "C4:C5"],
+      [ranges("C3:C5"), ranges("D1:D3")],
+      [
+        ["C3", "C4"],
+        ["D1", "D3"],
+      ],
     );
     const { bounds } = at(cell("A1", "Costs")) as { readonly bounds?: { readonly field?: string } };
     assert.equal(bounds?.field, "sheet");
@@ -280,6 +299,118 @@ export const Cases = casesObject({
       [words(para(0)), words(para(5))],
       [
         [["a"], "whole"],
+        [[], "not_read"],
+      ],
+    );
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "of a text cut short a place is whole where the reading went past it, and lacks what may follow elsewhere": async (
+    state,
+    env,
+  ) => {
+    const r = await one(state, env);
+    const { begin, whole, end } = r;
+    const cutShort = async (
+      reads: "first" | "whole",
+      format: Parameters<typeof madeOf>[0],
+      given: Parameters<typeof madeOf>[1],
+    ) => {
+      const id = value(begin(reads));
+      const { piece, finished } = madeOf(format, given);
+      whole(id, piece);
+      assert.equal(value(end(id, { ...finished, cut: CUT })).took, true);
+      const { words } = await reader(r);
+      return (place: Extent) => words(place)[1];
+    };
+    const rows = { kind: "sheet-rows", lineRows: [1, 2, 3] } as const;
+    const sheet = await cutShort("first", "xlsx", { units: [unit(0, cells("A1:B3"), "a\tb\nc\ne\tf", rows)] });
+    const stands = ["B2", "A1:B2", "A2:C9", "B1:B9", "A1:Z99", "A7"].map((range) => sheet(cells(range)));
+    assert.deepEqual(stands, ["whole", "whole", "in_part", "in_part", "in_part", "not_read"]);
+    const deck = await cutShort("whole", "pptx", {
+      units: [unit(0, slide(1), "one"), unit(1, slide(3), "three"), unit(2, slide(3, 4), "box")],
+      facts: { container: "presentation" },
+    });
+    assert.deepEqual([slide(1), slide(2), slide(3), slide(3, 4), slide(3, 5), slide(4)].map(deck), [
+      "whole",
+      "whole",
+      "in_part",
+      "whole",
+      "in_part",
+      "not_read",
+    ]);
+    const of = (at: string) => ({ kind: "doc-table", ref: "table 1", table: 0, cell: at }) as const;
+    const text = await cutShort("whole", "docx", {
+      units: [
+        unit(0, para(0), "a"),
+        unit(1, para(2), "b1", { kind: "table-cell", cell: of("B1") }),
+        unit(2, para(3), "b2", { kind: "table-cell", cell: of("B2") }),
+      ],
+      facts: { container: "word-processing" },
+    });
+    // An empty paragraph, and an empty cell, before the last words read; and what follows them.
+    assert.deepEqual([para(1), para(3), para(4), of("A2"), of("B2"), of("C2"), part("footnote 3")].map(text), [
+      "whole",
+      "whole",
+      "not_read",
+      "whole",
+      "in_part",
+      "not_read",
+      "not_read",
+    ]);
+  },
+
+  // canon:2j973e — A container's extents have three states, and are never zero
+  "what stands outside the body is never told to be empty where it may be lost or was not looked for": async (
+    state,
+    env,
+  ) => {
+    const r = await one(state, env);
+    const comment = {
+      kind: "envelope",
+      ref: "a",
+      item: "comment",
+      part: "word/comments.xml",
+      at: para(0),
+      name: null,
+      n: 0,
+    } as Extent;
+    const notes = (unreadThere: readonly ReturnType<typeof unread>[]) => ({
+      units: [unit(0, para(0), "a"), unit(1, part("footnote 1"), "a note", { kind: "footnote" })],
+      lists: { unread: unreadThere },
+      facts: { container: "word-processing", paragraphs: 9 } as const,
+    });
+    // The relationships of the body name the notes and the comments, and could not be read.
+    landed(r, "docx", notes([unread({ code: "links-unread", apart: false, part: "word/document.xml" })]));
+    const { words } = await reader(r);
+    assert.deepEqual(
+      [words(part("footnote 3")), words(comment), words(part("footnote 1"))],
+      [
+        [[], "not_read"],
+        [[], "not_read"],
+        [["a note"], "whole"],
+      ],
+    );
+    const id = value(r.begin("whole"));
+    const { piece, finished } = madeOf("docx", notes([]));
+    r.whole(id, piece);
+    value(r.end(id, finished));
+    assert.deepEqual(
+      [words(part("footnote 3")), words(comment)],
+      [
+        [[], "whole"],
+        [[], "whole"],
+      ],
+    );
+    // Nobody looks for a comment, or for another part, in a PDF.
+    const pdf = value(r.begin("whole"));
+    const ladder = reading(1);
+    r.whole(pdf, ladder.piece({ 0: { words: ["zero"] } }));
+    value(r.end(pdf, ladder.finished({ facts: null })));
+    assert.deepEqual(
+      [words({ ...comment, at: null } as Extent), words(part("footnote 3"))],
+      [
+        [[], "not_read"],
         [[], "not_read"],
       ],
     );

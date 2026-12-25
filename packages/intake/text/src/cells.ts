@@ -30,12 +30,13 @@ function rowsOf(runs: readonly UnitKept[]): ReadonlyMap<number, string> | null {
 const lettersOf = (column: number): string =>
   column < 1 ? "" : `${lettersOf(Math.floor((column - 1) / 26))}${String.fromCharCode(65 + ((column - 1) % 26))}`;
 
-/** What stands at a place of a sheet in one block of its rows: where, and the text there, empty where the cells are.
- *  `null` where the block can't be cut, or the place holds all of it. */
+/** What stands at a place of a sheet in one block of its rows: a piece for each stretch of rows with words there, one
+ *  row after the other, so that each piece's place says which rows they are; none where the cells are empty. `null`
+ *  where the block can't be cut, or all of it stands there and in one stretch: it is then given as its units have it. */
 export function cut(
   runs: readonly UnitKept[],
   place: Extent,
-): { readonly place: Extent; readonly text: string } | null {
+): readonly { readonly place: Extent; readonly text: string }[] | null {
   const block = runs[0]?.place as SheetRangeExtent;
   const [of, at] = [cellsOf(block), cellsOf(place)];
   if (of === null || at === null) return null;
@@ -45,21 +46,33 @@ export function cut(
     Math.min(of[2], at[2]),
     Math.min(of[3], at[3]),
   ];
-  if (left === of[0] && top === of[1] && right === of[2] && bottom === of[3]) return null;
   const rows = rowsOf(runs);
   if (rows === null) return null;
-  const lines: string[] = [];
+  const stretches: { readonly from: number; to: number; readonly lines: string[] }[] = [];
   for (const [row, line] of rows) {
     if (row < top || row >= bottom) continue;
-    const cells = line.split("\t").slice(left - of[0], right - of[0]);
+    const all = line.split("\t");
+    // A tab inside a cell reads as the seam between two: which cells stand at the place can't be told.
+    if (all.length > of[2] - of[0]) return null;
+    const cells = all.slice(left - of[0], right - of[0]);
     while (cells.at(-1) === "") cells.pop();
-    if (cells.length > 0) lines.push(cells.join("\t"));
+    const text = cells.join("\t");
+    if (text.trim() === "") continue;
+    const last = stretches.at(-1);
+    if (last?.to === row - 1) {
+      last.to = row;
+      last.lines.push(text);
+    } else stretches.push({ from: row, to: row, lines: [text] });
   }
+  const isAll = left === of[0] && top === of[1] && right === of[2] && bottom === of[3];
+  if (isAll && stretches.length <= 1) return null;
   const { sheet } = block;
-  const [first, last] = [`${lettersOf(left)}${top}`, `${lettersOf(right - 1)}${bottom - 1}`];
-  const text = lines.join("\n");
-  if (place.kind === "sheet-cell")
-    return { place: { kind: "sheet-cell", ref: `${sheet}!${first}`, sheet, cell: first }, text };
-  const range = first === last ? first : `${first}:${last}`;
-  return { place: { kind: "sheet-range", ref: `${sheet}!${range}`, sheet, range }, text };
+  return stretches.map(({ from, to, lines }) => {
+    const [first, last] = [`${lettersOf(left)}${from}`, `${lettersOf(right - 1)}${to}`];
+    const text = lines.join("\n");
+    if (place.kind === "sheet-cell")
+      return { place: { kind: "sheet-cell", ref: `${sheet}!${first}`, sheet, cell: first }, text };
+    const range = first === last ? first : `${first}:${last}`;
+    return { place: { kind: "sheet-range", ref: `${sheet}!${range}`, sheet, range }, text };
+  });
 }

@@ -7,8 +7,8 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { keyAfter, type Listed, type PageAsked, pageOf, textFor } from "./asking.ts";
-import { type PageKept, pagesIn, says } from "./held.ts";
-import { type Key, mayMiss } from "./missing.ts";
+import { pagesIn, says } from "./held.ts";
+import { formatOf, isLookedFor, type Key, WORKBOOKS } from "./missing.ts";
 import { type Body, State } from "./state.ts";
 import { BESIDE, UNIT } from "./tables.ts";
 import { accept, unpacked } from "./values.ts";
@@ -71,10 +71,6 @@ const wordsOf = (item: C.BesideItem): string =>
 
 // ---- all of a kind ----
 
-const formatOf = (state: State, body: Body) => says(state, body, "profile")?.format.format ?? null;
-/** The spreadsheets that may hide a sheet, rows or columns, as a delimited file can't. */
-const WORKBOOKS: readonly (string | null)[] = ["xlsx", "xls", "ods"];
-
 function* listed(state: State, body: Body, what: What, after: Key | null): Generator<Listed<C.BesideItem>> {
   const [first = 0, second = -1] = after ?? [];
   const one = (key: Key, item: C.BesideItem): Listed<C.BesideItem> => ({ key, item, says: wordsOf(item) });
@@ -116,26 +112,6 @@ function* hiddenSheets(
     } as C.BesideItem);
 }
 
-/** Why a page's own account says that nobody saw all of it. */
-const NOT_SEEN: readonly (string | null)[] = ["page-unreadable", "reader-ended", "file-unavailable", "encrypted"];
-const isSeen = ({ half, record }: PageKept): boolean =>
-  !half && record.pictures !== null && !NOT_SEEN.includes(record.unread);
-/** Whether things of a kind were looked for in all of a document. Of a PDF only its pictures are, by the accounts of its
- *  pages, since nothing else that stands beside its text comes with a reading of it; and of a workbook nobody tells
- *  whether rows or columns are hidden. */
-// canon:2j973e — A container's extents have three states, and are never zero
-function isLookedFor(state: State, body: Body, what: What): boolean {
-  const format = formatOf(state, body);
-  if (mayMiss(state, body, LISTS[what])) return false;
-  if (what === "image" && format === "pdf") {
-    for (const page of pagesIn(state, body)) if (!isSeen(page)) return false;
-    return true;
-  }
-  if (what === "link" && format === "html") return false;
-  if (what === "envelope" && WORKBOOKS.includes(format)) return false;
-  return says(state, body, "structureEnd") !== null;
-}
-
 export const besideOf: typeof C.besideOf = (text, ctx, document, what) => {
   const state = State.of(text);
   const held = textFor(state, ctx, document);
@@ -146,7 +122,7 @@ export const besideOf: typeof C.besideOf = (text, ctx, document, what) => {
       for (const { item } of listed(state, body, what, null)) yield item;
     },
   };
-  return accept({ items, lookedFor: isLookedFor(state, body, what) });
+  return accept({ items, lookedFor: isLookedFor(state, body, LISTS[what]) });
 };
 
 export type BesideAsked = PageAsked & { readonly what: What };
@@ -168,7 +144,7 @@ export async function besideRun(
   const after = keyAfter(list, position);
   if (!after.ok) return after;
   const page = pageOf(ctx, list, after.value, limit, listed(state, body, what, after.value));
-  return accept({ ...page, properties: propertiesOf(state, body), lookedFor: isLookedFor(state, body, what) });
+  return accept({ ...page, properties: propertiesOf(state, body), lookedFor: isLookedFor(state, body, LISTS[what]) });
 }
 /** What the file says of itself, `null` where it says nothing. */
 function propertiesOf(state: State, body: Body): DocumentProperties | null {

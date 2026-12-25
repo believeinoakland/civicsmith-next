@@ -13,6 +13,7 @@ import {
   holdsUnits,
   indexed,
   type Missed,
+  pageAt,
   pagesIn,
   provenanceOf,
   say,
@@ -192,18 +193,26 @@ function tellIt(w: Writing, body: Body): void {
   w.index.current(w.theirs, w.document, body.reading);
 }
 /** Whether a text has words wherever another has: on each page, or, without pages, as far into its bytes. */
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 function comesAsFar(state: State, told: Body, beside: Body): boolean {
   if (!holdsUnits(state, told)) return true;
   return hasPages(state, told) ? pageWithWordsLeft(state, told, beside) === null : beside.read >= told.reach;
 }
 export const hasPages = (state: State, body: Body): boolean =>
   body.pages !== null || state.rows(sql`SELECT 1 FROM ${PAGE[body.side]} WHERE body = ${body.body} LIMIT 1`).length > 0;
-/** The first page that one text has words on and another has none of, `null` for none. */
+/** The first page that one text has words on and another has none of, or is unread in with fewer, as with its own number
+ *  alone; `null` for none. */
 export function pageWithWordsLeft(state: State, one: Body, other: Body): number | null {
   const [row] = state.rows(
     sql`SELECT a.page FROM ${UNIT[one.side]} a WHERE a.body = ${one.body} AND a.page IS NOT NULL AND a.at_seq = 0 AND NOT EXISTS (SELECT 1 FROM ${UNIT[other.side]} b WHERE b.body = ${other.body} AND b.seq = a.seq AND b.at_seq = 0 AND b.page = a.page) ORDER BY a.seq LIMIT 1`,
   );
-  return row === undefined ? null : Number(row.page);
+  const without = row === undefined ? Number.POSITIVE_INFINITY : Number(row.page);
+  for (const { record } of pagesIn(state, other)) {
+    if (record.page >= without) break;
+    if (whyUnread(record) !== null && record.glyphs < (pageAt(state, one, record.page)?.record.glyphs ?? 0))
+      return record.page;
+  }
+  return row === undefined ? null : without;
 }
 
 // ---- what a reading again begins from ----
