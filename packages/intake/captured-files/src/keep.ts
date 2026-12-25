@@ -7,8 +7,21 @@ import type * as C from "../contract.ts";
 import { type Begun, begin as beginIn, begunOf, giveUp, make, readParts } from "./begun.ts";
 import { isFree, putWhole } from "./bytes.ts";
 import { overLimit, type What, whatIs } from "./kinds.ts";
-import { nameAs } from "./naming.ts";
-import { expect, type Facts, fileOf, Hold, isHeld, keptAgain, knownOf, runIn, State, settle } from "./state.ts";
+import { nameAs, wordOn } from "./naming.ts";
+import {
+  expect,
+  type Facts,
+  fileOf,
+  giveAnew,
+  givenAt,
+  Hold,
+  isHeld,
+  keptAgain,
+  knownOf,
+  runIn,
+  State,
+  settle,
+} from "./state.ts";
 import { BEGUN, PART } from "./tables.ts";
 import { accept, refuse, UNFINISHED } from "./values.ts";
 
@@ -19,12 +32,24 @@ type Kept = Outcome<C.FileKept, C.OverLimit | C.DigestMismatch | C.FilesUnavaila
 
 // ---- reading ----
 
+/** Asks the store of a file held. One whose bytes are being put again is without them for a moment, and is not absent. */
+async function ofHeld<T, R extends string>(
+  state: State,
+  capture: Sha256Hex,
+  ask: () => Promise<Outcome<T, R | C.FileAbsent | C.FilesUnavailable>>,
+): Promise<Outcome<T, R | C.FileAbsent | C.FilesUnavailable>> {
+  if (!isHeld(fileOf(state, capture))) return refuse("file_absent");
+  const answer = await ask();
+  if (answer.ok || answer.code !== "file_absent") return answer;
+  const now = fileOf(state, capture);
+  if (now?.state === "unread" || (isHeld(now) && !isFree(state, capture))) return refuse("files_unavailable");
+  // They may have been put again since it was asked.
+  return isHeld(now) ? ask() : answer;
+}
 const raw = (state: State): C.RawFiles => ({
-  size: async (capture) =>
-    isHeld(fileOf(state, capture)) ? await fileSize(state.given.files, capture) : refuse("file_absent"),
+  size: (capture) => ofHeld<number, never>(state, capture, () => fileSize(state.given.files, capture)),
   read: async (capture, offset, length) => {
-    if (!isHeld(fileOf(state, capture))) return refuse("file_absent");
-    const read = await readFile(state.given.files, capture, { offset, length });
+    const read = await ofHeld(state, capture, () => readFile(state.given.files, capture, { offset, length }));
     return read.ok ? accept(read.value.bytes) : read;
   },
 });
@@ -45,7 +70,9 @@ async function keepWhole(
   const { capture } = facts;
   for (let puts = 0; puts < PUTS; puts += 1) {
     let turn: number | undefined;
-    if (fileOf(state, capture)?.state !== "held") {
+    const word = fileOf(state, capture)?.state === "held" ? wordOn(state, capture) : null;
+    const given = givenAt(state, capture);
+    if (word !== "sound") {
       turn = state.write((tx) => {
         expect(state, tx, facts, "coming");
         return fileOf(state, capture)?.turn;
@@ -57,6 +84,11 @@ async function keepWhole(
       // Another call may have kept, let go and cleared the same bytes while these were being put, and theirs were these.
       if (file === null || file.state === "going" || (file.state !== "held" && file.turn !== turn)) return false;
       if (file.state === "coming" || file.state === "making") settle(state, tx, file, "held");
+      // Its bytes are right now, whatever they were; whoever finds it given since then leaves it so.
+      if (word === "altered" && file.state === "held" && givenAt(state, capture) === given) {
+        giveAnew(tx, capture);
+        settle(state, tx, file, "held");
+      }
       keptAgain(state, tx, capture);
       more(tx);
       return true;
@@ -218,13 +250,16 @@ async function finish(state: State, begun: C.FileBegun, most: number): ReturnTyp
     if (made === "mismatch") return mismatched();
     if (made === "files_unavailable") return refuse(made);
   }
+  const word = fileOf(state, capture)?.state === "held" ? wordOn(state, capture) : null;
   state.write((tx) => {
     if (begunOf(state, begun)?.state !== "coming") return;
     expect(state, tx, facts, "coming");
     const file = fileOf(state, capture);
     if (file === null) return;
-    if (before.parts > 1 ? !isHeld(file) || file.state === "altered" : file.state !== "held")
-      settle(state, tx, file, before.parts > 1 ? "unread" : "held");
+    if (word === "altered") giveAnew(tx, capture);
+    if (before.parts === 1) {
+      if (word === null || word === "altered") settle(state, tx, file, "held");
+    } else if (file.state !== "unread" && word !== "sound") settle(state, tx, file, "unread");
     keptAgain(state, tx, capture);
     end(tx);
   });

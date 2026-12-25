@@ -154,7 +154,7 @@ export function settle(state: State, tx: Transaction, file: FileRow, as: "held" 
   );
   runIn(tx, sql`UPDATE ${NAMED} SET checked = ${as} WHERE capture = ${capture}`);
   // What was given as not sound is given again once it is.
-  if (file.state === "altered") runIn(tx, sql`DELETE FROM ${GIVEN} WHERE capture = ${capture}`);
+  if (file.state === "altered") giveAnew(tx, capture);
   if (as === "unread") return;
   runIn(tx, sql`UPDATE ${BEGUN} SET state = 'done', clear_at = ${now} WHERE whole = ${capture} AND state = 'made'`);
   const naming = state.rows(
@@ -162,6 +162,13 @@ export function settle(state: State, tx: Transaction, file: FileRow, as: "held" 
   );
   for (const row of naming) give(state, tx, capture, String(row.document), String(row.named_as));
 }
+
+/** Lets a file be given anew once it is settled, its bytes being found or said to be altered. */
+export const giveAnew = (tx: Transaction, capture: string): void =>
+  void runIn(tx, sql`DELETE FROM ${GIVEN} WHERE capture = ${capture}`);
+/** The last position at which a file was given, 0 for none. */
+export const givenAt = (state: State, capture: string): number =>
+  Number(state.rows(sql`SELECT max(position) AS last FROM ${GIVEN} WHERE capture = ${capture}`)[0]?.last ?? 0);
 
 /** Gives a file to be judged as what one document names it, once. */
 export function give(state: State, tx: Transaction, capture: string, document: string, as: string): void {

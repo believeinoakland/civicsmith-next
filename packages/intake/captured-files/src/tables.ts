@@ -29,10 +29,23 @@ const table = (
  *  |-----------|-----------------------------------------|----------------------------------------------------------|-----------|
  *  | `coming`  | its bytes are being put whole           | `held` once they are; `making` where parts come of it    | not held  |
  *  | `making`  | its bytes are being made of parts       | `unread` once they are; `held` where it is put whole     | not held  |
- *  | `unread`  | made of parts and not read back         | `held` as read back, or put whole; `altered`             | held; not given to be judged |
- *  | `held`    | its bytes are its digest's              | `going`; `unread` where they are found not to be so       | held, and given |
+ *  | `unread`  | made of parts and not read back, or `held` before and in doubt | `held` as read back, or put whole; `altered` | held; given only where it was already |
+ *  | `held`    | its bytes were its digest's when put or read back | `going`; `unread` where they are found not to be so, or may not be as the same bytes come in parts | held, and given |
  *  | `altered` | its bytes are not, nor are its parts    | `held` or `unread` as the same bytes come again; `going` | held; given as not sound |
  *  | `going`   | being cleared                           | no row once its bytes are gone; `coming` or `making` as it is kept again | not held |
+ *
+ *  Bytes held may be altered in the bucket, and whether they are is for whoever judges files to say: no state here does.
+ *  It is asked as the same bytes come again to a file that is `held`:
+ *
+ *  | The judge says of it                       | The same bytes come whole                   | They come in parts                          |
+ *  |--------------------------------------------|---------------------------------------------|---------------------------------------------|
+ *  | altered, of any document that names it so  | read; put again where wrong; given again    | `unread`, the parts kept; given again once it is `held` or `altered` |
+ *  | nothing that can be told                   | read; put again, and given again, where wrong | `unread`, the parts kept; given again only where found wrong |
+ *  | anything else                              | kept once                                   | kept once                                   |
+ *
+ *  Bytes found wrong are removed only once their like stands in parts, the file being `unread` by then: so what is cut
+ *  off leaves them as they were, or a file that `capture-read-back` makes of those parts. A file of one byte or none
+ *  has no parts, and is `altered` meanwhile.
  *
  *  Whether it is named is what `named`, `work` and `outside` say, and when it is cleared is `clear_at`, in any state:
  *

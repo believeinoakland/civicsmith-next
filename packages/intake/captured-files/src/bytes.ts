@@ -3,9 +3,18 @@
 // they are put, bytes are removed only while no row wants them, and whoever removes some holds a claim on their digest
 // meanwhile, by which a put that comes then is turned away.
 import { type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
-import { acquireClaim, type Claim, deleteFile, putFile, readFile, releaseClaim, sql } from "@civicsmith/kernel-store";
+import {
+  acquireClaim,
+  type Claim,
+  deleteFile,
+  fileSize,
+  putFile,
+  readFile,
+  releaseClaim,
+  sql,
+} from "@civicsmith/kernel-store";
 import { begin, giveUp } from "./begun.ts";
-import { fileOf, ITSELF, isHeld, runIn, type State, settle } from "./state.ts";
+import { fileOf, giveAnew, ITSELF, isHeld, runIn, type State, settle } from "./state.ts";
 import { BEGUN, PART } from "./tables.ts";
 import { must, TERM } from "./values.ts";
 
@@ -54,6 +63,10 @@ export const removeWrong = (state: State, capture: Sha256Hex): Promise<boolean> 
 const WINDOW = 8 * 1024 * 1024;
 /** Whether what the store holds under a digest is its bytes; `null` where the files could not be reached. */
 async function isItsOwn(state: State, capture: Sha256Hex, size: number): Promise<boolean | null> {
+  if (size === 0) {
+    const held = await fileSize(state.given.files, capture);
+    return held.ok ? held.value === 0 : held.code === "files_unavailable" ? null : false;
+  }
   const hash = startSha256();
   for (let at = 0; at < size; at += WINDOW) {
     const read = await readFile(state.given.files, capture, { offset: at, length: Math.min(WINDOW, size - at) });
@@ -90,8 +103,8 @@ async function put(state: State, capture: Sha256Hex, bytes: Uint8Array): Promise
 }
 
 /** Puts bytes at hand under their digest, a row that wants them being written; answers whether they are there, and are
- *  its own: what the store holds already it doesn't write again, so that is read first. A file of that digest that was
- *  not read back, or is altered, is then held. */
+ *  its own: what the store holds already it doesn't write again, so that is read first, and replaced where it is wrong.
+ *  A file of that digest that was not read back, or is altered, is then held. */
 export async function putWhole(state: State, capture: Sha256Hex, bytes: Uint8Array): Promise<boolean> {
   if (isUnsure(state, capture)) {
     let isOwn: boolean | null = null;
@@ -111,8 +124,24 @@ export async function putWhole(state: State, capture: Sha256Hex, bytes: Uint8Arr
 
 /** Puts bytes at hand in the place of what is held under their digest and is not theirs. */
 async function replace(state: State, capture: Sha256Hex, bytes: Uint8Array): Promise<boolean> {
-  if (isHeld(fileOf(state, capture)) && bytes.length > 1 && !(await setAside(state, capture, bytes))) return false;
+  const file = fileOf(state, capture);
+  if (isHeld(file)) {
+    if (bytes.length > 1) {
+      if (!(await setAside(state, capture, bytes))) return false;
+    } else
+      state.write((tx) => {
+        giveAnew(tx, capture);
+        settle(state, tx, file, "altered");
+      });
+  }
   return whileClaimed(state, capture, async () => {
+    // Another call may have put them meanwhile, the same bytes having come twice at once.
+    const isOwn = await isItsOwn(state, capture, bytes.length);
+    if (isOwn === null) return false;
+    if (isOwn) {
+      nowSure(state, capture);
+      return true;
+    }
     const gone = await deleteFile(state.given.files, capture);
     if (!gone.ok || (await put(state, capture, bytes)) === null) return false;
     nowSure(state, capture);
@@ -148,6 +177,7 @@ async function setAside(state: State, capture: Sha256Hex, bytes: Uint8Array): Pr
       tx,
       sql`UPDATE ${BEGUN} SET state = 'made', whole = ${capture}, parts = 2, bytes = ${bytes.length}, clear_at = NULL WHERE begun = ${begun}`,
     );
+    giveAnew(tx, capture);
     settle(state, tx, file, "unread");
     return true;
   });

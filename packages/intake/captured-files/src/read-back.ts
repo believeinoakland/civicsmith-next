@@ -6,7 +6,7 @@ import { abandonFile, readFile, sql } from "@civicsmith/kernel-store";
 import { type Begun, begunOf, madeOf, make, partsMake, saveUpload, snapshot } from "./begun.ts";
 import { removeWrong } from "./bytes.ts";
 import { afterRest, claimed, type Ended, restsUntil } from "./resting.ts";
-import { type FileRow, fileOf, fileRow, keep, runIn, type State, settle } from "./state.ts";
+import { type FileRow, fileOf, fileRow, giveAnew, keep, runIn, type State, settle } from "./state.ts";
 import { BEGUN, FILE } from "./tables.ts";
 import { must } from "./values.ts";
 
@@ -90,10 +90,14 @@ async function notItsOwn(state: State, file: FileRow, budget: Budget): Promise<S
     if (!standsAt(state, file)) return "settled";
     if (!(await removeWrong(state, file.capture))) return "files_unavailable";
     if (!standsAt(state, file)) return "settled";
+    state.write((tx) => giveAnew(tx, file.capture));
     setRead(state, file, MADE_AGAIN, null);
     return makeAgain(state, { ...file, readTo: MADE_AGAIN, readHash: null }, budget);
   }
-  state.write((tx) => settle(state, tx, file, "altered"));
+  state.write((tx) => {
+    giveAnew(tx, file.capture);
+    settle(state, tx, file, "altered");
+  });
   return "settled";
 }
 /** Marks a file begun as one whose parts are needed no more. */

@@ -33,7 +33,8 @@ The bytes of what is captured, by digest; a document is an id here and nothing e
 
 - A row that wants bytes is written before they are put, and removed after they are gone. One object in the bucket serves every row of its digest, a part and a file alike, so nothing calls `deleteFile` but `bytes.ts`, under its claim.
 - After every wait, what is written is judged anew by the rows as they are: another call may have finished, dropped, named or cleared the same thing.
-- Only `settle` changes whether a file is sound, and only `give` gives a position.
+- Only `settle` changes whether a file is sound, and only `give` gives a position. `giveAnew` goes before `settle` wherever bytes are found, or said, to be altered.
+- Whether bytes held were altered since is `intake/file-safety`'s fact: `wordOn` asks it as the same bytes come again, and nothing of its answer is kept.
 - A purge takes rows of `named` and `work` without a word to this package: whatever rests on a name asks for it, and never keeps a count. A trigger of each table of names gives a file its `clear_at` as its last name goes, whoever removes it.
 - Bytes held for a file are removed only once their like is held in parts, and a removal is never the first step of an act that may be cut off.
 - The tables of files and parts are exempt from a purge, since they are how the bytes it leaves are found.
