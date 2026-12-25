@@ -14,7 +14,10 @@ import {
   holdRecurrence,
   instancesFor,
   placeInStage,
+  placingsIn,
+  placingsOf,
   readInstance,
+  takeOutOfStage,
   withdrawRecurrence,
 } from "../../contract.ts";
 import { PLACEMENT, RECURRENCE } from "../../src/tables.ts";
@@ -191,6 +194,37 @@ export const Cases = casesObject({
       return value(neighbours(w.reader, w.ctx.ann, CALENDAR_PACKAGE.name, ask)).items.map((one) => [one.from, one.to]);
     };
     for (const node of [council, third.id]) assert.deepEqual(walked(node), [[third.id, council]]);
+  },
+
+  // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+  "two events placed in a stage and merged since stand there as one, and are taken out of it as one": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    await wrote(w, declareProgression, {
+      ...MEETINGS,
+      stages: MEETINGS.stages.map((one) => ({ ...one, holds: "any" })),
+    });
+    const [first, second] = [await event(w, "meeting", "2026-12-01"), await event(w, "meeting", "2026-12-01")];
+    const at = { progression: "meetings", entity: council, stage: "meeting", reason: "It is so." };
+    for (const { id } of [first, second]) await wrote(w, placeInStage, { ...at, item: id });
+    await wrote(w, mergeEvents, { keep: second.id, absorb: first.id, reason: "One meeting." });
+    const again = await wrote(w, placeInStage, { ...at, item: first.id });
+    assert.deepEqual([again.stages[0]?.placed, again.weakest], [[second.id], second.id]);
+    const stands = async () => value(await act(w, placingsOf, { item: first.id, after: null, limit: 500 })).items;
+    assert.equal((await stands()).length, 1);
+    const taken = await wrote(w, takeOutOfStage, { ...at, item: first.id });
+    assert.deepEqual(taken.stages[0]?.placed, []);
+    assert.deepEqual(await stands(), []);
+    const kept = value(
+      await act(w, placingsIn, { progression: "meetings", entity: council, after: null, limit: 500 }),
+    ).items;
+    assert.deepEqual(
+      kept.map((one) => [one.item, one.takenOut !== null]),
+      [
+        [first.id, true],
+        [second.id, true],
+      ],
+    );
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

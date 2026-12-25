@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { declareProgression, dischargeStage, placeInStage, stagesResting } from "../../contract.ts";
+import { declareProgression, dischargeStage, placeInStage, stagesResting, takeOutOfStage } from "../../contract.ts";
 import { datedFact, document, entity, onPage, PROJECT_A, type World, whole, world, wrote } from "./support.ts";
 
 const limited = (...documents: string[]) => ({
@@ -76,6 +76,8 @@ export const Cases = casesObject({
     ])
       await wrote(w, dischargeStage, { progression: "meetings", entity, stage: "minutes", document: given, reason });
     assert.deepEqual(resting(w, placed), [first]);
+    await wrote(w, takeOutOfStage, { progression: "meetings", entity: first, stage: "minutes", item: placed, reason });
+    assert.deepEqual(resting(w, placed), [], "one taken out again rests there no more");
     assert.deepEqual(resting(w, attesting), [second]);
     assert.deepEqual(resting(w, excuse), [first, third].sort());
     assert.deepEqual(resting(w, charter), ["meetings"]);

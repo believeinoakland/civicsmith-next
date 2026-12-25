@@ -1,0 +1,21 @@
+# `w3-calendar`: an item taken out of a stage, and what is raised anew
+
+## Met
+
+Of `w3-calendar-move.md`, `w3-calendar-users.md` and `w3-time-contracts.md`, what they owe the builder of `substrate/calendar`:
+
+- `substrate/calendar`: `takeOutOfStage`, `NotPlaced`, `StagePlacing`, `placingsIn`, `placingsOf` and `Instance.weakest`, with the head's rule "an item in a stage" and what the other comments say by it. The contract is its paper, word for word, but for the comment of `overdueRaised`; the paper has left the folder.
+- `substrate/calendar`: the notices `ncq3q58xk` and `nj4eqstbz` (`vh3ss6`): a row taken out moves whole into `taken_out`, and an event counts once by the id it stands under, in placing, reading and taking out.
+- `substrate/calendar`: the flaw `nyxxf5yaz`: a stage overdue again from the same day is raised anew by the next scan, and what was raised before stays left out. The comment of `overdueRaised` promises it for an event canceled or put off, for a date changed and changed back, and for an item taken out and placed again; it says what holds between two scans, and what a member is told who may not see why it ended.
+- `edge/words`: the act `take_out_of_stage`, the refusal `not_placed`, and `place_in_stage`, which no longer says that an item can't be taken out. `placings_in` and `placings_of` are looks, which have no words.
+
+## Owed by others
+
+- `slice/bias`: its `CLAUDE.md` says that `substrate/time` fills `registerMeasure`; it is `substrate/calendar` (flaw notice `nw93zrhr5`).
+- `slice/projects`: `InstanceRead.weakest` is `Instance.weakest`, which `main` then has.
+- `ui/document`: "Steps it is threaded to" is `placingsOf`, and one is taken out by `takeOutOfStage`; both are there.
+
+## Must act
+
+- `substrate/calendar` `overdueRaised` -> none: nobody reads it yet. Whoever builds what shows "Noticed" keeps the position as it is given, whole, since it may now name what was passed over too.
+- `substrate/calendar` * -> none: `Instance` has one field more, which `ui/subjects` needs not show; `StageReading.placed` names an event by the id it stands under, which every read of it answers to; the other changed items' words say more and keep their shape; the rest is new.

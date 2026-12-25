@@ -18,6 +18,7 @@ import { factsDueRun, proposeDeadlineRun, rulesDueRun } from "./due.ts";
 import { actOnLocalFactRun, localFactRun } from "./local-facts.ts";
 import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
+import { placingsInRun, placingsOfRun, takeOutOfStageRun } from "./placings.ts";
 import {
   decideQuestionRun,
   declareProgressionRun,
@@ -70,6 +71,9 @@ export function startCalendar(
     provide(D.declareProgression, declareProgressionRun),
     provide(D.readProgression, readProgressionRun),
     provide(D.placeInStage, placeInStageRun),
+    provide(D.takeOutOfStage, takeOutOfStageRun),
+    provide(D.placingsIn, placingsInRun),
+    provide(D.placingsOf, placingsOfRun),
     provide(D.dischargeStage, dischargeStageRun),
     provide(D.decideQuestion, decideQuestionRun),
     provide(D.readInstance, readInstanceRun),

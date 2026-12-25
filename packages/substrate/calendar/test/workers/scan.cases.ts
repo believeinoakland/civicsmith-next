@@ -18,6 +18,7 @@ import {
   type OverduePosition,
   overdueRaised,
   placeInStage,
+  takeOutOfStage,
 } from "../../contract.ts";
 import { RAISED } from "../../src/tables.ts";
 import {
@@ -346,6 +347,94 @@ export const Cases = casesObject({
       assert.deepEqual(days(), ["2026-12-05"], "overdue anew, counted from the day it was held");
     },
 
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a stage overdue again from the same day, once a scan found its meeting off, is raised anew, and what was raised before stays left out":
+    async (s) => {
+      const { w, read, status, scan, bodies } = await twoOverdue(s);
+      const [council, board] = bodies;
+      const heard = read(null);
+      assert.deepEqual(heard.told, [council, board]);
+      for (const [off, day] of [
+        ["canceled", 23],
+        ["postponed", 25],
+      ] as const) {
+        await status(off);
+        assert.deepEqual(read(null).told, [board]);
+        await scan(day);
+        await status("scheduled");
+        assert.deepEqual(read(null).told, [board], "what was raised before stays left out");
+        assert.deepEqual(read(heard.next).told, []);
+        await scan(day + 1);
+        assert.deepEqual(read(null).told, [board, council]);
+      }
+      const anew = read(heard.next);
+      assert.deepEqual(anew.told, [council], "once, to a reader who went past what was raised before");
+      await scan(28);
+      assert.deepEqual(read(anew.next).told, [], "and only once");
+      assert.deepEqual(read(null, w.ctx.bo).told, [board, council]);
+    },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a stage whose meeting is off and on again between two scans is told to a reader whose position went past it": async (
+    s,
+  ) => {
+    const { read, status, scan, bodies } = await twoOverdue(s);
+    const [council, board] = bodies;
+    await status("canceled");
+    const past = read(null);
+    assert.deepEqual(past.told, [board]);
+    assert.deepEqual(read(past.next).told, []);
+    await status("scheduled");
+    const back = read(past.next);
+    assert.deepEqual(back.told, [council]);
+    assert.deepEqual(read(back.next), { told: [], next: back.next });
+    await scan(23);
+    assert.deepEqual(read(back.next).told, [], "it never ended, so nothing is raised anew");
+    assert.deepEqual(read(null).told, [council, board]);
+    await status("canceled");
+    const off = read(null);
+    await scan(24);
+    await status("scheduled");
+    assert.deepEqual(read(off.next).told, [], "ended by the scan");
+    await scan(25);
+    assert.deepEqual(read(off.next).told, [council], "and raised anew");
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a meeting off and on again by what a member may not see leaves what they are told as it was": async (s) => {
+    const { w, read, status, scan, bodies } = await twoOverdue(s);
+    const [council, board] = bodies;
+    const stated = async () => ({
+      datedFact: (await datedFact(w, document(w, true), "2026-12-01")).id,
+      passage: null,
+    });
+    const before = read(null, w.ctx.bo);
+    await status("canceled", await stated());
+    await scan(23);
+    assert.deepEqual([read(null).told, read(null, w.ctx.bo)], [[board], before]);
+    await status("scheduled", await stated());
+    await scan(24);
+    assert.deepEqual([read(null).told, read(null, w.ctx.bo)], [[board, council], before]);
+    assert.deepEqual(read(before.next, w.ctx.bo).told, []);
+    refusedWith(overdueRaised(w.calendar, w.ctx.bo, read(null).next, 10), "position_malformed");
+  },
+
+  // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+  "what was raised for an item taken out of its stage is left out, and raised anew by the scan after it is placed again":
+    async (s) => {
+      const { w, read, scan, bodies, meeting } = await twoOverdue(s);
+      const [council, board] = bodies;
+      const heard = read(null);
+      const where = { progression: "meetings", entity: council, stage: "meeting", item: meeting, reason: "It is so." };
+      await wrote(w, takeOutOfStage, where);
+      assert.deepEqual(read(null).told, [board]);
+      await wrote(w, placeInStage, where);
+      assert.deepEqual(read(null).told, [board], "what was raised before stays left out");
+      await scan(23);
+      assert.deepEqual([read(null).told, read(heard.next).told], [[board, council], [council]]);
+    },
+
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
@@ -450,6 +539,42 @@ export const Cases = casesObject({
     assert.deepEqual(value(read(after, sql`SELECT id, governing FROM ${RAISED}`)), [{ id: null, governing: null }]);
   },
 });
+
+/** Two bodies' minutes overdue and raised, the first body's meeting to be stated on or off: what a call is told after
+ *  a position, by body, and a scan on a day of December. */
+async function twoOverdue(s: DurableObjectState) {
+  const w = await world(s);
+  await minutesFlow(w);
+  const [council, board] = [await entity(w, "body", "Harbor Council"), await entity(w, "body", "Parks Board")];
+  const [meeting, other] = [await event(w, "meeting", "2026-12-01"), await event(w, "meeting", "2026-12-01")];
+  for (const [body, item] of [
+    [council, meeting.id],
+    [board, other.id],
+  ])
+    await wrote(w, placeInStage, {
+      progression: "meetings",
+      entity: body,
+      stage: "meeting",
+      item,
+      reason: "It is so.",
+    });
+  await fireOnce(w);
+  return {
+    w,
+    bodies: [council, board] as const,
+    meeting: meeting.id,
+    read: (after: OverduePosition | null, ctx = w.ctx.ann) => {
+      const { items, next } = value(overdueRaised(w.calendar, ctx, after, 10));
+      return { told: items.map((one) => one.entity), next };
+    },
+    status: (status: string, attestation: object = testimony("The notice says so.")) =>
+      wrote(w, setStatus, { event: meeting.id, status, attestation }),
+    scan: async (day: number) => {
+      w.clock.set(Date.UTC(2026, 11, day, 9, 0));
+      await fireOnce(w);
+    },
+  };
+}
 
 const TEN_DAYS = { due: "after", amount: 10, unit: "days" };
 

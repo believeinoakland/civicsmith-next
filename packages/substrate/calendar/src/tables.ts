@@ -33,7 +33,8 @@ export const DEFINITION = table(
   ]),
 );
 
-/** Every placement of an event or a document in a stage of an instance, with its grade (as JSON) as placed. */
+/** Every item that stands in a stage of an instance: an event or a document, who placed it, when and why. One taken out
+ *  again is moved whole to `taken_out`, so that whatever counts over this table counts only what stands. */
 // canon:1t7tht — An instance is assembled by following one entity
 export const PLACEMENT = table(
   "placement",
@@ -46,6 +47,21 @@ export const PLACEMENT = table(
     sql`CREATE INDEX ${t}_by_item ON ${t} (item)`,
     sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, progression)`,
   ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`] }),
+);
+
+/** Every placing taken out of its stage again, as it stood in `placement`, with who took it out, when and why. The two
+ *  tables share one line of numbers (`seq`), in the order placed. */
+// canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+export const TAKEN_OUT = table(
+  "taken_out",
+  "exported",
+  "append-only",
+  ["seq"],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, item TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, reason TEXT, taken_by TEXT NOT NULL, taken_at TEXT NOT NULL, taken_reason TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, progression)`,
+  ]),
 );
 
 /** Every exception document that discharges a stage's skip, with the bound its passage went unchecked at, or `null`,
@@ -105,9 +121,12 @@ export const RECURRENCE = table(
   ]),
 );
 
-/** Every stage the overdue scan raised, once each: by its instance and stage, and by what it was counted from and to
- *  (`counted`, as JSON: the item, its when, and the due day), so that one held on another day is raised anew though
- *  the same day is due. With it is the attestation that gave that when (`governing`; `null` where it was timed from
+/** Every stage the overdue scan raised, once each while it has not ended: by its instance and stage, and by what it was
+ *  counted from and to (`counted`, as JSON: the item, its when, and the due day), so that one held on another day is
+ *  raised anew though the same day is due. What was raised ends (`ended`, when) once what it was counted from is taken
+ *  out of its stage, or the scan reads it otherwise; `counted` is then its own number, so that the same may be raised
+ *  again, by a row that names the ended one (`follows`). Where the end came of an event's status, `ended_by` is the
+ *  attestation stating it, whose sight the end keeps; it is `null` for an end that whoever sees the item can tell. With it is the attestation that gave that when (`governing`; `null` where it was timed from
  *  a document, or raised before this was held and its event given another when since). Its id is drawn at random and
  *  says nothing of its place among them; one raised before this table had ids has none until the scan's next run
  *  gives it one, since a migration is given no randomness and no ledger of ids. */
@@ -136,6 +155,15 @@ export const RAISED = table(
         sql`ALTER TABLE ${t} ADD COLUMN id TEXT`,
         sql`ALTER TABLE ${t} ADD COLUMN governing TEXT`,
         sql`CREATE UNIQUE INDEX ${t}_by_id ON ${t} (id)`,
+      ],
+    })
+    .concat({
+      step: 4,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN ended TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN ended_by TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN follows TEXT`,
+        sql`CREATE UNIQUE INDEX ${t}_by_follows ON ${t} (follows)`,
       ],
     }),
 );
@@ -170,6 +198,7 @@ export const SCANNED = table(
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DEFINITION,
   PLACEMENT,
+  TAKEN_OUT,
   DISCHARGE,
   DECISION,
   FACT_ACT,

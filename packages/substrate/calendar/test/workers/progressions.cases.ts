@@ -9,9 +9,12 @@ import {
   dischargeStage,
   instancesFor,
   placeInStage,
+  placingsIn,
+  placingsOf,
   readInstance,
   readProgression,
   registerInForceResolver,
+  takeOutOfStage,
 } from "../../contract.ts";
 import { act, document, entity, event, onPage, refusedWith, testimony, value, whole, world, wrote } from "./support.ts";
 
@@ -387,6 +390,91 @@ export const Cases = casesObject({
       assert.deepEqual([both?.placed, both?.over, both?.state], [[hidden, open], true, "present"]);
     },
 
+  // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+  // canon:m3nb22 — A count is a disclosure
+  "an item taken out of a stage no longer counts, its placing and its taking out stay readable, and it is placed again":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      await wrote(w, declareProgression, declare("meetings", MEETING));
+      const [hidden, wrong] = [document(w, true), document(w)];
+      const at = (item: string, over: Record<string, unknown> = {}) => ({
+        ...{ progression: "meetings", entity: council, stage: "agenda", item, reason: "It is so." },
+        ...over,
+      });
+      await wrote(w, placeInStage, at(hidden));
+      const before = await wrote(w, placeInStage, at(wrong, { reason: "It looked right." }), w.ctx.bo);
+      const refused = async (args: object, code: string, ctx = w.ctx.bo) =>
+        refusedWith(await act(w, takeOutOfStage, args, ctx), code);
+      await refused(at(hidden), "not_placed");
+      await refused(at(document(w)), "not_placed");
+      await refused(at("EVT-2026-zzzzzzzzzzzzzzzz"), "not_placed");
+      await refused(at(wrong, { stage: "minutes" }), "not_placed");
+      await refused(at(wrong, { progression: "audits" }), "progression_unknown");
+      await refused(at(wrong, { entity: "ENT-2026-9999" }), "entity_unknown");
+      await refused(at(wrong, { reason: " " }), "text_malformed");
+      await refused(at("a b"), "arguments_malformed");
+      await refused(at(wrong), "not_a_member", w.ctx.sessionless);
+
+      w.outOfUse.add(wrong);
+      const taken = await wrote(w, takeOutOfStage, at(wrong, { reason: "It is another body's." }));
+      w.outOfUse.delete(wrong);
+      assert.deepEqual([taken.stages[0]?.placed, taken.stages[0]?.over, taken.weakest], [[hidden], false, hidden]);
+      const read = async () =>
+        value(await act(w, readInstance, { progression: "meetings", entity: council }, w.ctx.bo));
+      const empty = await read();
+      assert.deepEqual(
+        [before.weakest, empty.stages[0]?.placed, empty.stages[0]?.state, empty.grade, empty.weakest],
+        [wrong, [], "not_yet_due", null, null],
+        "and the one bo may not see is not told of",
+      );
+      await refused(at(wrong), "not_placed");
+      assert.deepEqual((await wrote(w, placeInStage, at(wrong), w.ctx.bo)).stages[0]?.placed, [wrong], "stands again");
+
+      const told = { progression: "meetings", entity: council, stage: "agenda" };
+      const when = w.clock.now();
+      const placings = async (after: string | null, limit: number, ctx = w.ctx.bo) =>
+        value(await act(w, placingsIn, { progression: "meetings", entity: council, after, limit }, ctx));
+      const all = await placings(null, 500, w.ctx.ann);
+      assert.deepEqual(
+        all.items.map((one) => [one.item, one.by, one.reason, one.takenOut?.by ?? null, one.takenOut?.reason ?? null]),
+        [
+          [hidden, "ann", "It is so.", null, null],
+          [wrong, "bo", "It looked right.", "ann", "It is another body's."],
+          [wrong, "bo", "It is so.", null, null],
+        ],
+      );
+      assert.equal(Date.parse(all.items[1]?.takenOut?.at ?? ""), when);
+      const first = await placings(null, 1);
+      const second = await placings(first.next, 1);
+      assert.deepEqual([...first.items, ...second.items], all.items.slice(1));
+      assert.equal(second.next, null);
+      const past = (await placings(null, 1, w.ctx.ann)).next;
+      for (const after of [past, "nowhere"])
+        refusedWith(
+          await act(w, placingsIn, { progression: "meetings", entity: council, after, limit: 1 }, w.ctx.bo),
+          "position_malformed",
+        );
+
+      const stages = async (item: string, after: string | null = null, limit = 500) =>
+        value(await act(w, placingsOf, { item, after, limit }, w.ctx.bo));
+      await wrote(w, placeInStage, at(wrong, { stage: "minutes" }));
+      const one = await stages(wrong, null, 1);
+      const rest = await stages(wrong, one.next, 1);
+      const [agenda, minutes] = [one.items[0], rest.items[0]];
+      assert.deepEqual(agenda, {
+        ...told,
+        ...{ item: wrong, by: "bo", at: agenda?.at },
+        reason: "It is so.",
+        takenOut: null,
+      });
+      assert.deepEqual([minutes?.stage, rest.next], ["minutes", null]);
+      refusedWith(await act(w, placingsOf, { item: hidden, after: null, limit: 1 }, w.ctx.bo), "passage_unknown");
+      const nobodys = { item: "EVT-2026-zzzzzzzzzzzzzzzz", after: null, limit: 1 };
+      refusedWith(await act(w, placingsOf, nobodys), "event_unknown");
+      refusedWith(await act(w, placingsOf, { item: wrong, after: "nowhere", limit: 1 }), "position_malformed");
+    },
+
   // canon:ywy608 — An instance inherits the weakest connection grade along its chain
   // canon:1t7tht — An instance is assembled by following one entity
   "an instance follows one entity and takes the weakest grade of what is placed in it; a stage holds as many as it may":
@@ -403,6 +491,7 @@ export const Cases = casesObject({
         reason: "It is so.",
       });
       assert.deepEqual(first.grade, { scale: "testimony", letter: "D", author: "ann" });
+      assert.equal(first.weakest, meeting.id);
       assert.equal(first.entity, council);
       const agenda = document(w);
       const placed = await wrote(w, placeInStage, {
@@ -418,6 +507,7 @@ export const Cases = casesObject({
         { scale: "connection", letter: null },
         "a document resolving nothing to the entity is undetermined",
       );
+      assert.equal(placed.weakest, agenda);
       const again = await wrote(w, placeInStage, {
         progression: "meetings",
         entity: council,
