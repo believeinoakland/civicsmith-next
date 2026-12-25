@@ -142,6 +142,15 @@ export const Cases = casesObject({
     assert.equal(findingEdition(w.publication, LEASE_Q, sha256("a new version")), 4);
     await publish(w, claiming(later, versions[1], 2));
 
+    // One number is never two texts', though an owner says of it otherwise later: the later word governs.
+    const [first, second] = [sha256("one text of version nine"), sha256("another text of version nine")];
+    const numbers = () => [first, second].map((digest) => findingEdition(w.publication, LEASE_Q, digest));
+    value(settle([{ edition: 9, sha256: first }]));
+    assert.deepEqual(numbers(), [9, 10]);
+    comeBack(w);
+    value(settle([{ edition: 9, sha256: second }]));
+    assert.deepEqual(numbers(), [10, 9]);
+
     // A question begun since needs no comparing.
     const begun = "INQ-2026-0077-begun-since" as Id<"INQ">;
     const asked = { chain: [finding({ inquiry: begun, claim: "It is all new" })] };

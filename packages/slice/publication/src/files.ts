@@ -195,7 +195,11 @@ export const placesCarrying: typeof Contract.placesCarrying = (publication, file
 export const publishedPlaces: typeof Contract.publishedPlaces = (publication) => (capture) =>
   placesCarrying(publication, [capture]).flatMap(({ at }) =>
     at.flatMap((place): ReturnType<ReturnType<typeof Contract.publishedPlaces>> => {
-      if ("path" in place) return [{ case: place.at.case, edition: place.at.edition, path: place.path }];
+      // The manifest lists every file but itself.
+      if ("path" in place)
+        return place.path === MANIFEST_PATH
+          ? []
+          : [{ case: place.at.case, edition: place.at.edition, path: place.path }];
       return "as" in place && place.as === "captured_copy"
         ? [{ case: place.docket.case, entry: place.docket.entry }]
         : [];

@@ -1,13 +1,15 @@
-// What the docket asks of the published editions, answered by the one slot it has (`EditionsAsked`).
+// What the docket asks of the published editions, answered by the one slot it has (`EditionsAsked`); and the consumer by
+// which the docket learns what the record found out after an order.
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { fileSize, sql } from "@civicsmith/kernel-store";
-import type { CaseHeld, EditionsAsked, EntryMove } from "@civicsmith/slice-public-docket";
+import { type CaseHeld, type EditionsAsked, type EntryMove, withholdArchives } from "@civicsmith/slice-public-docket";
 import { owe } from "./deletion.ts";
 import { beingDestroyed, removalsOf } from "./dropping.ts";
 import { type Kernel, text } from "./kernel.ts";
 import { tell } from "./moves.ts";
-import { accept, refuse } from "./outcome.ts";
-import { carrying, documentsStated, reached } from "./reach.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { carrying, documentFiles, documentsStated, reached } from "./reach.ts";
 import { documentAt } from "./standing.ts";
 import { EDITIONS } from "./tables.ts";
 
@@ -45,6 +47,7 @@ export const editionsAsked = (kernel: Kernel): EditionsAsked => ({
       : { says: document.statements.what_changed.map((one) => one.text), format: document.format };
   },
   documentsStated: (by) => documentsStated(kernel, by),
+  documentFiles: (at, material) => documentFiles(kernel, at, material),
   reached: (part) => reached(kernel, part),
   carrying: (files) => carrying(kernel, files),
   askFile: async (file) => {
@@ -61,4 +64,19 @@ export const editionsAsked = (kernel: Kernel): EditionsAsked => ({
     if (deletion !== null) owe(kernel, its, deletion);
     for (const move of moves) tell(kernel, its, withProject(kernel, move));
   },
+});
+
+/** Before what is destroyed or written, since readers are shown an archive until it is withheld. */
+const PHASE = 50;
+
+/** Has the docket withhold the archives learned of since an order. It asks for no alarm: whatever teaches the record of
+ *  an archive leaves work of its own, and so a firing. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export const lateArchives = (kernel: Kernel): ConsumerSpec => ({
+  name: "late-archives",
+  phase: must(parsePhase(PHASE), "the consumer's phase"),
+  wake: () => null,
+  due: () => "every_firing",
+  run: async () => ({ endedRows: withholdArchives(kernel.start.docket) }),
+  holdsItself: false,
 });

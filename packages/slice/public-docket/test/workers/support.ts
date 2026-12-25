@@ -184,6 +184,11 @@ export class Editions implements EditionsAsked {
         })
         .map(({ document, material }) => ({ document, material, at })),
     );
+  readonly documentFiles: EditionsAsked["documentFiles"] = (at, material) =>
+    this.cases
+      .get(at.case)
+      ?.editions[at.edition - 1]?.documents.filter((one) => one.material === material)
+      .flatMap((one) => one.files ?? [one.material]) ?? [];
   readonly reached: EditionsAsked["reached"] = ({ case: of, concerned, part, documents, materials }) => {
     const reached: EditionReached[] = [];
     const files = new Set<Sha256Hex>();

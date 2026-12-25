@@ -17,7 +17,7 @@ import type {
   StoredFileAsked,
 } from "../contract.ts";
 import type { EntryAct } from "./crossing.ts";
-import { barsAgainst, documentsNamed, isNamedBy } from "./documents.ts";
+import { barsAgainst, bytesStated, documentsNamed, isNamedBy } from "./documents.ts";
 import { fileOf } from "./entry-format.ts";
 import { type Kernel, text, whole } from "./kernel.ts";
 import { goesOnFrom } from "./numbers.ts";
@@ -25,7 +25,8 @@ import { copyDeletedBy, isDeleted, withheldFrom } from "./orders.ts";
 import { refuse } from "./outcome.ts";
 import { type On, type Reached, reachOf } from "./reach.ts";
 import { dayAt } from "./shape.ts";
-import { ENDS, ENTRIES, HOLDS, REACH, STAMPS } from "./tables.ts";
+import { ENDS, ENTRIES, HOLDS, REACH } from "./tables.ts";
+import { textOf } from "./texts.ts";
 import { wordsDigest, wordsOfEntry } from "./words.ts";
 
 const entryRow = (kernel: Kernel, of: Id<"CASE">, entry: number): Row | null =>
@@ -78,6 +79,19 @@ function endedBy(
     for (const { place } of named) places.add(place);
   }
   return { places: [...places] };
+}
+
+/** Whether the withdrawals held here name already every edition that another would. It is read from what they say, since
+ *  an edition this copy lacks has no stamp. */
+// canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
+function isWithdrawn(kernel: Kernel, of: Id<"CASE">, edition: DocketEntry["edition"]): boolean {
+  const named = kernel
+    .rows(sql`SELECT text_sha256 FROM ${ENTRIES} WHERE case_id = ${of} AND kind = 'withdrawal'`)
+    .map((row) => (JSON.parse(textOf(kernel, text(row, "text_sha256"))) as DocketEntry).edition);
+  let through = Math.max(0, ...named.map((one) => (typeof one === "number" ? 0 : one.through)));
+  if (typeof edition === "number") return edition <= through || named.includes(edition);
+  while (named.includes(through + 1)) through++;
+  return edition.through <= through;
 }
 
 /** A file or a field of an edition the entry does not concern. */
@@ -200,15 +214,7 @@ export function judgeEntry(
     if (now.length !== body.whatChanged.length || now.some((said, i) => said !== body.whatChanged[i]))
       return no("quote_differs");
   }
-  if (body.kind === "withdrawal" && through <= held) {
-    // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
-    const withdrawn = new Set(
-      kernel
-        .rows(sql`SELECT DISTINCT edition FROM ${STAMPS} WHERE case_id = ${of} AND stamp = 'withdrawn'`)
-        .map((row) => row["edition"]),
-    );
-    if (concerned.every((edition) => withdrawn.has(edition))) return no("already_withdrawn");
-  }
+  if (body.kind === "withdrawal" && isWithdrawn(kernel, of, entry.edition)) return no("already_withdrawn");
 
   if (body.kind === "deletion") {
     const ref: EditionRef = { case: of, edition: through };
@@ -299,9 +305,10 @@ function ownBar(
     reached.some((one) => one.reached === kind && one.sha256 === digest);
   const file = files.find((one) => withheld("file", one));
   if (file !== undefined) return refuse("material_under_order", { file, order });
-  const [its] = documents;
+  const [its] = bytesStated(kernel, documents);
   if (its !== undefined) {
-    const isNamed = withheld("file", its.material) || body.order.parts.some((part) => isNamedBy(kernel, of, part, its));
+    const isWithheld = [its.material, its.bytes].some((one) => one !== null && withheld("file", one));
+    const isNamed = isWithheld || body.order.parts.some((part) => isNamedBy(kernel, of, part, its));
     if (isNamed) return refuse("material_under_order", { file: its.material, order });
   }
   const again = words.find((one) => withheld("words", wordsDigest(one.says)));

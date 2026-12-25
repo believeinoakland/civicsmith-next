@@ -24,6 +24,7 @@ import {
   orderOverFiles,
   unlawfulOver,
   withheldIn,
+  withholdArchives,
 } from "../../contract.ts";
 import {
   ANA_M,
@@ -51,14 +52,13 @@ import {
 } from "./support.ts";
 
 const [ONE, TWO, THREE] = [caseId(1), caseId(2), caseId(3)];
-const [REPORT, TWIN, OTHER] = ["report", "twin", "other"].map((name) => id<string>(`INFO-2026-0042-${name}`)) as [
-  Id<string>,
-  Id<string>,
-  Id<string>,
-];
+const [REPORT, TWIN, OTHER, ZIPPED] = ["report", "twin", "other", "zipped"].map((name) =>
+  id<string>(`INFO-2026-0042-${name}`),
+) as [Id<string>, Id<string>, Id<string>, Id<string>];
 /** The report as it came, the archive it was cut from, a covered copy of it, and the fingerprints that seal it. */
 const [PLAIN, ARCHIVE, COVERED] = [file("the report"), file("the report, zipped"), file("the report, covered")];
 const [SEALED, TWIN_SEALED] = [sha256("the report, sealed"), sha256("the twin, sealed")];
+const ZIPPED_SEALED = sha256("the report, zipped and sealed");
 
 /** What an act brings of a document that it states and carries nothing of. */
 const stating = (document: Id<string>, material: Sha256Hex, sealed = true): ActBrings => ({
@@ -81,13 +81,13 @@ const covering = (carried = true): EntryBody =>
 /** A world whose record holds the report twice, and knows of an archive that holds it. */
 async function recorded(state: DurableObjectState): Promise<World> {
   const w = await world(state);
-  w.now.bytes.set(REPORT, PLAIN).set(TWIN, PLAIN).set(OTHER, file("another report"));
+  w.now.bytes.set(REPORT, PLAIN).set(TWIN, PLAIN).set(OTHER, file("another report")).set(ZIPPED, ARCHIVE);
   w.now.archives.set(PLAIN, [ARCHIVE]);
   return w;
 }
 
 /** Asserts what is said against the report in each form: under another fingerprint, as another document of its bytes, and
- *  inside an archive that comes with another document. */
+ *  inside an archive that comes with another document or is a document itself. */
 function barred(w: World, code: string | null, by: EntryRef | null, label: string): void {
   const all: readonly (readonly [ActBrings, Sha256Hex])[] = [
     [stating(REPORT, SEALED), SEALED],
@@ -96,6 +96,8 @@ function barred(w: World, code: string | null, by: EntryRef | null, label: strin
     [stating(TWIN, PLAIN, false), PLAIN],
     [carrying(PLAIN), PLAIN],
     [carrying(ARCHIVE), ARCHIVE],
+    [stating(ZIPPED, ZIPPED_SEALED), ZIPPED_SEALED],
+    [stating(ZIPPED, ARCHIVE, false), ARCHIVE],
   ];
   for (const [i, [brings, named]] of all.entries())
     assert.deepEqual(
@@ -227,11 +229,60 @@ export const Cases = casesObject({
     refused(letInAgain(w.docket, { case: TWO, entry }, ANA_M), "entry_unknown");
     for (let i = 0; i < 2; i++) value(letInAgain(w.docket, copy, ANA_M));
     barred(w, "material_unlawful", whole, "an edition, the copy let in");
+    assert.deepEqual(
+      barsOver(w.docket, carrying(COVERED)).map((one) => [one.code, one.order]),
+      [["material_unlawful", whole]],
+      "the copy it carried",
+    );
     assert.deepEqual([unlawfulOver(w.docket, REPORT), unlawfulOver(w.docket, TWIN)], [whole, whole]);
     value(letInAgain(w.docket, whole, ANA_M));
     barred(w, null, null, "all let in");
     assert.equal(unlawfulOver(w.docket, REPORT), null);
   },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "an archive that carries what an order names is withheld wherever it is, though the record learns of it later":
+    async (state) => {
+      const w = await recorded(state);
+      publish(w, ONE, { documents: [{ document: REPORT, material: PLAIN }] });
+      publish(w, TWO, { documents: [{ document: OTHER, material: file("another report"), files: [ARCHIVE] }] });
+      publish(w, THREE);
+      const zipped = disclosure("Its archive.", captured("the report, zipped"));
+      const entry = await place(w, THREE, zipped, {}, OTHER);
+      const part = { part: "material", material: PLAIN } as const;
+      const isWithheld = (by: EntryRef | null) => {
+        const says = value(docketEntryAt(w.docket, THREE, entry)).says;
+        assert.deepEqual("withheld" in says ? says.withheld : null, by);
+        const { withheld } = editionStanding(w.docket, { case: TWO, edition: 1 });
+        assert.deepEqual(
+          withheld.map((one) => [one.part, one.by]),
+          by === null ? [] : [[part, by]],
+        );
+        assert.deepEqual(orderOverFiles(w.docket, [ARCHIVE]), by === null ? null : { file: ARCHIVE, by });
+      };
+      const before = { case: ONE, entry: await place(w, ONE, order("seal", [part])) };
+      isWithheld(before);
+      await place(w, ONE, unseal(before.entry));
+
+      w.now.archives.clear();
+      const by = { case: ONE, entry: await place(w, ONE, order("seal", [part])) };
+      assert.equal(withholdArchives(w.docket), false);
+      isWithheld(null);
+      w.now.archives.set(PLAIN, [ARCHIVE]);
+      w.editions.moves.length = 0;
+      assert.equal(withholdArchives(w.docket), true);
+      isWithheld(by);
+      const stamped = editionStanding(w.docket, { case: TWO, edition: 1 }).stamps.at(-1);
+      assert.ok(stamped?.is === "ordered");
+      assert.deepEqual([stamped.by, stamped.parts, stamped.endedBy], [by, [part], []]);
+      const moved = () => w.editions.moves.map((one) => [one.happened, one.case, "effect" in one ? one.effect : null]);
+      assert.deepEqual(moved(), [["ordered", TWO, "seal"]]);
+      assert.equal(withholdArchives(w.docket), false, "once");
+      w.editions.moves.length = 0;
+      await place(w, ONE, unseal(by.entry));
+      isWithheld(null);
+      assert.ok(moved().some(([, of, effect]) => of === TWO && effect === "unseal"));
+    },
 
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
   "an order is a ground to delete a copy where it requires that and names the entry, its document or its bytes": async (
@@ -298,6 +349,11 @@ export const Cases = casesObject({
       entries: [],
       otherForms: [],
     });
+    // What ends an earlier order's hold puts no stamp.
+    const by = await place(w, ONE, order("seal", [{ part: "edition" }]));
+    const ending = entryOf(w, ONE, unseal(by));
+    const nothing = { stamps: [], reaches: [], entries: [], otherForms: [] };
+    assert.deepEqual(value(foreseeEntry(w.docket, ending, ANA_M, { brings: documentOf(file("ending")) })), nothing);
   },
 
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it

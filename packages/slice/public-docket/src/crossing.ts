@@ -5,7 +5,7 @@ import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as Contract from "../contract.ts";
 import type { Delivered, DocketEntry, EntryFacts, StoredFileAsked } from "../contract.ts";
-import type { Kernel } from "./kernel.ts";
+import { Kernel } from "./kernel.ts";
 import type { Written } from "./texts.ts";
 
 /** An entry as it was verified. Its signer stays in memory for as long as the act takes, and is kept nowhere. */
@@ -59,4 +59,5 @@ export class Crossing<S extends Step> {
   }
 }
 
-export const fileOfEntry: typeof Contract.fileOfEntry = (entry) => Crossing.at(entry, "cleared").act.file;
+export const fileOfEntry: typeof Contract.fileOfEntry = (entry, docket) =>
+  Crossing.at(entry, "cleared", docket === undefined ? undefined : Kernel.of(docket)).act.file;

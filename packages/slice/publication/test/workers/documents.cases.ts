@@ -33,6 +33,7 @@ import {
   file,
   finding,
   id,
+  LEASE,
   LEASE_ID,
   newCase,
   order,
@@ -356,6 +357,21 @@ export const Cases = casesObject({
       await place(w, two, copyDeletion(sent.entry, null));
       assert.deepEqual(all(), [second, third, { ...fourth, file: null }]);
     },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "an archive that the record learns of after the order is withheld at the next firing": async (state, env) => {
+    const w = await world(state, env);
+    const one = newCase(w);
+    await publish(w, caseOf(one));
+    const zipped = "the lease, zipped";
+    await place(w, one, response(zipped));
+    const by = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: LEASE }])) };
+    await runCaseFiles(w);
+    value(await readPublishedFile(w.publication, file(zipped), whole));
+    w.now.archives.set(LEASE, [file(zipped)]);
+    await runCaseFiles(w);
+    refused(await readPublishedFile(w.publication, file(zipped), whole), "file_withheld", { order: by });
+  },
 
   // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening

@@ -14,6 +14,7 @@ import { readCaseDocument, writeCaseDocument } from "@civicsmith/slice-case-docu
 import { caseFilePath } from "@civicsmith/slice-case-judging";
 import {
   anyFindingWithheld,
+  barsOver,
   type DeletionGround,
   docketEntryAt,
   docketOf,
@@ -340,6 +341,7 @@ export const Cases = casesObject({
     for (const { sha256: archive } of archives.parts) assert.deepEqual(find(archive), []);
     const entry = value(docketEntryAt(w.docket, two, sent));
     assert.deepEqual(find(entry.sha256), [], "an entry's own text is no document");
+    assert.deepEqual(find(value(caseFileOf(w.publication, at(one))).sha256), [], "nor is a manifest");
     await place(w, one, order("seal", [{ part: "material", material: page }]));
     assert.deepEqual(find(page), places, "whatever an order withholds");
     const ground = { is: "unlawful_to_hold" } as const;
@@ -358,6 +360,11 @@ export const Cases = casesObject({
     // An owner may let what the deletion was for in again, and still nothing is published over what is going.
     const by = { case: one, entry: await place(w, one, deletion()) };
     refused(publishEdition(w.publication, ready), "material_unlawful", { file: MINUTES, order: by });
+    assert.deepEqual(
+      barsOver(w.docket, { documents: [], files: [MINUTES_TEXT], words: [] }).map((one) => ({ ...one })),
+      [{ ok: false, code: "material_unlawful", file: MINUTES_TEXT, order: by }],
+      "each file it carried of a document too",
+    );
     value(letInAgain(w.docket, by, ANA_M));
     refused(publishEdition(w.publication, ready), "file_being_destroyed", { file: MINUTES });
     await runCaseFiles(w);

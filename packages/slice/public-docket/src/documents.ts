@@ -11,8 +11,8 @@ import type {
   EntryRef,
   MaterialUnderOrder,
   MaterialUnlawful,
+  OrderEffect,
   OrderedPart,
-  OrderRef,
   OtherForm,
   RefusalDetail,
   WordsUnderOrder,
@@ -61,11 +61,10 @@ function archivesOf(kernel: Kernel, digests: Iterable<Sha256Hex>): ReadonlySet<S
   return found;
 }
 
-/** What each document an act states is of, `null` where nothing is known of it. */
-function bytesStated(
-  kernel: Kernel,
-  documents: ActBrings["documents"],
-): readonly { readonly document: DocumentId; readonly material: Sha256Hex; readonly bytes: Sha256Hex | null }[] {
+/** A document as an act states it, and what it is of, `null` where nothing is known of it. */
+type Stated = { readonly document: DocumentId; readonly material: Sha256Hex; readonly bytes: Sha256Hex | null };
+
+export function bytesStated(kernel: Kernel, documents: ActBrings["documents"]): readonly Stated[] {
   const known = bytesOf(
     kernel,
     documents.filter((one) => one.sealed).map((one) => one.document),
@@ -113,9 +112,11 @@ function alike(kernel: Kernel, documents: readonly DocumentId[], given: readonly
 /** Every document of the same bytes as one of some. */
 export const sameAs = (kernel: Kernel, documents: readonly DocumentId[]): Alike => alike(kernel, documents, []);
 
-/** Whether a document is among them, by its id or by one of the digests it is told by. */
-const isAlike = ({ documents, digests }: Alike, document: DocumentId, ...by: readonly (Sha256Hex | null)[]): boolean =>
-  documents.has(document) || by.some((one) => one !== null && digests.has(one));
+const holds = ({ digests, archives }: Alike, digest: Sha256Hex): boolean => digests.has(digest) || archives.has(digest);
+
+/** Whether a document is among them, by its id or by one of the digests it is told by, or is an archive that holds one. */
+const isAlike = (named: Alike, document: DocumentId, ...by: readonly (Sha256Hex | null)[]): boolean =>
+  named.documents.has(document) || by.some((one) => one !== null && holds(named, one));
 
 const OF_A_DOCUMENT: ReadonlySet<string> = new Set(["original", "copy", "extracted_text"]);
 
@@ -124,6 +125,12 @@ const OF_A_DOCUMENT: ReadonlySet<string> = new Set(["original", "copy", "extract
 function fingerprintAt(path: string): Sha256Hex | null {
   const entry = readCaseFilePath(path);
   return entry !== null && "material" in entry && OF_A_DOCUMENT.has(entry.is) ? entry.material : null;
+}
+
+/** The digest that a case file's path gives of the file at it, `null` for one that gives none. */
+export function digestAt(path: string): Sha256Hex | null {
+  const entry = readCaseFilePath(path);
+  return entry !== null && "sha256" in entry ? entry.sha256 : null;
 }
 
 /** The documents that a part of an order on a case's docket names, or `null` for a part that names none. An edition this
@@ -177,15 +184,9 @@ export function documentsNamed(kernel: Kernel, of: Id<"CASE">, part: OrderedPart
 }
 
 /** Whether a part of an order on a case's docket names a document, as an act states it. */
-export function isNamedBy(
-  kernel: Kernel,
-  of: Id<"CASE">,
-  part: OrderedPart,
-  document: ActBrings["documents"][number],
-): boolean {
+export function isNamedBy(kernel: Kernel, of: Id<"CASE">, part: OrderedPart, its: Stated): boolean {
   const named = documentsNamed(kernel, of, part);
-  const [its] = bytesStated(kernel, [document]);
-  return named !== null && its !== undefined && isAlike(named, its.document, its.bytes, its.material);
+  return named !== null && isAlike(named, its.document, its.bytes, its.material);
 }
 
 /** Every entry that brings one of some documents, or states or carries one of their bytes, oldest first. */
@@ -247,17 +248,20 @@ export function otherFormsOf(kernel: Kernel, of: Id<"CASE">, parts: readonly Ord
 // ---- what stands against a document ----
 
 /** Something that keeps documents out, by the entry that does. */
-type Against = { readonly by: EntryRef; readonly named: Alike };
+export type Against = { readonly by: EntryRef; readonly named: Alike };
+
+/** The same of one part of an order, by its place among the order's. */
+export type Ordered = Against & { readonly place: number; readonly effect: OrderEffect };
 
 /** Each part of an order that stands and names a document, the earliest first. */
 // canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
-function* ordered(kernel: Kernel): Generator<Against> {
+export function* ordered(kernel: Kernel): Generator<Ordered> {
   for (const row of kernel.rows(
-    sql`SELECT h.order_case, h.order_entry, h.part FROM ${HOLDS} h WHERE NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = h.order_case AND e.order_entry = h.order_entry AND e.place = h.place) ORDER BY h.write_order`,
+    sql`SELECT h.order_case, h.order_entry, h.place, h.effect, h.part FROM ${HOLDS} h WHERE NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = h.order_case AND e.order_entry = h.order_entry AND e.place = h.place) ORDER BY h.write_order`,
   )) {
     const by = entryRef(row, "order_case", "order_entry");
     const named = documentsNamed(kernel, by.case, JSON.parse(text(row, "part")) as OrderedPart);
-    if (named !== null) yield { by, named };
+    if (named !== null) yield { by, named, place: whole(row, "place"), effect: text(row, "effect") as OrderEffect };
   }
 }
 
@@ -275,19 +279,18 @@ function* unlawful(kernel: Kernel): Generator<Against> {
       continue;
     }
     const at = { case: by.case, edition: whole(row, "edition") };
-    const stated = kernel.editions.documentsStated({ at, path: null });
+    const { editions } = kernel;
+    const stated = editions.documentsStated({ at, path: null });
     yield {
       by,
       named: alike(
         kernel,
         stated.map((one) => one.document),
-        stated.map((one) => one.material),
+        stated.flatMap(({ material }) => [material, ...editions.documentFiles(at, material)]),
       ),
     };
   }
 }
-
-const holds = ({ named }: Against, file: Sha256Hex): boolean => named.digests.has(file) || named.archives.has(file);
 
 type Bar = Refused<MaterialUnderOrder | MaterialUnlawful | BytesUnknown | WordsUnderOrder, RefusalDetail>;
 
@@ -303,18 +306,19 @@ export function barsAgainst(kernel: Kernel, { documents, files, words }: ActBrin
   };
   if (documents.length > 0 || files.length > 0) {
     const [orders, deletions] = [[...ordered(kernel)], [...unlawful(kernel)]];
-    /** The order over a digest wherever it stands, or, of what its reach was found without, over what it is. */
-    const orderOf = (digest: Sha256Hex, is: (one: Against) => boolean): OrderRef | null =>
-      firstWithheld(kernel, "file", [digest])?.by ?? orders.find(is)?.by ?? null;
-    const judge = (file: Sha256Hex, is: (one: Against) => boolean): void => {
-      const order = orderOf(file, is);
-      if (order !== null) bar("material_under_order", { file, order });
+    /** Judges what is told by some digests, the first as the act states it: by the order over one of them wherever it
+     *  stands, or, of what its reach was found without, over what it is. */
+    const judge = (told: readonly [Sha256Hex, ...Sha256Hex[]], is: (one: Against) => boolean): void => {
+      const [file] = told;
+      const order = firstWithheld(kernel, "file", told)?.by ?? orders.find(is)?.by;
+      if (order !== undefined) bar("material_under_order", { file, order });
       const deletion = deletions.find(is);
       if (deletion !== undefined) bar("material_unlawful", { file, order: deletion.by });
     };
-    for (const file of files) judge(file, (one) => holds(one, file));
+    for (const file of files) judge([file], ({ named }) => holds(named, file));
     for (const { document, material, bytes } of bytesStated(kernel, documents)) {
-      judge(material, (one) => isAlike(one.named, document, bytes, material));
+      const told = bytes === null ? ([material] as const) : ([material, bytes] as const);
+      judge(told, ({ named }) => isAlike(named, document, ...told));
       if (bytes === null) bar("bytes_unknown", { file: material });
     }
   }

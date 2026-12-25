@@ -8,8 +8,7 @@
 // - `documentsStated` of `EditionsAsked` takes a `path` that is never `null` again: it is `null` only since an edition's
 //   deletion as unlawful to hold doesn't say which document was the cause, so that each one it stated counts;
 // - `EntryRefusal` gets `MaterialUnknown`, and `DocketEntry` may be on every edition `through` the newest for a
-//   `document_deletion` too;
-// - `EditionsAsked` gets `documentFiles`.
+//   `document_deletion` too.
 
 // ---- what is asked of the published editions ----
 
@@ -46,11 +45,10 @@ export type EntryMove = { readonly case: Id<"CASE">; readonly at: Instant } & (
   | { readonly happened: "entry_placed"; readonly entry: number; readonly kind: EntryBody["kind"] }
 );
 
-/** Of `EditionsAsked`: every file by which an edition carries a document, by the fingerprint it states of it: its
- *  original, copy and text, and each container it came in; none where it states no such document, carries nothing of
- *  it, or is deleted. What was deleted since stays among them. And of `carrying`: every edition that stands and carries
- *  a file, and from which it was not deleted. */
-export type DocumentFiles = (at: EditionRef, material: Sha256Hex) => readonly Sha256Hex[];
+/** Of `EditionsAsked`: every edition that stands and carries a file, and from which it was not deleted. */
+export type Carrying = (
+  files: readonly Sha256Hex[],
+) => readonly { readonly file: Sha256Hex; readonly at: readonly EditionRef[] }[];
 
 // ---- what refuses an edition or an entry ----
 

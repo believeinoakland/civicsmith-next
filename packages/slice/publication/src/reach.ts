@@ -80,13 +80,16 @@ export const carrying = (kernel: Kernel, files: readonly Sha256Hex[]): ReturnTyp
 
 // ---- what an order reaches ----
 
+/** The folder of a case file that holds what an edition keeps beside a fingerprint. */
+const folderOf = (material: Sha256Hex): string => caseFilePath({ is: "original", material }).replace(/[^/]*$/, "");
+
 /** Every file that an edition keeps beside a fingerprint it states of a document. */
 function filesUnder(
   kernel: Kernel,
   material: Sha256Hex,
   document: Id<string> | null = null,
 ): readonly { readonly sha256: Sha256Hex; readonly is: CaseFileEntry["is"] }[] {
-  const folder = caseFilePath({ is: "original", material }).replace(/[^/]*$/, "");
+  const folder = folderOf(material);
   return kernel
     .rows(
       sql`SELECT DISTINCT f.sha256, f.path FROM ${FILES} f JOIN ${SIGNATURES} s ON s.case_id = f.case_id AND s.edition = f.edition WHERE s.of_kind = 'material' AND s.named = ${material} AND (${document} IS NULL OR s.id = ${document}) AND f.path >= ${folder} AND f.path < ${`${folder}~`}`,
@@ -98,6 +101,20 @@ function filesUnder(
 }
 /** The files that hold a document whole, or its words. */
 const IS_IT: ReadonlySet<CaseFileEntry["is"]> = new Set(["original", "copy", "extracted_text", "container"]);
+
+/** Every file by which one edition carries a document it states, one deleted since too: the rows of its files stay. */
+// canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
+export function documentFiles(kernel: Kernel, { case: of, edition }: EditionRef, material: Sha256Hex): Sha256Hex[] {
+  const folder = folderOf(material);
+  return kernel
+    .rows(
+      sql`SELECT sha256, path FROM ${FILES} WHERE case_id = ${of} AND edition = ${edition} AND path >= ${folder} AND path < ${`${folder}~`} ORDER BY path`,
+    )
+    .flatMap((row) => {
+      const is = readCaseFilePath(text(row, "path"))?.is;
+      return is !== undefined && IS_IT.has(is) ? [text(row, "sha256") as Sha256Hex] : [];
+    });
+}
 
 /** Finds what one part of an order reaches in the editions that stand, whatever case they are of. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently

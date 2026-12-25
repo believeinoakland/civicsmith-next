@@ -329,7 +329,8 @@ export async function signedEdition(by: Key, doc: CaseDocument): Promise<SignedE
 
 /** Signs and verifies an edition, and answers what clearing it does. */
 export async function clearingEdition(w: Publishing, by: Signer, doc: CaseDocument, signedAt = secondNow(w)) {
-  for (const one of doc.materials) if (!("sealed" in one && one.sealed)) documentIsOf(one.document, one.sha256);
+  for (const one of doc.materials)
+    if (!("sealed" in one && one.sealed)) documentIsOf(w.docket, one.document, one.sha256);
   const signed = await signedEdition(by.key, doc);
   const verified = value(await verifyEdition(w.publication, by.ctx, signed, by.member));
   return clearEdition(w.publication, verified, { signedAt, delivered: "by_signer" });
@@ -397,7 +398,7 @@ export async function signedEntry(by: Key, entry: DocketEntry): Promise<SignedEn
 /** Signs and verifies an entry, and answers what clearing it does. */
 export async function clearingEntry(w: Publishing, by: Signer, entry: DocketEntry, facts: EntryFacts) {
   const captured = "captured" in entry.body ? entry.body.captured : null;
-  if (facts.brings !== null && captured?.sealed === false) documentIsOf(facts.brings, captured.sha256);
+  if (facts.brings !== null && captured?.sealed === false) documentIsOf(w.docket, facts.brings, captured.sha256);
   const signed = await signedEntry(by.key, entry);
   const verified = value(await verifyDocketEntry(w.docket, by.ctx, signed, by.member));
   return clearEntry(w.docket, verified, "by_signer", facts);

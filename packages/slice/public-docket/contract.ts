@@ -99,6 +99,7 @@ import {
   clearEntry as clearEntryImpl,
   foreseeEntry as foreseeEntryImpl,
   readyEntry as readyEntryImpl,
+  withholdArchives as withholdArchivesImpl,
 } from "./src/placing.ts";
 import { readDocketPosition as readDocketPositionImpl } from "./src/positions.ts";
 import { PUBLIC_DOCKET_READINGS as PUBLIC_DOCKET_READINGSImpl } from "./src/readings.ts";
@@ -178,7 +179,7 @@ export type EditionUnknown = "edition_unknown";
 export type CaseUnknown = "case_unknown";
 
 /** A position in a list of this package's: where one of the list's own items stands, and nothing of what comes after
- *  it. Made only by the read of that list and by `readPosition`. */
+ *  it. Made only by the read of that list and by the reader of its positions, for a docket `readDocketPosition`. */
 export type PublishedPosition = Branded<string, "PublishedPosition">;
 
 /** The edition was published and has since been deleted for cause; the detail's `order` is the docket entry that deleted
@@ -192,7 +193,7 @@ export type PositionUnknown = "position_unknown";
 /** One page of a list: its items, and the position to read the next page after, or `null` when none remain. A read
  *  takes a position (`null` for the start) and a limit, and gives at most the limit, and at most 200 items; a limit
  *  that is not a positive whole number gives none. A position of another list is a defect and throws, so one from
- *  outside goes through `readPosition` first. */
+ *  outside goes through the list's own reader first, a docket's through `readDocketPosition`. */
 export type PublishedPage<T> = { readonly items: readonly T[]; readonly next: PublishedPosition | null };
 
 // ---- what is asked of the published editions ----
@@ -278,7 +279,8 @@ export type EntryMove = { readonly case: Id<"CASE">; readonly at: Instant } & (
  *
  *  - *When.* As an entry is judged: cleared, foreseen, and again in the commit that places it, there in that
  *    commit's own transaction, which both packages share. `caseHeld` is asked by the reads here too. Everything
- *    asked is read again each time: no answer is kept but what an order reaches, once, with the order.
+ *    asked is read again each time: no answer is kept but what an order reaches, once, with the order, and with an
+ *    archive learned of later (`withholdArchives`), which asks `carrying` and tells `written` too.
  *  - *Waiting.* Each answers at once, but `askFile`, which asks the file store. It is waited for as an entry is made
  *    ready, in no transaction.
  *  - *Nothing but `written` writes.* The others change nothing, and none calls the docket back but by its reads.
@@ -299,6 +301,9 @@ export type EntryMove = { readonly case: Id<"CASE">; readonly at: Instant } & (
  *    first: those by one of some fingerprints; those of some documents; or those of an edition, all of them where the
  *    path is `null`, and else those whose file at that path is a document's own original, its copy or its text, and
  *    none for any other path.
+ *  - `documentFiles`: every file by which an edition carries a document, by the fingerprint it states of it: its
+ *    original, its copy, its text and each container it came in; none where it states no such document or carries
+ *    nothing of it. An edition deleted since answers as it did.
  *  - `reached`: what one part of an order reaches in the editions, as they stand.
  *  - `carrying`: for each of some files, in the order given, every edition that stands and carries it, in its case
  *    file, as its manifest or as an archive.
@@ -319,6 +324,7 @@ export type EditionsAsked = {
       | { readonly documents: readonly Id<string>[] }
       | { readonly at: EditionRef; readonly path: string | null },
   ) => readonly DocumentStated[];
+  readonly documentFiles: (at: EditionRef, material: Sha256Hex) => readonly Sha256Hex[];
   readonly reached: (part: OrderPartAsked) => EditionsReached;
   readonly carrying: (
     files: readonly Sha256Hex[],
@@ -381,8 +387,8 @@ export type MaterialUnderOrder = "material_under_order";
 
 /** The act brings a document, under whichever fingerprint, or one of the same bytes, an archive that holds one, or
  *  its copy, that an entry deleted as unlawful to hold, and no owner has let it in again (`letInAgain`). Of an edition
- *  deleted so, whose entry doesn't say what in it was the cause, that is each document it stated. The detail names it as the act states it (`file`), and the entry that deleted it
- *  (`order`). A court order that goes without its copy is not refused so. */
+ *  deleted so, whose entry doesn't say what in it was the cause, that is each document it stated, with each file it
+ *  carried of one. The detail names it as the act states it (`file`), and the entry that deleted it (`order`). A court order that goes without its copy is not refused so. */
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export type MaterialUnlawful = "material_unlawful";
@@ -423,10 +429,11 @@ export type RefusalDetail = {
  *  know what the team published after it was made, and would give that one's number to another text. So:
  *
  *  - `sure`: no copy was put back since the case's id was drawn, or an owner has said since the last was that
- *    nothing later than is held here was published. Editions and entries are numbered as they come.
+ *    nothing later than is held here was published, and no entry before the last is missing here. Editions and entries are numbered as they come.
  *  - `to_compare`: a copy was put back, at the instant given, and no owner has said. No edition and no entry of the
  *    case is numbered. Every id drawn before stands so, a case nothing is held of among them.
- *  - `later_lost`: an owner found later ones, and this gives the last of each. Entries go on after the last found,
+ *  - `later_lost`: an owner found later ones, or entries before the last held are missing here, since an earlier copy
+ *    lost them; and this gives the last of each, held or lost. Entries go on after the last found,
  *    whose text they chain to, so that a stranger sees what this copy lacks. An entry may concern a lost edition, by
  *    its number, and one on every edition is signed `through` the last found, so that it reaches all that was
  *    published. What it says of a lost one is taken as its owner says it, since nobody here can look: a part of an
@@ -585,8 +592,10 @@ export type EntryDay = string;
  *  copy of it travels and plain where it went as it was sent, or be brought in twice as documents of the same bytes,
  *  and the order withholds each, in every edition and entry that has it, and refuses both to whatever is published
  *  while it stands. An archive that the record knows the document was cut from is withheld and refused with it,
- *  though it is carried with another document. It goes on naming the document though the edition or the copy it was
- *  named by is deleted. A redacted copy that the team keeps as a document of its own is named by itself, and so is a
+ *  though it is carried with another document; one the record learns of later is refused from then on, and withheld
+ *  where it is published already at the next firing (`withholdArchives`). An entry that carries a file withheld is
+ *  withheld whole, since it has no part that could be left out. The part goes on naming the document though the edition
+ *  or the copy it was named by is deleted. A redacted copy that the team keeps as a document of its own is named by itself, and so is a
  *  file cut from a document and filed as one, such as a register's, whose rows an edition may print. One entry alone
  *  may be placed that states such a document, the order's own or a later order's that goes without its copy
  *  (`MaterialUnderOrder`), and this one leaves it readable: no order is complied with silently. It shows the
@@ -974,7 +983,7 @@ export type OtherForm = {
 };
 
 /** What an entry would do if it were placed as things stand: the editions it would stamp of its own case, each it
- *  concerns; and, for an order that withholds, every edition of whatever case it would withhold something from, every
+ *  concerns, and none for an order that ends an earlier one's hold; and, for an order that withholds, every edition of whatever case it would withhold something from, every
  *  docket entry it would withhold, and the other forms of what it names, so that the owner is told of what goes beyond
  *  what they named. For any other entry the last three are empty. */
 export type EntryForeseen = {
@@ -1055,14 +1064,14 @@ export type EntryRef = CaseEntryRef;
 /** Takes the handle and the id of a document or observation, and returns the earliest court order that stands and
  *  names it, or `null`: by a fingerprint in any form, by a file an entry carries, by a path or by an entry, as
  *  `OrderedPart` says; on whichever case's docket; what it was named by deleted since or not. One of the same bytes
- *  as a document it names is that document here, asked for by whoever has not published it yet too. `barsOver`
- *  judges by the same. Internal: it may name an order over what a reader is not shown. */
+ *  as a document it names is that document here, asked for by whoever has not published it yet too, and an archive
+ *  that holds one is told of as it is. `barsOver` judges by the same. Internal: it may name an order over what a reader is not shown. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
 export const orderOver: (docket: PublicDocket, document: Id<string>) => OrderRef | null = orderOverImpl;
 
 /** Takes the handle and the id of a document or observation, and returns the earliest entry that deleted it, or one
- *  of the same bytes, as unlawful to hold, where no owner has let that in again, or `null`. By it an edition and an
+ *  of the same bytes, or one that it is an archive of, as unlawful to hold, where no owner has let that in again, or `null`. By it an edition and an
  *  entry are refused `material_unlawful`. Internal: no reader is told that the document given is the one deleted. */
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 export const unlawfulOver: (docket: PublicDocket, document: Id<string>) => EntryRef | null = unlawfulOverImpl;
@@ -1304,5 +1313,15 @@ export const casesBringing: (docket: PublicDocket, documents: readonly Id<string
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 export const entryKeys: (docket: PublicDocket) => readonly SshPublicKey[] = entryKeysImpl;
 
-/** Takes a cleared entry and returns the digest of the one file it carries, or `null`. */
-export const fileOfEntry: (entry: ClearedEntry) => Sha256Hex | null = fileOfEntryImpl;
+/** Takes a cleared entry, with the handle where whoever asks is to act on it, and returns the digest of the one file it
+ *  carries, or `null`. An entry that the docket given did not clear is a defect and throws. */
+export const fileOfEntry: (entry: ClearedEntry, docket?: PublicDocket) => Sha256Hex | null = fileOfEntryImpl;
+
+/** Takes the handle, and withholds each archive that the record has learned, since an order was placed, to hold a
+ *  document the order names (`ContainersReader`), for as long as the order stands: each entry that carries it is
+ *  withheld, and each edition that does is stamped and moved, as the order's own entry would have done. It returns
+ *  whether there was any. Called by the consumer `late-archives` of `slice/publication` at each firing: what is
+ *  published says nothing of the archives by itself, and a public read asks the record nothing. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:gpxv9c — The public reads need no credential and are answered from the published record only
+export const withholdArchives: (docket: PublicDocket) => boolean = withholdArchivesImpl;

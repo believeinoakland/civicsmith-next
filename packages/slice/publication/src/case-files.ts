@@ -30,7 +30,7 @@ import {
 import { MANIFEST_PATH, type Manifest, type ManifestFile } from "@civicsmith/slice-case-judging";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type * as Contract from "../contract.ts";
-import { claimOf } from "./deletion.ts";
+import { claimOf, dropUpload } from "./deletion.ts";
 import { add, change, Kernel, text, textOrNull, whole } from "./kernel.ts";
 import { tell } from "./moves.ts";
 import { accept, must } from "./outcome.ts";
@@ -309,13 +309,20 @@ async function runOnce(kernel: Kernel): Promise<ConsumerRun> {
         endedRows = true;
       }
     } catch (error) {
-      if (error instanceof Lost) {
+      const isLost = error instanceof Lost;
+      if (isLost && (await dropUpload(kernel, ref))) {
+        // One deleted meanwhile is left as above.
+        if (deletedBy(kernel, ref) !== null) continue;
         end(kernel, ref, project, error.digest);
         endedRows = true;
         continue;
       }
       const wait = Math.min(FIRST_RETRY_MILLISECONDS * 2 ** failures, LAST_RETRY_MILLISECONDS);
-      const failed = error instanceof Failed ? error : null;
+      const failed = isLost
+        ? new Failed("an archive under way could not be abandoned")
+        : error instanceof Failed
+          ? error
+          : null;
       keep(kernel, ref, kernel.later(wait), failures + 1, failed?.from ?? step);
       if (failed === null) throw error;
     } finally {

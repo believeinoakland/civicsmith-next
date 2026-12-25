@@ -174,11 +174,15 @@ export const Cases = casesObject({
     assert.equal(editionStanding(w.docket, { case: ONE, edition: 1 }).withdrawn, true);
     const moved = w.editions.moves.flatMap((one) => (one.happened === "withdrawn" ? [one.edition] : []));
     assert.deepEqual(moved, [1], "an edition this copy lacks is not told of");
+    for (const edition of [2, { through: 2 }])
+      refused(await clearing(w, entryOf(w, ONE, withdrawal(), { edition })), "already_withdrawn");
 
     const missing = sha256("a document of the lost edition, sealed");
     const path = caseFilePath({ is: "original", material: missing });
+    const workbook = sha256("a workbook of the lost edition");
     const naming = [
       { part: "file", edition: 2, path },
+      { part: "file", edition: 2, path: caseFilePath({ is: "workbook", sha256: workbook }) },
       { part: "entry", entry: 4 },
       { part: "field", edition: 2, at: "title" },
     ] as const;
@@ -191,6 +195,10 @@ export const Cases = casesObject({
     assert.deepEqual(
       barsOver(w.docket, brings).map((one) => ({ ...one })),
       [{ ok: false, code: "material_under_order", file: missing, order: by }],
+    );
+    assert.deepEqual(
+      barsOver(w.docket, { documents: [], files: [workbook], words: [] }).map((one) => ({ ...one })),
+      [{ ok: false, code: "material_under_order", file: workbook, order: by }],
     );
     for (const part of [
       { part: "entry", entry: 99 },

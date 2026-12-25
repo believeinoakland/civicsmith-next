@@ -72,10 +72,13 @@ function made<T>(started: { readonly ok: true; readonly value: T } | { readonly 
 /** Starts the two over what a world gives, in the order the composition root starts them. No archive is known to hold
  *  a document, and no question is known to have begun. */
 export function startPublishedFamily(given: PublishedFamilyGiven): PublishedFamily {
-  const { holds, recordOf, files, displayName, captures = bytesPublished, clock, team, projects } = given;
+  const { holds, recordOf, files, displayName, clock, team, projects } = given;
+  const published = bytesPublished();
+  const { captures = published.captures } = given;
   const { store, ops } = holds(DOCKET.of);
   const containers = (asked: readonly unknown[]) => asked.map(() => []);
   const docket = startPublicDocket({ store, ops, clock, team, projects, captures, containers });
+  published.areOf(docket);
   const publication = made(
     startPublication({
       ...holds(PUBLICATION.of),

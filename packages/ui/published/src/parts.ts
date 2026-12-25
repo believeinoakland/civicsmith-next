@@ -80,7 +80,7 @@ export const coded = (text: Partly<string>): ViewPart => seen(text, (value) => i
 export const shortly = (digest: string): View => identifier(`${digest.slice(0, 4)}…${digest.slice(-4)}`);
 
 /** That something was deleted for cause, and the entry that says why. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export const deletedBy = (entry: EntryRef): View =>
   sentences(said("screen.published.deleted"), link(entryAddress(entry), said("screen.published.deleted-why")));
 

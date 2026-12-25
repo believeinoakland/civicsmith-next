@@ -16,12 +16,25 @@ const heldVersions = (kernel: Kernel, finding: Id<"INQ">): readonly Version[] =>
     .rows(sql`SELECT DISTINCT finding_edition, sha256 FROM ${FINDINGS} WHERE inquiry = ${finding}`)
     .map((row) => ({ edition: whole(row, "finding_edition"), sha256: text(row, "sha256") as Sha256Hex }));
 
-/** What an owner found of a finding that this copy lacks: the last word since each putting back of a copy. */
-function foundVersions(kernel: Kernel, finding: Id<"INQ">): ReadonlyMap<string, readonly Version[]> {
+/** Whether two versions can both have been published: each number is one text's, and each text has one number. */
+const isOne = (a: Version, b: Version): boolean => (a.edition === b.edition) === (a.sha256 === b.sha256);
+
+/** What an owner found of a finding that this copy lacks, by the last word since each putting back of a copy: the
+ *  putting back each is of, and the versions, where a later word governs over what an earlier one says otherwise. */
+function foundVersions(
+  kernel: Kernel,
+  finding: Id<"INQ">,
+): { readonly since: ReadonlySet<string>; readonly versions: readonly Version[] } {
   const said = kernel.rows(
     sql`SELECT put_back, versions FROM ${FINDING_NUMBERS} WHERE finding = ${finding} ORDER BY said`,
   );
-  return new Map(said.map((row) => [text(row, "put_back"), JSON.parse(text(row, "versions")) as readonly Version[]]));
+  const words = new Map(
+    said.map((row) => [text(row, "put_back"), JSON.parse(text(row, "versions")) as readonly Version[]]),
+  );
+  let versions: readonly Version[] = [];
+  for (const word of words.values())
+    versions = [...versions.filter((one) => word.every((other) => isOne(one, other))), ...word];
+  return { since: new Set(words.keys()), versions };
 }
 
 /** The number a finding's text has, or would have; and whether that is sure, which in a copy put back only the version's
@@ -38,20 +51,20 @@ export function numberOf(
   const since = putBackAt(kernel.start.docket);
   const found = foundVersions(kernel, finding);
   const begun = since === null ? null : kernel.start.begun(finding);
-  const isSure = since === null || found.has(since) || (begun !== null && compareInstants(begun, since) > 0);
-  const lost = [...found.values()].flat();
-  const itsLost = lost.find((one) => one.sha256 === digest);
-  return { edition: itsLost?.edition ?? Math.max(0, ...[...held, ...lost].map((one) => one.edition)) + 1, isSure };
+  const isSure = since === null || found.since.has(since) || (begun !== null && compareInstants(begun, since) > 0);
+  const itsLost = found.versions.find((one) => one.sha256 === digest);
+  return {
+    edition: itsLost?.edition ?? Math.max(0, ...[...held, ...found.versions].map((one) => one.edition)) + 1,
+    isSure,
+  };
 }
 
 export const findingEdition: typeof Contract.findingEdition = (publication, finding, digest) =>
   numberOf(Kernel.of(publication), finding, digest).edition;
 
-/** Whether the versions an owner gives can stand beside those held here: each number is one text's, and each text has one
- *  number. */
+/** Whether the versions an owner gives can stand beside those held here. */
 function canStand(held: readonly Version[], later: readonly Version[]): boolean {
   const all = [...held, ...later];
-  const isOne = (a: Version, b: Version): boolean => (a.edition === b.edition) === (a.sha256 === b.sha256);
   const isAscending = later.every((one, i) => i === 0 || (later[i - 1]?.edition ?? 0) < one.edition);
   return isAscending && later.every((one) => all.every((other) => isOne(one, other)));
 }

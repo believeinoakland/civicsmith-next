@@ -23,6 +23,7 @@ import {
   at,
   caseOf,
   contentLeg,
+  DAY,
   document,
   file,
   finding,
@@ -269,6 +270,50 @@ export const Cases = casesObject({
         (move) => move.happened === "case_file" && move.archives === "stopped",
       ),
     );
+  },
+
+  // canon:18rb1g — The marker that says a piece of work is complete is written last
+  "a file gone while an archive of it is under way leaves no part of that archive in the store": async (state, env) => {
+    const memo = big(1);
+    let abandoned = 0;
+    let key = "";
+    // The first part put finds the bucket down, and the file is gone by the next run.
+    const upload = (its: R2MultipartUpload): R2MultipartUpload =>
+      new Proxy(its, {
+        get(target, name) {
+          if (name === "uploadPart")
+            return async () => {
+              await env.FILES.delete(key);
+              throw new Error("the bucket is down");
+            };
+          if (name === "abort")
+            return async () => {
+              abandoned++;
+              await target.abort();
+            };
+          const found = Reflect.get(target, name) as unknown;
+          return typeof found === "function" ? found.bind(target) : found;
+        },
+      });
+    const bucket = new Proxy(env.FILES, {
+      get(its, name) {
+        if (key !== "" && name === "createMultipartUpload")
+          return async (at: string) => upload(await its.createMultipartUpload(at));
+        if (key !== "" && name === "resumeMultipartUpload")
+          return (at: string, id: string) => upload(its.resumeMultipartUpload(at, id));
+        const found = Reflect.get(its, name) as unknown;
+        return typeof found === "function" ? found.bind(its) : found;
+      },
+    });
+    const w = await world(state, env, bucket);
+    const of = newCase(w);
+    await publish(w, heavy(of));
+    key = fileKey(value(parseStoreName(w.name)), "published", memo);
+    await fire(w.scheduler);
+    assert.deepEqual([archives(w, of), abandoned], [{ state: "being_written" }, 0]);
+    w.clock.advance(DAY);
+    await fire(w.scheduler);
+    assert.deepEqual([archives(w, of), abandoned], [{ state: "stopped", lost: memo }, 1]);
   },
 
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it

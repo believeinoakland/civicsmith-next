@@ -2830,15 +2830,15 @@ export const REFUSALS = {
   ],
   material_unlawful: [
     "This would show a document that your team deleted because it may not be held.",
-    "Leave the document out. If deleting it was a mistake, an owner can let it in again and say why.",
+    "Leave the document out.",
   ],
   bytes_unknown: [
     "Your team no longer holds the original of a document this would publish, so nobody can tell whether a court order withholds it.",
     "Bring the original in again, or leave the document out.",
   ],
   numbers_unsure: [
-    "This copy of your team's Civicsmith was put back, and an owner hasn't said yet what was published after it was made. Nothing new can be numbered until then.",
-    "Compare the case with what your team's old public address or a reader's copy shows, and say what the last of it was.",
+    "This copy of your team's Civicsmith was put back, and something may have been published after it was made. Nothing new can be numbered in this case until that is known.",
+    "Compare the case with what your team's old public address or a reader's copy shows, and publish nothing on it before.",
   ],
   material_under_order: [
     "This would show a document that a court order withholds.",

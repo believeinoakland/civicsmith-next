@@ -8,25 +8,27 @@
 // what the one before it made: an act verified, then cleared of every refusal that can be known, then its files
 // carried, then found ready, then committed. So nothing is stored, a file's bytes included, but under a signed act.
 //
-// **What goes.** Every row is only added to, and what is published is changed by a signed entry alone. Two kinds of
-// entry take something from it, for cause (`DeletionGround`). One deletes an edition whole: from its commit no read
-// gives anything the edition said, and what stays is its number, its fingerprint, its stamps, its signing key among
-// the team's, that each file it had was published in it, and which documents it stated. The other deletes the copy
-// that an earlier entry carried, and that entry stays whole. What went is then destroyed, save what another edition or
-// entry still carries, where it stays readable until it is deleted there too.
+// **What goes.** What is published is only added to, and is changed by a signed entry alone; how far its archives and
+// the destruction of what was deleted have come is kept in place. Two kinds of entry take something from it, for cause
+// (`DeletionGround`). One deletes an edition whole: from its commit no read gives anything the edition said, and what
+// stays is its number, its fingerprint, its stamps, its signing key among the team's, that each file it had was
+// published in it, and which documents it stated. The other deletes the copy that an earlier entry carried, and that
+// entry stays whole. What went is then destroyed, save what another edition or entry still carries, where it stays
+// readable until it is deleted there too.
 //
 // **What no signature covers.** When an edition was signed, whose session delivered it, that a link joins the two it
-// joins, and the name the team went by. They are the caller's word, and are shown as such. No draft, no reference held
-// back and no member's name or handle is ever given to it. An edition states each document's id beside its
-// fingerprint, so whoever reads two that state one document in two forms sees that it is one. Two documents of the
+// joins, and the name the team went by. They are the caller's word, and are shown as such. Nor does one cover what an
+// owner said of a finding's numbers in a copy put back (`settleFinding`), which is shown to no reader. No draft, no
+// reference held back and no member's name or handle is ever given to it. An edition states each document's id beside
+// its fingerprint, so whoever reads two that state one document in two forms sees that it is one. Two documents of the
 // same bytes are shown to be so by one thing alone: a deletion, or an order, that takes both.
 //
 // **Who may ask.** A read here takes no caller: it answers a stranger as it answers a member, and anything not
 // published, whether prepared, hidden, refused or never made, is answered in the one way an id that names nothing is.
 // Every read withholds what a court order withholds, and says so, but those that serve the packages that judge by the
 // record and are never shown to a reader as they stand: `nextEdition`, `foreseeEdition`, `editionAsSigned`,
-// `findingAt`, `editionsOfFinding`, `editionsNaming`, `restingDocuments`, `placesCarrying`, `publishedPlaces` and
-// `whereStands`.
+// `findingAt`, `signaturesOf`, `caseFileOf`, `editionsOfFinding`, `editionsNaming`, `restingDocuments`, `casesResting`,
+// `placesCarrying`, `publishedPlaces`, `publishedRemovedUnderHold` and `whereStands`.
 //
 // **In a copy put back.** It holds what was published until it was made. What an order withheld or a deletion took by
 // an entry it lacks is shown again by every read here, until an owner has settled the case's numbers and that entry is
@@ -225,21 +227,25 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what publication is given; fills the docket's slot (`registerEditions`); registers `CASE_KIND` with the
  *  record as a kind of row, held once the case has a published edition and seen by every caller, so that a citation
  *  of a case resolves and a cascade can start from it; registers with the scheduler the consumer `case-files`, which
- *  writes the archives of each edition's case file, and `deleted-editions`, which destroys what was deleted for
- *  cause; and returns the handle, or refuses. A file store that is not of published files is a defect and throws.
+ *  writes the archives of each edition's case file, `deleted-editions`, which destroys what was deleted for cause,
+ *  and `late-archives`; and returns the handle, or refuses. A file store that is not of published files is a defect and throws.
  *  Called once, at startup.
  *
  *  `case-files` may be stopped at any instant, and runs beside another: it claims an edition for a time, puts what
  *  is owed, marks an archive written only after its bytes are held, and takes up at the next run whatever is not
  *  marked. A failure is retried at growing intervals. It stops on an edition only when a file it needs is confirmed
- *  gone from the store, or it is deleted. Editions waiting longest go first, a few files at a run, and with none
+ *  gone from the store, and then abandons the upload under way first, or it is deleted. Editions waiting longest go first, a few files at a run, and with none
  *  owed it asks for no alarm.
  *
  *  `deleted-editions` runs before it, under the same claim, so that no archive is written of what is being
  *  destroyed. It removes every text and file that a deleted edition carried and that no edition still standing and
  *  no docket entry carries, its archives and any upload of one under way, and says that it has done so only once the
  *  last is gone. A store that fails is asked again at growing intervals, and nothing is passed over. It destroys
- *  likewise the copy an entry carried, once an entry deletes that. */
+ *  likewise the copy an entry carried, once an entry deletes that.
+ *
+ *  `late-archives` runs at every firing and asks for no alarm of its own: it has the docket withhold each archive that
+ *  the record has learned since an order was placed to hold what the order names (`withholdArchives` of
+ *  `slice/public-docket`). Where no order that names a document stands it asks the record nothing. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
@@ -328,7 +334,8 @@ export const findingEdition: (publication: Publication, finding: Id<"INQ">, sha2
  *  nothing later was published, in whichever case. It is the owner's word, as `settleNumbers` of
  *  `slice/public-docket` has it: no check here can tell, the project is the caller's word where no edition held here
  *  has the finding, and the caller records first who said it and when, where members read it. It may be said again
- *  when another comes to light. */
+ *  when another comes to light, and the later word governs where the two give one number to two texts, or one text two
+ *  numbers. */
 // canon:6cn64k — A finding serves many cases, and a project may span several
 export const settleFinding: (
   publication: Publication,
@@ -1115,8 +1122,8 @@ export const placesCarrying: (
 /** Takes the handle, and returns the reader by which `intake/withholding` learns, as a document is removed from the
  *  record, where its bytes stand in public: of what `placesCarrying` answers for the one digest, each path of an
  *  edition's case file at which it is listed, two paths being two places, and each entry whose captured copy it is,
- *  whatever an order withholds. An archive that holds it is no place, nor is an entry's own text, an edition that knows
- *  it by its fingerprint alone, or what was deleted. It answers at once and writes nothing. The composition root
+ *  whatever an order withholds. An archive that holds it is no place, nor is a manifest, an entry's own text, an
+ *  edition that knows it by its fingerprint alone, or what was deleted. It answers at once and writes nothing. The composition root
  *  registers it (`registerPublishedReader`). */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening

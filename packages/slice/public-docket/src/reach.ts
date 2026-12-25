@@ -1,9 +1,9 @@
 // What each part of a new order reaches, wherever the published record has it: the docket's own entries, and, by the slot,
-// the editions. It is found once, as the order is placed.
+// the editions. It is found once, as the order is placed, but for the archives the record learns of later.
 import { canonicalJson, type Id, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { EditionReached, EditionRef, OrderedPart } from "../contract.ts";
-import { documentsNamed, entriesBringing, entryRef } from "./documents.ts";
+import { digestAt, documentsNamed, entriesBringing, entryRef } from "./documents.ts";
 import { inJson, type Kernel, text } from "./kernel.ts";
 import { ENTRIES, WORDS } from "./tables.ts";
 import { wordsDigest } from "./words.ts";
@@ -34,6 +34,44 @@ const mayBeLost = (part: OrderedPart, { editions, lastEntry, isLost }: On): bool
   return part.part !== "entry" || part.entry <= lastEntry;
 };
 
+const keyOf = ({ case: of, edition }: EditionRef): string => `${of} ${edition}`;
+
+/** Finds what withholding some files reaches: the files wherever they are, each entry that carries one, which has no part
+ *  that could be left out, and each edition that does and was told of nothing else. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export function reachOfFiles(
+  kernel: Kernel,
+  place: number,
+  withheld: Iterable<Sha256Hex>,
+  toldBefore: Iterable<EditionRef>,
+): readonly Reached[] {
+  const files = new Set(withheld);
+  const told = new Set([...toldBefore].map(keyOf));
+  const entries = [...inJson(files)].flatMap((json) =>
+    kernel.rows(
+      sql`SELECT case_id, entry, text_sha256 FROM ${ENTRIES} WHERE captured_bytes IS NOT NULL AND captured_sha256 IN (SELECT value FROM json_each(${json})) ORDER BY write_order`,
+    ),
+  );
+  for (const row of entries) files.add(text(row, "text_sha256") as Sha256Hex);
+  const carriers: Reached[] = [];
+  for (const { file, at } of kernel.editions.carrying([...files]))
+    for (const ref of at)
+      if (!told.has(keyOf(ref))) {
+        told.add(keyOf(ref));
+        carriers.push({ place, namesFinding: false, reached: "file", in: ref, sha256: file });
+      }
+  return [
+    ...entries.map((row) => entryReached(place, row)),
+    ...[...files].map((sha256) => ({ place, namesFinding: false, reached: "file", in: null, sha256 }) as const),
+    ...carriers,
+  ];
+}
+
+const entryReached = (place: number, row: Row): Reached => {
+  const { case: of, entry } = entryRef(row);
+  return { place, namesFinding: false, reached: "entry", case: of, entry };
+};
+
 /** Finds what one part of an order reaches, or `null` for a part that the case, the editions its entry concerns or the
  *  docket does not have. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
@@ -44,8 +82,7 @@ export function reachOf(kernel: Kernel, on: On, part: OrderedPart, place: number
   /** The digests withheld wherever they are carried. */
   const files = new Set<Sha256Hex>();
   const entry = (row: Row): void => {
-    const { case: of, entry: number } = entryRef(row);
-    reach({ place, namesFinding: false, reached: "entry", case: of, entry: number });
+    reach(entryReached(place, row));
     files.add(text(row, "text_sha256") as Sha256Hex);
   };
 
@@ -75,6 +112,10 @@ export function reachOf(kernel: Kernel, on: On, part: OrderedPart, place: number
     for (const digest of [...named.bytes, ...named.archives]) files.add(digest);
   }
 
+  // The path of a file that is no document's own gives its digest, by which it is kept out where this copy lacks it.
+  const digest = part.part === "file" ? digestAt(part.path) : null;
+  if (digest !== null) files.add(digest);
+
   const { editions } = kernel;
   const found = editions.reached({
     case: on.case,
@@ -85,30 +126,23 @@ export function reachOf(kernel: Kernel, on: On, part: OrderedPart, place: number
   });
   if (!isHere && !(part.part !== "entry" && found.matched) && !mayBeLost(part, on)) return null;
   // An edition is told of a file it carries where the part has told it of nothing else.
-  const told = new Set<string>();
-  const keyOf = ({ case: of, edition }: EditionRef): string => `${of} ${edition}`;
+  const told: EditionRef[] = [];
   for (const { in: at, namesFinding, ...one } of found.reached as readonly EditionReached[]) {
     reach({ ...one, in: at, place, namesFinding } as Reached);
-    told.add(keyOf(at));
+    told.push(at);
   }
-  for (const digest of found.files) files.add(digest);
+  for (const file of found.files) files.add(file);
   // By its fingerprint too nothing is found of what is named as a `material`.
   if (part.part === "material") for (const material of materials) files.add(material);
 
   const words = new Set(found.words.map(wordsDigest));
-  for (const digest of words) reach({ place, namesFinding: false, reached: "words", sha256: digest });
+  for (const word of words) reach({ place, namesFinding: false, reached: "words", sha256: word });
   for (const json of inJson(words))
     for (const row of kernel.rows(
       sql`SELECT DISTINCT e.case_id, e.entry, e.text_sha256 FROM ${WORDS} w JOIN ${ENTRIES} e ON e.case_id = w.case_id AND e.entry = w.entry WHERE w.word IN (SELECT value FROM json_each(${json})) ORDER BY e.case_id, e.entry`,
     ))
       entry(row);
 
-  for (const digest of files) reach({ place, namesFinding: false, reached: "file", in: null, sha256: digest });
-  for (const { file, at } of editions.carrying([...files]))
-    for (const ref of at)
-      if (!told.has(keyOf(ref))) {
-        told.add(keyOf(ref));
-        reach({ place, namesFinding: false, reached: "file", in: ref, sha256: file });
-      }
+  for (const one of reachOfFiles(kernel, place, files, told)) reach(one);
   return [...all.values()];
 }

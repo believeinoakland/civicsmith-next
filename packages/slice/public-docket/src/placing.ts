@@ -15,13 +15,14 @@ import type {
   StoredFileAsked,
 } from "../contract.ts";
 import { Crossing, type EntryAct } from "./crossing.ts";
-import { keepBytes, otherFormsOf } from "./documents.ts";
+import { keepBytes, type Ordered, ordered, otherFormsOf } from "./documents.ts";
 import { fileOf, readDocketEntry, writeDocketEntry } from "./entry-format.ts";
 import { documentStated, type Effects, fittingFacts, judgeEntry } from "./judge.ts";
 import { add, change, inJson, Kernel, keyAsActor, text, whole } from "./kernel.ts";
-import { accept, refuse } from "./outcome.ts";
-import type { Reached } from "./reach.ts";
-import { ENDS, ENTRIES, HOLDS, KEYS, REACH, STAMPS, WORDS } from "./tables.ts";
+import { placesStamped } from "./orders.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { type Reached, reachOfFiles } from "./reach.ts";
+import { ENDS, ENTRIES, HOLDS, KEYS, REACH, STAMPS, SYSTEM, WORDS } from "./tables.ts";
 import { putText, written } from "./texts.ts";
 import { keyAccepted, projectOfEntry } from "./verify.ts";
 import { wordsDigest, wordsOfEntry } from "./words.ts";
@@ -82,6 +83,26 @@ const inEdition = (one: Reached): EditionRef | null => ("in" in one ? one.in : n
 /** An order that withholds, and one that ends an earlier one's hold. */
 type Holding = Extract<Contract.CourtOrder, { effect: Contract.OrderEffect }>;
 
+/** Keeps what an order reaches, numbered on from what is kept of it. */
+function keepReach(tx: Transaction, by: OrderRef, from: number, reached: readonly Reached[]): void {
+  for (const [i, one] of reached.entries()) {
+    const ref = one.reached === "entry" ? { case: one.case, edition: null } : inEdition(one);
+    add(tx, REACH, {
+      order_case: by.case,
+      order_entry: by.entry,
+      seq: from + i,
+      place: one.place,
+      reached: one.reached,
+      case_id: ref?.case ?? null,
+      edition: ref?.edition ?? null,
+      entry: one.reached === "entry" ? one.entry : null,
+      at: one.reached === "field" ? one.at : null,
+      sha256: "sha256" in one ? one.sha256 : null,
+      names_finding: one.namesFinding ? 1 : 0,
+    });
+  }
+}
+
 /** Keeps what an order withholds, stamps every edition it concerns or withholds something from, and returns what moved. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
@@ -95,22 +116,7 @@ function holdParts(
   const by: OrderRef = { case: entry.case, entry: entry.entry };
   for (const [place, part] of parts.entries())
     add(tx, HOLDS, { order_case: by.case, order_entry: by.entry, place, effect, part: canonicalJson(part) });
-  for (const [seq, one] of reached.entries()) {
-    const ref = one.reached === "entry" ? { case: one.case, edition: null } : inEdition(one);
-    add(tx, REACH, {
-      order_case: by.case,
-      order_entry: by.entry,
-      seq,
-      place: one.place,
-      reached: one.reached,
-      case_id: ref?.case ?? null,
-      edition: ref?.edition ?? null,
-      entry: one.reached === "entry" ? one.entry : null,
-      at: one.reached === "field" ? one.at : null,
-      sha256: "sha256" in one ? one.sha256 : null,
-      names_finding: one.namesFinding ? 1 : 0,
-    });
-  }
+  keepReach(tx, by, 0, reached);
   // The editions its entry concerns are stamped with every part of the order; another, with those that reach it.
   const stamped = new Map<string, { readonly ref: EditionRef; readonly places: Set<number> }>();
   const stamp = (ref: EditionRef, places: Iterable<number>): void => {
@@ -165,9 +171,9 @@ function endParts(
     add(tx, ENDS, { order_case: entry.case, order_entry: earlier, place, by_entry: entry.entry });
   return kernel
     .rows(
-      sql`SELECT case_id, edition, places FROM ${STAMPS} WHERE by_case = ${entry.case} AND by_entry = ${earlier} ORDER BY write_order`,
+      sql`SELECT case_id, edition, by_case, by_entry, places FROM ${STAMPS} WHERE by_case = ${entry.case} AND by_entry = ${earlier} ORDER BY write_order`,
     )
-    .filter((row) => (JSON.parse(text(row, "places")) as number[]).some((place) => ended.includes(place)))
+    .filter((row) => placesStamped(kernel, row).some((place) => ended.includes(place)))
     .map((row) => ({
       case: text(row, "case_id") as Id<"CASE">,
       at,
@@ -177,6 +183,61 @@ function endParts(
       effect: "unseal",
     }));
 }
+
+// ---- what the record learns after an order ----
+
+const editionsReached = (kernel: Kernel, by: OrderRef, place: number): readonly EditionRef[] =>
+  kernel
+    .rows(
+      sql`SELECT DISTINCT case_id, edition FROM ${REACH} WHERE order_case = ${by.case} AND order_entry = ${by.entry} AND place = ${place} AND edition IS NOT NULL`,
+    )
+    .map((row) => ({ case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") }));
+
+/** The archives known now to hold what a part names, that the order doesn't withhold yet. */
+function lateArchives(kernel: Kernel, { by, place, named }: Ordered): readonly Sha256Hex[] {
+  const known = new Set(
+    kernel
+      .rows(
+        sql`SELECT sha256 FROM ${REACH} WHERE order_case = ${by.case} AND order_entry = ${by.entry} AND place = ${place} AND reached = 'file'`,
+      )
+      .map((row) => text(row, "sha256")),
+  );
+  return [...named.archives].filter((one) => !known.has(one));
+}
+
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export const withholdArchives: typeof Contract.withholdArchives = (docket) => {
+  const kernel = Kernel.of(docket);
+  const late = [...ordered(kernel)]
+    .map((one) => ({ ...one, archives: lateArchives(kernel, one) }))
+    .filter(({ archives }) => archives.length > 0);
+  if (late.length === 0) return false;
+  const done = kernel.write(SYSTEM, (tx): Outcome<true, never> => {
+    const at = kernel.now();
+    const moves: EntryMove[] = [];
+    for (const { by, place, effect, archives } of late) {
+      const reached = reachOfFiles(kernel, place, archives, editionsReached(kernel, by, place));
+      const kept = kernel.one(
+        sql`SELECT max(seq) AS seq FROM ${REACH} WHERE order_case = ${by.case} AND order_entry = ${by.entry}`,
+      );
+      keepReach(tx, by, kept === null || kept["seq"] === null ? 0 : whole(kept, "seq") + 1, reached);
+      for (const ref of reached.map(inEdition)) {
+        if (ref === null) continue;
+        const stamped = kernel.one(
+          sql`SELECT 1 AS held FROM ${STAMPS} WHERE case_id = ${ref.case} AND edition = ${ref.edition} AND by_case = ${by.case} AND by_entry = ${by.entry}`,
+        );
+        if (stamped === null) putStamp(tx, ref, by, "ordered", at, [place]);
+        moves.push({ case: ref.case, at, happened: "ordered", edition: ref.edition, by, effect });
+      }
+    }
+    // canon:rmtktn — The consequences of a change are written before the record of the change
+    kernel.editions.written(tx, moves, null);
+    return accept(true);
+  });
+  return must(done, "what the record learned of the archives an order reaches");
+};
+
+// ---- placing it ----
 
 /** What a deletion takes, for the published editions to carry out. */
 function deletionOf(
@@ -291,8 +352,8 @@ export const foreseeEntry: typeof Contract.foreseeEntry = (docket, entry, signer
   const { judged, effects } = judgeEntry(kernel, act, fittingFacts(entry, given));
   if (typeof judged === "object") return judged;
   const { case: of, body } = entry;
-  const { kind } = body;
-  const isStamping = kind === "withdrawal" || kind === "deletion" || kind === "court_order";
+  const isHolding = body.kind === "court_order" && body.order.effect !== "unseal";
+  const isStamping = body.kind === "withdrawal" || body.kind === "deletion" || isHolding;
   const reached = new Map(
     effects.reached.map(inEdition).flatMap((ref) => (ref === null ? [] : [[canonicalJson(ref), ref]])),
   );

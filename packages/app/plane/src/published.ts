@@ -52,14 +52,12 @@ export const archivesHolding =
       return [...found];
     });
 
-/** The documents of some bytes. A register that can't be read whole might leave out the one whose archive an order
- *  reaches, so then nothing is published. */
+/** The documents of some bytes, as far as the register can be read. A row that can't be is one the record knows nothing by:
+ *  a court order waits for no such row, and an archive found once it is mended is withheld then. */
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 function homesOf(provenance: Provenance, bytes: Sha256Hex): readonly Id<string>[] {
   const homes = registeredHomes(provenance, bytes);
-  if (homes.home === "unregistered") return [];
-  if (homes.home === "undetermined" || homes.unresolved > 0)
-    throw new Error("app/plane: which documents some bytes are of can't be read");
-  return homes.documents;
+  return homes.home === "held" ? homes.documents : [];
 }
 
 /** The earliest instant of a question's history. Its first revision may have been expunged, but not the state it began

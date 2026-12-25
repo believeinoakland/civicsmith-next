@@ -40,7 +40,7 @@ export const clearEdition: typeof Contract.clearEdition = (publication, edition:
 /** What an act owes. An entry's one file is the docket's to say, which made the entry. */
 function owedBy(crossing: ClearedEdition | ClearedEntry, kernel?: Kernel): readonly OwedFile[] {
   if (Crossing.is(crossing)) return Crossing.at(crossing, "cleared", kernel).act.owed;
-  const file = fileOfEntry(crossing as ClearedEntry);
+  const file = fileOfEntry(crossing as ClearedEntry, kernel?.start.docket);
   return file === null ? [] : [{ sha256: file, as: "captured_copy" }];
 }
 

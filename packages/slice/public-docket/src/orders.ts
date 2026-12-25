@@ -1,6 +1,6 @@
 // What a court order withholds: what stands now, of an edition, an entry, a file or some words, and how an edition stands
 // under every entry that touched it.
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as Contract from "../contract.ts";
 import type {
@@ -134,6 +134,15 @@ export function copyDeletedBy(
 
 // ---- how an edition stands ----
 
+/** The places of an order's parts that an edition is stamped with, by its stamp's row: those it was placed with, and
+ *  each by which an archive learned of since is withheld there. */
+export const placesStamped = (kernel: Kernel, stamp: Row): readonly number[] => {
+  const later = kernel.rows(
+    sql`SELECT DISTINCT place FROM ${REACH} WHERE order_case = ${text(stamp, "by_case")} AND order_entry = ${whole(stamp, "by_entry")} AND case_id = ${text(stamp, "case_id")} AND edition = ${whole(stamp, "edition")}`,
+  );
+  return [...new Set([...(JSON.parse(text(stamp, "places")) as number[]), ...later.map((row) => whole(row, "place"))])];
+};
+
 function stampOf(kernel: Kernel, row: Row): Stamp {
   const at = text(row, "at") as Instant;
   const by: OrderRef = { case: text(row, "by_case") as Id<"CASE">, entry: whole(row, "by_entry") };
@@ -148,7 +157,7 @@ function stampOf(kernel: Kernel, row: Row): Stamp {
       : { at, is: "deleted", entry: by.entry, ground: (body as Deletion).ground.is, reason };
   }
   const held = kernel.rows(
-    sql`SELECT h.effect, h.part, e.by_entry FROM ${HOLDS} h LEFT JOIN ${ENDS} e ON e.order_case = h.order_case AND e.order_entry = h.order_entry AND e.place = h.place WHERE h.order_case = ${by.case} AND h.order_entry = ${by.entry} AND h.place IN (SELECT value FROM json_each(${text(row, "places")})) ORDER BY h.place`,
+    sql`SELECT h.effect, h.part, e.by_entry FROM ${HOLDS} h LEFT JOIN ${ENDS} e ON e.order_case = h.order_case AND e.order_entry = h.order_entry AND e.place = h.place WHERE h.order_case = ${by.case} AND h.order_entry = ${by.entry} AND h.place IN (SELECT value FROM json_each(${canonicalJson(placesStamped(kernel, row))})) ORDER BY h.place`,
   );
   const [first, ...rest] = held.map((one) => JSON.parse(text(one, "part")) as OrderedPart);
   if (first === undefined || held[0] === undefined) throw new Error("public-docket: an order's stamp names no part");
@@ -170,7 +179,7 @@ export const editionStanding: typeof Contract.editionStanding = (docket, at): Ed
   const newest = kernel.held(at.case).publishedAt.length;
   const stamps = kernel
     .rows(
-      sql`SELECT stamp, by_case, by_entry, places, at FROM ${STAMPS} WHERE case_id = ${at.case} AND edition = ${at.edition} ORDER BY write_order`,
+      sql`SELECT case_id, edition, stamp, by_case, by_entry, places, at FROM ${STAMPS} WHERE case_id = ${at.case} AND edition = ${at.edition} ORDER BY write_order`,
     )
     .map((row) => stampOf(kernel, row));
   return {

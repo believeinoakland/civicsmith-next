@@ -28,7 +28,7 @@ Reads take no caller, since everything held is public. The head of `contract.ts`
 
 What its rows name, for an export, is `PUBLICATION_READINGS`; what it reads again from the signed texts once a copy is put back, `publicationRebuild`.
 
-Two consumers: `case-files` writes the archives, and `deleted-editions` destroys what an entry deleted and nothing standing carries, before it and, for an edition, under the same claim, recording once for each deletion that a hold stood or could not be asked. The case file itself, its manifest and every digest, is fixed in the publishing commit.
+Three consumers: `late-archives`, at every firing, has the docket withhold an archive that the record learned of after an order; `case-files` writes the archives, and `deleted-editions` destroys what an entry deleted and nothing standing carries, before it and, for an edition, under the same claim, recording once for each deletion that a hold stood or could not be asked. The case file itself, its manifest and every digest, is fixed in the publishing commit.
 
 ## Dependencies
 

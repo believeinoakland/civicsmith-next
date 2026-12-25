@@ -161,8 +161,8 @@ const filesLeft = (kernel: Kernel, { case: of, edition }: EditionRef, after: str
     )
     .map((row) => text(row, "sha256") as Sha256Hex);
 
-/** The upload of an archive that was under way when the edition was deleted: its parts hold what the archive would. */
-async function dropUpload(kernel: Kernel, { case: of, edition }: EditionRef): Promise<boolean> {
+/** Abandons the upload of an archive under way, whose parts hold what the archive would, and says whether none is left. */
+export async function dropUpload(kernel: Kernel, { case: of, edition }: EditionRef): Promise<boolean> {
   const row = kernel.one(sql`SELECT step FROM ${ARCHIVING} WHERE case_id = ${of} AND edition = ${edition}`);
   const step = row === null ? null : textOrNull(row, "step");
   const kept = step === null ? null : ((JSON.parse(step) as { readonly upload?: JsonValue }).upload ?? null);

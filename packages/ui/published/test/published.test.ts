@@ -468,7 +468,7 @@ test("the print of a case an order withholds part of carries every word of the r
 });
 
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 test("an edition named elsewhere says what has become of it, an ended order says so, and a deleted edition holds no file", () => {
   const stamp = { at: AT_ONCE, is: "ordered", by: ORDER, effect: "seal", parts: [{ part: "edition" }], endedBy: [9] };

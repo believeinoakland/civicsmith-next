@@ -1,6 +1,6 @@
 # `w5-publication`: the published record is two packages, `slice/public-docket` and `slice/publication`
 
-The first landing of "In which order", 3, in [`w5-publication-contracts.md`](w5-publication-contracts.md): both contracts with their code, and all that joins them to the rest. Sizes, bound to their code: `slice/public-docket` 85,194 bytes, `slice/publication` 81,905.
+The first landing of "In which order", 3, in [`w5-publication-contracts.md`](w5-publication-contracts.md): both contracts with their code, and all that joins them to the rest. Sizes, bound to their code: `slice/public-docket` 87,449 bytes, `slice/publication` 82,696.
 
 ## Met
 
@@ -8,18 +8,20 @@ Of [`w5-publication-contracts.md`](w5-publication-contracts.md), "Owed by others
 
 - `slice/public-docket`, `slice/publication`: every line of "Owes" but those of the second landing, which are below; what pull request 401 changed in `slice/publication`; and its "Left open": the same bytes under a sealed form alone are known (`BYTES`, `CaptureReader`).
 - `slice/public-docket`, `slice/publication`: the notices `nsge677kq`, `n66wnxbqy` and `n8a83rg7f`. What `nmywcqzx0` (`j69h1r`) asks is met by the readings of the two.
+- `slice/public-docket`: a document that is itself an archive of one ordered or unlawful is judged as such however it is stated; a copy that a deleted edition carried is known by its bytes too (`documentFiles` of `EditionsAsked`, taken from the paper, and answered of a deleted edition as well); and an archive the record learns of after an order is withheld at the next firing (`withholdArchives`, by the consumer `late-archives` of `slice/publication`), with each entry and edition that carries it.
+- `slice/docket`: an owner is told, before they sign an order, which entries it withholds and in which other forms what it names stands (`EntryTold`, `entries` and `otherForms`, in the words of the paper of `slice/docket-signing`).
 - `slice/docket`: `clearEntry` and `foreseeEntry` are told the document the entry brings (`factsOf`); an order that goes without its copy points to no archived one; a refusal `numbers_unsure`, `material_unlawful` or `bytes_unknown` is passed on. In a copy put back its cases are read as before, and a withdrawal and an order may name an edition that an owner found lost.
 - `slice/public-read`: a docket's position is read by `readDocketPosition`; the pages of a case in a copy put back count the entries held there, since the next number isn't known.
-- `app/plane`: the docket is started first, with `captures` and `containers`, and publication with `docket` and `begun` (`src/published.ts`); `publicDocketRebuild`; `casesResting` to its slot, as before.
+- `app/plane`: the docket is started first, with `captures` and `containers`, which is no refusal of anything where the register of captures can't be read whole: what can be is given, and an archive found once the rest is mended is withheld then; and publication with `docket` and `begun` (`src/published.ts`); `publicDocketRebuild`; `casesResting` to its slot, as before.
 - `edge/words`: the codes that moved stand under `public-docket`, with the words of `bytes_unknown`, `material_unlawful`, `numbers_unsure` and the three of `NumbersStand`. `ui/published` and `ui/subjects` ask for them there.
-- `tools/world-published`: the docket first; which bytes a document is of, by what the publishers were given (`src/bytes.ts`), or by the world's own record (`captures`), as in `slice/docket`.
+- `tools/world-published`: the docket first; which bytes a document is of, by what the publishers were given (`src/bytes.ts`), each world's apart, or by the world's own record (`captures`), as in `slice/docket`.
 - `slice/restore`: its tests put back a docket's entry by the docket's own tables.
 - Pull request 401 in other packages: `slice/bias`, `slice/operations`, `slice/public-read` and `slice/import` have it on `main` already; the publishers of `slice/case-drafts`, `inquiry` and `network` go through `tools/world-published`; its files named as a deletion's cause (`unlawful`) are gone with `CauseUnknown`.
 
 ## Owed by others
 
-- `slice/public-read`: by `numbersOf`, on every page and file of a case that isn't `sure`, that something later may be missing. Until then a copy put back shows its cases without saying so. The words are in `edge/words`.
-- `slice/docket-signing` (wave 10): the acts by which an owner settles a case's numbers (`settleNumbers`) and a finding's (`settleFinding`), and lets a document in again (`letInAgain`). Until they are there nothing is published, and no entry placed, on a case of a copy put back, and a document deleted as unlawful to hold can't be brought again.
+- `slice/public-read`: by `numbersOf`, on every page and file of a case that isn't `sure`, that something later may be missing. It is point (c) of the unit `w5-removed-shown`, the next but one of this chain. Until then a copy put back shows its cases without saying so, and nothing is installed that could be put back. The words are in `edge/words`.
+- `slice/docket-signing` (wave 10): the acts by which an owner settles a case's numbers (`settleNumbers`) and a finding's (`settleFinding`), and lets a document in again (`letInAgain`). Until they are there nothing is published, and no entry placed, on a case of a copy put back, and a document deleted as unlawful to hold can't be brought again. The advice of the two refusals in `edge/words` (`numbers_unsure`, `material_unlawful`) names no such act until there is one, and is to name it then.
 - `slice/docket-signing` (wave 10): `docketExpungedUnderHold` of `slice/docket` and `publishedRemovedUnderHold` both tell of an entry's copy deleted under a litigation hold; the second alone is to. Nobody reads either yet.
 - `slice/inquiry` (wave 8): `questionBegun`, which `app/plane` then gives as `begun`. Until then the root reads it from the question's history in the record.
 
@@ -36,4 +38,5 @@ Of [`w5-publication-contracts.md`](w5-publication-contracts.md), "Owed by others
 - `slice/publication` `EditionRefusal` -> `slice/case-signing`: `PublishRefused` passes on `numbers_unsure`, `bytes_unknown` and `material_unlawful` too. It is a contract alone.
 - `slice/public-docket` `PublishedEntry` -> `slice/public-read`: say on every page and file of a case whose numbers aren't sure (`numbersOf`) that something later may be missing.
 - `slice/public-docket` * -> none: each item that was passed on before is the same by the same name, or its users are brought into step here.
+- `slice/docket` `EntryTold` -> none: no screen shows it yet, and the paper of `slice/docket-signing` has the two fields already.
 - `slice/publication` * -> none: what moved is taken from `slice/public-docket` by the same name already, and nobody takes it from here; the rest is the same, or its users are brought into step here.

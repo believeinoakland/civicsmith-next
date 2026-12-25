@@ -484,6 +484,8 @@ export const prepareRun: RunOf<typeof C.prepareEntry> = async (state, ctx, asked
   const told: C.EntryTold = {
     stamps: foreseen.stamps,
     reaches: foreseen.reaches,
+    entries: foreseen.entries,
+    otherForms: foreseen.otherForms,
     final: FINAL.has(asked.place),
     otherLimited,
     ...named,
