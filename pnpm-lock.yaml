@@ -3390,6 +3390,9 @@ importers:
         specifier: workspace:*
         version: link:../publication
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
@@ -3438,9 +3441,6 @@ importers:
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
-      '@civicsmith/slice-citing':
-        specifier: workspace:*
-        version: link:../citing
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../content
@@ -3504,6 +3504,9 @@ importers:
       '@civicsmith/world-published':
         specifier: workspace:*
         version: link:../../../tools/world-published
+      '@civicsmith/world-questions':
+        specifier: workspace:*
+        version: link:../../../tools/world-questions
       '@civicsmith/world-sources':
         specifier: workspace:*
         version: link:../../../tools/world-sources
@@ -4060,6 +4063,9 @@ importers:
         specifier: workspace:*
         version: link:../../substrate/time
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
@@ -4132,6 +4138,9 @@ importers:
       '@civicsmith/world-published':
         specifier: workspace:*
         version: link:../../../tools/world-published
+      '@civicsmith/world-questions':
+        specifier: workspace:*
+        version: link:../../../tools/world-questions
       '@civicsmith/world-sources':
         specifier: workspace:*
         version: link:../../../tools/world-sources
@@ -4336,6 +4345,9 @@ importers:
         specifier: workspace:*
         version: link:../../substrate/time
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
@@ -4432,6 +4444,9 @@ importers:
       '@civicsmith/world-published':
         specifier: workspace:*
         version: link:../../../tools/world-published
+      '@civicsmith/world-questions':
+        specifier: workspace:*
+        version: link:../../../tools/world-questions
       '@civicsmith/world-sources':
         specifier: workspace:*
         version: link:../../../tools/world-sources
@@ -5106,6 +5121,9 @@ importers:
         specifier: workspace:*
         version: link:../../tool/case-checker
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
@@ -5205,6 +5223,9 @@ importers:
       '@civicsmith/world-published':
         specifier: workspace:*
         version: link:../../../tools/world-published
+      '@civicsmith/world-questions':
+        specifier: workspace:*
+        version: link:../../../tools/world-questions
       '@civicsmith/world-sources':
         specifier: workspace:*
         version: link:../../../tools/world-sources
@@ -6741,6 +6762,9 @@ importers:
       '@civicsmith/world-published':
         specifier: workspace:*
         version: link:../../../tools/world-published
+      '@civicsmith/world-questions':
+        specifier: workspace:*
+        version: link:../../../tools/world-questions
       '@civicsmith/world-sources':
         specifier: workspace:*
         version: link:../../../tools/world-sources

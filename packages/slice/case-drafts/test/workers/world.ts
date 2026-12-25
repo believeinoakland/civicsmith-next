@@ -2,6 +2,7 @@
 // composition root starts them; callers known by name; a composer that stands in for `slice/case-preparation`, whose
 // answers a case sets; and case-drafts started over them, last.
 import assert from "node:assert/strict";
+import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get } from "@civicsmith/found-jurisdictions";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
@@ -77,19 +78,10 @@ import {
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
-import { VERSION_WORK } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
-import {
-  INQUIRY_ITEMS,
-  INQUIRY_PACKAGE,
-  INQUIRY_TYPES,
-  type InquiryStart,
-  startInquiry,
-} from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, startNetwork } from "@civicsmith/slice-network";
 import { PUBLIC_READ_ITEMS, PUBLIC_READ_PACKAGE, startPublicRead } from "@civicsmith/slice-public-read";
-import { citedReader, purposeWordsReader, questionCheck, restingReader } from "@civicsmith/slice-question-reading";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
@@ -134,6 +126,7 @@ import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import { PUBLISHED_FAMILY, startPublishedFamily } from "@civicsmith/world-published";
 import { newKey } from "@civicsmith/world-published/publishers";
+import { QUESTION_FAMILY, QUESTION_FAMILY_RESTING, startQuestionFamily } from "@civicsmith/world-questions";
 import { SOURCES_FAMILY, startSourcesFamily } from "@civicsmith/world-sources";
 import {
   CASE_DRAFTS_ITEMS,
@@ -146,9 +139,8 @@ import {
   startCaseDrafts,
 } from "../../contract.ts";
 import { type Composing, composerOf } from "./composer.ts";
-import { keepTime, START, timeless } from "./time.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export type { CasesEnv };
 
 export function value<T>(
@@ -174,7 +166,7 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
   idKinds: [],
   dependsOn: [
     CASE_DRAFTS_PACKAGE,
-    INQUIRY_PACKAGE,
+    ...QUESTION_FAMILY,
     CONTENT_PACKAGE,
     MONEY_PACKAGE,
     ...ACQUISITION_FAMILY,
@@ -606,7 +598,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     redactor: null,
     largeArchives: null,
     forgetters: [FILE_SAFETY_PACKAGE.name, ...ACQUISITION_FAMILY_FORGETTERS, CONTENT_PACKAGE.name],
-    resting: [INQUIRY_PACKAGE.name, CASE_DRAFTS_PACKAGE.name],
+    resting: [...QUESTION_FAMILY_RESTING, CASE_DRAFTS_PACKAGE.name],
     clock,
     randomness,
   });
@@ -867,14 +859,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     projects: active,
   });
   const whole: { ctx: CallContext | null } = { ctx: null };
-  const start: InquiryStart = {
-    store: bound(INQUIRY_PACKAGE),
-    ops: holdOf(INQUIRY_PACKAGE),
-    record: meaning(INQUIRY_PACKAGE, INQUIRY_TYPES),
-    scheduler: schedulerOf(INQUIRY_PACKAGE),
-    work: workOf(INQUIRY_PACKAGE, [VERSION_WORK]),
-    items: value(bindItemPackage(catalog, INQUIRY_PACKAGE.name, [...INQUIRY_ITEMS])),
-    dimension: dimensionOf(INQUIRY_PACKAGE),
+  const { inquiries, ...family } = startQuestionFamily({
+    holds,
+    recordOf: meaning,
+    dimensionOf,
+    workOf,
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
     dimensions: dimensionsReader(dimensions),
     contents,
     capturing,
@@ -904,12 +894,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       if (whole.ctx === null) throw new Error("the whole object is not started yet");
       return whole.ctx;
     },
-  };
-  const held = value(startInquiry(start));
-  value(registerRestingReader(withholding, INQUIRY_PACKAGE.name, restingReader(held)));
-  value(registerQuestionCheck(credentials.root, questionCheck(held)));
-  value(registerPurposeWords(interpreting, purposeWordsReader(held)));
-  value(registerCited(contents, citedReader(held)));
+  });
+  for (const name of QUESTION_FAMILY_RESTING) value(registerRestingReader(withholding, name, family.resting));
+  value(registerQuestionCheck(credentials.root, family.questionCheck));
+  value(registerPurposeWords(interpreting, family.purposeWords));
+  value(registerCited(contents, family.cited));
   const network = value(
     startNetwork({
       store: bound(NETWORK_PACKAGE),
@@ -953,7 +942,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     withholding,
     inbox,
     sources,
-    inquiries: held,
+    inquiries,
     bias,
     publication,
     publicRead,
@@ -991,7 +980,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     composing,
     /** A package above in a project's scope, as the one that prepares cases is. */
     preparing: value(bindPackage(store, PREPARING)),
-    inquiries: held,
+    inquiries,
     bias,
     sources,
     publicDocket,
