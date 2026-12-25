@@ -240,6 +240,124 @@ test("a span that ends on the weekend of a year whose closed days could not be t
   );
 });
 
+// canon:fp4kz9 — What the case file holds
+// canon:jfn9af — A result is keyed by recipe, inputs and method version together
+test("rows combined over weeks and fiscal years by the later method are made again from the days the case states, with those left out counted", () => {
+  const paid: TableInput = {
+    fields: [
+      { name: "day", type: "date", role: "period" },
+      { name: "amount", type: "number" },
+    ],
+    rows: [
+      { day: "2024-06-30", amount: "1" },
+      { day: "2024-07-01", amount: "2" },
+      { day: "2024-06/2024-08", amount: "4" },
+    ],
+  };
+  const over = { op: "group", from: "paid", by: [], measure: { op: "sum", field: "amount" } } as const;
+  const combined: Recipe = {
+    method: "bio-calc/2",
+    inputs: [{ name: "paid", kind: "table" }],
+    steps: [
+      { as: "weeks", ...over, over: { unit: "week" } },
+      { as: "years", ...over, over: { unit: "fiscal_year", body: "*" } },
+    ],
+    output: "years",
+  };
+  const jurisdiction = {
+    view: {
+      ...PROFILE.view,
+      week_start: { day: "sun", basis: "x" },
+      fiscal_year: [{ body: "*", start: "07-01", named_by: "end", basis: "x" }],
+    },
+    conflicts: [],
+  } as unknown as Jurisdiction;
+  const file = writeCalculationInput(paid);
+  const one = calculation({
+    recipe: combined,
+    method: "bio-calc/2",
+    inputs: [input({ name: "paid", sha256: digest(file) })],
+    settings: {
+      calendar: null,
+      identifiers: [],
+      weekBegins: "sun",
+      fiscalYears: [{ body: "*", start: "07-01" }],
+    },
+    results: resultsOf(combined, { paid }, { jurisdiction }),
+  });
+  const { stated, made } = again(one, [file]);
+  assert.deepEqual(made, stated);
+  assert.ok(stated.output.is === "table");
+  assert.deepEqual(
+    stated.output.rows.map(([years, sum]) => [years, (sum as { value: string }).value]),
+    [
+      ["2023-07-01/2024-06-30", "1"],
+      ["2024-07-01/2025-06-30", "2"],
+    ],
+  );
+  assert.deepEqual(
+    stated.steps.map(({ output, apart, leftOut }) => [output, apart, leftOut]),
+    [
+      [{ is: "rows", rows: 1 }, [], [{ why: "period_coarser", rows: 1 }]],
+      [{ is: "rows", rows: 2 }, [], [{ why: "period_crosses_edge", rows: 1 }]],
+    ],
+  );
+  assert.notEqual(calculationKey(combined, one.inputs, "bio-calc/1"), one.resultKey);
+});
+
+// canon:fp4kz9 — What the case file holds
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+test("a body whose fiscal year could not be told holds no row, though every body's is known, and is stated once with no other", () => {
+  const paid: TableInput = { fields: [{ name: "day", type: "date", role: "period" }], rows: [{ day: "2024-03-01" }] };
+  const over = { op: "group", from: "paid", by: [], measure: { op: "count" } } as const;
+  const both: Recipe = {
+    method: "bio-calc/2",
+    inputs: [{ name: "paid", kind: "table" }],
+    steps: [
+      { as: "town", ...over, over: { unit: "fiscal_year", body: "Town" } },
+      { as: "all", ...over, over: { unit: "fiscal_year", body: "*" } },
+    ],
+    output: "all",
+  };
+  const file = writeCalculationInput(paid);
+  // A year may begin on a day that not every year has.
+  const [town, all] = [
+    { body: "Town", start: null },
+    { body: "*", start: "02-29" },
+  ];
+  const settings = { calendar: null, identifiers: [], fiscalYears: [town, all] };
+  const form = { recipe: both, method: "bio-calc/2", inputs: [input({ name: "paid", sha256: digest(file) })] } as const;
+  const evaluation = evaluate(
+    both,
+    { paid },
+    evaluationOptions(calculation({ ...form, settings }), () => null),
+  );
+  assert.ok(evaluation.ok);
+  const results = calculationResults(evaluation);
+  assert.deepEqual(
+    results.steps.map(({ output, apart }) => [output, apart]),
+    [
+      [{ is: "rows", rows: 0 }, [{ why: "time_undetermined", side: null, rows: 1 }]],
+      [{ is: "rows", rows: 1 }, []],
+    ],
+  );
+  const one = calculation({ ...form, settings, results });
+  assert.equal(calculationMalformedAt(one, ""), null);
+  const { fiscalYears: _, ...untold } = settings;
+  const [first, second] = results.steps;
+  assert.ok(first && second);
+  const { leftOut: __, ...silent } = second;
+  for (const [at, other] of [
+    ["settings.fiscalYears", { ...one, settings: untold }],
+    ["settings.fiscalYears", { ...one, settings: { ...settings, fiscalYears: [all] } }],
+    ["settings.fiscalYears[2].body", { ...one, settings: { ...settings, fiscalYears: [town, all, town] } }],
+    ["settings.weekBegins", { ...one, settings: { ...settings, weekBegins: "sun" } }],
+    ["results.steps[1].leftOut", { ...one, results: { ...results, steps: [first, silent] } }],
+    ["settings.fiscalYears", { ...calculation(), settings: { ...calculation().settings, fiscalYears: [all] } }],
+  ] as const)
+    assert.equal(calculationMalformedAt(other, ""), at);
+});
+
 const PARCELS = recipe({
   inputs: [
     { name: "leases", kind: "table" },

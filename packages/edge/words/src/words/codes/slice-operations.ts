@@ -5,7 +5,8 @@ import type * as StandingActs from "@civicsmith/slice-standing-acts";
 import type * as Sweeps from "@civicsmith/slice-sweeps";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
-/** The codes a person meets in this package's answers, and may choose among in what they ask. */
+/** The codes a person meets in this package's answers, and may choose among in what they ask; and those of
+ *  `slice/sweeps`, since the screens of watched addresses say both by this vocabulary. */
 type Met = Codes<
   | StandingActs.Frequency
   | At<Sweeps.StandingProposal, "of">
@@ -84,6 +85,29 @@ const ELSEWHERE = {
     "format_unknown",
     "budget_below_pages",
   ],
+  sweeps: [
+    "watch",
+    "request",
+    "sweep",
+    "unratified",
+    "in_force",
+    "out_of_force",
+    "held_at_ceiling",
+    "yield_anomaly",
+    "pages_unreachable",
+    "redirected_out",
+    "silent",
+    "sweep_changed",
+    "next_turn_came",
+    "read",
+    "not_reached",
+    "no_links_readable",
+    "too_large",
+    "already_filed",
+    "already_held",
+    "budget_spent",
+    "format_not_taken_before",
+  ],
   capture: ["browser_stopped", "capture_stopped"],
   gathering: ["format_not_taken"],
   refusal: [
@@ -105,9 +129,6 @@ const ELSEWHERE = {
 
 export const operations = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
   {
-    watch: "A watch",
-    request: "A request",
-    sweep: "A regular search of a site",
     once: "Once",
     first: "Seen for the first time",
     unchanged: "Unchanged",
@@ -145,24 +166,6 @@ export const operations = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     membership: "for what is added and taken off",
     substance: "for what it says",
     unmonitorable: "It can't be watched.",
-    unratified: "Not in force: an owner has not agreed to it",
-    in_force: "In force",
-    out_of_force: "No longer in force",
-    held_at_ceiling: "It found as much as it may take, so there may be more.",
-    yield_anomaly: "It found far more or far less than usual.",
-    pages_unreachable: "Some of its pages could not be reached.",
-    redirected_out: "Its pages lead somewhere else.",
-    silent: "It has found nothing for a long time.",
-    sweep_changed: "because it was changed meanwhile",
-    next_turn_came: "because its next turn came",
-    read: "Read",
-    not_reached: "Not reached",
-    no_links_readable: "No links could be read on it.",
-    too_large: "Too large",
-    already_filed: "It is in the record already.",
-    already_held: "Your team already holds it.",
-    budget_spent: "It had taken as much as it may.",
-    format_not_taken_before: "It was of another kind of file before.",
     objective: "Something the project aims at",
     finding: "A finding the project published",
   },

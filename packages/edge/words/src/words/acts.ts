@@ -978,7 +978,7 @@ export const WARNED_ACTS = {
   ],
   open_my_part: [
     "Open my part of this copy",
-    "What you could see of your team's sources when the copy was made comes back, for you and for whoever else may see it. This can never be undone.",
+    "What you could see of your team's sources when the copy was made comes back, for you and for whoever else may see it. What this version of Civicsmith can't read yet stays locked in your part: open it again once your team's Civicsmith has been updated. This can never be undone.",
   ],
   open_to_team: [
     "Open to the whole team",

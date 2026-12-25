@@ -5,6 +5,7 @@ import type { CapabilityMissing, NotAnOwner, NotASession, NotJoined } from "@civ
 import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Found, foundCounts } from "@civicsmith/slice-operations";
 import {
   type ActMovedOn,
   type ActStanding,
@@ -14,6 +15,7 @@ import {
   actRunning,
   actsInOrder,
   type FieldsRefused,
+  haltAct,
   makeAct,
   type OperationsPage,
   type PositionMalformed,
@@ -25,7 +27,6 @@ import {
   setGoing,
 } from "@civicsmith/slice-standing-acts";
 import type {
-  Found,
   LinkPassed,
   LinkSkipped,
   RunUnknown,
@@ -34,21 +35,21 @@ import type {
   SweepFields,
   SweepRun,
   SweepState,
+  takeOutOfForce as TakeOutOfForce,
 } from "../contract.ts";
 import { backlogOf } from "./backlog.ts";
 import { sweepFaults } from "./fields.ts";
-import { isOwnStop } from "./looks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { fieldsRefused } from "./refusals.ts";
 import { lastRun, runNumbered, runOf, runsBefore } from "./runs.ts";
-import { fieldsOf, heldAct, seenAct } from "./sight.ts";
-import { asked, type OperationsState, pauseNow, plan, runIn } from "./state.ts";
+import { fieldsOf, heldSweep, seenSweep } from "./sight.ts";
+import { asked, pauseNow, plan, runIn, SweepsState } from "./state.ts";
 import { RUN_LINK, RUN_PAGE, SWEEP } from "./tables.ts";
 import { jsonOrNull, pageOf, SILENT_RUNS, textOrNull } from "./values.ts";
 
 /** A sweep as the call is told it. */
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
-export function sweepOf(state: OperationsState, ctx: CallContext, act: StandingAct): Sweep {
+export function sweepOf(state: SweepsState, ctx: CallContext, act: StandingAct): Sweep {
   const { version, state: stands, behind, from, set, stopped } = act;
   const project = act.project as Id<string>;
   const waiting = backlogOf(state, act.act);
@@ -81,15 +82,11 @@ export function sweepOf(state: OperationsState, ctx: CallContext, act: StandingA
 const UNREAD: readonly string[] = ["held_from_use", "no_links_readable", "too_large"];
 const UNHAD: readonly string[] = ["refused", "unreachable", "removed", "not_sent", "not_taken", "indeterminate"];
 const isUnhad = (found: Found): boolean =>
-  UNHAD.includes(found.found) && !(found.found === "indeterminate" && isOwnStop(found));
+  UNHAD.includes(found.found) && !(found.found === "indeterminate" && foundCounts(found, null) === "silent");
 
 /** What about a sweep in force may need a member's look, worked out now. */
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
-export function conditionsOf(
-  state: OperationsState,
-  act: StandingAct,
-  waiting: number | null,
-): readonly SweepCondition[] {
+export function conditionsOf(state: SweepsState, act: StandingAct, waiting: number | null): readonly SweepCondition[] {
   if (act.state !== "in_force") return [];
   const name = act.act;
   const out: SweepCondition[] = [];
@@ -110,7 +107,8 @@ export function conditionsOf(
   const anomaly = jsonOrNull<{ readonly filed: number; readonly usual: number }>(last.anomaly);
   if (anomaly !== null) out.push({ condition: "yield_anomaly", ...anomaly, since: ended });
   const run = runOf(state, null, last);
-  const unread = run.pages.filter(({ found, read }) => UNREAD.includes(read) || isUnhad(found));
+  // A page the run ended before it came to says nothing of whether it can be reached.
+  const unread = run.pages.filter(({ found, read }) => UNREAD.includes(read) || (found !== null && isUnhad(found)));
   if (unread.length > 0)
     out.push({ condition: "pages_unreachable", pages: unread.map(({ address }) => address), since: ended });
   // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
@@ -130,7 +128,7 @@ const redirectsOf = (sweep: string, n: number) =>
 
 /** When each of a sweep's last runs in a row that brought in nothing ended, the last first; one cut short is passed
  *  over. */
-function emptyRuns(state: OperationsState, sweep: string): readonly Instant[] {
+function emptyRuns(state: SweepsState, sweep: string): readonly Instant[] {
   const out: Instant[] = [];
   for (const run of state.rows(runsBefore(sweep, 200))) {
     if (run.cut !== null) continue;
@@ -140,8 +138,8 @@ function emptyRuns(state: OperationsState, sweep: string): readonly Instant[] {
   return out;
 }
 
-const sweepNow = (state: OperationsState, ctx: CallContext, sweep: string): Sweep =>
-  sweepOf(state, ctx, heldAct(state, sweep) as StandingAct);
+const sweepNow = (state: SweepsState, ctx: CallContext, sweep: string): Sweep =>
+  sweepOf(state, ctx, heldSweep(state, sweep) as StandingAct);
 
 // ---- drafting, changing, ratifying ----
 
@@ -150,23 +148,23 @@ export type DraftAsked = { readonly fields: SweepFields; readonly project: strin
 type DraftCode = NotASession | CapabilityMissing | FieldsRefused | AddressClosed | ProjectUnknown | NotJoined;
 
 export function draft(
-  state: OperationsState,
+  state: SweepsState,
   tx: Transaction,
   ctx: CallContext,
   { fields, project }: DraftAsked,
   from: ActUptake | null,
-): Outcome<string, DraftCode> {
+): Outcome<SweepId, DraftCode> {
   const asked = { project: project as Id<string>, fields: fields as unknown as JsonValue, from };
-  const made = makeAct(state.hold("sweep"), tx, ctx, asked);
+  const made = makeAct(state.hold, tx, ctx, asked);
   if (!made.ok) return made;
   runIn(tx, sql`INSERT INTO ${SWEEP} (sweep) VALUES (${made.value.act})`);
   plan(state, tx, made.value);
-  return accept(made.value.act);
+  return accept(made.value.act as SweepId);
 }
 
 // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
 export async function draftSweep(
-  state: OperationsState,
+  state: SweepsState,
   ctx: CallContext,
   asked: DraftAsked,
 ): Promise<Outcome<Sweep, Exclude<DraftCode, AddressClosed>>> {
@@ -186,13 +184,13 @@ type ChangeCode = NotASession | CapabilityMissing | FieldsRefused | ActUnknown |
 
 // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
 export async function changeSweep(
-  state: OperationsState,
+  state: SweepsState,
   ctx: CallContext,
   { sweep, version, fields }: { readonly sweep: string; readonly version: string; readonly fields: SweepFields },
 ): Promise<Outcome<Sweep, ChangeCode>> {
   keepBrowser(state.given.fetching, ctx);
   const change = { fields: fields as unknown as JsonValue, version, from: null, behind: "caller" } as const;
-  const changed = state.commit(ctx.caller, (tx) => reviseAct(state.hold("sweep"), tx, ctx, sweep, change));
+  const changed = state.commit(ctx.caller, (tx) => reviseAct(state.hold, tx, ctx, sweep, change));
   if (!changed.ok) return changed as Outcome<never, ChangeCode>;
   await state.arm();
   return accept(sweepOf(state, ctx, changed.value));
@@ -203,17 +201,24 @@ type RatifyCode = NotASession | ActUnknown | NotAnOwner | ActMovedOn | ActStandi
 // canon:st3efy — Ratify
 // canon:pprf2c — A sweep's scope is ratified up front, and each document's standing is decided afterwards by a member
 export async function ratifySweep(
-  state: OperationsState,
+  state: SweepsState,
   ctx: CallContext,
   { sweep, version }: { readonly sweep: string; readonly version: string },
 ): Promise<Outcome<Sweep, RatifyCode>> {
   keepBrowser(state.given.fetching, ctx);
   const going = { fields: null, version, from: null };
-  const ratified = state.commit(ctx.caller, (tx) => setGoing(state.hold("sweep"), tx, ctx, sweep, going));
+  const ratified = state.commit(ctx.caller, (tx) => setGoing(state.hold, tx, ctx, sweep, going));
   // An owner puts it in force as it says, so neither contribute nor its fields are judged.
   if (!ratified.ok) return ratified as Outcome<never, RatifyCode>;
   await state.arm();
   return accept(sweepOf(state, ctx, ratified.value));
+}
+
+/** Takes a sweep out of force as the system's own act. */
+// canon:0fbxqg — Anyone, the instance included, may take a sweep out of force, and stopping breadth is never refused
+export function takeOutOfForce(...[sweeping, tx, ctx, sweep, why]: Parameters<typeof TakeOutOfForce>) {
+  const halted = haltAct(SweepsState.of(sweeping).hold, tx, ctx, sweep, why);
+  return halted.ok ? accept(true as const) : halted;
 }
 
 // ---- reading them ----
@@ -227,7 +232,7 @@ export type SweepsAsked = {
 
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
 export async function sweeps(
-  state: OperationsState,
+  state: SweepsState,
   ctx: CallContext,
   { which, project, after, limit }: SweepsAsked,
 ): Promise<Outcome<OperationsPage<Sweep>, ProjectUnknown | PositionMalformed>> {
@@ -248,11 +253,11 @@ const placeIn = (after: string | null, start: number): number | null =>
   after === null ? start : /^\d{1,9}$/.test(after) ? Number(after) : null;
 
 export async function sweepRuns(
-  state: OperationsState,
+  state: SweepsState,
   ctx: CallContext,
   { sweep, after, limit }: RunsAsked,
 ): Promise<Outcome<OperationsPage<SweepRun>, ActUnknown | PositionMalformed>> {
-  if (seenAct(state, ctx, sweep, "sweep") === null) return refuse("act_unknown");
+  if (seenSweep(state, ctx, sweep) === null) return refuse("act_unknown");
   const from = placeIn(after, Number.MAX_SAFE_INTEGER);
   if (from === null) return refuse("position_malformed");
   const rows = state.rows(runNumbered(sweep, from));
@@ -267,11 +272,11 @@ export async function sweepRuns(
 
 // canon:1g9bz7 — What a sweep's run does
 export async function sweepPassedOver(
-  state: OperationsState,
+  state: SweepsState,
   ctx: CallContext,
   { sweep, run, after, limit }: RunsAsked & { readonly run: number },
 ): Promise<Outcome<OperationsPage<LinkPassed>, ActUnknown | RunUnknown | PositionMalformed>> {
-  if (seenAct(state, ctx, sweep, "sweep") === null) return refuse("act_unknown");
+  if (seenSweep(state, ctx, sweep) === null) return refuse("act_unknown");
   const [held] = state.rows(runNumbered(sweep, run + 1));
   if (held === undefined || Number(held.n) !== run) return refuse("run_unknown");
   const from = placeIn(after, -1);

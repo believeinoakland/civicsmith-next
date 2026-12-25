@@ -8,9 +8,9 @@ import type { RestingReader as LimitReader } from "@civicsmith/intake-withholdin
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import { type ActKind, actFetches, actRunning, addressKey, type StandingAct } from "@civicsmith/slice-standing-acts";
-import type { NewsPosition, OneWatchReader, Operating, RequestFields, SourceNews, SweepFields } from "../contract.ts";
-import { hostOf, isClosed, isUnder } from "./address.ts";
+import { actFetches, actRunning, addressKey, type StandingAct } from "@civicsmith/slice-standing-acts";
+import type { NewsPosition, OneWatchReader, Operating, RequestFields, SourceNews } from "../contract.ts";
+import { hostOf, isClosed } from "./address.ts";
 import { addressesOf } from "./asking.ts";
 import type { WatchFields } from "./looking.ts";
 import { hasEnded } from "./schedule.ts";
@@ -25,12 +25,7 @@ const isUnattended = (ctx: CallContext): boolean => ctx.class === "scheduler" ||
 
 /** What an act covers: the address asked, and the addresses a redirect may lead it to. None is closed. */
 // canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
-// canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
 function coversOf(state: OperationsState, act: StandingAct): Mandate["covers"] {
-  if (act.kind === "sweep") {
-    const { scope } = fieldsOf<SweepFields>(act);
-    return (address) => isUnder(address, scope) && !isClosed(state, address);
-  }
   const keys = addressesOf(state, act.act).map(({ address_key }) => String(address_key));
   const hosts = act.kind === "request" ? new Set(fieldsOf<RequestFields>(act).addresses.map(hostOf)) : null;
   return (address: PublicAddress, reached) =>
@@ -52,12 +47,12 @@ const askedBy = (state: OperationsState, act: string): Actor | null =>
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:f5meeh — Fetching is governed by policy, never by the caller
 const mandateOf =
-  (state: OperationsState, ...kinds: readonly ActKind[]) =>
+  (state: OperationsState) =>
   (ctx: CallContext, act: Id<string>): Mandate | null => {
-    const held = heldAct(state, act);
-    if (held === null || ctx.away || !kinds.includes(held.kind)) return null;
-    const asking = held.kind === "sweep" ? null : heldAsking(state, act);
-    const isOver = asking !== null && hasEnded(state, asking);
+    const asking = heldAsking(state, act);
+    if (asking === null || ctx.away) return null;
+    const { act: held } = asking;
+    const isOver = hasEnded(state, asking);
     const mandate = (member: Actor, finishes: boolean): Mandate => ({
       member,
       covers: coversOf(state, held),
@@ -65,9 +60,7 @@ const mandateOf =
       directsLogin: () => false,
     });
     if (ctx.class === "interface")
-      return held.kind !== "sweep" && !isOver && seenAct(state, ctx, act, held.kind) !== null
-        ? mandate(ctx.caller, false)
-        : null;
+      return !isOver && seenAct(state, ctx, act, "watch", "request") !== null ? mandate(ctx.caller, false) : null;
     if (ctx.class !== "scheduler") return null;
     if (actRunning(state.given.acts, held).runs) return mandate(held.behind.member, false);
     const asker = isOver ? null : askedBy(state, act);
@@ -77,19 +70,17 @@ const mandateOf =
   };
 
 const seenOf =
-  (state: OperationsState, ...kinds: readonly ActKind[]) =>
+  (state: OperationsState, ...kinds: readonly ("watch" | "request")[]) =>
   (ctx: CallContext, act: Id<string>): boolean => {
     if (!isUnattended(ctx)) return seenAct(state, ctx, act, ...kinds) !== null;
     const held = heldAct(state, act);
-    return held !== null && kinds.includes(held.kind);
+    return held !== null && kinds.some((kind) => kind === held.kind);
   };
 
 export const requestReaders = (state: OperationsState): NamedRequestReaders => ({
-  mandate: mandateOf(state, "watch", "request"),
+  mandate: mandateOf(state),
   seen: seenOf(state, "watch", "request"),
 });
-export const sweepMandate = (state: OperationsState) => mandateOf(state, "sweep");
-export const sweepSeen = (state: OperationsState) => seenOf(state, "sweep");
 export const watchSeen = (state: OperationsState) => seenOf(state, "watch");
 
 // ---- what rests on a document ----

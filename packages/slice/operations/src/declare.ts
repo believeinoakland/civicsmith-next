@@ -1,4 +1,4 @@
-// What operations declares: its package, its kind of work, and its ops with the parsers their arguments enter by from
+// What operations declares: its package, and its ops with the parsers their arguments enter by from
 // outside. A parser checks each argument's type and answers it with its own fields alone; what each says is judged by
 // the op.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -9,27 +9,16 @@ import {
   type LookNature,
   type ModelUse,
   type Op,
-  type ProposeNature,
   type Rung,
 } from "@civicsmith/kernel-ops";
 import type { CorpusScope, PackageDeclaration } from "@civicsmith/kernel-store";
-import {
-  declareWorkKind,
-  type ProposalHeld,
-  type Proposed,
-  parseAcceptance,
-  parseOpenProposalsAsked,
-  parseProposed,
-  parseSettingAside,
-  type WorkKind,
-} from "@civicsmith/kernel-work";
 import { FREQUENCIES } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { ARCHIVE_SAVES, isObject, PAGES_AS } from "./fields.ts";
 import { MODEL_USES } from "./model-uses.ts";
 import { named, PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { frequencyReason, keysAre, standingProposal, standingWork } from "./shapes.ts";
+import { frequencyReason, keysAre } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
@@ -52,11 +41,9 @@ export const OPERATIONS_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze
       "kernel-grammar",
       "kernel-notice",
       "kernel-ops",
-      "kernel-provenance",
       "kernel-record",
       "kernel-scheduler",
       "kernel-store",
-      "kernel-work",
       "slice-looks",
       "slice-standing-acts",
     ].map((name) => named(`@civicsmith/${name}`)),
@@ -105,22 +92,9 @@ const page = oneOf<C.Watch["page"]>(PAGES_AS as C.Watch["page"][]);
 const archiveSave = oneOf<C.Watch["archiveSave"]>(ARCHIVE_SAVES as C.Watch["archiveSave"][]);
 const paged = { after: orNull(text), limit: number };
 
-function parseCheck(input: unknown): Parsed<Args<typeof C.checkStanding>> {
-  if (!isObject(input) || !keysAre(input, ["of", "fields"])) return refuse("arguments_malformed");
-  const { of, fields } = input;
-  return of === "request" || of === "sweep" ? accept({ of, fields }) : refuse("arguments_malformed");
-}
-
-function parseStandingProposal(input: unknown): Parsed<Proposed<C.StandingProposal>> {
-  const sent = parseProposed<C.StandingProposal>(input);
-  if (!sent.ok) return sent;
-  const proposal = standingProposal(sent.value.proposal);
-  return proposal === null ? refuse("arguments_malformed") : accept({ request: sent.value.request, proposal });
-}
-
 // ---- ops ----
 
-/** The kind of object an act on a watch, a request or a sweep names. */
+/** The kind of object an act on a watch or a request names. */
 export const TARGET = "standing_act";
 
 type Weighed = { readonly rung: Rung } | { readonly rung: null; readonly ground: Ground };
@@ -244,8 +218,6 @@ export const watches: typeof C.watches = look(
   }),
 );
 
-export const checkStanding: typeof C.checkStanding = look("check_standing", parseCheck);
-
 // ---- named requests ----
 
 export const plantRequest: typeof C.plantRequest = authored(
@@ -275,105 +247,6 @@ export const namedRequests: typeof C.namedRequests = look(
     project: orNull(text),
     ...paged,
   }),
-);
-
-// ---- sweeps ----
-
-export const draftSweep: typeof C.draftSweep = authored(
-  "draft_sweep",
-  rung("reversible"),
-  parser<Args<typeof C.draftSweep>>({ fields: loose(), project: text }),
-);
-
-export const changeSweep: typeof C.changeSweep = authored(
-  "change_sweep",
-  rung("reversible"),
-  parser<Args<typeof C.changeSweep>>({ sweep: text, version: text, fields: loose() }),
-  ON,
-);
-
-// A sweep goes out of force by `stopAct`; what it fetched meanwhile was fetched.
-// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-// canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
-export const ratifySweep: typeof C.ratifySweep = authored(
-  "ratify_sweep",
-  rung("reversible"),
-  parser<Args<typeof C.ratifySweep>>({ sweep: text, version: text }),
-  { ...ON, reaches: true },
-);
-
-export const sweeps: typeof C.sweeps = look(
-  "sweeps",
-  parser<Args<typeof C.sweeps>>({
-    which: oneOf(["all", "in_force", "not_in_force", "due", "conditions"]),
-    project: orNull(text),
-    ...paged,
-  }),
-);
-
-export const sweepRuns: typeof C.sweepRuns = look(
-  "sweep_runs",
-  parser<Args<typeof C.sweepRuns>>({ sweep: text, ...paged }),
-);
-
-export const sweepPassedOver: typeof C.sweepPassedOver = look(
-  "sweep_passed_over",
-  parser<Args<typeof C.sweepPassedOver>>({ sweep: text, run: number, ...paged }),
-);
-
-// ---- what is due ----
-
-export const dueSlate: typeof C.dueSlate = look("due_slate", parser<Args<typeof C.dueSlate>>(paged));
-
-// ---- proposals ----
-
-export const askForStanding: typeof C.askForStanding = authored(
-  "ask_for_standing",
-  rung("reversible"),
-  (input): Parsed<C.StandingWork> => {
-    const work = standingWork(input);
-    return work === null ? refuse("arguments_malformed") : accept(work);
-  },
-);
-
-export const proposeStanding: typeof C.proposeStanding = must(
-  declareOp<Args<typeof C.proposeStanding>, "one", ProposalHeld, ProposeCode, ProposeNature>({
-    owner: PACKAGE_NAME,
-    name: "propose_standing",
-    classes: ["interface", "assistant"],
-    applies: "one",
-    target: null,
-    dryRun: false,
-    nature: "propose",
-    parse: parseStandingProposal,
-    model: MODEL_USES.propose_standing,
-  }),
-  "the op propose_standing",
-);
-type ProposeCode = typeof C.proposeStanding extends Op<infer _A, infer _T, infer Codes, infer _N> ? Codes : never;
-
-export const openStandingProposals: typeof C.openStandingProposals = look(
-  "open_standing_proposals",
-  parseOpenProposalsAsked,
-);
-
-export const acceptStanding: typeof C.acceptStanding = authored(
-  "accept_standing",
-  rung("reversible"),
-  parseAcceptance<C.StandingProposal>,
-);
-
-// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-export const declineStanding: typeof C.declineStanding = authored(
-  "decline_standing",
-  rung("reasoned"),
-  parseSettingAside,
-);
-
-// canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
-export const STANDING_WORK: WorkKind<C.StandingWork, C.StandingProposal> = must(
-  declareWorkKind<C.StandingWork, C.StandingProposal>("standing_intent", proposeStanding, false),
-  "the kind of work",
 );
 
 // ---- sources nobody watches ----

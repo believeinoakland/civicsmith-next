@@ -73,7 +73,7 @@ export const CHECKER = {
   "missing.key_not_published":
     "The key that signed {over} is not among those the team publishes. The list you gave may be older than the case: {key}",
   "missing.file_missing":
-    "The file {path} was not among those given. It is in part {part}, with the fingerprint {wanted}.",
+    "The file {path} was not among those given. It is in part {part}, with the fingerprint {wanted}. The case's docket says whether it has been destroyed since.",
   "missing.file_unreadable": "The file {path} can't be read out of {file}: {why}",
   "missing.not_included": "The case says that this is not in the file, and where to find it: {path}",
   "missing.not_checked_here": "The file {path} can't be checked on this computer: {why}",

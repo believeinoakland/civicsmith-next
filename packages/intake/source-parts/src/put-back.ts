@@ -5,7 +5,7 @@ import type * as C from "../contract.ts";
 import type { RunOf } from "./runs.ts";
 import { State } from "./state.ts";
 import { copyKept, partPageKept } from "./states.ts";
-import { OPENED, PART_PAGE, PUT_BACK } from "./tables.ts";
+import { OPENED, PART_PAGE, PUT_BACK, UNREAD } from "./tables.ts";
 import { accept, defect, refuse } from "./values.ts";
 
 export const isPutBack = (state: State, copy: string): boolean =>
@@ -53,7 +53,15 @@ export const copyPutBack: typeof C.copyPutBack = (handle, copy, kind, taken) => 
   state.write((tx) => copyKept(tx, copy, kind, taken, state.instant()));
 };
 
-const standingOf = ({ copy, kind, taken, put_back, kept, opened }: Row): C.SourcePartStanding["copies"][number] =>
+const standingOf = ({
+  copy,
+  kind,
+  taken,
+  put_back,
+  kept,
+  opened,
+  unread,
+}: Row): C.SourcePartStanding["copies"][number] =>
   ({
     copy,
     kind,
@@ -61,6 +69,7 @@ const standingOf = ({ copy, kind, taken, put_back, kept, opened }: Row): C.Sourc
     putBack: put_back,
     kept: kept === 1,
     opened,
+    ...(unread === null ? {} : { unread }),
   }) as unknown as C.SourcePartStanding["copies"][number];
 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
@@ -68,13 +77,13 @@ export const sourcePartStandingRun: RunOf<typeof C.sourcePartStanding> = async (
   if (!state.isSession(ctx)) return refuse("not_a_session");
   const copies = state
     .rows(
-      sql`SELECT p.copy, p.kind, p.taken, p.put_back, EXISTS (SELECT 1 FROM ${PART_PAGE} g WHERE g.copy = p.copy) AS kept, o.at AS opened FROM ${PUT_BACK} p LEFT JOIN ${OPENED} o ON o.copy = p.copy AND o.member = ${ctx.caller} ORDER BY p.seq DESC`,
+      sql`SELECT p.copy, p.kind, p.taken, p.put_back, EXISTS (SELECT 1 FROM ${PART_PAGE} g WHERE g.copy = p.copy) AS kept, o.at AS opened, u.unread FROM ${PUT_BACK} p LEFT JOIN ${OPENED} o ON o.copy = p.copy AND o.member = ${ctx.caller} LEFT JOIN ${UNREAD} u ON u.copy = p.copy AND u.member = ${ctx.caller} ORDER BY p.seq DESC`,
     )
     .map(standingOf);
   return accept({ copies });
 };
 
-/** When the member's part of a copy was opened, or `null` while it wasn't. */
+/** When the member's part of a copy was opened whole, or `null` while it wasn't. */
 export function openedBy(state: State, copy: string, member: string): Instant | null {
   const row = state.row(sql`SELECT at FROM ${OPENED} WHERE copy = ${copy} AND member = ${member}`);
   return row === null ? null : (String(row.at) as Instant);

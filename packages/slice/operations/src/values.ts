@@ -1,5 +1,5 @@
 // The figures operations works by, and values as rows hold them and as pages give them.
-import { type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { OPERATIONS_PAGE_MAX } from "@civicsmith/slice-standing-acts";
 
 export const MINUTE = 60_000;
@@ -10,11 +10,6 @@ export const DAY = 24 * HOUR;
 export const REMOVAL_WINDOW_HOURS = 24;
 // canon:79x0sj — A quiet source earns a longer interval step by step, never past monthly, and only from a contract default
 export const QUIET_LOOKS = 10;
-export const SILENT_RUNS = 4;
-export const YIELD_ANOMALY = Object.freeze({ runsBefore: 4, over: 8, times: 3, least: 5, noneFrom: 2 } as const);
-
-/** How many documents another package answers about at once. */
-export const AT_ONCE = 200;
 
 export const json = <T>(value: unknown): T => JSON.parse(String(value)) as T;
 export const jsonOrNull = <T>(value: unknown): T | null =>
@@ -28,8 +23,6 @@ export const writtenOrNull = (value: unknown): string | null =>
   value === null || value === undefined ? null : JSON.stringify(value);
 export const isSet = (value: unknown): boolean => Number(value) === 1;
 export const bit = (value: boolean): 0 | 1 => (value ? 1 : 0);
-/** The JSON of a value an op answers. */
-export const plain = <T>(value: T): T & JsonValue => value as T & JsonValue;
 export const idOf = <P extends string = string>(value: unknown): Id<P> => String(value) as Id<P>;
 
 /** Milliseconds since the epoch as an instant. */
@@ -72,9 +65,4 @@ export function pageOf<R, T>(
     last = place(row);
   }
   return { items, next: null };
-}
-
-/** The values in lists of at most so many. */
-export function* inBatches<T>(values: readonly T[], size = AT_ONCE): Generator<readonly T[]> {
-  for (let from = 0; from < values.length; from += size) yield values.slice(from, from + size);
 }

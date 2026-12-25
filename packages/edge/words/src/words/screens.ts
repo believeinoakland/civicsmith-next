@@ -1845,7 +1845,7 @@ export const SCREEN_WORDS = {
   "screen.intake.captured": { en: "Captured." },
   "screen.intake.document-card": { en: "A document in your team's record. It opens on a page of its own." },
   "screen.intake.earlier-missing": {
-    en: "Your team's record was put back from a copy. If a source took back an agreement before then, that may be missing here: record it again first. A source from before may not be known here by their secret phrase.",
+    en: "Your team's record was put back from a copy. If a source took back an agreement before then, that may be missing here: record it again first. A source from before is known here by their secret phrase only once a member who may see them has opened their part of the copy, and never after a reduced copy.",
     protected: true,
   },
   "screen.intake.entered": { en: "Came in" },
@@ -1964,7 +1964,7 @@ export const SCREEN_WORDS = {
   },
   "screen.inbox.open-source": { en: "Open the source" },
   "screen.inbox.others": { en: "Other material from this sender" },
-  "screen.inbox.others-none": { en: "Nothing else came with this secret phrase." },
+  "screen.inbox.others-none": { en: "Nothing else is known to have come with this secret phrase." },
   "screen.inbox.purpose": {
     en: "Here is what people handed to your team. Look it over, then move it into the record or discard it with a reason.",
   },
@@ -1985,7 +1985,7 @@ export const SCREEN_WORDS = {
   "screen.inbox.secret": { en: "Called" },
   "screen.inbox.secret-of": { en: "Gave a secret phrase, and is called" },
   "screen.inbox.secret-says": {
-    en: "Whatever comes with the same secret phrase has this same name. The same secret phrase was given, and that says nothing about who they are.",
+    en: "Whatever comes with the same secret phrase has this same name, unless your team's record was moved in between. The same secret phrase was given, and that says nothing about who they are.",
   },
   "screen.inbox.see-doorbell": { en: "See that page" },
   "screen.inbox.see-others": { en: "See this sender's other material" },

@@ -22,6 +22,8 @@ const ITSELF = must(parseActor("source-parts"), "the package's own name as an ac
 export class State {
   readonly given: C.SourcePartsStart;
   readonly owners: OwnerLocked<CallContext>[] = [];
+  /** How many calls are arming the alarm for what the owners' consumers owe (`opening.ts`). */
+  waking = 0;
   constructor(given: C.SourcePartsStart) {
     this.given = given;
   }

@@ -387,7 +387,7 @@ function whatChanged(teller: Teller): readonly Block[] {
 
 /** What an edition says of the one before it: what that one stated, or that it was deleted and where that is said. */
 function editionBefore({ format, case: of }: CaseDocument, say: Say, before: PreviousEdition): readonly Block[] {
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   if ("deletedBy" in before) return [paragraph(deletedWords(say, of, before))];
   return [
     paragraph(
@@ -1534,7 +1534,7 @@ function moneyLines(say: Say, { moneyFacts }: Extract<CaseCalculation, { workboo
 // canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
 function recipeLines(say: Say, one: Extract<CaseCalculation, { workbook: null }>): readonly (string | Item)[] {
   const { recipe, settings, results, resultKey, method } = one;
-  const { calendar, identifiers } = settings;
+  const { calendar, identifiers, weekBegins, fiscalYears = [] } = settings;
   const { output } = results;
   const office = calendar?.office ?? null;
   return [
@@ -1556,6 +1556,19 @@ function recipeLines(say: Say, one: Extract<CaseCalculation, { workbook: null }>
             ]),
           ),
         ]),
+    ...(weekBegins === undefined
+      ? []
+      : [
+          weekBegins === null
+            ? say("label.week_untold")
+            : say("label.week_begins", { day: say(`weekday.${weekBegins}`) }),
+        ]),
+    ...fiscalYears.map(({ body, start }) => {
+      const of = body === "*" ? say("label.every_body") : body;
+      return start === null
+        ? say("label.fiscal_year_untold", { body: of })
+        : say("label.fiscal_year", { body: of, start });
+    }),
     ...identifiers.map(({ space, version, sha256 }) =>
       sha256 === null
         ? say("label.identifiers_not_included", { space, version })
@@ -1573,20 +1586,23 @@ function recipeLines(say: Say, one: Extract<CaseCalculation, { workbook: null }>
     ),
     ...moneyLines(say, one),
     say("label.undetermined_rows", { count: results.undeterminedRows }),
-    ...results.steps.map(({ step, op, inputRows, output: made, apart }) =>
+    ...results.steps.map(({ step, op, inputRows, output: made, apart, leftOut = [] }) =>
       item(
         inputRows === null
           ? say("label.step", { step, op, output: outputWords(say, made) })
           : say("label.step_over", { step, op, count: inputRows, output: outputWords(say, made) }),
-        listed(
-          apart.map(({ why, side, rows }) =>
+        listed([
+          ...apart.map(({ why, side, rows }) =>
             say(side === null ? "label.step_apart" : "label.step_apart_side", {
               count: rows,
               why: say(`uncounted.${why}`),
               ...(side === null ? {} : { side }),
             }),
           ),
-        ),
+          ...leftOut.map(({ why, rows }) =>
+            say("label.step_left_out", { count: rows, why: say(`left_out_of_period.${why}`) }),
+          ),
+        ]),
       ),
     ),
     say("label.result_key", { key: resultKey, method }),

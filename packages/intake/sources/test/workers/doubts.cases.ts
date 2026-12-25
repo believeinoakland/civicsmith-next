@@ -5,6 +5,8 @@ import { expungeDocument } from "@civicsmith/intake-withholding";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   arrivalsGiven,
+  askConsent,
+  attributionsChanged,
   type ConsentEntry,
   consents,
   mayBeShown,
@@ -62,6 +64,34 @@ export const Cases = casesObject({
       await back.done("ann", recordAnswer, { item: item?.item ?? "", reason: "their secret" });
       assert.deepEqual([await doubts(back, here), await shown(back, here)], [[1], []]);
       assert.equal((await back.attribution(letter)).rests, "withheld");
+    },
+
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  "where an answer shows that two of different keys are one, what the one took back puts in doubt what the other agreed to, and the documents of both are told of":
+    async (state, env) => {
+      const w = await world(state, env);
+      const there = await w.sourceBy((await w.knocked("a memo", { secret: { own: SECRET } })).receipt);
+      const letter = await w.bring("ann", "a letter");
+      await w.given("ann", letter, { source: there });
+      await tookBack(w, there);
+      const part = await w.part("ann");
+      const back = await moved(w, w.copy(), { secretKey: "the key of another installation, long enough" });
+      const here = await back.sourceBy((await back.knocked("a list", { secret: { own: SECRET } })).receipt);
+      await agrees(back, here, await back.disclosed("ann", here));
+      const to = { detail: "pseudonym", audience: "public" } as const;
+      const { ask } = await back.done("ann", askConsent, { source: here, to });
+      back.clock.advance(MINUTE);
+      assert.equal(back.opens(part), 0);
+      await back.settle();
+      assert.deepEqual([await doubts(back, here), await shown(back, here)], [[0], ["Rosa Diaz"]]);
+      const { next } = attributionsChanged(back.sources, null, 99);
+      value(await back.atDoor("answer_as_source", { secret: SECRET, ask, answer: "consent" }));
+      await back.settle();
+      assert.deepEqual([await doubts(back, here), await shown(back, here)], [[1], []]);
+      const told = attributionsChanged(back.sources, next, 99).changed.map(({ document }) => String(document));
+      assert.equal(told.includes(letter), true);
     },
 
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
