@@ -14,7 +14,7 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
-import { amountOf, type MoneyView, partySaid, periodOf } from "./money-page.ts";
+import { amountOf, type Known, type MoneyView, partySaid, periodOf } from "./money-page.ts";
 import { atTimes, inLine, kindWord, type Named, type Names, note, UNTOLD } from "./parts.ts";
 
 /** The most figures in one picture. */
@@ -28,9 +28,6 @@ const KINDS: Readonly<Partial<Record<EntityKind, GraphThing["is"]>>> = {
   fund: "fund",
   contract: "document",
 };
-/** A figure, with the names of what it names. */
-export type Known = { readonly fact: MoneyFact; readonly names: Names };
-
 /** What a side stands as in the picture: the fund it names before the body, since money moves between funds; else a thing
  *  of its own. Two that a source calls by the same words may be two, so neither the words nor a side left open join. */
 // canon:dnfzmn — Funds and accounts are entities with scheme identifiers; a party held only as written joins nothing

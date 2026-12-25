@@ -4,7 +4,6 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { EntityKind } from "@civicsmith/substrate-entities";
 import type { BalanceClass, Basis, DebtPart, MoneyFact, MoneyKind, Phase, Stage } from "@civicsmith/substrate-money";
-import type { AmountCheck } from "@civicsmith/substrate-money-sums";
 import {
   act,
   type Choice,
@@ -12,38 +11,24 @@ import {
   field,
   form,
   type Given,
-  hint,
   layout,
   link,
   type Phrase,
-  type Reading,
   row,
   said,
   section,
   state,
   strong,
   together,
-  undetermined,
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
 import { chooseSource, chooseWhom, type Whom } from "./choosing.ts";
-import { LEVELS } from "./money-figures.ts";
-import { amountOf, cleared, hasMoved, type MoneyView, partySaid, type WhomKey } from "./money-page.ts";
+import { checksOn } from "./money-checks.ts";
+import { amountOf, cleared, hasMoved, type MoneyView, partySaid, uncountedInForm, type WhomKey } from "./money-page.ts";
+import { standingBrief, standingFields, standingGiven } from "./money-standing.ts";
 import { OPS } from "./ops.ts";
-import {
-  atTimes,
-  gapless,
-  inLine,
-  menu,
-  menuAtOnce,
-  moneyAt,
-  type Named,
-  note,
-  pager,
-  spanGiven,
-  timelineOf,
-} from "./parts.ts";
+import { atTimes, inLine, menu, menuAtOnce, moneyAt, type Named, note, pager, spanGiven, timelineOf } from "./parts.ts";
 import { eventSaid } from "./timeline-page.ts";
 
 const KINDS = {
@@ -92,7 +77,11 @@ const whomIn = ({ memory, remember, readings }: MoneyView, key: WhomKey, label: 
     help,
     stands: memory.whom[key],
     change: (stands) =>
-      remember({ whom: { ...memory.whom, [key]: stands }, ...(key === "of" && { turnedBrought: [] }) }),
+      remember({
+        whom: { ...memory.whom, [key]: stands },
+        ...(key === "of" && { turnedBrought: [] }),
+        ...(key === "contract" && uncountedInForm(memory)),
+      }),
     found: atTimes(readings[`whom-${key}`]),
     kinds: kindsOf(key),
     but: null,
@@ -143,6 +132,8 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
     const span = isDated ? spanGiven(from, to, zone ?? "") : null;
     if (isDated && span === null) return { missing: "screen.subject.date-form" };
     if (memory.source.chosen === null) return { missing: "screen.subject.source-needed" };
+    const settled = standingGiven(view, given, memory.source.chosen);
+    if ("missing" in settled) return settled;
     const what = typed("buys");
     const event = isTied ? chosen(eventIn) : null;
     const { payer, payee, body, concern } = memory.whom;
@@ -152,7 +143,7 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
       phase,
       stage: phase === "actual" ? stage : null,
       adjusts: chosen("adjusts"),
-      standing: null,
+      standing: settled.standing,
       basis,
       period: { period: span, fiscal: label === "" ? null : { label, body: body.chosen?.id ?? null } },
       debtPart: kind === "debt" ? chosen("debt") : null,
@@ -208,6 +199,7 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
             })),
             "screen.money.adjusts-help",
           ),
+    standingFields(view, "screen.money.standing-passage-above"),
     menu(at("basis"), "screen.money.basis", choicesOf(BASES), "screen.money.basis-help"),
     line("fiscal", "screen.money.fiscal", "screen.money.fiscal-help"),
     whomIn(view, "body", "screen.money.fiscal-body", "screen.money.fiscal-body-help"),
@@ -303,6 +295,7 @@ export function bringIn(view: MoneyView, set: string, known: ReadonlySet<string>
                           said(codeWord("money", fact.stage ?? fact.phase)),
                           partySaid(names, fact.payer),
                           partySaid(names, fact.payee),
+                          standingBrief(fact.standing),
                         ),
                         says: layout(
                           "acts",
@@ -351,43 +344,18 @@ export function startTrail({ memory, remember, go }: MoneyView, project: string 
   );
 }
 
-/** What the amounts on one contract show when they are set beside each other, and how far they were looked for. */
-// canon:183v1s — Committed against paid states what was found and at what level, and concludes nothing
-// canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
-export const checksOn = (checks: Reading<readonly AmountCheck[]> | undefined): View =>
-  state(
-    checks ?? { is: "waiting" },
-    (all) =>
-      together(
-        layout(
-          "sheet",
-          ...all.map((one) =>
-            row({
-              key: one.check,
-              mark: withIcon("money"),
-              words: strong(said(codeWord("money-sums", one.check))),
-              beneath:
-                "undetermined" in one
-                  ? [undetermined(said(codeWord("money-sums", one.undetermined))), said(LEVELS.meaning)]
-                  : one.noticed === null
-                    ? [said("screen.money.check-nothing"), said(LEVELS.meaning)]
-                    : [
-                        hint(together(called(one.noticed.derivation), called(" · "), called(one.noticed.denominator))),
-                        together(called(one.noticed.derivation), gapless, called(one.noticed.denominator)),
-                        said(LEVELS[one.noticed.level]),
-                      ],
-            }),
-          ),
-        ),
-        note("screen.money.checks-ask"),
-      ),
-    { none: (all) => all.length === 0, empty: note("screen.money.checks-none") },
-  );
 // canon:43kvbx — The member compares what was committed with what was paid on a contract, change orders included
 export const chooseContract = (view: MoneyView): View =>
   together(
     whomIn(view, "contract", "screen.money.contract", "screen.money.contract-help"),
     view.memory.whom.contract.chosen === null
       ? null
-      : section("screen.money.checks", checksOn(atTimes(view.readings.chosenChecks))),
+      : section(
+          "screen.money.checks",
+          checksOn(
+            view,
+            { contract: view.memory.whom.contract.chosen.id, at: "form" },
+            atTimes(view.readings.chosenChecks),
+          ),
+        ),
   );
