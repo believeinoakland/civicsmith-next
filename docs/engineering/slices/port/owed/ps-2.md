@@ -6,5 +6,4 @@
 
 ## Must act
 
-- `found/jurisdictions` `publicRegisters` -> `app/plane`: words alone, the code is right. The comment on `listed` in `src/compose.ts` says that a team brings in registers "under the limits its profiles state", and the case "a register that a member names at the federal commission's site is under the limit the team's profiles state" of `test/workers/program.cases.ts` says the same. The federal limit is told whatever the profiles state, so both say so instead, there or wherever the landing of the registers family moves them.
 - `found/jurisdictions` `RegisterUseLimit` -> none: no other package uses it.

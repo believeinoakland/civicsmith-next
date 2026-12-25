@@ -454,7 +454,7 @@ export const Cases = casesObject({
   },
 
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
-  "a register that a member names at the federal commission's site is under the limit the team's profiles state":
+  "a register that a member names at the federal commission's site is under the federal limit, whatever the team's profiles state":
     async (state, env) => {
       const { post } = await started(state, env, { CLAIM, PROFILES: '["oakland-alameda"]' });
       assert.ok(

@@ -1514,7 +1514,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contents,
       following,
       entities,
-      // No profile lists a register yet, so a team brings in those its members name, under the limits its profiles state.
+      // No profile lists a register yet, so a team brings in those its members name. The federal
+      // limit on campaign finance data is told whatever its profiles state.
       listed: (view) => ({ registers: [], limits: publicRegisters(view).limits }),
     }),
   );

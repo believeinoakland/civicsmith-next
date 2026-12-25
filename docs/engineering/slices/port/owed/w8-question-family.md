@@ -8,7 +8,8 @@ The three are written from their contracts and started; the old `slice/inquiry` 
 - `slice/projects`, `slice/understanding`, of `OWED.md`: "In their code: a thing purged", the part of inquiry's family (`n67v3w6ae`).
 - `slice/question-reading`, of `w11-understanding-contracts.md`: `text_cleared`. `slice/citing`, of `w9-contradiction-contracts.md`: the words of `handBack`. `slice/question-reading`, of `sp-6.md`: both reads are taken up.
 - `slice/inquiry`, of `w6-acquisition-contracts.md`: every citation is handed over again after a copy is put back (`citingRebuild`).
-- The flaws `nwn652cc4`, `nmrthqe10`, `n0x4kyta4`, `nsebscrpg`, `nh6bnf90p`, `nc31fb0qs`, `nb2csc3hn`, `nv84d3xgn`, `nhcsqv9qm`, `n67v3w6ae`, `np5jffa8d` and `ny0mfpkfk`; of `nwzbapbnm` all but what `slice/contradiction` does with `handBack`, below.
+- The flaws `nwn652cc4`, `nmrthqe10`, `n0x4kyta4`, `nsebscrpg`, `nh6bnf90p`, `nc31fb0qs`, `nb2csc3hn`, `nv84d3xgn`, `nhcsqv9qm`, `n67v3w6ae`, `np5jffa8d`, `ny0mfpkfk` and `nxmts7eb0`; of `nwzbapbnm` all but what `slice/contradiction` does with `handBack`, below.
+- `app/plane`, of `ps-2.md` (`n8s80dmv4`): the federal limit on campaign finance data is told whatever the profiles state.
 - `naadn3r54` (`removedFrom` of `slice/publication`): asked by nothing here, since a document destroyed alone is no condition of a leg (`693q64`).
 - `qp3e3yy3j`, answered as recommended (item [799](../../../../harvest/rulings/799.md)): built so, `TargetRetired`.
 - `app/plane` starts the four in their order, with their holds, lists, readings, rebuilds and the readers of packages beneath; `tools/world-questions` starts them for tests, and each world that uses it gives `provenance` and `everyProject` too.
