@@ -245,8 +245,8 @@ export type PoliciesDetailCode =
 
 /** Takes the handle, the call's context and a declaration of a policy or a commitment as the core shows it to
  *  policies' validator, and answers the detail the core would hold, or the code the validator refuses with, which the
- *  core's `declareNorm` carries only as `detail_refused`: so a member can be told why. Writes nothing. A kind not
- *  policies' is refused `not_a_policy`. */
+ *  core's `declareNorm` tells as the reason of its `detail_refused`. Writes nothing. A kind not policies' is refused
+ *  `not_a_policy`. */
 export const judgeDetail: (
   policies: Policies,
   ctx: CallContext,
@@ -255,8 +255,8 @@ export const judgeDetail: (
 
 /** Takes the handle, the call's context and a provision's force as the core shows it to policies' validator (the norm's
  *  kind, the force, the provision's own passage and the detail given), and answers the detail the core would hold
- *  (`null` for a mandatory force), or the code the validator refuses with, which the core's `recordForce` carries only
- *  as `detail_refused`. Writes nothing. A kind not policies' is refused `not_a_policy`. */
+ *  (`null` for a mandatory force), or the code the validator refuses with, which the core's `recordForce` tells as the
+ *  reason of its `detail_refused`. Writes nothing. A kind not policies' is refused `not_a_policy`. */
 // canon:d0epzv — A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
 export const judgeForce: (
   policies: Policies,
@@ -330,10 +330,10 @@ export const recordOverride: Op<
 
 // ---- release from confidential material ----
 
-/** Takes a policy captured from confidential material and a reason, and releases it to the team through the core, as
- *  the act of an owner of one of its projects. A release is never undone: what the policy was drawn from can't be
- *  limited afterward while others see the policy, as `releaseNorm` of `substrate/norms` says. To any other caller the
- *  policy is answered as absent, so this refuses with `norm_unknown` there. */
+/** Takes a policy captured from confidential material and a reason, one sentence, and releases it to the team through
+ *  the core, as the act of an owner of one of its projects. A release is never undone: what the policy was drawn from
+ *  can't be limited afterward while others see the policy, as `releaseNorm` of `substrate/norms` says. To any other
+ *  caller the policy is answered as absent, so this refuses with `norm_unknown` there. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const releasePolicy: Op<
   { readonly policy: string; readonly reason: string },

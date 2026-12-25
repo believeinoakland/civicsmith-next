@@ -35,7 +35,7 @@ const DEPENDENCIES = [
   ...["grammar", "store", "ops", "record", "authority", "scheduler", "work", "notice", "dimension", "provenance"].map(
     (name) => `kernel-${name}`,
   ),
-  ...["capture", "file-safety"].map((name) => `intake-${name}`),
+  ...["capture", "file-safety", "review"].map((name) => `intake-${name}`),
   ...["inquiry", "looks", "content"].map((name) => `slice-${name}`),
   ...["entities", "time"].map((name) => `substrate-${name}`),
 ];

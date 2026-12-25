@@ -27,6 +27,7 @@ import { accept, refuse } from "./outcome.ts";
 import { memberText, PROSE_MAX } from "./shapes.ts";
 import { isMember, runIn, type TiesState } from "./state.ts";
 import { CONNECTION } from "./tables.ts";
+import { textTold } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -69,7 +70,7 @@ export async function assertRun(
   const outOfUse = notInUse(state, ctx, [args.from, args.to]);
   if (outOfUse !== null) return outOfUse;
   const basis = memberText(args.basis, PROSE_MAX);
-  if (basis === null) return refuse("text_malformed");
+  if (basis === null) return refuse("text_malformed", textTold("basis", args.basis));
   // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
   const hypotheses = [args.from, args.to].filter((end) => test(end as Id<string>)) as Id<string>[];
   if (hypotheses.length > 0) return refuse("hypothesis_cited", { items: hypotheses });
@@ -121,7 +122,7 @@ export async function withdrawRun(
   const author = held.assertedBy.by === "member" ? held.assertedBy.member : null;
   if (author !== ctx.caller) return refuse("not_the_author");
   const reason = memberText(args.reason, PROSE_MAX);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", textTold("reason", args.reason));
   return transact(state.store, state.attribution(ctx), (tx) => {
     runIn(
       tx,

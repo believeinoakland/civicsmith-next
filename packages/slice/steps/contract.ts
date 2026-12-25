@@ -18,7 +18,6 @@
 // one taken in none, whoever asks.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
@@ -202,10 +201,10 @@ export type StepId = Id<"STEP">;
 export type Steps = Branded<object, "Steps">;
 
 /** What steps is given at startup: its store handle; its holds on ops, the record, the scheduler, work, bound with
- *  `STEP_WORK`, and items, bound with `STEPS_ITEMS`; the handles of inquiry, capture, the log of looks and the registry
- *  of entities, by which it is told whether the call may see one a look names; authority's
- *  readers, with its fence, by which a project kept from the assistant is not named to it; the kinds of lawful demand;
- *  the team's jurisdiction, in whose zone a day is read; the clock and the randomness. */
+ *  `STEP_WORK`, and items, bound with `STEPS_ITEMS`; the handles of inquiry, the log of looks and the registry of
+ *  entities, by which it is told whether the call may see one a look names; authority's readers,
+ *  with its fence, by which a project kept from the assistant is not named to it; the kinds of lawful demand; the team's
+ *  jurisdiction, in whose zone a day is read; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type StepsStart = {
   readonly store: PackageStore;
@@ -215,7 +214,6 @@ export type StepsStart = {
   readonly work: WorkHold;
   readonly items: ItemHold;
   readonly inquiries: Inquiries;
-  readonly capturing: Capturing;
   readonly looks: Looks;
   readonly entities: Entities;
   readonly contribute: ContributeReader;
@@ -1472,7 +1470,7 @@ export const registerStepOrder: (steps: Steps, order: WorkOrder) => Outcome<true
 // canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
 export const stepReader: (steps: Steps) => ActReader = stepReaderImpl;
 
-/** Takes the handle, and returns the reader `intake/capture` asks what rests on documents about to be limited to some
+/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
  *  projects (`registerRestingReader`): the steps seen by somebody outside those projects to which a member tied one of
  *  the documents, or a piece of one, by hand, as what helped them, whether or not an act brought it to the step too
  *  (`ProductShown.byHand` is `false` then), since the member's tie outlasts the act's. A tie that only an act made says
