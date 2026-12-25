@@ -29,6 +29,7 @@ import {
   outOfUseSince,
   passDocuments,
   recordSourceStatus,
+  registerPaidReader,
   registerWake,
   setDocumentEdge,
   useJudged,
@@ -134,6 +135,14 @@ export const Cases = casesObject({
     value(w.act(ann, (tx) => (markUnprotected(w.hold, tx, document), done)));
     assert.deepEqual([letter(), letter(cut)], ["C", "C"]);
 
+    let isMarked = false;
+    value(registerPaidReader(w.capturing, () => isMarked));
+    assert.equal(letter(other), "B");
+    isMarked = true;
+    assert.equal(letter(other), "C");
+    isMarked = false;
+    assert.equal(letter(other), "B");
+
     // An arrival's address: none, whole, cut back, and cut back further.
     const [first, second] = arrivalsOf(w.capturing, document);
     const at = second?.at ?? assert.fail("it was fetched");
@@ -170,6 +179,19 @@ export const Cases = casesObject({
     assert.deepEqual([seen(), arrivalsOf(w.capturing, document)], [null, []]);
     assert.deepEqual(arrivalNamed(w.capturing, first?.arrival ?? id("")), { document, arrived: null });
     assert.equal(letter(cut), "C");
+
+    // A purge leaves no name, and what was cut has what it was filed with.
+    const cleared = await w.captured("ann", "to be cleared", given({ letter: "C" }));
+    const kept = await w.captured(SCHEDULER, "kept", unpacked(cleared));
+    await w.again("ann", "to be cleared", fetched(w, "ann", PAGE));
+    assert.equal(letter(kept), "B");
+    const place = lastOf(factsChanged(w.capturing, null, 200).changed)?.position ?? null;
+    for (const one of [cleared.document, document]) await w.purge(one);
+    assert.equal(letter(kept), "C");
+    for (const { arrival } of [cleared, box]) assert.equal(arrivalNamed(w.capturing, arrival), null);
+    // Nor is a place in a feed given twice.
+    await w.again("bo", "another", given());
+    assert.deepEqual(idsOf(factsChanged(w.capturing, place, 200).changed), [other.document]);
   },
 
   // canon:gse9ge — Retirement is refused while a live edge cites the item
