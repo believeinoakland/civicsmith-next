@@ -78,7 +78,3 @@ What a member "left visible, with a reason" is no longer possible, in a case or 
 ## For the canon
 
 Folded: `cq5v1vj7c`, `cq4tf30nt`, `cdp33psnj`, `ckz8tv9n2`, `cnazrrmr5`, `c6x28kffm`, `cs9yke0q2`, `ca9d50ss7`, `c0ab0cdy6`, `cffcsr0q2`, `c9p4xg57d`. The titles of `vkn739` and `e2accy` changed. A line that cites one is brought into step when its package is next opened, and never for that alone.
-
-## Must act
-
-- none: no contract on `main` is changed by this page.
