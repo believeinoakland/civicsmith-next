@@ -39,3 +39,11 @@
 - intake/file-safety's contract would reach 98,984 of 100,000 bytes with wave 6's additions: a cut is near.
 - 565, 566, 567 merged; 568 (refusal facts) merging. Eleven packages must fill `facts` (their flaw notices, port/owed/p16-refusal-facts.md): those not written anew in a wave need one job, before any installation.
 - Capture: w4-capture's last fault (3) being mended (build-w4-capture); kernel's two by below-capture. Stage 3 review runs since 07:30. Stage 4 withholding when w4-gathering 4/4 and w4-review's last writer are done.
+- 07:37 UTC: /root/.local/bin/pnpm on this machine lets at most two `pnpm check` run at once (memory ran out with more: false failures "storage operation exceeded timeout", suites that hang). Not in the repository.
+- Known want: when an object is reset for memory, test/workers/time.ts and tools/world/src/time.ts wait without end instead of failing: into small-flaws-6-tests.
+- 569 (capture-users-watch) merging.
+- 568, 569 merged. w4-norms goes on (build-w4-norms), then lands. small-flaws-1, -4 running.
+- Raised a flaw on found/readers-civic readStaffRoster (surname first dropped silently): needs a small unit.
+- 570 merged. 571 (w7 content contracts) merging: tell Arch to fold. Waits for the records worker: ORDER.md etc. from w6-acquisition, w7-content, w7-operations pages; rows for np4yqcjs2, nnvqx8dy3, the readers-civic flaw.
+- w5-users-docket landing first (told); capture-users-slices, -rest and organisations take it in. w5-users-rest building on its branch.
+- 572 (below-capture) merging; stage 5's notes amended for it and for facts. kernel/record's contract is 92,094 bytes, near a cut.
