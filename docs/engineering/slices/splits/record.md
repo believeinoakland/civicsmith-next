@@ -1,6 +1,8 @@
 # How `kernel/record` is split
 
 > **Mended on reading all the drawings together, 24 December 2026.** Passing on is done today already, by `slice/registers`. Beside the 14, 17 more packages name an item of `kernel/passages` in their tests and move an import there. The moved import takes 53 bytes in each user's contract: `substrate/norms` and `substrate/organisations` stand at the limit (see the README).
+> **Its contract came to 96,463 bytes again, 25 December 2026.** What becomes of it next is in [`record-forms.md`](record-forms.md).
+
 
 > **Brought into line with the contracts on paper, 24 December 2026** ([`contracts/`](contracts/)). The 25 refusal words of a write, and `onProject`, went down to `kernel/record-declared`, since the record passed 90 KB with them. The sizes are now those written, with the binding in brackets.
 
