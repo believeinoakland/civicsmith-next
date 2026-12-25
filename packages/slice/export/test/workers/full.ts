@@ -279,6 +279,11 @@ export async function fullWorld(
     organisations,
     people,
     clock,
+    // What a complete copy alone asks, and none is taken here.
+    sourceParts: {} as never,
+    custody: () => ({ administrators: [], founder: null }),
+    keys: { revoked: () => null },
+    zone: () => ZONE,
   };
   const exporting = value(startExport(start));
   for (const readings of READINGS) value(registerOwnerReadings(exporting, readings));
@@ -305,7 +310,8 @@ export async function fullWorld(
     member: ann,
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
-  return { clock, database, probe: docs.store, catalog, exporting, start, caller, ctx, ann, docs };
+  const custody = { administrators: new Set<string>(), approved: new Set<string>(), revoked: new Set<string>() };
+  return { clock, database, probe: docs.store, catalog, exporting, start, caller, ctx, custody, ann, docs };
 }
 
 export const READINGS = [

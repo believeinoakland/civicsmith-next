@@ -299,7 +299,7 @@ class Check {
       if (table.carried === "rows") sequences.set(tableKey(table), { at: tablePlace(table), read: [] });
     for (const scope of SCOPES) sequences.set(scope, { at: { scope }, read: [] });
     for (const entry of entries) {
-      if (entry.entry === "file") continue;
+      if (entry.entry === "file" || entry.entry === "source_page") continue;
       const key = entry.entry === "markers" ? entry.scope : tableKey(entry);
       if (entry.entry === "page") {
         const at = { ...tablePlace(entry), index: entry.index };
@@ -537,6 +537,7 @@ export function isWholeHistory(
 export function countEntries(entries: Iterable<ManifestEntry>): Omit<ExportCounts, "tables"> {
   const counts = { pages: 0, rows: 0, rowsUnread: 0, markers: 0, files: 0, filesAbsent: 0 };
   for (const entry of entries) {
+    if (entry.entry === "source_page") continue;
     if (entry.entry === "file") {
       counts.files += 1;
       if (entry.holding === "absent") counts.filesAbsent += 1;

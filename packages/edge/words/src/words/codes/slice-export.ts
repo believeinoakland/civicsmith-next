@@ -8,10 +8,14 @@ type Met = Codes<
   | At<Export.TableStated, "carried">
   | At<Export.PageEntry, "entry">
   | At<Export.MarkersEntry, "entry">
+  | At<Export.SourcePageEntry, "entry">
+  | At<Export.CopyAsking, "stands">
+  | At<Export.SourcePartsProgress, "stands">
   | Export.FileHolding
   | Export.RenderingFormat
   | Export.TeamCopyKind
   | Export.LeftOutCode
+  | Export.LacksCode
   | Export.RenderingWithheld
   | At<Export.ExportVerdict, "verdict">
   | Export.UncheckedCode
@@ -30,12 +34,17 @@ type Met = Codes<
   | Export.TextMissing
   | Export.TextAltered
   | Export.HistoryBroken
+  | Export.SignatureFault
+  | Export.SourcesMisstated
+  | Export.SourcePageMissing
+  | Export.SourcePageAltered
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
 const UNMET = {
   page: "shape",
   markers: "shape",
+  source_page: "shape",
 } as const satisfies Unworded<Met>;
 
 export const exported = vocabulary<Met, typeof UNMET>()({
@@ -54,6 +63,22 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   fiscal_data_package: "Budget and spending (Fiscal Data Package)",
   complete: "Complete copy",
   reduced: "Reduced copy",
+  sources: "Who your team's sources are and what is held of them is left out.",
+  sources_unlocked:
+    "What is held of a source is left out where nobody who may see it chose a passphrase in time. Whether anything was is never told.",
+  giver_words: "Words that members may read and that may name who gave something are left out.",
+  waiting_files: "Files still waiting in the inbox are left out.",
+  earlier_parts: "The locked parts of an earlier copy that was put back here are left out, opened or not.",
+  waits: "Waiting to be begun",
+  lapsed: "Not begun in time",
+  begun: "Being taken",
+  completed: "Finished",
+  withdrawn: "Withdrawn",
+  ended: "Ended before it was finished",
+  elsewhere: "Signed for before your team's record was put back here",
+  choosing: "Members are choosing passphrases",
+  making: "The locked parts are being made",
+  made: "The locked parts can be taken",
   private_leads: "Leads their authors have not shared are left out.",
   party_in_words: "A person described only in words is left out, since that may tell where somebody lives.",
   place_in_words: "A place described only in words is left out, since it may be a home.",
@@ -64,6 +89,10 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   not_verified: "The copy is not whole, or was changed.",
   fingerprint_unknown: "You gave no fingerprint, so it can't be told whether this is the copy you mean.",
   tables_unknown: "It isn't known which parts this copy should have.",
+  signer_unknown:
+    "You gave no fingerprint, so it can't be told whether an administrator of the team signed for a complete copy, nor whether it was this one.",
+  parts_sealed:
+    "The locked parts can't be looked into, so it isn't known what they hold, whose they are, or whether anything stayed out.",
   absent_at_source: "A file was already missing when the copy was made.",
   size_misstated: "A file's size was given wrongly in the record.",
   table_unexpected: "The copy holds a part this release does not recognize.",
@@ -83,6 +112,10 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   text_missing: "A text is missing.",
   text_altered: "A text was changed.",
   history_broken: "The history of something has a gap.",
+  signature_fault: "What was signed for this complete copy does not match its signature.",
+  sources_misstated: "The locked parts are not listed as the copy says they were made.",
+  source_page_missing: "A page of the locked parts is missing.",
+  source_page_altered: "A page of the locked parts was changed.",
 });
 
 export const exportedUnmet: Readonly<Record<string, UnmetWhy>> = UNMET;

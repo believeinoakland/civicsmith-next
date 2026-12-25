@@ -4874,9 +4874,24 @@ importers:
 
   packages/slice/export:
     dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
+      '@civicsmith/intake-source-parts':
+        specifier: workspace:*
+        version: link:../../intake/source-parts
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
@@ -4902,12 +4917,12 @@ importers:
         specifier: workspace:*
         version: link:../../substrate/time
     devDependencies:
-      '@civicsmith/found-civil-time':
-        specifier: workspace:*
-        version: link:../../found/civil-time
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
+      '@civicsmith/found-part-locks':
+        specifier: workspace:*
+        version: link:../../found/part-locks
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension

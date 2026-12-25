@@ -1,6 +1,6 @@
 // What export declares: its package, and its ops with the parsers their arguments enter by from outside. A parser
 // checks only each argument's type; what each holds is judged by the op itself.
-import type { Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Instant, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import {
   type AuthoredNature,
   type CallerClass,
@@ -20,7 +20,14 @@ import {
 } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
+  AskingAbsent,
+  AskingOther,
+  AskingOver,
   ChangedSince,
+  CopyAsking,
+  CopySigned,
+  CopyUnderway,
+  DayUnsuitable,
   ExportEnded,
   ExportedFiles,
   ExportId,
@@ -31,6 +38,7 @@ import type {
   FileRange,
   FileUnnamed,
   FormatUnknown,
+  LacksCode,
   LeftOutNotice,
   ManifestOther,
   ManifestUnmade,
@@ -46,9 +54,14 @@ import type {
   ReasonMalformed,
   RenderingFormat,
   RenderingPart,
+  SignatureRefused,
+  SignerUnaccepted,
+  SourcePartsProgress,
+  SourcesUnready,
   TableStated,
   Taken,
   TeamCopyKind,
+  TeamUnrecorded,
 } from "../contract.ts";
 import { EXPORT_ID } from "./constants.ts";
 import { must, refuse } from "./outcome.ts";
@@ -64,7 +77,12 @@ export const EXPORT_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   tables: TABLES,
   idKinds: Object.freeze([EXPORT_ID]),
   dependsOn: Object.freeze([
+    named("found-civil-time"),
+    named("found-signatures"),
+    named("intake-source-parts"),
+    named("kernel-credentials"),
     named("kernel-grammar"),
+    named("kernel-members"),
     named("kernel-ops"),
     named("kernel-store"),
     named("substrate-entities"),
@@ -81,13 +99,14 @@ const text: Judge = (value) => typeof value === "string";
 const textOrNull: Judge = (value) => value === null || typeof value === "string";
 const whole: Judge = (value) => Number.isSafeInteger(value) && (value as number) >= 0;
 
-/** A parser for arguments of the given fields: an object holding each, of its type, and nothing else. */
+/** A parser for arguments of the given fields: an object holding each, of its type, those of `more` or not, and nothing
+ *  else. */
 const parser =
-  <A>(fields: Readonly<Record<string, Judge>>) =>
+  <A>(fields: Readonly<Record<string, Judge>>, more: Readonly<Record<string, Judge>> = {}) =>
   (input: unknown): Outcome<A, ArgumentsMalformed> => {
     const isWhole =
       isObject(input) &&
-      Object.keys(input).every((name) => Object.hasOwn(fields, name)) &&
+      Object.keys(input).every((name) => Object.hasOwn(fields, name) || more[name]?.(input[name]) === true) &&
       Object.entries(fields).every(([name, judge]) => Object.hasOwn(input, name) && judge(input[name]));
     return isWhole ? { ok: true, value: { ...input } as A } : refuse("arguments_malformed");
   };
@@ -116,19 +135,23 @@ const SESSION: readonly CallerClass[] = ["interface"];
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
 const BEGINS: Weight = { rung: "reasoned", neverUndone: false, effectOutside: true };
 // What is handed over was decided when the export was begun, so handing it is no decision of its own.
+// canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const SIGNS: Weight = { rung: "attested", neverUndone: false, effectOutside: true };
 const HANDS_OVER: Weight = { rung: null, ground: "machinery", neverUndone: false, effectOutside: false };
 
 const authoredOp = <A, T extends JsonValue, C extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, C>,
   weight: Weight = HANDS_OVER,
+  classes: readonly CallerClass[] = OPERATOR,
 ): Op<A, T, C, AuthoredNature> =>
   parsedBy(
     must(
       declareOp<A, "one", T, C, AuthoredNature>({
         owner: PACKAGE_NAME,
         name,
-        classes: OPERATOR,
+        classes,
         nature: "authored",
         weight,
         applies: "one",
@@ -165,17 +188,59 @@ const lookOp = <A, T extends JsonValue, C extends string>(
 
 type Given = ArgumentsMalformed | ExportUnknown | ExportEnded;
 
+type AskArgs = {
+  readonly asking: number;
+  readonly day: string;
+  readonly reason: string;
+  readonly signature: string;
+};
+export const askForCompleteCopy: Op<
+  AskArgs,
+  CopyAsking,
+  | ArgumentsMalformed
+  | NotAnAdministrator
+  | ReasonMalformed
+  | SourcesUnready
+  | TeamUnrecorded
+  | CopyUnderway
+  | AskingOther
+  | DayUnsuitable
+  | SignatureRefused,
+  "authored"
+> = authoredOp(
+  "ask_for_complete_copy",
+  parser<AskArgs>({ asking: whole, day: text, reason: text, signature: text }),
+  SIGNS,
+  SESSION,
+);
+
+type WithdrawArgs = { readonly asking: number; readonly reason: string };
+export const withdrawCompleteCopy: Op<
+  WithdrawArgs,
+  CopyAsking,
+  ArgumentsMalformed | NotAnAdministrator | ReasonMalformed | AskingOther | AskingOver,
+  "authored"
+> = authoredOp(
+  "withdraw_complete_copy",
+  parser<WithdrawArgs>({ asking: whole, reason: text }),
+  { rung: "reasoned", neverUndone: false, effectOutside: false },
+  SESSION,
+);
+
+type BeginArgs = { readonly reason: string; readonly kind?: TeamCopyKind };
+const isKind: Judge = (value) => value === "complete" || value === "reduced";
 export const beginExport: Op<
-  { readonly reason: string },
+  { readonly reason: string; readonly kind?: string },
   {
     readonly export: ExportId;
     readonly kind: TeamCopyKind;
+    readonly signed: CopySigned | null;
     readonly ends: Instant;
     readonly tables: readonly TableStated[];
   },
-  ArgumentsMalformed | ReasonMalformed | ReadingsUnready,
+  ArgumentsMalformed | ReasonMalformed | ReadingsUnready | SourcesUnready | AskingAbsent | SignerUnaccepted,
   "authored"
-> = authoredOp("begin_export", parser<{ readonly reason: string }>({ reason: text }), BEGINS);
+> = authoredOp("begin_export", parser<BeginArgs>({ reason: text }, { kind: isKind }), BEGINS);
 
 type PageArgs = {
   readonly export: string;
@@ -247,6 +312,7 @@ export const exportProgress: Op<
     readonly markers: readonly (PartProgress & { readonly scope: Scope; readonly stale: boolean })[];
     readonly files: { readonly named: number; readonly taken: number; readonly removed: number };
     readonly renderings: readonly { readonly format: RenderingFormat; readonly removed: boolean }[];
+    readonly sources: SourcePartsProgress | null;
   },
   Given,
   "look"
@@ -263,7 +329,7 @@ type CompleteArgs = { readonly export: string; readonly fingerprint: string };
 export const completeExport: Op<
   CompleteArgs,
   { readonly completed: Instant; readonly fingerprint: Sha256Hex },
-  Given | ReadingsUnready | ExportIncomplete | ManifestUnmade | ManifestOther,
+  Given | ReadingsUnready | SourcesUnready | SignerUnaccepted | ExportIncomplete | ManifestUnmade | ManifestOther,
   "authored"
 > = authoredOp("complete_export", parser<CompleteArgs>({ export: text, fingerprint: text }));
 
@@ -274,6 +340,19 @@ export const manifestPart: Op<
   Given | ManifestUnmade | PartUnknown,
   "look"
 > = lookOp("export_manifest_part", parser<PartArgs>({ export: text, part: whole }));
+
+export const completeCopyAsked: Op<
+  Nothing,
+  {
+    readonly last: CopyAsking | null;
+    readonly next: number;
+    readonly team: TeamSlug | null;
+    readonly days: { readonly first: string; readonly last: string };
+    readonly lacks: Readonly<Record<TeamCopyKind, readonly LacksCode[]>>;
+  },
+  NotAnAdministrator,
+  "look"
+> = lookOp("complete_copy_asked", (): Outcome<Nothing, never> => ({ ok: true, value: {} }), SESSION);
 
 type LogArgs = { readonly after: string | null };
 export const exportLog: Op<

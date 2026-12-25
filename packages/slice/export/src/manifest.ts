@@ -26,6 +26,7 @@ import type {
   PartUnknown,
   ReadingsUnready,
   RenderingFormat,
+  SourcePartsProgress,
   TableStated,
   TeamCopyKind,
 } from "../contract.ts";
@@ -72,6 +73,7 @@ type Progress = {
   readonly markers: readonly (PartProgress & { readonly scope: Scope; readonly stale: boolean })[];
   readonly files: { readonly named: number; readonly taken: number; readonly removed: number };
   readonly renderings: readonly { readonly format: RenderingFormat; readonly removed: boolean }[];
+  readonly sources: SourcePartsProgress | null;
 };
 
 /** The names of every part whose pages or markers an export states now. */
@@ -127,6 +129,7 @@ export function exportProgressRun(
       format: format as RenderingFormat,
       removed: stale === 1 || lost.size > 0,
     })),
+    sources: null,
   });
 }
 
@@ -246,7 +249,8 @@ function ready(
   markRemoved(state, query, run, SCOPES);
   const tables = state.allStated();
   forgetUncarried(query, run, tables);
-  return isTaken(query, run, tables) ? accept(tables) : refuse("export_incomplete");
+  // No complete copy is made into a manifest or sealed while its parts can't be taken.
+  return run.kind === "reduced" && isTaken(query, run, tables) ? accept(tables) : refuse("export_incomplete");
 }
 
 // canon:hv0erp — An export carries its own manifest and is checked on both sides

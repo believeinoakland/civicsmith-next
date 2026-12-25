@@ -2,6 +2,17 @@
 // every kind of row an export follows; export started over it as the composition root would; the callers it tells apart;
 // and a holder who takes an export through its ops alone, keeping a copy that can be checked.
 import assert from "node:assert/strict";
+import { partLocks } from "@civicsmith/found-part-locks";
+import type { SshPublicKey } from "@civicsmith/found-signatures";
+import {
+  registerLockedOwner,
+  SOURCE_PARTS_ITEMS,
+  SOURCE_PARTS_PACKAGE,
+  SOURCE_PARTS_READINGS,
+  type SourceParts,
+  startSourceParts,
+} from "@civicsmith/intake-source-parts";
+import { keyStanding } from "@civicsmith/kernel-credentials";
 import { canonicalJson, type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import {
   bindItemPackage,
@@ -20,10 +31,12 @@ import {
   createOps,
   type Op,
   type PackageOps,
+  provideOp,
   registerClassResolver,
   registerSightProducer,
   type SessionId,
 } from "@civicsmith/kernel-ops";
+import { bindSchedulerPackage, createScheduler, SCHEDULER_PACKAGE } from "@civicsmith/kernel-scheduler";
 import {
   askHold,
   bindPackage,
@@ -32,6 +45,7 @@ import {
   type ExportClass,
   expunge,
   nameExporter,
+  type OwnerLocked,
   type OwnerReadings,
   openFiles,
   openStore,
@@ -40,6 +54,7 @@ import {
   parsePackageName,
   parseStoreName,
   putFile,
+  type Randomness,
   type Row,
   type RowNames,
   registerHoldCheck,
@@ -222,6 +237,14 @@ export type World = {
   readonly start: ExportStart;
   readonly caller: PackageOps;
   readonly ctx: Readonly<Record<Who, CallContext>>;
+  readonly custody: Custodians;
+};
+
+/** Who administers, and the administrator's keys as `kernel/credentials` would answer for them. */
+export type Custodians = {
+  readonly administrators: Set<string>;
+  readonly approved: Set<string>;
+  readonly revoked: Set<string>;
 };
 
 export type Options = {
@@ -232,7 +255,47 @@ export type Options = {
   /** The team's name, under which its files are held apart from another case's. */
   readonly name?: string;
   readonly files?: unknown;
+  /** The owners whose tables leave locked. Where any are given, none among them, `intake/source-parts` is there, and a
+   *  complete copy can be asked for. */
+  readonly locked?: readonly OwnerLocked<CallContext>[];
+  /** The team's short name as it is recorded, `null` before it is. */
+  readonly team?: string | null;
 };
+
+type Beneath = {
+  readonly database: Store;
+  readonly ops: Parameters<typeof bindOpsPackage>[0];
+  readonly catalog: ItemCatalog;
+  readonly clock: Clock;
+  readonly randomness: Randomness;
+};
+/** The real `intake/source-parts`. Its alarm is never set, so it makes no parts. */
+function partsOf({ database, ops, catalog, clock, randomness }: Beneath): SourceParts {
+  const scheduler = value(
+    createScheduler(
+      value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
+      "scheduler",
+      clock,
+      { get: async () => null, set: async () => {}, remove: async () => {} },
+      value(bindPackage(database, SCHEDULER_PACKAGE)),
+      10_000,
+    ),
+  );
+  return value(
+    startSourceParts({
+      store: value(bindPackage(database, SOURCE_PARTS_PACKAGE)),
+      ops: value(bindOpsPackage(ops, SOURCE_PARTS_PACKAGE)),
+      scheduler: value(bindSchedulerPackage(scheduler, SOURCE_PARTS_PACKAGE)),
+      items: value(bindItemPackage(catalog, SOURCE_PARTS_PACKAGE.name, SOURCE_PARTS_ITEMS)),
+      away: ((member: string) => ({ away: member })) as never,
+      activeMember: () => true,
+      activeMembers: () => ["admin", "member"].map((name) => value(parseActor(name))),
+      locks: partLocks(randomness),
+      clock,
+      randomness,
+    }),
+  );
+}
 
 /** Every package's database handle, ops and callers, with export started and its readings registered. */
 export async function world(
@@ -275,6 +338,23 @@ export async function world(
   const bucket = options.files ?? env.FILES;
   const catalog = createItemCatalog();
   const unread = {} as never;
+  const custody: Custodians = { administrators: new Set(["admin"]), approved: new Set(), revoked: new Set() };
+  value(
+    provideOp(
+      value(
+        bindOpsPackage(ops, { name: pkg("kernel-credentials"), scope: "head", tables: [], idKinds: [], dependsOn: [] }),
+      ),
+      keyStanding,
+      async (_ctx, { member, key }) => {
+        const accepted = String(member) === "admin" && custody.approved.has(key) && !custody.revoked.has(key);
+        return { ok: true, value: { accepted, why: accepted ? null : "key_absent" } };
+      },
+      null,
+      null,
+    ),
+  );
+  const sourceParts = options.locked === undefined ? unread : partsOf({ database, ops, catalog, clock, randomness });
+  for (const owner of options.locked ?? []) value(registerLockedOwner(sourceParts, owner));
   const start: ExportStart = {
     store: value(bindPackage(database, EXPORT_PACKAGE)),
     ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)),
@@ -283,16 +363,24 @@ export async function world(
     captured: value(openFiles(bucket, name, "captured")),
     published: value(openFiles(bucket, name, "published")),
     imported: value(openFiles(bucket, name, "imported")),
-    team: () => "harbor-team" as never,
+    team: () => (options.team === undefined ? "harbor-team" : options.team) as never,
     entities: unread,
     time: unread,
     money: unread,
     organisations: unread,
     people: unread,
     clock,
+    sourceParts,
+    custody: () => ({
+      administrators: [...custody.administrators].map((name) => value(parseActor(name))),
+      founder: null,
+    }),
+    keys: { revoked: (key: SshPublicKey) => (custody.approved.has(key) ? custody.revoked.has(key) : null) },
+    zone: () => "America/Los_Angeles",
   };
   const exporting = value(startExport(start));
-  for (const readings of options.readings ?? [EXPORT_READINGS, PROBE_READINGS])
+  const beneath = options.locked === undefined ? [] : [SOURCE_PARTS_READINGS];
+  for (const readings of [...beneath, ...(options.readings ?? [EXPORT_READINGS, PROBE_READINGS])])
     value(registerOwnerReadings(exporting, readings));
   for (const leavesOut of options.leavesOut ?? []) value(registerLeftOut(exporting, leavesOut));
   const caller = value(
@@ -301,7 +389,7 @@ export async function world(
       scope: "head",
       tables: [],
       idKinds: [],
-      dependsOn: [EXPORT_PACKAGE.name],
+      dependsOn: [EXPORT_PACKAGE.name, SOURCE_PARTS_PACKAGE.name],
     }),
   );
   const ctx = {
@@ -310,7 +398,7 @@ export async function world(
     member: value(await admitCaller(ops, "member")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
-  return { clock, database, probe, catalog, exporting, start, caller, ctx };
+  return { clock, database, probe, catalog, exporting, start, caller, ctx, custody };
 }
 
 // ---- writing the record ----
@@ -520,6 +608,7 @@ export class Holder {
       manifest: () => answer(this.manifest),
       part: (index) => answer(this.parts[index]),
       page: (entry) => answer(this.pages.get(keyOf(entry))),
+      sourcePage: () => Promise.resolve({ ok: false, code: "copy_lacks" }),
       file: (files, digest, offset) =>
         answer(this.files.get(`${files} ${digest}`)?.subarray(offset, offset + 1_000_000)),
     };

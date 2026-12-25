@@ -20,7 +20,9 @@ export const Cases = casesObject({
         ends: "2027-01-05T09:30:00.000Z",
         by: "operator",
         reason: "The host is closing.",
-        taken: { rows: 0, markers: 0, files: 0, lastAt: null },
+        signed: null,
+        withdrawn: null,
+        taken: { rows: 0, markers: 0, files: 0, sourcePages: 0, lastAt: null },
         rendered: [],
         completed: null,
       });
@@ -29,7 +31,13 @@ export const Cases = casesObject({
       w.clock.advance(1000);
       await holder.page(BULK, 0);
       const [taking] = await read();
-      assert.deepEqual(taking?.taken, { rows: 2, markers: 0, files: 0, lastAt: "2026-12-22T09:30:02.000Z" });
+      assert.deepEqual(taking?.taken, {
+        rows: 2,
+        markers: 0,
+        files: 0,
+        sourcePages: 0,
+        lastAt: "2026-12-22T09:30:02.000Z",
+      });
       await holder.everything();
       const fingerprint = await holder.make();
       const { completed } = await wrote(w, completeExport, { export: holder.export, fingerprint });
@@ -69,6 +77,7 @@ export const Cases = casesObject({
         copy: "reduced",
         began: "2026-12-22T09:30:00.000Z",
         by: "operator",
+        signer: null,
         reason: "The host is closing.",
         bound: NOTICES_MAX,
         more: false,

@@ -1,8 +1,11 @@
 // Beginning an export, which logs it, and the log as administrators read it.
+import { armParts, askForParts } from "@civicsmith/intake-source-parts";
 import type { Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, append, type Row, sql } from "@civicsmith/kernel-store";
 import type {
+  AskingAbsent,
+  CopySigned,
   ExportCounts,
   ExportId,
   ExportLogEntry,
@@ -12,45 +15,60 @@ import type {
   ReadingsUnready,
   ReasonMalformed,
   RenderingFormat,
+  SignerUnaccepted,
+  SourcesUnready,
   TableStated,
   TeamCopyKind,
 } from "../contract.ts";
+import { isSignerAccepted, lastAsking, letGo, movesOf, signedOf, sourcesRefused, withdrawnOf } from "./asking.ts";
 import { EXPORT_DAYS, EXPORT_ID, LOG_PAGE, NOTICES_MAX, REASON_MAX } from "./constants.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { keepReadTo, READ_NOTHING, removedSince, sweep } from "./run.ts";
 import { SCOPES } from "./shapes.ts";
-import { daysAfter, type ExportState, positionOf, positionText, reached, unreadyIn } from "./state.ts";
-import { COMPLETIONS, LEFT_OUT, LOG, RENDERINGS, RUNS, TALLY } from "./tables.ts";
+import { daysAfter, type ExportState, positionOf, positionText, type Query, reached, unreadyIn } from "./state.ts";
+import { ASKINGS, COMPLETIONS, LEFT_OUT, LOG, RENDERINGS, RUNS, TALLY, WITHDRAWALS } from "./tables.ts";
 
-/** The kind of every copy begun: a complete one can't be made. */
-// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-const KIND: TeamCopyKind = "reduced";
+type Begun = {
+  readonly export: ExportId;
+  readonly kind: TeamCopyKind;
+  readonly signed: CopySigned | null;
+  readonly ends: Instant;
+  readonly tables: readonly TableStated[];
+};
+type BeginRefused = ReasonMalformed | ReadingsUnready | SourcesUnready | AskingAbsent | SignerUnaccepted;
 
 // canon:cvdzrd — A full export of the working record needs the root of trust
 // canon:pg8wrt — Every full export is recorded and every administrator is told
-export function beginExportRun(
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export async function beginExportRun(
   state: ExportState,
   ctx: CallContext,
-  { reason }: { readonly reason: string },
-): Outcome<
-  {
-    readonly export: ExportId;
-    readonly kind: TeamCopyKind;
-    readonly ends: Instant;
-    readonly tables: readonly TableStated[];
-  },
-  ReasonMalformed | ReadingsUnready
-> {
+  { reason, kind: asked }: { readonly reason: string; readonly kind?: string },
+): Promise<Outcome<Begun, BeginRefused>> {
+  const kind: TeamCopyKind = asked === "complete" ? "complete" : "reduced";
+  const { sourceParts } = state.start;
+  if (kind === "complete") {
+    const last = lastAsking(state, state.query);
+    if (last?.stands === "begun") {
+      // What stopped the call that began it may have left the alarm unset.
+      await armParts(sourceParts);
+      const { signed, export: id, ends } = last;
+      return accept({ export: id as ExportId, kind, signed, ends: ends as Instant, tables: state.allStated() });
+    }
+  }
   if (reason.trim() === "" || reason.length > REASON_MAX) return refuse("reason_malformed");
   for (const work of state.before) work();
-  return state.write(ctx, (tx, query) => {
+  const begun = state.write<Begun, BeginRefused>(ctx, (tx, query) => {
     if (unreadyIn(state).length > 0) return refuse("readings_unready");
+    const signed = kind === "complete" ? signedToBegin(state, query) : accept(null);
+    if (!signed.ok) return signed;
     sweep(state, query);
     const began = state.now();
     const ends = daysAfter(began, EXPORT_DAYS);
     const year = new Date(state.start.clock.now()).getUTCFullYear();
     const id = must(allocateId(tx, EXPORT_ID, year, null), "an export's id");
-    const row = { export: id, began, ends, by_actor: ctx.caller, reason, kind: KIND };
+    const asking = signed.value?.asking ?? null;
+    const row = { export: id, began, ends, by_actor: ctx.caller, reason, kind, asking };
     must(append(tx, LOG, row), "an export's row in the log");
     query(sql`INSERT INTO ${RUNS} (export, ends) VALUES (${id}, ${ends})`);
     for (const { owner, what } of state.leavesOut)
@@ -58,8 +76,29 @@ export function beginExportRun(
     // What was removed before the export began is no removal from what it takes.
     for (const scope of SCOPES)
       keepReadTo(query, id, scope, removedSince(state.start.exporter, scope, READ_NOTHING).to);
-    return accept({ export: id, kind: KIND, ends, tables: state.allStated() });
+    return accept({ export: id, kind, signed: signed.value, ends, tables: state.allStated() });
   });
+  if (!begun.ok) return begun;
+  const { export: id, signed } = begun.value;
+  // Nothing is awaited between the log's row and this, so that both stand or neither does.
+  if (signed !== null) askForParts(sourceParts, id, signed.until);
+  letGo(state);
+  if (signed !== null) await armParts(sourceParts);
+  return begun;
+}
+
+// What the complete copy that is to begin was signed for by.
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+function signedToBegin(
+  state: ExportState,
+  query: Query,
+): Outcome<CopySigned, SourcesUnready | AskingAbsent | SignerUnaccepted> {
+  const unready = sourcesRefused(state);
+  if (unready !== null) return unready;
+  const last = lastAsking(state, query);
+  const { begin } = movesOf(last);
+  if (last === null || begin === "asking_absent") return refuse("asking_absent");
+  return isSignerAccepted(state, last.signed) ? accept(last.signed) : refuse("signer_unaccepted");
 }
 
 // ---- the log ----
@@ -75,7 +114,7 @@ const FIRST = Number.MAX_SAFE_INTEGER;
 // The newest exports before a place in the log.
 function pageOf(state: ExportState, before: number, limit: number): LogPage {
   const rows = state.query(
-    sql`SELECT l.*, t.rows, t.markers, t.files, t.last_at, c.at, c.fingerprint, c.counts, (SELECT json_group_array(format) FROM (SELECT r.format FROM ${RENDERINGS} AS r WHERE r.export = l.export ORDER BY r.write_order)) AS rendered FROM ${LOG} AS l LEFT JOIN ${TALLY} AS t ON t.export = l.export LEFT JOIN ${COMPLETIONS} AS c ON c.export = l.export WHERE l.write_order < ${before} ORDER BY l.write_order DESC LIMIT ${limit + 1}`,
+    sql`SELECT l.*, t.rows, t.markers, t.files, t.source_pages, t.last_at, a.signer, a.at AS signed_at, a.day, a.until, a.reason AS signed_reason, a.signing_key, a.signature, w.at AS withdrawn_at, w.by_actor AS withdrawn_by, w.reason AS withdrawn_reason, c.at, c.fingerprint, c.counts, (SELECT json_group_array(format) FROM (SELECT r.format FROM ${RENDERINGS} AS r WHERE r.export = l.export ORDER BY r.write_order)) AS rendered FROM ${LOG} AS l LEFT JOIN ${TALLY} AS t ON t.export = l.export LEFT JOIN ${COMPLETIONS} AS c ON c.export = l.export LEFT JOIN ${ASKINGS} AS a ON a.asking = l.asking LEFT JOIN ${WITHDRAWALS} AS w ON w.asking = l.asking WHERE l.write_order < ${before} ORDER BY l.write_order DESC LIMIT ${limit + 1}`,
   );
   const placed = rows.slice(0, limit).map((row) => ({ place: Number(row.write_order), entry: entryOf(row) }));
   return { placed, more: rows.length > limit };
@@ -88,10 +127,13 @@ const entryOf = (row: Row): ExportLogEntry => ({
   ends: row.ends as Instant,
   by: row.by_actor as Actor,
   reason: String(row.reason),
+  signed: signedOf(row),
+  withdrawn: withdrawnOf(row),
   taken: {
     rows: Number(row.rows ?? 0),
     markers: Number(row.markers ?? 0),
     files: Number(row.files ?? 0),
+    sourcePages: Number(row.source_pages ?? 0),
     lastAt: row.last_at as Instant | null,
   },
   rendered: JSON.parse(String(row.rendered)) as readonly RenderingFormat[],

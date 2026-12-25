@@ -426,6 +426,9 @@ export const Cases = casesObject({
       contract.exportLog,
       contract.exportNotices,
       contract.leftOutNotices,
+      contract.completeCopyAsked,
+      contract.askForCompleteCopy,
+      contract.withdrawCompleteCopy,
       ...EXPORT_ITEMS,
     ];
     const taking = Object.values(contract).filter(

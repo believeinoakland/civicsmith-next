@@ -4537,7 +4537,7 @@ export const SCREEN_WORDS = {
   "screen.team.copy-finished": { en: "finished" },
   "screen.team.copy-holds": { en: "{rows} entries of the record, {files} files" },
   "screen.team.copy-lacks": {
-    en: "Every copy taken now is a reduced one. It leaves out who your team's sources are, what is held of them, and the words that say why a document is genuine, since those may name somebody.",
+    en: "A reduced copy leaves out who your team's sources are, what is held of them, and the words that say why a document is genuine, since those may name somebody.",
   },
   "screen.team.copy-unfinished": { en: "begun, not finished" },
   "screen.team.court-title": { en: "What a court can reach" },

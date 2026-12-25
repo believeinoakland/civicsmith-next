@@ -338,6 +338,10 @@ export const TEAM_COPY = {
   "found.text_missing": "A text is missing: {what}",
   "found.text_altered": "A text was changed: {what}",
   "found.history_broken": "The history of something has a gap: {what}",
+  "found.signature_fault": "What an administrator signed for this complete copy does not match its signature.",
+  "found.sources_misstated": "The locked parts are not listed as the copy says they were made: {what}",
+  "found.source_page_missing": "A page of the locked parts is missing: {what}",
+  "found.source_page_altered": "A page of the locked parts is not as it was made: {what}",
   "remark.absent_at_source": "A file was already missing when the copy was made: {what}",
   "remark.size_misstated": "A file's size was given wrongly in the record: {what}",
   "remark.table_unexpected": "The copy holds a part this program does not recognize: {what}",
@@ -345,6 +349,10 @@ export const TEAM_COPY = {
     "One part of the record kept changing while it was copied. Something in it may be missing or there twice: {what}",
   "unchecked.fingerprint_unknown":
     "You gave no fingerprint, so it can't be told whether this is the copy your team took. It is shown with the copy in Civicsmith.",
+  "unchecked.signer_unknown":
+    "It isn't known whether whoever signed for this complete copy was an administrator of the team, nor whether they signed for this one. Only the team's own list of copies tells both.",
+  "unchecked.parts_sealed":
+    "The locked parts can't be looked into, so it isn't known what they hold, whose they are, or whether anything stayed out of them.",
   "unchecked.tables_unknown":
     "It isn't known which parts this copy should have, so it can't be told whether one is missing.",
   "refused.unreachable": "Your team's Civicsmith can't be reached. Run this again to go on.",

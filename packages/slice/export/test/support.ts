@@ -201,6 +201,7 @@ export function written(from: Draft): Written {
       manifest: () => answer<unknown>(manifest),
       part: (index) => answer(parts[index]),
       page: (one) => answer(bodies.get(keyOf(one))),
+      sourcePage: () => Promise.resolve({ ok: false, code: "copy_lacks" }),
       file: (_files, digest, offset) => answer(contents.get(digest)?.subarray(offset, offset + 10)),
     },
   };

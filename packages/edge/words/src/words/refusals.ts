@@ -1591,6 +1591,42 @@ export const REFUSALS = {
   page_out_of_order: ["The pages of the copy have to follow one another.", "Go on from the last page taken."],
   part_fault: ["Part of the copy's list of contents is missing or damaged.", "Take that part again."],
   range_out_of_order: ["The pieces of the file have to follow one another.", "Go on from the last piece taken."],
+  asking_absent: [
+    "No complete copy is signed for that can begin now: none was, or the last was withdrawn, waited too long or has had its copy.",
+    "Ask an administrator of your team to sign for one, or take a reduced copy.",
+  ],
+  asking_other: [
+    "Another complete copy was signed for meanwhile, or this is not the last one.",
+    "Reload the page, and go by the one it shows.",
+  ],
+  asking_over: [
+    "This complete copy is finished, withdrawn or out of time, or was signed for before your team's record was put back here.",
+    "Nothing is left to withdraw. Sign for another if your team needs one.",
+  ],
+  copy_underway: [
+    "A complete copy of your team's record is being taken now.",
+    "Wait until it is finished, or withdraw it first.",
+  ],
+  day_unsuitable: [
+    "By that day members would have too little time to choose a passphrase, or whoever takes the copy too little to finish it, or it is no day in the calendar.",
+    "Choose a day between the first and the last that are possible now.",
+  ],
+  signer_unaccepted: [
+    "Whoever signed for this complete copy is no administrator now, or the key they signed with is not approved any more.",
+    "Ask an administrator of your team to sign for another, or take a reduced copy.",
+  ],
+  source_page_unknown: [
+    "That page is not among the locked parts of the copy as they now stand.",
+    "Ask how far the copy is, and take the pages it names.",
+  ],
+  sources_unready: [
+    "What is held of your team's sources can't all be locked for a complete copy yet.",
+    "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working. A reduced copy can still be taken.",
+  ],
+  team_unrecorded: [
+    "Your team's short name is not recorded yet, so nothing can be signed for it.",
+    "Record it first, then sign.",
+  ],
   readings_unready: [
     "A part of the record can't be read for copying yet.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
@@ -3035,6 +3071,10 @@ export const OWNERS_REFUSALS = {
     ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
   },
   export: {
+    signature_refused: [
+      "The signature does not match what is signed for this copy, or was not made with a key of yours that is approved.",
+      "Sign again with your current key, over the words as they are shown.",
+    ],
     part_unknown: ["This export has no part of that number.", "Go back to the export to see its parts."],
   },
   feed: {

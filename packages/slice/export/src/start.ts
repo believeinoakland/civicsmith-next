@@ -1,5 +1,5 @@
 // Starting export: its ops provided, its producers of items registered, its handle made, and what ended exports were
-// worked from cleared.
+// worked from cleared, the parts of complete copies let go of with it.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import {
@@ -14,9 +14,12 @@ import {
 } from "@civicsmith/kernel-ops";
 import { fileKindOf, type Scope } from "@civicsmith/kernel-store";
 import type { Exporting, ExportStart } from "../contract.ts";
+import { askForCompleteCopyRun, completeCopyAskedRun, letGo, withdrawCompleteCopyRun } from "./asking.ts";
 import { EXPORTED_FILES } from "./constants.ts";
 import {
+  askForCompleteCopy,
   beginExport,
+  completeCopyAsked,
   completeExport,
   exportFiles,
   exportLog,
@@ -30,6 +33,7 @@ import {
   takeMarkers,
   takePage,
   takeRendering,
+  withdrawCompleteCopy,
 } from "./declare.ts";
 import { exportFilesRun, takeFileRun } from "./files.ts";
 import { producersOf } from "./items.ts";
@@ -64,6 +68,9 @@ export function startExport(start: ExportStart): Outcome<Exporting, OpNotOwned |
       null,
     );
   const provisions: readonly Provided[] = [
+    provide(completeCopyAsked, (ctx) => completeCopyAskedRun(state, ctx)),
+    provide(askForCompleteCopy, (ctx, args) => askForCompleteCopyRun(state, ctx, args)),
+    provide(withdrawCompleteCopy, (ctx, args) => withdrawCompleteCopyRun(state, ctx, args)),
     provide(beginExport, (ctx, args) => beginExportRun(state, ctx, args)),
     provide(takePage, (ctx, args) => takePageRun(state, ctx, args)),
     provide(takeMarkers, (ctx, args) => takeMarkersRun(state, ctx, { ...args, scope: args.scope as Scope })),
@@ -88,5 +95,6 @@ export function startExport(start: ExportStart): Outcome<Exporting, OpNotOwned |
     sweep(state, query);
     return accept(true);
   });
+  letGo(state);
   return accept(state as unknown as Exporting);
 }
