@@ -1,10 +1,40 @@
 // Whether a file's stored bytes are still those captured: what a reading of them whole answers, what moves a file from
 // one state to another, and since when it is sound again.
 import assert from "node:assert/strict";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { limitToProjects } from "@civicsmith/intake-withholding";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import { bindPackage, openStore, parseStoreName, run, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { judgeBytes, objectForUse, soundSince, useChangesAfter } from "../../contract.ts";
-import { at, bytesOf, DAY, HOUR, heldOpen, MINUTE, refusedWith, value, type World, world } from "./support.ts";
+import {
+  askDeeperCheck,
+  FILE_SAFETY_PACKAGE,
+  judgeBytes,
+  objectForUse,
+  openOriginal,
+  readForUse,
+  safeView,
+  soundSince,
+  useChangesAfter,
+  useReader,
+} from "../../contract.ts";
+import {
+  actor,
+  at,
+  bytesOf,
+  DAY,
+  HOUR,
+  heldOpen,
+  id,
+  MINUTE,
+  really,
+  refusedWith,
+  START,
+  TIPS,
+  value,
+  WEEK,
+  type World,
+  world,
+} from "./support.ts";
 
 /** More than one call reads. */
 const LARGE = "a".repeat(8 * 1_048_576 + 5);
@@ -58,12 +88,9 @@ export const Cases = casesObject({
       w.clock.advance(MINUTE);
       assert.equal(value(await judge(w, document, doubted)), "captured");
       assert.equal(stored.read.length, 1);
-      // That reading says nothing of a later doubt, which costs another once the file has rested, however often asked.
+      // That reading says nothing of a later doubt, which costs another at once, and no more however often asked.
       const again = w.clock.now();
-      for (let i = 0; i < 3; i += 1) assert.equal(value(await judge(w, document, again)), "under_way");
-      assert.equal(stored.read.length, 1);
-      await w.pass(HOUR);
-      assert.equal(value(await judge(w, document, again)), "captured");
+      for (let i = 0; i < 3; i += 1) assert.equal(value(await judge(w, document, again)), "captured");
       assert.equal(stored.read.length, 2);
       assert.equal(await w.why(document), null);
     },
@@ -79,6 +106,112 @@ export const Cases = casesObject({
     assert.deepEqual(changesOf(w, document), ["released", "withdrawn"]);
     assert.deepEqual(await w.flagged(), [`source_status ${document}`]);
     assert.equal(w.alarm(), at(w.clock.now()), "capture is told at the next firing");
+    // So too one that no run has taken up yet, whose size alone tells.
+    const arrived = await w.bring("ann", "the agenda");
+    assert.equal(value(await judge(w, arrived, w.clock.now())), "altered");
+    assert.equal(await w.why(arrived), "file_altered");
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a doubt from an instant still to come is answered once that has come, by a reading begun since": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    for (const body of ["the minutes", LARGE]) {
+      const document = await w.scanned("ann", body);
+      storage(w, body);
+      const ahead = w.clock.now() + HOUR;
+      for (let i = 0; i < 2; i += 1) assert.equal(value(await judge(w, document, ahead)), "under_way");
+      await w.pass(HOUR);
+      assert.equal(value(await judge(w, document, ahead)), "captured");
+    }
+  },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a document taken from the caller's sight while the storage was asked answers as one that is not held": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const whole = { offset: 0, length: 9 };
+    const cy = await w.as("cy");
+    const asks: readonly ((document: Id<string>) => Promise<object>)[] = [
+      (document) => judgeBytes(w.safety, cy, document, null, at(w.clock.now())),
+      (document) => readForUse(w.safety, cy, document, null, whole),
+      (document) => objectForUse(w.safety, cy, document, null),
+      (document) => openOriginal(w.safety, cy, { document, file: null }, ["own_device", "macros_off"]),
+      (document) => w.ask(cy, safeView, { document, file: null, from: null }),
+    ];
+    const { raw } = w.start;
+    for (const [i, ask] of asks.entries()) {
+      Object.assign(w.start, { raw });
+      const document = await w.scanned("ann", `minutes ${i}`);
+      const limited = async () => {
+        await w.done("ann", limitToProjects, { documents: [document], projects: [TIPS], reason: "I was asked to" });
+        return { ok: false, code: "files_unavailable" } as const;
+      };
+      Object.assign(w.start, { raw: { size: limited, read: limited } });
+      refusedWith(await ask(document), "document_unknown");
+    }
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "what was read of other bytes counts no more once a look begun since has found the file whole": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const core = await w.tool("metadefender-core", { host: "scan.city.example" });
+    const document = await w.scanned("ann", LARGE);
+    const stored = storage(w, LARGE);
+    assert.equal(value(await judge(w, document, w.clock.now())), "under_way");
+    // A piece is read of other bytes, and then the storage answers no more.
+    stored.altered = true;
+    stored.waits = async (offset) => {
+      if (offset > 0) stored.code = "files_unavailable";
+    };
+    await w.fire();
+    assert.equal(stored.read.length, 2);
+    Object.assign(stored, { altered: false, waits: null, code: null });
+    await w.done("ann", askDeeperCheck, { document, file: null, tools: [core.tool] });
+    await w.settle();
+    await w.pass(HOUR);
+    const again = w.clock.now();
+    assert.equal(value(await judge(w, document, again)), "under_way");
+    await w.pass(HOUR);
+    assert.equal(value(await judge(w, document, again)), "captured");
+    assert.deepEqual(changesOf(w, document), ["released"]);
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "the word of a scan begun while bytes were others doesn't withdraw the file once it was found whole since": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.scanned("ann", "the minutes");
+    const { ended, end } = heldOpen();
+    w.scanner.answers.scan = async (targets) => {
+      await ended;
+      const other = { result: "not-scanned", reason: "digest-mismatch" } as const;
+      return { ok: true, verdicts: targets.map(({ digest }) => w.scanner.verdict("clamav", digest, other)) };
+    };
+    await w.pass(WEEK);
+    const stored = storage(w, "the minutes");
+    stored.altered = true;
+    w.clock.advance(MINUTE);
+    assert.equal(value(await judge(w, document, w.clock.now())), "altered");
+    stored.altered = false;
+    delete w.scanner.answers.scan;
+    await w.pass(DAY);
+    assert.equal(await w.why(document), null);
+    end();
+    await really(50);
+    await w.settle();
+    assert.equal(await w.why(document), null);
+    assert.deepEqual(changesOf(w, document), ["released", "withdrawn", "released"]);
   },
 
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
@@ -170,5 +303,46 @@ export const Cases = casesObject({
     const since: Instant | null = soundSince(w.safety, document, null);
     const back = useChangesAfter(w.safety, null, 100).changes.at(-1);
     assert.deepEqual([back?.document, back?.use, back?.at], [document, "released", since]);
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a file held as altered before its bytes had a table of their own is held on, and read when it was due": async (
+    state,
+    env,
+  ) => {
+    // The package as it was: without the two tables, and with files altered, given as not sound, and whole.
+    const { tables } = FILE_SAFETY_PACKAGE;
+    const since = tables.filter(({ name }) => ["bytes", "reading"].includes(name));
+    assert.equal(since.length, 2);
+    const before = { ...FILE_SAFETY_PACKAGE, tables: tables.filter((one) => !since.includes(one)) };
+    const file = tables.find(({ name }) => name === "file") ?? assert.fail("no table of files");
+    const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
+    const store = value(
+      openStore(state.storage, value(parseStoreName("oakland-team")), { now: () => START }, randomness),
+    );
+    const digest = sha256("the minutes");
+    const held = (document: string, altered: string | null, due: number | null) =>
+      sql`INSERT INTO ${file} (document, file, is_a, bytes, fetched, arrived, altered_at, due) VALUES (${document}, ${digest}, ${"document"}, 11, 0, ${at(START - DAY)}, ${altered}, ${due})`;
+    const by = { producedBy: { component: before.name, version: "0.0.1" }, actor: actor("ann") };
+    value(
+      transact(value(bindPackage(store, before)), by, (tx) => {
+        value(run(tx, held("DOC-altered", at(START - HOUR), START + HOUR)));
+        value(run(tx, held("DOC-unsound", at(START - DAY), null)));
+        value(run(tx, held("DOC-whole", null, START + WEEK)));
+        return { ok: true as const, value: true };
+      }),
+    );
+
+    const w = await world(state, env);
+    storage(w, "the minutes");
+    const why = (document: string) => {
+      const use = useReader(w.safety)(id(document), [digest]);
+      return use.use === "held" ? use.code : null;
+    };
+    const all = () => ["DOC-altered", "DOC-unsound", "DOC-whole"].map(why);
+    assert.deepEqual(all(), ["file_altered", "file_altered", "awaiting_scan"]);
+    await w.pass(2 * HOUR);
+    assert.deepEqual(all(), [null, "file_altered", "awaiting_scan"]);
+    assert.equal(soundSince(w.safety, id("DOC-altered"), digest), at(START + HOUR));
   },
 });

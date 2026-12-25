@@ -19,8 +19,8 @@ export const READ_MS = RUN_MS / 4;
 /** The most bytes read of a file at once: a file that holds no more is read whole within a member's or a package's own
  *  call, and any other by `file-scan`, piece after piece. */
 export const PIECE_BYTES = 8 * 1_048_576;
-/** How soon after a file was read whole it isn't read again, whoever asks, so that asking again and again costs one
- *  reading in this time and no more. */
+/** How soon after a file too large for one call was read whole `file-scan` doesn't read it again, whoever asks, so that
+ *  asking again and again costs one reading in this time and no more. */
 export const READ_REST_MS = 15 * MINUTE;
 /** How long a claim on a piece of work stands: longer than a drawing or a scan may take. */
 // canon:amzw46 — A claim carries its time and expires by itself

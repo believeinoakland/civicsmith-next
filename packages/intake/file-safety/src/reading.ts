@@ -18,9 +18,10 @@ import type {
   SafetyFeedPosition,
   UseChange,
 } from "../contract.ts";
-import { markAltered } from "./altered.ts";
+import { markAltered } from "./arrivals.ts";
 import { askedFile, documentsOf, type FileRow, sees } from "./files.ts";
 import { judged, useNow } from "./judge.ts";
+import { lookBegun } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, SafetyState } from "./state.ts";
 import { CHANGE } from "./tables.ts";
@@ -65,10 +66,10 @@ export async function readForUse(
   if (!found.ok) return found;
   const { file: digest, bytes: size } = found.value;
   const read = await state.given.raw.read(digest, range.offset, range.length);
-  if (!read.ok) return read;
-  // It may have been withdrawn while the storage was asked.
+  // It may have been withdrawn, or taken from the caller's sight, while the storage was asked, whatever that answered.
   const still = inUse(state, ctx, document, file);
-  return still.ok ? accept({ bytes: read.value, size }) : still;
+  if (!still.ok) return still;
+  return read.ok ? accept({ bytes: read.value, size }) : read;
 }
 
 export async function objectForUse(
@@ -87,15 +88,16 @@ export async function objectForUse(
   const found = inUse(state, ctx, document, file);
   if (!found.ok) return found;
   const { file: digest, bytes } = found.value;
+  const begun = lookBegun(state, found.value);
   const size = await state.given.raw.size(digest);
-  if (!size.ok) return size;
-  if (size.value !== bytes) {
-    markAltered(state, ctx, found.value);
+  if (size.ok && size.value !== bytes) {
+    markAltered(state, ctx, found.value, begun);
     await state.arm();
   }
-  // It may have been withdrawn while the storage was asked.
+  // It may have been withdrawn, or taken from the caller's sight, while the storage was asked, whatever that answered.
   const still = inUse(state, ctx, document, file);
-  return still.ok ? accept({ key: state.given.keyOf("captured", digest), bytes, digest }) : still;
+  if (!still.ok) return still;
+  return size.ok ? accept({ key: state.given.keyOf("captured", digest), bytes, digest }) : size;
 }
 
 type Captured = { readonly row: FileRow; readonly document: Id<string>; readonly grade: Grade };
@@ -134,10 +136,12 @@ export const captureReader = (safety: FileSafety) => {
     if (maxBytes === 0) return accept({ bytes: new Uint8Array(), document, grade });
     if (row.bytes > maxBytes) return refuse("capture_over", { size: row.bytes }) as CaptureRead;
     const read = row.bytes === 0 ? accept(new Uint8Array()) : await state.given.raw.read(row.file, 0, row.bytes);
-    if (!read.ok) return refuse(read.code as string as ForeignCode);
-    // It may have been withdrawn while the storage was asked; another document of the same bytes may stand for it.
+    // It may have been withdrawn, or taken from the caller's sight, while the storage was asked, whatever that answered;
+    // another document of the same bytes may stand for it.
     const still = readable(ctx, capture);
-    return still.ok ? accept({ bytes: read.value, document: still.value.document, grade: still.value.grade }) : still;
+    if (!still.ok) return still;
+    if (!read.ok) return refuse(read.code as string as ForeignCode);
+    return accept({ bytes: read.value, document: still.value.document, grade: still.value.grade });
   };
 };
 

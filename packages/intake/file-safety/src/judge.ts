@@ -115,6 +115,8 @@ export const holdsOn = (state: SafetyState, { document, file }: FileRow): readon
 function causeOf(latest: Row | null): UncheckedWhy {
   if (latest === null) return "awaiting_scan";
   const why = textOrNull(latest.why) ?? "scan_undecided";
+  // The scanner met other bytes: whether they still are is said by `alteredAt`, and none has looked at the file's own.
+  if (why === "file_altered") return "awaiting_scan";
   // An outside tool that gave no answer says so by its own code: the file is as one no scanner answered for.
   return isHeldWhy(why) && why !== "scan_hold" ? why : "scanner_unreachable";
 }

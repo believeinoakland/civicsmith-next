@@ -1,27 +1,27 @@
 // The scan of every file: taking up what capture took in, the team's own scanner over a batch, this package's look at
 // each file's structure, the tools that work on every file, and the lookups of web addresses.
 import { scannerLimits, type ToolKind, type Verdict } from "@civicsmith/fleet-file-scanner";
-import { type FileArrived, filesArrived, useJudged } from "@civicsmith/intake-capture";
+import { useJudged } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import { addressesDue, lookUp } from "./addresses.ts";
-import { givenAltered, givenSound, soundAt } from "./altered.ts";
+import { soundAt } from "./altered.ts";
+import { hasArrivals, takeArrived } from "./arrivals.ts";
 import { readDue, readingDue } from "./bytes.ts";
 import { begin as beginCopy, copiesDue, doCopies } from "./copy.ts";
 import { scanBy, submit } from "./deeper.ts";
-import { ARRIVALS, type FileRow, fileOf, limitedTo, rowOf, sourceOf, targetOf } from "./files.ts";
-import { changing, isUnchecked, judged } from "./judge.ts";
+import { alteredSince, type FileRow, fileOf, limitedTo, rowOf, sourceOf, targetOf } from "./files.ts";
+import { isUnchecked, judged } from "./judge.ts";
 import { carryOwed, latestNote, lookBegun, type Noted, note, owedCarries } from "./notes.ts";
-import { runIn, type SafetyState, setMark } from "./state.ts";
+import { runIn, type SafetyState } from "./state.ts";
 import { STRUCTURE, structureNoted, structureOf } from "./structure.ts";
 import { BYTES, COPY, FILE, SUBMITTED, TELL } from "./tables.ts";
 import { isOutsideCompany, type ToolRow, toolRows, toolsOn } from "./tool-rows.ts";
-import { ANSWER_MS, CLAIM_MS, DAY, HOUR, retryAfter, WEEK } from "./values.ts";
+import { ANSWER_MS, CLAIM_MS, DAY, HOUR, msOf, retryAfter, WEEK } from "./values.ts";
 import { noted, notLooked, silenceOf } from "./verdicts.ts";
 
-/** How many files are taken up at once, and the most bytes a batch of several holds. */
-const ARRIVED_MOST = 200;
+/** The most bytes a batch of several files holds. */
 const BATCH_BYTES = 64 * 1_048_576;
 /** How late a weekly scan is before it has a share of each batch, and that share: so many files, and so many bytes past
  *  what the others hold. */
@@ -30,63 +30,7 @@ const LATE = 4 * WEEK;
 const LATE_FILES = scannerLimits.scanBatch / 4;
 const LATE_BYTES = BATCH_BYTES / 4;
 
-// ---- taking up what arrived ----
-
-type Position = Parameters<typeof filesArrived>[1];
-
-const arrivals = (state: SafetyState, limit: number) =>
-  filesArrived(state.given.capturing, state.mark(ARRIVALS) as Position, limit);
-
-// canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
-function takeUp(state: SafetyState, ctx: CallContext): boolean {
-  let did = false;
-  for (;;) {
-    const { files, next } = arrivals(state, ARRIVED_MOST);
-    if (files.length === 0 || next === null) return did;
-    did = true;
-    state.write(null, (tx) => {
-      for (const one of files) takeOne(state, tx, ctx, one);
-      setMark(tx, ARRIVALS, next);
-    });
-  }
-}
-
-function takeOne(state: SafetyState, tx: Transaction, ctx: CallContext, one: FileArrived): void {
-  const { document, capture: file, bytes, name, mediaType, at, is, sound } = one;
-  const [held] = runIn(tx, sql`SELECT * FROM ${FILE} WHERE document = ${document} AND file = ${file}`);
-  const row: FileRow =
-    held === undefined
-      ? {
-          no: null,
-          document,
-          file,
-          own: is === "document",
-          bytes,
-          name,
-          mediaType,
-          fetched: one.fetched,
-          arrived: at,
-          alteredAt: null,
-        }
-      : fileOf(state, held);
-  const now = state.now();
-  changing(
-    state,
-    tx,
-    ctx,
-    row,
-    () => {
-      if (held === undefined)
-        runIn(
-          tx,
-          sql`INSERT INTO ${FILE} (document, file, is_a, bytes, name, media_type, fetched, arrived, due, look_due) VALUES (${document}, ${file}, ${is}, ${bytes}, ${name}, ${mediaType}, ${one.fetched ? 1 : 0}, ${at}, ${sound ? now : null}, ${is === "document" ? now : null})`,
-        );
-      if (sound) givenSound(state, tx, { document, file });
-      else givenAltered(tx, { document, file }, at);
-    },
-    held === undefined,
-  );
-}
+// ---- telling capture ----
 
 /** Tells capture of the documents judged anew, so that what waited on them is made or withheld. */
 function tellCapture(state: SafetyState): boolean {
@@ -104,7 +48,7 @@ function tellCapture(state: SafetyState): boolean {
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 export function scanDue(state: SafetyState): number | null {
   const isOwed =
-    arrivals(state, 1).files.length > 0 ||
+    hasArrivals(state) ||
     state.row(sql`SELECT 1 AS told FROM ${TELL} LIMIT 1`) !== null ||
     owedCarries(state).length > 0;
   if (isOwed) return state.now();
@@ -120,7 +64,7 @@ export function scanDue(state: SafetyState): number | null {
 }
 
 export async function scan(state: SafetyState, ctx: CallContext, until: number): Promise<boolean> {
-  let did = takeUp(state, ctx);
+  let did = takeArrived(state, ctx);
   did = carryOwed(state, ctx) || did;
   // First, since a file found to be its own again is scanned in the same run; and for no more than its share.
   did = (await readDue(state, ctx, until)) || did;
@@ -222,8 +166,9 @@ async function scanBatch(state: SafetyState, ctx: CallContext, { files, mark }: 
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 async function lookAtStructure(state: SafetyState, ctx: CallContext, file: FileRow): Promise<boolean> {
   const last = latestNote(state, file, STRUCTURE, STRUCTURE);
-  if (last !== null && String(last.at) >= (soundAt(state, file) ?? "")) return true;
-  const asked = state.now();
+  const sound = soundAt(state, file);
+  if (last !== null && (sound === null || Number(last.asked) > msOf(sound))) return true;
+  const asked = lookBegun(state, file);
   const seen = await structureOf(sourceOf(state, file.file, file.bytes), file.mediaType);
   if (seen === "unavailable") return false;
   state.write(null, (tx) => note(state, tx, ctx, file, structureNoted(seen, asked)));
@@ -256,7 +201,13 @@ export function settle(
       sql`SELECT tries, claim, tools_due FROM ${FILE} WHERE document = ${file.document} AND file = ${file.file}`,
     );
     if (row === undefined || row.claim !== mark) return;
-    const { due, owed, tries } = nextScan(state, said, asked, row);
+    const { due, owed, tries } = nextScan(
+      state,
+      said,
+      asked,
+      row,
+      alteredSince(state, file.document, file.file) !== null,
+    );
     // One first looked at with no answer is owed its next scan from the day that falls due, however often it is tried.
     const isScanned = hasRead || said?.why === "too_large";
     runIn(
@@ -272,11 +223,13 @@ function nextScan(
   said: Noted | null,
   asked: number,
   row: Row,
+  isAltered: boolean,
 ): { readonly due: number; readonly owed: number | null; readonly tries: number } {
   // The run had no room for it: it goes with the next.
   if (said === null) return { due: state.now(), owed: null, tries: 0 };
-  // It is scanned once it is found whole again, whenever this says (`foundWhole`).
-  if (said.why === "file_altered") return { due: asked + DAY, owed: null, tries: 0 };
+  // It is scanned once it is found whole again, whenever this says (`foundWhole`); and at once where that was so before
+  // the scan ended, whose word is then of other bytes than it has now.
+  if (said.why === "file_altered") return { due: isAltered ? asked + DAY : state.now(), owed: null, tries: 0 };
   // A team that has no scanner gets one with a new release, whose first firing asks again.
   if (said.why === "scanner_absent") return { due: state.now() + HOUR, owed: null, tries: 0 };
   if (said.result === "unknown" || (said.result === "not_scanned" && said.why !== "too_large")) {

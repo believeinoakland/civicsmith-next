@@ -13,7 +13,8 @@
 // document the call may not see answers exactly as one that is not held, in every item that takes a context.
 //
 // A call made for a member who is away may ask whether a file is in use and read one that is, and no more: what keeps
-// or sends anything here, or hands a file to a member, asks for a member's own session, which such a call has not.
+// or sends anything here, or hands a file to a member, asks for a member's own session, which such a call has not. What
+// a reading of the stored bytes finds is no act of a member's, and is kept whoever's call met it (`judgeBytes`).
 
 import type {
   AddressCode as AddressCheckCode,
@@ -147,8 +148,8 @@ import {
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 export const FILE_SAFETY_PACKAGE: PackageDeclaration<CorpusScope> = FILE_SAFETY_PACKAGEImpl;
 
-/** What file safety's exported rows name, for an export: nothing a check follows, since its notes and holds are of files
- *  that capture's own rows name. The composition root registers it with the package that exports the record. */
+/** What file safety's exported rows name, for an export: nothing a check follows, since each is of a file that
+ *  capture's own rows name. The composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const FILE_SAFETY_READINGS: OwnerReadings = FILE_SAFETY_READINGSImpl;
 
@@ -217,21 +218,22 @@ export type RegistrationRefused = "registration_refused";
  *
  *  `file-scan` takes up every file capture took in (`filesArrived`) at the firing its arrival wakes, scans it, unless
  *  capture gives it as not sound, when it reads `file_altered` unscanned, looks its addresses up with each tool of web
- *  reputation, and does both again each week, a safe copy's scan too, and each day of a file held for `file_altered`,
- *  until it is the captured one again. A tool set to work on every file is given each file so, but where it is an
- *  outside company's (`ToolsAsked`) it is passed over for a file, and its safe copy, of a document limited to projects
- *  as the file would be sent: nobody asked, and only its receiver may. It is given the file at the next week's scan
- *  once the document is open. `file-view` makes the safe views and safe copies asked for. `file-deeper` runs deeper
- *  checks and asks sandboxes for their results. `file-lists` keeps the web-reputation lists current and, where no
- *  signatures are mirrored, asks for them. `file-forward` sends the team's log tools the figures of each whole hour, by
- *  the names of the scanner's `CountKind`: this package's own, a view or a copy counted when it is made and never when
- *  it is looked at, and those of `OtherFiguresReader`; one that cannot be read is left out, never zero. No screen is
- *  given them. `file-clear` removes views and copies no row names, a waiting file's among them. Each takes a claim,
- *  which expires by itself, before it asks a tool for anything, writes what completes a piece of work last, waits for
- *  no answer past a bound, so that one large file holds up no other work, and asks nothing twice while an answer is
- *  owed. Where more is due than a batch, a file never scanned goes before one scanned again, and among each what has
- *  waited longest goes first; but once a weekly scan is four weeks late it has a share of each batch, up to a quarter
- *  of its files, so that however many files arrive the weekly scans go on. One with nothing to do wants no wake.
+ *  reputation, and does both again each week, a safe copy's scan too. A tool set to work on every file is given each
+ *  file so, but where it is an outside company's (`ToolsAsked`) it is passed over for a file, and its safe copy, of a
+ *  document limited to projects as the file would be sent: nobody asked, and only its receiver may. It is given the
+ *  file at the next week's scan once the document is open. One found altered after it was captured it reads whole
+ *  each day, looking its addresses up, and scans once it is the captured one again. `file-view` makes the safe views and
+ *  safe copies asked for. `file-deeper` runs deeper checks and asks sandboxes for their results. `file-lists` keeps the
+ *  web-reputation lists current and, where no signatures are mirrored, asks for them. `file-forward` sends the team's
+ *  log tools the figures of each whole hour, by the names of the scanner's `CountKind`: this package's own, a view or a
+ *  copy counted when it is made and never when it is looked at, and those of `OtherFiguresReader`; one that cannot be
+ *  read is left out, never zero. No screen is given them. `file-clear` removes views and copies no row names, a waiting
+ *  file's among them. Each takes a claim, which expires by itself, before it asks a tool for anything, writes what
+ *  completes a piece of work last, waits for no answer past a bound, so that one large file holds up no other work, and
+ *  asks nothing twice while an answer is owed. Where more is due than a batch, a file never scanned goes before one
+ *  scanned again, and among each what has waited longest goes first; but once a weekly scan is four weeks late it has a
+ *  share of each batch, up to a quarter of its files, so that however many files arrive the weekly scans go on. One
+ *  with nothing to do wants no wake.
  *
  *  A failure here fails no capture, and no capture waits for it. */
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
@@ -445,11 +447,12 @@ export const useChangesAfter: (
  *  still being read. */
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export type BytesJudged = "captured" | "altered" | "under_way";
-/** Takes the handle, the call's context, a document, one of its files (`null` for its capture) that a worker said is not
- *  the bytes captured, and when it said so, and judges that by reading the stored file whole; or refuses. `altered`: the
- *  file is held for `file_altered` now, by this reading or another, in a commit that does all a withdrawal does
- *  (`useChangesAfter`). `captured`: one begun at that instant or later found it whole. `under_way`: it is too large for
- *  this call, or another call reads it; `file-scan` ends it, and whoever waits asks again with the same instant. */
+/** Takes the handle, the call's context, a document, one of its files (`null` for its capture) that a worker said is
+ *  not the bytes captured, and when it said so, and judges that by reading the stored file whole; or refuses.
+ *  `altered`: the file is held for `file_altered` now, by this reading or another, in a commit that does all a
+ *  withdrawal does (`useChangesAfter`). `captured`: one begun at that instant or later found it whole. `under_way`: it
+ *  is too large for this call, another call reads it, or that instant is still to come; `file-scan` ends it, and
+ *  whoever waits asks again with the same instant. */
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 // canon:tnxf4b — The removal of cited material is never silent
 export const judgeBytes: (

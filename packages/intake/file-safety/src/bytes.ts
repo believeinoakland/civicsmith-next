@@ -12,7 +12,8 @@ import {
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type FilesUnavailable, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { BytesJudged, DocumentUnknown, FileSafety, FileUnknown } from "../contract.ts";
-import { foundAltered, foundWhole, markAltered, type Of, readAt, soundAt } from "./altered.ts";
+import { foundAltered, foundWhole, type Of, readAt, soundAt } from "./altered.ts";
+import { markAltered, takeArrived } from "./arrivals.ts";
 import { alteredSince, askedFile, type FileRow, rowOf } from "./files.ts";
 import { changing } from "./judge.ts";
 import { lookBegun } from "./notes.ts";
@@ -38,28 +39,43 @@ type Missed = FileAbsent | FilesUnavailable | null;
 const readingOf = (state: SafetyState, { document, file }: Of): Row | null =>
   state.row(sql`SELECT * FROM ${READING} WHERE document = ${document} AND file = ${file}`);
 
+/** Whether a file is read whole within the call that asks. */
+const isSmall = ({ bytes }: FileRow): boolean => bytes <= PIECE_BYTES;
+
+/** How long after a reading the next one of the same file waits, whoever asks: a small one is read by its asker. */
+const restOf = (row: FileRow): number => (isSmall(row) ? 0 : READ_REST_MS);
+
 const nameOf = (mark: string): string => `bytes ${mark}`;
 
 // ---- one reading ----
 
 /** Takes up the reading a file is owed, or joins the one that goes on here, and waits for it no longer than for any
- *  answer; or `null` where another call has it, or it is not due yet. */
+ *  answer; or `null` where another call has it, or it is not due yet. For whoever reads it within their own call,
+ *  `isAsked`, it is due whenever no call has it. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:amzw46 — A claim carries its time and expires by itself
-function takeUp(state: SafetyState, ctx: CallContext, file: FileRow, until: number): Promise<Waited<Missed>> | null {
+function takeUp(
+  state: SafetyState,
+  ctx: CallContext,
+  file: FileRow,
+  until: number,
+  isAsked = false,
+): Promise<Waited<Missed>> | null {
   const owed = readingOf(state, file);
   const due = numberOrNull(owed?.due);
   if (owed === null || due === null) return null;
   const going = textOrNull(owed.claim);
   const isGoing = going !== null && state.isGoing(nameOf(going));
   const isDue = due <= state.now();
-  if (!isGoing && !isDue) return null;
+  if (!isGoing && !isDue && !(isAsked && going === null)) return null;
   const mark = isGoing ? going : state.drawn("claim");
-  if (isDue)
+  // One of which a piece is read goes on as it was begun; any other is begun now.
+  const begun = isGoing || owed.so_far !== null ? numberOrNull(owed.begun) : lookBegun(state, file);
+  if (isDue || !isGoing)
     state.write(null, (tx) =>
       runIn(
         tx,
-        sql`UPDATE ${READING} SET due = ${state.now() + CLAIM_MS}, claim = ${mark} WHERE document = ${file.document} AND file = ${file.file}`,
+        sql`UPDATE ${READING} SET due = ${state.now() + CLAIM_MS}, claim = ${mark}, begun = ${begun} WHERE document = ${file.document} AND file = ${file.file}`,
       ),
     );
   return state.within(nameOf(mark), ANSWER_MS, () => readOn(state, ctx, file, mark, until));
@@ -78,10 +94,11 @@ async function readOn(
   const { raw } = state.given;
   const row = readingOf(state, file);
   if (row === null || row.claim !== mark) return null;
-  const isBegun = row.so_far !== null;
-  const begun = isBegun ? Number(row.begun) : lookBegun(state, file);
-  const hash = startSha256(isBegun ? must(parseSha256Snapshot(row.so_far), "a reading half made") : undefined);
-  let from = isBegun ? Number(row.at_byte) : 0;
+  const begun = Number(row.begun);
+  const hash = startSha256(
+    row.so_far === null ? undefined : must(parseSha256Snapshot(row.so_far), "a reading half made"),
+  );
+  let from = Number(row.at_byte ?? 0);
   const size = await raw.size(file.file);
   if (!size.ok) return missed(state, file, mark, size.code);
   // One of another size, or shorter than it said it is, is of other bytes whatever they are.
@@ -98,8 +115,8 @@ async function readOn(
       runIn(
         tx,
         isOver
-          ? sql`UPDATE ${READING} SET begun = ${begun}, at_byte = ${from}, so_far = ${hash.snapshot()}, tries = 0, claim = NULL, due = ${state.now()} WHERE document = ${file.document} AND file = ${file.file}`
-          : sql`UPDATE ${READING} SET begun = ${begun}, at_byte = ${from}, so_far = ${hash.snapshot()}, tries = 0 WHERE document = ${file.document} AND file = ${file.file}`,
+          ? sql`UPDATE ${READING} SET at_byte = ${from}, so_far = ${hash.snapshot()}, tries = 0, claim = NULL, due = ${state.now()} WHERE document = ${file.document} AND file = ${file.file}`
+          : sql`UPDATE ${READING} SET at_byte = ${from}, so_far = ${hash.snapshot()}, tries = 0 WHERE document = ${file.document} AND file = ${file.file}`,
       ),
     );
     if (!kept || isOver) return null;
@@ -124,22 +141,26 @@ function end(state: SafetyState, ctx: CallContext, row: FileRow, mark: string, b
   const { document, file } = row;
   const now = state.now();
   ifMine(state, row, mark, (tx) => {
-    changing(state, tx, ctx, row, () => (isWhole ? foundWhole(state, tx, row, begun) : foundAltered(state, tx, row)));
-    if (!isWhole) return readAt(tx, row, now + DAY);
-    // What was asked for since this one began is owed one of its own, once the file has rested.
-    runIn(
-      tx,
-      sql`UPDATE ${READING} SET claim = NULL, tries = 0, begun = NULL, at_byte = NULL, so_far = NULL, ended = ${now}, due = iif(wanted IS NULL, NULL, ${now + READ_REST_MS}) WHERE document = ${document} AND file = ${file}`,
+    changing(state, tx, ctx, row, () =>
+      isWhole ? foundWhole(state, tx, row, begun) : foundAltered(state, tx, row, begun),
     );
+    if (isWhole)
+      // What was asked for since this one began is owed one of its own (`foundWhole`), once a large file has rested.
+      runIn(
+        tx,
+        sql`UPDATE ${READING} SET ended = ${now}, due = iif(due IS NULL, NULL, max(due, ${now + restOf(row)})) WHERE document = ${document} AND file = ${file}`,
+      );
+    else if (alteredSince(state, document, file) !== null) readAt(tx, row, now + DAY);
   });
   return null;
 }
 
-/** Leaves a reading that the storage gave no bytes for: it is tried again where that may pass; and a file that is not
- *  there is looked for the next day where it is held as altered, and by whoever asks again where it is not. */
+/** Leaves a reading that the storage gave no bytes for, saying why where it still was its own to end: it is tried again
+ *  where that may pass; and a file that is not there is looked for the next day where it is held as altered, and by
+ *  whoever asks again where it is not. */
 function missed(state: SafetyState, row: FileRow, mark: string, code: FileAbsent | FilesUnavailable): Missed {
   const { document, file } = row;
-  ifMine(state, row, mark, (tx) => {
+  const isMine = ifMine(state, row, mark, (tx) => {
     if (code === "files_unavailable") {
       const tries = Number(readingOf(state, row)?.tries);
       return runIn(
@@ -150,7 +171,7 @@ function missed(state: SafetyState, row: FileRow, mark: string, code: FileAbsent
     if (alteredSince(state, document, file) !== null) return readAt(tx, row, state.now() + DAY);
     return runIn(tx, sql`DELETE FROM ${READING} WHERE document = ${document} AND file = ${file}`);
   });
-  return code;
+  return isMine ? code : null;
 }
 
 // ---- the consumer's share ----
@@ -189,8 +210,8 @@ export async function readDue(state: SafetyState, ctx: CallContext, until: numbe
 /** What is known now of a file's bytes for whoever was told at an instant that they are others. */
 function known(state: SafetyState, ctx: CallContext, row: FileRow, since: number): BytesJudged {
   if (row.alteredAt !== null) {
-    // One that capture has only just given as not sound is withdrawn here, before the next run takes that up.
-    markAltered(state, ctx, row);
+    // One that capture has only just given as not sound is taken up here, and withdrawn, before the next run is.
+    if (alteredSince(state, row.document, row.file) === null) takeArrived(state, ctx);
     return "altered";
   }
   const whole = numberOrNull(readingOf(state, row)?.whole);
@@ -206,9 +227,7 @@ export async function judgeBytes(
   since: Instant,
 ): Promise<Outcome<BytesJudged, DocumentUnknown | FileUnknown | FileAbsent | FilesUnavailable>> {
   const state = SafetyState.of(safety);
-  // No reading is begun at an instant that hasn't come, so a word said to come from one is taken as said now.
-  const said = Math.min(msOf(since), state.now());
-  const answer = await judge(state, ctx, { document, file }, said);
+  const answer = await judge(state, ctx, { document, file }, msOf(since));
   await state.arm();
   return answer;
 }
@@ -217,38 +236,51 @@ async function judge(
   state: SafetyState,
   ctx: CallContext,
   asked: { readonly document: Id<string>; readonly file: Sha256Hex | null },
-  said: number,
+  since: number,
 ): Promise<Outcome<BytesJudged, DocumentUnknown | FileUnknown | FileAbsent | FilesUnavailable>> {
-  const found = askedFile(state, ctx, asked);
-  if (!found.ok) return found;
-  const before = known(state, ctx, found.value, said);
-  if (before !== "under_way") return accept(before);
-  const size = await state.given.raw.size(found.value.file);
+  // Asked after every wait, before what the wait brought is told: the file may have been expunged, taken from the
+  // caller's sight, or judged meanwhile.
+  const ask = () => {
+    const found = askedFile(state, ctx, asked);
+    return found.ok ? accept({ row: found.value, is: known(state, ctx, found.value, since) }) : found;
+  };
+  const first = ask();
+  if (!first.ok) return first;
+  if (first.value.is !== "under_way") return accept(first.value.is);
+  const { row } = first.value;
+  // What follows a reading follows only for a file taken up.
+  if (row.no === null) takeArrived(state, ctx);
+  const begun = lookBegun(state, row);
+  const size = await state.given.raw.size(row.file);
+  const second = ask();
+  if (!second.ok) return second;
+  if (second.value.is !== "under_way") return accept(second.value.is);
   if (!size.ok) return size;
-  // It may have been expunged, or taken from the caller's sight, while the storage was asked.
-  const still = askedFile(state, ctx, asked);
-  if (!still.ok) return still;
-  const row = still.value;
-  const meanwhile = known(state, ctx, row, said);
-  if (meanwhile !== "under_way") return accept(meanwhile);
-  if (size.value !== row.bytes) markAltered(state, ctx, row);
-  else want(state, row, said);
-  if (row.bytes <= PIECE_BYTES) {
-    const waited = await takeUp(state, ctx, row, state.now());
-    if (waited !== null && !waited.late && waited.value !== null) return refuse(waited.value);
+  if (size.value !== row.bytes) markAltered(state, ctx, row, begun);
+  else want(state, row, since);
+  let ended: Missed | "late" = null;
+  // One that was joined may have been begun before the instant asked with; the one after it was not.
+  for (let read = 0; ; read += 1) {
+    const now = ask();
+    if (!now.ok) return now;
+    const { is } = now.value;
+    if (is !== "under_way" || ended === "late" || !isSmall(row) || since > state.now() || read === 2) return accept(is);
+    if (ended !== null) return refuse(ended);
+    const waited = await takeUp(state, ctx, row, state.now(), true);
+    if (waited === null) return accept(is);
+    ended = waited.late ? "late" : waited.value;
   }
-  const after = askedFile(state, ctx, asked);
-  return after.ok ? accept(known(state, ctx, after.value, said)) : after;
 }
 
-/** Has a file read whole for whoever waits for a reading begun at an instant or later, so that `file-scan` ends it
- *  where no call does. One read a short while ago rests first, whoever asks. */
-function want(state: SafetyState, { document, file }: Of, said: number): void {
-  const now = state.now();
+/** Has a file read whole for whoever waits for a reading begun at an instant or later, once that instant has come, so
+ *  that `file-scan` ends it where no call does. A large one read a short while ago rests first, whoever asks. */
+function want(state: SafetyState, row: FileRow, since: number): void {
+  const { document, file } = row;
+  const soonest = Math.max(state.now(), since);
   state.write(null, (tx) =>
     runIn(
       tx,
-      sql`INSERT INTO ${READING} (document, file, wanted, due) VALUES (${document}, ${file}, ${said}, ${now}) ON CONFLICT (document, file) DO UPDATE SET wanted = max(coalesce(wanted, 0), ${said}), due = coalesce(due, max(${now}, coalesce(ended + ${READ_REST_MS}, 0)))`,
+      sql`INSERT INTO ${READING} (document, file, wanted, due) VALUES (${document}, ${file}, ${since}, ${soonest}) ON CONFLICT (document, file) DO UPDATE SET wanted = max(coalesce(wanted, 0), ${since}), due = iif(due IS NOT NULL AND (claim IS NOT NULL OR tries > 0), due, min(coalesce(due, ${Number.MAX_SAFE_INTEGER}), max(${soonest}, coalesce(ended, 0) + ${restOf(row)})))`,
     ),
   );
 }

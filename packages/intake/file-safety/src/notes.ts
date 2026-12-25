@@ -19,7 +19,7 @@ import type {
   VerdictNote,
   WarningEnded,
 } from "../contract.ts";
-import { foundAltered, foundWhole } from "./altered.ts";
+import { foundAltered, foundWhole, type Of, soundAt } from "./altered.ts";
 import { alteredSince, askedFile, type FileRow, fileOf, isHeld, seenByAllWhoSee, sees } from "./files.ts";
 import { type Covered, type Hold, holdOf, isCovered, isSameEngine, secondEngineMay } from "./hold-rows.ts";
 import { changing, holdsOn } from "./judge.ts";
@@ -53,12 +53,14 @@ export type Noted = {
 };
 
 /** When a look at a file is begun, as what it finds is weighed: after every hold placed on it so far, and after its
- *  bytes were last found to be others, though the clock may not have moved between. */
+ *  bytes were last found to be others, or whole again, though the clock may not have moved between. */
 // canon:a7gg5j — A hold is released by two different members, each with a reason
-export function lookBegun(state: SafetyState, { document, file }: FileRow): number {
+export function lookBegun(state: SafetyState, { document, file }: Of): number {
   const hold = state.row(sql`SELECT max(since) AS at FROM ${HOLD} WHERE document = ${document} AND file = ${file}`);
   const altered = alteredSince(state, document, file);
-  return Math.max(state.now(), Number(hold?.at ?? 0) + 1, altered === null ? 0 : msOf(altered) + 1);
+  const sound = soundAt(state, { document, file });
+  const since = [altered, sound].map((found) => (found === null ? 0 : msOf(found) + 1));
+  return Math.max(state.now(), Number(hold?.at ?? 0) + 1, ...since);
 }
 
 function insert(state: SafetyState, tx: Transaction, { document, file }: FileRow, given: Noted): NoteId {
@@ -72,15 +74,17 @@ function insert(state: SafetyState, tx: Transaction, { document, file }: FileRow
 }
 
 /** The note of a file, or of its safe copy, not scanned for the reason it was last not scanned for, by the same tool,
- *  or `null`. */
+ *  or `null`. What was said of it before its bytes were last found whole again is not said again of them. */
 // canon:k5rbvw — Verdict notes are append-only, and a re-scan adds a note
 function sameAgain(state: SafetyState, { document, file }: FileRow, given: Noted): NoteId | null {
   if (given.result !== "not_scanned") return null;
   const last = state.row(
-    sql`SELECT note, result, why, limit_reached FROM ${NOTE} WHERE document = ${document} AND file = ${file} AND looked = ${given.looked} AND tool = ${given.tool} AND carried_from IS NULL ORDER BY note_no DESC LIMIT 1`,
+    sql`SELECT note, asked, result, why, limit_reached FROM ${NOTE} WHERE document = ${document} AND file = ${file} AND looked = ${given.looked} AND tool = ${given.tool} AND carried_from IS NULL ORDER BY note_no DESC LIMIT 1`,
   );
   const same = last?.result === "not_scanned" && last.why === given.why && last.limit_reached === given.limit;
-  return same && (given.deeper ?? null) === null ? (String(last.note) as NoteId) : null;
+  const sound = soundAt(state, { document, file });
+  const isOfThese = sound === null || Number(last?.asked) > msOf(sound);
+  return same && isOfThese && (given.deeper ?? null) === null ? (String(last.note) as NoteId) : null;
 }
 
 /** Writes a note, places the hold what it says asks for, releases or ends those it answers for, and does what follows
@@ -91,7 +95,7 @@ export function note(state: SafetyState, tx: Transaction, ctx: CallContext, row:
   if (!isHeld(state, row.document, row.file)) return null;
   return changing(state, tx, ctx, row, () => {
     const isOfFile = given.looked === "scan" || given.looked === "sandbox";
-    if (isOfFile && given.why === "file_altered") foundAltered(state, tx, row);
+    if (isOfFile && given.why === "file_altered") foundAltered(state, tx, row, given.asked);
     if (isOfFile && given.result !== "not_scanned") foundWhole(state, tx, row, given.asked);
     const again = sameAgain(state, row, given);
     if (again !== null) return again;
