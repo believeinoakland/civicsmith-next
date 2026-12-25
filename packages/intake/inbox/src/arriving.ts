@@ -175,28 +175,24 @@ function turnedAwayFor({ material, note, contact, secret }: Knock, size: number)
 const fingerprintOf = (receipt: string, sha: string, bytes: number, received: string): Sha256Hex =>
   sha256([receipt, sha, bytes, received].join("\n"));
 
-/** Whose a knock is, with the pseudonym they have here: whoever is known by its secret, all of whom are one from now on;
- *  or a sender made for it. */
+/** Whose a knock is, with the pseudonym they have here: whoever is known by its secret, the one held longest first; or a
+ *  sender made for it. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 function senderOfKnock(
   state: InboxState,
   tx: Transaction,
   secret: string | null,
-): { readonly source: string; readonly pseudonym: Pseudonym | null } {
-  if (secret === null) return { source: newSender(state, tx, null), pseudonym: null };
-  const known = presentersOf(state, secret);
-  const [first] = known;
-  if (first !== undefined) {
-    joinAsOne(
-      state,
-      tx,
-      known.map(({ source }) => String(source)),
-    );
-    return { source: String(first.source), pseudonym: String(first.pseudonym) as Pseudonym };
-  }
+): { readonly whose: readonly [string, ...string[]]; readonly pseudonym: Pseudonym | null } {
+  if (secret === null) return { whose: [newSender(state, tx, null)], pseudonym: null };
+  const [first, ...others] = presentersOf(state, secret);
+  if (first !== undefined)
+    return {
+      whose: [String(first.source), ...others.map(({ source }) => String(source))],
+      pseudonym: String(first.pseudonym) as Pseudonym,
+    };
   const digest = digestOf(state.key, secret);
   const pseudonym = pseudonymOf(digest);
-  return { source: newSender(state, tx, { digest, pseudonym }), pseudonym };
+  return { whose: [newSender(state, tx, { digest, pseudonym })], pseudonym };
 }
 
 // canon:k08zk3 — The doorbell is the one route into a team's copy that needs no account, token or session
@@ -229,8 +225,10 @@ export async function knock(
   const answer = state.write(null, (tx) => {
     const late = countIn(state, tx, counting);
     if (late !== null) return late;
-    const { source, pseudonym } = senderOfKnock(state, tx, secret);
-    const receipt = newItem(state, tx, { kind: "knock", received, source, secret: secret !== null });
+    const { whose, pseudonym } = senderOfKnock(state, tx, secret);
+    const receipt = newItem(state, tx, { kind: "knock", received, source: whose[0], secret: secret !== null });
+    // Whoever this shows to be one has an item by now, of which it is said.
+    joinAsOne(tx, whose);
     const fingerprint = fingerprintOf(receipt, taken.capture, bytes.length, received);
     const linksOnly = "text" in material && note === null && isOnlyAddresses(material.text);
     runIn(

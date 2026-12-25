@@ -231,11 +231,10 @@ export const Cases = casesObject({
       const again = await elsewhere.knocked("a letter", { secret: { own: OTHER } });
       assert.equal(again.pseudonym, other.pseudonym);
       const { next } = itemsChanged(elsewhere.inbox, null, 99);
-      const theirs = [third, source].flatMap((one) =>
-        itemsKnown(elsewhere.inbox, { source: one }).map(({ item }) => item),
-      );
       assert.equal((await elsewhere.knocked("a map", { secret: { own: SECRET } })).pseudonym, early.pseudonym);
       assert.deepEqual(sameAs(elsewhere, all), oneOf(all));
+      // Each of them now has the items of all, that of the knock which showed it among them.
+      const theirs = itemsKnown(elsewhere.inbox, { source }).map(({ item }) => item);
       assert.deepEqual(
         itemsChanged(elsewhere.inbox, next, 99)
           .changed.map(({ item }) => item)
@@ -275,6 +274,50 @@ export const Cases = casesObject({
       assert.deepEqual(senderBySecret(replaced.inbox, OTHER), []);
       assert.equal(replaced.putBack(last.ann), 0);
       assert.equal(senderBySecret(replaced.inbox, OTHER).length, 1);
+    },
+
+  // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
+  // canon:e7sb3z — A source with no account consents by presenting their secret
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "senders of one secret are one in whatever order parts and the secret come, each of whom is told of, and stay known where the key of one digest is lost":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { receipt } = await w.knocked("a memo", { secret: { own: SECRET } });
+      const one = (await w.sourceBy(receipt)) as SourceId;
+      const { w: between, parts } = await moved(w, ["ann"]);
+      const { receipt: list } = await between.knocked("a list", { secret: { own: SECRET } });
+      const two = (await between.sourceBy(list)) as SourceId;
+      const { next } = itemsChanged(between.inbox, null, 99);
+      assert.equal(between.putBack(parts.ann), 0);
+      const told = itemsChanged(between.inbox, next, 99).changed.map(({ item }) => item);
+      assert.equal(told.includes(list as (typeof told)[number]), true, "whoever was here is told of too");
+
+      const { w: back, parts: both } = await moved(between, ["ann"], { secretKey: ELSEWHERE });
+      const { receipt: scrap } = await back.knocked("a scrap", { secret: { own: SECRET } });
+      const three = (await back.sourceBy(scrap)) as SourceId;
+      // One member's part has the one of them, and another's the other.
+      const without = (source: SourceId, item: string) =>
+        both.ann.filter(({ key, row }) => key !== source && key !== item && row.item !== item);
+      assert.equal(back.putBack(without(two, list)), 0);
+      await back.knocked("a card", { secret: { own: SECRET } });
+      assert.equal(back.putBack(without(one, receipt)), 0);
+      const all = [three, one, two];
+      assert.deepEqual(sameAs(back, all), oneOf(all));
+
+      const last = await back.part("ann");
+      const replaced = await world(state, env, {
+        startedAt: back.clock.now(),
+        secretKey: "a key in place of that one, long enough",
+      });
+      assert.deepEqual(senderBySecret(replaced.inbox, SECRET), []);
+      assert.equal(replaced.putBack(both.ann), 0);
+      assert.deepEqual(senderBySecret(replaced.inbox, SECRET), all);
+      assert.equal(senderOf(replaced.inbox, one)?.answers, true);
+      // And so in a further installation, by the part of whoever sees them.
+      const { w: further } = await moved(replaced, [], { secretKey: "the key of a further one, long enough" });
+      assert.equal(further.putBack(last), 0);
+      assert.deepEqual(sameAs(further, all), oneOf(all));
+      assert.equal(senderBySecret(further.inbox, SECRET).length, all.length);
     },
 
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground

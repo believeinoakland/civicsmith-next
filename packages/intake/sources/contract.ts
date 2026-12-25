@@ -48,7 +48,8 @@
 // | ended | a withdrawal was given at its instant or later, or was said to hold against it | no | never: the source consents anew |
 //
 // One reached by several withdrawals is in doubt until it was said to hold against each. One recorded once a withdrawal
-// has come to light is in no doubt against it. Of an arrival whose giver was stated here meanwhile and whom a part says
+// has come to light is in no doubt against it. Where two turn out to be the `same` only later, as their secret comes
+// again, what the one had withdrawn reaches the other's from the next run of `sources-tell` (`startSources`). Of an arrival whose giver was stated here meanwhile and whom a part says
 // to be another source, `withdrawnOf` counts what either withdrew, and `sameGiver` either as its giver, until a member
 // states its giver again.
 
@@ -215,7 +216,8 @@ export type SourcesStart = {
  *  Called once by the composition root, at startup, after `startInbox` of `intake/inbox`.
  *
  *  `sources-tell` follows what changed in the inbox (`itemsChanged` of `intake/inbox`), and has that said by
- *  `attributionsChanged`; lets go a sender with no secret of whom no item is left, once nothing is held of them here
+ *  `attributionsChanged`; puts in doubt what is reached where two turned out to be the `same` (rule: a consent in
+ *  doubt); lets go a sender with no secret of whom no item is left, once nothing is held of them here
  *  but, it may be, who says they know them (`releaseSender` of `intake/inbox`); flags what cites a source's documents
  *  for re-evaluation (`SourceRung`); keeps what each document was made from, by which that is known once one between
  *  them is expunged; and, of a document that is gone (`documentsGone` of `intake/withholding`), removes all that was
@@ -1233,7 +1235,7 @@ export const withdrawnOf: (
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents for which
  *  what `attributionOf` answers may have changed, each time it may have, in order, with the position to read on from,
  *  for the packages that keep a case still to be published. It says neither what changed nor which source. What follows
- *  from an item pulled, a source's answer that came or what became of one, what a part of a team's copy brought, from
+ *  from an item pulled, a source's answer that came or what became of one, that two presented the same secret, what a part of a team's copy brought, from
  *  another arrival of bytes held already, from limiting or opening a document that a detail was learned from, and what
  *  a change of one, or its expunging, makes of the documents made from it, is said at the consumer's next run
  *  (`sources-tell`), so `attributionOf` is asked again before a case is signed or published. Internal: it applies no

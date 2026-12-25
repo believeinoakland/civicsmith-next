@@ -55,9 +55,9 @@
 // withdrawal by the right secret is not recognized then, and is refused like any other failure, which the sender is
 // told, and can then reach a member another way. A secret presented here meanwhile makes a new sender, as any does. When
 // a part brings the earlier one back, each keeps their id, their pseudonym and what is told of them. That they are one
-// is known from the same digest, or, where the two came by different keys, once the secret next comes with a knock, or
-// with an answer that is taken for more than one of them (`takeAnswer`); from then on what the secret says is said by
-// both (`Sender.same`).
+// is known from the same digest, or, where the two came by different keys, once the secret next comes with a knock or
+// with an answer that is taken (`takeAnswer`), and stays known whichever part is opened after it; from then on what the
+// secret says is said by both (`Sender.same`).
 //
 // What members did here stands, whichever part is opened after it. What was last done with an item governs, by when it
 // was done, but that one pulled or recorded stays so: one that was returned here isn't discarded again by a part, and
@@ -275,7 +275,7 @@ export const startInbox: (
  *  the composition root to register with `intake/source-parts` before that of `intake/sources`. A member's part holds
  *  each item they may see, with what `inboxItem` would answer them of it in a session of their own, what became of it,
  *  what `ItemKnown` and `ItemFiled` say of it, and its sender; each other sender whom they may see, as they would an answer of theirs of everything
- *  (`bindAnswers`), one whom a member stated among them; of each sender the digest of their secret, and the key it
+ *  (`bindAnswers`), one whom a member stated among them; of each sender every digest of their secret, and the key each
  *  was made under, by which the member it is for could test a guess at that secret, and nobody else. It is asked with the context of a member who is away, and the
  *  owner of each kind answers for them alike (`InboxKindSpec.seen`); while the kind `answer` isn't bound, it throws.
  *  `expungings` counts the items emptied for good and the reasons in which an address was cut back, and only grows. Put
@@ -985,7 +985,7 @@ export const makeSender: (inbox: Inbox, tx: Transaction) => SourceId = makeSende
 /** Takes the handle and a secret as it was presented, and returns whose it is, the one held here longest first: none
  *  for one nobody presented here, and more than one only where they are one (rule: for `intake/sources`). Of two whose
  *  digests were made under different keys `Sender.same` says so only once the secret came with a knock, or with an
- *  answer that `takeAnswer` is given for both (rule: a copy put back). It does the same work, and so takes as long, whether or not the secret is known. */
+ *  answer that was taken (rule: a copy put back). It does the same work, and so takes as long, whether or not the secret is known. */
 // canon:e7sb3z — A source with no account consents by presenting their secret
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export const senderBySecret: (inbox: Inbox, secret: string) => readonly SourceId[] = senderBySecretImpl;
@@ -1091,11 +1091,12 @@ export const bindAnswers: (
   seen: (ctx: CallContext, of: Pick<AnswerGiven, "source" | "to">) => boolean,
 ) => Outcome<AnswerHold, InboxKindTaken> = bindAnswersImpl;
 
-/** Takes the hold, the context of the call that brought the answer and what the source answered, once for each sender
- *  whose secret it is (`senderBySecret`) and none for an answer its owner doesn't recognize, and keeps each, in one
- *  commit, or counts it as the table says (rule: a source's answer), answering when it came. However many it is, it
- *  counts as one, and they are the `same` (`Sender`) from this commit on, also where different keys had kept that from
- *  being seen (rule: a copy put back). A bound stands in the way of a consent and of what isn't recognized, and never of a withdrawal. The
+/** Takes the hold, the context of the call that brought the answer, what the source answered, once for each sender it is
+ *  kept for and none for an answer its owner doesn't recognize, and every sender whose secret came with it
+ *  (`senderBySecret`), those it is kept for where they aren't given. It keeps each answer, in one commit, or counts it
+ *  as the table says (rule: a source's answer), answering when it came. However many it is, it counts as one. Whoever
+ *  presented the secret of an answer that is kept is the `same` (`Sender`) from this commit on, also where different
+ *  keys had kept that from being seen (rule: a copy put back). A bound stands in the way of a consent and of what isn't recognized, and never of a withdrawal. The
  *  caller tells whoever sent what isn't recognized so; how long this takes doesn't. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
@@ -1104,6 +1105,7 @@ export const takeAnswer: (
   hold: AnswerHold,
   ctx: CallContext,
   given: readonly AnswerGiven[],
+  presented?: readonly SourceId[],
 ) => Outcome<{ readonly received: Instant }, BoundReached> = takeAnswerImpl;
 
 /** An answer as it is held: what was answered; its item; when it was first sent, and when last, which is later only for
