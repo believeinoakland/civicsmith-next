@@ -1,7 +1,7 @@
 // What a spreadsheet reader gives for each cell it walks, whatever the format: its address, its text and kind as the
 // file stores them, its formula, and why its text is undetermined. The readers call `onCell` in the sheet's order.
 
-import type { CellKind, CellUndeterminedCode } from "../contract.ts";
+import type { CellKind, CellUndeterminedCode, HiddenPart, SheetState } from "../contract.ts";
 
 /** One cell that holds a value or a formula. */
 export type WalkedCell = {
@@ -21,6 +21,30 @@ export type WalkedCell = {
 
 /** A run of hidden rows or columns of a sheet, 1-based and inclusive. */
 export type HiddenRun = { readonly what: "rows" | "columns"; readonly first: number; readonly last: number };
+
+/** Makes runs of the hidden rows and columns of a sheet as they are told, those that adjoin one run. `begins` is given each
+ * as it begins, and a run goes on until the next one does. */
+export class HiddenRuns {
+  private readonly begins: (run: HiddenRun) => void;
+  private going: { readonly what: HiddenRun["what"]; readonly first: number; last: number } | null = null;
+  constructor(begins: (run: HiddenRun) => void) {
+    this.begins = begins;
+  }
+  add(what: HiddenRun["what"], first: number, last: number): void {
+    if (this.going?.what === what && this.going.last + 1 === first) {
+      this.going.last = last;
+      return;
+    }
+    this.going = { what, first, last };
+    this.begins(this.going);
+  }
+}
+
+/** What of a sheet is hidden: the sheet itself, then its runs. */
+export const hiddenParts = ({ name, state }: SheetState, runs: readonly HiddenRun[]): readonly HiddenPart[] => [
+  ...(state === "visible" ? [] : [{ sheet: name, what: "sheet", state } as const]),
+  ...runs.map((run) => ({ sheet: name, ...run })),
+];
 
 /** What a sheet's walk found besides its cells: its hidden runs, and its part's root element (an XLSX macro sheet's is
  * `macrosheet`). */

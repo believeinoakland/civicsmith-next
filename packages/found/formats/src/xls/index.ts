@@ -26,13 +26,14 @@ import type { CompoundFile, OfficeOpened, Section } from "../reader.ts";
 import { cellPlace, RowBlocks, type RowCell, usedRange } from "../rows/blocks.ts";
 import { Hand, lostPart, refusesPart, rowSections, symbolsOf, Taken } from "../rows/held.ts";
 import { placeOfReference, SheetNames } from "../rows/names.ts";
-import { noteOfEnvelope } from "../rows/structure.ts";
+import { hiddenOfEnvelope, noteOfEnvelope } from "../rows/structure.ts";
 import { insideLink } from "../rows/xlsx.ts";
+import { hiddenParts } from "../sheet.ts";
 import type { StructureStretch } from "../structure.ts";
 import { addTo, type Element, PartPlaces, refused, rowsPlace, stating, unread } from "../units.ts";
 import { type Beside, type BesideAt, besideFrom, besideName, besideOf, restOf } from "./beside.ts";
 import { definedNames, GRID_COLUMNS, gridRows, malformed, type XlsSheet } from "./book.ts";
-import { type Survey, survey, walkCells } from "./cells.ts";
+import { hiddenRuns, type Survey, survey, walkCells } from "./cells.ts";
 import { bookOf, codeOf, copiesOf, objectsOf, streamsOf } from "./file.ts";
 import type { At } from "./formula.ts";
 import { outsideOf, type SheetLink } from "./hyperlink.ts";
@@ -51,9 +52,17 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   if (!properties.ok) return properties;
   const objects = objectsOf(ole);
 
+  // The sheets that stand in files of their own.
+  const apart = stating(
+    "part-not-opened",
+    true,
+    absent.map((part) => ({ part })),
+  );
   const opening: Unread[] = [];
   if (ole.partial) opening.push(unread("part-malformed", true, { part: "directory" }));
   if (book.cut) opening.push(unread("markup-unterminated", true, { part: book.part }));
+  // Any sheet that is not in the list may be hidden, and hold anything.
+  const unlisted: readonly Unread[] = [...opening, ...apart];
   // A sheet's name is shown; those it defines, and links to, are in no cell.
   if (book.roughSheets > 0)
     opening.push(unread("part-partly-decoded", true, { part: book.part, count: book.roughSheets }));
@@ -61,14 +70,7 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   // canon:8ghvb1 — Undetermined is a first-class answer
   for (const part of [...objects.map((o) => pathOf(o.storage)), ...copiesOf(ole)])
     opening.push(unread("part-not-opened", true, { part }));
-  addTo(
-    opening,
-    stating(
-      "part-not-opened",
-      true,
-      absent.map((part) => ({ part })),
-    ),
-  );
+  addTo(opening, apart);
   const { copied, lost: linksLost } = book.links.outside;
   if (copied > 0) opening.push(unread("part-not-opened", true, { part: book.part, count: copied }));
   // The files and programs a workbook is linked to are listed as what it reaches.
@@ -226,6 +228,16 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
       ...(beside.unnamed > 0 ? [unread("part-not-opened", false, { part, count: beside.unnamed })] : []),
     ],
   });
+  /** What of a sheet is hidden, and what of that cannot be told; of one that could not be read, the sheet alone. */
+  const hiddenIn = (sheet: XlsSheet, surveyed: Survey | null): Pick<SheetLists, "envelope" | "unread"> => {
+    const { part } = sheet;
+    const lost = surveyed?.hidden.lost ?? 0;
+    return {
+      envelope: hiddenParts(sheet, surveyed === null ? [] : hiddenRuns(surveyed.hidden)).map(hiddenOfEnvelope),
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      unread: lost === 0 ? [] : [unread("part-malformed", false, { part, count: lost, misses: ["envelope"] })],
+    };
+  };
   const names = new SheetNames(sheets.map((s) => s.name));
   /** What a sheet holds, counted in `taken`; without it, but for its links, its notes and its shapes. */
   const sheetIn = async (
@@ -242,7 +254,9 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
       formatColumns: GRID_COLUMNS,
       usedRange: read === null ? null : usedRange(read.used),
     };
-    const none = { facts, named: [], active: [], links: [], envelope: [] };
+    const hidden = hiddenIn(sheet, read);
+    for (let k = 0; k < hidden.envelope.length; k++) taken?.keep();
+    const none = { facts, named: [], active: [], links: [], envelope: hidden.envelope };
     if (!("parts" in surveyed)) return { ...none, unread: [lostPart(surveyed, part)] };
     const beside =
       taken === null
@@ -250,7 +264,12 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
         : await besideOf(book, sheet, taken, true, picture, breathe);
     if (!("notes" in beside)) return beside;
     const named = beside.tables.map((table) => ({ name: table.name, place: rowsPlace(name, table.range) }));
-    return { facts, named, ...listsOf(sheet, beside, 0) };
+    const lists = listsOf(sheet, beside, 0);
+    return {
+      ...{ facts, named, ...lists },
+      envelope: [...hidden.envelope, ...lists.envelope],
+      unread: [...hidden.unread, ...lists.unread],
+    };
   };
   const linkOf = (sheet: string, link: SheetLink, defined: ReadonlySet<string>): DocumentLink => {
     const { r1, c1, r2, c2 } = link.on;
@@ -265,14 +284,15 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   let known: ReadonlySet<string> | null = null;
 
   /** All of it at once where it can be held; else what each sheet holds, a stretch of it at a time, and then what is
-   * told of the whole. `stretch` is null, or the number of a sheet and where in what stands beside its cells a stretch
-   * begins. */
+   * told of the whole. `stretch` is null, or the number of a sheet, alone for what of it is hidden, or with where in what
+   * stands beside its cells a stretch begins. */
   // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
   const structure = async (stretch: CursorState): Promise<StructureStretch | DocumentStructure | DocumentRefusal> => {
     const [at, ...within] = stretch === null ? [0] : Array.isArray(stretch) ? (stretch as readonly CursorState[]) : [];
-    const from = stretch === null ? FIRST : besideAt(within);
+    // No sheet has more hidden runs than are held at once, so they are one stretch.
+    const from = within.length === 0 ? "hidden" : besideAt(within);
     if (!isCount(at) || at > sheets.length || from === null) return refused("cursor-differs");
-    const missing: Unread[] = [];
+    const missing: Unread[] = [...unlisted];
     if (properties.unread !== null) missing.push(properties.unread);
     const facts = new Map<string, SheetFacts>();
     const envelope: EnvelopeRead[] = [];
@@ -298,7 +318,8 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
       if (lost !== null) return lost;
       for (const sheet of sheets) {
         const read = await sheetIn(sheet, lists ? taken : null, pictures.old);
-        if ("ok" in read) return lists && taken.refusal !== null ? false : read;
+        if (lists && taken.refusal !== null) return false;
+        if ("ok" in read) return read;
         facts.set(sheet.name, read.facts);
         for (const table of read.named) defined.add(table.name.toLowerCase());
         addTo(named, read.named);
@@ -326,15 +347,17 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
       const surveyed = await surveyOf(sheet);
       if (!("parts" in surveyed)) {
         if (!refusesPart(surveyed)) return surveyed;
-        return { ok: true, lists: { unread: [lostPart(surveyed, sheet.part)] }, next: [at + 1, ...stateOf(FIRST)] };
+        const { envelope } = hiddenIn(sheet, null);
+        return { ok: true, lists: { envelope, unread: [lostPart(surveyed, sheet.part)] }, next: [at + 1] };
       }
+      if (from === "hidden") return { ok: true, lists: hiddenIn(sheet, surveyed), next: [at, ...stateOf(FIRST)] };
       const read = await besideFrom(book, sheet, from, true, breathe);
       if (!("beside" in read)) return read;
       const { links, ...lists } = listsOf(sheet, read.beside, read.notesBefore);
       return {
         ok: true,
         lists: { ...lists, links: links.map((link) => linkOf(sheet.name, link, names)) },
-        next: read.next === null ? [at + 1, ...stateOf(FIRST)] : [at, ...stateOf(read.next)],
+        next: read.next === null ? [at + 1] : [at, ...stateOf(read.next)],
       };
     }
     if (many) {

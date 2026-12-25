@@ -1,6 +1,6 @@
 // The rows of a sheet as blocks of whole rows, each a unit's text: a line a row, its cells told apart by a tab from
-// column A, so an empty cell keeps its column. The blocks of a sheet depend on its rows alone, never on where a piece
-// of the document begins or ends.
+// column A, so an empty cell keeps its column, and a cell's own tab is given as a space. The blocks of a sheet depend on
+// its rows alone, never on where a piece of the document begins or ends.
 
 import type { SheetCellExtent } from "@civicsmith/found-passages";
 import { readBounds } from "@civicsmith/found-runtime-limits";
@@ -130,7 +130,7 @@ export class RowBlocks {
       }
       this.gathered?.text(c.column - column + c.text.length);
       if (this.gathered !== null && this.gathered.refusal !== null) return null;
-      line += "\t".repeat(c.column - column) + c.text;
+      line += "\t".repeat(c.column - column) + c.text.replaceAll("\t", " ");
       column = c.column;
     }
     return line;

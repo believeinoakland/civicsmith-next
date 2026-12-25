@@ -13,7 +13,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DefinedName, OverLimit, PartRefused } from "../contract.ts";
 import { columnLetters, corner, GRID_COLUMNS, GRID_ROWS } from "./address.ts";
 import { hasPart, malformed, type Opened, partText, structuralText, textWithin } from "./package.ts";
-import { ArrayIndex, type HiddenRun, type SheetWalk, type WalkedCell } from "./sheet.ts";
+import { ArrayIndex, type HiddenRun, HiddenRuns, type SheetWalk, type WalkedCell } from "./sheet.ts";
 import { type Attr, attr, scanXml, type XmlReader } from "./xml.ts";
 
 const WORKBOOK_PART = "xl/workbook.xml";
@@ -530,6 +530,55 @@ export function sheetReader(to: SheetMarkup): XmlReader {
   };
 }
 
+const isYes = (written: string | null): boolean => written === "1" || written === "true";
+
+/** Tells a sheet's hidden rows and columns from its markup as it passes, a row the sheet does not list being hidden where
+ * it says that such rows are. */
+export class XlsxHidden {
+  /** Hidden rows and columns whose place cannot be told. */
+  lost = 0;
+  private readonly runs: HiddenRuns;
+  private row = 0;
+  private unlisted = false;
+  // Whether the rows have ended: a drawing after them has a `row` of its own.
+  private ended = false;
+  constructor(begins: (run: HiddenRun) => void) {
+    this.runs = new HiddenRuns(begins);
+  }
+
+  open(name: string, attrs: readonly Attr[]): void {
+    if (name === "sheetFormatPr") this.unlisted = isYes(attr(attrs, "zeroHeight"));
+    else if (name === "col" && isYes(attr(attrs, "hidden"))) {
+      const min = Number.parseInt(attr(attrs, "min") ?? "", 10);
+      const max = Number.parseInt(attr(attrs, "max") ?? "", 10);
+      if (!(min >= 1 && max >= min)) this.lost++;
+      else if (min <= GRID_COLUMNS) this.runs.add("columns", min, Math.min(max, GRID_COLUMNS));
+    } else if (name === "row" && !this.ended) {
+      const r = attr(attrs, "r");
+      const row = r === null ? this.row + 1 : /^[1-9]\d*$/.test(r) ? Number(r) : 0;
+      const hidden = isYes(attr(attrs, "hidden"));
+      if (row <= this.row || row > GRID_ROWS) {
+        if (hidden || this.unlisted) this.lost++;
+        return;
+      }
+      this.passes(row);
+      if (hidden) this.runs.add("rows", row, row);
+      this.row = row;
+    }
+  }
+
+  close(name: string): void {
+    if (name !== "sheetData" || this.ended) return;
+    this.passes(GRID_ROWS + 1);
+    this.ended = true;
+  }
+
+  /** Passes the rows not listed before `row`. */
+  private passes(row: number): void {
+    if (this.unlisted && row > this.row + 1) this.runs.add("rows", this.row + 1, row - 1);
+  }
+}
+
 const ROWS_RANGE = /^\$?([A-Za-z]{1,3})\$?(\d+)(?::\$?([A-Za-z]{1,3})\$?(\d+))?$/;
 
 /** Walks one sheet's part, calling `onCell` for each cell holding a value or a formula, in the file's order; answers
@@ -547,18 +596,13 @@ export async function walkXlsxSheet(
   const xml = await partText(opened, part);
   if (typeof xml !== "string") return xml;
   const hidden: HiddenRun[] = [];
+  const hides = new XlsxHidden((run) => hidden.push(run));
   const masters = new Map<string, { formula: string; row: number; column: number }>();
   const arrays = new ArrayIndex();
   let root: string | null = null;
   let rowNo = 0;
   let colNo = 0;
-  let hiddenRowsFrom = 0;
-  let hiddenRowsTo = 0;
   let bad = false;
-  const flushHiddenRows = (): void => {
-    if (hiddenRowsFrom > 0) hidden.push({ what: "rows", first: hiddenRowsFrom, last: hiddenRowsTo });
-    hiddenRowsFrom = 0;
-  };
   const markup = sheetReader({
     row(attrs) {
       const r = attr(attrs, "r");
@@ -567,15 +611,6 @@ export async function walkXlsxSheet(
       rowNo = given ?? rowNo + 1;
       if (rowNo > GRID_ROWS) bad = true;
       colNo = 0;
-      const h = attr(attrs, "hidden");
-      if (h === "1" || h === "true") {
-        if (hiddenRowsFrom > 0 && hiddenRowsTo === rowNo - 1) hiddenRowsTo = rowNo;
-        else {
-          flushHiddenRows();
-          hiddenRowsFrom = rowNo;
-          hiddenRowsTo = rowNo;
-        }
-      }
     },
     cell(c) {
       const at = c.ref === null ? null : corner(c.ref);
@@ -621,24 +656,21 @@ export async function walkXlsxSheet(
       onCell(resolveCell(c, row, column, array, support));
     },
     endRow() {},
-    other(name, attrs) {
-      if (name !== "col") return;
-      const h = attr(attrs, "hidden");
-      const min = Number.parseInt(attr(attrs, "min") ?? "", 10);
-      const max = Number.parseInt(attr(attrs, "max") ?? "", 10);
-      if ((h === "1" || h === "true") && min >= 1 && max >= min && max <= GRID_COLUMNS)
-        hidden.push({ what: "columns", first: min, last: max });
-    },
+    other() {},
   });
   const ok = scanXml(xml, {
     ...markup,
     open(name, attrs, self, ns) {
       if (root === null) root = name;
+      hides.open(name, attrs);
       markup.open(name, attrs, self, ns);
     },
+    close(name, ns) {
+      hides.close(name);
+      markup.close(name, ns);
+    },
   });
-  flushHiddenRows();
-  if (!ok || bad) return malformed(part);
+  if (!ok || bad || hides.lost > 0) return malformed(part);
   return { hidden, root: root ?? "" };
 }
 

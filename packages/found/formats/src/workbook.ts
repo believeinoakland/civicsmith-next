@@ -21,6 +21,8 @@ import type {
 import { Cells } from "./cell-list.ts";
 import { walkOds } from "./ods.ts";
 import { malformed, type Opened, openWorkbook, structuralText } from "./package.ts";
+import { hiddenParts } from "./sheet.ts";
+import { addTo } from "./units.ts";
 import { isLegacy, readXlsWorkbook } from "./xls/workbook.ts";
 import { readRels, readXlsxBook, readXlsxSupport, resolveTarget, walkXlsxSheet } from "./xlsx.ts";
 import { attr, scanXml } from "./xml.ts";
@@ -68,10 +70,9 @@ async function readXlsxWorkbook(opened: Opened): Promise<WorkbookRead | Workbook
   const hidden: HiddenPart[] = [];
   const macroSheets: string[] = [];
   for (const sheet of book.sheets) {
-    if (sheet.state !== "visible") hidden.push({ sheet: sheet.name, what: "sheet", state: sheet.state });
     const walked = await walkXlsxSheet(opened, sheet, support, (c) => cells.add(sheet.name, c));
     if (!("hidden" in walked)) return walked;
-    for (const h of walked.hidden) hidden.push({ sheet: sheet.name, ...h });
+    addTo(hidden, hiddenParts(sheet, walked.hidden));
     if (walked.root === "macrosheet" && sheet.part !== null) macroSheets.push(sheet.part);
     const over = cells.over();
     if (over !== null) return over;
@@ -197,11 +198,7 @@ async function readOdsWorkbook(opened: Opened): Promise<WorkbookRead | WorkbookR
   if (!("sheets" in walked)) return walked;
   const over = cells.over();
   if (over !== null) return over;
-  const hidden: HiddenPart[] = [];
-  for (const s of walked.sheets) {
-    if (s.state !== "visible") hidden.push({ sheet: s.name, what: "sheet", state: s.state });
-    for (const h of walked.hidden.get(s.name) ?? []) hidden.push({ sheet: s.name, ...h });
-  }
+  const hidden = walked.sheets.flatMap((s) => hiddenParts(s, walked.hidden.get(s.name) ?? []));
   // canon:66ax1y — What an OpenDocument reader does not open, stated
   const parts: string[] = [];
   const unread: MacroUnread[] = [];
