@@ -2,28 +2,22 @@
 // one named can't owe it. A field and a reason are codes, whose words stand at the edge with this package's others.
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { type PackageName, parsePackageName } from "@civicsmith/kernel-store";
+import { type amountNamed, TEXT_MAX } from "@civicsmith/substrate-obligation-forms";
 import { must } from "./outcome.ts";
-import { type AmountKey, PROSE_MAX } from "./shapes.ts";
 
 /** The package whose own codes say what is wrong with a recurrence. */
 const CIVIL_TIME: PackageName = must(parsePackageName("@civicsmith/found-civil-time"), "a package name");
 
-/** A field of an act of obligations', or a key that names an amount, by the code the edge has its words for. */
+/** A text or a list of an act of obligations', a reason within an obligation's fields, or a key that names an amount, by
+ *  the code the edge has its words for. How the fields are written is told as `substrate/obligation-forms` reads them. */
 export type Field =
-  | AmountKey
-  | "act"
-  | "basis_kind"
+  | NonNullable<ReturnType<typeof amountNamed>>
   | "clause_named"
   | "due_why"
-  | "event_kind"
-  | "exception_words"
   | "modality"
   | "place"
-  | "practice_statement"
   | "reason"
-  | "source_kind"
-  | "source_why"
-  | "trigger_kind";
+  | "source_why";
 
 /** Why the one named may not owe the obligation. */
 export type ObligorFault =
@@ -47,6 +41,6 @@ export const timeFault = (code: string): RefusalFact => ({ name: "reason", code,
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export function textTold(code: Field, given: unknown): OffendingItems {
   const size = typeof given === "string" ? given.trim().length : 0;
-  if (size <= PROSE_MAX) return tells(field(code));
-  return tells(field(code), { name: "size", value: size }, { name: "bound", value: PROSE_MAX });
+  if (size <= TEXT_MAX) return tells(field(code));
+  return tells(field(code), { name: "size", value: size }, { name: "bound", value: TEXT_MAX });
 }

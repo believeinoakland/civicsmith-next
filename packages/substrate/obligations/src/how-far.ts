@@ -6,10 +6,10 @@ import { bounds, due as civilDue, type Lead } from "@civicsmith/found-civil-time
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type DueDate, dueDate } from "@civicsmith/substrate-calendar";
+import { dueAsked } from "@civicsmith/substrate-obligation-forms";
 import type { ObligationFields, OccurrenceTrigger } from "../contract.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import {
-  askOf,
   comesAt,
   dayOf,
   dueOf,
@@ -143,7 +143,7 @@ export function countedOn(
     if (due.basis === "dependency")
       answer = civilDue({ ...due, lead: due.lead as Lead, precedes: when, jurisdiction: state.jurisdiction() });
     else {
-      const ask = askOf(fields, { kind: "date", ref: day, when, label: null });
+      const ask = dueAsked(fields, { kind: "date", ref: day, when, label: null });
       if (ask === null) return NOT_COUNTED;
       const read = dueDate(state.calendar, ctx, ask);
       if (!read.ok) return { at: null, why: read.code };

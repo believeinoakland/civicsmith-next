@@ -6,6 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { normOf, portionOf } from "@civicsmith/substrate-norms";
+import { isOccurrenceKey } from "@civicsmith/substrate-obligation-forms";
 import { datedFactOf, eventOf } from "@civicsmith/substrate-time";
 import type {
   ObligationId,
@@ -18,7 +19,7 @@ import type {
 } from "../contract.ts";
 import { fieldsOf, type Held, inForceOn, periodOf, seenHeld } from "./held.ts";
 import { itemOf, itemTrigger, triggerNamed } from "./named.ts";
-import { afterWithdrawal, dayOf, deriveOccurrence, type EventRests, instantOf, isKey } from "./occurrences.ts";
+import { afterWithdrawal, dayOf, deriveOccurrence, type EventRests, instantOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -115,7 +116,7 @@ export async function occurrenceAtRun(
   if (asOf === null) return refuse("date_malformed");
   const held = seenHeld(state, ctx, ask.obligation);
   if (held === null) return refuse("obligation_unknown");
-  if (!isKey(ask.occurrence)) return refuse("occurrence_unknown");
+  if (!isOccurrenceKey(ask.occurrence)) return refuse("occurrence_unknown");
   const key = ask.occurrence;
   const found = await triggerNamed(state, ctx, held, key, asOf);
   const { trigger } = found;

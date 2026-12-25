@@ -281,7 +281,10 @@ export type Entity = {
 export type ArgumentsMalformed = "arguments_malformed";
 /** The kind named is not one of `ENTITY_KINDS`. */
 export type KindUnknown = "kind_unknown";
-/** A label, an alias, a reason, a justification or a stated basis is blank, or longer than its limit. */
+/** A label, an alias, a reason, a justification or a stated basis is blank, or longer than its limit, or, since nothing
+ *  can cut it later, a member's reason begins with a web address, a declared relation's justification and a testimony's
+ *  stated basis being such reasons. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 /** A person's label or alias holds what `found/jurisdictions`' `contactFinder` reads as a telephone number or a street
  *  address, which is not taken into the record. A street is told only by the words of the active profiles' language. */
