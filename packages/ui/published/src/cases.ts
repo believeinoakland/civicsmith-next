@@ -30,6 +30,7 @@ import { identityOf, line, matterStake, type Turned, teamStake, titleOrder, turn
 type Listed = CasesPage["cases"][number];
 
 /** A case by its title; by its number where an order withholds that, which is said, or its newest edition was deleted. */
+// canon:5c6yd3 — Published cases
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 const listed = ({
   case: id,
@@ -71,6 +72,7 @@ const listed = ({
 export const toCases: PathStep = { words: said("screen.cases.title"), to: screenAddress(AT.case) };
 
 /** Every published case, the most recently published first, with whose they are and what the team has at stake. */
+// canon:5c6yd3 — Published cases
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
 export const casesOf = (reading: Reading<CasesPage>, turned: Turned, turn: (to: Turned) => void): View =>
   together(

@@ -559,6 +559,8 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.shell.nowhere-says": { en: "This address leads nowhere, or to something you can't see." },
   "screen.shell.only-undetermined": { en: "Only those with something undetermined: {count}" },
   "screen.shell.open-items": { en: "Items open for you in your queue" },
+  "screen.shell.open-items-least": { en: "{count} or more" },
+  "screen.shell.open-items-part": { en: "Not everything could be read just now, so there may be more." },
   "screen.shell.opens-gap": { en: "Press to see what is undetermined here, and what evidence would help." },
   "screen.shell.opens-row": {
     en: "Press to see where it came from, what is undetermined about it, and what you can do with it.",

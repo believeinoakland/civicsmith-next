@@ -14,10 +14,10 @@ How the work is run, and how Bob works with you, stands in `docs/engineering/sub
 
 ## Starting your successor
 
-Bob, 23 December 2026: "You should refresh yourself whenever the context windows gets about 50%. Continue to do so until the session depth reaches 6." Port #12 was depth 6. Port #13 ran at depth 7, Port #14 at depth 8, and Bob starts Port #15, at depth 9, himself, on another account. So from depth 6 on a session starts no successor; steps 1 to 3 below are all it does, unless Bob says otherwise. The same holds when an account's weekly quota reaches about 90%: all development stops, and Bob moves it to his next account (`workflows/README.md`, "The session that coordinates").
+Bob, 23 December 2026: "You should refresh yourself whenever the context windows gets about 50%. Continue to do so until the session depth reaches 6." Port #12 was depth 6. Port #13 ran at depth 7, Port #14 at depth 8, Port #15 at depth 9, and Bob starts Port #16, at depth 10, himself, on the same account but in a new container, which sees only this repository and the canon. So from depth 6 on a session starts no successor; steps 1 to 3 below are all it does, unless Bob says otherwise. The same holds when an account's weekly quota reaches about 90%: all development stops, and Bob moves it to his next account (`workflows/README.md`, "The session that coordinates").
 
 At about 50% of your context:
-1. Start nothing new. Let your running units merge. Before a move to another account, push every branch, and put your run arguments and the units' accounts on a branch: the next session sees nothing else.
+1. Start nothing new. Let your running units merge. Before a move to another account or container, push every branch, and put your run arguments and the units' accounts on a branch: the next session sees nothing else.
 2. Have a worker take the files of port/owed/ into port/OWED.md, record what has no item of §6 yet, and bring docs/harvest/HANDOFF.md up to date, with "Running" naming only what the old session still lands, and this file where it is wrong; merge that.
 3. **At depth 6 or more, stop here:** start no successor. Tell Bob that the handoff is on main, and give him the prompt below for the next session, which he starts.
 4. Below depth 6, start your successor with the tool `mcp__claude-code-remote__create_session`: `source_url` this repository, `https://github.com/believeinoakland/civicsmith-next`; `environment_id` left out, so that it takes yours; `title` "Port #N"; and as `prompt` the text below, word for word, with its own number and depth put in.
@@ -28,6 +28,6 @@ The prompt, where N is your number and one more, and D your depth and one more:
 
 > You are Port #N, the porting session of the Civicsmith re-architecture, at depth D. Port #(N-1) worked before you (harvest map §6 item 391) and starts nothing new. Read docs/harvest/NEXT-SESSION-PROMPT.md on main and follow it from its first step.
 
-The prompt for Port #15, which Bob starts in the Civicsmith environment of the new account:
+The prompt for Port #16, which Bob starts in the Civicsmith environment:
 
-> You are Port #15, the porting session of the Civicsmith re-architecture, at depth 9, on a new account. Port #14 worked before you, on another account, and has stopped; you can't reach it. Everything you need is in believeinoakland/civicsmith-next. Read docs/harvest/NEXT-SESSION-PROMPT.md on main and follow it from its first step.
+> You are Port #16, the porting session of the Civicsmith re-architecture, at depth 10. Port #15 worked before you, on this account, and has stopped; send it nothing. Everything you need is in believeinoakland/civicsmith-next. Read docs/harvest/NEXT-SESSION-PROMPT.md on main and follow it from its first step.

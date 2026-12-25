@@ -58,7 +58,9 @@ async function started(s: DurableObjectState) {
   return { w, terms: bindTerms(w) };
 }
 
-const rebuild = (w: World) => recordRebuild(w.stores, () => PROJECTS);
+/** The randomness a rebuild is given: one byte over and over, so that a key drawn from it is known by its form. */
+const RANDOMNESS = { fill: (bytes: Uint8Array) => bytes.fill(0xa7) };
+const rebuild = (w: World) => recordRebuild(w.stores, () => PROJECTS, RANDOMNESS);
 
 export const Cases = casesObject({
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -129,6 +131,7 @@ export const Cases = casesObject({
     },
 
   // canon:g38qjw — The change feed is emitted from the first version
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
   "where a copy did not carry the last position given, changes go on past every position its rows hold": async (s) => {
     const { w: old } = await started(s);
     const written = [1, 2, 3].map(() => (value(writeNote(old)) as Promoted).bundle);
@@ -141,6 +144,8 @@ export const Cases = casesObject({
     const { w } = await started(s);
     putBack(kernelStore, w.store, BY, { ...copy, rows: carried });
     rebuilt(rebuild(w));
+    const [drawn] = s.storage.sql.exec("SELECT key FROM corpus__kernel_record__feed_keys").toArray();
+    assert.equal(drawn?.key, "a7".repeat(32), "the new key comes from the randomness the rebuild was given");
     // Its feeds are read before anything new is written, and what makes no version is written too.
     const told = () => changesAfter(w.notes, null, 10, w.ctx.ann).changes.map(({ bundle }) => bundle);
     assert.deepEqual(told(), written);

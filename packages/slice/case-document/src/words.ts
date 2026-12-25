@@ -2,7 +2,8 @@
 // once a case is published in a format no word of that format changes: another wording is another format, with a table
 // of its own beside this one.
 
-import type { CaseFormat, FixedWordKey, OrderRef } from "../contract.ts";
+import type { OrderRef } from "@civicsmith/slice-case-facts";
+import type { CaseFormat, FixedWordKey } from "../contract.ts";
 
 const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "section.what_changed": "What changed in this edition, and why",
@@ -93,6 +94,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "register.came.served":
     "The file was read from {address}, at {at}. Its source says that it was last changed: {changed}",
   "register.came.given": "The file was given to a member, at {at}. Where they say it is published: {published}",
+  "register.address_removed": "an address since removed from the team's record",
   "register.inside": "It is the file {inside} of an archive.",
   "register.digest.file": "SHA-256 of the whole file, {bytes} bytes: {sha256}",
   "register.digest.file_in_archive": "SHA-256 of that file, taken out of its archive, {bytes} bytes: {sha256}",
@@ -344,7 +346,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "outcome.cured_by": "The later act that complied: {judged}",
   "outcome.order_not_shown":
     "The dates this case gives do not show that this act came after the breach. That it did is the team's word.",
-  "outcome.judged": "determination {item}, {office}: {what}; against {title}",
+  "outcome.judged": "determination {item}, {office}: {what}; against {title} ({norm})",
+  "outcome.judged_portion": "determination {item}, {office}: {what}; against {title} ({norm}), the portion {portion}",
   // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
   "outcome.how.remedied": "How it was addressed: remedied.",
   "outcome.how.mitigated": "How it was addressed: mitigated.",
@@ -377,6 +380,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "source.withheld": "Withheld: {reason}",
   // canon:yt47r5 — A detail about a source is shown only by consent or if already public
   "source.unnamed": "an unnamed source. Withheld: {reason}",
+  "source.address_untold":
+    "Where it came from and any archived copy are not told: either could help to tell who the source is.",
   "source.relayed": "This account relays somebody who asked not to be named. Withheld: {reason}",
   // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
   "source.marked": "source withheld",
@@ -785,14 +790,18 @@ export type Fills = Readonly<Record<string, string | number>>;
 /** Says a fixed word, its places filled. What fills a place is never itself read for places. */
 export type Say = (key: FixedWordKey, fills?: Fills) => string;
 
-export const sayIn = (format: CaseFormat): Say => {
+/** `spend` is told the length of everything said, for a reader who may say no more than so much. */
+export const sayIn = (format: CaseFormat, spend: (length: number) => void = () => undefined): Say => {
   const words = FORMATS[format];
-  return (key, fills = {}) =>
-    words[key].replace(/\{([a-z_0-9]+)\}/g, (_, name: string) => {
+  return (key, fills = {}) => {
+    const said = words[key].replace(/\{([a-z_0-9]+)\}/g, (_, name: string) => {
       const fill = fills[name];
       if (fill === undefined) throw new Error(`the word ${key} is given nothing for ${name}`);
       return String(fill);
     });
+    spend(said.length);
+    return said;
+  };
 };
 
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it

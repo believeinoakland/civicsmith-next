@@ -92,7 +92,7 @@ export function expungeIn(
   const { document, ground, reason, hold } = removing;
   const forget = forgettersOf(state);
   const bundle = document as Id<string>;
-  const { record, provenance, fetching } = state.given;
+  const { record, provenance, attesting } = state.given;
   if (ground.ground === "confidential" && hold.stands !== false)
     return refuse(hold.stands === true ? "hold_in_place" : "hold_unknown");
   const row = documentRow(state, document);
@@ -127,7 +127,7 @@ export function expungeIn(
   }
 
   // The packages above may still ask here what the document was, so its own rows go after theirs.
-  forgetDocument(fetching, tx, bundle);
+  forgetDocument(attesting, tx, bundle);
   for (const each of forget) each(tx, bundle, ground, ctx.caller, hold);
 
   for (const file of runIn(tx, sql`SELECT capture FROM ${HELD_FILE} WHERE document = ${document}`))
@@ -219,7 +219,7 @@ export async function expungeOne(
     return state.commit(ctx.caller, (tx) => expungeIn(state, tx, ctx, { document, ground, reason, hold }));
   });
   if (!done.ok) return done;
-  await armAttestations(state.given.fetching);
+  await armAttestations(state.given.attesting);
   const seen = (ids: readonly string[]): readonly InformationId[] => ids.flatMap((id) => seenId(state, ctx, id) ?? []);
   return accept({
     expunged: idOf<"INFO">(document),

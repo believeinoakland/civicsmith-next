@@ -25,6 +25,7 @@ import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition, acquisitionBesideItemOf, acquisitionReadingTakenTaken } from "./intake-acquisition.ts";
 import { addresses } from "./intake-addresses.ts";
+import { attestations, attestationsFailedOutcome } from "./intake-attestations.ts";
 import {
   capture,
   captureArrivalCame,
@@ -43,7 +44,6 @@ import {
 import {
   fetch,
   fetchAppetiteSource,
-  fetchAttestationFailedOutcome,
   fetchBrowserFault,
   fetchFetchRefusalWhy,
   fetchHostPaceHeldAfter,
@@ -83,19 +83,26 @@ import {
   aiAccountsAccountOwnerKind,
   aiAccountsAiAttentionAbout,
   aiAccountsAiChangeWhat,
-  aiAccountsCheckAnswerMet,
-  aiAccountsCheckStandingBy,
   aiAccountsConnectionGivenWay,
-  aiAccountsFactBy,
-  aiAccountsListedPlanKind,
-  aiAccountsListedPlanMoney,
   aiAccountsMovedFromWhy,
-  aiAccountsNotOfferedBy,
-  aiAccountsNotOfferedWhy,
-  aiAccountsOwnSearchGiven,
-  aiAccountsPlanSignInBy,
-  aiAccountsUnmet,
 } from "./slice-ai-accounts.ts";
+import {
+  aiCatalog,
+  aiCatalogAtGatewayBecause,
+  aiCatalogAtGatewayState,
+  aiCatalogCatalogChangeWhat,
+  aiCatalogCheckAnswerMet,
+  aiCatalogCheckStandingBy,
+  aiCatalogFactBy,
+  aiCatalogListedPlanKind,
+  aiCatalogListedPlanMoney,
+  aiCatalogNotOfferedBy,
+  aiCatalogNotOfferedWhy,
+  aiCatalogOwnSearchGiven,
+  aiCatalogPlanSignInBy,
+  aiCatalogRemoveOwnAiAtGateway,
+  aiCatalogUnmet,
+} from "./slice-ai-catalog.ts";
 import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
@@ -186,6 +193,7 @@ import { ties } from "./substrate-ties.ts";
 import { time, timeRole, timeSequenceBy } from "./substrate-time.ts";
 import { traverse } from "./substrate-traverse.ts";
 import { caseChecker, caseCheckerUnmet } from "./tool-case-checker.ts";
+import { feed, feedAnswered, feedOrder } from "./ui-feed.ts";
 
 export const VOCABULARIES = {
   agent,
@@ -216,6 +224,8 @@ export const VOCABULARIES = {
   acquisition,
   "acquisition.beside-item.of": acquisitionBesideItemOf,
   "acquisition.reading-taken.taken": acquisitionReadingTakenTaken,
+  attestations,
+  "attestations.attestation-failed.outcome": attestationsFailedOutcome,
   capture,
   "capture.asked-by.by": captureAskedByBy,
   "capture.arrival.signed-in-as": captureArrivalSignedInAs,
@@ -231,7 +241,6 @@ export const VOCABULARIES = {
   addresses,
   fetch,
   "fetch.appetite-source": fetchAppetiteSource,
-  "fetch.attestation-failed.outcome": fetchAttestationFailedOutcome,
   "fetch.host-pace.held.after": fetchHostPaceHeldAfter,
   "fetch.browser-fault": fetchBrowserFault,
   "fetch.fetch-refusal.why": fetchFetchRefusalWhy,
@@ -261,21 +270,26 @@ export const VOCABULARIES = {
   store,
   work,
   action,
+  "ai-catalog": aiCatalog,
+  "ai-catalog.check-answer.met": aiCatalogCheckAnswerMet,
+  "ai-catalog.not-offered.by": aiCatalogNotOfferedBy,
+  "ai-catalog.plan-sign-in.by": aiCatalogPlanSignInBy,
+  "ai-catalog.fact.by": aiCatalogFactBy,
+  "ai-catalog.check-standing.by": aiCatalogCheckStandingBy,
+  "ai-catalog.listed-plan.money": aiCatalogListedPlanMoney,
+  "ai-catalog.own-search-given": aiCatalogOwnSearchGiven,
+  "ai-catalog.listed-plan.kind": aiCatalogListedPlanKind,
+  "ai-catalog.not-offered.why": aiCatalogNotOfferedWhy,
+  "ai-catalog.catalog-change.what": aiCatalogCatalogChangeWhat,
+  "ai-catalog.at-gateway.state": aiCatalogAtGatewayState,
+  "ai-catalog.at-gateway.because": aiCatalogAtGatewayBecause,
+  "ai-catalog.remove-own-ai.at-gateway": aiCatalogRemoveOwnAiAtGateway,
   "ai-accounts": aiAccounts,
-  "ai-accounts.check-answer.met": aiAccountsCheckAnswerMet,
   "ai-accounts.account-owner.kind": aiAccountsAccountOwnerKind,
-  "ai-accounts.not-offered.by": aiAccountsNotOfferedBy,
-  "ai-accounts.plan-sign-in.by": aiAccountsPlanSignInBy,
-  "ai-accounts.fact.by": aiAccountsFactBy,
-  "ai-accounts.check-standing.by": aiAccountsCheckStandingBy,
   "ai-accounts.account-limit.per": aiAccountsAccountLimitPer,
-  "ai-accounts.listed-plan.money": aiAccountsListedPlanMoney,
-  "ai-accounts.own-search-given": aiAccountsOwnSearchGiven,
   "ai-accounts.connection-given.way": aiAccountsConnectionGivenWay,
-  "ai-accounts.listed-plan.kind": aiAccountsListedPlanKind,
   "ai-accounts.ai-change.what": aiAccountsAiChangeWhat,
   "ai-accounts.ai-attention.about": aiAccountsAiAttentionAbout,
-  "ai-accounts.not-offered.why": aiAccountsNotOfferedWhy,
   "ai-accounts.moved-from.why": aiAccountsMovedFromWhy,
   bias,
   "bias.policy-sentence.why": biasPolicySentenceWhy,
@@ -370,6 +384,9 @@ export const VOCABULARIES = {
   "time.sequence.by": timeSequenceBy,
   traverse,
   "case-checker": caseChecker,
+  feed,
+  "feed.order": feedOrder,
+  "feed.answered": feedAnswered,
   ...OUTSIDE_VOCABULARIES,
 } as const;
 
@@ -386,7 +403,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "intake/capture": captureUnmet,
   "kernel/provenance": provenanceUnmet,
   "kernel/store": storeUnmet,
-  "slice/ai-accounts": aiAccountsUnmet,
+  "slice/ai-catalog": aiCatalogUnmet,
   "slice/basis": basisUnmet,
   "slice/case-document": caseDocumentUnmet,
   "slice/case-drafts": caseDraftsUnmet,

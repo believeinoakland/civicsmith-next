@@ -3,13 +3,14 @@ import type { NotAnAdministrator, NotAnOwner, NotASession } from "@civicsmith/ke
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { type Account, heldAccount, liveAccount, wholeOf } from "./account.ts";
-import { type Catalog, catalogNow } from "./catalog.ts";
+import { catalogNow } from "./catalog.ts";
 import { type Days, daysFor } from "./days.ts";
 import { freeOf, loanStandingsOf, standingsOf } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isSession, maySet } from "./owners.ts";
+import { isActiveSession, maySet } from "./owners.ts";
 import { putChange } from "./settings.ts";
 import type { AiState, Put } from "./state.ts";
 
@@ -25,7 +26,7 @@ export async function accountToSet(
   id: string,
   { orRemoved = false } = {},
 ): Promise<Outcome<Account, Codes>> {
-  if (!isSession(ctx)) return refuse("not_a_session");
+  if (!isActiveSession(state, ctx)) return refuse("not_a_session");
   const held = orRemoved ? heldAccount(state, id) : liveAccount(state, id);
   if (held === null) return refuse("account_absent");
   const { owner } = held;
@@ -42,7 +43,7 @@ export async function accountToSet(
 }
 
 /** An account as its owners see it, as it stands now. */
-export const shown = (state: AiState, catalog: Catalog, days: Days, held: Account): C.AiAccount =>
+export const shown = (state: AiState, catalog: Catalog.CatalogNow, days: Days, held: Account): C.AiAccount =>
   wholeOf(state, catalog, held, {
     limits: standingsOf(state, catalog, held, days),
     free: freeOf(state, catalog, held),

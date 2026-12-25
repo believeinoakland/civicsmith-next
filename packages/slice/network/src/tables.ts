@@ -194,7 +194,7 @@ export const NETWORK_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   ]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
-    must(parsePackageName("@civicsmith/intake-fetch"), "fetch's name"),
+    must(parsePackageName("@civicsmith/intake-attestations"), "attestations' name"),
     PUBLICATION_PACKAGE.name,
   ]),
 });

@@ -23,9 +23,6 @@ const marksOf = (parts: readonly AiPart[]): PassMarks => ({
   matters: {},
 });
 export const MARKS: PassMarks = marksOf(AI_PARTS);
-/** No part's mark set yet. */
-export const NO_MARKS: PassMarks = marksOf([]);
-
 /** A part's result as a list or a test has it. */
 export const result = (verdict: PartResult["verdict"], change: Partial<PartResult> = {}): PartResult => ({
   verdict,

@@ -15,6 +15,7 @@ import type {
   OwnershipStanding,
   ProjectId,
   ProjectName,
+  RequestsAnsweredReader,
   RequestsWaitingReader,
 } from "../contract.ts";
 import * as args from "./args.ts";
@@ -215,6 +216,36 @@ export function requestsWaitingReader(root: AuthorityRoot): RequestsWaitingReade
         const { member, comment, words, at } = requestOf(row);
         return { project: row.project as ProjectId, name: row.name as ProjectName, member, comment, words, at };
       });
+  };
+}
+
+// canon:q00jv7 — Requests and their answers are recorded and never edited
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export function requestsAnsweredReader(root: AuthorityRoot): RequestsAnsweredReader {
+  const auth = Authority.of(root);
+  return (ctx) => {
+    const session = auth.session(ctx);
+    if (!session.ok) return [];
+    const { member } = session.value;
+    const seen = new Map<string, boolean>();
+    const sees = (project: string): boolean => {
+      const known = seen.get(project) ?? seenBy(auth, member, project) !== null;
+      seen.set(project, known);
+      return known;
+    };
+    return auth
+      .rows(
+        sql`SELECT project, member, at, state, closed_at FROM ${REQUESTS} WHERE answered_by = ${member.member}
+          ORDER BY closed_at DESC, seq DESC`,
+      )
+      .filter((row) => sees(String(row.project)))
+      .map((row) => ({
+        project: row.project as ProjectId,
+        member: row.member as Actor,
+        asked: row.at as Instant,
+        answer: row.state === "granted" ? "grant" : "decline",
+        at: row.closed_at as Instant,
+      }));
   };
 }
 

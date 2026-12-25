@@ -1,9 +1,9 @@
-// Helpers shared by the cases run in workerd: the store over the case's own object; authority, credentials, instance
-// and the scheduler started as the composition root starts them; this package over them, with fakes of what reaches
+// Helpers shared by the cases run in workerd: the store over the case's own object; authority, credentials, instance,
+// the scheduler and the catalog started as the composition root starts them; this package over them, with fakes of what reaches
 // outside; and members, projects and accounts made through the contracts.
 import assert from "node:assert/strict";
 import type { AiTester, Started } from "@civicsmith/fleet-ai-tester";
-import { type ConnectionName, keyholderLimits, type Receipt } from "@civicsmith/fleet-keyholder";
+import { type ConnectionName, type GatewayProvider, keyholderLimits, type Receipt } from "@civicsmith/fleet-keyholder";
 import type { PassMarks } from "@civicsmith/found-ai-gate";
 import {
   AUTHORITY_PACKAGE,
@@ -18,6 +18,7 @@ import {
   inviteMember,
   inviteToProject,
   joinedReader,
+  joinedSinceReader,
   joinProject,
   type ProjectId,
   type ProjectName,
@@ -83,12 +84,22 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import {
+  AI_CATALOG_PACKAGE,
+  type AiCatalogReach,
+  type AiPlanId,
+  keepAwayReader,
+  type OwnerGiven,
+  type Recipient,
+  type SendToService,
+  type SignedList,
+  startAiCatalog,
+} from "@civicsmith/slice-ai-catalog";
+import {
   AI_ACCOUNTS_PACKAGE,
   AI_PROGRAM_LOAN_PURPOSE,
   AI_PROGRAM_SIGN_IN_PURPOSE,
   type AiAccount,
   type AiAccountsReach,
-  type AiPlanId,
   accountsForWork,
   type CallMade,
   type Chosen,
@@ -96,13 +107,8 @@ import {
   confirmKeyEntered,
   connectAccount,
   type KeyPlace,
-  keepAwayReader,
   type OpeningSent,
-  type OwnerGiven,
   type ProviderTrouble,
-  type Recipient,
-  type SendToService,
-  type SignedList,
   startAiAccounts,
   suggestionsReader,
   switchAccount,
@@ -156,7 +162,7 @@ export async function world(
   options: {
     readonly list?: object | string | null;
     readonly signedBy?: ListKey;
-    readonly reach?: Partial<AiAccountsReach>;
+    readonly reach?: Partial<AiAccountsReach & AiCatalogReach>;
     /** When the copy starts, where it is not when every case does. */
     readonly now?: number;
     readonly sealKey?: unknown;
@@ -241,6 +247,12 @@ export async function world(
     /** Done while a place is being emptied. */
     meanwhile: async () => {},
   };
+  /** How the team's gateway is told of its own AIs, and what it was to forget. */
+  const ownAis = {
+    tells: "ok" as "ok" | "gateway-not-granted" | "gateway-unavailable",
+    forgets: "ok" as "ok" | "gateway-not-granted",
+    forgotten: [] as string[],
+  };
   const formLapses = () => at(now + 10 * MINUTE);
   const programs = fakePrograms(clock);
   const holder = fakeKeyholder(clock);
@@ -256,7 +268,7 @@ export async function world(
     stops: true,
     reads: null as Reads,
   };
-  const reach: AiAccountsReach = {
+  const reach: AiAccountsReach & AiCatalogReach = {
     keys: {
       form: async (place) =>
         gateway.answers
@@ -287,6 +299,17 @@ export async function world(
     federated: [],
     references: async ({ store: where }) => where === "vault",
     fetchList: async () => published.list,
+    gateway: {
+      tellGateway: async ({ name }) =>
+        ownAis.tells === "ok"
+          ? { ok: true, gateway: `custom-${name}` as GatewayProvider }
+          : { ok: false, code: ownAis.tells },
+      forgetAtGateway: async (name) => {
+        if (ownAis.forgets !== "ok") return { ok: false, code: ownAis.forgets };
+        ownAis.forgotten.push(`custom-${name}`);
+        return { ok: true };
+      },
+    },
     tester: {
       start: async (test) => {
         if (tests.refuses !== null) return { ok: false, code: tests.refuses };
@@ -326,28 +349,16 @@ export async function world(
     options.list === null
       ? { text: "", signature: "" }
       : await (options.signedBy ?? key).sign(options.list ?? listOf());
-  const own = value(bindPackage(store, AI_ACCOUNTS_PACKAGE));
-  const secrets = value(
-    bindSecretsPackage(
-      credentials.sealed,
-      AI_ACCOUNTS_PACKAGE.name,
-      options.purposes ?? [AI_PROGRAM_SIGN_IN_PURPOSE, AI_PROGRAM_LOAN_PURPOSE],
-    ),
-  );
-  const root = value(
-    startAiAccounts({
-      store: own,
-      ops: value(bindOpsPackage(ops, AI_ACCOUNTS_PACKAGE)),
-      scheduler: value(bindSchedulerPackage(scheduler, AI_ACCOUNTS_PACKAGE)),
-      secrets,
+  const catalogStore = value(bindPackage(store, AI_CATALOG_PACKAGE));
+  const catalog = value(
+    startAiCatalog({
+      store: catalogStore,
+      ops: value(bindOpsPackage(ops, AI_CATALOG_PACKAGE)),
+      scheduler: value(bindSchedulerPackage(scheduler, AI_CATALOG_PACKAGE)),
       confirmPassword: credentials.confirmPassword,
       clock,
       randomness,
       reach,
-      joined: joinedReader(authority.root),
-      hidden: hiddenReader(authority.root),
-      projects: projectReader(authority.root),
-      custody: custodyReader(members.root),
       adapters: [
         { name: "north", version: 3 },
         { name: "south", version: 1 },
@@ -357,6 +368,26 @@ export async function world(
       marks: options.marks ?? MARKS,
       listKeys: [key.line],
       shippedList,
+    }),
+  );
+  const own = value(bindPackage(store, AI_ACCOUNTS_PACKAGE));
+  const purposes = options.purposes ?? [AI_PROGRAM_SIGN_IN_PURPOSE, AI_PROGRAM_LOAN_PURPOSE];
+  const secrets = value(bindSecretsPackage(credentials.sealed, AI_ACCOUNTS_PACKAGE.name, purposes));
+  const root = value(
+    startAiAccounts({
+      catalog,
+      store: own,
+      ops: value(bindOpsPackage(ops, AI_ACCOUNTS_PACKAGE)),
+      scheduler: value(bindSchedulerPackage(scheduler, AI_ACCOUNTS_PACKAGE)),
+      secrets,
+      clock,
+      randomness,
+      reach,
+      joined: joinedReader(authority.root),
+      joinedSince: joinedSinceReader(authority.root),
+      hidden: hiddenReader(authority.root),
+      projects: projectReader(authority.root),
+      custody: custodyReader(members.root),
     }),
   );
   const seam = accountsForWork(root);
@@ -385,7 +416,7 @@ export async function world(
   );
   value(registerSightProducer(ops, authority.sight));
   value(registerMemberSecrets(members.root, credentials.secrets));
-  value(registerKeepAway(authority.root, keepAwayReader(root)));
+  value(registerKeepAway(authority.root, keepAwayReader(catalog)));
   for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(members.root, kind, async () => []));
   value(registerConfidentialReader(members.root, async () => 0));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
@@ -396,9 +427,14 @@ export async function world(
       scope: "head",
       tables: [],
       idKinds: [],
-      dependsOn: [MEMBERS_PACKAGE, AUTHORITY_PACKAGE, CREDENTIALS_PACKAGE, INSTANCE_PACKAGE, AI_ACCOUNTS_PACKAGE].map(
-        (one) => one.name,
-      ),
+      dependsOn: [
+        MEMBERS_PACKAGE,
+        AUTHORITY_PACKAGE,
+        CREDENTIALS_PACKAGE,
+        INSTANCE_PACKAGE,
+        AI_CATALOG_PACKAGE,
+        AI_ACCOUNTS_PACKAGE,
+      ].map((one) => one.name),
     }),
   );
   await startScheduler(scheduler);
@@ -466,7 +502,6 @@ export async function world(
       owner,
       plan: given.plan ?? KEYS,
       name: given.name ?? "An account",
-      password: PASSWORD,
       given: given.given ?? { way: "key" },
       told: given.told ?? [NORTH],
       limitsTold: LIMITS,
@@ -559,10 +594,17 @@ export async function world(
     return chosen;
   }
 
-  /** Everything this package's tables hold, as text. */
+  /** Everything this package's tables hold and the catalog's, as text. */
   const everything = (): string =>
     JSON.stringify(
-      AI_ACCOUNTS_PACKAGE.tables.map((table) => [table.name, value(read(own, sql`SELECT * FROM ${table}`))]),
+      (
+        [
+          [AI_ACCOUNTS_PACKAGE, own],
+          [AI_CATALOG_PACKAGE, catalogStore],
+        ] as const
+      ).flatMap(([{ tables }, held]) =>
+        tables.map((table) => [table.name, value(read(held, sql`SELECT * FROM ${table}`))]),
+      ),
       (_key, held) => (typeof held === "bigint" ? String(held) : held),
     );
 
@@ -570,7 +612,7 @@ export async function world(
   function spoil(what: "keep_away" | "sealed"): void {
     const [where, by, from] =
       what === "keep_away"
-        ? ([own, AI_ACCOUNTS_PACKAGE, "team_setting"] as const)
+        ? ([catalogStore, AI_CATALOG_PACKAGE, "team_setting"] as const)
         : ([credentialsStore, CREDENTIALS_PACKAGE, "sealed_secrets"] as const);
     const table = by.tables.find((one) => String(one.name) === from);
     assert.ok(table !== undefined);
@@ -607,6 +649,7 @@ export async function world(
     root,
     secrets,
     seam,
+    ownAis,
     keys,
     gateway,
     programs,
@@ -633,7 +676,7 @@ export async function world(
     used,
     everything,
     suggests: suggestionsReader(root),
-    kept: keepAwayReader(root),
+    kept: keepAwayReader(catalog),
     scheduler: SCHEDULER,
     now: () => now,
     pass: (ms: number) => {

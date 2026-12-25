@@ -28,7 +28,7 @@ import { onceMore, type Part } from "./person-page.ts";
 const EVERY = { daily: true, weekly: true, monthly: true } as const satisfies Readonly<
   Record<FollowSettings["every"], true>
 >;
-const everyField = (name: string): View =>
+export const everyField = (name: string): View =>
   field({
     name,
     label: "screen.person.follow-every",
@@ -39,9 +39,10 @@ const everyField = (name: string): View =>
     },
     choices: "plain",
   });
-const isEvery = (value: string | null): value is FollowSettings["every"] =>
+export const isEvery = (value: string | null): value is FollowSettings["every"] =>
   value !== null && Object.hasOwn(EVERY, value);
-const settings = (every: FollowSettings["every"], access: FollowSettings["access"]): FollowSettings => ({
+/** How something is followed, by how often and who may read it. */
+export const settings = (every: FollowSettings["every"], access: FollowSettings["access"]): FollowSettings => ({
   every,
   page: "as_served",
   access,

@@ -1,6 +1,7 @@
 // Connecting an account in each way but a sign-in, connecting it again, and removing it: what goes where, and what an act
 // cut short leaves.
 import assert from "node:assert/strict";
+import { type ConnectWay, type OwnerGiven, wayLimits } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccountId,
@@ -8,20 +9,17 @@ import {
   aiChanges,
   aiUse,
   type ConnectionGiven,
-  type ConnectWay,
   confirmKeyEntered,
   connectAccount,
   type FederatedAccount,
   myAi,
-  type OwnerGiven,
   ownersAi,
   reconnectAccount,
   removeAccount,
   switchAccount,
-  wayLimits,
 } from "../../contract.ts";
 import { ALLOWS, BUILT_IN, CLOUD, FREE, from, KEYS, NORTH, PASS, SOUTHERN, withPlan } from "./lists.ts";
-import { at, DAY, HOUR, LIMITS, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
+import { at, DAY, HOUR, LIMITS, MINUTE, PLANTED, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -29,7 +27,6 @@ const args = (change: object = {}) => ({
   owner: OWN,
   plan: KEYS,
   name: "Mine",
-  password: PASSWORD,
   given: { way: "key" } as ConnectionGiven,
   told: [NORTH],
   limitsTold: LIMITS,
@@ -131,7 +128,7 @@ export const Cases = casesObject({
         refusedWith(await w.act(w.fay, connectAccount, args({ limitsTold })), "limits_not_told");
       value(await w.act(w.fay, connectAccount, args({ given: { way: "key_at_gateway" }, limitsTold: [] })));
       const [held] = (await w.look(w.fay, myAi, { project: null })).accounts;
-      const again = { account: held?.account as AiAccountId, password: PASSWORD, given: { way: "key" } } as const;
+      const again = { account: held?.account as AiAccountId, given: { way: "key" } } as const;
       refusedWith(await w.act(w.fay, reconnectAccount, { ...again, limitsTold: [] }), "limits_not_told");
     },
 
@@ -152,7 +149,6 @@ export const Cases = casesObject({
       ["way_not_offered", { given: { way: "built_in" } }],
       ["way_not_offered", { plan: PASS }],
       ["limits_not_told", { limitsTold: [] }],
-      ["password_wrong", { password: "not the password" }],
       ["reference_unreachable", { given: { way: "reference", reference: { store: "attic", name: "key" } } }],
       ["arguments_malformed", { told: [{ provider: "nobody", host: "nobody" }] }],
       ["federation_absent", { given: { way: "federated", name: "nobody's" } }],
@@ -165,16 +161,6 @@ export const Cases = casesObject({
     w.gateway.answers = false;
     refusedWith(await w.act(ann, connectAccount, args()), "key_store_unavailable");
     assert.deepEqual((await w.look(ann, myAi, { project: null })).accounts, []);
-  },
-
-  "wrong passwords pause connecting, as they pause signing in": async (state) => {
-    const w = await world(state);
-    const codes = new Set<string>();
-    for (let tries = 0; tries < 30 && !codes.has("sign_in_paused"); tries += 1) {
-      const answer = await w.act(w.fay, connectAccount, args({ password: "wrong" }));
-      codes.add(answer.ok ? "accepted" : answer.code);
-    }
-    assert.deepEqual([...codes], ["password_wrong", "sign_in_paused"]);
   },
 
   "with no key store a key cannot be connected, here or in its dashboard, and a reference still can": async (state) => {
@@ -234,7 +220,7 @@ export const Cases = casesObject({
       );
       assert.equal(await seen(ann), null);
       const { account: id } = account;
-      const again = { account: id, password: PASSWORD, given: { way: "federated", name: "NORTH_ORG" } } as const;
+      const again = { account: id, given: { way: "federated", name: "NORTH_ORG" } } as const;
       assert.equal((await w.done(w.fay, reconnectAccount, { ...again, limitsTold: [] })).account.connection, "held");
 
       // The deployment names it no more.
@@ -286,7 +272,6 @@ export const Cases = casesObject({
       const { account } = made;
       const { account: waiting } = await w.done(w.fay, reconnectAccount, {
         account,
-        password: PASSWORD,
         given: { way: "key_at_gateway" },
         limitsTold: [],
       });
@@ -302,28 +287,26 @@ export const Cases = casesObject({
       assert.deepEqual([now.on, now.name], [true, made.name]);
     },
 
-  "connecting again by a key replaces it, whatever the account's plan has come to, with the password asked again":
-    async (state) => {
-      const w = await world(state);
-      const made = await w.account(w.fay, OWN);
-      const { account } = made;
-      const lapsed = { standing: "lapsed", from: from<never>("2026-12-22T00:00:00Z"), because: "other" } as const;
-      w.published.list = await w.key.sign({ ...withPlan(KEYS, { standing: lapsed }), number: 2 });
-      await w.fire();
-      refusedWith(await w.act(w.fay, connectAccount, args()), "plan_not_offered");
-      const again = { account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
-      refusedWith(await w.act(w.fay, reconnectAccount, { ...again, password: "wrong" }), "password_wrong");
-      const lapsedForm = await w.done(w.fay, reconnectAccount, again);
-      // A form that lapsed is had anew, at a place of its own.
-      const { account: due, give } = await w.done(w.fay, reconnectAccount, again);
-      assert.notEqual(due.keyDue, lapsedForm.account.keyDue);
-      assert.equal(give?.form.ticket, due.keyDue);
-      w.keys.set(due.keyDue as string, "another");
-      const now = await w.done(w.fay, confirmKeyEntered, { account });
-      assert.deepEqual([...w.keys], [[now.place, "another"]]);
-      const ann = await w.member("ann");
-      refusedWith(await w.act(ann, reconnectAccount, again), "account_absent");
-    },
+  "connecting again by a key replaces it, whatever the account's plan has come to": async (state) => {
+    const w = await world(state);
+    const made = await w.account(w.fay, OWN);
+    const { account } = made;
+    const lapsed = { standing: "lapsed", from: from<never>("2026-12-22T00:00:00Z"), because: "other" } as const;
+    w.published.list = await w.key.sign({ ...withPlan(KEYS, { standing: lapsed }), number: 2 });
+    await w.fire();
+    refusedWith(await w.act(w.fay, connectAccount, args()), "plan_not_offered");
+    const again = { account, given: { way: "key" }, limitsTold: LIMITS } as const;
+    const lapsedForm = await w.done(w.fay, reconnectAccount, again);
+    // A form that lapsed is had anew, at a place of its own.
+    const { account: due, give } = await w.done(w.fay, reconnectAccount, again);
+    assert.notEqual(due.keyDue, lapsedForm.account.keyDue);
+    assert.equal(give?.form.ticket, due.keyDue);
+    w.keys.set(due.keyDue as string, "another");
+    const now = await w.done(w.fay, confirmKeyEntered, { account });
+    assert.deepEqual([...w.keys], [[now.place, "another"]]);
+    const ann = await w.member("ann");
+    refusedWith(await w.act(ann, reconnectAccount, again), "account_absent");
+  },
 
   // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
   "the built-in AI needs nothing, and its account presents nothing": async (state) => {
@@ -462,7 +445,7 @@ export const Cases = casesObject({
     };
     const [one, two] = [await connect(), await connect()];
     await w.done(w.fay, removeAccount, { account: one.account });
-    const again = { account: two.account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+    const again = { account: two.account, given: { way: "key" }, limitsTold: LIMITS } as const;
     const { account: due } = await w.done(w.fay, reconnectAccount, again);
     // Each of the first forms is still open in some browser, and is sent.
     w.pass(9 * MINUTE);
@@ -500,7 +483,7 @@ export const Cases = casesObject({
     const w = await world(state, { reach: { federated: [team] } });
     const { account } = await w.account(w.fay, TEAM);
     const reconnect = (given: ConnectionGiven) =>
-      w.act(w.fay, reconnectAccount, { account, password: PASSWORD, given, limitsTold: LIMITS });
+      w.act(w.fay, reconnectAccount, { account, given, limitsTold: LIMITS });
     await w.done(w.fay, connectAccount, args({ owner: TEAM, given: { way: "federated", name: "NORTH_ORG" } }));
     refusedWith(await reconnect({ way: "built_in" }), "way_not_offered");
     refusedWith(

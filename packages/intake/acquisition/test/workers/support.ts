@@ -9,6 +9,7 @@ import type { PdfWorker } from "@civicsmith/fleet-pdf-worker";
 import { type Combination, combine, get, type View } from "@civicsmith/found-jurisdictions";
 import { checkExtentBounds, type Extent } from "@civicsmith/found-passages";
 import type { Chain } from "@civicsmith/found-text-chain";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -25,6 +26,7 @@ import {
   putUploadPart,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
+import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
 import { CAPTURE_ITEMS, expungeDocument } from "@civicsmith/intake-withholding";
 import {
@@ -486,20 +488,19 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
 
   const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
+  const ownBrowser = new Proxy({}, { get: () => unreachable }) as never;
   const fetching = value(
     startFetch({
       store: bound(FETCH_PACKAGE),
       ops: holdOf(FETCH_PACKAGE),
       scheduler: schedulerOf(FETCH_PACKAGE),
-      provenance,
       contribute,
       activeMember,
       memberContributes: () => true,
       ownHosts: () => ["team.example.org"],
       locale: () => null,
       ownNetwork: unreachable,
-      browser: new Proxy({}, { get: () => unreachable }) as never,
-      signingKey: undefined,
+      browser: ownBrowser,
       settings: { appetitePerMinute: 60 },
       clock,
       randomness,
@@ -510,6 +511,34 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     value(registerActReader(provenance, kind, () => true));
   }
   value(registerUnattendedGate(fetching, () => true));
+  const signIns = value(
+    startMemberSignIns({
+      store: bound(MEMBER_SIGN_INS_PACKAGE),
+      ops: holdOf(MEMBER_SIGN_INS_PACKAGE),
+      scheduler: schedulerOf(MEMBER_SIGN_INS_PACKAGE),
+      fetching,
+      contribute,
+      activeMember,
+      lastDeparture: () => null,
+      browser: ownBrowser,
+      clock,
+      randomness,
+    }),
+  );
+  const attesting = value(
+    startAttestations({
+      store: bound(ATTESTATIONS_PACKAGE),
+      ops: holdOf(ATTESTATIONS_PACKAGE),
+      scheduler: schedulerOf(ATTESTATIONS_PACKAGE),
+      provenance,
+      fetching,
+      signIns,
+      activeMember,
+      signingKey: undefined,
+      clock,
+      randomness,
+    }),
+  );
   const catalog = createItemCatalog();
   const bucket = timeless(env.FILES);
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
@@ -524,6 +553,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
       provenance,
       fetching,
+      attesting,
+      signIns,
       looks,
       linksTo: linksTo(ties),
       contribute,

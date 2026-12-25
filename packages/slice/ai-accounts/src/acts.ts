@@ -4,6 +4,7 @@ import type { NotAnAdministrator, NotASession, PositionCode, ProjectId } from "@
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accountToSet, answered, change, wake } from "./access.ts";
 import { type Account, heldAccount, liveAccount, openedTo, openFor, orderOf, ownersList, putLast } from "./account.ts";
@@ -13,19 +14,13 @@ import { putTold } from "./connect.ts";
 import { daysFor } from "./days.ts";
 import { isMeasurable, isOneCurrency, isWellFormed, isWhole, limitKey, standingsOf, unitOf } from "./limits.ts";
 import { loanAmounts } from "./loans.ts";
-import { allowedAt } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isHidden, isSession, keyOf, maySet, notAdministrator, placeIn, sameOwner, TEAM } from "./owners.ts";
-import { keptAway, putChange, putSetting, setting } from "./settings.ts";
-import { said } from "./shapes.ts";
+import { putChange, putSetting, setting } from "./settings.ts";
 import { type AiState, json } from "./state.ts";
 import { ACCOUNT, EXPLORE_ASK, LISTED, ORDER_RULE } from "./tables.ts";
 
-const REASON_MAX = 2000;
-
 type Answer<T, Code extends string> = Promise<Outcome<T, Code>>;
-/** The team or a project, as an act on what either sets names it. */
-type TeamOrProject = Exclude<C.OwnerGiven, { readonly kind: "own" }>;
 type Admin = NotASession | NotAnAdministrator;
 
 // ---- the founder's choice ----
@@ -38,13 +33,13 @@ export async function chooseAssistant(
 ): Answer<C.AssistantChosen, Admin | C.AssistantAlreadyChosen> {
   const no = notAdministrator(ctx);
   if (no !== null) return refuse(no);
-  await catalogNow(state);
+  const catalog = await catalogNow(state);
   if (setting(state, TEAM, "assistant") !== null) return refuse("assistant_already_chosen");
   state.write(ctx.caller, (put) => {
     putSetting(state, put, TEAM, "assistant", reach, ctx.caller);
     putChange(state, put, TEAM, ctx.caller, "assistant_chosen", null, { reach });
+    giveBuiltIn(state, put, catalog.plans);
   });
-  giveBuiltIn(state);
   await wake(state);
   return accept(chosenNow(state) as C.AssistantChosen);
 }
@@ -62,9 +57,10 @@ export async function switchAccount(
   ctx: CallContext,
   { account, on }: { readonly account: C.AiAccountId; readonly on: boolean },
 ): Answer<C.AiAccount, C.AccountCode | C.NotConnected | C.WarningUnaccepted> {
-  const catalog = await catalogNow(state);
+  await state.catalog.ready();
   const held = await accountToSet(state, ctx, account);
   if (!held.ok) return held;
+  const catalog = state.catalog.now();
   if (on) {
     const { connection } = held.value;
     if (connection !== "held" && connection !== "not_needed") return refuse("not_connected");
@@ -84,9 +80,10 @@ export async function acceptWarning(
   ctx: CallContext,
   { account, version }: { readonly account: C.AiAccountId; readonly version: string },
 ): Answer<C.AiAccount, C.AccountCode | C.WarningChanged> {
-  const catalog = await catalogNow(state);
+  await state.catalog.ready();
   const held = await accountToSet(state, ctx, account);
   if (!held.ok) return held;
+  const catalog = state.catalog.now();
   if (catalog.plan(held.value.plan)?.trainsOnContent?.version !== version) return refuse("warning_changed");
   const accepted = { version, by: ctx.caller, at: state.now() };
   change(state, ctx, held.value, "warning_accepted", { version }, (put) =>
@@ -136,7 +133,7 @@ export async function answerExploring(
   args: {
     readonly account: C.AiAccountId;
     readonly question: Id<string>;
-    readonly day: C.Day;
+    readonly day: Catalog.Day;
     readonly explore: boolean;
   },
 ): Answer<
@@ -157,10 +154,10 @@ export async function answerExploring(
 }
 
 type AskedToday = {
-  readonly day: C.Day;
+  readonly day: Catalog.Day;
   readonly question: Id<string>;
   readonly project: ProjectId | null;
-  readonly estimate: C.Estimate;
+  readonly estimate: Catalog.Estimate;
   readonly answer: boolean | null;
   readonly act: string | null;
   /** Whether it is put before the account's owners: a question in a project hidden since is not told to
@@ -170,7 +167,7 @@ type AskedToday = {
 
 /** The question put before an account's owners on a day, or `null` where none was. */
 // canon:m8v6tg — A refusal never names a project the caller cannot see
-export function askedToday(state: AiState, held: Account, day: C.Day): AskedToday | null {
+export function askedToday(state: AiState, held: Account, day: Catalog.Day): AskedToday | null {
   const row = state.row(sql`SELECT * FROM ${EXPLORE_ASK} WHERE account = ${held.account} AND day = ${day}`);
   if (row === null) return null;
   const project = row.project === null ? null : (String(row.project) as ProjectId);
@@ -189,12 +186,13 @@ export function askedToday(state: AiState, held: Account, day: C.Day): AskedToda
 export async function setAccountAis(
   state: AiState,
   ctx: CallContext,
-  { account, ais }: { readonly account: C.AiAccountId; readonly ais: readonly C.AiId[] },
+  { account, ais }: { readonly account: C.AiAccountId; readonly ais: readonly Catalog.AiId[] },
 ): Answer<C.AiAccount, C.AccountCode | C.AisMismatched> {
-  const catalog = await catalogNow(state);
+  await state.catalog.ready();
   const held = await accountToSet(state, ctx, account);
   if (!held.ok) return held;
-  const reached = new Set(catalog.reachedBy(held.value.plan).map((view) => view.ai));
+  const catalog = state.catalog.now();
+  const reached = new Set(catalog.asked(held.value).map((one) => one.ai));
   if (ais.length === 0 || new Set(ais).size !== ais.length || !ais.every((ai) => reached.has(ai)))
     return refuse("ais_mismatched");
   change(state, ctx, held.value, "ais_set", { ais }, (put) =>
@@ -251,10 +249,11 @@ export async function setLimits(
   ctx: CallContext,
   { account, limits }: { readonly account: C.AiAccountId; readonly limits: readonly C.AccountLimit[] },
 ): Answer<readonly C.LimitStanding[], C.AccountCode | C.LimitMalformed | C.LimitsAlike | C.MoneyNotMeasurable> {
-  const catalog = await catalogNow(state);
+  await state.catalog.ready();
   const days = await daysFor(state, ctx);
   const held = await accountToSet(state, ctx, account);
   if (!held.ok) return held;
+  const catalog = state.catalog.now();
   if (!limits.every(({ amount }) => isWellFormed(amount))) return refuse("limit_malformed");
   if (new Set(limits.map(limitKey)).size !== limits.length) return refuse("limits_alike");
   // A teammate's step is held to a loan's limit beside these.
@@ -294,8 +293,8 @@ export async function payPastFree(
 export async function orderAccounts(
   state: AiState,
   ctx: CallContext,
-  args: { readonly owner: C.OwnerGiven; readonly accounts: readonly C.AiAccountId[] },
-): Answer<C.AccountOrder, C.OwnerCode | C.ListMismatched> {
+  args: { readonly owner: Catalog.OwnerGiven; readonly accounts: readonly C.AiAccountId[] },
+): Answer<C.AccountOrder, Catalog.OwnerCode | C.ListMismatched> {
   const may = await maySet(state, ctx, args.owner);
   if (!may.ok) return may;
   const owner = may.value;
@@ -343,9 +342,11 @@ export async function addTeamAccount(
   const place = await placeIn(state, ctx, project);
   if (!place.ok) return place;
   const owner: C.AccountOwner = { kind: "project", project };
-  const held = openedTo(state, owner).find((one) => one.account === account && one.owner.kind === "team");
-  if (held === undefined) return refuse("account_absent");
-  if (ownersList(state, owner).accounts.some((one) => one.account === account)) return refuse("list_mismatched");
+  // Every member sees the team's accounts, so one not opened to projects is refused as that.
+  const held = liveAccount(state, account);
+  if (held?.owner.kind !== "team") return refuse("account_absent");
+  const isListed = ownersList(state, owner).accounts.some((one) => one.account === account);
+  if (openFor(state, held, "projects") === null || isListed) return refuse("list_mismatched");
   state.write(ctx.caller, (put) => {
     putLast(state, put, owner, account);
     putChange(state, put, owner, ctx.caller, "ordered", account, { added: account });
@@ -353,67 +354,24 @@ export async function addTeamAccount(
   return accept(orderOf(state, owner));
 }
 
-// ---- which AIs may be used ----
-
-// canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
-export async function allowAis(
-  state: AiState,
-  ctx: CallContext,
-  args: { readonly for: TeamOrProject; readonly ais: readonly C.AiId[] | null },
-): Answer<{ readonly ais: readonly C.AiId[] | null }, C.OwnerCode | C.AiUnknown | C.NotAllowedAbove> {
-  const catalog = await catalogNow(state);
-  const may = await maySet(state, ctx, args.for);
-  if (!may.ok) return may;
-  const ais = args.ais === null ? null : [...new Set(args.ais)];
-  const already = new Set(setting(state, may.value, "allowed")?.value ?? []);
-  if (ais?.some((ai) => catalog.ai(ai) === null && !already.has(ai))) return refuse("ai_unknown");
-  const above = allowedAt(state, null);
-  if (may.value.kind === "project" && above !== null && ais?.some((ai) => !above.includes(ai)))
-    return refuse("not_allowed_above");
-  state.write(ctx.caller, (put) => {
-    putSetting(state, put, may.value, "allowed", ais, ctx.caller);
-    putChange(state, put, may.value, ctx.caller, "allowed", null, { ais });
-  });
-  return accept({ ais });
-}
+// ---- the AI a member prefers ----
 
 // canon:62q7rj — Your AI
 export async function preferAi(
   state: AiState,
   ctx: CallContext,
-  { ai }: { readonly ai: C.AiId | null },
-): Answer<{ readonly ai: C.AiId | null }, NotASession | C.AiUnknown | C.NotAllowedAbove> {
+  { ai }: { readonly ai: Catalog.AiId | null },
+): Answer<{ readonly ai: Catalog.AiId | null }, NotASession | Catalog.AiUnknown | Catalog.NotAllowedAbove> {
   if (!isSession(ctx)) return refuse("not_a_session");
   const catalog = await catalogNow(state);
   if (ai !== null) {
     if (catalog.ai(ai) === null) return refuse("ai_unknown");
-    if (allowedAt(state, null)?.includes(ai) === false) return refuse("not_allowed_above");
+    if (catalog.allowed(null)?.includes(ai) === false) return refuse("not_allowed_above");
   }
   state.write(ctx.caller, (put) =>
     putSetting(state, put, { kind: "member", member: ctx.caller }, "prefers", ai, ctx.caller),
   );
   return accept({ ai });
-}
-
-// ---- keeping material away ----
-
-// canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why
-// canon:1tn9ty — Keep-away
-export async function keepFromAi(
-  state: AiState,
-  ctx: CallContext,
-  args: { readonly what: TeamOrProject; readonly on: boolean; readonly reason: string | null },
-): Answer<C.KeptAway, C.OwnerCode | C.ReasonMissing> {
-  const may = await maySet(state, ctx, args.what);
-  if (!may.ok) return may;
-  const reason = args.reason === null || args.reason.trim() === "" ? null : args.reason.trim();
-  if ((args.on && reason === null) || (reason !== null && said(REASON_MAX)(reason) === undefined))
-    return refuse("reason_missing");
-  state.write(ctx.caller, (put) => {
-    putSetting(state, put, may.value, "kept_away", { on: args.on, reason }, ctx.caller);
-    putChange(state, put, may.value, ctx.caller, "kept_away", null, { on: args.on, reason });
-  });
-  return accept(keptAway(state, may.value));
 }
 
 // ---- a member's own ----
@@ -422,8 +380,8 @@ export async function keepFromAi(
 export async function agreeToRecipient(
   state: AiState,
   ctx: CallContext,
-  to: C.Recipient,
-): Answer<C.Recipient, C.ArgumentsMalformed | NotASession> {
+  to: Catalog.Recipient,
+): Answer<Catalog.Recipient, Catalog.ArgumentsMalformed | NotASession> {
   if (!isSession(ctx)) return refuse("not_a_session");
   if (!(await catalogNow(state)).knows(to)) return refuse("arguments_malformed");
   state.write(ctx.caller, (put) => putTold(state, put, ctx.caller, [to]));
@@ -443,26 +401,20 @@ export async function switchSuggestions(
   return accept({ on });
 }
 
-// ---- the team's switches ----
-
-const teamSwitch =
-  (name: "counts" | "retests", what: "counts_shared" | "retests_switched") =>
-  async (
-    state: AiState,
-    ctx: CallContext,
-    { on }: { readonly on: boolean },
-  ): Answer<{ readonly on: boolean }, Admin> => {
-    const no = notAdministrator(ctx);
-    if (no !== null) return refuse(no);
-    state.write(ctx.caller, (put) => {
-      putSetting(state, put, TEAM, name, on, ctx.caller);
-      putChange(state, put, TEAM, ctx.caller, what, null, { on });
-    });
-    await wake(state);
-    return accept({ on });
-  };
+// ---- counts for Civicsmith ----
 
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
-export const shareCounts = teamSwitch("counts", "counts_shared");
-// canon:7fj7wj — Regular re-tests cover only the AIs teams use, within a monthly cap, and an administrator may switch them off
-export const switchRetests = teamSwitch("retests", "retests_switched");
+export async function shareCounts(
+  state: AiState,
+  ctx: CallContext,
+  { on }: { readonly on: boolean },
+): Answer<{ readonly on: boolean }, Admin> {
+  const no = notAdministrator(ctx);
+  if (no !== null) return refuse(no);
+  state.write(ctx.caller, (put) => {
+    putSetting(state, put, TEAM, "counts", on, ctx.caller);
+    putChange(state, put, TEAM, ctx.caller, "counts_shared", null, { on });
+  });
+  await wake(state);
+  return accept({ on });
+}

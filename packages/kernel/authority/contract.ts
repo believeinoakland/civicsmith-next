@@ -91,6 +91,7 @@ import {
   ownerAdditionBallotsReader as ownerAdditionBallotsReaderImpl,
   ownerlessProjectsReader as ownerlessProjectsReaderImpl,
   ownerRemovalBallotsReader as ownerRemovalBallotsReaderImpl,
+  requestsAnsweredReader as requestsAnsweredReaderImpl,
   requestsWaitingReader as requestsWaitingReaderImpl,
 } from "./src/participation.ts";
 import {
@@ -99,6 +100,7 @@ import {
   everyProjectReader as everyProjectReaderImpl,
   hiddenReader as hiddenReaderImpl,
   joinedReader as joinedReaderImpl,
+  joinedSinceReader as joinedSinceReaderImpl,
   lifecycleReader as lifecycleReaderImpl,
   materialForAi as materialForAiImpl,
   ownMatterReader as ownMatterReaderImpl,
@@ -407,6 +409,18 @@ export type JoinedReader = (project: Id<string>, member: Actor) => boolean;
 /** Takes authority's hold, and returns the reader of whether a member has joined a project. */
 // canon:xchknf — A member's position in a project
 export const joinedReader: (root: AuthorityRoot) => JoinedReader = joinedReaderImpl;
+
+/** Answers since when an active member has been joined to a project, or has owned it, without a break: one who was
+ *  removed, or left, and joined again is joined since the later time. `null` wherever `JoinedReader` answers `false`; a
+ *  deactivation in between is no break, for it takes nobody out of a project. So what must end when a member leaves ends
+ *  though nobody looked before they were back. It asks no caller and judges no sight: whoever holds it tells the answer
+ *  to nobody. */
+// canon:xchknf — A member's position in a project
+export type JoinedSinceReader = (project: Id<string>, member: Actor) => Instant | null;
+
+/** Takes authority's hold, and returns the reader of since when a member has been joined to a project. */
+// canon:xchknf — A member's position in a project
+export const joinedSinceReader: (root: AuthorityRoot) => JoinedSinceReader = joinedSinceReaderImpl;
 
 /** Whether a project is hidden now, and the instant it was last made hidden, by an owner's setting or by its creation,
  *  or `null` where it never was. Setting a hidden project hidden again does not move the instant, and it stays once the
@@ -1046,6 +1060,26 @@ export type RequestsWaitingReader = (ctx: CallContext) => readonly RequestWaitin
 
 /** Takes authority's hold, and returns the reader of the open requests that wait for the caller's answer. */
 export const requestsWaitingReader: (root: AuthorityRoot) => RequestsWaitingReader = requestsWaitingReaderImpl;
+
+/** A request to join that a member answered: the project, who asked and when, what the member answered, and when. */
+export type RequestAnswered = {
+  readonly project: ProjectId;
+  readonly member: Actor;
+  readonly asked: Instant;
+  readonly answer: Grant | Decline;
+  readonly at: Instant;
+};
+
+/** Answers the requests to join that the caller answered themself, the newest answer first, whatever part they have in
+ *  the project since; one of a project they can't see any more is left out. Only a member's own signed-in session is
+ *  answered: any other caller is given an empty list. It is read from the record at every call, synchronously. */
+// canon:q00jv7 — Requests and their answers are recorded and never edited
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type RequestsAnsweredReader = (ctx: CallContext) => readonly RequestAnswered[];
+
+/** Takes authority's hold, and returns the reader of the requests to join that the caller answered, for the package that
+ *  tells a member what they answered. */
+export const requestsAnsweredReader: (root: AuthorityRoot) => RequestsAnsweredReader = requestsAnsweredReaderImpl;
 
 // ---- projects: reads ----
 

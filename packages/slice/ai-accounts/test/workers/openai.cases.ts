@@ -2,23 +2,20 @@
 // credentials and by a ChatGPT sign-in, each from connecting to its first call.
 import assert from "node:assert/strict";
 import { providers } from "@civicsmith/fleet-keyholder";
+import { type AiId, type AiPlanId, type PriceLine, requireCheck } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  type AiId,
-  type AiPlanId,
   beginSignIn,
   connectAccount,
   finishSignIn,
   myAi,
   openingStatement,
   ownersAi,
-  type PriceLine,
-  requireCheck,
   setLimits,
   switchAccount,
 } from "../../contract.ts";
 import { adapter, ai, dollars, from, listOf, plan, reached, stated } from "./lists.ts";
-import { HOUR, LIMITS, PASSWORD, refusedWith, value, world } from "./support.ts";
+import { HOUR, LIMITS, refusedWith, value, world } from "./support.ts";
 
 const TEAM = { kind: "team" } as const;
 const OWN = { kind: "own" } as const;
@@ -124,7 +121,6 @@ export const Cases = casesObject({
       owner: TEAM,
       plan: API,
       name: "Our organization",
-      password: PASSWORD,
       given: { way: "federated", name: "OPENAI" },
       told: [OPENAI],
       limitsTold: [],
@@ -160,7 +156,6 @@ export const Cases = casesObject({
         w.act(ann, beginSignIn, {
           for: { owner: OWN, plan: CHATGPT, name: "My ChatGPT" },
           way: "keyholder",
-          password: PASSWORD,
           told: [OPENAI],
           limitsTold: LIMITS,
         });
