@@ -210,6 +210,7 @@ import {
   startDocket,
 } from "@civicsmith/slice-docket";
 import {
+  EXPORT_ITEMS,
   EXPORT_PACKAGE,
   registerBeforeExport,
   registerLeftOut,
@@ -284,6 +285,7 @@ import {
   startRegisters,
 } from "@civicsmith/slice-registers";
 import {
+  RESTORE_ITEMS,
   RESTORE_PACKAGE,
   registerOwnerRebuild,
   registerRestoredReadings,
@@ -1502,6 +1504,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(EXPORT_PACKAGE),
       ...files,
       exporter: kept(nameExporter(bound.store, EXPORT_PACKAGE.name)),
+      items: itemsOf(EXPORT_PACKAGE, EXPORT_ITEMS),
       team,
       entities,
       time,
@@ -1515,6 +1518,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(RESTORE_PACKAGE),
       ...files,
       restorer: kept(nameRestorer(bound.store, RESTORE_PACKAGE.name)),
+      items: itemsOf(RESTORE_PACKAGE, RESTORE_ITEMS),
       firstEntry: firstEntry(credentials.root, common.custody),
     }),
   );
