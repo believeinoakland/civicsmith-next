@@ -93,6 +93,10 @@ import type {
 } from "@civicsmith/slice-register-list";
 import type { PositionMalformed, ReasonMalformed, SlotFilled } from "@civicsmith/slice-standing-acts";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
+import { ROWS_ANSWER_MAX as ROWS_ANSWER_MAXImpl, STRETCH_ROWS_MAX as STRETCH_ROWS_MAXImpl } from "./src/bounds.ts";
+import { REGISTERS_PACKAGE as REGISTERS_PACKAGEImpl } from "./src/declare.ts";
+import { later } from "./src/later.ts";
+import { REGISTERS_READINGS as REGISTERS_READINGSImpl } from "./src/readings.ts";
 
 // ---- binding ----
 
@@ -108,7 +112,7 @@ import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/subs
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:x2ecqv — A member's own search, view or read is not an observation
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const REGISTERS_PACKAGE: PackageDeclaration<CorpusScope>;
+export const REGISTERS_PACKAGE: PackageDeclaration<CorpusScope> = REGISTERS_PACKAGEImpl;
 
 /** Registers' handle, given by the composition root to the packages that fill its slots or read by it. */
 export type Registers = Branded<object, "Registers">;
@@ -158,17 +162,17 @@ export type RegisterRowsConsumer = "register-rows";
  *  once by the composition root, at startup, after `slice/register-list` and before `slice/register-imports`. The root
  *  then gives `rowPlaces` to content, its `holds` to `intake/text`, and `registersResting` to withholding. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const startRegisters: (
+export const startRegisters: (
   start: RegistersStart,
 ) => Outcome<
   Registers,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = later("startRegisters");
 
 /** What registers' exported rows say to whoever checks an export of the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const REGISTERS_READINGS: OwnerReadings;
+export const REGISTERS_READINGS: OwnerReadings = REGISTERS_READINGSImpl;
 
 /** Takes the handle, and returns what is done over these tables once a team's copy is put back, after
  *  `registerListRebuild` of `slice/register-list`. A copy brings back what `REGISTERS_PACKAGE` says, with the number
@@ -176,7 +180,7 @@ export declare const REGISTERS_READINGS: OwnerReadings;
  *  files as each comes into use (`Searched.unsearched`), and rows that were still being kept come by the next reading.
  *  The feeds here go on past the last position given. The rebuild arms no alarm. */
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
-export declare const registersRebuild: (registers: Registers) => OwnerRebuild;
+export const registersRebuild: (registers: Registers) => OwnerRebuild = later("registersRebuild");
 
 // ---- the registers there are, passed on ----
 
@@ -227,9 +231,9 @@ export type {
   RegisterListed,
   RegisterPart,
   RegisterRead,
-  RegistersPage,
   RegisterStamp,
   RegisterStated,
+  RegistersPage,
   RegisterThen,
   RegisterUnknown,
   SourceUnread,
@@ -256,7 +260,7 @@ export {
 
 /** The most bytes of rows one answer holds, their cells counted: a page of rows ends before the next would pass it, and
  *  holds one row at least. */
-export declare const ROWS_ANSWER_MAX: 4_194_304;
+export const ROWS_ANSWER_MAX: 4_194_304 = ROWS_ANSWER_MAXImpl;
 
 // ---- which rows ----
 
@@ -327,19 +331,20 @@ export type SourceFileId = Branded<string, "SourceFileId">;
  *
  *  **Which files count,** in order or out of it: one by which something held came or moved; and one of a reading for an
  *  import that every member could see as that reading set its first rows against what is held. That is noted with the
- *  file, so nothing moves when a project is hidden or opened afterwards, or an import is expunged. Any other, which
- *  only a hidden project read and found all as it was, is told to nobody else and nothing goes by it, so a file older
- *  than it may be the `last`, with its date. */
+ *  file, so nothing moves when a project is hidden or opened afterwards. Any other, which only a hidden project read
+ *  and found all as it was, is told to nobody else and nothing goes by it, so a file older than it may be the `last`,
+ *  with its date. */
 // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
 // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type FileOrder = "last" | "earlier" | "out_of_order";
 
-/** Why a file came in where the team holds a better one of the same data: one later in order, or one that its source
- *  calls `final` or `amended` where this one's calls it `partial` or `preliminary`, whichever is dated later. A reason
- *  a member gave, whoever may read the file reading it too; that none was given yet, which refuses nothing and leads
- *  out by `settleFile`; or that none is needed. It is judged as the file comes in, as far as every member may know, and
- *  again as a member dates it or states its standing; a better file that comes after it asks nothing of it. */
+/** Why a file came in where the team holds a better one of the same data. Of two, one that its source calls `final` or
+ *  `amended` is the better beside one it calls `partial` or `preliminary`, whatever their dates; any other two go by
+ *  their order, the later the better. A reason a member gave, whoever may read the file reading it too; that none was
+ *  given yet, which refuses nothing and leads out by `settleFile`; or that none is needed. It is judged as the file
+ *  comes in, by the files every member may know, so that it tells of no other; and again as a member dates it or states
+ *  its standing; a better file that comes after it asks nothing of it. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 export type WhyLesser =
   { readonly reason: string; readonly by: Actor; readonly at: Instant } | "none_given" | "none_needed";
@@ -377,7 +382,7 @@ export type FileNamed = Pick<SourceFile, "file" | "dated" | "origin">;
  *  place or are out of order, and those of readings the call may see: by part and period, the latest first, those out
  *  of order after them. Admitted as `searchRegisters` is. */
 // canon:m3nb22 — A count is a disclosure
-export declare const filesOfRegister: Op<
+export const filesOfRegister: Op<
   {
     readonly register: string;
     readonly part: string | null;
@@ -387,7 +392,7 @@ export declare const filesOfRegister: Op<
   RegistersPage<SourceFile>,
   ArgumentsMalformed | RegisterUnknown | PartUnknown | PositionMalformed | AssistedWaits,
   "look"
->;
+> = later("filesOfRegister");
 
 /** No file of that id was read, or `filesOfRegister` would not list it to the call; the two answer alike. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -404,7 +409,7 @@ export type FileBeingKept = "file_being_kept";
  *  for a standing is one the whole team may read. Admitted to a session of a member who holds contribute. */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
-export declare const settleFile: Op<
+export const settleFile: Op<
   { readonly file: string; readonly said: FileSettled; readonly reason: string | null },
   SourceFile,
   | ArgumentsMalformed
@@ -417,7 +422,7 @@ export declare const settleFile: Op<
   | ReasonMalformed
   | FileBeingKept,
   "authored"
->;
+> = later("settleFile");
 
 // ---- rows ----
 
@@ -531,7 +536,7 @@ export type RowMatch = { readonly heading: string; readonly entity: EntityId };
  *  | a plan counts | the file is placed likewise, and nothing is written |
  *  | a file is dated, dated otherwise, or a member's date is taken back (`settleFile`); or another now has the place it had | it says what it said, at its new place, and the files after its old one go by the one before it: the lines above; told only where a row's last version or its standing is then another. Put back, all is as it was |
  *  | what a file covers is corrected | it says nothing more of these rows, which stand as the files left say. What was kept from it goes to the rows of the same keys in the other data, and there it speaks of those alone until it is read again. A row of no other file goes there whole, under its own id, or is the one that has its key there (`RowId`). Each that goes is told so (`period_corrected`). Corrected back, each is as it was, but for what was read since |
- *  | a project is hidden or opened, or an import is expunged | none moves: what a file found otherwise is written, and stays. Of an expunged import's files nothing else speaks, so `RegisterRow.asOf` may be an earlier file |
+ *  | a project is hidden or opened | none moves: what a file found otherwise is written, and stays |
  *  | a document a file was, or one kept from it, is expunged | the file keeps its place, its date, its fingerprint and what it said of each row still held, and is listed, set side by side and told of in extracts as before, without that document or any words of it. A version whose cells went is none any more |
  *  | of a row, a document it stands in is expunged, another keeping it; or a new key doesn't tell it | `not_read`, for good: what was expunged comes in by no later file |
  *  | a kept file is held from use | none moves: its cells are empty until it is released (`RowVersion.heldFrom`) |
@@ -615,7 +620,7 @@ export type Searched = {
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:x2ecqv — A member's own search, view or read is not an observation
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
-export declare const searchRegisters: Op<
+export const searchRegisters: Op<
   {
     readonly registers: readonly string[] | null;
     readonly filter: RowFilter;
@@ -631,7 +636,7 @@ export declare const searchRegisters: Op<
   },
   ArgumentsMalformed | RegisterUnknown | FilterMalformed | PositionMalformed | AssistedWaits,
   "look"
->;
+> = later("searchRegisters");
 
 /** No row of that id is held. */
 export type RowUnknown = "row_unknown";
@@ -654,12 +659,12 @@ export type RowRemovedAlready = "row_removed";
 
 /** Takes a row, a position (or `null`) and a limit, and answers the row and its versions, the last in order first, then
  *  the earlier, then those out of order, by when they were read. Admitted as `searchRegisters` is. */
-export declare const readRow: Op<
+export const readRow: Op<
   { readonly row: string; readonly after: string | null; readonly limit: number },
   RegistersPage<RowVersion> & { readonly row: RegisterRow },
   ArgumentsMalformed | RowUnknown | RowRemovedAlready | PositionMalformed | AssistedWaits,
   "look"
->;
+> = later("readRow");
 
 // ---- two files side by side ----
 
@@ -692,7 +697,7 @@ export type RowBetween = {
 // canon:xrz93h — The difference between two states of a register can be seen and cited as evidence
 // canon:k96jgc — Following watches and captures, and never says what a change means
 // canon:m3nb22 — A count is a disclosure
-export declare const rowsBetween: Op<
+export const rowsBetween: Op<
   {
     readonly first: string;
     readonly second: string;
@@ -708,7 +713,7 @@ export declare const rowsBetween: Op<
   },
   ArgumentsMalformed | SourceFileUnknown | NotSameData | PositionMalformed | AssistedWaits,
   "look"
->;
+> = later("rowsBetween");
 
 /** `rowsBetween` answers no difference of that row between the two files. */
 export type NoDifference = "no_difference";
@@ -728,7 +733,7 @@ export type DifferenceUntold = "difference_untold";
 // canon:xrz93h — The difference between two states of a register can be seen and cited as evidence
 // canon:hf5a4g — Every reference points at content, in one target vocabulary
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
-export declare const citeDifference: Op<
+export const citeDifference: Op<
   { readonly first: string; readonly second: string; readonly row: string },
   { readonly pieces: readonly [PieceNamed, ...PieceNamed[]]; readonly useLimit: UseLimit | null },
   | ArgumentsMalformed
@@ -742,7 +747,7 @@ export declare const citeDifference: Op<
   | DifferenceUntold
   | RowHeld,
   "authored"
->;
+> = later("citeDifference");
 
 // ---- a row as evidence ----
 
@@ -758,12 +763,12 @@ export type RowHeld = "row_held";
 // canon:hf5a4g — Every reference points at content, in one target vocabulary
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
-export declare const citeRow: Op<
+export const citeRow: Op<
   { readonly row: string; readonly document: string | null },
   PieceNamed & { readonly useLimit: UseLimit | null },
   ArgumentsMalformed | NotASession | CapabilityMissing | RowUnknown | RowRemovedAlready | DocumentUnknown | RowHeld,
   "authored"
->;
+> = later("citeRow");
 
 /** A register's file as it is told outside the team: as `SourceFile` has it, but with no member's name, their reason or
  *  any document of the record, and saying of its period only whether a member confirmed it, and of the words of its
@@ -820,12 +825,12 @@ export type NotARow = "not_a_row";
 /** Takes the handle, the call's context, a document and a place in it, and returns the extract that travels in its
  *  stead; or refuses. For the packages that prepare a case, which take no kept file whole. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-export declare const extractOf: (
+export const extractOf: (
   registers: Registers,
   ctx: CallContext,
   document: Id<string>,
   place: Extent,
-) => Promise<Outcome<RowExtract, DocumentUnknown | NotARow | RowRemovedAlready | RowHeld>>;
+) => Promise<Outcome<RowExtract, DocumentUnknown | NotARow | RowRemovedAlready | RowHeld>> = later("extractOf");
 
 /** The number in that column is of no space the registry keeps (`ColumnRole`), so nothing but a name would join the row
  *  to anyone. */
@@ -841,7 +846,7 @@ export type NotAnIdentifier = "not_an_identifier";
  *  member who holds contribute. */
 // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
 // canon:6w0wxd — Public registers
-export declare const matchRow: Op<
+export const matchRow: Op<
   { readonly row: string; readonly heading: string; readonly entity: string },
   RegisterRow,
   | ArgumentsMalformed
@@ -855,7 +860,7 @@ export declare const matchRow: Op<
   | EntityUnknown
   | ForeignCode,
   "authored"
->;
+> = later("matchRow");
 
 /** What removing a row did: the row; the ground; whether a litigation hold covered it, or could not be asked; the
  *  copies of the kept files, each in the place of one that held it; and the documents the caller may see that a version
@@ -889,7 +894,7 @@ export type RowBeingKept = "row_being_kept";
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const removeRow: Op<
+export const removeRow: Op<
   { readonly row: string; readonly ground: ExpungeGround; readonly reason: string },
   RowRemoved,
   | ArgumentsMalformed
@@ -906,7 +911,7 @@ export declare const removeRow: Op<
   | OverLimit
   | FilesUnavailable,
   "authored"
->;
+> = later("removeRow");
 
 /** A place in the list `rowsRemovedUnderHold` answers: opaque. */
 export type RowRemovalPosition = Branded<number, "RowRemovalPosition">;
@@ -917,7 +922,7 @@ export type RowRemovalPosition = Branded<number, "RowRemovalPosition">;
  *  that keeps the holds, which alone can tell the hold's placer and the administrators. It leaves with no export.
  *  Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const rowsRemovedUnderHold: (
+export const rowsRemovedUnderHold: (
   registers: Registers,
   after: RowRemovalPosition | null,
   limit: number,
@@ -932,7 +937,7 @@ export declare const rowsRemovedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: RowRemovalPosition | null;
-};
+} = later("rowsRemovedUnderHold");
 
 /** A place in the feed `rowsMovedAfter` answers: opaque. */
 export type RowMovePosition = Branded<number, "RowMovePosition">;
@@ -963,21 +968,22 @@ export type RowMoved = {
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const rowsMovedAfter: (
+export const rowsMovedAfter: (
   registers: Registers,
   after: RowMovePosition | null,
   limit: number,
-) => { readonly moved: readonly RowMoved[]; readonly next: RowMovePosition | null };
+) => { readonly moved: readonly RowMoved[]; readonly next: RowMovePosition | null } = later("rowsMovedAfter");
 
 // ---- for `slice/register-imports`: a file as it is read, and its rows as they arrive ----
 
 /** Takes the handle, a register as it is read (`null` where several are asked at once) and a filter, and answers the
  *  filter in its one form (`RowFilter`), or why it can't be answered. */
-export declare const filterFor: (
+export const filterFor: (
   registers: Registers,
   read: RegisterRead | null,
   filter: RowFilter,
-) => Outcome<RowFilter, FilterMalformed | FilterUnanswerable, { readonly facts: readonly RefusalFact[] }>;
+) => Outcome<RowFilter, FilterMalformed | FilterUnanswerable, { readonly facts: readonly RefusalFact[] }> =
+  later("filterFor");
 
 /** The file rows were read from, as a reading knows it when it has read it: the document of the record it is, and which
  *  arrival of it is told, both `null` where this program read it at its source; there `address`, where it was served,
@@ -1012,7 +1018,7 @@ export type FileToPlace = {
  *  settled it since: the one place that says what a file is and where it came from, for a row, a reading and an
  *  extract. Of a document that is one arrival, the last by a fetch when it is read, else the first: its address is what
  *  capture says of it at each telling, and the rest stays as it was noted. */
-export declare const sourceFileOf: (registers: Registers, file: FileToPlace) => SourceFile;
+export const sourceFileOf: (registers: Registers, file: FileToPlace) => SourceFile = later("sourceFileOf");
 
 /** What tells a row among those of its part: a digest of its key, or, where it has none, of its kept cells. Rows of one
  *  `RowKnown` are told apart by their cells (`RowId`). It is a text, all of one length, and rows are compared in its
@@ -1036,16 +1042,19 @@ export type RowArrived = {
   readonly emptied: readonly string[];
 };
 
-/** Takes a file opened, the filter in its one form and a row of that file, and answers the row as it is taken, or why
- *  not. The columns not kept and the contacts found are left out before anything else (`PHONE_LEFT_OUT`,
- *  `ADDRESS_LEFT_OUT`), so what it answers may be stored. The filter reads cells here as in a search. A row that isn't
- *  wanted is answered too, since it may be one held that now reads otherwise (`rowsMeeting`). */
+/** Takes the handle, a register as it is read, the filter in its one form, what a file of it tells of itself and a row
+ *  of that file, and answers the row as it is taken, or why not. The columns not kept and the contacts found are left
+ *  out before anything else (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`), so what it answers may be stored. The filter reads
+ *  cells here as in a search. A row that isn't wanted is answered too, since it may be one held that now reads
+ *  otherwise (`rowsMeeting`). */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export declare const arrivingRow: (
-  opened: RegisterFileOpened,
+export const arrivingRow: (
+  registers: Registers,
+  read: RegisterRead,
   filter: RowFilter,
+  told: RegisterFileOpened["told"],
   row: RowStated,
-) => Outcome<RowArrived, RowNotTaken>;
+) => Outcome<RowArrived, RowNotTaken> = later("arrivingRow");
 
 // ---- for `slice/register-imports`: comparing, marking and keeping rows ----
 
@@ -1064,18 +1073,18 @@ export type PartHeld = {
  *  for its verdict, or is held from use, holds nobody up: its rows are compared by digests listed as it was kept. That
  *  one reading at a time compares and keeps rows of a part is the caller's to see to; were there two, `markRows` would
  *  refuse the later. */
-export declare const partStands: (
+export const partStands: (
   registers: Registers,
   read: RegisterRead,
   part: string,
   file: FileReadFrom | null,
-) => PartHeld | null;
+) => PartHeld | null = later("partStands");
 
 /** A row held that a filter covers, and what tells it. */
 export type RowCovered = { readonly row: RowId; readonly known: RowKnown };
 
 /** The most rows of one stretch, those that came and those covered counted together. */
-export declare const STRETCH_ROWS_MAX: 2000;
+export const STRETCH_ROWS_MAX: 2000 = STRETCH_ROWS_MAXImpl;
 
 /** Takes the handle, a register as it is read, which data the file holds, the filter in its one form, what to read
  *  after (`null` for the start) and a limit, at most `STRETCH_ROWS_MAX`, and answers the rows held that the filter
@@ -1087,14 +1096,14 @@ export declare const STRETCH_ROWS_MAX: 2000;
  *  since by them it judges which lines to drop, and goes by that list to its end. It reads files, so no transaction is
  *  open around it. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export declare const rowsMeeting: (
+export const rowsMeeting: (
   registers: Registers,
   read: RegisterRead,
   data: DataOf,
   filter: RowFilter,
   after: RowKnown | null,
   limit: number,
-) => Promise<{ readonly rows: readonly RowCovered[]; readonly next: RowKnown | null }>;
+) => Promise<{ readonly rows: readonly RowCovered[]; readonly next: RowKnown | null }> = later("rowsMeeting");
 
 /** How far what came speaks of the rows it does not hold: `whole`, a file of the part read to its end with every line
  *  of it taken; `lines_unread`, one of which some line was not; `answer`, a source's answer to a query, or a small part
@@ -1168,11 +1177,11 @@ export type StretchCompared = Branded<
  *
  *  It writes nothing, reads files, and runs with no transaction open; asked twice it answers the same. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const setAgainstHeld: (
+export const setAgainstHeld: (
   registers: Registers,
   ctx: CallContext,
   stretch: RowsAgainst,
-) => Promise<StretchCompared>;
+) => Promise<StretchCompared> = later("setAgainstHeld");
 
 /** Since the stretch was compared something of its part changed: a row or a kept file of it was removed, rows of it
  *  were kept or marked, a member settled a file of it, this one too, or what is said of the register changed. Nothing
@@ -1191,13 +1200,13 @@ export type ComparedStale = "compared_stale";
  *  refuses, writing nothing. If the caller throws, all of it is undone, the flags among it, with the caller's own
  *  writes: a reading writes its counts and its place in the same transaction, so no stretch counts twice. */
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
-export declare const markRows: (
+export const markRows: (
   registers: Registers,
   tx: Transaction,
   ctx: CallContext,
   reading: ReadingId,
   compared: StretchCompared,
-) => Outcome<true, ComparedStale>;
+) => Outcome<true, ComparedStale> = later("markRows");
 
 /** What is to be kept as one file: the register as it is read; the reading, and which of the files it keeps this is,
  *  counted from 1; the file its rows were read from (`source`), how it was fetched and by which host it was served,
@@ -1239,22 +1248,23 @@ export type RegisterMoved = "register_moved";
  *     is where a member settled the file to cover something else since its rows were compared. A date they settled is
  *     gone by as the rows are kept. From here on the register is in use (`RegisterInUse`), and no row of the file can
  *     be removed until it is kept (`RowBeingKept`).
- *  2. *Filed,* with why it came in beside a better one (`WhyLesser`). Bytes the record holds already are this file only
- *     where they were filed under this meaning; else the file is told apart by blank lines, which hold no row, and
- *     filed as its own. Of a register a member named, the file's name gives the id and never their words, which may be
- *     expunged (`forgetNamedWords`).
+ *  2. *Filed.* Why it came in beside a better one (`WhyLesser`) is kept here. Bytes the record holds already are this
+ *     file only where they were filed under this meaning; else the file is told apart by blank lines, which hold no
+ *     row, and filed as its own. Of a register a member named, the file's name gives the id and never their words,
+ *     which may be expunged (`forgetNamedWords`).
  *  3. *Kept.* In one commit the rows are held, what moved is told, where a row's last version is another now, the files
  *     in which the one before stands are set `modified`, and `also` is called with the transaction, so that a reading's
- *     place moves with its rows. A row that went meanwhile with another file is held as one kept in two files is
- *     (`RowRemovedAlready`). It waits for nothing. If `also` throws, all of this commit is undone and the file stays as
- *     filed.
+ *     place moves with its rows. Each version has the register as it is described there and then (`RowVersion.then`),
+ *     so that no words expunged since the reading began come back. A row that went meanwhile with another file is held
+ *     as one kept in two files is (`RowRemovedAlready`). It waits for nothing. If `also` throws, all of this commit is
+ *     undone and the file stays as filed.
  *
  *  Asked again for the same file of the same reading, after a stop anywhere or after it was all done, it files nothing
  *  twice: it does what is left, and calls `also` in a transaction of its own where the rows were kept already. What a
  *  reading that was cut never asks for again `register-rows` ends, since a file that is filed is evidence. A refusal
  *  before the file was filed leaves nothing. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export declare const keepRows: (
+export const keepRows: (
   registers: Registers,
   ctx: CallContext,
   keep: RowsKeep,
@@ -1264,7 +1274,7 @@ export declare const keepRows: (
     RowsKeptNow,
     RegisterMoved | ComparedStale | MemberGone | DocumentUnknown | DocumentNotInUse | DocumentLimited | FilesUnavailable
   >
->;
+> = later("keepRows");
 
 // ---- for `slice/register-imports`: what a reading came to, and what it says of itself ----
 
@@ -1300,16 +1310,17 @@ export type KeptOf = {
  *  added, how many read otherwise than before and how many came in behind what is shown: counted once, as they were
  *  kept, and as they were though one was removed since. A reading waits by it: it has ended once every file is `ready`,
  *  held from use or gone. It writes nothing. */
-export declare const keptOf: (
+export const keptOf: (
   registers: Registers,
   reading: ReadingId,
-) => { readonly files: readonly KeptOf[]; readonly added: number; readonly changed: number; readonly behind: number };
+) => { readonly files: readonly KeptOf[]; readonly added: number; readonly changed: number; readonly behind: number } =
+  later("keptOf");
 
 /** Takes the handle, the call's context, a reading, which rows, a position (or `null`) and a limit, and answers the
  *  rows it added, those that read otherwise than before, each with the version it replaced, those of which a version
  *  came in behind the one shown, each with that version, and those it found gone or did not find. That the call may see
  *  the reading is the caller's to have judged. */
-export declare const rowsOfReading: (
+export const rowsOfReading: (
   registers: Registers,
   ctx: CallContext,
   reading: ReadingId,
@@ -1325,7 +1336,7 @@ export declare const rowsOfReading: (
     }>,
     PositionMalformed
   >
->;
+> = later("rowsOfReading");
 
 /** Takes the handle, the open transaction in which a reading ends whole, which it joins, the reading, its register,
  *  when it ended, and of each part it read whole how many bytes and rows that proved to have, and which files its
@@ -1336,7 +1347,7 @@ export declare const rowsOfReading: (
  *  none here, of the document whose own date is the latest of the part's. Of any other no size is noted. A plan's count
  *  never is, since a plan is its maker's alone. */
 // canon:m3nb22 — A count is a disclosure
-export declare const noteRead: (
+export const noteRead: (
   registers: Registers,
   tx: Transaction,
   note: {
@@ -1346,23 +1357,23 @@ export declare const noteRead: (
     readonly parts: readonly { readonly part: string; readonly bytes: number; readonly rows: number }[];
     readonly unchanged: readonly SourceFileId[];
   },
-) => void;
+) => void = later("noteRead");
 
 /** Takes the handle, the open transaction of `expungeRegisterWords` of `slice/register-imports`, which it joins, a
- *  register a member named, the ground, the member whose act it is and what the litigation hold's check answered of
- *  that register, and has every version of what was said of it before the one that stands removed (`forgetStatedWords`
- *  of `slice/register-list`), answering `true`; `false` where there is none; or refuses. In either case it writes
- *  nothing. A name, a source or an address that only a version removed had goes from the versions of rows too
- *  (`RegisterThen`), which then say what stands now; no kept file has them (`keepRows`). */
+ *  register a member named, the ground, the member whose act it is and what the litigation hold's check answered of the
+ *  whole store, and has every version of what was said of it before the one that stands removed (`forgetStatedWords` of
+ *  `slice/register-list`), answering `true`; `false` where there is none; or refuses. In either case it writes nothing.
+ *  A name, a source or an address that only a version removed had goes from the versions of rows too (`RegisterThen`),
+ *  which then say what stands now; no kept file has them (`keepRows`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const forgetNamedWords: (
+export const forgetNamedWords: (
   registers: Registers,
   tx: Transaction,
   register: string,
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
-) => Outcome<boolean, GroundIncomplete | HoldInPlace | HoldUnknown>;
+) => Outcome<boolean, GroundIncomplete | HoldInPlace | HoldUnknown> = later("forgetNamedWords");
 
 // ---- the slot ----
 
@@ -1380,27 +1391,26 @@ export type ImportsSeen = (
 }[];
 
 /** Answers by what filter a reading asked a file, by its SHA-256, narrowed to the number where the file is an answer
- *  for one; and whether every member may see that import now; or `null` where the reading is not held, as once its
- *  import was expunged, when its file speaks only of the rows something was written of. By it `slice/registers` judges
- *  of which rows a file speaks (`RowStanding`), and tells the filter to nobody. `open` is asked once, as the first rows
- *  of the file are marked, and noted with the file (`FileOrder`). It waits for nothing. */
+ *  for one; and whether every member may see that import now. By it `slice/registers` judges of which rows a file
+ *  speaks (`RowStanding`), and tells the filter to nobody. `open` is asked once, as the first rows of the file are
+ *  marked, and noted with the file (`FileOrder`). It waits for nothing. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type AskedOfFile = (
   reading: ReadingId,
   file: Sha256Hex,
-) => { readonly filter: RowFilter; readonly open: boolean } | null;
+) => { readonly filter: RowFilter; readonly open: boolean };
 
 /** Takes the handle and the two that `slice/register-imports` answers, and registers them; there is one of each. By it
  *  a search says what brought rows in (`Searched.by`), a register when it was last read and how big it is, beyond what
  *  every reader may know (`RegisterHeld`, `Figure`), and a register the profiles list no longer is told where nothing
  *  of it is held (`RegisterFrom`). Until they are given, and where one throws, each answers as it does to a call that
- *  sees no import, which nothing it says denies. */
+ *  sees no import, which nothing it says denies, and a file speaks only of the rows something was written of. */
 // canon:wwwc20 — A "no" always says which kind it is
-export declare const registerImportsSeen: (
+export const registerImportsSeen: (
   registers: Registers,
   seen: ImportsSeen,
   asked: AskedOfFile,
-) => Outcome<true, SlotFilled>;
+) => Outcome<true, SlotFilled> = later("registerImportsSeen");
 
 // ---- for the packages below and above ----
 
@@ -1409,32 +1419,32 @@ export declare const registerImportsSeen: (
  *  and until its rows are held here `kept` is `null`. It is the one answer of what is a kept file, for content and for
  *  `intake/text` alike (`rowPlaces`), asked at each call. While a document is being expunged it still answers. It waits
  *  for nothing and applies no sight. */
-export declare const keptFileOf: (
+export const keptFileOf: (
   registers: Registers,
   document: Id<string>,
-) => { readonly kept: { readonly register: RegisterId; readonly part: string } | null } | null;
+) => { readonly kept: { readonly register: RegisterId; readonly part: string } | null } | null = later("keptFileOf");
 
 /** Takes the handle, and returns what `slice/content` asks of a document that is a register's kept file, at most
  *  `ROWS_ANSWER_MAX` bytes of cells at a time. `holds` is `keptFileOf`; given to `intake/text` too, for its
  *  `registerRegisterFiles`, it tells it that the document is not to be read into the text of the record. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 // canon:s6ssw6 — A captured register is held as hashed tables, read only on request, and kept out of members' reads unless asked
-export declare const rowPlaces: (registers: Registers) => RowPlaces;
+export const rowPlaces: (registers: Registers) => RowPlaces = later("rowPlaces");
 
 /** Takes the handle, the call's context and at most `REGISTERS_PAGE_MAX` rows, and returns each in the order asked, or
  *  `null` for one not held, removed or held from use, as many from the first as `ROWS_ANSWER_MAX` holds and one at
  *  least; asking more than that is a defect and throws. It is for the packages
  *  that read rows into money or other facts, which they do only at a member's request. */
 // canon:pww726 — A ledger stays a captured table, and becomes money facts only at a member's request
-export declare const rowsNamed: (
+export const rowsNamed: (
   registers: Registers,
   ctx: CallContext,
   rows: readonly RowId[],
-) => Promise<readonly (RegisterRow | null)[]>;
+) => Promise<readonly (RegisterRow | null)[]> = later("rowsNamed");
 
 /** Takes the handle, and returns what withholding asks before a document is limited to projects
  *  (`registerRestingReader`): what rests on each document that is no edge of the record, which is the rows of the whole
  *  team's taken from it, and those of a file being kept, from the first commit of `keepRows`. A reading or a count
  *  under way that takes some is `slice/register-imports`' to say (`registerImportsResting`). */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const registersResting: (registers: Registers) => RestingReader;
+export const registersResting: (registers: Registers) => RestingReader = later("registersResting");

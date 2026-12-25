@@ -365,7 +365,7 @@
       "path": "packages/slice/watches"
     },
     {
-      "path": "packages/slice/registers/test"
+      "path": "packages/slice/registers"
     },
     {
       "path": "packages/slice/register-imports"
