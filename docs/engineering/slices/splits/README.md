@@ -28,6 +28,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | [case-document](case-document.md) | 201 | `case-facts` 73, `case-document` 74, `case-judging` 61 |
 | [ai-accounts](ai-accounts.md) | 168 | `ai-catalog` 66, `ai-accounts` 74, `ai-use` 54 |
 | [record](record.md) | 150 | `record-declared` 62, `record` 86, `passages` 18 (written) |
+| [record, again](record-forms.md) | 96.5 | `record` 65, `record-forms` 36 (both bound, on drafts of the contracts); Bob is to see it first (`qdpvwq3f9`) |
 | [operations](operations.md) | 130 | `standing-acts` 78 (81 bound), `operations` 72 (75 bound), `sweeps` 37 (39 bound), measured on the contracts |
 | [fetch](fetch.md) | 129 | `addresses` 10, `fetch` 84, `member-sign-ins` 28, `attestations` 33 (measured on the contracts) |
 | [import](import.md) | 127 | `import-keeping` 78 (81 bound, two checkers), `import` 54 (56 bound), `import-arrivals` 47 (49 bound), `import-lens` 26 (27 bound), measured on the contracts |
