@@ -14,6 +14,7 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import { occurrenceAt } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
+import { BASIS_NAME } from "./declare.ts";
 import { type Earns, earnsOf, Look, stronger } from "./earns.ts";
 import { FOR_THE_TEAM } from "./legs.ts";
 import { compare, limitOf, type Now, namedBy, nowOf, type OccurrenceNow, reaches } from "./now.ts";
@@ -159,11 +160,11 @@ async function targetAsked(
     "relationship" in target &&
     (target as { readonly relationship: unknown }).relationship === "in_tension_with"
   )
-    return refuse("leg_never", { facts: [{ name: "kind", code: "lead" }] });
+    return refuse("leg_never", { facts: [{ name: "kind", code: "lead", owner: BASIS_NAME }] });
   const read = readLegTarget(target);
   if (!read.ok) {
     const facts: readonly RefusalFact[] = [
-      ...(read.never === null ? [] : [{ name: "kind", code: read.never }]),
+      ...(read.never === null ? [] : [{ name: "kind", code: read.never, owner: BASIS_NAME }]),
       ...(read.field === null ? [] : [{ name: "field", value: read.field }]),
     ];
     return refuse(read.code, facts.length === 0 ? {} : { facts });
@@ -281,7 +282,7 @@ export const lettersJudged: typeof C.lettersJudged = (judged, stated, hunch, not
     const letter = stated[axis];
     if (letter === null) continue;
     const refused = (code: C.LettersRefused, more: readonly RefusalFact[] = []) =>
-      refuse(code, { facts: [{ name: "axis", code: axis }, ...more] });
+      refuse(code, { facts: [{ name: "axis", code: axis, owner: BASIS_NAME }, ...more] });
     if (hunch) return refused("hunch_graded");
     if (axis === "capture" && FINDINGS.includes(target.kind)) return refused("letter_without_referent");
     if (axis === "capture" && letter === "D") return refused("letter_not_on_axis");

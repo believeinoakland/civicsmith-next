@@ -18,6 +18,7 @@ const nameOf = (words: string): PackageName => {
   return parsed.value;
 };
 export const PACKAGE_NAME: PackageName = nameOf("slice-question-reading");
+export const BASIS_NAME: PackageName = nameOf("slice-basis");
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
 export const QUESTION_READING_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({

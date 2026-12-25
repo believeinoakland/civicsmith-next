@@ -11,6 +11,7 @@ type Met = Codes<
   | Basis.CreditLevel
   | At<Basis.LegTarget, "kind">
   | Basis.LegRole
+  | Basis.NeverALeg
   | At<Basis.LegFacts, "inherits.from">
   | Basis.LegKind
   | Basis.BoundKind
@@ -48,6 +49,11 @@ export const basis = vocabulary<Met, typeof UNMET>()({
   calculation: "A calculation",
   occurrence: "A duty that fell due",
   derived_connection: "A connection",
+  action: "An action",
+  hypothesis: "A hypothesis",
+  lead: "A lead",
+  theme: "A theme",
+  opinion: "An opinion",
   supports: "Supports",
   cuts_against: "Cuts against",
   finding: "from the finding it rests on",

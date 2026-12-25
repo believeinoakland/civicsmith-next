@@ -20,7 +20,7 @@ import {
   writeVersion,
 } from "../../contract.ts";
 import { PAIRED, TO_INTERPRET } from "../../src/tables.ts";
-import { type ArgsOf, asked, cited, legOf, means, paragraph, REASON, type World, writing } from "./support.ts";
+import { type ArgsOf, asked, cited, concluding, legOf, means, paragraph, REASON, type World, writing } from "./support.ts";
 import { MINE, world } from "./world.ts";
 
 const LETTER = "The port paid Harbor Freight twice.\n\nHarbor Freight sent one invoice.\n\nNobody asked why.";
@@ -57,20 +57,6 @@ async function inForce(
   const { content: held } = await w.done("ann", readBiasSet, { set, revision: null });
   return held.statements.map(({ id }) => ({ set, statement: id }));
 }
-
-const concluding = async (
-  w: World,
-  question: string,
-  version: string,
-  given: Partial<ArgsOf<typeof concludeQuestion>> = {},
-): Promise<ArgsOf<typeof concludeQuestion>> => ({
-  question,
-  seen: (await w.read(question)).seen,
-  version,
-  falsifier: { none: true },
-  drafted: null,
-  ...given,
-});
 
 export const Cases = casesObject({
   // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it

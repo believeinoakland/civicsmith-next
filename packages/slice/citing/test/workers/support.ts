@@ -4,7 +4,13 @@ import type { Op } from "@civicsmith/kernel-ops";
 import { openQuestion } from "@civicsmith/slice-inquiry";
 import type { HeldLeg, HeldQuestion } from "@civicsmith/slice-question-keeping";
 import { testify } from "@civicsmith/substrate-entities";
-import { citeLeg, type suggestVersion, type VersionProposal, type writeVersion } from "../../contract.ts";
+import {
+  citeLeg,
+  type concludeQuestion,
+  type suggestVersion,
+  type VersionProposal,
+  type writeVersion,
+} from "../../contract.ts";
 import type { Who, world } from "./world.ts";
 
 export type World = Awaited<ReturnType<typeof world>>;
@@ -81,6 +87,21 @@ export const writing = async (
   legs,
   grounds: [],
   regroupedWhy: null,
+  drafted: null,
+  ...given,
+});
+
+/** What concluding a question on a version takes, plain but for what is given. */
+export const concluding = async (
+  w: World,
+  question: string,
+  version: string,
+  given: Partial<ArgsOf<typeof concludeQuestion>> = {},
+): Promise<ArgsOf<typeof concludeQuestion>> => ({
+  question,
+  seen: (await w.read(question)).seen,
+  version,
+  falsifier: { none: true },
   drafted: null,
   ...given,
 });

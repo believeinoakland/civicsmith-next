@@ -25,7 +25,7 @@ import {
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { heldDocuments, newerDocuments } from "@civicsmith/intake-review";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
-import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
+import { bindSecretsPackage, CREDENTIALS_PACKAGE, keyStanding, startCredentials } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, type JsonValue, type Outcome, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { bindItemPackage, createItemCatalog, itemReader, readItems } from "@civicsmith/kernel-notice";
@@ -37,6 +37,7 @@ import {
   type Nature,
   type OffendingItems,
   type Op,
+  provideOp,
   type ResolvedCaller,
   type RunId,
   type RunSubject,
@@ -61,6 +62,8 @@ import {
   createRecord,
   heldAndVisible,
   RECORD_PACKAGE,
+  recordRebuild,
+  registerEveryProjectReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -76,6 +79,7 @@ import {
   bindEveryScope,
   bindPackage,
   fileKey,
+  type OwnerRebuild,
   openFiles,
   openStore,
   type PackageDeclaration,
@@ -92,22 +96,27 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
-import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
-import { CONTENT_PACKAGE, OBSERVATION, passageReader, startContent } from "@civicsmith/slice-content";
-import { INQUIRY_ITEMS, INQUIRY_PACKAGE, startInquiry } from "@civicsmith/slice-inquiry";
-import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
-import { PUBLICATION_PACKAGE } from "@civicsmith/slice-publication";
+import { BIAS_BUNDLE, BIAS_PACKAGE, biasRebuild, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
+import { CONTENT_PACKAGE, contentRebuild, OBSERVATION, passageReader, startContent } from "@civicsmith/slice-content";
+import { INQUIRY_ITEMS, INQUIRY_PACKAGE, inquiryRebuild, startInquiry } from "@civicsmith/slice-inquiry";
+import { LOOKS_PACKAGE, looksRebuild, startLooks } from "@civicsmith/slice-looks";
+import { drawCaseId, PUBLICATION_PACKAGE } from "@civicsmith/slice-publication";
 import {
   type HeldAct,
   type HeldNext,
   heldQuestion,
   INQUIRY_TYPES,
   QUESTION_KEEPING_PACKAGE,
+  questionKeepingRebuild,
   startQuestionKeeping,
   writeHeld,
 } from "@civicsmith/slice-question-keeping";
-import { QUESTION_READING_PACKAGE, startQuestionReading } from "@civicsmith/slice-question-reading";
-import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
+import {
+  QUESTION_READING_PACKAGE,
+  questionReadingRebuild,
+  startQuestionReading,
+} from "@civicsmith/slice-question-reading";
+import { CALENDAR_PACKAGE, calendarRebuild, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { createEntity, ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
@@ -138,16 +147,29 @@ import {
   startTime,
   TIME_PACKAGE,
   TIME_WORK_KIND,
+  timeRebuild,
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import { type CasesEnv } from "@civicsmith/workers-test/cases";
-import { ACQUISITION_FAMILY_FORGETTERS, startAcquisitionFamily } from "@civicsmith/world-acquisition";
+import {
+  ACQUISITION_FAMILY_FORGETTERS,
+  acquisitionFamilyRebuilds,
+  startAcquisitionFamily,
+} from "@civicsmith/world-acquisition";
 import { startAnalysisFamily } from "@civicsmith/world-analysis";
-import { startCaptureFamily } from "@civicsmith/world-capture";
+import { captureFamilyRebuilds, startCaptureFamily } from "@civicsmith/world-capture";
 import { startNormsFamily } from "@civicsmith/world-norms";
-import { startPublishedFamily } from "@civicsmith/world-published";
+import { publishedFamilyRebuilds, startPublishedFamily } from "@civicsmith/world-published";
+import { newKey, paperOf, publishCase, soundCase } from "@civicsmith/world-published/publishers";
 import { startSourcesFamily } from "@civicsmith/world-sources";
-import { bindQuestionOpener, CITING_ITEMS, CITING_PACKAGE, startCiting, VERSION_WORK } from "../../contract.ts";
+import {
+  bindQuestionOpener,
+  CITING_ITEMS,
+  CITING_PACKAGE,
+  citingRebuild,
+  startCiting,
+  VERSION_WORK,
+} from "../../contract.ts";
 
 const actor = (name: string) => value(parseActor(name));
 const at = (ms: number) => new Date(ms).toISOString() as Instant;
@@ -295,6 +317,19 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       }),
     ),
   );
+  const key = await newKey();
+  value(
+    provideOp(
+      holdOf(CREDENTIALS_PACKAGE),
+      keyStanding,
+      async (_ctx, asked) => {
+        const accepted = asked.member === "bo" && (asked.key as string) === key.key;
+        return { ok: true, value: { accepted, why: accepted ? null : ("key_absent" as const) } };
+      },
+      null,
+      null,
+    ),
+  );
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(
@@ -310,6 +345,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     return named === undefined ? null : { owners: named, active: named };
   };
   value(registerProjectReader(record, owners));
+  value(registerEveryProjectReader(record, () => PROJECTS as unknown as readonly never[]));
   const corpus = (declaration: PackageDeclaration<"corpus">, types: Parameters<typeof bindRecordPackage>[3] = []) =>
     value(bindRecordPackage(record, scopes.corpus, declaration, types));
   const dimensions = createDimensions();
@@ -516,7 +552,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   // The cases limit a document by the record alone, through capture's own holds.
   const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
-  const { keeping, capturing, gathering, reviewing, withholding, rawFiles, waitingFiles } = startCaptureFamily({
+  const captureFamily = startCaptureFamily({
     holds: (of) => ({
       store: of === CAPTURE_PACKAGE ? captureStore : bound(of),
       ops: holdOf(of),
@@ -547,6 +583,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     clock,
     randomness,
   });
+  const { keeping, capturing, gathering, reviewing, withholding, rawFiles, waitingFiles } = captureFamily;
   value(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
 
   /** What the scanner says of each file by its digest; of every other that it is clean. */
@@ -605,7 +642,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   );
   value(registerUseReader(record, useReader(safety)));
 
-  const { text, interpreting, acquiring } = startAcquisitionFamily({
+  const acquisitionFamily = startAcquisitionFamily({
     holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
     recordOf: corpus,
     workOf,
@@ -622,6 +659,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     clock,
     randomness,
   });
+  const { text, interpreting, acquiring } = acquisitionFamily;
   value(registerTextReader(ties, textReader(text)));
   // `slice/find`'s index stands in here as one that keeps nothing, since nothing is read without one.
   const nothing = (): void => undefined;
@@ -798,7 +836,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     }),
   );
   const whole: { ctx: CallContext | null } = { ctx: null };
-  const { publication } = startPublishedFamily({
+  const published = startPublishedFamily({
     holds,
     recordOf: (of, types) => value(bindRecordPackage(record, scopes.published, of, types)),
     files: value(openFiles(bucket, filesOf, "published")),
@@ -813,6 +851,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     },
     containers: (files) => files.map(() => []),
   });
+  const { publication } = published;
   const wholeNow = (): CallContext => whole.ctx ?? assert.fail("the whole object is not started yet");
   const everyProject = () => PROJECTS as unknown as readonly never[];
   const { held, writing } = value(
@@ -1060,6 +1099,32 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   };
   /** The rows of one of this package's tables. */
   const rows = (table: TableDeclaration) => value(readRows(own.store, sql`SELECT * FROM ${table}`));
+  /** Publishes the first edition of a new case, signed by bo, whose one finding is a question resting on a document. */
+  const publish = async (question: string, document: Id<string>): Promise<Id<"CASE">> => {
+    await turn();
+    clock.advance(SECOND);
+    const all = { ...published, clock, team: "oakland-team" as TeamSlug };
+    const about = { project: TIPS, question: question as Id<string>, papers: [paperOf(document)] } as const;
+    const made = soundCase(all, value(drawCaseId(publication)), about);
+    await publishCase(all, { ctx: await as("bo"), member: actor("bo"), key }, made);
+    return made.case;
+  };
+  /** What the packages here do over their tables once a team's copy is put back, each after those it is made from. */
+  const rebuilds = (): readonly OwnerRebuild[] => [
+    recordRebuild(scopes, everyProject, randomness),
+    timeRebuild(time),
+    calendarRebuild(calendar),
+    looksRebuild(looks),
+    ...captureFamilyRebuilds(captureFamily),
+    ...acquisitionFamilyRebuilds(acquisitionFamily),
+    contentRebuild(contents),
+    biasRebuild(bias),
+    ...publishedFamilyRebuilds(published),
+    questionKeepingRebuild(held),
+    inquiryRebuild(inquiries),
+    questionReadingRebuild(reading),
+    citingRebuild(citing),
+  ];
   /** What only a statement can bring about here, such as a pairing whose finder isn't started. */
   const put = (statement: Statement) =>
     value(
@@ -1074,6 +1139,9 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     here,
     requests,
     own: { name: CITING_PACKAGE.name, store: own.store },
+    store,
+    publish,
+    rebuilds,
     clock,
     held,
     reading,

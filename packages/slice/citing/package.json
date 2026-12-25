@@ -39,6 +39,7 @@
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",
+    "@civicsmith/intake-withholding": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",
