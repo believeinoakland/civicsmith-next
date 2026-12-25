@@ -37,6 +37,7 @@
     "@civicsmith/substrate-entities": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/fleet-ocr-worker": "workspace:*",
     "@civicsmith/found-formats-container": "workspace:*",

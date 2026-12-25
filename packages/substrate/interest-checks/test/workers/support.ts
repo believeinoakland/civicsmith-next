@@ -341,7 +341,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       time,
       money,
       jurisdiction: () => current,
-      contribute: (ctx) => contributors.has(ctx.caller),
       cover: () => null,
       clock,
     }),

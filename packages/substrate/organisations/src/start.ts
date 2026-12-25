@@ -20,6 +20,7 @@ import { organisationsFind } from "./find.ts";
 import { importSourceLinesRun, linesOfRun, readLineRun, recordLineRun, withdrawLineRun } from "./line-acts.ts";
 import { isTie, lineRow, lineView } from "./lines.ts";
 import { HUB_BOUND, kindsToRegister, neighboursOf } from "./neighbours.ts";
+import { confirmOfficesRun, correctOfficeRun, officesAsHeldRun } from "./office-acts.ts";
 import { sectorsOfRun, seedOfficesRun, setSectorRun } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
@@ -28,6 +29,7 @@ import {
   proposeToOrganisationsRun,
   setAsideOrganisationsProposalRun,
 } from "./proposals.ts";
+import { linesRemovedOfRun } from "./removed.ts";
 import { OrgState } from "./state.ts";
 import {
   careerOfRun,
@@ -108,6 +110,9 @@ export function startOrganisations(
     provide(D.setSector, setSectorRun),
     provide(D.sectorsOf, sectorsOfRun),
     provide(D.seedOffices, seedOfficesRun),
+    provide(D.officesAsHeld, officesAsHeldRun),
+    provide(D.confirmOffices, confirmOfficesRun),
+    provide(D.correctOffice, correctOfficeRun),
     provide(D.readLine, readLineRun),
     provide(D.linesOf, linesOfRun),
     provide(D.structureAt, structureAtRun),
@@ -124,6 +129,7 @@ export function startOrganisations(
     provide(D.disclosedTies, disclosedTiesRun),
     provide(D.tieMatches, tieMatchesRun),
     provide(D.expunge, expungeRun),
+    provide(D.linesRemovedOf, linesRemovedOfRun),
     provide(D.proposeToOrganisations, proposeToOrganisationsRun),
     provide(D.openOrganisationsProposals, openOrganisationsProposalsRun),
     provide(D.acceptOrganisationsProposal, acceptOrganisationsProposalRun),
