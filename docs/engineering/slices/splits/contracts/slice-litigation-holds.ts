@@ -85,7 +85,6 @@ import type {
   CustodyReader,
   NotASession,
   PositionCode,
-  PositionReader,
   ProjectAbsent,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
@@ -131,10 +130,11 @@ import type {
   Written,
 } from "@civicsmith/slice-action";
 import type { CaseDrafts } from "@civicsmith/slice-case-drafts";
+import type { Preparing } from "@civicsmith/slice-case-preparation";
 import type { QuestionOpener } from "@civicsmith/slice-citing";
 import type { Docket, FilingId } from "@civicsmith/slice-docket";
 import type { PersonUnacknowledged, QuestionId } from "@civicsmith/slice-inquiry";
-import type { DemandKindReader } from "@civicsmith/slice-project-stances";
+import type { DemandKindReader, ProjectStances } from "@civicsmith/slice-project-stances";
 import type { CaseUnknown } from "@civicsmith/slice-public-docket";
 
 // ---- binding ----
@@ -181,10 +181,10 @@ export type CaseReader = (
 ) => { readonly case: Id<"CASE">; readonly project: Id<string> } | null;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler and items,
- *  bound with `LITIGATION_HOLDS_ITEMS`; its hold on questions it opens; the handles of actions, the docket and the
- *  drafts of cases; the reader of cases; authority's readers; the kinds of lawful demand; the team's jurisdiction,
- *  in whose zone the day of an act is read; the context of the scheduler's own calls, which sees every project, for
- *  what is so and is shown to nobody; the clock and the randomness. */
+ *  bound with `LITIGATION_HOLDS_ITEMS`; its hold on questions it opens; the handles of actions, the docket, the
+ *  drafts of cases and the cases prepared; the reader of cases; authority's readers; the kinds of lawful demand; the
+ *  team's jurisdiction, in whose zone the day of an act is read; the context of the scheduler's own calls, which
+ *  sees every project, for what is so and is shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type LitigationHoldsStart = {
   readonly store: PackageStore;
@@ -196,9 +196,10 @@ export type LitigationHoldsStart = {
   readonly actions: Actions;
   readonly docket: Docket;
   readonly caseDrafts: CaseDrafts;
+  readonly preparing: Preparing;
   readonly cases: CaseReader;
   readonly contribute: ContributeReader;
-  readonly position: PositionReader;
+  readonly stances: ProjectStances;
   readonly owners: ProjectReader;
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
@@ -221,16 +222,17 @@ export type LitigationHoldsStart = {
 // canon:aqe6nw — What a consumer costs a team
 export type LitigationHoldsConsumer = "action-holds";
 
-/** Takes what this package is given; registers with the record its two kinds of row; gives `slice/case-drafts` its
- *  reader of holds (`registerDraftHolds`), which is `publicationHeld`; registers its consumer and its producers of
- *  items; provides every op below; and returns the handle, or refuses. Called once by the composition root, at
- *  startup.
+/** Takes what this package is given; registers with the record its two kinds of row; gives `slice/case-drafts` and
+ *  `slice/case-preparation` their reader of holds (`registerDraftHolds`, `registerPreparationHolds`), which is
+ *  `publicationHeld`; registers its consumer and its producers of items; provides every op below; and returns the
+ *  handle, or refuses. Called once by the composition root, at startup.
  *
  *  Every op that looks admits a member's session and the assistant. Recording and marking pressure, opening a
  *  question of it and expunging admit the session of a member who holds contribute and, in a project, has joined it.
  *  Placing and releasing a hold, saying that none is needed and recording a notice admit the session of any member
- *  who may see what is held as `sees` has it (rule: who sees an action, `slice/action-keeping`), or the project's
- *  own thinking, or the case: never one let in only by a published case to a project's thinking. */
+ *  who may see what is held as `sees` has it (rule: who sees an action, `slice/action-keeping`), or who takes part
+ *  in the project held or sees it in full (`gate` of `slice/project-stances`), or who sees the case: never one let
+ *  in only by a published case to a project's thinking. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:6yerxn — A member takes every act that commits the team
 export declare const startLitigationHolds: (
@@ -471,10 +473,11 @@ export declare const beforeReleasing: Op<
 
 /** Takes a hold and why, and releases it. Any member who may see what it is on may, but not one let in only to look
  *  (`sightOf`). Whoever placed it and the administrators are told once. Where it was on a project or a case, the
- *  versions of drafts kept for it alone go for good, at once (`draftHoldReleased` of `slice/case-drafts`), each
- *  asked anew whether another hold covers it; `action-holds` finishes what a stop left. What was removed while it
- *  stood is still told to whoever placed it. It asks for the member's password. Rung: terminal, since what it kept
- *  may then be removed for good. */
+ *  versions of drafts kept for it alone go for good, at once (`draftHoldReleased` of `slice/case-drafts`), and so do
+ *  the texts of cases void or ended (`preparationHoldReleased` of `slice/case-preparation`), each asked anew whether
+ *  another hold covers it; `action-holds` finishes what a stop left. What was removed while it stood is still told
+ *  to whoever placed it. It asks for the member's password. Rung: terminal, since what it kept may then be removed
+ *  for good. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export declare const releaseLitigationHold: Op<
   { readonly hold: string; readonly why: Wording },
@@ -628,13 +631,14 @@ export declare const holdsResting: (holds: LitigationHolds) => RestingReader;
  *  of (`over`), as the act gave it to `kernel/store`, by which its placers are found as `holdCheck` finds them, and
  *  `null` for the whole store, or where its package doesn't say, when every hold that stood is one of them; the
  *  project it was done in, `null` for none or where that isn't said, by which nobody's hold is found; the ground; by
- *  whom and when. */
+ *  whom, `null` where its package doesn't say, as of a member who removed words of their own; and when. An act whose
+ *  member isn't said is told of without one. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type RemovedUnderHold = {
   readonly over: Id<string> | null;
   readonly project: Id<string> | null;
   readonly ground: ExpungeGround["ground"];
-  readonly by: Actor;
+  readonly by: Actor | null;
   readonly at: Instant;
   readonly hold: "in_place" | "unknown";
 };

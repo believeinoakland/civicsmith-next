@@ -14,12 +14,14 @@
 // `projectActions` alone. Whoever sees an action and may not see something it names is told that something is withheld,
 // and not what or how many.
 //
-// Rule: who sees an action. `sightOf` is the one judge, and every other item that takes a context answers by it.
+// Rule: who sees an action. `sightOf` is the one judge, and every other item that takes a context answers by it. How a
+// caller reads a project's thinking, and how far a published case opened it, is told by `gate` of
+// `slice/project-stances`, which it asks and judges no further.
 //
 // | The call | It answers | What that opens |
 // |---|---|---|
-// | may see the project's thinking, or the action is of no project | `sees` | every look; and an act, if the member may make it |
-// | is a member's session let in by a published case (`registerOpened`) | `opened` | looks alone, what would tell of a source being withheld; no act of this or any package above |
+// | takes part in the project or sees it in full, or the action is of no project | `sees` | every look; and an act, if the member may make it |
+// | is let in by a published case alone | `opened` | looks alone, never of a counsel matter's nor a member's own reminders, and what would tell of a source (`tellsOfSource`) is withheld, and said to be; no act of this or any package above, a litigation hold's placing and release among them |
 // | anything else, or that can't be told | `null` | nothing: `action_unknown` |
 //
 // Rule: how an action stands. Its state is worked out from what was recorded, in the order it was recorded, and written
@@ -57,7 +59,6 @@ import type {
   CounselMatterReader,
   JoinedReader,
   PositionCode,
-  PositionReader,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
@@ -102,7 +103,7 @@ import type { PressureKind } from "@civicsmith/slice-docket";
 import type { TeamText } from "@civicsmith/slice-find";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
-import type { OpenedReader } from "@civicsmith/slice-project-stances";
+import type { ProjectStances } from "@civicsmith/slice-project-stances";
 import type { NoneExistsReader } from "@civicsmith/slice-projects";
 import type { StepId, Steps } from "@civicsmith/slice-steps";
 import type { ProgressionKey } from "@civicsmith/substrate-calendar";
@@ -159,8 +160,8 @@ export declare const ACTION_TYPES: readonly BundleType[];
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 export declare const ACTION_TEAM_TEXTS: readonly TeamText[];
 
-/** The hold by which held actions are read, and through which what fills this package's slot is registered.
- *  `slice/action`'s handle is one, so that whoever is given that reads by it. */
+/** The hold by which held actions are read. `slice/action`'s handle is one, so that whoever is given that reads by
+ *  it. */
 export type HeldActions = Branded<object, "HeldActions">;
 
 /** The hold by which held actions are written. `slice/action` alone is given it. */
@@ -179,7 +180,7 @@ export type ActionKeepingStart = {
   readonly steps: Steps;
   readonly entities: Entities;
   readonly organisations: Organisations;
-  readonly position: PositionReader;
+  readonly stances: ProjectStances;
   readonly joined: JoinedReader;
   readonly owners: ProjectReader;
   readonly activeMember: ActiveMemberReader;
@@ -678,6 +679,7 @@ export declare const responsesOf: Op<
  *  it (rule: who sees an action): `sees`, `opened`, or `null` for one it may not see and one that isn't held, alike.
  *  Whoever lets a member act on an action, or on what concerns it, asks for `sees`. */
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export declare const sightOf: (held: HeldActions, ctx: CallContext, id: unknown) => "sees" | "opened" | null;
 
@@ -1141,21 +1143,6 @@ export declare const actionsExpungedUnderHold: (
   after: string | null,
   limit: number,
 ) => { readonly removed: readonly ExpungedInAction[]; readonly next: string | null };
-
-// ---- the slot a higher package fills ----
-
-/** A slot already has what fills it. */
-export type SlotFilled = "slot_filled";
-
-/** Takes the handle and the reader of the package that signs a case, and registers it; there is one. Until it is, a
- *  project's actions are read by those who may see its thinking alone. Once it answers `team` or `public` of a
- *  project, every op that looks, here and in the packages above, admits any member's session to its actions
- *  (`sightOf` answers `opened`), but for a counsel matter's and a member's own reminders; what would tell of a
- *  source the case withholds is then withheld, and said to be. No act is opened by it, a litigation hold's placing
- *  and release among them. Where the reader answers `null` the project is read as closed. */
-// canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
-// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-export declare const registerOpened: (held: HeldActions, reader: OpenedReader) => Outcome<true, SlotFilled>;
 
 // ---- readers the root hands on ----
 

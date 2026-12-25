@@ -66,7 +66,6 @@ import type {
   JoinedReader,
   NotASession,
   PositionCode,
-  PositionReader,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
@@ -161,7 +160,7 @@ import type { Determinations, RestsOn } from "@civicsmith/slice-determinations";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type { LitigationHolds, SourceTaken } from "@civicsmith/slice-litigation-holds";
-import type { DemandKindReader } from "@civicsmith/slice-project-stances";
+import type { DemandKindReader, ProjectStances } from "@civicsmith/slice-project-stances";
 import type { ActionReader, StepId, Steps } from "@civicsmith/slice-steps";
 import type { MarkableReader } from "@civicsmith/slice-watches";
 import type {
@@ -225,7 +224,7 @@ export type ActionDatesStart = {
   readonly entities: Entities;
   readonly obligations: Obligations;
   readonly contribute: ContributeReader;
-  readonly position: PositionReader;
+  readonly stances: ProjectStances;
   readonly joined: JoinedReader;
   readonly owners: ProjectReader;
   readonly custody: CustodyReader;
@@ -1039,6 +1038,7 @@ export declare const outwardActs: (dates: ActionDates) => {
   ) => { readonly acts: readonly OutwardAct[]; readonly risk: RiskTier } | null;
   readonly movedAfter: (
     project: Id<string>,
+    of: { readonly draft: CaseDraftId; readonly case: Id<"CASE"> | null },
     after: string | null,
   ) => { readonly moved: boolean; readonly next: string } | null;
 };

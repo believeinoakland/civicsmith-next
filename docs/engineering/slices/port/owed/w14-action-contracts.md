@@ -4,14 +4,14 @@ The papers are [`slice-action-keeping.ts`](../../splits/contracts/slice-action-k
 
 | Paper | Formatted | Bound |
 |---|---|---|
-| `slice-action-keeping.ts` | 67,285 | 69,629 |
-| `slice-action.ts` | 55,865 | 57,991 |
-| `slice-litigation-holds.ts` | 42,584 | 44,639 |
-| `slice-action-dates.ts` | 60,676 | 63,311 |
+| `slice-action-keeping.ts` | 66,476 | 68,767 |
+| `slice-action.ts` | 56,007 | 58,133 |
+| `slice-litigation-holds.ts` | 43,094 | 45,149 |
+| `slice-action-dates.ts` | 60,748 | 63,383 |
 
 One checker each. **There are four, not three:** what the drawing gives to `slice/action`, with its new promises, would be some 104,000 formatted and 108,000 bound (worked out from the papers: the two lower ones, less the writing interface, the second head and binding, and what is passed on). It is cut by the line of `slice/question-keeping` and `slice/import-keeping`, not by the drawing's second one. The action as it is held, who sees it, how it stands and the one way to write it are a package beneath, `slice/action-keeping`; the acts stay above. *Why not the drawing's:* what an action says and its course share the state, the stamp and the addressee, so each half would ask the other, by a second slot. Here every fact has one holder and nothing is asked upward but which dates cite a law. *Tradeoff:* what an act may say is judged in one package and written by another. No user takes a handle more for it: `Actions` is a reading hold of the keeper too, and `slice/action` passes on what others take.
 
-The source has the 229 items of the drawing's list, none more and none fewer, 228 exported and `ActRefused`, which is exported now since the packages above refuse by it. Each stands in one paper but for four that are divided: `ACTION_PACKAGE` and `ACTION_READINGS` (keeper and action), `ACTION_ITEMS` (action, holds and dates) and `markPressure` (action and holds). 139 read as they did; 90 are changed as said below, most by a handle's name, a package named beside an item, or what a refusal tells; 88 are new. Against the drawing: `Disclosure` is `slice/action-dates`', since whose finding it is must be waited for; `judgeBasis` is there too, as `judgeClockBasis`, beside the codes it refuses with; `DemandKindUnlisted` and `NothingThere` are not written again above. The four were type-checked together with every paper on `main` and those of wave 12, as they stood at `0ab040657`; every reader they offer was checked against the slot it fills, and the contracts of `slice/filings`, `slice/plans` and `slice/escalation` against the four with their imports divided as below: nothing else in them has to change. What stands under "Met" holds on `main` once the code has landed.
+The source has the 229 items of the drawing's list, none more and none fewer, 228 exported and `ActRefused`, which is exported now since the packages above refuse by it. One goes, `registerOpened`: how far a published case opened a project has one holder, `gate` of `slice/project-stances`, as [`w12-projects-contracts.md`](w12-projects-contracts.md) asks, and each of the four takes its handle. Each other stands in one paper but for four that are divided: `ACTION_PACKAGE` and `ACTION_READINGS` (keeper and action), `ACTION_ITEMS` (action, holds and dates) and `markPressure` (action and holds). 139 read as they did; 89 are changed as said below, most by a handle's name, a package named beside an item, or what a refusal tells; 88 are new. Against the drawing: `Disclosure` is `slice/action-dates`', since whose finding it is must be waited for; `judgeBasis` is there too, as `judgeClockBasis`, beside the codes it refuses with; `DemandKindUnlisted` and `NothingThere` are not written again above. The four were type-checked together with every paper on `main`, those of wave 12 among them, and with those of wave 13 as they stood on `claude/w13-case-preparation-contracts` at `b9ddcbb55`; every reader they offer was checked against the slot it fills, and the contracts of `slice/filings`, `slice/plans` and `slice/escalation` against the four with their imports divided as below: nothing else in them has to change. What stands under "Met" holds on `main` once the code has landed.
 
 ## Met
 
@@ -23,12 +23,12 @@ On paper, for the units that write the code to make true. The notices are closed
   - `registerLawCites` (`slice/action`), filled by `startActionDates`. Until it answers a law on the list reads as cited, and is not taken off.
 - *The design, `contracts/action-build.md`:* its tables stand once each, in the head of the piece that holds the fact: how an action stands (T1, T2), who sees one (A1) and which entries count (A3 to A5) in the keeper; what a hold reaches (H1), how a legal threat stands (T7) and how a removal is told (T9, H4) in the holds; how a date stands (T3), who tells of it (A12), how a reminder (T4) and a proposal (T10) stand in the dates. "Where two acts meet" is in the rules of `slice/action`'s head and in the words of the acts.
   - C1, `nzpr2d8jd`: `holdCheck`. Closed by `slice/litigation-holds`.
-  - C2: `publishingHeld`, beside `publicationHeld`. Nobody takes it until publishing at a set time comes back (521 (1) (e)); its shape is `HoldsReader` of `slice/case-signing`, as `main` has it.
+  - C2, and C8 of `case-preparation-build.md`: `publicationHeld` is given to the drafts' and to the prepared texts' slot at the start; `publishingHeld` stands beside it. Nobody takes it until publishing at a set time comes back (521 (1) (e)); its shape is `HoldsReader` of `slice/case-signing`, as `main` has it.
   - C3 and C4, `nrc1mh7ag`: `over` in `RemovedUnderHold`, and the end of a feed in every feed. `slice/litigation-holds`.
   - C5, now ruled (598 (a)), `nmqkbtvdv`, `nneeqyyyj`: a hold reaches what prompted it, with its document, wherever it came, and the notices about it: the table, `holdCheck`, `KeptByHold` (`prompting`, `notices`), `beforeReleasing`, `recordHoldNotice`. `slice/litigation-holds`.
-  - C6, `ndrs78cyg`: `sightOf` tells `sees` from `opened`; `placeHold`, `releaseLitigationHold` and every act of `slice/action` ask for the first. `slice/litigation-holds`, on `slice/action-keeping`.
+  - C6, `ndrs78cyg`: `sightOf` tells `sees` from `opened`, by `gate`; `placeHold`, `releaseLitigationHold` and every act of `slice/action` ask for the first. `slice/litigation-holds`, on `slice/action-keeping`.
   - C7, `nk3xv3mer`: `remindMe`, `settleClock` and the rule of reminders. `slice/action-dates`.
-  - C8: above; `courseOf` and `clockOf` leave out which duty tells of a date. It is told where that duty is shown to that member, else here.
+  - C8: `ActionHeld`, above; `courseOf` and `clockOf` leave out which duty tells of a date. It is told where that duty is shown to that member, else here.
   - C9, `n5w9a03y0`: `actionsResting`, `holdsResting`, and `datesResting`, which the design didn't name: a date by a commitment, a report's or a contract's day cites a passage. The notice is closed by `slice/action-keeping`, on whose entries it stands.
   - C10: the table of states; `answered_already`; `EntryHeld` of an entry that stands.
   - C11, `nn8yq0343`: `action-step-products` withdraws the tie of a reply taken back (`productWithdrawn` of `slice/steps`). `slice/action`.
@@ -62,29 +62,26 @@ On paper, for the units that write the code to make true. The notices are closed
 - `slice/docket`, in its code and in no word of its contract: a hold is asked of a filing's own id, not of its project's, so that a hold which the filing prompted is found; `over` is then that id.
 - Nothing more: `startedBy` of `substrate/obligations`, `productWithdrawn` of `slice/steps`, `docketMovedAfter`, `filingFor` and `pressureOf` of `slice/docket` are there or on paper, and serve.
 
-**Counted on, on paper:** of wave 12 `OpenedReader` and `DemandKindReader` (`slice/project-stances`), `NoneExistsReader` (`slice/projects`); of wave 11 `PursuitSource` (`slice/aspirations`).
+**Counted on, on paper:** of wave 12 `gate`, `tellsOfSource` and `DemandKindReader` (`slice/project-stances`), `NoneExistsReader` (`slice/projects`); of wave 11 `PursuitSource` (`slice/aspirations`).
 
-**Of wave 13, whose papers didn't stand:**
-
-- `slice/case-checks`: `registerOutwardActs` takes `{ read, movedAfter }`: `read` as `OutwardActsReader` is today; `movedAfter: (project: Id<string>, after: string | null) => { moved: boolean; next: string } | null`, `null` taken as moved. If its paper says it otherwise, `outwardActs` and `OutwardActSource` follow.
-- `slice/case-preparation`: `registerPreparationHolds(preparing, holds: DraftHolds)` (its C8), filled by the root with `publicationHeld`, a hold being taken to stand until it is; `preparedCaseSeen` for `CaseReader`; and that its consumer looks again after a release.
+**Of wave 13, written to `b9ddcbb55` of `claude/w13-case-preparation-contracts`, not yet on `main`:** `OutwardActsForCases` and `registerOutwardActs` (`slice/case-checks`), which `outwardActs` fills as it is; `registerPreparationHolds` and `preparationHoldReleased` (`slice/case-preparation`), which `slice/litigation-holds` calls with `preparing: Preparing` in its start, as it does those of `slice/case-drafts`; `preparedCaseSeen`, for `CaseReader`. `RemovedUnderHold.by` may be `null`, since the feed of `slice/case-evidence` doesn't say who removed words of their own.
 
 **The feeds of what was removed under a hold.** `RemovedUnderHoldSource` takes `over`. The root makes a source of each; `null` is told to whoever placed any hold that stood.
 
 | Feed | Gives `over`? | What the root gives |
 |---|---|---|
-| `slice/docket` `docketExpungedUnderHold`, `slice/docket-inbox` `docketInboxExpungedUnderHold`, `slice/docket-signing` `signingExpungedUnderHold`; `slice/following` `followWordsExpungedUnderHold`, `slice/watches` `notesExpungedUnderHold`; `slice/standing-acts` `standingWordsExpungedUnderHold`; `slice/contradiction` `contradictionsExpungedUnderHold`; `slice/import` `importsExpungedUnderHold`, `slice/import-arrivals` `entriesExpungedUnderHold`, `slice/import-lens` `appliedExpungedUnderHold`; `slice/registers` `rowsRemovedUnderHold`, `slice/register-imports` `registerWordsExpungedUnderHold`; `slice/review-copies` `draftsExpungedUnderHold`; `slice/understanding`, `slice/reevaluation`, `slice/aspirations`; `slice/project-stances` `projectsExpungedUnderHold`, `slice/project-journal` `journalExpungedUnderHold`, `slice/projects` `projectWorkExpungedUnderHold`; `slice/steps` `stepsExpungedUnderHold` (on `main`) | yes | it |
+| `slice/docket` `docketExpungedUnderHold`, `slice/docket-inbox` `docketInboxExpungedUnderHold`, `slice/docket-signing` `signingExpungedUnderHold`; `slice/following` `followWordsExpungedUnderHold`, `slice/watches` `notesExpungedUnderHold`; `slice/standing-acts` `standingWordsExpungedUnderHold`; `slice/contradiction` `contradictionsExpungedUnderHold`; `slice/import` `importsExpungedUnderHold`, `slice/import-arrivals` `entriesExpungedUnderHold`, `slice/import-lens` `appliedExpungedUnderHold`; `slice/registers` `rowsRemovedUnderHold`, `slice/register-imports` `registerWordsExpungedUnderHold`; `slice/review-copies` `draftsExpungedUnderHold`; `slice/understanding`, `slice/reevaluation`, `slice/aspirations`; `slice/project-stances` `projectsExpungedUnderHold`, `slice/project-journal` `journalExpungedUnderHold`, `slice/projects` `projectWorkExpungedUnderHold`; `slice/steps` `stepsExpungedUnderHold` (on `main`); `slice/case-evidence` `evidenceExpungedUnderHold`, `slice/case-checks` `checksExpungedUnderHold`, `slice/case-preparation` `preparationsExpungedUnderHold` | yes | it |
 | `intake/withholding` `expungedUnderHold` (`intake/capture`'s on `main`) | no | `document` |
 | `slice/content` `observationsExpungedUnderHold` | no | `observation` |
 | `slice/citing` `questionsExpungedUnderHold` | no | `question` |
-| `kernel/authority` `authorityWordsExpungedUnderHold`; `slice/determinations`; the three of `slice/case-preparation`'s family | no | `project` |
+| `kernel/authority` `authorityWordsExpungedUnderHold`; `slice/determinations` `determinationsExpungedUnderHold` | no | `project` |
 | `slice/guides` `guideWordsExpungedUnderHold` | no | `project`, `null` for none |
 | `kernel/members` `memberWordsExpungedUnderHold`; `intake/inbox` `expungedUnderHold`, `intake/sources` `detailsExpungedUnderHold`; `slice/looks` `wordsExpungedUnderHold`; `substrate/organisations` `linesExpungedUnderHold`, `substrate/people` `peopleExpungedUnderHold` | no, and needn't: each is asked of the whole store | `null` |
 | `slice/publication` `publishedRemovedUnderHold` | no | `null`, never the project |
 | `slice/filings`, `slice/plans`, `slice/escalation` | by the type, which they take from the holds | it: the text, template or packet; the plan; the escalation |
 | `slice/action-keeping` `actionsExpungedUnderHold`, `slice/action-dates` `datesExpungedUnderHold`, `slice/litigation-holds` `holdsExpungedUnderHold` | yes | it |
 
-- `slice/content`, `slice/citing`, `intake/withholding`, `slice/determinations`, `slice/guides`, the family of `slice/case-preparation`: `over` in the feed, in place of what the root works out, when next opened. It blocks nothing.
+- `slice/content`, `slice/citing`, `intake/withholding`, `slice/determinations`, `slice/guides`, `kernel/authority`: `over` in the feed, in place of what the root works out, when next opened. It blocks nothing.
 
 **Users.** Taken anew from `main`, `src` and tests apart; no package has code of `slice/action`'s behind it.
 
@@ -98,10 +95,10 @@ On paper, for the units that write the code to make true. The notices are closed
 | `kernel/notice`, test support | the package's name, as an example | nothing |
 | `slice/case-signing`, `case-preparation`, `case-drafts`, `docket`, `steps`, `projects`, `determinations`, `aspirations`; `substrate/calendar`, `obligations`, contracts | comments alone | when next opened: `openRequestsFor`, `outwardActs` and the source of deadlines are `slice/action-dates`', the holds' readers `slice/litigation-holds`' |
 
-- `app/plane`, piece by piece: `startActionKeeping`, `startActions`, `startLitigationHolds`, `startActionDates`, in that order. In `src/own.ts` the four packages, readings and rebuilds, and in `RESTING` the keeper, the holds and the dates. `ACTION_TYPES` bound for `ACTION_KEEPING_PACKAGE`; `ACTION_ITEMS`, `LITIGATION_HOLDS_ITEMS`, `ACTION_DATES_ITEMS` and `ACTION_WORK` each for its own; two openers, for `slice/action` and `slice/litigation-holds`. To packages beneath:
-  - from the keeper: `noneExistsReader` (`slice/projects`), `requestsPursued` (`slice/aspirations`), `ownActsReader` (`slice/determinations`), `actionTimeline` (`substrate/time`), `requestsSent` (`substrate/obligations`), `ownSendingCheck` (`substrate/policies`), `actionsResting` (`intake/withholding`), `ACTION_TEAM_TEXTS` (`slice/find`); `registerOpened` is given what `slice/case-signing` gives the others;
+- `app/plane`, piece by piece: `startActionKeeping`, `startActions`, `startLitigationHolds`, `startActionDates`, in that order, each with `stances`. In `src/own.ts` the four packages, readings and rebuilds, and in `RESTING` the keeper, the holds and the dates. `ACTION_TYPES` bound for `ACTION_KEEPING_PACKAGE`; `ACTION_ITEMS`, `LITIGATION_HOLDS_ITEMS`, `ACTION_DATES_ITEMS` and `ACTION_WORK` each for its own; two openers, for `slice/action` and `slice/litigation-holds`. To packages beneath:
+  - from the keeper: `noneExistsReader` (`slice/projects`), `requestsPursued` (`slice/aspirations`), `ownActsReader` (`slice/determinations`), `actionTimeline` (`substrate/time`), `requestsSent` (`substrate/obligations`), `ownSendingCheck` (`substrate/policies`), `actionsResting` (`intake/withholding`), `ACTION_TEAM_TEXTS` (`slice/find`);
   - from `slice/action`: `actionKindReader` (`slice/guides`), where `src/compose.ts` gives `profiles.actionKinds` today;
-  - from the holds: `holdCheck` (`kernel/store`), `publicationHeld` (`slice/case-preparation`), `holdsResting`; every feed above; `actionOfFiling` once `slice/filings` stands;
+  - from the holds: `holdCheck` (`kernel/store`), `holdsResting` (`intake/withholding`); every feed above; `actionOfFiling` once `slice/filings` stands;
   - from the dates: `actionReader` (`slice/steps`), `actionDeadlines` (`substrate/calendar`), `outwardActs` (`slice/case-checks`), `openRequestsFor` (`slice/case-signing`), `markableActions` (`slice/watches`, under `action`), `datesResting`;
   - to `slice/network` (`NetworkStart.worked`) both feeds of what happened.
 - `slice/network`: a reader for actions and one for their dates in `worked`, with its next change; until then a week of letters alone isn't counted.
@@ -111,14 +108,14 @@ On paper, for the units that write the code to make true. The notices are closed
 **The plan of the splits, for the coordinator:**
 
 - `splits/ORDER.md`, the row of wave 14: "**W** `action-keeping`, `action`, `litigation-holds`, `action-dates`; all of `action-keeping`; 1 + 4 + 2", the two for users before the code. "How a split goes", point 4: "In that of `action` each of the four lands by itself, from the lowest up." The likeliest to be compacted: `action` leaves the table; `action-dates` is about 135 of source, 63 of contract, and is cut next at "what is proposed".
-- `splits/README.md`, the row of action: `action-keeping` 67 (70 bound), `action` 56 (58), `litigation-holds` 43 (45), `action-dates` 61 (63), measured on the contracts. Under "Open" the first point is settled: four, by the line of `slice/question-keeping`.
+- `splits/README.md`, the row of action: `action-keeping` 66 (69 bound), `action` 56 (58), `litigation-holds` 43 (45), `action-dates` 61 (63), measured on the contracts. Under "Open" the first point is settled: four, by the line of `slice/question-keeping`.
 - `splits/action.md`, at its head: "The contracts are in `contracts/`. The action as it is held is a fourth piece beneath, `slice/action-keeping`; there is one slot, and an expunging is one commit for each action: see [`w14-action-contracts.md`](../port/owed/w14-action-contracts.md)."
 
 ## Owes
 
 For whoever writes the code, by piece. Nobody has any to look at.
 
-**In what order, and in how many pull requests:** six, `main` whole after each. Beneath first: `slice/determinations` with its code, and waves 10 to 13.
+**In what order, and in how many pull requests:** six, `main` whole after each. Beneath first: `slice/determinations` with its code, and waves 10 to 13. In the tests of types and the comments of the three users `registerOpened` goes with their own papers, as wave 12 asks.
 
 1. *The names, before any code.* `slice/litigation-holds` and `slice/action-dates`, new, pass on from `slice/action`'s contract of today what is to be theirs, their handles too (`export type { Actions as ActionDates }`, `SentAsked as SentWithNext`); `slice/filings`, `slice/plans` and `slice/escalation`, with their tests of types, take each item from where it will stand, and the new handles in their starts. Five. It is needed since what goes above can't be passed on from beneath.
 2. *The contracts, before any code.* The four papers become the contracts, as contracts alone, and `edge/words` takes `Disclosure` and `OwedBy` from `slice/action-dates`. Five. Nothing is promised that isn't today: a `CLAUDE.md` says of each that it has no code.
@@ -129,7 +126,7 @@ For whoever writes the code, by piece. Nobody has any to look at.
 
   Each of the four can land by itself, though it is written: no package that has code uses the old one, so none loses anything. No job for users comes after them: `slice/filings`, `slice/escalation` and `slice/plans` have the handles by the first.
 
-- *A starter for the tests' worlds is worth it,* as `tools/world-actions`, a package beside `tools/world-docket`. It holds what stands **beneath** this family: determinations, steps, guides, the docket and the drafts, with a project and one of each. So the four pieces' own worlds can use it, and those of `slice/filings`, `slice/escalation` and `slice/plans` after them, each starting the family over it by one call; Turborepo has no circle to refuse. It is made with the third pull request. No world on `main` starts anything of `slice/action`, so none changes.
+- *A starter for the tests' worlds is worth it,* as `tools/world-actions`, a package beside `tools/world-docket`. It holds what stands **beneath** this family, by the starters of the families there (`tools/world-docket`, `world-stances`, `world-drafts`): determinations, steps, guides, the docket, the drafts and the cases prepared, with a project and one of each. So the four pieces' own worlds can use it, and those of `slice/filings`, `slice/escalation` and `slice/plans` after them, each starting the family over it by one call; Turborepo has no circle to refuse. It is made with the third pull request. No world on `main` starts anything of `slice/action`, so none changes.
 - Source, estimated: the keeper 110 KB, action 115, the holds 90, the dates 135. Only the last may part in two: at "what is proposed", first the dates, reminders, the teller and the two recording acts, then proposals, items and the readers. The page (`actionWhole`, `ActionShown`) goes with the first.
 - `slice/action-keeping`: the table of states is one fold in code, over what stands, in the order recorded; `writeAction` is the only place that calls it, and one test walks it. `ActionWrite`'s table is the shape of `writeAction`. An index each from a document, an office, a determination and a state: a reader that answers at once never goes through every action. Whether an action is confidential or a counsel matter's is asked in `mayGoOut` alone.
 - `slice/action`: `judgeStated` is the one judge of a start and a change; its codes are gathered, and `createAction` refuses with the first. Ops refuse by `writeAction`'s codes, and judge none of them again. `askFromAction` gives `openFor` the act's id as `of`.

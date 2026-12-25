@@ -15,7 +15,8 @@
 //
 // Rule: who may act. Every op that looks admits a member's session and the assistant. Every authored op admits the
 // session of a member who holds contribute, sees the action as `sees` (`sightOf`: never one let in by a published case)
-// and, for an action made in a project, has joined it. None admits a caller with no credential.
+// and, for an action made in a project, has joined it (`gate` of `slice/project-stances`, asked again in the
+// transaction that writes). None admits a caller with no credential.
 //
 // Rule: how an act is written. It reads and judges, waits for what must be waited for, and then in one transaction
 // reads again without waiting and writes by the one way there is (`slice/action-keeping`). So of two members' acts on
@@ -41,10 +42,8 @@ import type {
   ArgumentsMalformed,
   CapabilityMissing,
   ContributeReader,
-  JoinedReader,
   NotASession,
   PositionCode,
-  PositionReader,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
@@ -107,7 +106,6 @@ import type {
   RegistrationRefused,
   Resolution,
   SentStage,
-  SlotFilled,
   Wording,
 } from "@civicsmith/slice-action-keeping";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
@@ -116,6 +114,7 @@ import type { Determinations, DeterminationUnknown, SuccessUnknown } from "@civi
 import type { PressureKind } from "@civicsmith/slice-docket";
 import type { ActionKindReader, JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Inquiries, PersonUnacknowledged, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
+import type { ProjectStances } from "@civicsmith/slice-project-stances";
 import type { StepNotStarted, Steps, StepUnknown } from "@civicsmith/slice-steps";
 import type { Calendar, ProgressionUnknown, StageUnknown } from "@civicsmith/substrate-calendar";
 import type { Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
@@ -178,7 +177,6 @@ export type {
   SaidBy,
   Seeks,
   SentStage,
-  SlotFilled,
   TierShown,
   WhoseMove,
   Wording,
@@ -248,8 +246,7 @@ export type ActionStart = {
   readonly entities: Entities;
   readonly organisations: Organisations;
   readonly contribute: ContributeReader;
-  readonly position: PositionReader;
-  readonly joined: JoinedReader;
+  readonly stances: ProjectStances;
   readonly activeMember: ActiveMemberReader;
   readonly profiles: JurisdictionReader;
   readonly jurisdiction: () => Jurisdiction;
@@ -1077,6 +1074,9 @@ export declare const linkMatter: (
 ) => Outcome<true, ActRefused | EntryUnknown>;
 
 // ---- a slot a higher package fills ----
+
+/** A slot already has what fills it. */
+export type SlotFilled = "slot_filled";
 
 /** Answers which dates of an action cite a law of its list, by their ids, a date taken back among them as long as it
  *  is kept; none where none does; or `null` where that can't be told. It is asked in the transaction that takes the
