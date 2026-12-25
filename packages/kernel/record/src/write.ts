@@ -1295,9 +1295,10 @@ export function classifyDivergence(
   return accept(divergenceOf(reach, bundle, base ?? { ...kept, files: [] }, kept, live.version));
 }
 
-/** A write made by the record itself on a live bundle, a state change or a re-evaluation, ready to land with what the
- *  gate found; or refused with an error the gate found, or because the document would be too large. The fields it
- *  writes are made from the held ones and the write's one instant. */
+/** A write made by the record itself on a live bundle (a state change, a re-evaluation or a withdrawal of edges), ready
+ *  to land with what the gate found; or refused with an error the gate found, or because the document would be too
+ *  large. The fields it writes are made from the held ones and the write's one instant. It is authored and the checks
+ *  read the record in the caller's sight, unless told otherwise. */
 // canon:q7cwva — A promotion's instant is the real time of the write
 export function prepareOwnWrite(
   hold: Hold,
@@ -1305,8 +1306,10 @@ export function prepareOwnWrite(
   ctx: CallContext,
   live: Live,
   fieldsOf: (fields: FrontMatterFields, at: Instant) => FrontMatterFields,
-  kind: "state_changed" | "reevaluated",
+  kind: "state_changed" | "reevaluated" | "revised",
   note: string | null,
+  writer: Writer = AUTHORED,
+  sight: Sight | null = ctx.sight,
 ): Outcome<
   { readonly landing: Landing; readonly findings: readonly Finding[] },
   ChecksFailed,
@@ -1316,7 +1319,6 @@ export function prepareOwnWrite(
   const type = hold.typeOf(live.row.type);
   if (type === null) throw new Error("record: the bundle's type is its owner's");
   const at = instantAt(kernel.clock.now(), "millisecond");
-  const writer: Writer = { writer: "authored" };
   const fields = fieldsOf(live.view.fields, at);
   const text = writeComputed(fields, live.view.body, {
     id: live.row.id,
@@ -1353,7 +1355,7 @@ export function prepareOwnWrite(
     live.view.restrictedTo !== null,
   );
   const own = ownContext(kernel, reach, live.row.id, at, false, false, false, ctx);
-  const findings = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, ctx.sight), own);
+  const findings = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, sight), own);
   if (anyError(findings)) return refuse("checks_failed", { findings });
   return accept({
     landing: {

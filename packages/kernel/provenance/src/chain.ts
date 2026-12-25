@@ -312,7 +312,11 @@ export function buildChain(
       }
       const { through, fetch } = parent.page;
       const { locator, retrievedFrom, servedBy, servedAt, archivedAt } = observed;
-      const own = { ...fetch, retrievedFrom };
+      const { directedBy } = fetch;
+      // A run made the page's address from one it had found, never the part's, which the page itself names.
+      const act: Fetch["directedBy"] =
+        "varied" in directedBy ? { directed: "act", kind: directedBy.kind, act: directedBy.act } : directedBy;
+      const own = { ...fetch, retrievedFrom, directedBy: act };
       const served: Observation =
         through === "archive" && archivedAt !== null
           ? { route: "archive", locator, fetch: own, archive: servedBy, archivedAt }

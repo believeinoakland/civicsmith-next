@@ -69,6 +69,35 @@ export const Cases = casesObject({
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a receipt that keeps its own address loses the one a run made that from, and a page's part never states it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    value(registerActReader(w.provenance, "run", () => true));
+    const act = { directed: "act", kind: "run", act: id("run-1") } as const;
+    const varied = { from: PAID, changed: [{ was: "1", now: "2" }] };
+    const next = "https://paid.example.org/people/2";
+    const made = capture(w, digest("next"), direct(next, "paid.example.org", { directedBy: { ...act, varied } }));
+    const part = capture(w, digest("image"), {
+      route: "with_page",
+      page: made.receipt.capture,
+      pageDocument: made.document,
+      pageArrival: { by: w.ctx.ann.caller, at: made.receipt.at },
+      locator: { locator: "address", address: `${next}/image.png` },
+      retrievedFrom: `${next}/image.png`,
+      servedBy: "paid.example.org",
+      servedAt: "2026-12-21T09:00:00Z" as Instant,
+      archivedAt: null,
+    });
+    assert.deepEqual(part.receipt.fetch?.directedBy, act);
+    value(await cutting(w, [made.receipt], next));
+    assert.deepEqual(receiptsAt(w.provenance, w.ctx.ann, next, 0, 10).receipts, [
+      { ...made.receipt, fetch: { ...made.receipt.fetch, directedBy: act } },
+    ]);
+    assert.equal(rowsHeld(w).includes("jane"), false);
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "the shorter address stands wherever a receipt stated the longer, by each route, and all else it said stays": async (
     s,
   ) => {

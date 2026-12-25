@@ -52,7 +52,7 @@ const holdsRows = (reach: Reach, table: TableDeclaration, bundle: string): boole
   query(reach, sql`SELECT 1 AS held FROM ${table} WHERE bundle = ${bundle} LIMIT 1`).length > 0;
 
 /** The grounds on which something in the published scope may be removed, which are the store's own (`expunge`). */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 const DELETES_EDITIONS: readonly ExpungeGround["ground"][] = ["court_order", "unlawful_to_hold"];
 
 /** One removal: a table of the record's and the key of the rows to go. */

@@ -419,8 +419,8 @@ const largeFilesHeld = (): OwnCheck =>
     },
   });
 
-/** What stops a write the record makes itself on a held bundle, a state change or a re-evaluation: its document, as the
- *  record would write it, passes the most one file holds inline. No gate or audit runs it: `prepareOwnWrite` asks. */
+/** What stops a write the record makes itself on a held bundle (a state change, a re-evaluation or a withdrawal of
+ *  edges): its document, as the record would write it, passes the most one file holds inline. No gate or audit runs it: `prepareOwnWrite` asks. */
 export const OWN_WRITE = Object.freeze({
   id: ownId("own_write_kept"),
   invariant: 2,
