@@ -110,6 +110,7 @@ Technical, so a session's to settle (item 208).
 
 | Package | Owed | By | Blocks | Main |
 |---|---|---|---|---|
+| `substrate/entities` | `entity_directory` by name puts a letter with an accent among the plain ones, so that Ángel stands beside Angela: a second, plain form of every name, filled in for those already held. The next step after the People screen, by item 544; when isn't decided | qsxxe19zt | nothing: until then such names come after z | no |
 | `substrate/analysis` | Write no `patterns_run` row in a record that holds nothing, or keep the table from leaving: the row stops a copy from being put back | e-plane | nothing: the composition root runs no clock before the claim | no |
 | `substrate/entities`, then `slice/find` | Names found by their words. Not a small change: an index of names in entities by `kernel/store`'s full text, with its migration and rebuild; what an index finds of words joined by not and near, as `found/query` reads them; and find's lane of subjects changed to ask it | `s-find`, s-resting-readers2 | nothing: find reads the whole registry for each page | no |
 | `substrate/entities` | In how many documents a subject is named | p11-ui-find | that figure on a subject's row in Find | no: `naming_documents` gives them by pages |

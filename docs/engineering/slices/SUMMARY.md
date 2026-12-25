@@ -1,6 +1,6 @@
 # What members will see and do: a summary for Bob
 
-23 December 2026, brought up to date with harvest map §6 items 348 to 401, 417 and 418. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
+23 December 2026, brought up to date with harvest map §6 items 348 to 401, 417, 418, 543 and 544. This covers the next tier: capture, reading, search, investigations, cases, the assistant and action. The technical contracts are the session's to approve; this page is yours.
 
 **What you need to do:** say if anything here is wrong, or approve it. What you ruled yourself is marked *(your ruling)*. The rest follows your earlier rulings, or is a detail a session settled; the details you're likeliest to object to are listed near the end.
 
@@ -19,6 +19,8 @@
 **Public registers.** A member can bring in rows from public registers, such as campaign finance. They see what would be added before anything is, and the register is then checked weekly. A selection that names a person is read again only when a member asks. For now, a register behind a fee gives rows only where a member fetched it in their own browser; saved and uploaded, or fetched by Civicsmith signed in, it is plain text.
 
 **Search.** Results come in separate lists: passages, the team's own notes, money, events and so on. They are not mixed into one ranking, because a ranking across unlike things can't be explained. A search inside a project starts with that project's chosen material, and a member can step outside it at any time. Nobody's searches are recorded. Asking for grade `>=B` means B and better *(your ruling)*.
+
+**People.** Listed by name, a person stands under the first word of the name as it was entered. For now a letter with an accent comes after z; putting Ángel beside Angela is the next step *(your ruling)*.
 
 **Investigations.** Questions and evidence are shared by the whole team. What a project makes of them (its conclusions, chosen material, objective, milestones) belongs to those who joined it. A hidden project is never named or counted anywhere. In two cases a member can guess that one exists: "Limiting confidential material later" and "Being asked how to be named", both below. A step that is still waiting for something may be started; what it waits for stands beside it *(your ruling)*.
 
@@ -77,6 +79,7 @@
 
 **Cases and the public**
 - **Being asked how to be named.** A member whose observation a case would use chooses to be credited as the team, the project, their cover, or their handle, and a case can't be signed until they do *(your ruling)*. A later edition keeps their choice for that same observation, and asks again. If the project is hidden from them, being asked tells them that some project has a case coming, never which. The author of a calculation is told the same way that their method note will be published.
+- **Seeing your own cover.** Your account shows a member the cover an administrator gave them, so that they know what they choose about. Only they see it, signed in *(your ruling)*.
 - If an author has left without choosing, their observation can't be used. Every edition asks again, so a corrected edition may have to drop what a departed member wrote. The owner sees only that no answer came, not why.
 - **A case's draft keeps no history in ordinary use:** words written over are gone. Once a litigation hold covers the case, the draft as it stands is kept, and so is each saved version after it, until the hold is released *(your ruling)*. Those versions can be demanded in the lawsuit.
 - **Home addresses in a published document.** Where a document in a case has a person's home address printed in it, the house number and street are covered, and the case says that something is covered and why. A member may leave the address visible and give a reason, such as whether an official lives in the district. A member checks each covered copy, since finding addresses automatically misses some. The team keeps the whole original *(your ruling)*.
