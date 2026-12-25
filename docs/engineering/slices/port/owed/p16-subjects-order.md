@@ -5,7 +5,7 @@
 ## Met
 
 - `ui/subjects`: `p16-order-day.md`, "Must act", its three lines for this package: Proceeding holds what an order or a report requires, by the day that each states, with what an office reported of it; How this date was worked out takes a day that a law or an order states, one that a report recommends and one that a contract states; and whose a stated day is comes from the answer alone.
-- `kernel/instance`: flaw notice `n7em6gq3s`: the response statuses of the places chosen are listed, `ui/subjects` offers them where a duty is held, and shows what a duty holds of them.
+- `kernel/instance`: flaw notice `n7em6gq3s`: the response statuses of the places chosen are listed, `ui/subjects` offers them where a duty is held and, for an answer that comes later, on the duty's page (`revise_obligation`), as many as the office gave; and shows each with the office's own words.
 
 ## Must act
 
