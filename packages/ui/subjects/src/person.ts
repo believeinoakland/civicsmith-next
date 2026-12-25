@@ -32,6 +32,7 @@ import {
   exploreFrom,
   inLine,
   kindWord,
+  moneyAt,
   type Named,
   named,
   proceedingAt,
@@ -175,7 +176,14 @@ function askMore(
     }),
     ...(sort === "organization" && askOffices(id, memory, now)),
     ...((sort === "organization" || sort === "person") && {
-      follows: look(OPS.follows, { which: "all", of: null, project: null, about: id, after: null, limit: FOLLOWS }),
+      follows: look(OPS.follows, {
+        which: "all",
+        of: null,
+        project: null,
+        about: id,
+        after: after(memory.turned.follows),
+        limit: FOLLOWS,
+      }),
     }),
   };
 }
@@ -209,6 +217,7 @@ const waysOn = ({ entity }: Part): ViewPart =>
       entity.kind === "proceeding"
         ? link(proceedingAt(entity.id), withIcon("case", said("screen.subject.proceeding-of")))
         : null,
+      link(moneyAt(entity.id), withIcon("money", said("screen.subject.money-of"))),
       link(exploreFrom(entity.id), withIcon("connection", said("screen.subject.connections-to"))),
       link(ELSEWHERE.registers, withIcon("search", said("screen.people.registers"))),
     ),
@@ -224,7 +233,7 @@ export const person: Screen<Reads, Memory> = {
   opens: ["entity"],
   memory: {
     trail: [],
-    turned: { lines: [], offices: [], events: [], documents: [], naming: [] },
+    turned: { lines: [], offices: [], events: [], documents: [], naming: [], follows: [] },
     source: { state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE },
     whom: { state: NOWHERE, tie: NOWHERE, claim: NOWHERE },
     stating: "",

@@ -230,7 +230,7 @@ export async function readSetRun(
   return accept(setView(state, ctx, set, at));
 }
 
-/** A page of the sets that concern an entity or focus on a project, oldest first. */
+/** A page of the sets that concern an entity, focus on a project, or do neither, oldest first. */
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 export async function setsOfRun(
   state: MoneyState,
@@ -241,7 +241,7 @@ export async function setsOfRun(
   if (!args.ok) return args;
   const { concerns, focus, purpose, after } = args.value;
   const limit = pageLimit(args.value.limit);
-  if (limit === null || (concerns === null) === (focus === null)) return refuse("arguments_malformed");
+  if (limit === null || (concerns !== null && focus !== null)) return refuse("arguments_malformed");
   if (purpose !== null && !oneOf(SET_PURPOSES, purpose)) return refuse("vocabulary_unknown");
   if (after !== null && idText(after) === null) return refuse("position_malformed");
   let rows: readonly Row[];
@@ -249,12 +249,11 @@ export async function setsOfRun(
     const entity = entityOf(state.entities, ctx, concerns);
     if (!entity.ok) return refuse("entity_unknown");
     rows = state.rows(sql`SELECT * FROM ${MONEY_SET} WHERE concerns = ${entity.value.id} ORDER BY id`);
-  } else {
-    const project = focus as string;
-    rows = seesProject(ctx, project)
-      ? state.rows(sql`SELECT * FROM ${MONEY_SET} WHERE focus = ${project} ORDER BY id`)
+  } else if (focus !== null) {
+    rows = seesProject(ctx, focus)
+      ? state.rows(sql`SELECT * FROM ${MONEY_SET} WHERE focus = ${focus} ORDER BY id`)
       : [];
-  }
+  } else rows = state.rows(sql`SELECT * FROM ${MONEY_SET} WHERE concerns IS NULL AND focus IS NULL ORDER BY id`);
   const listed = rows
     .filter((row) => purpose === null || row.purpose === purpose)
     .filter((row) => after === null || text(row.id) > after);

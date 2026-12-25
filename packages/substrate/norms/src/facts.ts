@@ -616,6 +616,23 @@ export async function declareBenchmarkRun(
 
 // ---- known through a date ----
 
+/** A known-through record as held, with its withdrawal. */
+export function knownFrom(state: NormsState, ctx: CallContext, row: Row): C.KnownThrough {
+  const id = text(row.id);
+  return {
+    id: id as C.FactId,
+    norm: text(row.norm) as C.NormId,
+    through: text(row.through),
+    source: json(row.source),
+    as: text(row.as_kind) as C.KnownThrough["as"],
+    by: text(row.by) as C.KnownThrough["by"],
+    at: text(row.at) as C.KnownThrough["at"],
+    reason: text(row.reason),
+    placeUndetermined: undeterminedOf(state, ctx, id),
+    withdrawn: withdrawalOf(state, id),
+  };
+}
+
 type KnownThroughJudgedCodes =
   | C.ArgumentsMalformed
   | C.TextMalformed

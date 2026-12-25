@@ -1459,6 +1459,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **593** [`intake/capture` is divided in five, and the bytes of what is captured are `intake/captured-files`](rulings/593.md). 25 December, a session, under Bob's delegation
 - **594** [`substrate/calendar` is started before its code comes, and answers time's handle](rulings/594.md). 25 December, a session, under Bob's delegation
 - **595** [`substrate/calendar` holds its own code, and `substrate/time` passes nothing on](rulings/595.md). 25 December, a session, under Bob's delegation
+- **596** [The streets that agendas, minutes and staff reports print stay in the lists of what they name](rulings/596.md). 25 December, Bob
+- **597** [A member who left a project still gets the assistant's answer they hadn't collected, without what rests on the project's documents](rulings/597.md). 25 December, Bob
+- **598** [A litigation hold also covers what prompted it, and an escalation can end with "no breach"](rulings/598.md). 25 December, Bob
+- **599** [What came overdue is worked out for each reader, from what the scan found](rulings/599.md). 25 December, a session, under Bob's delegation
+- **600** [Each act that asks for an archive save is judged by itself](rulings/600.md). 25 December, a session, under Bob's delegation
+- **601** [A browser kept from before a member left is used for nothing, and every way of forgetting reaches it](rulings/601.md). 25 December, a session, under Bob's delegation
+- **602** [Money trail, Calculation and Standard stand in `ui/subjects`](rulings/602.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

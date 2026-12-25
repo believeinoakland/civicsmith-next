@@ -1,0 +1,184 @@
+// What the parts of the Calculation share: what it reads and remembers, and how a value and an input are told.
+
+import { codeWord, type WordKey } from "@civicsmith/edge-words";
+import type { AddressVersion, CapturePage, HeldDocument } from "@civicsmith/intake-capture";
+import type { ContentPage, ObservationShown } from "@civicsmith/slice-content";
+import type { SearchAnswer } from "@civicsmith/slice-find";
+import type { Calculation, Input, Workbook } from "@civicsmith/substrate-analysis";
+import type { Column, Estimate, RecordedDraw, Table, TableRow, Visit } from "@civicsmith/substrate-datasets";
+import type { Page } from "@civicsmith/substrate-entities";
+import type { MoneySet } from "@civicsmith/substrate-money";
+import { called, link, type Reading, type ScreenView, said, undetermined, type View } from "@civicsmith/ui-shell";
+import { type Looking, NOWHERE, type Source } from "./choosing.ts";
+import {
+  type Bundle,
+  calculationAt,
+  drawAt,
+  figureText,
+  formButton,
+  inLine,
+  moneyAt,
+  type Named,
+  passageNamed,
+  type Turned,
+  tableAt,
+} from "./parts.ts";
+
+export type FormName = "work" | "table" | "workbook" | "bind" | "check" | "note" | "draw" | "saw" | "visit";
+export type SourceKey = "table" | "workbook" | "cites" | "photo" | "sample" | "account";
+/** An account of what the member saw, which a visit rests on: which it is, and when it was seen, as the account says. */
+export type Account = { readonly id: string; readonly observedAt: ObservationShown["observedAt"] };
+type FieldType = Column["type"];
+export type Memory = {
+  readonly form: FormName | "";
+  /** How many times a form was sent, so that its fields begin blank for the next. */
+  readonly made: number;
+  readonly source: Readonly<Record<SourceKey, Looking<Source>>>;
+  /** What is to be worked out, and what a row has to meet to count. */
+  readonly kind: string;
+  readonly about: string;
+  readonly test: string;
+  /** The columns named of the table that is being read in, in their order. */
+  readonly columns: readonly string[];
+  /** Whether an input cell comes from a table or is a figure somebody read. */
+  readonly tied: string;
+  /** The sample drawn here: no op reads one again, so what was drawn stands until the member leaves. */
+  readonly draw: RecordedDraw | null;
+  /** The account of the member's own that a visit is to rest on. */
+  readonly testimony: Account | null;
+  /** The pages turned to: of what was worked out from the same thing, and of the member's accounts. */
+  readonly turnedOver: Turned;
+  readonly turnedAccounts: Turned;
+};
+export const BEGUN: Memory = {
+  form: "",
+  made: 0,
+  source: { table: NOWHERE, workbook: NOWHERE, cites: NOWHERE, photo: NOWHERE, sample: NOWHERE, account: NOWHERE },
+  kind: "",
+  about: "",
+  test: "",
+  columns: [],
+  tied: "",
+  draw: null,
+  testimony: null,
+  turnedOver: [],
+  turnedAccounts: [],
+};
+/** What a form leaves behind once it was sent or closed: nothing chosen or written for the next. */
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+export const cleared = ({ made }: Memory): Partial<Memory> => ({
+  made: made + 1,
+  source: BEGUN.source,
+  kind: "",
+  about: "",
+  test: "",
+  columns: [],
+  tied: "",
+  turnedAccounts: [],
+});
+
+export type TableRead = { readonly table: Table; readonly rows: Page<TableRow> };
+export type SpotRead = { readonly estimate: Estimate; readonly visits: readonly Visit[] };
+export type Reads = {
+  readonly read?: Named<Calculation>;
+  readonly workbook?: Named<Workbook>;
+  /** A table, with the documents that hold the file it was read from. */
+  readonly table?: Bundle<TableRead, { readonly from: CapturePage<AddressVersion> }>;
+  /** The member's own accounts of what they saw, the newest first. */
+  readonly accounts?: ContentPage<ObservationShown>;
+  /** What was worked out from what the page is of. */
+  readonly over?: Page<Calculation>;
+  readonly set?: MoneySet;
+  readonly spot?: SpotRead;
+  /** The spot-check over each sample that the calculation rests on. */
+  readonly spots?: Bundle<Calculation, Readonly<Record<string, SpotRead>>>;
+  readonly zone?: string | null;
+  /** The document chosen to be read in, for the fingerprint of its file. */
+  readonly chosen?: HeldDocument;
+} & { readonly [K in SourceKey as `source-${K}`]?: SearchAnswer };
+export type CalculationView = ScreenView<Reads, Memory>;
+
+/** What the address is of. */
+export type Of =
+  { readonly of: "calculation" | "table" | "draw" | "trail"; readonly id: string } | { readonly of: "nothing" };
+export const ofAddress = (subject: string | null): Of => {
+  if (subject === null) return { of: "nothing" };
+  if (subject.startsWith("table-")) return { of: "table", id: subject.slice("table-".length) };
+  if (subject.startsWith("draw-")) return { of: "draw", id: subject.slice("draw-".length) };
+  return subject.startsWith("MSR-") ? { of: "trail", id: subject } : { of: "calculation", id: subject };
+};
+
+export const opens = (
+  view: CalculationView,
+  name: FormName,
+  label: Parameters<typeof formButton>[3],
+  primary = false,
+): View =>
+  formButton(view.memory.form, (form) => view.remember({ ...cleared(view.memory), form }), name, label, primary);
+
+type Value = Calculation["results"]["value"];
+/** What came out, or why nothing did. */
+// canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
+export function valueSaid(value: Value): View {
+  if ("figure" in value) return called(figureText(value.figure));
+  if ("undetermined" in value) return undetermined(said(codeWord("calc", value.undetermined.why)));
+  return "comparison" in value
+    ? said(codeWord("analysis", value.comparison))
+    : said({ key: "screen.calculation.rows", values: { count: value.rows } });
+}
+/** A part of one in a hundred, to one place: what the member reads beside the two counts it was taken from. */
+export const percent = (share: string): string => `${Math.round(Number(share) * 1_000) / 10}%`;
+type Parts = { readonly part: string; readonly whole: string };
+/** The two that a step took a share or a ratio from, or `null` where it took none or one of them can't be told. */
+export function partsOfStep(output: Calculation["results"]["trace"][number]["output"]): Parts | null {
+  if (typeof output !== "object" || !("numerator" in output)) return null;
+  const { numerator, denominator } = output;
+  return "undetermined" in numerator || "undetermined" in denominator
+    ? null
+    : { part: figureText(numerator), whole: figureText(denominator) };
+}
+/** The same of the whole calculation, as its last such step tells them. */
+export function partsOfShare({ results: { trace } }: Pick<Calculation, "results">): Parts | null {
+  const last = trace.findLast(({ op }) => op === "share" || op === "ratio");
+  return last === undefined ? null : partsOfStep(last.output);
+}
+export const partsSaid = ({ part, whole }: Parts): View =>
+  said({ key: "screen.calculation.of", values: { part, whole } });
+/** A result on one line: a share or a ratio never without what it was taken from. */
+// canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+export function resultSaid(given: Pick<Calculation, "results" | "kind">): View {
+  const { value, denominator } = given.results;
+  const parts = partsOfShare(given);
+  const isShare = given.kind === "share" && "figure" in value && "value" in value.figure;
+  return inLine(
+    isShare && "value" in value.figure ? called(percent(value.figure.value)) : valueSaid(value),
+    parts !== null
+      ? partsSaid(parts)
+      : denominator === null
+        ? null
+        : said({ key: "screen.calculation.out-of", values: { whole: figureText(denominator) } }),
+  );
+}
+
+/** What an input is, leading to it. */
+export function inputSaid({ ref }: Input, names: Parameters<typeof passageNamed>[0]): View {
+  if ("table" in ref) return link(tableAt(ref.table), said("screen.calculation.a-table"));
+  if ("calculation" in ref) return link(calculationAt(ref.calculation), said("screen.calculation.another"));
+  if ("draw" in ref) return link(drawAt(ref.draw), said("screen.calculation.a-draw"));
+  if ("set" in ref) return said("screen.calculation.a-set");
+  if ("figure" in ref) return inLine(called(figureText(ref.figure)), passageNamed(names, ref.cites));
+  const [first] = ref.moneyFacts;
+  const count = said({ key: "screen.calculation.money", values: { count: ref.moneyFacts.length } });
+  return first !== undefined && ref.moneyFacts.length === 1 ? link(moneyAt(first), count) : count;
+}
+
+/** The cells' types that a column may be read as. */
+export const TYPES = {
+  string: "screen.calculation.type-text",
+  number: "screen.calculation.type-number",
+  integer: "screen.calculation.type-whole",
+  date: "screen.calculation.type-day",
+  datetime: "screen.calculation.type-time",
+  boolean: "screen.calculation.type-yes-no",
+} as const satisfies Readonly<Record<FieldType, WordKey>>;
+export const isRead = <T>(reading: Reading<T> | undefined): T | null => (reading?.is === "read" ? reading.value : null);

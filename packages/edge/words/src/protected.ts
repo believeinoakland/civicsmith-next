@@ -18,9 +18,6 @@ export const PROTECTED_KEYS: readonly string[] = [
   "capture.not_limited",
   "case-drafts.may_be_published_by_name",
   "case-drafts.what_leaves_cannot_be_revoked",
-  "fetch.record_names_you",
-  "fetch.source_sees_your_address",
-  "fetch.source_sees_your_sign_in",
   "filings.no_legal_advice",
   "filings.not_for_filing",
   "filings.starter",
@@ -29,6 +26,9 @@ export const PROTECTED_KEYS: readonly string[] = [
   "instance.public",
   "keyholder.replaceable-by-hosting-account",
   "keyholder.written-by-civicsmith",
+  "member-sign-ins.record_names_you",
+  "member-sign-ins.source_sees_your_address",
+  "member-sign-ins.source_sees_your_sign_in",
 ];
 
 /** Words of a vocabulary that are spelled as a fixed term is and mean something else, by key, so that each has a key of

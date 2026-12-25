@@ -19,7 +19,16 @@ import {
   updates,
 } from "@civicsmith/ui-settings";
 import type { AnyScreen } from "@civicsmith/ui-shell";
-import { dueDate, people, person, proceeding, timeline } from "@civicsmith/ui-subjects";
+import {
+  calculation,
+  dueDate,
+  moneyTrail,
+  people,
+  person,
+  proceeding,
+  standard,
+  timeline,
+} from "@civicsmith/ui-subjects";
 import { ENTRY_SCREENS } from "./entry.ts";
 import { PUBLISHED_SCREENS } from "./published.ts";
 
@@ -50,6 +59,9 @@ export const SCREENS: readonly AnyScreen[] = [
   timeline,
   dueDate,
   proceeding,
+  moneyTrail,
+  calculation,
+  standard,
   // `ui/settings`
   settings,
   account,
