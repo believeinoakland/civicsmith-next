@@ -1,5 +1,6 @@
-// The world the cases run in: every package import depends on, bound over the case's own object and started as the
-// composition root starts them; callers known by name; and import started over them, last.
+// What stands beneath the four packages of an imported case, for the tests' world of each: every package they depend on,
+// bound over the case's own object and started as the composition root starts them, and callers known by name. It starts
+// none of the four, and rests on none.
 import assert from "node:assert/strict";
 import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
@@ -127,18 +128,7 @@ import {
   STANDING_ACTS_FAMILY_FORGETTERS,
   startStandingActsFamily,
 } from "@civicsmith/world-standing-acts";
-import {
-  acceptedFindings,
-  IMPORT_ITEMS,
-  IMPORT_PACKAGE,
-  type ImportStart,
-  importsResting,
-  startImport,
-} from "../../contract.ts";
 import { newKey } from "./case.ts";
-
-export * from "@civicsmith/clock";
-export type { CasesEnv };
 
 export function value<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
@@ -153,14 +143,20 @@ export const at = (ms: number) => new Date(ms).toISOString() as Instant;
 export const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
 export const pkg = (name: string) => value(parsePackageName(`@civicsmith/${name}`));
 
+/** What a world starts over this one: the packages of the family, and those of them that say what rests on a document
+ *  about to be limited. */
+export type Family = {
+  readonly packages: readonly PackageDeclaration[];
+  readonly resting: readonly PackageDeclaration[];
+};
 /** A package above, through which the cases call ops. */
-export const ABOVE: PackageDeclaration<"meaning"> = {
+const aboveOf = (family: Family): PackageDeclaration<"meaning"> => ({
   name: pkg("slice-above"),
   scope: "meaning",
   tables: [],
   idKinds: [],
   dependsOn: [
-    IMPORT_PACKAGE,
+    ...family.packages,
     ...STANDING_ACTS_FAMILY,
     ...QUESTION_FAMILY,
     CONTENT_PACKAGE,
@@ -180,7 +176,7 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
     ...PUBLISHED_FAMILY,
     ...SOURCES_FAMILY,
   ].map(({ name }) => name),
-};
+});
 
 const session = (name: string): ResolvedCaller => ({
   caller: actor(name),
@@ -258,8 +254,6 @@ type Header = { readonly name: string; readonly value: string };
 
 // ---- the world ----
 
-export type World = Awaited<ReturnType<typeof world>>;
-
 const viewOf = () => {
   const profile = get("test-port-ellery" as never);
   const made: Combination = combine(profile === null ? [] : [profile]);
@@ -267,14 +261,11 @@ const viewOf = () => {
   return { view: made.view, conflicts: made.conflicts };
 };
 
-/** What a case may change of what import is given. */
-export type Options = {
-  readonly start?: Partial<ImportStart>;
-  /** What is done with what import is given before it starts. */
-  readonly before?: (start: ImportStart) => void;
-};
-
-export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
+/** Starts everything beneath the family: its handles; `gives`, what the pieces are started with beside their own holds;
+ *  the makers of those holds; and `here`, what is true, which a case may change at any moment. `open` is called once the
+ *  pieces are started. */
+export async function startBeneath(state: DurableObjectState, env: CasesEnv, family: Family) {
+  const ABOVE = aboveOf(family);
   const clock = keepTime(START);
   const jurisdictionNow = viewOf();
   const { view } = jurisdictionNow;
@@ -300,7 +291,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     hold: false as boolean | null,
     /** The projects nobody but their creator ever joined. */
     ownMatters: new Set<string>([MINE]),
-    /** Whether a request of import's to the bucket fails now. */
+    /** Whether a request of the family's to the bucket fails now. */
     bucketDown: () => false,
     /** What the team's browser answers in place of a source, where it carries nothing. */
     browser: null as null | { readonly code: string; readonly until?: string },
@@ -459,7 +450,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       dimension: dimensionOf(TIES_PACKAGE),
       record: meaning(TIES_PACKAGE),
       scheduler: schedulerOf(TIES_PACKAGE),
-      work: value(bindWorkPackage(work, TIES_PACKAGE.name, [THEME_PLACEMENT_WORK as never])),
+      work: workOf(TIES_PACKAGE, [THEME_PLACEMENT_WORK]),
       entities,
       traverse,
       jurisdiction: jurisdiction as never,
@@ -474,7 +465,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       dimension: dimensionOf(TIME_PACKAGE),
       record: meaning(TIME_PACKAGE),
       scheduler: schedulerOf(TIME_PACKAGE),
-      work: value(bindWorkPackage(work, TIME_PACKAGE.name, [TIME_WORK_KIND as never])),
+      work: workOf(TIME_PACKAGE, [TIME_WORK_KIND]),
       entities,
       jurisdiction: jurisdiction as never,
       clock,
@@ -610,7 +601,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       CONTENT_PACKAGE.name,
       ...STANDING_ACTS_FAMILY_FORGETTERS,
     ],
-    resting: [...QUESTION_FAMILY_RESTING, IMPORT_PACKAGE.name],
+    resting: [...QUESTION_FAMILY_RESTING, ...family.resting.map(({ name }) => name)],
     clock,
     randomness,
   });
@@ -890,7 +881,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     zone: () => "America/Los_Angeles",
     clock,
   });
-  const { reading, ...family } = startQuestionFamily({
+  const { reading, ...questions } = startQuestionFamily({
     holds,
     recordOf: meaning,
     dimensionOf,
@@ -928,11 +919,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       return whole.ctx;
     },
   });
-  for (const name of QUESTION_FAMILY_RESTING) value(registerRestingReader(withholding, name, family.resting));
-  value(registerQuestionCheck(credentials.root, family.questionCheck));
-  value(registerPurposeWords(interpreting, family.purposeWords));
-  value(registerCited(contents, family.cited));
-  // The bucket as import reaches it, which a case may have fail for a while.
+  for (const name of QUESTION_FAMILY_RESTING) value(registerRestingReader(withholding, name, questions.resting));
+  value(registerQuestionCheck(credentials.root, questions.questionCheck));
+  value(registerPurposeWords(interpreting, questions.purposeWords));
+  value(registerCited(contents, questions.cited));
+  // The bucket as the family reaches it, which a case may have fail for a while.
   const failing = new Proxy(bucket as object, {
     get: (target, name) => {
       const held: unknown = Reflect.get(target, name);
@@ -944,13 +935,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     },
   });
   const importedFiles = value(openFiles(failing, filesOf, "imported"));
-  const start: ImportStart = {
-    store: bound(IMPORT_PACKAGE),
+  const gives = {
     files: importedFiles,
-    ops: holdOf(IMPORT_PACKAGE),
-    record: meaning(IMPORT_PACKAGE),
-    scheduler: schedulerOf(IMPORT_PACKAGE),
-    items: value(bindItemPackage(catalog, IMPORT_PACKAGE.name, [...IMPORT_ITEMS] as never)),
     fetching,
     capturing,
     gathering,
@@ -964,25 +950,24 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     publication,
     contribute,
     activeMember,
-    position: (ctx, project) => {
+    position: (ctx: CallContext, project: Id<string>) => {
       const at = position(ctx, project);
       return at === null ? null : ctx.caller === actor("ann") ? "owner" : (here.positions.get(ctx.caller) ?? at);
     },
     team: () => "oakland-team" as TeamSlug,
-    demandKnown: (kind) => kind === "records_act_order",
-    subjectNamed: (ctx, subject) => {
-      const named = entityOf(entities, ctx, subject);
+    demandKnown: (kind: string) => kind === "records_act_order",
+    subjectNamed: (ctx: CallContext, subject: string) => {
+      const named = entityOf(entities, ctx, subject as never);
       return named.ok ? named.value.label : null;
     },
     clock,
     randomness,
-    ...options.start,
   };
-  options.before?.(start);
-  const importing = value(startImport(start));
-  value(registerRestingReader(withholding, IMPORT_PACKAGE.name, importsResting(importing)));
-  whole.ctx = value(await admitCaller(ops, "scheduler"));
-  await startScheduler(scheduler);
+  /** Starts the clock's alarm, once the pieces above are started. */
+  const open = async (): Promise<void> => {
+    whole.ctx = value(await admitCaller(ops, "scheduler"));
+    await startScheduler(scheduler);
+  };
 
   const as = async (who: CallerName): Promise<CallContext> => value(await admitCaller(ops, who));
 
@@ -994,12 +979,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     aboveStore,
     clock,
     here,
-    start,
+    gives,
+    /** What a piece is started with of its own: its store and ops, and its holds on the record, the scheduler and the
+     *  catalog of items. */
+    holdsOf: (of: PackageDeclaration<"meaning">) => ({ ...holds(of), record: meaning(of) }),
+    itemsOf: (of: PackageDeclaration, kinds: readonly unknown[]) =>
+      value(bindItemPackage(catalog, of.name, [...kinds] as never)),
+    open,
     reading,
-    importing,
+    withholding,
     /** What the key of every imported file begins with. */
     importedPrefix: fileKey(filesOf, "imported", sha256("")).slice(0, -64),
-    accepted: acceptedFindings(importing),
     hosts,
     /** Every address asked for, in order. */
     asked,
@@ -1031,3 +1021,5 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     key,
   };
 }
+
+export type Beneath = Awaited<ReturnType<typeof startBeneath>>;

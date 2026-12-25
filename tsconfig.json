@@ -344,6 +344,15 @@
       "path": "packages/slice/import-arrivals"
     },
     {
+      "path": "packages/slice/import-keeping"
+    },
+    {
+      "path": "packages/slice/import-keeping/test"
+    },
+    {
+      "path": "packages/slice/import-keeping/test/workers"
+    },
+    {
       "path": "packages/slice/import-lens"
     },
     {

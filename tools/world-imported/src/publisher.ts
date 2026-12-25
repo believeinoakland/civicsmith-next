@@ -6,14 +6,15 @@ import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmi
 import {
   DOCKET_FORMAT,
   type DocketEntry,
-  type EntryRef,
   type PublishedEntry,
-  type Withholding,
+  type Stamp,
   writeDocketEntry,
 } from "@civicsmith/slice-public-docket";
 import { type PageTarget, PUBLIC_FORMAT, publicDataPath, publicPath } from "@civicsmith/slice-public-read";
 import { CASE, type Key, newKey, overDigest, type Packed, pathOf, sign, TEAM } from "./case.ts";
-import type { Page, World } from "./world.ts";
+import type { Beneath, Page } from "./world.ts";
+
+type World = Pick<Beneath, "pages" | "hosts">;
 
 const PROJECT = "PROJ-2026-4k7m2p9qa3xtn6bw";
 const PUBLISHED = "2026-09-03T10:00:00Z";
@@ -24,10 +25,8 @@ type Edition = {
   readonly pack: Packed;
   readonly key: Key;
   archives: "being_written" | "written";
-  withheld: Withholding[];
-  deletedBy: EntryRef | null;
-  /** The order that withholds it whole. */
-  withheldBy: EntryRef | null;
+  /** What its page lists as stamped on it by the docket's entries, signed by nobody. */
+  stamps: Stamp[];
 };
 
 export class Publisher {
@@ -83,25 +82,21 @@ export class Publisher {
   }
 
   /** Publishes an edition, and serves it with all it has. */
-  publish(pack: Packed, more: Partial<Pick<Edition, "key" | "archives" | "withheld">> = {}): this {
+  publish(pack: Packed, more: Partial<Pick<Edition, "key" | "archives" | "stamps">> = {}): this {
     this.editions.push({
       pack,
       key: this.key,
       archives: "written",
-      withheld: [],
-      deletedBy: null,
-      withheldBy: null,
+      stamps: [],
       ...more,
     });
     return this.refresh();
   }
   #standing(one: Edition) {
-    const { deletedBy, withheldBy } = one;
     const last = this.editions.at(-1);
     const newest = last === undefined || last === one ? null : last.pack.document.edition;
-    const whole = { part: { part: "edition" }, at: null, effect: "seal", by: withheldBy };
-    const withheld = withheldBy === null ? one.withheld : [...one.withheld, whole];
-    return { newest, withdrawn: false, deletedBy, stamps: [], withheld };
+    const withdrawn = one.stamps.some(({ is }) => is === "withdrawn");
+    return { newest, withdrawn, deletedBy: null, stamps: one.stamps, withheld: [] };
   }
   /** Serves every page and file as things stand now. */
   refresh(): this {
@@ -116,10 +111,7 @@ export class Publisher {
       standing: this.#standing(one),
     }));
     for (const one of this.editions) {
-      const { pack, key, archives, deletedBy, withheldBy } = one;
-      // What is said in the place of the findings and the signatures, both as one, of an edition not given.
-      const notGiven =
-        deletedBy !== null ? { deleted: deletedBy } : withheldBy !== null ? { withheld: withheldBy } : null;
+      const { pack, key, archives } = one;
       const { edition } = pack.document;
       const page = {
         at: "case",
@@ -133,17 +125,12 @@ export class Publisher {
           publishedAt: PUBLISHED,
           delivered: "by_signer",
           displayName: "Harbor Watch",
-          document:
-            deletedBy !== null
-              ? { shown: "deleted", by: deletedBy }
-              : withheldBy !== null
-                ? { shown: "withheld" }
-                : { shown: "whole", text: pack.text },
+          document: { shown: "whole", text: pack.text },
           links: [],
           standing: this.#standing(one),
         },
-        findings: notGiven ?? [],
-        signatures: notGiven ?? [
+        findings: [],
+        signatures: [
           {
             over: "case",
             statement: "the statement signed",
@@ -153,18 +140,15 @@ export class Publisher {
         ],
         matterStake: this.stake,
         editions: listed,
-        caseFile:
-          deletedBy === null
-            ? {
-                manifest: sha256(pack.manifestText),
-                completeEdition: sha256("the complete edition"),
-                files: pack.files.size,
-                archives:
-                  archives === "being_written"
-                    ? { state: archives }
-                    : { state: archives, parts: pack.parts.map((its) => ({ sha256: sha256(its), bytes: its.length })) },
-              }
-            : { deleted: deletedBy },
+        caseFile: {
+          manifest: sha256(pack.manifestText),
+          completeEdition: sha256("the complete edition"),
+          files: pack.files.size,
+          archives:
+            archives === "being_written"
+              ? { state: archives }
+              : { state: archives, parts: pack.parts.map((its) => ({ sha256: sha256(its), bytes: its.length })) },
+        },
         docketEntries: this.entries.length,
       };
       this.#data({ at: "case", case: CASE, edition } as PageTarget, { ...page, asked: "this_edition" });

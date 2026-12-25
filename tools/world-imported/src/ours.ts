@@ -15,10 +15,10 @@ import {
   verifyEdition,
 } from "@civicsmith/slice-publication";
 import { bytesOf, caseOf, overDigest, sign } from "./case.ts";
-import { actor, TIPS, value, type World } from "./world.ts";
+import { actor, type Beneath, TIPS, value } from "./world.ts";
 
 /** Publishes a case of this team's in the first project, and answers it with its text as it was signed. */
-export async function publishOurs(w: World): Promise<{ readonly at: EditionRef; readonly document: CaseDocument }> {
+export async function publishOurs(w: Beneath): Promise<{ readonly at: EditionRef; readonly document: CaseDocument }> {
   const document = caseOf({
     team: { slug: "oakland-team" as TeamSlug, address: "https://oakland.example.org/" },
     case: value(drawCaseId(w.publication)) as Id<"CASE">,

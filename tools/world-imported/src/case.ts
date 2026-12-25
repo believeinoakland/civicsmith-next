@@ -45,7 +45,7 @@ import {
   writeExtractedText,
   writeManifest,
 } from "@civicsmith/slice-case-judging";
-import { archiveOf, crc32 } from "../../src/zip.ts";
+import { zipped } from "./zip.ts";
 
 function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
   if (!outcome.ok) assert.fail(`refused with ${JSON.stringify(outcome)}`);
@@ -529,15 +529,7 @@ async function packed(document: CaseDocument, manifest: Manifest, files: Readonl
       const its = files.get(path);
       return part === n + 1 && its !== undefined ? [[path, its] as const] : [];
     });
-    const archive = archiveOf(
-      [[MANIFEST_PATH, bytes(manifestText)] as const, ...inPart].map(([path, its]) => ({
-        path,
-        bytes: its.length,
-        crc: crc32(0, its),
-        read: async (offset, length) => its.subarray(offset, offset + length),
-      })),
-    );
-    parts.push(await archive.read(0, archive.size));
+    parts.push(zipped([[MANIFEST_PATH, bytes(manifestText)] as const, ...inPart]));
   }
   return { document, text: writeCaseDocument(document), manifest, manifestText, files, parts } satisfies Packed;
 }
