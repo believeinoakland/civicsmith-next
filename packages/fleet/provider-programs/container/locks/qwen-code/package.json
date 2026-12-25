@@ -1,6 +1,0 @@
-{
-  "private": true,
-  "dependencies": {
-    "@qwen-code/qwen-code": "^0.31.0"
-  }
-}
