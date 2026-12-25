@@ -1,14 +1,14 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 20:57 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 21:01 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
-**The porting session is Port #19, `session_01RAN5emo7ZpmN9Vde1ZVC14`, depth 13,** started by Bob on 25 December, 20:49 UTC, and it has taken over. It begins with reasons-1 (rw-1 to rw-3), obligation-forms-1-cut and reason-2-listed, and finishes `claude/w8-follow-readings` and `claude/w9-registers-pieces`. Port #18 (`session_01RAN5eoGYMVF2A8QHhPiWjN`) starts nothing new and lands only what it still has running: `claude/sp-6`, `claude/w8-question-family`, `claude/fg-money` with `claude/fg-money-sums`, `claude/fs-safe-views` and `claude/tc-screens`. Bob has written again since about 14:45 UTC that day; his last answer in the viewer is of 18:41, and three questions were raised after it ("With Bob").
+**The porting session is Port #19, `session_01RAN5emo7ZpmN9Vde1ZVC14`, depth 13,** started by Bob on 25 December, 20:49 UTC, and it has taken over. It begins with reasons-1 (rw-1 to rw-3), obligation-forms-1-cut and reason-2-listed, and finishes `claude/w8-follow-readings` and `claude/w9-registers-pieces`. Port #18 (`session_01RAN5eoGYMVF2A8QHhPiWjN`) starts nothing new and lands only what it still has running: `claude/sp-6`, `claude/w8-question-family` and `claude/fg-money` with `claude/fg-money-sums`. Bob has written again since about 14:45 UTC that day; his last answer in the viewer is of 18:41, and three questions were raised after it ("With Bob").
 
 ## To do first
 
 1. Tell Port #19 that you have taken over from Arch #13, and nothing more.
 2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 18:41:13 UTC on 25 December is recorded (items 753 to 774), folded and marked applied, but for one that is applied with a later fold ("Folds"): `qr37stc50` (item [772](rulings/772.md)). `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 797.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762 and 764 to 769, are numbered; two are left out as not settled, one of 757 (item [786](rulings/786.md)) and one of 768 (item [795](rulings/795.md)), and both hang on `q82mhe2b5` (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
+3. **Next free item: 799.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771 and 772, are numbered; two are left out as not settled, one of 757 (item [786](rulings/786.md)) and one of 768 (item [795](rulings/795.md)), and both hang on `q82mhe2b5` (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
 4. Fold for the port when it asks ("Folds").
 
 ## Where the port stands
@@ -25,9 +25,9 @@ As of 25 December 2026, 20:57 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 | 12 | none | `slice/projects`, `project-stances`, `project-journal` |
 | 13 | none | `slice/case-preparation`, `case-evidence`, `case-checks` |
 | 14 | none | `slice/action`, `action-keeping`, `litigation-holds`, `action-dates`; after `slice/determinations` |
-| beside them | what `slice/steps` and `guides` owe (651); `kernel/record-forms` (748) | `intake/safe-views` and `file-tools`, whose contracts are on `main` (740); `substrate/money-sums`, which passes money's items on until its code moves; `slice/case-signing`; `determinations` with `success-records`; `escalation`; `filings` with `counsel-packets`; `plans` with `plan-replies`; `assistant` with `answer-check`, `run-kinds`, `run-web` |
+| beside them | what `slice/steps` and `guides` owe (651); `kernel/record-forms` (748) | `intake/file-tools`, whose contract is on `main` (740; `intake/safe-views` is built, 771, item [797](rulings/797.md)); `substrate/money-sums`, which passes money's items on until its code moves; `slice/case-signing`; `determinations` with `success-records`; `escalation`; `filings` with `counsel-packets`; `plans` with `plan-replies`; `assistant` with `answer-check`, `run-kinds`, `run-web` |
 
-**The complete copy** ([712](rulings/712.md), [`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)): what lies beneath (705), the warning after one was put back (703), `slice/export` (713, item [729](rulings/729.md)) and `slice/restore` (722, item [744](rulings/744.md)) and the key by which sources' secrets are known (732, items [736](rulings/736.md) and [737](rulings/737.md)) are on `main`, as is what is kept of a removed source link (753, item [783](rulings/783.md)); so are the words that may name a giver (item [753](rulings/753.md)) and `tool/team-copy` (767, item [794](rulings/794.md)); then the screens (`claude/tc-screens`). None can be taken before them.
+**The complete copy** ([712](rulings/712.md), [`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)): what lies beneath (705), the warning after one was put back (703), `slice/export` (713, item [729](rulings/729.md)) and `slice/restore` (722, item [744](rulings/744.md)) and the key by which sources' secrets are known (732, items [736](rulings/736.md) and [737](rulings/737.md)) are on `main`, as is what is kept of a removed source link (753, item [783](rulings/783.md)); so are the words that may name a giver (item [753](rulings/753.md)), `tool/team-copy` (767, item [794](rulings/794.md)) and the screens (772, item [798](rulings/798.md)). All its units are in.
 
 **What is held:**
 
@@ -44,7 +44,7 @@ As of 25 December 2026, 20:57 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 
 **Nothing else that the port has asked for waits,** but what is listed below. File safety's three (`5e6awq`, `9td2dh`), `kernel/record-forms` (`2aj85f`), `substrate/money-sums` (`h4cjzp`) and `substrate/obligation-forms` (`2c0b51`) are folded.
 
-**Reasons that begin with a web address** (item [790](rulings/790.md)): `pv4be6` holds for every reason that nothing can cut later. Thirteen packages of the substrate and `intake/interpretation` owe it by flaw notices, and `intake/file-safety` by `n15ayfpy1`. The other packages above the substrate that keep reasons haven't been gone through.
+**Reasons that begin with a web address** (item [790](rulings/790.md)): `pv4be6` holds for every reason that nothing can cut later. Thirteen packages of the substrate and `intake/interpretation` owe it by flaw notices. The other packages above the substrate that keep reasons haven't been gone through.
 
 **To apply one:** read the entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` for each package whose list it makes out of date; rename the file without `-WAITS`; name the change in its item; `canon applied <question> <change> --as architect`.
 
