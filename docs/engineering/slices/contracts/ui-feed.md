@@ -15,13 +15,13 @@
 9. **The meaning scope** holds it all: `qxqtgv`, where a task naming a project is stored, is open. Who sees one follows its subject, not its project.
 
 10. **It is given readers and no root.** `kernel/authority` has its root held by the composition root alone, so the root makes the readers (`FeedWaiting`, `joined`, `hidden`). *Against:* a longer `FeedStart`. *Gain:* a split of `kernel/authority` changes nothing here.
-11. **What a thing is called comes through `NameReader`,** made by the root: a question's words and a document's name are above the kernel. *Against:* one more slot.
+11. **What a thing is called comes through `NameReader`,** made by the root: a question's words and a document's name are above the kernel. A question is read by `readQuestion`, since `slice/inquiry` lets nobody read one as a bundle: more is worked out for it than is used. *Against:* one more slot.
 12. **A key pending is a Status item.** `set_key_status` is open to the operator, and no act open to a machine may resolve a To-do (`7e02jj`). *Against:* an administrator may mute it.
 13. **A project with no active owner is a Status item,** told to all who see it: a To-do would reach the administrators alone. *Against:* it may be muted.
 14. **A producer that failed on any page shows nothing** (`s9eqwz`). *Against:* what its first pages gave is held back too.
 15. **What another member may see** is worked out from what `kernel/authority` says a sight is made of, since no context of theirs may be had: `awayCredentials` is for two other packages. *Against:* a change to what a sight is made of has to be made here too.
 16. **An item set aside comes back when it holds an instance nobody had decided** (`nqwfa8`).
-17. **What a member answered of requests to join** is read from `joinRequests` of `kernel/authority`, project by project, and stands by when each was asked, since it isn't told when it was answered. *Against:* one who is no longer an owner is not shown theirs.
+17. **What a member answered of requests to join** is read from `requestsAnsweredReader` of `kernel/authority`, which knows them whatever part the member has in the project since. *Against:* one more slot. *Instead of:* `joinRequests`, which shows a former owner nothing and doesn't say when a request was answered.
 18. **An item that wasn't found while its source failed** is refused as `source_unanswered`, not as unknown.
 19. **A task whose holder left, or may no longer see its subject, is nobody's at once,** and anybody who sees it may handle it until it is routed again.
 

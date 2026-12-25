@@ -19,6 +19,9 @@
       "path": "../../kernel/grammar"
     },
     {
+      "path": "../../kernel/members"
+    },
+    {
       "path": "../../kernel/notice"
     },
     {

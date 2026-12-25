@@ -1,7 +1,7 @@
 // What members do with a task, and the checks a project's owner asks for. An act that turns on the task alone is judged
 // by its standing check, which a screen asks beforehand and the act asks again in its commit.
-import { type ExpertiseLabel, memberFacts, membersWithExpertise } from "@civicsmith/kernel-authority";
 import { type Id, type Instant } from "@civicsmith/kernel-grammar";
+import { type ExpertiseLabel, memberFacts, membersWithExpertise } from "@civicsmith/kernel-members";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";

@@ -22,7 +22,7 @@ export const FEED_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   tables: TABLES,
   idKinds: Object.freeze([TASK_ID]),
   dependsOn: Object.freeze(
-    ["store", "ops", "record", "scheduler", "notice", "authority", "credentials", "provenance"].map((name) =>
+    ["store", "ops", "record", "scheduler", "notice", "members", "authority", "credentials", "provenance"].map((name) =>
       nameOf(`kernel-${name}`),
     ),
   ),

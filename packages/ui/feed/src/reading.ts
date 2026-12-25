@@ -1,8 +1,8 @@
 // The caller's feed, worked out anew at every call: every producer read, the items that are theirs, what each is under,
 // and what they muted or a project set aside. Nothing worked out here outlives the call.
 import { dayRange } from "@civicsmith/found-civil-time";
-import { type ExpertiseLabel, membersWithExpertise } from "@civicsmith/kernel-authority";
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
+import { type ExpertiseLabel, membersWithExpertise } from "@civicsmith/kernel-members";
 import {
   type Addressed,
   classesRead,

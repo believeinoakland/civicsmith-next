@@ -3,9 +3,9 @@
 // what a case says: which questions there are and who sees them, what stands above a thing, who declared an expertise,
 // and what waits in the packages below.
 
-import { memberFacts, membersWithExpertise, type RequestsAnsweredReader } from "@civicsmith/kernel-authority";
+import type { RequestsAnsweredReader } from "@civicsmith/kernel-authority";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { MEMBERS_PACKAGE } from "@civicsmith/kernel-members";
+import { MEMBERS_PACKAGE, memberFacts, membersWithExpertise } from "@civicsmith/kernel-members";
 import type { ItemHold, ItemKind, ItemRef, ReadItem } from "@civicsmith/kernel-notice";
 import { declareItemKind, itemReader, registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, declareOp, type ForeignCode, provideOp } from "@civicsmith/kernel-ops";
