@@ -6,4 +6,4 @@
 
 - `intake/text`, of `fd-formats.md`, "Must act": `EnvelopeRead`, `HiddenPart`.
 - `intake/text`, of `fd-reading.md`, "Must act": `PageRecord`, `ReadingPiece`. `PictureRead` asks nothing: the engine of a refused picture is kept and told as it comes.
-- `intake/text`, of `w6-text.md`, "Owed by others": all four.
+- `intake/text`: the four lines its code left owed by `found/formats` and `found/reading` (`nwb4c9mzn`, `n71k0pxpy`, `nzqtje306`, `nse0zh31b`).
