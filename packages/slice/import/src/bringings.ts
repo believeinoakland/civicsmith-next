@@ -2,14 +2,21 @@
 // goes as it ends, but for what an edition took.
 import type { Id, Instant, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Withholding } from "@civicsmith/slice-public-docket";
+import {
+  type CheckOutcome,
+  type CheckTurn,
+  checkOutcome,
+  type DeletedThere,
+  type ImportedEditionId,
+  type KeysRead,
+  type PageSaid,
+  type UnplacedDetail,
+} from "@civicsmith/slice-import-keeping";
 import type { OpenRefused } from "@civicsmith/tool-case-checker";
-import type { BringInto, Bringing, BringingId, BringingWaits, FileGiven, ImportId } from "../contract.ts";
-import { editionOf, refOf } from "./editions.ts";
-import { mayDrop } from "./files.ts";
-import type { PageSaid } from "./keeping.ts";
-import type { KeysRead } from "./keys.ts";
-import type { Misplaced } from "./placing.ts";
+import type * as C from "../contract.ts";
+import type { BringInto, Bringing, BringingFailure, BringingId, BringingWaits, FileGiven } from "../contract.ts";
+import { letGo } from "./files.ts";
+import { type Edition, editionOf, refOf } from "./held.ts";
 import { type ImportState, runIn } from "./state.ts";
 import { BRINGING, COMING, GIVEN, GIVEN_PIECE } from "./tables.ts";
 import { bit, jsonOrNull, numberOrNull, textOrNull, written } from "./values.ts";
@@ -24,7 +31,8 @@ export type What = "edition" | "missing" | "check";
 export type PageFacts = {
   readonly said: PageSaid;
   readonly document: Sha256Hex;
-  readonly withheld: readonly Pick<Withholding, "part" | "by">[];
+  /** The files its publisher deleted since, each by its path and with the entry that did. */
+  readonly deleted: readonly { readonly path: string; readonly by: Extract<C.NotCome, { why: DeletedThere }>["by"] }[];
   readonly archives: readonly { readonly sha256: Sha256Hex; readonly bytes: number }[];
 };
 export type Held = {
@@ -96,6 +104,12 @@ export const fileRead = (row: Row): FileGiven => ({
   bytes: Number(row.bytes),
   piecesHeld: Number(row.pieces),
 });
+/** Whether an edition waits to be checked, or is being, the reading of its publisher's keys for a new check included. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export const isChecking = (state: ImportState, { id, checking }: Edition): boolean =>
+  checking ||
+  state.has(sql`SELECT 1 AS due FROM ${BRINGING} WHERE for_edition = ${id} AND listed = 0 AND state = 'coming'`);
+
 /** The files a member sends, which an archive fetched is none of. */
 const filesSent = (state: ImportState, id: string): readonly FileGiven[] =>
   state.rows(sql`SELECT * FROM ${GIVEN} WHERE bringing = ${id} AND part IS NULL ORDER BY file`).map(fileRead);
@@ -115,10 +129,32 @@ function comeOf(state: ImportState, { id, row }: Held): Bringing["come"] {
   return { bytes: of === null ? bytes : Math.min(bytes, of), of };
 }
 
+/** Where a bringing in stands whose edition is kept: being checked, until a check ends that answers what it asked for;
+ *  or done, and when. `null` once the edition is expunged. */
+export function comeTo(
+  state: ImportState,
+  { state: at, touched, row }: Held,
+): { readonly is: "checking" } | { readonly is: "done"; readonly at: number } | null {
+  const outcome = checkOutcome(state.given.held, String(row.edition) as ImportedEditionId);
+  if (!outcome.ok) return null;
+  if (at === "done") return { is: "done", at: touched };
+  const { ended }: CheckOutcome = outcome.value;
+  return ended !== null && ended.turn >= (Number(row.turn) as CheckTurn)
+    ? { is: "done", at: Date.parse(ended.at) }
+    : { is: "checking" };
+}
+
+/** When a bringing in ended; one under way ends later than any time. */
+export function endedAt(state: ImportState, held: Held): number {
+  if (held.state === "taking_files" || held.state === "coming") return Number.POSITIVE_INFINITY;
+  const come = held.state === "checking" ? comeTo(state, held) : null;
+  if (come !== null) return come.is === "done" ? come.at : Number.POSITIVE_INFINITY;
+  return held.touched;
+}
+
 /** A bringing in as it is told. */
 export function bringingShown(state: ImportState, held: Held, waitMs: number): Bringing {
   const { id, by, at, what, address, row } = held;
-  const edition = editionOf(state, String(row.edition ?? held.forEdition ?? ""));
   const team = textOrNull<TeamSlug>(row.team);
   const base = {
     bringing: id,
@@ -145,13 +181,15 @@ export function bringingShown(state: ImportState, held: Held, waitMs: number): B
         opening: jsonOrNull<OpenRefused>(row.opening),
         held: textOrNull<Sha256Hex>(row.held_sha),
         given: textOrNull<Sha256Hex>(row.given_sha),
-        fits: jsonOrNull<readonly ImportId[]>(row.fits) ?? [],
+        fits: jsonOrNull<readonly C.ImportId[]>(row.fits) ?? [],
       };
-    default:
+    default: {
+      const edition = editionOf(state, String(row.edition ?? ""));
+      const come = edition === null ? null : comeTo(state, held);
       // An edition that was expunged since took what this one brought with it.
-      if (edition === null)
+      if (edition === null || come === null)
         return { ...base, state: "failed", why: "edition_expunged", opening: null, held: null, given: null, fits: [] };
-      return held.state === "checking"
+      return come.is === "checking"
         ? { ...base, state: "checking", edition: refOf(edition) }
         : {
             ...base,
@@ -159,20 +197,13 @@ export function bringingShown(state: ImportState, held: Held, waitMs: number): B
             edition: refOf(edition),
             held: String(row.held) as "new" | "already" | "added",
           };
+    }
   }
 }
 
 /** Drops all that a bringing in had brought or read and no edition took. */
 export function dropBrought(state: ImportState, tx: Transaction, id: string): void {
-  const digests = runIn(
-    tx,
-    sql`SELECT held AS sha FROM ${COMING} WHERE bringing = ${id} AND held IS NOT NULL UNION SELECT sha FROM ${GIVEN_PIECE} WHERE bringing = ${id} UNION SELECT sha FROM ${GIVEN} WHERE bringing = ${id} AND sha IS NOT NULL UNION SELECT manifest FROM ${BRINGING} WHERE bringing = ${id} AND manifest IS NOT NULL`,
-  );
-  mayDrop(
-    state,
-    tx,
-    digests.map((row) => String(row.sha)),
-  );
+  letGo(state, tx, id as BringingId, "all");
   for (const table of [COMING, GIVEN_PIECE, GIVEN]) runIn(tx, sql`DELETE FROM ${table} WHERE bringing = ${id}`);
   // What the publisher said of itself is kept beside the case alone, where it can be removed.
   runIn(tx, sql`UPDATE ${BRINGING} SET page = NULL, keys = NULL WHERE bringing = ${id}`);
@@ -182,7 +213,7 @@ export function fail(
   state: ImportState,
   tx: Transaction,
   id: string,
-  { why, held = null, given = null, fits = [] }: Pick<Misplaced, "why"> & Partial<Misplaced>,
+  { why, held = null, given = null, fits = [] }: { readonly why: BringingFailure } & Partial<UnplacedDetail>,
   opening: OpenRefused | null = null,
 ): void {
   dropBrought(state, tx, id);

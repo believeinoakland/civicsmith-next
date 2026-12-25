@@ -1,17 +1,16 @@
 // What the handle offers the packages above and the composition root: the feeds of what happened and of what went under
-// a hold, what would pause if a member left, what rests on a document about to be limited, and the slot of the package
-// that keeps projects.
-import type { RestingReader } from "@civicsmith/intake-withholding";
-import type { Instant } from "@civicsmith/kernel-grammar";
-import { arm } from "@civicsmith/kernel-scheduler";
+// a hold, what moved an edition, what would pause if a member left, and the slot of the package that keeps projects.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
+import { type MoveNumber, moveNumbered, movesInHand } from "@civicsmith/slice-import-keeping";
 import type * as C from "../contract.ts";
+import { armBoth } from "./acting.ts";
+import { editionOf } from "./held.ts";
 import { FEED_MOST } from "./limits.ts";
-import { moveAt } from "./moves.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ImportState } from "./state.ts";
-import { BRINGING, CHANGE, MATERIAL, UNDER_HOLD, WATCH, WATCHER } from "./tables.ts";
-import { idOf, jsonOrNull, limitOf, numberOrNull } from "./values.ts";
+import { APPLIED_UNDER_HOLD, BRINGING, CHANGE, ENTRY_UNDER_HOLD, UNDER_HOLD, WATCH, WATCHER } from "./tables.ts";
+import { idOf, jsonOrNull, limitOf, numberOrNull, textOrNull } from "./values.ts";
 
 export const registerProjects: typeof C.registerProjects = (importing, reader) => {
   const state = ImportState.of(importing);
@@ -20,6 +19,7 @@ export const registerProjects: typeof C.registerProjects = (importing, reader) =
   return accept(true);
 };
 
+type Told = Extract<C.ImportChange, { readonly happened: "publisher_moved" }>["move"];
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const importChangesAfter: typeof C.importChangesAfter = (importing, after, limit) => {
   const state = ImportState.of(importing);
@@ -37,7 +37,7 @@ export const importChangesAfter: typeof C.importChangesAfter = (importing, after
       };
       const happened = String(row.happened) as C.ImportChange["happened"];
       return happened === "publisher_moved"
-        ? { ...base, happened, move: moveAt(state, Number(row.move)) }
+        ? { ...base, happened, move: moveNumbered(state.given.held, Number(row.move) as MoveNumber) as Told }
         : { ...base, happened };
     });
   return { items, next: items.at(-1)?.position ?? after };
@@ -55,9 +55,52 @@ export const importsExpungedUnderHold: typeof C.importsExpungedUnderHold = (impo
       ground: String(row.ground) as "confidential",
       by: String(row.by_actor) as Actor,
       when: String(row.at) as Instant,
+      over: null,
       hold: String(row.hold) as "in_place" | "unknown",
     }));
   return { expunged, next: expunged.at(-1)?.position ?? after };
+};
+
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const entriesExpungedUnderHold: typeof C.entriesExpungedUnderHold = (importing, after, limit) => {
+  const expunged = ImportState.of(importing)
+    .rows(
+      sql`SELECT * FROM ${ENTRY_UNDER_HOLD} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, FEED_MOST)}`,
+    )
+    .map((row) => ({
+      position: Number(row.position) as C.EntryPosition,
+      imported: String(row.imported) as C.ImportId,
+      entry: Number(row.entry),
+      over: null,
+      ground: String(row.ground) as "confidential",
+      by: String(row.by_actor) as Actor,
+      at: String(row.at) as Instant,
+      hold: String(row.hold) as "in_place" | "unknown",
+    }));
+  return { expunged, next: expunged.at(-1)?.position ?? after };
+};
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const appliedExpungedUnderHold: typeof C.appliedExpungedUnderHold = (importing, after, limit) => {
+  const expunged = ImportState.of(importing)
+    .rows(
+      sql`SELECT * FROM ${APPLIED_UNDER_HOLD} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, FEED_MOST)}`,
+    )
+    .map((row) => ({
+      position: Number(row.position) as C.AppliedPosition,
+      application: String(row.application) as C.ApplicationId,
+      over: textOrNull<Id<string>>(row.project),
+      ground: String(row.ground) as "confidential",
+      by: String(row.by_actor) as Actor,
+      at: String(row.at) as Instant,
+      hold: String(row.hold) as "in_place" | "unknown",
+    }));
+  return { expunged, next: expunged.at(-1)?.position ?? after };
+};
+
+// canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
+export const movesOf: typeof C.movesOf = (importing, edition) => {
+  const state = ImportState.of(importing);
+  return editionOf(state, edition) === null ? [] : movesInHand(state.given.held, edition).map(({ move }) => move);
 };
 
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
@@ -84,16 +127,4 @@ export const importsStandingBehind: typeof C.importsStandingBehind = (importing)
   };
 };
 
-export const armImports: typeof C.armImports = (importing) => arm(ImportState.of(importing).given.scheduler);
-
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const importsResting: typeof C.importsResting = (importing): RestingReader => {
-  const state = ImportState.of(importing);
-  // Every member sees an imported case, so whatever one rests on is seen by somebody outside any projects.
-  return (documents) =>
-    state
-      .rows(
-        sql`SELECT DISTINCT edition FROM ${MATERIAL} WHERE document IN (SELECT value FROM json_each(${JSON.stringify(documents)})) ORDER BY edition`,
-      )
-      .map((row) => idOf(row.edition));
-};
+export const armImports: typeof C.armImports = (importing) => armBoth(ImportState.of(importing));

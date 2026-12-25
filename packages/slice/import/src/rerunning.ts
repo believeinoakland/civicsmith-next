@@ -5,17 +5,15 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, type Row, sql } from "@civicsmith/kernel-store";
 import { AXES, type Axis, type FrozenStrength } from "@civicsmith/slice-basis";
+import { documentInHand } from "@civicsmith/slice-import-keeping";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import { editionAsked, editionOf, findingRef } from "./editions.ts";
-import { findingHeld, findingRead, findingsHeld } from "./findings.ts";
+import { editionAsked, editionOf, findingHeld, findingsHeld, refOf } from "./held.ts";
 import { RERUN_ID } from "./ids.ts";
-import { documentOf } from "./opening.ts";
 import { type Answer, accept, must, refuse, refuseOf } from "./outcome.ts";
-import { batches, orderAfter, pageOf } from "./positions.ts";
-import { reading } from "./reads.ts";
+import { batches, orderAfter, pageOf, placed } from "./positions.ts";
 import { actRefused, type ImportState, positionRefused, runIn, seesProject } from "./state.ts";
-import { FINDING, PAIRED, RERUN } from "./tables.ts";
+import { PAIRED, RERUN } from "./tables.ts";
 import { limitOf, textOrNull } from "./values.ts";
 import { type OwnLens, ownLens, printedBy, type Stated, sideLens, weigh } from "./weighing.ts";
 
@@ -49,7 +47,7 @@ export async function startRun(
     if (refused !== null) return refuse(refused);
     const asked = editionAsked(state, args.at);
     if (!asked.ok) return asked;
-    const { id, imported, number } = asked.value;
+    const { id, imported, edition: number } = asked.value;
     if (state.has(sql`SELECT 1 AS held FROM ${RERUN} WHERE project = ${project} AND edition = ${id} AND ended IS NULL`))
       return refuse("rerun_declared");
     const at = state.instant();
@@ -107,7 +105,8 @@ export async function pairRun(
     const refused = positionRefused(state, ctx, project);
     if (refused !== null) return refuse(refused);
     if (row.ended !== null) return refuse("rerun_ended");
-    if (findingHeld(state, String(row.edition), finding) === null)
+    const edition = editionOf(state, String(row.edition));
+    if (edition === null || findingHeld(state, edition, finding) === null)
       return refuseOf("imported_finding_unknown", [finding]);
     const { rerun } = args;
     const isPaired = state.has(
@@ -164,6 +163,7 @@ export async function readRun(
   C.ImportPage<C.RerunFinding> & {
     readonly rerun: C.Rerun;
     readonly lenses: C.LensesCompared;
+    readonly publisher: C.PublisherStanding;
     readonly limit: "reweighs_only_the_analysis_that_exists";
   },
   C.RerunUnknown | C.EditionExpunged | C.PositionMalformed | C.TextLost | "files_unavailable"
@@ -176,19 +176,21 @@ export async function readRun(
   const list = ["rerun", args.rerun];
   const from = orderAfter(state, list, args.after, 0);
   if (!from.ok) return from;
-  const document = await reading(() => documentOf(state, edition));
-  if (!document.ok) return document;
-  if (document.value === null) return refuse("text_lost");
+  const read = await documentInHand(state.given.held, ctx, refOf(edition));
+  if (!read.ok) {
+    const { code } = read;
+    return refuse(code === "text_lost" || code === "files_unavailable" ? code : "edition_expunged");
+  }
+  const { document } = read.value;
 
   const own = ownLens(state, ctx, project);
-  const all = findingsHeld(state, edition.id);
-  const weighed = own.ok ? weigh(document.value, sideLens(state, edition, all, project, own.value).lens) : null;
+  const all = [...findingsHeld(state, edition)];
+  const weighed = own.ok ? weigh(document, sideLens(state, edition, all, project, own.value).lens) : null;
   const under = new Map(weighed?.findings.map((one) => [one.finding, one]));
-  const rows = batches(from.value, (last) =>
-    state.rows(sql`SELECT * FROM ${FINDING} WHERE edition = ${edition.id} AND n > ${last} ORDER BY n LIMIT 50`),
-  );
+  const rows = placed(all, from.value);
   const page = await pageOf(state, list, rows, limitOf(args.limit), async (one): Promise<C.RerunFinding> => {
-    const { finding, key, claim, published } = findingRead(one);
+    const { ref, key, claim, published } = one.is;
+    const { finding } = ref;
     const underOwnLens = under.get(key)?.under ?? "undetermined";
     const paired: C.Paired[] = [];
     for (const pair of state.rows(
@@ -208,7 +210,7 @@ export async function readRun(
       });
     }
     return {
-      finding: findingRef(edition, finding),
+      finding: ref,
       claim,
       published,
       underOwnLens,
@@ -219,7 +221,8 @@ export async function readRun(
   return accept({
     ...page,
     rerun: rerunRead(row),
-    lenses: own.ok ? compared(printedBy(state, edition.id), own.value) : "own_lens_unreadable",
+    lenses: own.ok ? compared(printedBy(state, edition), own.value) : "own_lens_unreadable",
+    publisher: edition.publisher,
     // canon:9bwc6m — Every regrade report states its honest limit
     limit: "reweighs_only_the_analysis_that_exists",
   });

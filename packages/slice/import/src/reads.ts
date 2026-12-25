@@ -1,85 +1,85 @@
-import type { Instant } from "@civicsmith/kernel-grammar";
+// What members read of the cases held here: each case and edition with how its findings recreated, whether any is accepted
+// or flagged, its findings, the editions a document came with, and what was done to each case.
+import type { DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { FindingCheck } from "@civicsmith/tool-case-checker";
-import type * as C from "../contract.ts";
-import { acceptanceRead, lastAccepted, saysOf } from "./acceptances.ts";
-import { citedAt, seenAs } from "./accepting.ts";
 import {
-  checkedOf,
+  armImportsHeld,
+  documentInHand,
+  editionPage,
+  editionsWith,
+  fileDocuments,
+  type MoveNumber,
+  moveNumbered,
+} from "@civicsmith/slice-import-keeping";
+import type * as C from "../contract.ts";
+import { acceptanceRead, acceptedBy, lastAccepted, standingAccepted } from "./acceptances.ts";
+import { citedAt, seenAs } from "./accepting.ts";
+import { isChecking } from "./bringings.ts";
+import { Eyes, flagsNow } from "./flags.ts";
+import {
   type Edition,
   editionAsked,
-  editionRead,
-  editionsOf,
-  findingRef,
+  findingsHeld,
+  gapsShown,
   type Imported,
   importAsked,
   importedOf,
-  importsOf,
-  isChecking,
-  shownOf,
-} from "./editions.ts";
-import { findingRead, markOf, marksOf } from "./findings.ts";
-import { Eyes, flagsNow } from "./flags.ts";
-import { gapsShown } from "./gaps.ts";
-import { moveAt, publisherStanding } from "./moves.ts";
+  refOf,
+} from "./held.ts";
+import { drawn } from "./ids.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
-import { batches, orderAfter, pageOf } from "./positions.ts";
-import { ImportState } from "./state.ts";
-import { ACCEPTED, CHECK_ITEM, DONE, EDITION, FINDING, GONE_EDITION, IMPORTED, WATCHER } from "./tables.ts";
-import { goneAs, piecesOf, wordsOfAct } from "./texts.ts";
-import { json, jsonOrNull, limitOf, numberOrNull, textOrNull } from "./values.ts";
+import { batches, orderAfter, pageOf, placed } from "./positions.ts";
+import { actRefused, ImportState } from "./state.ts";
+import { ACCEPTED, DONE, WATCHER } from "./tables.ts";
+import { keepDone, ofEdition } from "./telling.ts";
+import { keepWords, wordsOfAct } from "./texts.ts";
+import { json, limitOf, numberOrNull, textOrNull, wordsOf } from "./values.ts";
 
 type Paged = { readonly after: string | null; readonly limit: number };
 type OfEdition = Paged & { readonly at: C.ImportedAsked };
 
 // ---- cases and editions ----
 
-export function listed(state: ImportState, edition: Edition, flags: readonly C.Flag[]): C.EditionListed {
+function listed(state: ImportState, edition: Edition, flags: readonly C.Flag[]): C.EditionListed {
+  const { imported, id, shown, title, document, manifest, broughtBy, broughtAt, from, marks, publisher } = edition;
   return {
-    imported: edition.imported,
-    edition: edition.number,
-    id: edition.id,
-    shown: shownOf(state, edition.id),
-    title: edition.title,
-    document: edition.document,
-    manifest: edition.manifest,
-    broughtBy: edition.by,
-    broughtAt: edition.at,
-    from: edition.from,
-    marks: marksOf(state, edition.id),
+    imported,
+    edition: edition.edition,
+    id,
+    shown,
+    title,
+    document,
+    manifest,
+    broughtBy,
+    broughtAt,
+    from,
+    marks,
     accepted: state.has(
-      sql`SELECT 1 AS accepted FROM ${ACCEPTED} WHERE edition = ${edition.id} AND withdrawn IS NULL AND suspended IS NULL LIMIT 1`,
+      sql`SELECT 1 AS accepted FROM ${ACCEPTED} WHERE edition = ${id} AND withdrawn IS NULL AND suspended IS NULL LIMIT 1`,
     ),
     flagged: flags.some(({ cleared }) => cleared === null),
-    publisher: publisherStanding(state, edition),
+    publisher,
   };
 }
 
 // canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
-async function caseShown(eyes: Eyes, { id, team, case: ofCase }: Imported): Promise<C.ImportedCase> {
+async function caseShown(eyes: Eyes, held: Imported): Promise<C.ImportedCase> {
   const { state } = eyes;
-  const editions = editionsOf(state, id);
+  const { imported, team, displayName, editions, expunged, disagreesWith } = held;
   const [newest] = editions;
-  const expunged = state
-    .rows(sql`SELECT * FROM ${GONE_EDITION} WHERE imported = ${id} ORDER BY number DESC`)
-    .map((row) => ({
-      ...goneAs(row),
-      id: String(row.edition) as C.ImportedEditionId,
-      edition: Number(row.number),
-    }));
   return {
-    imported: id,
+    imported,
     team,
-    displayName: newest?.displayName ?? null,
-    case: ofCase,
+    displayName,
+    case: held.case,
     newest: newest === undefined ? null : listed(state, newest, await eyes.flags(newest.id)),
     editions: editions.length,
     expunged,
-    watched: state.has(sql`SELECT 1 AS watched FROM ${WATCHER} WHERE imported = ${id} LIMIT 1`),
-    disagreesWith: importsOf(state, team, ofCase)
-      .map((one) => one.id)
-      .filter((other) => other !== id),
+    watched: state.has(sql`SELECT 1 AS watched FROM ${WATCHER} WHERE imported = ${imported} LIMIT 1`),
+    disagreesWith,
   };
 }
 
@@ -91,9 +91,10 @@ export async function casesRun(
   const from = orderAfter(state, "cases", after, Number.MAX_SAFE_INTEGER);
   if (!from.ok) return from;
   const eyes = new Eyes(state, ctx);
+  // The history says in what order editions came, which stays though one is expunged.
   const rows = batches(from.value, (before) =>
     state.rows(
-      sql`SELECT imported, latest AS n FROM ${IMPORTED} WHERE latest < ${before} ORDER BY latest DESC LIMIT 50`,
+      sql`SELECT imported, max(n) AS n FROM ${DONE} WHERE did = 'brought_in' GROUP BY imported HAVING max(n) < ${before} ORDER BY n DESC LIMIT 50`,
     ),
   );
   return accept(
@@ -122,16 +123,9 @@ export async function editionsRun(
   const from = orderAfter(state, list, after, Number.MAX_SAFE_INTEGER);
   if (!from.ok) return from;
   const eyes = new Eyes(state, ctx);
-  const rows = batches(from.value, (before) =>
-    state.rows(
-      sql`SELECT *, number AS n FROM ${EDITION} WHERE imported = ${imported} AND number < ${before} ORDER BY number DESC LIMIT 50`,
-    ),
-  );
+  const rows = held.value.editions.map((is) => ({ n: is.edition, is })).filter(({ n }) => n < from.value);
   return accept(
-    await pageOf(state, list, rows, limitOf(limit), async (row) => {
-      const edition = editionRead(row);
-      return listed(state, edition, await eyes.flags(edition.id));
-    }),
+    await pageOf(state, list, rows, limitOf(limit), async ({ is }) => listed(state, is, await eyes.flags(is.id))),
   );
 }
 
@@ -144,9 +138,9 @@ export async function editionRun(
 ): Answer<C.EditionShown, C.EditionRefused> {
   const held = importAsked(state, args.imported);
   if (!held.ok) return held;
-  const newest = editionsOf(state, args.imported)[0];
+  const [newest] = held.value.editions;
   if (args.edition === null && newest === undefined) return refuse("edition_expunged");
-  const at = { imported: args.imported, edition: args.edition ?? newest?.number ?? 0 };
+  const at = { imported: args.imported, edition: args.edition ?? newest?.edition ?? 0 };
   const isCiting = await citedAt(state, ctx, at);
   const asked = editionAsked(state, at);
   if (!asked.ok) return asked;
@@ -154,39 +148,80 @@ export async function editionRun(
   const flags = flagsNow(state, ctx, edition.id, isCiting);
   return accept({
     ...listed(state, edition, flags),
-    says: saysOf(state, edition.imported),
-    check: checkShown(state, edition),
-    sourceBar: edition.bar,
-    sourceLens: json(piecesOf(state, edition.id, "lens")),
+    ...editionPage(state.given.held, edition.id),
     flags: flags.filter(({ finding }) => finding === null),
-    checking: isChecking(state, edition.id),
+    checking: isChecking(state, edition),
     limit: "recreating_is_not_endorsing",
     seen: seenAs(state, ctx, edition, isCiting),
   });
 }
-function checkShown(state: ImportState, { id }: Edition): C.EditionShown["check"] {
-  const checked = checkedOf(state, id);
-  if (checked === null) return null;
-  const { row, at } = checked;
-  const counts = new Map(
-    state
-      .rows(sql`SELECT list, count(*) AS n FROM ${CHECK_ITEM} WHERE edition = ${id} GROUP BY list`)
-      .map((one) => [String(one.list), Number(one.n)]),
+
+/** When an edition was brought in, among all that was done here. */
+const broughtIn = (state: ImportState, { id }: Edition): number =>
+  Number(state.row(sql`SELECT n FROM ${DONE} WHERE edition = ${id} AND did = 'brought_in' LIMIT 1`)?.n ?? 0);
+
+// canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
+// canon:wtjztg — The evidence stays shared, with named exceptions
+export async function editionsOfDocumentRun(
+  state: ImportState,
+  ctx: CallContext,
+  { document, after, limit }: Paged & { readonly document: string },
+): Answer<C.ImportPage<C.EditionOfDocument>, DocumentUnknown | C.PositionMalformed> {
+  if (!heldAndVisible(state.given.record, ctx, document as Id<string>).ok) return refuse("document_unknown");
+  const list = ["editions of", document];
+  const from = orderAfter(state, list, after, Number.MAX_SAFE_INTEGER);
+  if (!from.ok) return from;
+  const eyes = new Eyes(state, ctx);
+  const rows = editionsWith(state.given.held, document as InformationId)
+    .map((is) => ({ n: broughtIn(state, is), is }))
+    .filter(({ n }) => n < from.value);
+  return accept(
+    await pageOf(
+      state,
+      list,
+      rows,
+      limitOf(limit),
+      async ({ is }): Promise<C.EditionOfDocument> => ({
+        team: is.team,
+        displayName: importedOf(state, is.imported)?.displayName ?? null,
+        edition: listed(state, is, await eyes.flags(is.id)),
+        acceptedBy: acceptedBy(standingAccepted(state, is.id)),
+      }),
+    ),
   );
-  const of = (list: C.CheckList): number => counts.get(list) ?? 0;
-  return {
-    checker: json(row.checker),
-    notJudged: json(row.not_judged),
-    lists: {
-      signatures: of("signatures"),
-      differs: of("differs"),
-      missing: of("missing"),
-      otherCopies: of("otherCopies"),
-      restsOn: of("restsOn"),
-    },
-    at,
-    keys: json(row.keys),
-  };
+}
+
+// canon:hps4gm — No case file is "import-only": it always carries the complete edition
+export const importedDocument: typeof C.importedDocument = (importing, ctx, at) =>
+  documentInHand(ImportState.of(importing).given.held, ctx, at);
+
+// canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+export async function fileRun(
+  state: ImportState,
+  ctx: CallContext,
+  args: { readonly at: C.ImportedAsked; readonly reason: string },
+): Answer<
+  { readonly at: C.ImportedRef },
+  "not_a_session" | "capability_missing" | C.EditionRefused | C.NotYetChecked | C.FiledAlready | C.TextMalformed
+> {
+  const done = state.transact(ctx, (tx): Awaited<ReturnType<typeof fileRun>> => {
+    const refused = actRefused(state, ctx);
+    if (refused !== null) return refuse(refused);
+    const asked = editionAsked(state, args.at);
+    if (!asked.ok) return asked;
+    const edition = asked.value;
+    const reason = wordsOf("reason", args.reason);
+    if (!reason.ok) return reason;
+    if (isChecking(state, edition)) return refuse("not_yet_checked");
+    const filed = fileDocuments(state.given.writing, tx, edition.id, ctx.caller);
+    if (!filed.ok) return filed;
+    const act = drawn(state.given.randomness);
+    keepWords(tx, edition.id, act, "reason", reason.value);
+    keepDone(tx, ofEdition(edition), { did: "documents_filed", by: ctx.caller, at: state.instant(), act });
+    return accept({ at: refOf(edition) });
+  });
+  if (done.ok) await armImportsHeld(state.given.writing);
+  return done;
 }
 
 // ---- findings ----
@@ -204,23 +239,15 @@ export async function findingsRun(
   const from = orderAfter(state, list, after, 0);
   if (!from.ok) return from;
   const flags = flagsNow(state, ctx, edition.id, isCiting);
-  const shown = shownOf(state, edition.id);
-  const rows = batches(from.value, (last) =>
-    state.rows(sql`SELECT * FROM ${FINDING} WHERE edition = ${edition.id} AND n > ${last} ORDER BY n LIMIT 50`),
-  );
+  const rows = placed(findingsHeld(state, edition), from.value);
   return accept(
-    await pageOf(state, list, rows, limitOf(limit), (row): C.ImportedFinding => {
-      const { finding, key, role, claim, published } = findingRead(row);
+    await pageOf(state, list, rows, limitOf(limit), ({ is }): C.ImportedFinding => {
+      const { legs: _legs, ...shown } = is;
+      const { finding } = is.ref;
       const accepted = lastAccepted(state, edition.id, finding);
       return {
-        ref: findingRef(edition, finding),
-        key,
-        role,
-        claim,
-        published,
-        mark: markOf(state, edition.id, finding),
-        shown,
-        check: jsonOrNull<FindingCheck>(piecesOf(state, edition.id, `finding:${finding}`)),
+        ...shown,
+        shown: edition.shown,
         gaps: gapsShown(state, edition.id, finding),
         acceptance: accepted === null ? null : acceptanceRead(state, edition, accepted),
         flags: flags.filter((flag) => flag.finding === finding),
@@ -267,7 +294,7 @@ async function actRead(eyes: Eyes, row: Row): Promise<C.ImportAct | null> {
     case "flag_cleared":
       return { ...base, did, flag: flag as C.FlagId, words: words("cleared") };
     case "publisher_moved":
-      return { ...base, did, move: moveAt(state, Number(row.move)) };
+      return { ...base, did, move: moveNumbered(state.given.held, Number(row.move) as MoveNumber) };
     case "expunged":
       return { ...base, did, ...json<{ what: never; ground: never }>(row.said) };
     default:

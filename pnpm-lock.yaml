@@ -5882,9 +5882,6 @@ importers:
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
-      '@civicsmith/intake-gathering':
-        specifier: workspace:*
-        version: link:../../intake/gathering
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
@@ -5930,6 +5927,9 @@ importers:
       '@civicsmith/slice-case-judging':
         specifier: workspace:*
         version: link:../case-judging
+      '@civicsmith/slice-import-keeping':
+        specifier: workspace:*
+        version: link:../import-keeping
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
@@ -5939,9 +5939,6 @@ importers:
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../public-read
-      '@civicsmith/slice-publication':
-        specifier: workspace:*
-        version: link:../publication
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../question-reading
@@ -5970,6 +5967,9 @@ importers:
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
+      '@civicsmith/intake-gathering':
+        specifier: workspace:*
+        version: link:../../intake/gathering
       '@civicsmith/intake-interpretation':
         specifier: workspace:*
         version: link:../../intake/interpretation
@@ -6000,6 +6000,9 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
+      '@civicsmith/slice-publication':
+        specifier: workspace:*
+        version: link:../publication
       '@civicsmith/substrate-calendar':
         specifier: workspace:*
         version: link:../../substrate/calendar
@@ -6045,6 +6048,9 @@ importers:
       '@civicsmith/world-capture':
         specifier: workspace:*
         version: link:../../../tools/world-capture
+      '@civicsmith/world-imported':
+        specifier: workspace:*
+        version: link:../../../tools/world-imported
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms

@@ -5,20 +5,20 @@ import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, allocateId, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { armImportsHeld } from "@civicsmith/slice-import-keeping";
 import { fetchingPause, type PauseNow } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { copyOf } from "./addresses.ts";
 import { entryRead, lastRead, type Publisher, readDocket } from "./docket.ts";
-import { editionsOf, type Imported, importAsked, importedOf } from "./editions.ts";
+import { type Imported, importAsked, importedOf } from "./held.ts";
 import { DOCKET_WATCH_ID } from "./ids.ts";
-import { keysOf } from "./keys.ts";
 import { RETRY_MS, RUN_MS } from "./limits.ts";
 import { type Answer, accept, must, refuse } from "./outcome.ts";
 import { batches, orderAfter, pageOf } from "./positions.ts";
 import { actRefused, type ImportState, isSession, runIn } from "./state.ts";
 import { DOCKET, ENTRY, WATCH, WATCHER } from "./tables.ts";
 import { keepDone } from "./telling.ts";
-import { limitOf, textOrNull } from "./values.ts";
+import { limitOf } from "./values.ts";
 
 export type Watch = { readonly id: C.DocketWatchId; readonly imported: string } & Publisher;
 export type Watcher = { readonly member: Actor; readonly at: Instant };
@@ -82,7 +82,6 @@ export function watchShown(state: ImportState, imported: string): C.DocketWatch 
           : isUnread
             ? "browser_unread"
             : null;
-  const whole = state.row(sql`SELECT last_whole FROM ${DOCKET} WHERE imported = ${imported}`)?.last_whole;
   return {
     watch: watch.id,
     imported: imported as C.ImportId,
@@ -93,16 +92,14 @@ export function watchShown(state: ImportState, imported: string): C.DocketWatch 
     runs: why === null,
     why,
     last,
-    lastWhole: textOrNull<Instant>(whole),
+    lastWhole: importedOf(state, imported)?.docketReadAt ?? null,
     paused,
   };
 }
 
 /** The copy a case's docket is asked at where none is named: the one it came from, else the one its signed text
  *  gives. */
-function publisherOf(state: ImportState, { id }: Imported): Publisher | null {
-  const editions = editionsOf(state, id);
-  const keys = keysOf(state, id);
+function publisherOf({ editions, keys }: Imported): Publisher | null {
   const given = [
     ...editions.map(({ from }) => from).filter((from) => from !== null),
     ...(keys?.givenBy === "member" ? [keys.address] : []),
@@ -146,12 +143,12 @@ export async function watchRun(
     if (refused !== null) return refuse(refused);
     const held = importAsked(state, args.imported);
     if (!held.ok) return held;
-    const { id } = held.value;
+    const { imported: id } = held.value;
     const copy = args.publisher === null ? null : copyOf(args.publisher);
     if (copy !== null && !copy.ok) return copy;
     const before = watchersOf(state, id).length > 0 ? watchOf(state, id) : null;
     const publisher: Publisher | null =
-      copy !== null ? { address: copy.value, givenBy: "member" } : (before ?? publisherOf(state, held.value));
+      copy !== null ? { address: copy.value, givenBy: "member" } : (before ?? publisherOf(held.value));
     if (publisher === null) return refuse("publisher_unknown");
     const isOther = before?.address !== publisher.address;
     keepWatch(state, tx, id, publisher);
@@ -183,7 +180,7 @@ export async function stopRun(
     if (!isSession(ctx)) return refuse("not_a_session");
     const held = importAsked(state, args.imported);
     if (!held.ok) return held;
-    const { id } = held.value;
+    const { imported: id } = held.value;
     if (!watchersOf(state, id).some(({ member }) => member === ctx.caller)) return refuse("not_watching");
     runIn(tx, sql`DELETE FROM ${WATCHER} WHERE imported = ${id} AND member = ${ctx.caller}`);
     keepDone(
@@ -204,13 +201,14 @@ export async function readNowRun(
   if (barred !== null) return refuse(barred);
   const held = importAsked(state, args.imported);
   if (!held.ok) return held;
-  const publisher = watchOf(state, held.value.id) ?? publisherOf(state, held.value);
+  const publisher = watchOf(state, held.value.imported) ?? publisherOf(held.value);
   if (publisher === null) return refuse("publisher_unknown");
-  state.write(ctx, (tx) => keepWatch(state, tx, held.value.id, publisher));
-  const watch = watchOf(state, held.value.id);
+  state.write(ctx, (tx) => keepWatch(state, tx, held.value.imported, publisher));
+  const watch = watchOf(state, held.value.imported);
   if (watch === null) throw new TypeError("import: the act a docket is read under is not held");
   await readDocket({ state, ctx, act: watch.id }, held.value, watch);
-  const read = lastTold(state, held.value.id);
+  await armImportsHeld(state.given.writing);
+  const read = lastTold(state, held.value.imported);
   if (read === null) throw new TypeError("import: a reading just made is not held");
   return accept(read);
 }
@@ -220,7 +218,7 @@ export async function watchReadRun(
   args: { readonly imported: string },
 ): Answer<{ readonly watch: C.DocketWatch | null }, C.ImportUnknown> {
   const held = importAsked(state, args.imported);
-  return held.ok ? accept({ watch: watchShown(state, held.value.id) }) : held;
+  return held.ok ? accept({ watch: watchShown(state, held.value.imported) }) : held;
 }
 export async function entriesRun(
   state: ImportState,
@@ -229,7 +227,7 @@ export async function entriesRun(
 ): Answer<C.ImportPage<C.EntrySeen> & { readonly last: C.DocketRead | null }, C.ImportUnknown | C.PositionMalformed> {
   const held = importAsked(state, args.imported);
   if (!held.ok) return held;
-  const { id } = held.value;
+  const { imported: id } = held.value;
   const list = ["entries", id];
   // Two texts given for one number stand beside each other, in the order they came.
   const from = orderAfter(state, list, args.after, 0);
@@ -282,11 +280,14 @@ export async function readDockets(state: ImportState, ctx: CallContext): Promise
     state.write(ctx, (tx) =>
       runIn(
         tx,
-        sql`INSERT INTO ${DOCKET} (imported, due) VALUES (${imported.id}, ${state.now() + RETRY_MS}) ON CONFLICT (imported) DO UPDATE SET due = excluded.due`,
+        sql`INSERT INTO ${DOCKET} (imported, due) VALUES (${imported.imported}, ${state.now() + RETRY_MS}) ON CONFLICT (imported) DO UPDATE SET due = excluded.due`,
       ),
     );
-    await state.claimed(`docket:${imported.id}`, () => readDocket({ state, ctx, act: watch.id }, imported, watch));
+    await state.claimed(`docket:${imported.imported}`, () =>
+      readDocket({ state, ctx, act: watch.id }, imported, watch),
+    );
     isAny = true;
   }
+  if (isAny) await armImportsHeld(state.given.writing);
   return { endedRows: isAny };
 }

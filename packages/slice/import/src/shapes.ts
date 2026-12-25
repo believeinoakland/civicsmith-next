@@ -59,8 +59,7 @@ export const place = either(
   record({ at: word("edition", "publisher_says") }),
   record({ at: word("acceptance"), acceptance: text }),
   record({ at: word("flag"), flag: text }),
-  record({ at: word("applied"), application: text }),
-  record({ at: word("docket_entry"), entry: whole(1) }),
+  record({ at: word("document"), material: text }),
 );
 export const ground = either(
   record({ ground: word("unlawful_to_hold", "confidential") }),

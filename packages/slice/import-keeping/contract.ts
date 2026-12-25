@@ -61,7 +61,7 @@ import type { CaseDocument, FindingRole, PreviousEdition } from "@civicsmith/sli
 import type { CaseCalculation } from "@civicsmith/slice-case-facts";
 import type { Manifest } from "@civicsmith/slice-case-judging";
 import type { DeletionGround, EntryRef } from "@civicsmith/slice-public-docket";
-import type { MatterStake, EditionListed as PageEdition, TeamIdentity, TeamKey } from "@civicsmith/slice-public-read";
+import type { MatterStake, PulledPage, TeamIdentity, TeamKey } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
 import type {
   CalculationCheck,
@@ -883,7 +883,7 @@ export type PageSaid = {
   readonly matterStake: MatterStake;
   readonly address: string;
   readonly readAt: Instant;
-  readonly editions: readonly PageEdition[] | null;
+  readonly editions: Extract<PulledPage, { readonly at: "docket" }>["editions"] | null;
   readonly docketWhole: boolean;
 };
 /** Takes the writing handle, an open transaction, an imported case and what a page said, and keeps it in place of what

@@ -1,7 +1,7 @@
 // What this package's ops tell a model: each op's purpose and the shape its parser takes, by the op's name, in English
 // no member reads. An op that admits the assistant and has no entry here fails as it is declared.
 import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
-import { IMPORT_PAGE_MAX } from "./limits.ts";
+import { IMPORT_PAGE_MAX } from "@civicsmith/slice-import-keeping";
 
 const { orNull, record, text, whole, word } = shapes;
 
@@ -30,25 +30,14 @@ const USES: Readonly<Record<string, ModelUse>> = {
     purpose: `Reads one edition of an imported case: how its check came out, whether it is shown to be the named team's, and the source's own bar and lens. ${THEIRS}`,
     args: record("Which.", { imported, edition: orNull(edition) }),
   },
-  imported_check: paged("Reads one list of what the check found of an edition as a whole.", {
-    at,
-    list: word("Which list.", ["signatures", "differs", "missing", "otherCopies", "restsOn"]),
-  }),
   imported_findings: paged(
     `Lists an edition's findings, each with its strength as published, what came of recreating it and whether this team accepted it. ${THEIRS}`,
     { at },
   ),
-  imported_gaps: paged("Lists what an edition's findings lack or leave unshown, which accepting one must state.", {
-    at,
-    finding: orNull(finding),
-  }),
-  imported_calculations: paged(
-    "Lists an edition's calculations as the source states them, and what making each again gave.",
-    {
-      at,
-    },
+  editions_of_document: paged(
+    `Lists the imported editions a document came with, whose each is said to be, and who accepted it. ${THEIRS}`,
+    { document: text("The document's id.") },
   ),
-  imported_materials: paged("Lists the documents an edition rests on, and where this team holds each.", { at }),
   weigh_imported: {
     purpose:
       "Weighs an edition's findings again under a lens, beside this team's or a project's own bar. It re-weighs the analysis there is and cannot write another.",

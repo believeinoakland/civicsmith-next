@@ -1,6 +1,7 @@
 // Import's tables in the meaning scope. The edition itself and its files are `slice/import-keeping`'s. What belongs here
-// to one edition has its id in the column `edition`, and goes with it. Every text a member or another team wrote stands in a table of texts, by what wrote it, so that it can be removed
-// and what was done stays. A project's rows name it in the column a purge of the project clears by.
+// to one edition has its id in the column `edition`, and goes with it. Every text a member or another team wrote stands in a table of
+// texts, by what wrote it, so that it can be removed and what was done stays. A project's rows name it in the column a
+// purge of the project clears by.
 import { declareTable, type ExportClass, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -114,13 +115,13 @@ export const APPLIED = table(
   ],
   { key: ["edition"], bundle: "project" },
 );
-/** Why each was applied (`on`), and taken off (`off`). */
+/** Why each was applied (`on`), and taken off (`off`), and why those words were expunged (`expunged`). */
 export const APPLIED_WORDS = table(
   "applied_words",
   (t) => [
     sql`CREATE TABLE ${t} (application TEXT NOT NULL, kind TEXT NOT NULL, edition TEXT NOT NULL, project TEXT, words TEXT NOT NULL, PRIMARY KEY (application, kind))`,
   ],
-  { key: ["application", "edition"], bundle: "project" },
+  { key: ["application", "edition", "kind"], bundle: "project" },
 );
 /** The projects declared a redoing of an edition's work, and the questions paired with its findings. */
 // canon:qgyxh3 — Rerun
@@ -161,7 +162,7 @@ export const WATCHER = table(
 export const ENTRY = table(
   "entry",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, imported TEXT NOT NULL, entry INTEGER NOT NULL, sha TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, seen_at TEXT NOT NULL, at_first INTEGER NOT NULL, taken_back INTEGER, signed_by TEXT NOT NULL, state TEXT NOT NULL, why TEXT, withheld TEXT, gone TEXT, UNIQUE (imported, entry, sha))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, imported TEXT NOT NULL, entry INTEGER NOT NULL, sha TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, seen_at TEXT NOT NULL, at_first INTEGER NOT NULL, taken_back INTEGER, signed_by TEXT NOT NULL, state TEXT NOT NULL, why TEXT, UNIQUE (imported, entry, sha))`,
   ],
   { key: ["imported", "entry"] },
 );
@@ -173,7 +174,16 @@ export const ENTRY_SAYS = table(
   ],
   { key: ["imported", "entry"] },
 );
-/** Where each docket was read to. */
+/** The entries whose words were expunged, by which one read only after that is kept as expunged. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const GONE_ENTRY = table(
+  "gone_entry",
+  (t) => [
+    sql`CREATE TABLE ${t} (imported TEXT NOT NULL, entry INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, PRIMARY KEY (imported, entry))`,
+  ],
+  { key: ["imported", "entry"] },
+);
+/** The last reading of each docket, since when it goes unread, and when it is next read. */
 export const DOCKET = table(
   "docket",
   (t) => [sql`CREATE TABLE ${t} (imported TEXT PRIMARY KEY, last TEXT, unread_since TEXT, due INTEGER)`],
@@ -194,6 +204,17 @@ export const CHANGE = table(
 export const UNDER_HOLD = table("under_hold", (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, imported TEXT NOT NULL, number INTEGER, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
 ]);
+/** Likewise the entries of a docket, and the applications, whose words went so. */
+export const ENTRY_UNDER_HOLD = table("entry_under_hold", (t) => [
+  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, imported TEXT NOT NULL, entry INTEGER NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+]);
+export const APPLIED_UNDER_HOLD = table(
+  "applied_under_hold",
+  (t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, application TEXT NOT NULL, project TEXT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+  ],
+  { bundle: "project" },
+);
 
 // ---- what is under way, which never leaves ----
 
@@ -211,11 +232,11 @@ export const BRINGING = table(
 );
 /** The files a bringing in has beside those of the case: what a member sent, and the archives fetched (`part` numbers
  *  one, whose `sha` is known before it comes and whose `upload` says how far it has, and `by_actor` is the member it was
- *  fetched for). `state` is `coming`, `whole` or `never`. */
+ *  fetched for). `state` is `coming`, `whole` or `never`; `looked` says that the store was told what the file carries. */
 export const GIVEN = table(
   "given",
   (t) => [
-    sql`CREATE TABLE ${t} (bringing TEXT NOT NULL, file INTEGER NOT NULL, name TEXT, bytes INTEGER NOT NULL, pieces INTEGER NOT NULL, part INTEGER, state TEXT NOT NULL, sha TEXT, got TEXT, by_actor TEXT, upload TEXT, etag TEXT, PRIMARY KEY (bringing, file))`,
+    sql`CREATE TABLE ${t} (bringing TEXT NOT NULL, file INTEGER NOT NULL, name TEXT, bytes INTEGER NOT NULL, pieces INTEGER NOT NULL, part INTEGER, state TEXT NOT NULL, sha TEXT, looked INTEGER NOT NULL, got TEXT, by_actor TEXT, upload TEXT, etag TEXT, PRIMARY KEY (bringing, file))`,
   ],
   NEVER,
 );
@@ -223,7 +244,6 @@ export const GIVEN_PIECE = table(
   "given_piece",
   (t) => [
     sql`CREATE TABLE ${t} (bringing TEXT NOT NULL, file INTEGER NOT NULL, place INTEGER NOT NULL, sha TEXT NOT NULL, PRIMARY KEY (bringing, file, place))`,
-    sql`CREATE INDEX ${t}_by_sha ON ${t} (sha)`,
   ],
   NEVER,
 );
@@ -233,7 +253,6 @@ export const COMING = table(
   "coming",
   (t) => [
     sql`CREATE TABLE ${t} (bringing TEXT NOT NULL, n INTEGER NOT NULL, path TEXT NOT NULL, sha TEXT NOT NULL, bytes INTEGER NOT NULL, part INTEGER NOT NULL, listed INTEGER NOT NULL, held TEXT, held_bytes INTEGER, got TEXT, by_actor TEXT, cause TEXT, PRIMARY KEY (bringing, n), UNIQUE (bringing, path))`,
-    sql`CREATE INDEX ${t}_by_held ON ${t} (held)`,
   ],
   NEVER,
 );
@@ -272,9 +291,12 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   WATCHER,
   ENTRY,
   ENTRY_SAYS,
+  GONE_ENTRY,
   DOCKET,
   CHANGE,
   UNDER_HOLD,
+  ENTRY_UNDER_HOLD,
+  APPLIED_UNDER_HOLD,
   BRINGING,
   GIVEN,
   GIVEN_PIECE,

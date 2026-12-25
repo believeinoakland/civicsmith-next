@@ -19,9 +19,6 @@
       "path": "../../intake/file-safety"
     },
     {
-      "path": "../../intake/gathering"
-    },
-    {
       "path": "../../intake/review"
     },
     {
@@ -61,13 +58,13 @@
       "path": "../../slice/case-document"
     },
     {
+      "path": "../../slice/import-keeping"
+    },
+    {
       "path": "../../slice/inquiry"
     },
     {
       "path": "../../slice/public-read"
-    },
-    {
-      "path": "../../slice/publication"
     },
     {
       "path": "../../tool/case-checker"

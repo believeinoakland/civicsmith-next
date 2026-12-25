@@ -12,7 +12,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { BRINGING_ID, DOCKET_WATCH_ID, IMPORT_ID, IMPORTED_EDITION_ID, RERUN_ID } from "./ids.ts";
+import { BRINGING_ID, DOCKET_WATCH_ID, RERUN_ID } from "./ids.ts";
 import { modelUse } from "./model-uses.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { must } from "./outcome.ts";
@@ -25,14 +25,17 @@ const DEPENDENCIES = [
     (name) => `kernel-${name}`,
   ),
   "found-signatures",
-  ...["fetch", "capture", "file-safety", "gathering", "review", "withholding"].map((name) => `intake-${name}`),
+  ...["fetch", "capture", "file-safety", "review", "withholding"].map((name) => `intake-${name}`),
   ...[
     "basis",
     "bias",
     "case-document",
+    "case-facts",
+    "case-judging",
+    "import-keeping",
     "inquiry",
+    "public-docket",
     "public-read",
-    "publication",
     "question-reading",
     "standing-acts",
   ].map((name) => `slice-${name}`),
@@ -43,7 +46,7 @@ export const IMPORT_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([IMPORT_ID, IMPORTED_EDITION_ID, BRINGING_ID, DOCKET_WATCH_ID, RERUN_ID]),
+  idKinds: Object.freeze([BRINGING_ID, DOCKET_WATCH_ID, RERUN_ID]),
   dependsOn: Object.freeze(DEPENDENCIES.map((name) => must(parsePackageName(`@civicsmith/${name}`), name))),
 }) as PackageDeclaration<MeaningScope>;
 
@@ -117,15 +120,8 @@ export const PARSE = {
   importedCase: parser<ArgsOf<typeof C.importedCase>>({ imported }),
   importedEditions: parser<ArgsOf<typeof C.importedEditions>>({ imported, ...page }),
   importedEdition: parser<ArgsOf<typeof C.importedEdition>>({ imported, edition: orNull(whole(1)) }),
-  importedCheck: parser<ArgsOf<typeof C.importedCheck>>({
-    at,
-    list: S.word("signatures", "differs", "missing", "otherCopies", "restsOn"),
-    ...page,
-  }),
   importedFindings: parser<ArgsOf<typeof C.importedFindings>>({ at, ...page }),
-  importedGaps: parser<ArgsOf<typeof C.importedGaps>>({ at, finding: orNull(text), ...page }),
-  importedCalculations: parser<ArgsOf<typeof C.importedCalculations>>({ at, ...page }),
-  importedMaterials: parser<ArgsOf<typeof C.importedMaterials>>({ at, ...page }),
+  editionsOfDocument: parser<ArgsOf<typeof C.editionsOfDocument>>({ document: text, ...page }),
   fileMaterials: parser<ArgsOf<typeof C.fileMaterials>>({ at, reason: text }),
   weighImported: parser<ArgsOf<typeof C.weighImported>>({
     at,
@@ -172,6 +168,17 @@ export const PARSE = {
     ground: S.ground,
     reason: text,
   }),
+  expungeDocketEntry: parser<ArgsOf<typeof C.expungeDocketEntry>>({
+    imported,
+    entry: whole(1),
+    ground: S.ground,
+    reason: text,
+  }),
+  expungeAppliedWords: parser<ArgsOf<typeof C.expungeAppliedWords>>({
+    application: text,
+    ground: S.ground,
+    reason: text,
+  }),
 };
 
 export const importFromAddress: typeof C.importFromAddress = authored(
@@ -192,14 +199,8 @@ export const importedCases: typeof C.importedCases = look("imported_cases", PARS
 export const importedCase: typeof C.importedCase = look("imported_case", PARSE.importedCase);
 export const importedEditions: typeof C.importedEditions = look("imported_editions", PARSE.importedEditions);
 export const importedEdition: typeof C.importedEdition = look("imported_edition", PARSE.importedEdition);
-export const importedCheck: typeof C.importedCheck = look("imported_check", PARSE.importedCheck);
 export const importedFindings: typeof C.importedFindings = look("imported_findings", PARSE.importedFindings);
-export const importedGaps: typeof C.importedGaps = look("imported_gaps", PARSE.importedGaps);
-export const importedCalculations: typeof C.importedCalculations = look(
-  "imported_calculations",
-  PARSE.importedCalculations,
-);
-export const importedMaterials: typeof C.importedMaterials = look("imported_materials", PARSE.importedMaterials);
+export const editionsOfDocument: typeof C.editionsOfDocument = look("editions_of_document", PARSE.editionsOfDocument);
 export const fileMaterials: typeof C.fileMaterials = authored("file_materials", PARSE.fileMaterials, "reasoned");
 export const weighImported: typeof C.weighImported = look("weigh_imported", PARSE.weighImported);
 export const applyOwnStatement: typeof C.applyOwnStatement = authored(
@@ -235,6 +236,18 @@ export const reruns: typeof C.reruns = look("reruns", PARSE.reruns);
 export const expungeImported: typeof C.expungeImported = authored(
   "expunge_imported",
   PARSE.expungeImported,
+  "terminal",
+  true,
+);
+export const expungeDocketEntry: typeof C.expungeDocketEntry = authored(
+  "expunge_docket_entry",
+  PARSE.expungeDocketEntry,
+  "terminal",
+  true,
+);
+export const expungeAppliedWords: typeof C.expungeAppliedWords = authored(
+  "expunge_applied_words",
+  PARSE.expungeAppliedWords,
   "terminal",
   true,
 );
