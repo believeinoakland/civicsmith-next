@@ -11,12 +11,11 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type ContentShown,
   type ContentSought,
-  carriageLapsed,
-  carry,
   cite,
   contentWhere,
   KEPT_WORDS_MAX,
   markCitable,
+  materialHeld,
   portionEarns,
   proposeCitable,
   type RowPlaces,
@@ -28,7 +27,7 @@ import {
   type UseLimit,
 } from "../../contract.ts";
 import { pdf, SCAN } from "./made.ts";
-import { at, bytesOf, DUES, everyRow, id, sha256Of, TIPS, value, type World, world } from "./support.ts";
+import { bytesOf, DUES, everyRow, id, sha256Of, TIPS, value, type World, world } from "./support.ts";
 
 const PARA = (para: number) => ({ kind: "doc-para", ref: `¶${para + 1}`, para });
 const PAGE = (page: number) => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
@@ -199,61 +198,66 @@ export const Cases = casesObject({
     assert.equal(!nothing.ok && nothing.code, "content_unknown");
   },
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
-  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-  "a register's row is cited by its cells, carries the law's notice and travels as an extract; a document of such rows travels whole":
-    async (state, env) => {
-      const w = await world(state, env);
-      const rows = [
-        ["name", "amount"],
-        ["Ada Marsh", "250"],
-        ["Bo Reed", "90"],
-      ];
-      const kept = id(await w.fetched("ann", "kept", bytesOf("a register's kept file")));
-      const listed = id(await w.fetched("ann", "listed", bytesOf("the file rows were taken from")));
-      const plain = await mark(w, listed, null);
-      assert.equal(plain.useLimit, null);
-      const places: RowPlaces = {
-        holds: (document) => document === kept,
-        size: () => ({ rows: rows.length, columns: 2 }),
-        cells: async (_ctx, _document, first, last) => ({
-          ok: true,
-          value: rows.slice(first - 1, Math.min(last, first)),
-        }),
-        limitOn: (document) => (document === kept || document === listed ? LIMIT : null),
-      };
-      value(registerRowPlaces(w.contents, places));
-      const twice = registerRowPlaces(w.contents, places);
-      assert.equal(!twice.ok && twice.code, "row_places_registered");
-      const ctx = await w.as("ann");
-      const RANGE = { kind: "sheet-range", ref: "row 2", sheet: "csv", range: "A2:B3" };
-      const cited = value(await cite(w.contents, ctx, kept, RANGE));
-      assert.deepEqual([cited.text.words, cited.useLimit, cited.current], ["Ada Marsh\t250\nBo Reed\t90", LIMIT, true]);
-      const shown = await w.done("bo", readContent, { document: kept, address: cited.address });
-      assert.deepEqual(
-        [shown.useLimit, shown.part, shown.machineRead, shown.how],
-        [LIMIT, "sheet-rows", false, "layer"],
-      );
-      assert.deepEqual((await w.done("bo", readContent, named(plain))).useLimit, LIMIT);
-      const past = await cite(w.contents, ctx, kept, { ...RANGE, range: "A9:B9" });
-      assert.equal(!past.ok && past.code, "place_outside");
-      const quoted = { document: kept, place: { ...RANGE, range: "A2:B2" }, quote: "Ada Marsh 250" };
-      assert.equal(await w.refused("run", proposeCitable, quoted), "accepted");
-      assert.equal(await w.refused("run", proposeCitable, { ...quoted, quote: "Bo Reed" }), "quote_absent");
-      const judged = value(await readPassage(w.aboveRecord, ctx, { document: kept, extent: RANGE }, null));
-      assert.deepEqual(judged.bounds, { ok: true, within: "inside" });
-      const same = await survivesIn(w.contents, ctx, { document: kept, address: cited.address }, kept);
-      assert.deepEqual(value(same), { grade: "A" });
-      assert.deepEqual(await carry(w.contents, ctx, [kept, listed], () => []), [
-        { as: "register_extract", useLimit: LIMIT },
-        { as: "whole", is: "document", container: null },
-      ]);
-      const stated = [kept, listed].map((document) => ({ document, copy: null, container: null }));
-      assert.deepEqual(carriageLapsed(w.contents, stated, at(w.clock.now())), []);
-      const row = value(await cite(w.contents, ctx, kept, { ...RANGE, range: "A2:B2" }));
-      const cell = value(await cite(w.contents, ctx, kept, { kind: "sheet-cell", ref: "x", sheet: "csv", cell: "A2" }));
-      assert.deepEqual([row.place.ref, cell.place.ref, cell.wordsWider], ["row 2", "csv!A2", false]);
-    },
+  "a register's row is cited by its cells, and carries the law's notice, as a document of such rows does": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const rows = [
+      ["name", "amount"],
+      ["Ada Marsh", "250"],
+      ["Bo Reed", "90"],
+    ];
+    const kept = id(await w.fetched("ann", "kept", bytesOf("a register's kept file")));
+    const listed = id(await w.fetched("ann", "listed", bytesOf("the file rows were taken from")));
+    const plain = await mark(w, listed, null);
+    assert.equal(plain.useLimit, null);
+    const places: RowPlaces = {
+      holds: (document) => document === kept,
+      size: () => ({ rows: rows.length, columns: 2 }),
+      cells: async (_ctx, _document, first, last) => ({
+        ok: true,
+        value: rows.slice(first - 1, Math.min(last, first)),
+      }),
+      limitOn: (document) => (document === kept || document === listed ? LIMIT : null),
+    };
+    value(registerRowPlaces(w.contents, places));
+    const twice = registerRowPlaces(w.contents, places);
+    assert.equal(!twice.ok && twice.code, "row_places_registered");
+    const ctx = await w.as("ann");
+    const RANGE = { kind: "sheet-range", ref: "row 2", sheet: "csv", range: "A2:B3" };
+    const cited = value(await cite(w.contents, ctx, kept, RANGE));
+    assert.deepEqual([cited.text.words, cited.useLimit, cited.current], ["Ada Marsh\t250\nBo Reed\t90", LIMIT, true]);
+    const shown = await w.done("bo", readContent, { document: kept, address: cited.address });
+    assert.deepEqual([shown.useLimit, shown.part, shown.machineRead, shown.how], [LIMIT, "sheet-rows", false, "layer"]);
+    assert.deepEqual((await w.done("bo", readContent, named(plain))).useLimit, LIMIT);
+    const past = await cite(w.contents, ctx, kept, { ...RANGE, range: "A9:B9" });
+    assert.equal(!past.ok && past.code, "place_outside");
+    // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+    const part = { kind: "doc-part", ref: "x", part: "a", element: "b" };
+    for (const beside of [{ kind: "image", ref: "x", part: "a.png" }, part]) {
+      const refused = await cite(w.contents, ctx, kept, beside);
+      assert.equal(!refused.ok && refused.code, "place_outside");
+    }
+    const quoted = { document: kept, place: { ...RANGE, range: "A2:B2" }, quote: "Ada Marsh 250" };
+    assert.equal(await w.refused("run", proposeCitable, quoted), "accepted");
+    assert.equal(await w.refused("run", proposeCitable, { ...quoted, quote: "Bo Reed" }), "quote_absent");
+    const judged = value(await readPassage(w.aboveRecord, ctx, { document: kept, extent: RANGE }, null));
+    assert.deepEqual(judged.bounds, { ok: true, within: "inside" });
+    const same = await survivesIn(w.contents, ctx, { document: kept, address: cited.address }, kept);
+    assert.deepEqual(value(same), { grade: "A" });
+    assert.deepEqual(
+      [kept, listed].map((document) => materialHeld(w.contents, document)),
+      [
+        { is: "register_file", useLimit: LIMIT },
+        { is: "document", useLimit: LIMIT },
+      ],
+    );
+    const row = value(await cite(w.contents, ctx, kept, { ...RANGE, range: "A2:B2" }));
+    const cell = value(await cite(w.contents, ctx, kept, { kind: "sheet-cell", ref: "x", sheet: "csv", cell: "A2" }));
+    assert.deepEqual([row.place.ref, cell.place.ref, cell.wordsWider], ["row 2", "csv!A2", false]);
+  },
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   "a file expunged, held or limited while its rows are awaited gives no words and leaves none here": async (
@@ -288,6 +292,12 @@ export const Cases = casesObject({
     meanwhile = async () => void (await w.done("ann", limitToProjects, asked as never));
     assert.equal(await w.refused("bo", markCitable, { document: limited, place, quote: null }), "document_unknown");
     assert.ok(!everyRow(w).includes("quibble"));
+
+    // canon:xcncd6 — "Unaffected" is said only on positive evidence, and "not found" only where the newer text is held whole
+    const piece = await mark(w, await w.read("Words of another file.\n"), null);
+    meanwhile = async () => void (await w.expunge(limited));
+    const survives = await survivesIn(w.contents, await w.as("ann"), named(piece), limited);
+    assert.equal(!survives.ok && survives.code, "document_unknown");
   },
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   "a register's rows are cited whole or not at all, and of more than are kept the first are given": async (
@@ -312,6 +322,11 @@ export const Cases = casesObject({
     value(registerRowPlaces(w.contents, places));
     const whole = { document: kept, place: { kind: "document", ref: "x" }, quote: null };
     assert.equal(await w.refused("ann", markCitable, whole), "text_waiting");
+    const image = { ...whole, place: { kind: "image", ref: "x", part: "a.png" } };
+    assert.equal(await w.refused("ann", markCitable, image), "text_waiting");
+    const cell = { kind: "sheet-cell", ref: "x", sheet: "csv", cell: "Z9999" };
+    const judged = await readPassage(w.aboveRecord, await w.as("ann"), { document: kept, extent: cell }, null);
+    assert.equal(!judged.ok && "heldFor" in judged && judged.heldFor, "not_citable_yet");
     size = { rows: COUNT, columns: 1 };
     await assert.rejects(w.ask("ann", markCitable, whole));
     assert.ok(!everyRow(w).includes("xxx"));

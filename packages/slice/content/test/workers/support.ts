@@ -2,6 +2,7 @@
 // started as the composition root starts them; callers known by name; a scanner and an OCR worker that answer as a case
 // has it; a stand-in for the text index, without which nothing is read; and content started over them.
 import assert from "node:assert/strict";
+import { keepTime, MINUTE, START, timeless, WEEK } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import type { OcrClient, PageReading } from "@civicsmith/fleet-ocr-worker";
 import { type Combination, combine, get, type View } from "@civicsmith/found-jurisdictions";
@@ -124,9 +125,8 @@ import {
   passageReader,
   startContent,
 } from "../../contract.ts";
-import { keepTime, MINUTE, START, timeless, WEEK } from "./time.ts";
 
-export * from "./time.ts";
+export { DAY, HOUR, MINUTE, SECOND, START, type TestClock, WEEK } from "@civicsmith/clock";
 export type { CasesEnv };
 
 export function value<T>(
@@ -270,8 +270,8 @@ export type Options = {
   readonly ocr?: ReturnType<typeof fakeOcr>;
   /** Whether no text index is there, so that nothing is read. */
   readonly unread?: true;
-  /** Whether content is started without what makes copies. */
-  readonly copies?: false;
+  /** The packages that keep the ids of observations, which none is where this is left out. */
+  readonly forgetters?: ContentStart["forgetters"];
 };
 export type World = Awaited<ReturnType<typeof world>>;
 
@@ -507,9 +507,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   const catalog = createItemCatalog();
-  const raw = watched(timeless(env.FILES));
-  const { bucket } = raw;
-  const files = watched(bucket);
+  const bucket = timeless(env.FILES);
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   // The cases limit a document by the record alone, through capture's own holds.
   const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
@@ -624,11 +622,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const nothing = (): void => undefined;
   if (options.unread !== true) value(registerTextIndex(text, { take: nothing, drop: nothing, current: nothing }));
 
-  const forCopies = {
-    derived: value(openFiles(files.bucket, filesOf, "derived", CONTENT_PACKAGE.name)),
-    capturing,
-    scheduler: schedulerOf(CONTENT_PACKAGE),
-  };
   const start = {
     store: bound(CONTENT_PACKAGE),
     reviewing,
@@ -646,10 +639,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ties,
     jurisdiction,
     demandKnown: (kind) => kind === "retention",
+    ...(options.forgetters === undefined ? {} : { forgetters: options.forgetters }),
     clock,
     randomness,
   } satisfies ContentStart;
-  const contents: Contents = value(startContent(options.copies === false ? start : { ...start, ...forCopies }));
+  const contents: Contents = value(startContent(start));
   value(registerPassageReader(record, passageReader(contents)));
   await startScheduler(scheduler);
 
@@ -756,7 +750,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     aboveRecord,
     clock,
     here,
-    start: { ...start, ...forCopies },
+    start,
     contents,
     provenance,
     ties,
@@ -780,9 +774,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       await settle();
       return document;
     },
-    files,
-    /** The bucket as every other package reaches it. */
-    raw,
     /** Limits a document to projects by the record alone: every way in keeps what was published open today, and what a
      *  limited one is told as does not rest on that. */
     limit: async (who: CallerName, document: string, restrictedTo: readonly Id<string>[]): Promise<void> => {
@@ -877,27 +868,6 @@ const findingText = (document: string): string =>
     } as Parameters<typeof writeDocument>[0],
     "## Body\nText.\n",
   );
-
-/** A bucket that can be made to refuse what is put in it, and says what it holds of content's own. */
-function watched(bucket: R2Bucket) {
-  const names = new Set<string>();
-  const files = { down: false, stuck: false, derived: () => [...names] };
-  const seen = new Proxy(bucket, {
-    get(target, name) {
-      const usual = Reflect.get(target, name) as unknown;
-      if (typeof usual !== "function") return usual;
-      return async (key: string, ...more: readonly unknown[]) => {
-        if (files.stuck) return new Promise(() => undefined);
-        if (files.down) throw new Error("the bucket cannot be reached");
-        const answer = await Reflect.apply(usual, target, [key, ...more]);
-        if (name === "put") names.add(key);
-        if (name === "delete") names.delete(key);
-        return answer;
-      };
-    },
-  });
-  return Object.assign(files, { bucket: seen });
-}
 
 /** Every row of every table of content's, as text, for what must be nowhere in it. */
 export const everyRow = (w: World): string =>

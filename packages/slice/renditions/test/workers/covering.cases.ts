@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { COVERED_MARK, sealedFingerprint } from "@civicsmith/slice-case-facts";
 import { checkPassage, writeExtractedText } from "@civicsmith/slice-case-judging";
+import { cite } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type CoveredCopy,
   carriageLapsed,
   carry,
-  cite,
   coverDocument,
   coveredText,
   howItTravels,
@@ -26,7 +26,7 @@ import { container, pdf, SCAN } from "./made.ts";
 import { at, DAY, fakeOcr, id, MINUTE, value, type World, world } from "./support.ts";
 
 const look = async (w: World, document: string): Promise<PrintedDetails> =>
-  value(await printedDetails(w.contents, await w.as("ann"), id(document)));
+  value(await printedDetails(w.renditions, await w.as("ann"), id(document)));
 const wordsOf = ({ details }: PrintedDetails) => details.map(({ what, words }) => [what, words]);
 /** Every place of what was found, or of those whose words hold a text. */
 const allOf = ({ details }: PrintedDetails, holding = ""): readonly ToCover[] =>
@@ -34,11 +34,11 @@ const allOf = ({ details }: PrintedDetails, holding = ""): readonly ToCover[] =>
     .filter(({ words }) => words.includes(holding))
     .flatMap(({ what, stands }) => stands.flatMap(({ places }) => places.map((place) => ({ what, place }))));
 const cover = async (w: World, document: string, places: readonly ToCover[]) =>
-  coverDocument(w.contents, await w.as("ann"), id(document), places);
+  coverDocument(w.renditions, await w.as("ann"), id(document), places);
 const bytes = async (w: World, document: string, { digest }: CoveredCopy): Promise<Uint8Array> =>
-  value(await readCopy(w.contents, await w.as("ann"), id(document), digest, { offset: 0, length: 1_000_000 })).bytes;
+  value(await readCopy(w.renditions, await w.as("ann"), id(document), digest, { offset: 0, length: 1_000_000 })).bytes;
 const textOf = async (w: World, document: string, copy: Sha256Hex) =>
-  value(coveredText(w.contents, await w.as("ann"), id(document), copy));
+  value(coveredText(w.renditions, await w.as("ann"), id(document), copy));
 
 const MINUTES = `The Port Board met on May 3.
 
@@ -67,7 +67,23 @@ export const Cases = casesObject({
       // Looked through again, each has the same key.
       assert.deepEqual(await look(w, document), found);
       const places = [...allOf(found, "12 Quay"), ...allOf(found, "555")];
-      const copy = value(await cover(w, document, places));
+      // The same places, whatever the order in which their fields are given.
+      const turned = (value: unknown): unknown =>
+        typeof value !== "object" || value === null || Array.isArray(value)
+          ? value
+          : Object.fromEntries(
+              Object.entries(value)
+                .reverse()
+                .map(([key, one]) => [key, turned(one)]),
+            );
+      const copy = value(
+        await cover(
+          w,
+          document,
+          places.map((one) => turned(one) as ToCover),
+        ),
+      );
+      assert.equal(value(await cover(w, document, places)).digest, copy.digest);
       assert.deepEqual([copy.covered, copy.format], [["home_address", "phone_number"], "text"]);
       const file = await bytes(w, document, copy);
       assert.equal(sha256(file), copy.digest);
@@ -112,7 +128,7 @@ export const Cases = casesObject({
       // Whether other words of a case tell what is covered is asked by its letters, however it is written.
       const stated = [{ document: id(document), copy: digest }];
       assert.deepEqual(
-        tellsCovered(w.contents, stated, [
+        tellsCovered(w.renditions, stated, [
           "She lives at 12  QUAY\nStreet.",
           "Her number is 510.555.0134",
           "It is 112 Quay Street",
@@ -156,7 +172,29 @@ export const Cases = casesObject({
       assert.doesNotMatch(units.map(({ text }) => text).join("\n"), /Quay/);
       assert.ok(units.some(({ text }) => text.includes("The lease ends in May")));
       const stated = [{ document: id(document), copy: copy.digest }];
-      assert.deepEqual(tellsCovered(w.contents, stated, ["14 Quay Street", "12 Quay St"]), [true, false]);
+      assert.deepEqual(tellsCovered(w.renditions, stated, ["14 Quay Street", "12 Quay St"]), [true, false]);
+    },
+
+  // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+  "a page read otherwise, by one letter of its covered address, than when the copy was made is left out of its text":
+    async (state, env) => {
+      const w = await world(state, env);
+      const pages = [{ text: ["Ann Lee, 12 Quay Street, Oakland"] }, { text: ["Nothing"] }];
+      const document = await w.fetched("ann", "one.pdf", pdf(pages), "application/pdf");
+      const { digest } = value(await cover(w, document, allOf(await look(w, document))));
+      const before = await textOf(w, document, digest);
+      assert.deepEqual([before.leftOut, before.units.length], [[], 2]);
+      // As a copy has it that was made when an earlier reader took one letter for another.
+      w.recover((letters) => letters.replace("12quaystreet", "12quavstreet"));
+      const { units, leftOut } = await textOf(w, document, digest);
+      assert.deepEqual(
+        leftOut.map(({ ref }) => ref),
+        ["page 1"],
+      );
+      assert.deepEqual(
+        units.map(({ text }) => text),
+        ["Nothing"],
+      );
     },
 
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
@@ -170,7 +208,7 @@ export const Cases = casesObject({
     const file = latin(await bytes(w, document, copy));
     assert.ok(!file.includes("Quay") && !file.includes("Ada Marsh"));
     const odd = await w.fetched("ann", "odd.bin", new Uint8Array([1, 2, 3, 200, 7]), "application/octet-stream");
-    const none = await printedDetails(w.contents, await w.as("ann"), id(odd));
+    const none = await printedDetails(w.renditions, await w.as("ann"), id(odd));
     assert.deepEqual([none.ok ? null : none.code, none.ok ? null : none.why], ["not_looked_through", "format"]);
     const page: ToCover = { what: "home_address", place: { at: "page", page: 0 } };
     const unmade = await cover(w, odd, [page]);
@@ -195,13 +233,13 @@ export const Cases = casesObject({
       [await w.bring("ann", "Not scanned: 12 Quay Street."), "document_not_in_use"],
     ] as const) {
       for (const answer of [
-        await printedDetails(w.contents, await w.as("ann"), id(of)),
+        await printedDetails(w.renditions, await w.as("ann"), id(of)),
         await cover(w, of, [page]),
-        coveredText(w.contents, await w.as("ann"), id(of), copy.digest),
+        coveredText(w.renditions, await w.as("ann"), id(of), copy.digest),
       ])
         assert.equal(!answer.ok && answer.code, code);
     }
-    const unknown = coveredText(w.contents, await w.as("ann"), id(text), copy.digest);
+    const unknown = coveredText(w.renditions, await w.as("ann"), id(text), copy.digest);
     assert.equal(!unknown.ok && unknown.code, "copy_unknown");
   },
 
@@ -216,7 +254,7 @@ export const Cases = casesObject({
       const ctx = await w.as("ann");
       const places = allOf(await look(w, second));
       const travels = async (document: string, covers: Readonly<Record<string, readonly ToCover[]>>) =>
-        (await carry(w.contents, ctx, [id(document)], (one) => covers[one] ?? null))[0];
+        (await carry(w.renditions, ctx, [id(document)], (one) => covers[one] ?? null))[0];
       assert.deepEqual(await travels(first, {}), { as: "unchecked", is: "document" });
       const container_ = async (covers: Readonly<Record<string, readonly ToCover[]>>) => {
         const carried = await travels(first, covers);
@@ -234,8 +272,8 @@ export const Cases = casesObject({
       assert.ok(covered?.as === "covered_copy");
       const since = at(w.clock.now());
       const states = (copy: Sha256Hex | null) => [{ document: id(second), copy, container: null }];
-      assert.deepEqual(carriageLapsed(w.contents, states(covered.copy.digest), since), []);
-      assert.deepEqual(carriageLapsed(w.contents, states(sha256("another")), since), [second]);
+      assert.deepEqual(carriageLapsed(w.renditions, states(covered.copy.digest), since), []);
+      assert.deepEqual(carriageLapsed(w.renditions, states(sha256("another")), since), [second]);
       w.files.down = true;
       const page: ToCover = {
         what: "home_address",
@@ -262,16 +300,16 @@ export const Cases = casesObject({
     const text = "She lives at 12 Quay Street.\n";
     const document = await w.fetched("ann", "a.txt", text, "text/plain");
     assert.equal(await w.refused("ann", originalShown, { document }), "never_sealed");
-    const seal = value(originalSeal(w.contents, await w.as("ann"), id(document)));
+    const seal = value(originalSeal(w.renditions, await w.as("ann"), id(document)));
     assert.match(seal.secret, /^[0-9a-f]{64}$/);
     assert.equal(seal.fingerprint, sealedFingerprint(sha256(text), seal.secret));
     w.clock.advance(MINUTE);
-    assert.deepEqual(value(originalSeal(w.contents, await w.as("bo"), id(document))), seal);
+    assert.deepEqual(value(originalSeal(w.renditions, await w.as("bo"), id(document))), seal);
     assert.deepEqual(await w.done("bo", originalShown, { document }), { ...seal, original: sha256(text) });
     assert.equal(await w.refused("run", originalShown, { document }), "class_refused");
     const other = await w.fetched("ann", "b.txt", "Another.\n", "text/plain");
-    assert.notEqual(value(originalSeal(w.contents, await w.as("ann"), id(other))).secret, seal.secret);
-    const none = originalSeal(w.contents, await w.as("ann"), id("INFO-none"));
+    assert.notEqual(value(originalSeal(w.renditions, await w.as("ann"), id(other))).secret, seal.secret);
+    const none = originalSeal(w.renditions, await w.as("ann"), id("INFO-none"));
     assert.equal(!none.ok && none.code, "document_unknown");
     await w.expunge(document);
     assert.notEqual(await w.refused("bo", originalShown, { document }), "accepted");

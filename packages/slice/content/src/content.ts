@@ -7,7 +7,7 @@ import { isCurrent } from "./standing.ts";
 import type { ContentState } from "./state.ts";
 import { KEPT_WORDS_MAX } from "./values.ts";
 import type { Holder, Viewer } from "./viewer.ts";
-import { cutTo, gather, type Part } from "./words.ts";
+import { cutTo, type Gathered, gather } from "./words.ts";
 
 /** The words kept with a piece that always has some, as an account or a typing. */
 export function wordsKept(state: ContentState, document: Id<string>, address: string): string {
@@ -16,58 +16,50 @@ export function wordsKept(state: ContentState, document: Id<string>, address: st
   return kept.words;
 }
 
-/** The pieces of the words of one longer than is kept, from the document's current reading; `null` where that is not the
- *  one it was made from. Another reading by the same steps may have other words, so those of any but that very reading
- *  are held to the piece's digest. */
+/** The words of a piece longer than is kept, at most so many characters of them, from the document's current reading;
+ *  `null` where that gives them otherwise than they were when it was made. They are held to the piece's digest whichever
+ *  reading that is, since another may have the same steps, and more pages of one land in place. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
-export function readOn(viewer: Viewer, piece: Piece): Iterable<Part> | null {
-  const { rests, reading, digest, document, place } = piece;
-  const current = viewer.current(document);
-  if ((rests !== "reading" && rests !== "picture") || !isCurrent(piece, current)) return null;
+export function readOn(viewer: Viewer, piece: Piece, most: number): Gathered | null {
+  const { rests, digest, document, place } = piece;
+  if ((rests !== "reading" && rests !== "picture") || !isCurrent(piece, viewer.current(document))) return null;
   const parts = partsAt(viewer.state, viewer.ctx, document, place);
-  if (parts === null || (rests === "reading" && current?.reading === reading)) return parts;
-  return gather(parts, place, 0).digest === digest ? parts : null;
+  const read = parts === null ? null : gather(parts, place, most);
+  return read?.digest === digest ? read : null;
 }
 
-/** Whether more stands at a piece's place than was read, or may: of a piece of its document's current reading as that
- *  is now, since a picture read later settles it under the same chain; of any other as it was when it was made. */
+/** Whether more stands at a piece's place than was read, or may: of a piece whose words its document's current reading
+ *  gives, as that is now, since a picture read later settles it under the same chain; of any other as it was when it was
+ *  made, for a page read later under the same chain gives words that the piece lacks. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function isReadInPart(viewer: Viewer, piece: Piece): boolean {
   const { rests, document, place, readInPart } = piece;
   if ((rests !== "reading" && rests !== "picture") || !isCurrent(piece, viewer.current(document))) return readInPart;
-  return (partsAt(viewer.state, viewer.ctx, document, place)?.read ?? (readInPart ? "in_part" : "whole")) !== "whole";
+  const parts = partsAt(viewer.state, viewer.ctx, document, place);
+  const isNow = parts === null ? readInPart : parts.read !== "whole";
+  return parts === null || isNow === readInPart || gather(parts, place, 0).digest === piece.digest ? isNow : readInPart;
 }
 
 /** A piece's words, at most so many characters of them, or why there are none. Those of one longer than is kept are
- *  read from the document's current reading while that is the one it was made from. */
+ *  read from the document's current reading while that gives them as they were. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export function wordsOf(viewer: Viewer, piece: Piece, holder: Holder, most: number = KEPT_WORDS_MAX): ContentWords {
-  const { digest, rests, characters, place } = piece;
+  const { digest, rests, characters } = piece;
   if (holder.is === "document" && holder.heldFrom !== null) return { words: null, why: "held" };
   if (rests === "bytes") return { words: null, why: "cited_as_itself" };
   if (digest === null) return { words: null, why: isReadInPart(viewer, piece) ? "not_read" : "no_text" };
   const kept = keptWith(viewer.state, piece);
   if (kept !== null) return { ...cutTo(kept.words, kept.stretches, most), digest, whole: characters <= most };
-  const parts = readOn(viewer, piece);
-  if (parts === null) return { words: null, why: "not_kept", digest };
-  const { head, stretches } = gather(firstOf(parts, most), place, most);
-  return { words: head, stretches, digest, whole: false };
-}
-
-/** As many of the pieces as hold so many characters, so that no more of a long text is read than is shown. */
-function* firstOf<T extends { readonly text: string }>(parts: Iterable<T>, most: number): Generator<T> {
-  let given = 0;
-  for (const part of parts) {
-    if (given > most) return;
-    given += part.text.length;
-    yield part;
-  }
+  const read = readOn(viewer, piece, most);
+  if (read === null) return { words: null, why: "not_kept", digest };
+  return { words: read.head, stretches: read.stretches, digest, whole: false };
 }
 
 /** A piece as a package that cites it is given it. */
 export function contentOf(viewer: Viewer, piece: Piece, holder: Holder): Content {
   const { address, document, capture, place, canon, chain, stale, unchecked, wider } = piece;
+  const current = isCurrent(piece, holder.is === "observation" ? null : viewer.current(document));
   return {
     address,
     document,
@@ -79,7 +71,8 @@ export function contentOf(viewer: Viewer, piece: Piece, holder: Holder): Content
     readInPart: isReadInPart(viewer, piece),
     wordsWider: wider,
     stale,
-    current: isCurrent(piece, holder.is === "observation" ? null : viewer.current(document)),
+    current,
+    earlierSince: current ? null : piece.staleSince,
     withdrawn: holder.is === "observation" && holder.withdrawn,
     unchecked,
     useLimit: holder.is === "document" ? holder.useLimit : null,

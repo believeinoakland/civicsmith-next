@@ -172,6 +172,12 @@ export const docx = (
   });
 };
 
+/** A PNG of one black dot. */
+export const DOT: Uint8Array<ArrayBuffer> = Uint8Array.from(
+  atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=="),
+  (one) => one.charCodeAt(0),
+);
+
 /** A word-processing document whose one paragraph holds words put in and taken out, tracked. */
 export const tracked = (): Uint8Array<ArrayBuffer> =>
   container({

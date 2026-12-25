@@ -5,27 +5,24 @@ import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
 import { recordUncaptured } from "@civicsmith/intake-gathering";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { pixelsDigest, startPixelsDigest } from "@civicsmith/slice-case-facts";
+import { cite, markCitable, recordObservation, typePart } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type Carried,
   carriageLapsed,
   carry,
-  cite,
   howItTravels,
   type MarkedArea,
-  markCitable,
   markPhoto,
   type PhotoShown,
   photoMarks,
   pictureOf,
   readCopy,
-  recordObservation,
-  typePart,
   withdrawMark,
 } from "../../contract.ts";
 import { authored, gif, latin, photo, turnedPhoto } from "./images.ts";
 import { container } from "./made.ts";
-import { at, DAY, FACT, HOUR, id, MINUTE, NOTHING, really, sha256Of, value, type World, world } from "./support.ts";
+import { at, DAY, FACT, HOUR, id, MINUTE, NOTHING, sha256Of, value, type World, world } from "./support.ts";
 
 const face = (box: MarkedArea["box"], more: Partial<MarkedArea> = {}): MarkedArea => ({
   box,
@@ -39,7 +36,7 @@ const travels = (w: World, document: string, who: "ann" | "cy" = "ann"): Promise
   w.done(who, howItTravels, { document });
 const all = { offset: 0, length: 1_000_000 };
 async function copyBytes(w: World, document: string, copy: string): Promise<Uint8Array> {
-  return value(await readCopy(w.contents, await w.as("ann"), id(document), copy as never, all)).bytes;
+  return value(await readCopy(w.renditions, await w.as("ann"), id(document), copy as never, all)).bytes;
 }
 const madeOf = ({ copy }: PhotoShown) => {
   if (copy.is !== "made") assert.fail(`the copy is ${JSON.stringify(copy)}`);
@@ -90,7 +87,7 @@ export const Cases = casesObject({
       withdrawn.marks.map((one) => one.withdrawn?.by ?? null),
       [null, "ann"],
     );
-    const old = await readCopy(w.contents, await w.as("ann"), id(document), copy.digest, all);
+    const old = await readCopy(w.renditions, await w.as("ann"), id(document), copy.digest, all);
     assert.equal(!old.ok && old.code, "copy_unknown");
     assert.equal(await w.refused("bo", withdrawMark, { mark: last, reason: "again" }), "mark_withdrawn");
     const first = both.marks[0]?.mark ?? "";
@@ -172,9 +169,9 @@ export const Cases = casesObject({
     assert.equal(fetched, document);
     assert.deepEqual(await travels(w, fetched), { as: "whole", is: "document", container: null });
     const ctx = await w.as("ann");
-    const none = await readCopy(w.contents, ctx, id(fetched), sha256(bytes), all);
+    const none = await readCopy(w.renditions, ctx, id(fetched), sha256(bytes), all);
     assert.equal(!none.ok && none.code, "copy_unknown");
-    const range = await readCopy(w.contents, ctx, id(plain), sha256("Nothing hidden here.\n"), {
+    const range = await readCopy(w.renditions, ctx, id(plain), sha256("Nothing hidden here.\n"), {
       offset: -1,
       length: 2,
     });
@@ -193,13 +190,13 @@ export const Cases = casesObject({
       draft: null,
     });
     assert.deepEqual(await travels(w, seen.observation), { as: "whole", is: "observation" });
-    assert.deepEqual(await carry(w.contents, ctx, [id("INFO-none"), id(fetched)], () => []), [
+    assert.deepEqual(await carry(w.renditions, ctx, [id("INFO-none"), id(fetched)], () => []), [
       null,
       { as: "whole", is: "document", container: null },
     ]);
     await assert.rejects(
       carry(
-        w.contents,
+        w.renditions,
         ctx,
         Array.from({ length: 201 }, () => id(plain)),
         () => [],
@@ -218,7 +215,7 @@ export const Cases = casesObject({
     const marked = await mark(w, "ann", document, [face([0, 0, 4, 4])]);
     assert.deepEqual([marked.checked, marked.copy], ["marked", { is: "waiting" }]);
     assert.deepEqual(await travels(w, document), { as: "waiting", is: "photo" });
-    const lapsed = () => carriageLapsed(w.contents, [stated(document, null)], at(w.clock.now()));
+    const lapsed = () => carriageLapsed(w.renditions, [stated(document, null)], at(w.clock.now()));
     assert.deepEqual(lapsed(), [document]);
     w.files.down = false;
     await w.pass(3 * MINUTE);
@@ -262,11 +259,12 @@ export const Cases = casesObject({
     await mark(w, "ann", document, [face([0, 0, 4, 4])]);
     await w.pass(3 * MINUTE);
     // The third try begins and never ends, as where its program is stopped.
-    w.files.stuck = true;
+    w.files.down = false;
+    const met = w.files.stick();
     w.clock.advance(HOUR);
     void w.fire();
-    await really(300);
-    Object.assign(w.files, { down: false, stuck: false });
+    await met;
+    w.files.unstick();
     assert.deepEqual((await w.done("ann", photoMarks, { document })).copy, { is: "waiting" });
     w.clock.advance(16 * MINUTE);
     assert.equal(madeOf(await mark(w, "bo", document, [face([6, 6, 9, 9])])).covered, true);
@@ -312,19 +310,19 @@ export const Cases = casesObject({
       stated(fetched, null),
       stated("INFO-none", null),
     ];
-    assert.deepEqual(carriageLapsed(w.contents, states, since), ["INFO-none"]);
+    assert.deepEqual(carriageLapsed(w.renditions, states, since), ["INFO-none"]);
     assert.deepEqual(
-      carriageLapsed(w.contents, [stated(plain, null), stated(fetched, sha256("As it came.\n"))], since),
+      carriageLapsed(w.renditions, [stated(plain, null), stated(fetched, sha256("As it came.\n"))], since),
       [plain, fetched],
     );
     w.clock.advance(MINUTE);
     const again = await mark(w, "bo", document, [face([6, 6, 9, 9])]);
     const back = await w.done("bo", withdrawMark, { mark: again.marks[1]?.mark ?? "", reason: "no" });
     assert.equal(madeOf(back).digest, digest);
-    assert.deepEqual(carriageLapsed(w.contents, [stated(document, digest)], since), [document]);
-    assert.deepEqual(carriageLapsed(w.contents, [stated(document, digest)], at(w.clock.now() + 1)), []);
+    assert.deepEqual(carriageLapsed(w.renditions, [stated(document, digest)], since), [document]);
+    assert.deepEqual(carriageLapsed(w.renditions, [stated(document, digest)], at(w.clock.now() + 1)), []);
     await w.hold(sha256Of(new TextEncoder().encode("As it came.\n")));
-    assert.deepEqual(carriageLapsed(w.contents, [stated(fetched, null)], since), [fetched]);
+    assert.deepEqual(carriageLapsed(w.renditions, [stated(fetched, null)], since), [fetched]);
   },
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   "the archive a file was cut from travels with it only where this copy fetched it and no file of it is a picture":
@@ -336,13 +334,13 @@ export const Cases = casesObject({
       const [first = ""] = await inside(fetched);
       const since = at(w.clock.now());
       const held = stated(first, null, sha256(clean));
-      assert.deepEqual(carriageLapsed(w.contents, [held], since), [first]);
+      assert.deepEqual(carriageLapsed(w.renditions, [held], since), [first]);
       assert.deepEqual(await travels(w, first), {
         as: "whole",
         is: "document",
         container: { travels: true, capture: sha256(clean) },
       });
-      assert.deepEqual(carriageLapsed(w.contents, [held], since), []);
+      assert.deepEqual(carriageLapsed(w.renditions, [held], since), []);
       const mixed = container({ "c.txt": "The third file.", "d.png": await photo(6, 6) });
       const [third = ""] = await inside(await w.fetched("ann", "mixed.zip", mixed, "application/zip"));
       assert.deepEqual(await travels(w, third), {
@@ -360,7 +358,7 @@ export const Cases = casesObject({
         is: "document",
         container: { travels: false, why: "held" },
       });
-      assert.deepEqual(carriageLapsed(w.contents, [held], since), [first]);
+      assert.deepEqual(carriageLapsed(w.renditions, [held], since), [first]);
     },
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
@@ -383,7 +381,7 @@ export const Cases = casesObject({
       await w.settle();
       assert.deepEqual((await travels(w, nested)).as, "whole");
       assert.deepEqual(await containerNow(), { travels: false, why: "holds_a_picture" });
-      assert.deepEqual(carriageLapsed(w.contents, [stated(first, null, sha256(outer))], since), [first]);
+      assert.deepEqual(carriageLapsed(w.renditions, [stated(first, null, sha256(outer))], since), [first]);
       const clean = container({ "b.txt": "The second file.", "more.zip": container({ "c.txt": "The third." }) });
       const [second = ""] = await w.entries(await w.fetched("ann", "clean.zip", clean, "application/zip"));
       assert.deepEqual(await travels(w, second), {
@@ -426,10 +424,10 @@ export const Cases = casesObject({
     const ctx = await w.as("ann");
     for (const answer of [
       await cite(w.contents, ctx, document, null),
-      await pictureOf(w.contents, ctx, document, place),
+      await pictureOf(w.renditions, ctx, document, place),
     ])
       assert.equal(!answer.ok && answer.code, "nothing_captured");
-    assert.deepEqual(await carry(w.contents, ctx, [document], () => []), [null]);
+    assert.deepEqual(await carry(w.renditions, ctx, [document], () => []), [null]);
   },
   "a copy and a picture are said to be out of reach while the files are": async (state, env) => {
     const w = await world(state, env);
@@ -437,9 +435,9 @@ export const Cases = casesObject({
     const { digest } = madeOf(await mark(w, "ann", document, []));
     const ctx = await w.as("ann");
     Object.assign(w.raw, { down: true });
-    const copy = await readCopy(w.contents, ctx, id(document), digest, all);
+    const copy = await readCopy(w.renditions, ctx, id(document), digest, all);
     assert.equal(!copy.ok && copy.code, "files_unavailable");
-    const shown = await pictureOf(w.contents, ctx, id(document), { kind: "document", ref: "document" });
+    const shown = await pictureOf(w.renditions, ctx, id(document), { kind: "document", ref: "document" });
     assert.equal(!shown.ok && shown.code, "files_unavailable");
   },
 });

@@ -438,7 +438,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   key_malformed: ["kernel/credentials"],
   kind_unknown: ["slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
-  language_malformed: ["kernel/instance", "kernel/members", "slice/content"],
+  language_malformed: ["kernel/instance", "kernel/members", "slice/renditions"],
   level_unknown: ["slice/looks", "slice/steps"],
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
   line_unknown: ["substrate/money"],

@@ -3,26 +3,30 @@ import assert from "node:assert/strict";
 import { decodePng } from "@civicsmith/found-images";
 import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
+import { markCitable, type RowPlaces, registerRowPlaces, typePart } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  markCitable,
+  carriageLapsed,
+  carry,
+  coverDocument,
   pictureOf,
+  printedDetails,
   registerTranslator,
   type TranslationAsk,
   type Translator,
   translateContent,
-  typePart,
 } from "../../contract.ts";
 import { photo } from "./images.ts";
 import { docx, pdf, SCAN } from "./made.ts";
-import { bytesOf, DUES, everyRow, id, sha256Of, TIPS, value, type World, world } from "./support.ts";
+import { at, bytesOf, DUES, everyRow, fakeOcr, id, sha256Of, TIPS, value, type World, world } from "./support.ts";
 
 const PAGE = (page: number) => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
 const WHOLE = { kind: "document", ref: "document" };
+const LIMIT = { limit: null, law: "52 U.S.C. 30111(a)(4)", words: "It may not be sold." };
 const PICTURE = { kind: "image", ref: "the picture", page: 0, rect: [0, 0, 600, 800] };
 
 async function pictured(w: World, document: string, place: JsonValue, who: "ann" | "run" | "away" = "ann") {
-  return pictureOf(w.contents, await w.as(who), id(document), place);
+  return pictureOf(w.renditions, await w.as(who), id(document), place);
 }
 async function refused(w: World, document: string, place: JsonValue, who: "ann" | "run" | "away" = "ann") {
   const answer = await pictured(w, document, place, who);
@@ -91,8 +95,8 @@ export const Cases = casesObject({
         if (isKeptAway) return { ok: false, code: "kept_away" as ForeignCode };
         return { ok: true, value: { text: "El arriendo vence en mayo.", from: "en", model: "reader", version: "9" } };
       };
-      value(registerTranslator(w.contents, translator));
-      const twice = registerTranslator(w.contents, translator);
+      value(registerTranslator(w.renditions, translator));
+      const twice = registerTranslator(w.renditions, translator);
       assert.equal(!twice.ok && twice.code, "translator_registered");
       assert.deepEqual(await w.done("ann", translateContent, asked), {
         machine: { model: "reader", version: "9" },
@@ -101,6 +105,7 @@ export const Cases = casesObject({
         text: "El arriendo vence en mayo.",
         original: "The lease ends in May.",
         of: sha256("The lease ends in May."),
+        useLimit: null,
       });
       assert.deepEqual(given, [
         { words: "The lease ends in May.", to: "es", document, project: TIPS, account: "ann's own" },
@@ -119,5 +124,55 @@ export const Cases = casesObject({
       assert.equal(await told({ document: scan, address: typed.address }), "translation_over");
       await w.hold(sha256Of(bytesOf("The lease ends in May.\n\nIt may be renewed.\n")));
       assert.equal(await told(), "document_not_in_use");
+    },
+  // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  "a passage longer than is kept is not translated once another reading replaced its words": async (state, env) => {
+    const ocr = fakeOcr();
+    const w = await world(state, env, { ocr });
+    const long = (letter: string) => Array.from({ length: 1_200 }, () => letter.repeat(100));
+    ocr.say("page 0", long("a"));
+    const document = await w.read(pdf([SCAN]));
+    const { address } = await w.done("ann", markCitable, { document, place: PAGE(0), quote: null });
+    const asked = { document, address, to: "es", project: null, account: null };
+    const over = await w.ask("ann", translateContent, asked);
+    // Of words longer than are given their size is not known.
+    assert.deepEqual(!over.ok && [over.code, over.facts], ["translation_over", [{ name: "bound", value: 20_000 }]]);
+    ocr.say("page 0", long("b"));
+    await w.again(document, [0]);
+    assert.equal(await w.refused("ann", translateContent, asked), "words_not_kept");
+  },
+  // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  "a register's kept file travels by its rows alone, with no picture and no copy, and its limit goes with what is made":
+    async (state, env) => {
+      const w = await world(state, env);
+      const kept = id(await w.fetched("ann", "kept", "a register's kept file, 12 Quay Street"));
+      const listed = id(await w.fetched("ann", "listed.png", await photo(9, 9), "image/png"));
+      const rows = id(await w.fetched("ann", "listed", "the file rows were taken from"));
+      const places: RowPlaces = {
+        holds: (document) => document === kept,
+        size: () => ({ rows: 1, columns: 1 }),
+        cells: async () => ({ ok: true, value: [["Ada Marsh"]] }),
+        limitOn: () => LIMIT,
+      };
+      value(registerRowPlaces(w.contents, places));
+      const ctx = await w.as("ann");
+      assert.equal(await refused(w, kept, WHOLE), "place_not_a_picture");
+      const found = await printedDetails(w.renditions, ctx, kept);
+      assert.deepEqual(!found.ok && [found.code, found.why], ["not_looked_through", undefined]);
+      const page = { what: "home_address", place: { at: "page", page: 0 } } as const;
+      await assert.rejects(coverDocument(w.renditions, ctx, kept, [page]), TypeError);
+      assert.deepEqual(await carry(w.renditions, ctx, [kept, rows], () => []), [
+        { as: "register_extract", useLimit: LIMIT },
+        { as: "whole", is: "document", container: null },
+      ]);
+      const stated = [kept, rows].map((document) => ({ document, copy: null, container: null }));
+      assert.deepEqual(carriageLapsed(w.renditions, stated, at(w.clock.now())), []);
+      assert.deepEqual(value(await pictured(w, listed, WHOLE)).shown.useLimit, LIMIT);
+      const spanish = { text: "el archivo", from: "en", model: "reader", version: "9" };
+      value(registerTranslator(w.renditions, async () => ({ ok: true, value: spanish })));
+      const { address } = await w.done("ann", markCitable, { document: rows, place: WHOLE, quote: null });
+      const asked = { document: rows, address, to: "es", project: null, account: null };
+      assert.deepEqual((await w.done("ann", translateContent, asked)).useLimit, LIMIT);
     },
 });

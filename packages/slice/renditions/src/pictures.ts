@@ -12,24 +12,17 @@ import {
 import type { Extent } from "@civicsmith/found-passages";
 import { boundOf, readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentNotInUse, DocumentUnknown, FilesUnavailable, NothingCaptured } from "@civicsmith/intake-capture";
+import { citedFacts } from "@civicsmith/intake-text";
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type {
-  Contents,
-  NotPictured,
-  PictureShown,
-  PictureUnmade,
-  PlaceFinding,
-  PlaceMalformed,
-  PlaceOutside,
-} from "../contract.ts";
+import { type PlaceFinding, type PlaceMalformed, type PlaceOutside, placeInDocument } from "@civicsmith/slice-content";
+import type { NotPictured, PictureShown, PictureUnmade, Renditions } from "../contract.ts";
 import { FileSource, type Unread, wholeFile } from "./bytes.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Box, cutPicture } from "./png.ts";
-import { ContentState } from "./state.ts";
-import { documentInUse, placeOf } from "./typing.ts";
+import { RenditionsState } from "./state.ts";
 import { plain } from "./values.ts";
-import { ownSession, Viewer } from "./viewer.ts";
+import { inUse, isRegisterFile, ownSession, seenNow, useLimitOf } from "./viewer.ts";
 
 /** A picture made: its file, and what is told of it. */
 type Made = {
@@ -41,7 +34,7 @@ type Made = {
 };
 type Pictured = Outcome<Made, Unread | PictureUnmade, { readonly why?: NotPictured }>;
 
-const unmade = (why: NotPictured): Pictured => refuse("picture_unmade", { why });
+const unmade = (why: NotPictured) => refuse("picture_unmade", { why });
 
 /** Text and marks on a page: it is no scan, and is looked at in its safe view. */
 const NO_SCAN: readonly PixelsRefusal["code"][] = ["page-has-text-layer", "not-image-only", "no-image-on-page"];
@@ -154,7 +147,7 @@ type Refused =
 // canon:xsda2k — A crop shown to a member is a derived rendition and says so
 // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
 export async function pictureOf(
-  contents: Contents,
+  renditions: Renditions,
   ctx: CallContext,
   document: Id<string>,
   value: JsonValue,
@@ -166,19 +159,20 @@ export async function pictureOf(
   >
 > {
   if (!ownSession(ctx)) return refuse("not_a_session");
-  const state = ContentState.of(contents);
-  const viewer = new Viewer(state, ctx);
-  const opened = documentInUse(viewer, document);
-  if (!opened.ok) return opened;
-  const { capture } = opened.value;
-  const found = placeOf(viewer, document, value);
+  const state = RenditionsState.of(renditions);
+  const { contents, text } = state.given;
+  const found = placeInDocument(contents, ctx, document, value);
   if (!found.ok) return found;
-  const { place } = found.value;
-  const size = viewer.document(document)?.held.bytes ?? 0;
-  const isPdf = viewer.current(document)?.facts.container === "pdf";
+  const { capture, place } = found.value;
+  if (isRegisterFile(state, document)) return unmade("place_not_a_picture");
+  const size = seenNow(state, ctx, document)?.held.bytes ?? 0;
+  const read = citedFacts(text, document);
+  const isPdf = read.ok && read.value.facts.container === "pdf";
   const made = await pictured(new FileSource(state, ctx, document, size), place, isPdf, (most) =>
     wholeFile(state, ctx, document, size, most),
   );
+  const usable = inUse(state, ctx, document);
+  if (!usable.ok) return usable;
   if (!made.ok) return made;
   const { bytes, mediaType, width, height, upright } = made.value;
   const shown: PictureShown = {
@@ -190,6 +184,7 @@ export async function pictureOf(
     width,
     height,
     upright,
+    useLimit: useLimitOf(state, document),
   };
   return accept({ shown, file: bytes });
 }
