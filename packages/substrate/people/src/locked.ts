@@ -6,6 +6,7 @@ import {
   allocateId,
   append,
   type LockedRow,
+  lastWholePurge,
   type OwnerLocked,
   parseActor,
   type Row,
@@ -209,6 +210,7 @@ function settle(tx: Transaction, { source, person }: Pair): void {
  *  afterwards is the same in whatever order parts are opened. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+// canon:0c6kn6 — Purge
 export function putBackLocked(state: PeopleState, rows: readonly LockedRow[]): number {
   const read = <T>(table: TableDeclaration, from: (row: Row) => T | null): readonly T[] =>
     rows
@@ -218,14 +220,19 @@ export function putBackLocked(state: PeopleState, rows: readonly LockedRow[]): n
   const governing = read(SOURCE_LINK, linkFrom);
   const replaced = read(SOURCE_LINK_REPLACED, replacedFrom);
   const removed = read(SOURCE_LINK_REMOVED, removedFrom);
+  // A copy is put back only where nothing was ever purged. So a purge here came after it, and took every link of its
+  // parts with the people they lead to: each is read and left out, and what was expunged stays out.
+  const isPurged = lastWholePurge(state.store) !== null;
   const written = transact(state.store, { producedBy: PRODUCED_BY, actor: ITSELF }, (tx) => {
     for (const one of removed) {
       known(tx, one.version);
       keepRemovedLink(tx, one);
     }
-    const governed = governing.filter((one) => place(state, tx, one, null));
+    const governed = governing.filter((one) => isPurged || place(state, tx, one, null));
     const over = new Map(governed.map((one) => [one.version, pairOf(one)]));
-    const under = replaced.filter((one) => over.get(one.under) === pairOf(one) && place(state, tx, one, one.under));
+    const under = replaced.filter(
+      (one) => over.get(one.under) === pairOf(one) && (isPurged || place(state, tx, one, one.under)),
+    );
     const touched = new Map([...governed, ...takeOut(tx)].map((one) => [pairOf(one), one]));
     for (const pair of touched.values()) settle(tx, pair);
     return accept(removed.length + governed.length + under.length);
