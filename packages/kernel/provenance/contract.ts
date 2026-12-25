@@ -34,11 +34,15 @@ import { isCutBack as isCutBackImpl } from "./src/address.ts";
 import {
   authoritiesDetermined as authoritiesDeterminedImpl,
   authoritiesHeld as authoritiesHeldImpl,
+  authoritiesRecorded as authoritiesRecordedImpl,
 } from "./src/authorities.ts";
 import { isCopyStated as isCopyStatedImpl } from "./src/chain.ts";
 import { captureUnstated as captureUnstatedImpl } from "./src/checks.ts";
 import { cutReceiptAddress as cutReceiptAddressImpl } from "./src/cut.ts";
-import { determineAuthority as determineAuthorityImpl } from "./src/determine.ts";
+import {
+  determineAuthority as determineAuthorityImpl,
+  registerTaskJudge as registerTaskJudgeImpl,
+} from "./src/determine.ts";
 import { registerActReader as registerActReaderImpl } from "./src/direction.ts";
 import { expungeDocument as expungeDocumentImpl } from "./src/expunge.ts";
 import { PROVENANCE_READINGS as PROVENANCE_READINGSImpl } from "./src/readings.ts";
@@ -898,16 +902,36 @@ export type DetermineAuthorityArgs = {
 export type CaptureUnknown = "capture_unknown";
 /** The arguments are not of their type, or name an empty issuer. */
 export type DetermineMalformed = "determine_malformed";
+/** The task that asks for the document's authority is another member's, and the caller is no administrator; the
+ *  refusal's detail names whose it is. */
+// canon:xpv23x — Who may forward, decide or resolve a task
+// canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+export type TaskAnothers = "task_anothers";
+
+/** Answers whose the open task is that asks for a document's authority, where the caller, who sees the document, may
+ *  not decide it; or `null` where they may, or no such task is open. */
+export type TaskJudge = (ctx: CallContext, document: Id<string>) => Actor | null;
+
+/** A judge of tasks is already registered. */
+export type TaskJudgeRegistered = "task_judge_registered";
+
+/** Takes provenance's handle and the judge the package that keeps tasks offers, and registers it; there is one. Called
+ *  by that package as it starts, so provenance learns whose a task is without importing it. `determineAuthority` asks
+ *  it, and nothing is recorded if it throws; while none is registered, no determination is refused as another's. */
+// canon:xpv23x — Who may forward, decide or resolve a task
+export const registerTaskJudge: (provenance: Provenance, judge: TaskJudge) => Outcome<true, TaskJudgeRegistered> =
+  registerTaskJudgeImpl;
 
 /** A member determines the content authority of a captured document: authored, admitted only to the interface class,
- *  recorded with its author and the real instant. Answers the authority recorded. The latest governs, every earlier one
+ *  recorded with its author and the real instant. Where a task asks for it that is another member's, only an
+ *  administrator may do so beside that member. Answers the authority recorded. The latest governs, every earlier one
  *  kept. Rung: reversible: the same act determines it again, or marks it undetermined. */
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
 // canon:svqks2 — Content authority is determined or undetermined, with a dated basis
 export const determineAuthority: Op<
   DetermineAuthorityArgs,
   { readonly status: "determined" | "undetermined"; readonly issuer: string | null; readonly at: Instant },
-  CaptureUnknown | DocumentUnknown | DetermineMalformed,
+  CaptureUnknown | DocumentUnknown | DetermineMalformed | TaskAnothers,
   AuthoredNature
 > = determineAuthorityImpl;
 
@@ -921,6 +945,17 @@ export const authoritiesHeld: (
   provenance: Provenance,
   documents: readonly { readonly document: Id<string>; readonly capture: Sha256Hex }[],
 ) => readonly (ContentAuthority | null)[] = authoritiesHeldImpl;
+
+/** Takes provenance's handle and a document with a capture it holds, and returns every content authority recorded of it,
+ *  oldest first: each receipt's, and after it those that members determined before the next one. Each says who recorded
+ *  it and when. It is for the package that keeps the task of determining one, which has to tell who did it even where
+ *  the document came in again since. Internal: it applies no sight. */
+// canon:pzk1wd — Resolution is attributed and visible, never a deletion
+// canon:svqks2 — Content authority is determined or undetermined, with a dated basis
+export const authoritiesRecorded: (
+  provenance: Provenance,
+  of: { readonly document: Id<string>; readonly capture: Sha256Hex },
+) => readonly ContentAuthority[] = authoritiesRecordedImpl;
 
 /** A position in the feed of members' determinations, opaque, and read back only by `authoritiesDetermined`. */
 export type DeterminedPosition = Branded<number, "DeterminedPosition">;

@@ -4,7 +4,6 @@ import type { FileAskedOf, Paths } from "../contract.ts";
 export const PATHS: Paths = Object.freeze({
   ask: "/api/ask",
   offered: "/api/offered",
-  items: "/api/items",
   files: "/api/files",
   signInPage: "/api/sign-in-page",
 });

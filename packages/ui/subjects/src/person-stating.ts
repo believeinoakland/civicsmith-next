@@ -21,7 +21,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseSource, chooseWhom, NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, note, sortOf } from "./parts.ts";
+import { atTimes, DATE, note, sortOf } from "./parts.ts";
 import {
   type FormKey,
   type Memory,
@@ -104,8 +104,6 @@ const wordOf = (one: Stated): Phrase => {
 
 // ---- dates as they are written ----
 
-/** A day, a month or a year, as `2022-03-15`, `2022-03` or `2022`. */
-const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
 /** How long something held, from what is typed, in the form the record takes: a date is as exact as it is written. */
 export function heldFor(from: string, until: string): { readonly valid: unknown } | Missing {
   const [begins, ends] = [from.trim(), until.trim()].map((date) => (date === "" ? null : date)) as [

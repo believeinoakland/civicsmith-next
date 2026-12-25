@@ -1,16 +1,12 @@
 // Readers of values from outside: each takes an unknown value and returns it as its type, or `undefined` where it is
 // not one. Pure: nothing here reads storage or the clock.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
-import type { JsonValue } from "@civicsmith/kernel-grammar";
-import type { Day } from "../contract.ts";
+import type { Day } from "@civicsmith/slice-ai-catalog";
 
 export type Read<T> = (value: unknown) => T | undefined;
-export type Loose = { readonly [key: string]: unknown };
+type Loose = { readonly [key: string]: unknown };
 
-/** How deep plain JSON from outside may nest. */
-const DEPTH_MAX = 32;
-
-export const isObject = (value: unknown): value is Loose =>
+const isObject = (value: unknown): value is Loose =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Text that shows something, holds no half of a surrogate pair and at most `most` characters. */
@@ -86,22 +82,6 @@ export const either =
   };
 
 export const day: Read<Day> = (value) => (isCalendarDate(value) ? (value as Day) : undefined);
-
-/** Plain JSON, copied; `undefined` for anything JSON cannot hold, or that nests too deep. */
-export function plainJson(value: unknown, depth = 0): JsonValue | undefined {
-  if (depth > DEPTH_MAX) return undefined;
-  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
-  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
-  if (Array.isArray(value)) {
-    const items = value.map((item) => plainJson(item, depth + 1));
-    return items.includes(undefined) ? undefined : (items as JsonValue[]);
-  }
-  if (!isObject(value)) return undefined;
-  const entries = Object.entries(value).map(([key, item]) => [key, plainJson(item, depth + 1)] as const);
-  return entries.some(([, item]) => item === undefined)
-    ? undefined
-    : (Object.fromEntries(entries) as { [key: string]: JsonValue });
-}
 
 /** Maps every name of a closed list to what `of` gives it. */
 export const byName = <N extends string, T>(names: readonly N[], of: (name: N) => T): { readonly [K in N]: T } =>

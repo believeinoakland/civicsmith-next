@@ -1,182 +1,164 @@
-// A document's carried text, a passage found in it, and the digests of what is no file.
+// What each cite of a case holds, for its sentences to be checked against.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { CASE_FORMAT, type Cite, caseEvidence, fixedWords, orderedWords } from "../contract.ts";
 import {
-  checkPassage,
-  checkPassages,
-  type ExtractedUnit,
-  lensFingerprint,
-  pixelsDigest,
-  startPixelsDigest,
-  writeExtractedText,
-} from "../contract.ts";
-import { digest, extent, LEASE, MINUTES, PAGE_3, passage, statement } from "./support.ts";
+  ANA,
+  CLAIM,
+  calculation,
+  caseOf,
+  document,
+  everyForm,
+  input,
+  instant,
+  MINUTES,
+  MINUTES_ID,
+  workbook,
+} from "./support.ts";
 
-const page = (place: number, rect?: readonly number[]) =>
-  extent({
-    kind: "pdf-page",
-    ref: `page ${place + 1}`,
-    page: place,
-    ...(rect === undefined ? {} : { rect, space: "user" }),
-  });
-const unit = (at: ExtractedUnit["extent"], text: string): ExtractedUnit => ({ extent: at, text });
-const UNITS = [
-  unit(page(2), "The Board met."),
-  unit(page(3), "The Board approved the lease\nwithout a vote. It was illegal."),
-  unit(page(4), "It adjourned."),
-];
-const code = (
-  quoted: string,
-  over: Parameters<typeof passage>[2] = {},
-  text: string | null = writeExtractedText(UNITS),
-) => {
-  const read = checkPassage(passage(MINUTES, quoted, over), text);
-  return read.ok ? "found" : read.code;
-};
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+test("each cite of a case holds what the document states of it and nothing further", () => {
+  const { of, names } = caseEvidence(everyForm());
+  assert.deepEqual(names, ["The harbor lease", "harbor-watch", "Bo Chen"]);
+  const fixed = fixedWords(CASE_FORMAT);
+  const texts = (cite: Cite): string => (of(cite)?.texts ?? assert.fail(JSON.stringify(cite))).join("\n");
+  const minutes = everyForm().materials[0]?.sha256;
+  assert.ok(minutes);
 
-// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
-test("a passage is found word for word at its own place, and at no other", () => {
-  assert.equal(code("approved the lease without a vote"), "found");
-  assert.equal(code("approved the lease with a vote"), "passage_not_found");
-  assert.equal(code("Approved the lease"), "passage_not_found");
-  assert.equal(code("legal"), "passage_not_found");
-  assert.equal(code("The Board met."), "passage_not_found");
-  assert.equal(code("The Board met.", { extent: page(2) }), "found");
-  // A part of the page is within the page's text, and the whole document holds every page's, in order.
-  assert.equal(code("without a vote", { extent: page(3, [0, 0, 10, 10]) }), "found");
-  const whole = extent({ kind: "document", ref: "the whole document" });
-  assert.equal(code("It was illegal. It adjourned.", { extent: whole }), "found");
-  assert.equal(code("The Board met. It adjourned.", { extent: whole }), "passage_not_found");
-});
-
-test("a passage with no words is found only where it is an image cited as itself", () => {
-  assert.equal(code(""), "passage_not_found");
-  assert.equal(code("", { extent: extent({ kind: "image", ref: "a photo", part: "a.jpg" }) }), "found");
-});
-
-// canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
-test("an address that is not the passage's own is refused, whether or not the case carries a text", () => {
-  const over = { address: digest("elsewhere") as never };
-  for (const text of [writeExtractedText(UNITS), null, "not a text"])
-    assert.equal(code("The Board", over, text), "passage_address_differs");
-  assert.equal(code("approved", { chain: "read by hand" }), "found");
-});
-
-// canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
-test("a text the case does not carry is said to be that, and one that is no extracted text to be malformed", () => {
-  assert.equal(code("approved", {}, null), "passage_text_not_carried");
-  const text = writeExtractedText(UNITS);
-  for (const other of [
-    "",
-    "{}",
-    "[1]",
-    '[{"extent":{},"text":""}]',
-    `${text} `,
-    text.replace('"text":', '"more":1,"text":'),
-    "[".repeat(100_000),
-  ])
-    assert.equal(code("approved", {}, other), "extracted_text_malformed", other.slice(0, 40));
-  assert.equal(code("approved", {}, "[]"), "passage_not_found");
-});
-
-test("the extracted text is the same bytes for the same units, and leaves out what is no part of a unit", () => {
-  assert.equal(writeExtractedText(UNITS.map((one) => ({ seq: 1, ...one }))), writeExtractedText(UNITS));
-  assert.notEqual(writeExtractedText([...UNITS].reverse()), writeExtractedText(UNITS));
-});
-
-// canon:py1hj7 — A published case carries its manifest, stamped in before it is signed
-test("the lens fingerprint is of what is in force, in whatever order it is given, and tells nothing of its evidence", () => {
-  const [one, two] = [statement(), statement({ id: "s2", text: "Another." })];
-  const both = lensFingerprint([one, two]);
-  assert.equal(lensFingerprint([two, one]), both);
-  assert.equal(
-    lensFingerprint([{ ...one, justification: "Other", citations: [], withheld: 9 } as typeof one, two]),
-    both,
-  );
-  for (const other of [{ text: "x" }, { subject: "x" }, { kind: "pattern" as const }, { id: "s9" }])
-    assert.notEqual(lensFingerprint([{ ...one, ...other }, two]), both);
-  // Made again by anyone from what is printed.
-  assert.equal(
-    lensFingerprint([one]),
-    sha256(JSON.stringify([{ id: one.id, kind: one.kind, subject: one.subject, text: one.text }])),
-  );
-});
-
-// canon:fdjans — A published rendering that is an image is verified by its pixels
-test("a picture's digest is of its size and its samples, and samples of another size are a defect", () => {
-  const samples = Uint8Array.from({ length: 2 * 3 * 3 }, (_, place) => place);
-  const read = pixelsDigest(2, 3, samples);
-  assert.equal(pixelsDigest(2, 3, samples.slice()), read);
-  assert.notEqual(pixelsDigest(3, 2, samples), read);
-  const other = samples.slice();
-  other[17] = 0;
-  assert.notEqual(pixelsDigest(2, 3, other), read);
-  assert.equal(
-    read,
-    sha256(Uint8Array.from([...`civicsmith-pixels/1\n2x3\n`].map((one) => one.charCodeAt(0)).concat([...samples]))),
-  );
-  for (const [width, height] of [
-    [2, 2],
-    [0, 0],
-    [-2, -3],
-    [1.5, 4],
-    [Number.NaN, 3],
-  ] as const)
-    assert.throws(() => pixelsDigest(width, height, samples), RangeError);
-  const begun = startPixelsDigest(2, 3).update(samples.slice(0, 5));
-  assert.throws(() => begun.digest(), RangeError);
-  assert.equal(begun.update(samples.slice(5)).digest(), read);
-  assert.throws(() => startPixelsDigest(2, 3).update(new Uint8Array(19)), RangeError);
-});
-
-// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
-test("many passages of one document are each answered as by themselves, in order, from one reading", () => {
-  const text = writeExtractedText([{ extent: PAGE_3, text: "The Board approved the lease." }]);
-  const cited = [
-    passage(MINUTES, "approved the lease"),
-    passage(MINUTES, "refused the lease"),
-    { ...passage(MINUTES, "approved"), address: passage(LEASE, "approved").address },
+  const lease = of({ to: "finding", finding: "lease" });
+  assert.deepEqual(lease?.claim, { text: CLAIM, adopted: true });
+  // A leg on a finding holds what that finding claims, so it is no more denied there than here.
+  const beneath = of({ to: "finding", finding: "dredging" })?.claim;
+  assert.ok(beneath);
+  assert.deepEqual(of({ to: "leg", finding: "lease", leg: 5 })?.claim, beneath);
+  const holds: [Cite, string[]][] = [
+    [{ to: "finding", finding: "lease" }, ["put to a vote?", CLAIM]],
+    [{ to: "leg", finding: "lease", leg: 0 }, ["for $4,200"]],
+    [{ to: "leg", finding: "lease", leg: 5 }, ["nine million"]],
+    [{ to: "leg", finding: "lease", leg: 6 }, ["What share", "USD 4200000"]],
+    [
+      { to: "leg", finding: "lease", leg: 8 },
+      ["Pier Watch", "one letter", "A date is in doubt", fixed["credit.project"]],
+    ],
+    [{ to: "leg", finding: "lease", leg: 9 }, ["Port rules, section 4", "Leases go to a vote.", "s. 4"]],
+    [{ to: "leg", finding: "lease", leg: 10 }, ["Post the agenda", "2024-03", "2024-03-01"]],
+    [{ to: "leg", finding: "lease", leg: 11 }, ["Pier One", "sole owner", "2024-03-01", "m1"]],
+    [
+      { to: "material", material: minutes },
+      ["Minutes of the Port Board", "City Clerk", "https://", "2024-03-04", "for $4,200"],
+    ],
+    [{ to: "timeline", lane: "they_did", item: 0 }, ["The Board met", "2024-03-03"]],
+    [{ to: "level", level: "content" }, ["2"]],
+    [{ to: "look", item: 0 }, ["nothing found"]],
+    [{ to: "exclusion", item: 0 }, ["A letter", "Its writer asked us to"]],
+    [{ to: "lens", statement: "s1" }, ["corrected last year", "https://example.org/corrections"]],
+    [{ to: "contradiction", item: 0 }, ["Approved", "Harbor Hand", "2026-09-01", "We think the minutes are right"]],
+    [{ to: "contradiction", item: 0 }, [fixed["contradiction.explained"], fixed["contradiction.not_carried"]]],
+    [{ to: "contradiction", item: 1 }, ["In March", "In April", fixed["contradiction.held_irreconcilable"]]],
+    [
+      { to: "contradiction", item: 2 },
+      ["With no vote", "ana-ruiz", "We stand by the minutes", fixed["contradiction.not_shown"]],
+    ],
+    [
+      { to: "previous_edition" },
+      [
+        "The lease was rushed",
+        "2026-08-01",
+        orderedWords({ case: "CASE-2025-0007-pier" as never, entry: 31 }, CASE_FORMAT),
+      ],
+    ],
+    [{ to: "action", item: 0 }, ["void the lease", "2024-05-01"]],
+    [
+      { to: "leg", finding: "lease", leg: 8 },
+      ["one letter", "That the key that signed it is theirs", fixed["accepted.not_shown_theirs"]],
+    ],
+    [
+      { to: "material", material: everyForm().materials[2]?.sha256 as never },
+      [
+        "They fear for their job",
+        "They were in the room",
+        "It gave the same memo to a records request",
+        "2024-04-09",
+        "2024-04-13",
+      ],
+    ],
+    [{ to: "action", item: 3 }, ["The older lease", "It had ended"]],
+    [{ to: "calculation", calculation: "CALC-2026-0002-from-photo" as never }, ["Pier One", "USD 750,125", "USD 12"]],
+    [{ to: "calculation", calculation: workbook().calculation }, ["paid for dredging", "$9,300,000"]],
+    [{ to: "finding", finding: "lease" }, ["The office of the port clerk", "The agenda left it out"]],
+    [{ to: "leg", finding: "lease", leg: 12 }, ["Pier Code 12", "The Port of Oakland", "no body here adopted it"]],
+    [
+      { to: "determination", item: 0 },
+      ["harbor lease", "Dee Park", "Pier Watch", "edition 1", "They rent the pier", "2026-06-03", "section 4"],
+    ],
+    [
+      { to: "determination", item: 0 },
+      [fixed["determination.done_not_shown"], "When was the code adopted?", "ana-ruiz"],
+    ],
+    [{ to: "determination", item: 1 }, ["CASE-2026-0005-new-lease", "edition 1", "https://example.org/new"]],
+    [{ to: "outcome", item: 0 }, ["2026-08-20", "Leases now go to a vote"]],
+    [
+      { to: "outcome", item: 1 },
+      ["The Port repaid", "harbor lease", "Port rules, section 4", "noncompliant", fixed["outcome.how.compensated"]],
+    ],
+    [{ to: "outcome", item: 3 }, ["new lease to a vote", "\ncompliant", fixed["outcome.order_not_shown"]]],
   ];
-  for (const against of [text, "[", null])
-    assert.deepEqual(
-      checkPassages(cited, against),
-      cited.map((one) => checkPassage(one, against)),
+  for (const [cite, words] of holds)
+    for (const word of words) assert.ok(texts(cite).includes(word), `${JSON.stringify(cite)} ${word}`);
+  assert.equal(of({ to: "leg", finding: "lease", leg: 4 })?.role, "cuts_against");
+  // The page says nothing of a cause where no act fell short, so neither does the evidence.
+  const unstated = fixed["determination.cause_not_established"];
+  assert.ok(!texts({ to: "determination", item: 1 }).includes(unstated));
+  // A document's word is its passages': what else its text may say is not in the case.
+  assert.ok(!texts({ to: "leg", finding: "lease", leg: 0 }).includes("City Clerk"));
+
+  for (const nothing of [
+    { to: "finding", finding: "other" },
+    { to: "leg", finding: "lease", leg: 99 },
+    { to: "timeline", lane: "we_did", item: 3 },
+    { to: "action", item: 4 },
+    { to: "look", item: 1 },
+    { to: "exclusion", item: 1 },
+    { to: "lens", statement: "s9" },
+    { to: "contradiction", item: 3 },
+  ] as const)
+    assert.equal(of(nothing), null);
+  assert.equal(caseEvidence(caseOf()).of({ to: "previous_edition" }), null);
+});
+
+test("a material holds the day it was relied on with nothing outside the team to vouch for it", () => {
+  const material = document(MINUTES, MINUTES_ID, {
+    selfAttested: { by: ANA, at: instant("2026-08-17T09:00:00Z"), reason: "No timestamp came" },
+  });
+  const held = caseEvidence(caseOf({ materials: [material] })).of({ to: "material", material: MINUTES });
+  assert.ok(held?.texts.some((text) => text.includes("2026-08-17")));
+});
+
+test("a calculation holds its result and what is printed with it, and no note of how it was worked out", () => {
+  const made = calculation({
+    terms: { counts: "Rent", population: "All 40 berths", definition: null, measuresOn: null },
+    inputs: [input({ name: "threshold", is: "figure" })],
+    methodNote: "There were 55 berths",
+    moneyFacts: { withdrawn: 7, transfers: true },
+    results: { ...calculation().results, undeterminedRows: 12 },
+  });
+  const { of } = caseEvidence(caseOf({ calculations: [made] }));
+  const texts = of({ to: "calculation", calculation: made.calculation })?.texts ?? [];
+  const words = fixedWords(CASE_FORMAT);
+  // Its share stands alone, as a value that a sentence may speak of as a percentage.
+  assert.ok(texts.some((text) => Number(text) === 0.25));
+  for (const part of [
+    "USD 4200000",
+    "USD 93.5",
+    "All 40 berths",
+    "2024",
+    ": 12",
+    ": 7",
+    words["label.money_transfers"],
+  ])
+    assert.ok(
+      texts.some((text) => text.includes(part)),
+      part,
     );
-  assert.deepEqual(
-    checkPassages(cited, text).map((one) => (one.ok ? null : one.code)),
-    [null, "passage_not_found", "passage_address_differs"],
-  );
-  assert.deepEqual(checkPassages([], text), []);
-});
-
-test("many passages, and many places, of a long text are answered from one reading of it", () => {
-  const units = Array.from({ length: 20_000 }, (_, n) =>
-    unit(extent({ kind: "pdf-page", ref: "page 4", page: 3, run: n }), `Item ${n} of the long report was read aloud.`),
-  );
-  const text = writeExtractedText(units);
-  const cited = Array.from({ length: 400 }, (_, n) =>
-    passage(MINUTES, `Item ${n * 7} of`, { extent: n % 2 === 0 ? PAGE_3 : page(3, [0, 0, n, n]) }),
-  );
-  // Each set against every unit anew, as they once were, these took the best part of a minute.
-  const read = checkPassages(cited, text);
-  // A part of the page holds none of its runs, which are chunks of the page whole.
-  assert.ok(read.every((one, n) => one.ok === (n % 2 === 0)));
-});
-
-test("a passage at a place of its own past what one document is given is not looked for, which is never not found", () => {
-  const units = Array.from({ length: 70_000 }, (_, n) => unit(page(n + 10), "x"));
-  const cited = Array.from({ length: 2_000 }, (_, n) => passage(MINUTES, "x", { extent: page(n + 10) }));
-  const read = checkPassages(cited, writeExtractedText(units)).map((one) => (one.ok ? "found" : one.code));
-  assert.deepEqual([...new Set(read)], ["found", "passage_not_looked_for"]);
-  assert.equal(read[0], "found");
-});
-
-test("words that stand many times over in the middle of others are read through once, and found where they are whole", () => {
-  const long = "ab ".repeat(100_000);
-  const within = (text: string, quoted: string) => code(quoted, {}, writeExtractedText([unit(PAGE_3, text)]));
-  const quoted = `${"ab ".repeat(20_000)}a`;
-  assert.equal(within(long, quoted), "passage_not_found");
-  assert.equal(within(`${long}a day`, quoted), "found");
-  assert.equal(within("x".repeat(200_000), "x".repeat(50_000)), "passage_not_found");
+  assert.ok(!texts.some((text) => text.includes("55")));
 });

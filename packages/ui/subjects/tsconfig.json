@@ -29,7 +29,19 @@
       "path": "../../slice/registers"
     },
     {
+      "path": "../../substrate/calendar"
+    },
+    {
       "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/judgments"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
     },
     {
       "path": "../../substrate/organisations"

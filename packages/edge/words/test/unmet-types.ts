@@ -612,13 +612,17 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["SizedKind", "StandingOrder"],
     between_packages: ["Arrived", "ContentHash", "FileAbsent", "FileArrived", "HolderTold"],
   },
+  "intake/attestations": {
+    between_packages: ["SigningKeyMissing", "StatementKindMalformed", "TeamReceipt", "TokenUnknown"],
+    starting: ["ConsumerUnregistered"],
+  },
   "intake/fetch": {
     between_packages: [
       "AttemptOutcome",
-      "Attestations",
+      "AttestorAnswer",
+      "AttestorAsked",
       "FetchBounds",
       "Mandate",
-      "NoArchiveSave",
       "NoPartLeft",
       "NotOwnHost",
       "OutgoingRequest",
@@ -628,10 +632,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ServiceHeaderRefused",
       "ServiceOtherHost",
       "SignInOver",
-      "SigningKeyMissing",
-      "StatementKindMalformed",
-      "TeamReceipt",
-      "TokenUnknown",
       "Unchanged",
       "VisitOver",
     ],
@@ -812,6 +812,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "CheckUnregistered",
       "ContainerUnregistered",
       "ParentUnregistered",
+      "TaskJudgeRegistered",
       "Unregistered",
     ],
     between_packages: [
@@ -1061,14 +1062,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "CallCredential",
       "CallMade",
       "HoldAbsent",
-      "ListFormatUnknown",
-      "ListMalformed",
       "NotAnswered",
       "NotThisAccounts",
       "ProviderTrouble",
       "QuestionHidden",
-      "SendToService",
     ],
+  },
+  "slice/ai-catalog": {
+    between_packages: ["ChangesFrom", "GatewayByHand", "ListFormatUnknown", "ListMalformed", "SendToService"],
+    starting: ["AccountsRegistered"],
   },
   "slice/basis": {
     between_packages: [
@@ -1108,22 +1110,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "slice/case-document": {
-    between_packages: [
-      "CalculationInputMalformed",
-      "CaseFormatUnknown",
-      "CaseMalformed",
-      "CaseMethodUnknown",
-      "CasePageDiffers",
-      "CaseTooLarge",
-      "ExtractedTextMalformed",
-      "ManifestFaultCode",
-      "PassageAddressDiffers",
-      "PassageNotFound",
-      "PassageNotLookedFor",
-      "RecordNamed",
-    ],
+    between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],
+    names: ["Moments"],
     quote: ["FixedLabel", "FixedWordKey"],
-    between_programs: ["ManifestMalformed"],
   },
   "slice/case-drafts": {
     starting: ["ComposerRegistered", "DraftHoldsRegistered", "RegistrationRefused"],
@@ -1134,6 +1123,20 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "MissingToldTo",
       "StatementFacts",
     ],
+  },
+  "slice/case-facts": {
+    between_packages: ["CalculationInputMalformed"],
+  },
+  "slice/case-judging": {
+    between_packages: [
+      "ExtractedTextMalformed",
+      "ManifestFaultCode",
+      "PassageAddressDiffers",
+      "PassageNotFound",
+      "PassageNotLookedFor",
+      "RecordNamed",
+    ],
+    between_programs: ["ManifestMalformed"],
   },
   "slice/content": {
     starting: ["CitedReaderRegistered", "RegistrationRefused", "RowPlacesRegistered", "TranslatorRegistered"],
@@ -1432,5 +1435,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "tool/team-copy": {
     programs_own_words: ["TeamCopyWordKey", "ToldRefusal", "Unreachable"],
+  },
+  "ui/feed": {
+    names: ["FeedConsumer"],
+    starting: ["RegistrationRefused"],
+    shape: ["CaseShown", "Named", "QuietShown"],
   },
 };

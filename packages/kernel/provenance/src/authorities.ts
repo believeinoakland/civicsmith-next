@@ -29,6 +29,27 @@ export function authoritiesHeld(
   });
 }
 
+// canon:svqks2 — Content authority is determined or undetermined, with a dated basis
+export function authoritiesRecorded(
+  provenance: Provenance,
+  { document, capture }: { readonly document: Id<string>; readonly capture: Sha256Hex },
+): readonly ContentAuthority[] {
+  const kernel = Kernel.of(provenance);
+  const made = rows(
+    kernel,
+    sql`SELECT * FROM ${DETERMINATIONS} WHERE capture = ${capture} AND document = ${document} ORDER BY seq`,
+  ).map(determinationOf);
+  const receipts = rows(
+    kernel,
+    sql`SELECT seq, authority FROM ${RECEIPTS} WHERE capture = ${capture} AND document = ${document} ORDER BY seq`,
+  );
+  return receipts.flatMap(({ seq, authority }, at) => {
+    const next = Number(receipts[at + 1]?.seq ?? Number.POSITIVE_INFINITY);
+    const since = made.filter(({ afterReceipt }) => afterReceipt >= Number(seq) && afterReceipt < next);
+    return [JSON.parse(String(authority)) as ContentAuthority, ...since.map((one) => one.authority)];
+  });
+}
+
 export function authoritiesDetermined(
   provenance: Provenance,
   after: DeterminedPosition | null,

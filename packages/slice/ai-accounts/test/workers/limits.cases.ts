@@ -1,6 +1,7 @@
 // An account's limits, the room steps hold against them, what calls cost, and the estimate before.
 import assert from "node:assert/strict";
 import { setTeamZone } from "@civicsmith/kernel-instance";
+import { type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AccountLimit,
@@ -12,7 +13,6 @@ import {
   aiUse,
   type CallMade,
   myAi,
-  type OwnerGiven,
   openAccount,
   orderAccounts,
   setAccountAis,

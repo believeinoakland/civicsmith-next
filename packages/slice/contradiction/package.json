@@ -46,9 +46,11 @@
   "devDependencies": {
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/intake-inbox": "workspace:*",
+    "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/intake-sources": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",

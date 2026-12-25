@@ -1,9 +1,9 @@
 // What web archives hold of an address: their index, read once for each time and kept, and the copies fetched from it.
 import type { Presenting } from "@civicsmith/fleet-browser";
 import { readPublicAddress } from "@civicsmith/intake-addresses";
-import type { Accepted, Instant, Refused } from "@civicsmith/kernel-grammar";
+import type { Accepted, Id, Instant, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   ArchiveRow,
   FetchBounds,
@@ -61,7 +61,7 @@ type AskedOf = { readonly of: "address" | "folder"; readonly address: string };
 
 /** The form an address' index rows are kept under: one for both its schemes, since the index is asked without either. */
 // canon:d06ah1 — An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
-export const indexKeyOf = (address: string): string => keyOf(httpsForm(address));
+const indexKeyOf = (address: string): string => keyOf(httpsForm(address));
 
 const rowKey = ({ of, address }: AskedOf): string => `${indexKeyOf(address)}${of === "address" ? "" : "*"}`;
 
@@ -94,11 +94,25 @@ function unread(state: FetchState, key: string, upTo: Stamp): { readonly gaps: r
 const secondAfter = (stamp: Stamp): Stamp => stampOf(Date.parse(String(stampInstant(stamp))) + 1000);
 
 /** Copies an address' rows to those that leave with an export, for a document held from it. */
-export function rowsOfHeld(tx: Transaction, key: string, document: string): void {
+function rowsOfHeld(tx: Transaction, key: string, document: string): void {
   runIn(
     tx,
     sql`INSERT INTO ${HELD_INDEX_ROW} (document, archive, original, archived_at, status, media_type, digest, revisit) SELECT ${document}, archive, original, archived_at, status, media_type, digest, revisit FROM ${INDEX_ROW} WHERE key = ${key} ON CONFLICT DO NOTHING`,
   );
+}
+
+export function keepIndexRows(fetching: Fetching, tx: Transaction, document: Id<string>, address: string): void {
+  const own = joinTransaction(tx, FetchState.of(fetching).store);
+  const key = indexKeyOf(address);
+  runIn(own, sql`INSERT INTO ${HELD_ADDRESS} (key, document) VALUES (${key}, ${document}) ON CONFLICT DO NOTHING`);
+  rowsOfHeld(own, key, document);
+}
+
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export function forgetIndexRows(fetching: Fetching, tx: Transaction, document: Id<string>): void {
+  const own = joinTransaction(tx, FetchState.of(fetching).store);
+  for (const table of [HELD_INDEX_ROW, HELD_ADDRESS])
+    runIn(own, sql`DELETE FROM ${table} WHERE document = ${document}`);
 }
 
 function keepReading(state: FetchState, key: string, gap: Gap, rows: readonly IndexRow[], complete: boolean): void {

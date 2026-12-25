@@ -32,7 +32,7 @@ export function heldNow(state: DocketState, ctx: CallContext, document: string):
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 export function archivedCopy(state: DocketState, ctx: CallContext, held: HeldDocument): string | null {
   if (held.capture === null) return null;
-  const attested = attestationsOf(state.given.fetching, ctx, held.capture);
+  const attested = attestationsOf(state.given.attesting, ctx, held.capture);
   if (!attested.ok) return null;
   for (const one of attested.value.attempts.toReversed())
     if (one.kind === "archive_save" && one.outcome === "held") return one.copy;

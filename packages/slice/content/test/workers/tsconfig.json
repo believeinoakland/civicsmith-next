@@ -20,10 +20,16 @@
       "path": "../../../../found/jurisdictions"
     },
     {
+      "path": "../../../../intake/attestations"
+    },
+    {
       "path": "../../../../intake/fetch"
     },
     {
       "path": "../../../../intake/interpretation"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
     },
     {
       "path": "../../../../kernel/credentials"

@@ -17,6 +17,9 @@
       "path": "../../../../found/jurisdictions"
     },
     {
+      "path": "../../../../intake/attestations"
+    },
+    {
       "path": "../../../../intake/fetch"
     },
     {
@@ -24,6 +27,9 @@
     },
     {
       "path": "../../../../intake/inbox"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
     },
     {
       "path": "../../../../intake/sources"

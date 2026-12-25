@@ -1442,6 +1442,14 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **576** [How the contracts of the three pieces of `kernel/record` are cut](rulings/576.md). 24 December, a session, under Bob's delegation
 - **577** [What packages tell the record at startup is a package of its own, `kernel/record-declared`](rulings/577.md). 25 December, a session, under Bob's delegation
 - **578** [Who the members are stands in `kernel/members`, below `kernel/authority`](rulings/578.md). 25 December, a session, under Bob's delegation
+- **579** [`kernel/authority` after the split: a project's lifecycle, the caller's own projects and a clone's origin](rulings/579.md). 25 December, a session, under Bob's delegation
+- **580** [What a finding in a case rests on has a package of its own, `slice/case-facts`](rulings/580.md). 25 December, a session, under Bob's delegation
+- **581** [`slice/ai-catalog` has its code, moved out of `slice/ai-accounts`](rulings/581.md). 25 December, a session, under Bob's delegation
+- **582** [The published case's document stands apart from what judges it, and is mended before the first case is signed](rulings/582.md). 25 December, a session, under Bob's delegation
+- **583** [The key of a feed put back without one is drawn from the randomness the program is given](rulings/583.md). 25 December, a session, under Bob's delegation
+- **584** [The Timeline, How this date was worked out and Proceeding stand in `ui/subjects`](rulings/584.md). 25 December, a session, under Bob's delegation
+- **585** [`intake/attestations` and `intake/member-sign-ins` are started before their code moves](rulings/585.md). 25 December, a session, under Bob's delegation
+- **586** [What judges a case stands apart from the case, in `slice/case-judging`](rulings/586.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

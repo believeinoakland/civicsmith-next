@@ -1,5 +1,6 @@
 // A member's own ranking of the accounts available to them, and each member's budget on those that are others'.
 import assert from "node:assert/strict";
+import { type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AccountLimit,
@@ -9,7 +10,6 @@ import {
   aiAttention,
   markAttentionSeen,
   myAi,
-  type OwnerGiven,
   openAccount,
   orderAccounts,
   ownersAi,

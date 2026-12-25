@@ -135,7 +135,7 @@ function sourceOf(facts: Held, held: Shown): ViewPart {
         "screen.published.source",
         sentences(
           plain(source.named),
-          seen(source.basis, (basis) => said(codeWord("case-document", basis as "consent"))),
+          seen(source.basis, (basis) => said(codeWord("case-facts", basis as "consent"))),
           "citation" in source ? plain(source.citation) : null,
         ),
       );
@@ -176,7 +176,7 @@ function sourceOf(facts: Held, held: Shown): ViewPart {
                   "screen.published.genuine",
                   plain(shown.who),
                   called(" "),
-                  said(codeWord("case-document", (told(shown.by as string) ?? "other") as "issuer")),
+                  said(codeWord("case-facts", (told(shown.by as string) ?? "other") as "issuer")),
                   called(". "),
                   quoted(shown.how),
                 ),
@@ -210,7 +210,7 @@ const vouchedBy = ({ attestations }: Shown): View =>
       const signed = one.signed as Partly<{ statement: string; signature: string }> | null | undefined;
       return together(
         paragraphOf(
-          "credit" in one ? credited(one.credit) : said(codeWord("case-document", one.by)),
+          "credit" in one ? credited(one.credit) : said(codeWord("case-facts", one.by)),
           "authority" in one ? plain(one.authority) : null,
           "locator" in one ? coded(one.locator) : null,
           "at" in one ? when(one.at) : "day" in one ? when(one.day) : null,
@@ -254,7 +254,7 @@ const custodyOf = ({ custody }: Shown): View =>
 /** How it travels with the case, and the way to the file where one does. */
 const travelsAs = ({ travels, sha256 }: Shown): ViewPart =>
   seen(travels, (held) => {
-    const is = said(codeWord("case-document", held.as));
+    const is = said(codeWord("case-facts", held.as));
     const file = (at: Partly<string>): ViewPart =>
       seen(at, (digest) => link(fileAt(digest as string), withIcon("document", said("screen.published.open-file"))));
     if (held.as === "whole") return together(paragraph(is), layout("links", file(sha256)));
@@ -300,7 +300,7 @@ const materialOne = (facts: Held, held: Shown, at: number, printing: boolean): V
   layout(
     "box",
     strong(seen(held.title, (title) => (title === null ? said("screen.published.untitled") : called(title as string)))),
-    paragraph(line(said(codeWord("case-document", held.is)), isDocument(held) ? gradeOfCopy(held) : null)),
+    paragraph(line(said(codeWord("case-facts", held.is)), isDocument(held) ? gradeOfCopy(held) : null)),
     layer(
       printing,
       `material-${at}`,
@@ -333,7 +333,7 @@ const materialOne = (facts: Held, held: Shown, at: number, printing: boolean): V
               each(held.releases, (release) =>
                 line(
                   when(release.day),
-                  seen(release.how, (how) => said(codeWord("case-document", how as "members"))),
+                  seen(release.how, (how) => said(codeWord("case-facts", how as "members"))),
                 ),
               ),
             ),

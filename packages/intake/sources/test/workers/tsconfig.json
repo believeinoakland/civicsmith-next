@@ -26,6 +26,9 @@
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
+      "path": "../../../attestations"
+    },
+    {
       "path": "../../../member-sign-ins"
     }
   ]

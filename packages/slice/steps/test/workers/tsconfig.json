@@ -20,6 +20,9 @@
       "path": "../../../../intake/acquisition"
     },
     {
+      "path": "../../../../intake/attestations"
+    },
+    {
       "path": "../../../../intake/fetch"
     },
     {
@@ -30,6 +33,9 @@
     },
     {
       "path": "../../../../intake/interpretation"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
     },
     {
       "path": "../../../../intake/sources"
