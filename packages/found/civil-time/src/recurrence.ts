@@ -27,6 +27,7 @@ import {
   weekdayOf,
   weekdays,
 } from "./days.ts";
+import { daysHeld } from "./periods.ts";
 import { type Span, type SpanRefusal, spanOf, zoneRefusal } from "./values.ts";
 import { instantText, newZones, runtimeVersions, type Zones } from "./zone.ts";
 
@@ -400,7 +401,6 @@ export function fiscalPeriod(q: {
   readonly body: string;
   readonly jurisdiction: Jurisdiction;
 }): (FiscalPeriod & { trace: FiscalTrace }) | (Undetermined & { candidates?: FiscalPeriod[] }) | SpanRefusal {
-  const zs = newZones();
   const { body, jurisdiction: j } = q;
   const list = arr(j.view.fiscal_year).filter(isObj);
   const f = list.find((x) => x.body === body) ?? list.find((x) => x.body === "*");
@@ -411,15 +411,9 @@ export function fiscalPeriod(q: {
     (f.named_by !== "start" && f.named_by !== "end")
   )
     return undetermined("fact_invalid", reason("fiscal_year_form", { body }));
-  const s =
-    typeof q.date === "string" && q.date.length === 10
-      ? spanOf(zs, { value: q.date, precision: "day", zone: "UTC" })
-      : spanOf(zs, q.date);
-  if (isRefusal(s)) return s;
-  if (s.lo === null || s.hi === null) return undetermined("not_settled", reason("date_open_end"));
-  const z = s.dt.zone;
-  const lo = s.dt.precision === "day" ? (parseDay(s.dt.value) ?? 0) : zs.localDayNumber(s.lo, z);
-  const hi = s.dt.precision === "day" ? lo : zs.localDayNumber(s.hi - 1, z);
+  const held = daysHeld(newZones(), q.date);
+  if (!("lo" in held)) return held;
+  const { lo, hi, value } = held;
   const yearOf = (n: number): Period => {
     const y = civil(n).y;
     const p = periodFor(y, f);
@@ -430,10 +424,7 @@ export function fiscalPeriod(q: {
   const out = (p: Period): FiscalPeriod => ({ label: p.label, start: p.start, end: p.end });
   if (a.startN !== b.startN)
     return {
-      ...undetermined(
-        "not_settled",
-        reason("spans_two_fiscal_years", { value: s.dt.value, label: a.label, label_2: b.label }),
-      ),
+      ...undetermined("not_settled", reason("spans_two_fiscal_years", { value, label: a.label, label_2: b.label })),
       candidates: [out(a), out(b)],
     };
   const trace: FiscalTrace = {

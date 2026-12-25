@@ -18,12 +18,18 @@ import { instantText, newZones, parseInstant, type Zones } from "./zone.ts";
 
 export type SpanRefusal = Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported">;
 
-/** A value read as instants: `lo` and `hi` null at an open or unknown end; `twice` where a wall time occurs twice. */
+/**
+ * A value read as instants: `lo` and `hi` null at an open or unknown end; `twice` where a wall time occurs twice;
+ * `imprecise` where the value lies somewhere between them and need not fill them.
+ */
 export interface Span {
   readonly lo: number | null;
   readonly hi: number | null;
   readonly dt: DateTime;
+  /** The first and last local day of a value held in whole days. */
+  readonly days?: readonly [number, number];
   readonly twice?: boolean;
+  readonly imprecise?: boolean;
   readonly start?: "known" | "open" | "unknown";
   readonly end?: "known" | "open" | "unknown";
 }
@@ -64,7 +70,7 @@ export function spanOf(zs: Zones, x: When): Span | SpanRefusal {
   if (precision === "day") {
     const n = parseDay(value);
     if (n === null) return refuse("date_invalid", value);
-    return { lo: zs.startOfDay(n, zone), hi: zs.startOfDay(n + 1, zone), dt: x };
+    return { lo: zs.startOfDay(n, zone), hi: zs.startOfDay(n + 1, zone), dt: x, days: [n, n] };
   }
   if (precision === "minute" || precision === "second") {
     const m = (precision === "minute" ? minutePattern : secondPattern).exec(value);
@@ -79,12 +85,17 @@ export function spanOf(zs: Zones, x: When): Span | SpanRefusal {
   }
   const r = readEdtf(value);
   if ("refused" in r) return r;
+  const { uncertain, approximate, unspecified, season } = r.qualifiers;
+  // A date-time written as EDTF is read to its day, and fills no more of it than its second.
+  const imprecise = uncertain || approximate || unspecified || season || value.includes("T");
   return {
     lo: r.lo === null ? null : zs.startOfDay(r.lo, zone),
     hi: r.hi === null ? null : zs.startOfDay(r.hi + 1, zone),
     dt: x,
+    ...(r.lo !== null && r.hi !== null ? { days: [r.lo, r.hi] } : {}),
     start: r.start,
     end: r.end,
+    ...(imprecise ? { imprecise } : {}),
   };
 }
 
@@ -96,20 +107,21 @@ export function bounds(dt: When): { earliest: string | null; latest: string | nu
   return { earliest: text(s.lo), latest: text(s.hi) };
 }
 
+/** Why an end of the value isn't known, or nothing where both are. */
+export function openEnds(s: Span): Reason[] {
+  if (s.lo !== null && s.hi !== null) return [];
+  const kind = s.lo === null ? s.start : s.end;
+  const code =
+    s.lo === null ? (kind === "open" ? "start_open" : "start_unknown") : kind === "open" ? "end_open" : "end_unknown";
+  return [reason(code, { value: s.dt.value })];
+}
+
 /** Before or after where the spans do not overlap; otherwise undetermined, naming the open end or the overlap. */
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
 export function compareSpans(a: Span, b: Span): "before" | "after" | Undetermined<"not_settled"> {
   if (a.hi !== null && b.lo !== null && a.hi <= b.lo) return "before";
   if (b.hi !== null && a.lo !== null && b.hi <= a.lo) return "after";
-  const open: Reason[] = [];
-  for (const s of [a, b]) {
-    if (s.lo !== null && s.hi !== null) continue;
-    const kind = s.lo === null ? s.start : s.end;
-    const code =
-      s.lo === null ? (kind === "open" ? "start_open" : "start_unknown") : kind === "open" ? "end_open" : "end_unknown";
-    open.push(reason(code, { value: s.dt.value }));
-  }
-  const [first, ...rest] = open;
+  const [first, ...rest] = [...openEnds(a), ...openEnds(b)];
   if (first) return undetermined("not_settled", first, rest);
   if (a.dt.value === b.dt.value && a.dt.precision === b.dt.precision)
     return undetermined("not_settled", reason("same_value", { value: a.dt.value, precision: a.dt.precision }));

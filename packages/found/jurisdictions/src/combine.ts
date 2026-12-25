@@ -866,7 +866,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
     }
   }
 
-  for (const sec of ["weekend", "instrument_key", "address_form"]) {
+  for (const sec of ["weekend", "week_start", "instrument_key", "address_form"]) {
     if (!has(sec)) continue;
     const given: Raw[] = profiles
       .filter((p: Raw) => p[sec])
