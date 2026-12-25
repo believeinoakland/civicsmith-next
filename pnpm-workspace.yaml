@@ -15,6 +15,7 @@ packages:
   - "tools/world-published"
   - "tools/world-questions"
   - "tools/world-sources"
+  - "tools/world-standing-acts"
 
 # Why each patch is made is in the CLAUDE.md of the package that holds it.
 patchedDependencies:

@@ -62,7 +62,7 @@ export const REGISTERS_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze(
       "slice-content",
       "slice-following",
       "slice-looks",
-      "slice-operations",
+      "slice-standing-acts",
       "substrate-entities",
     ].map((name) => named(`@civicsmith/${name}`)),
   ),
