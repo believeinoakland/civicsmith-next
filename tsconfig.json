@@ -161,6 +161,9 @@
       "path": "packages/substrate/datasets"
     },
     {
+      "path": "packages/substrate/patterns"
+    },
+    {
       "path": "packages/substrate/judgments/test"
     },
     {

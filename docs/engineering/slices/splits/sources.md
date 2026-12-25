@@ -1,6 +1,6 @@
 # `intake/sources` split (119 KB, branch `claude/p11-arrivals`)
 
-> **Three pieces, not two:** the locking of a copy's source part stands above both in `intake/source-parts`, which is written, not moved. The contracts are in [`contracts/`](contracts/), and they hold where this drawing says otherwise: `inbox` 67 KB, `sources` 87 (90 bound to its code), `source-parts` 22. What each promises beyond this drawing, and the jobs that go before the code: [`w5-sources-contracts.md`](../port/owed/w5-sources-contracts.md).
+> **Three pieces, not two:** the locking of a copy's source part stands above both in `intake/source-parts`, which is written, not moved. The contracts are in [`contracts/`](contracts/), and they hold where this drawing says otherwise: `inbox` 67 KB, `sources` 87 (90 bound to its code), `source-parts` 22. What each promises beyond this drawing: [`w5-sources-contracts.md`](../port/owed/w5-sources-contracts.md). The users are brought into step by one chain of three jobs for this family, `analysis` and `publication` together, since six of the nine worlds stand in all three lists ([`ORDER.md`](ORDER.md), wave 5); the first is done: see [`w5-starts.md`](../port/owed/w5-starts.md). Beside it `kernel/store` gets the two classes of a table that travels locked, before the code.
 
 > **Moved, not written anew** (item 530, 24 December 2026): pull request 406 changes a package on `main` and rebuilds none. It rests on capture as pull request 400 had it; the capture it will stand on is written anew, behind the contracts drawn in [`capture.md`](capture.md).
 
