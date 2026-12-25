@@ -1,6 +1,6 @@
 // The slots higher packages fill at startup, the reads obligations offers the packages above through its handle, and
 // what it offers the slots of lower packages: organisations' binding reader, the norms core's commitments reader and
-// time's live deadlines.
+// calendar's live deadlines.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -161,7 +161,7 @@ function commitmentOf(
   };
 }
 
-/** The source time's `registerLiveDeadlines` is filled with, under the name `obligations`. */
+/** The source calendar's `registerLiveDeadlines` is filled with, under the name `obligations`. */
 export function liveDeadlines(obligations: Obligations): LiveDeadlineSource {
   const state = ObligationsState.of(obligations);
   return (ctx) => liveDeadlinesRead(state.serve(), ctx);

@@ -62,6 +62,7 @@ export const OBLIGATIONS_PACKAGE: PackageDeclaration<MeaningScope> = Object.free
     named("@civicsmith/kernel-work"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),
+    named("@civicsmith/substrate-calendar"),
     named("@civicsmith/substrate-money"),
     named("@civicsmith/substrate-organisations"),
     named("@civicsmith/substrate-norms"),

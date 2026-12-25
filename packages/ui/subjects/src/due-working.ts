@@ -209,7 +209,7 @@ export const basisSaid = (kind: DueTold["basisKind"]): View =>
 /** How it was worked out, whichever way it was; `cited` is the passage that states a stated day. */
 export function workedOut(told: DueTold, cited: ViewPart = null): View {
   const basis = basisSaid(told.basisKind);
-  if ("nothingOwed" in told) return together(basis, layout("note", said(codeWord("time", told.nothingOwed))));
+  if ("nothingOwed" in told) return together(basis, layout("note", said(codeWord("calendar", told.nothingOwed))));
   if ("undetermined" in told)
     return together(
       paragraph(basis),
@@ -265,7 +265,7 @@ export const dueInLine = (told: DueTold): View =>
   "due" in told
     ? dueSaid(told.due, notesOf(told))
     : "nothingOwed" in told
-      ? said(codeWord("time", told.nothingOwed))
+      ? said(codeWord("calendar", told.nothingOwed))
       : "undetermined" in told
         ? undetermined(becauseOf(told.why))
         : undetermined(said("screen.due-date.not-read"));

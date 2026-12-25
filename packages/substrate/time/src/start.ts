@@ -1,7 +1,6 @@
 // Starting time: its row kinds (events and participants) registered with `kernel/record`, its kinds, its read and
-// what it answers to a search with `kernel/dimension`, the overdue scan and the rebuild of stale whens with
-// `kernel/scheduler`, every op provided, and its handle made. Calendar is started with it: one dimension registers what
-// both hold.
+// what it answers to a search with `kernel/dimension`, the rebuild of stale whens with `kernel/scheduler`, every op
+// provided, and its handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -16,11 +15,6 @@ import {
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { RegistrationRefused, Time, TimeStart } from "../contract.ts";
-import { placementsOf } from "./calendar/neighbours.ts";
-import { overdueScan } from "./calendar/scan.ts";
-import { searchedIn } from "./calendar/searched.ts";
-import { provideOps } from "./calendar/start.ts";
-import { CalendarState } from "./calendar/state.ts";
 import { askForDateRun, datedFactsForRun, markStaleRun, recordDatedFactsRun } from "./dated-facts.ts";
 import * as D from "./declare.ts";
 import {
@@ -53,7 +47,7 @@ import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
 import { acceptTimeProposalRun, openTimeProposalsRun, proposeToTimeRun, setAsideTimeProposalRun } from "./proposals.ts";
 import { whenRebuild } from "./rebuild.ts";
-import { recordTypes, searchOf } from "./searched.ts";
+import { RECORD_TYPES, searchOf } from "./searched.ts";
 import { type KindNames, TimeState } from "./state.ts";
 
 type Run<T extends JsonValue, C extends string> = (
@@ -77,25 +71,19 @@ export function startTime(
   const state = new TimeState(start);
   const held: object = state;
   const time = held as Time;
-  const calendar = new CalendarState({ ...start, time }, () => {
-    state.served = true;
-  });
-  state.calendar = calendar;
   const row = registerRowKind(state.record, D.EVENT_ID, (id, ctx) => eventSeen(state, ctx, id));
   if (!row.ok) return refuse("registration_refused", { kernel: "record", kernelCode: row.code });
   const part = registerRowKind(state.record, D.PARTICIPANT_ID, (id, ctx) => participantSeen(state, ctx, id));
   if (!part.ok) return refuse("registration_refused", { kernel: "record", kernelCode: part.code });
-  const searched = searchedIn(calendar);
   const registered = registerDimension(state.dimension, {
-    recordTypes: recordTypes(searched),
+    recordTypes: RECORD_TYPES,
     relationshipKinds: [
       ...D.ROLES.map((role) => `event_${role}`),
       "event_concerns",
       ...D.RELATION_KINDS.map((kind) => `event_${kind}`),
-      "placed_in_stage",
     ].map((name) => ({ name, graded: true, hubBound: HUB_BOUND, class: "evidenced" as const })),
-    neighbours: (ctx, ask) => neighboursOf(state.serve(), state.names(), ctx, ask, placementsOf(calendar, ctx, ask)),
-    find: searchOf(state, searched),
+    neighbours: (ctx, ask) => neighboursOf(state.serve(), state.names(), ctx, ask),
+    find: searchOf(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
   const names = registered.value;
@@ -106,13 +94,9 @@ export function startTime(
   };
   const roles = Object.fromEntries(D.ROLES.map((role, i) => [role, take(i)]));
   const relations = Object.fromEntries(D.RELATION_KINDS.map((kind, i) => [kind, take(D.ROLES.length + 1 + i)]));
-  const placed = take(D.ROLES.length + 1 + D.RELATION_KINDS.length);
-  state.kinds = { roles, concerns: take(D.ROLES.length), relations, placed } as KindNames;
-  calendar.placed = placed;
-  for (const spec of [overdueScan(calendar), whenRebuild(state)]) {
-    const consumer = registerConsumer(state.scheduler, spec);
-    if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
-  }
+  state.kinds = { roles, concerns: take(D.ROLES.length), relations } as KindNames;
+  const consumer = registerConsumer(state.scheduler, whenRebuild(state));
+  if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, C, N>,
     run: Run<T, C>,
@@ -147,7 +131,6 @@ export function startTime(
     provide(D.openTimeProposals, openTimeProposalsRun),
     provide(D.acceptTimeProposal, acceptTimeProposalRun),
     provide(D.setAsideTimeProposal, setAsideTimeProposalRun),
-    ...provideOps(calendar),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;

@@ -1,8 +1,7 @@
 // What time does over its own tables once a team's copy is put back: each event's when is derived again from its
-// attestations, so many events a call. Calendar's one derived table asks for nothing at once.
+// attestations, so many events a call.
 import { type OwnerRebuild, parseActor, sql, transact } from "@civicsmith/kernel-store";
 import type { EventId, Time } from "../contract.ts";
-import { REBUILT } from "./calendar/put-back.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { rebuildWhen } from "./events.ts";
 import { accept, must } from "./outcome.ts";
@@ -20,7 +19,7 @@ export function timeRebuild(time: Time): OwnerRebuild {
   const actor = must(parseActor(PACKAGE_NAME), "time as an actor");
   return Object.freeze({
     owner: PACKAGE_NAME,
-    tables: Object.freeze([WHEN.name, ...REBUILT]),
+    tables: Object.freeze([WHEN.name]),
     rebuild: (after: string | null): string | null =>
       must(
         transact(state.store, { producedBy: PRODUCED_BY, actor }, (tx) => {

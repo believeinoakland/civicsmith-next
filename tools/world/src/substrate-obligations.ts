@@ -5,6 +5,7 @@ import {
   startObligations,
 } from "@civicsmith/substrate-obligations";
 import { dimensionOf } from "./kernel-dimension.ts";
+import { calendarOf } from "./substrate-calendar.ts";
 import { contractsOf } from "./substrate-contracts.ts";
 import { entitiesOf } from "./substrate-entities.ts";
 import { moneyOf } from "./substrate-money.ts";
@@ -25,6 +26,7 @@ export const obligationsOf = starter("substrate-obligations", (w) => {
       work: own.work(OBLIGATIONS_WORK_KINDS),
       entities: entitiesOf(w),
       time: timeOf(w),
+      calendar: calendarOf(w),
       money: moneyOf(w),
       organisations: organisationsOf(w),
       norms: normsOf(w),

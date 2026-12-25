@@ -28,7 +28,6 @@ import {
   HOUR,
   MINUTE,
   OTHER_QUESTION,
-  PASSWORD,
   QUESTION,
   refusedWith,
   value,
@@ -200,7 +199,7 @@ export const Cases = casesObject({
   },
 
   // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
-  // canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict nothing
+  // canon:n9zdvd — Each provider's binding terms are shown at connection as optional reading, and restrict only what they unambiguously rule out
   "an owner is told once of an AI or plan of theirs that ends and of a term about to take effect, and nobody else is":
     async (state) => {
       const term = {
@@ -291,7 +290,7 @@ export const Cases = casesObject({
     await w.done(w.fay, reactivateMember, { member: actor("ann"), reason: null } as never);
     w.pass(MINUTE);
     const { account: waiting } = await w.done(await w.signedIn("ann"), reconnectAccount, {
-      ...{ account, password: PASSWORD, given: atGateway, limitsTold: [] },
+      ...{ account, given: atGateway, limitsTold: [] },
     });
     const due = waiting.keyDue as KeyPlace;
     w.keys.set(due, "entered since");

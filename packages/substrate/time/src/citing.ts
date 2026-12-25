@@ -7,7 +7,6 @@ import { readPassage } from "@civicsmith/kernel-passages";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { CitationRefused, CitedPassage, UncheckedBound } from "@civicsmith/substrate-entities";
-import type { DocumentNotInUse } from "../contract.ts";
 import { isMember } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, passage, text, uncheckedBound } from "./shapes.ts";
@@ -29,7 +28,7 @@ export function notInUse(state: TimeState, ctx: CallContext, documents: readonly
   const [first] = held;
   if (first === undefined) return null;
   const why = held.length > 1 || first.heldFor === null ? {} : { heldFor: first.heldFor };
-  return refuse<DocumentNotInUse, OffendingItems>("document_not_in_use", {
+  return refuse<"document_not_in_use", OffendingItems>("document_not_in_use", {
     items: held.map((one) => one.document),
     ...why,
   });

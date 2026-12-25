@@ -78,7 +78,7 @@ function dueBefore(
   body: string,
   anchor: Extract<DueAsk, { readonly basis: "rule" }>["anchor"],
 ): number | "notice_unread" | "notice_undetermined" {
-  const answer = dueDate(state.given.time, ctx, { basis: "rule", rule: notice, anchor, office: body as EntityId });
+  const answer = dueDate(state.given.calendar, ctx, { basis: "rule", rule: notice, anchor, office: body as EntityId });
   if (!answer.ok) return answer.code === "rule_unknown" ? "notice_unread" : "notice_undetermined";
   if (!("due" in answer.value)) return "notice_undetermined";
   const { due } = answer.value;

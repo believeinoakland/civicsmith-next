@@ -1450,6 +1450,15 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **584** [The Timeline, How this date was worked out and Proceeding stand in `ui/subjects`](rulings/584.md). 25 December, a session, under Bob's delegation
 - **585** [`intake/attestations` and `intake/member-sign-ins` are started before their code moves](rulings/585.md). 25 December, a session, under Bob's delegation
 - **586** [What judges a case stands apart from the case, in `slice/case-judging`](rulings/586.md). 25 December, a session, under Bob's delegation
+- **587** [What lets others verify a capture has its code in `intake/attestations`](rulings/587.md). 25 December, a session, under Bob's delegation
+- **588** [What the gateway was told of a team's own AI is kept by the installation that told it](rulings/588.md). 25 December, a session, under Bob's delegation
+- **589** [The feed and the task inbox stand in `ui/feed`](rulings/589.md). 25 December, a session, under Bob's delegation
+- **590** [A date a member finds is held for them alone, and a grade earned later is kept beside what was first read](rulings/590.md). 25 December, a session, under Bob's delegation
+- **591** [`substrate/organisations` is divided in three, and what is held of a person beside lines is `substrate/people`](rulings/591.md). 25 December, a session, under Bob's delegation
+- **592** [Connecting an AI account asks for the password at the door, and a loan ends of a lender who left, back or not](rulings/592.md). 25 December, a session, under Bob's delegation
+- **593** [`intake/capture` is divided in five, and the bytes of what is captured are `intake/captured-files`](rulings/593.md). 25 December, a session, under Bob's delegation
+- **594** [`substrate/calendar` is started before its code comes, and answers time's handle](rulings/594.md). 25 December, a session, under Bob's delegation
+- **595** [`substrate/calendar` holds its own code, and `substrate/time` passes nothing on](rulings/595.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

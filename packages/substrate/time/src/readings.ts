@@ -1,7 +1,6 @@
 // What time's exported rows name, for whoever sends an export and whoever receives one. Pure: each reader takes
 // a row and answers from it alone, `null` for one it cannot read.
 import { type OwnerReadings, SAYS_NOTHING } from "@civicsmith/kernel-store";
-import { CALENDAR_READINGS } from "./calendar/readings.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import {
   ALIAS,
@@ -39,7 +38,6 @@ export const TIME_READINGS: OwnerReadings = Object.freeze({
     [ALIAS.name]: SAYS_NOTHING,
     [CHANGE.name]: SAYS_NOTHING,
     [PROPOSAL.name]: SAYS_NOTHING,
-    ...CALENDAR_READINGS.tables,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

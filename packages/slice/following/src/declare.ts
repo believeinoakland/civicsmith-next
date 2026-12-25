@@ -55,6 +55,7 @@ export const FOLLOWING_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze(
       "kernel-work",
       "slice-looks",
       "slice-operations",
+      "substrate-calendar",
       "substrate-entities",
       "substrate-norms",
       "substrate-obligations",

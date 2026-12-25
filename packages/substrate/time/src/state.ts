@@ -19,14 +19,12 @@ import {
 import type { WorkHold } from "@civicsmith/kernel-work";
 import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
 import type { EventRelationKind, FollowReader, HypothesisTest, Role, TimelineSource } from "../contract.ts";
-import type { CalendarState } from "./calendar/state.ts";
 
 /** The names `kernel/dimension` gave time's kinds. */
 export type KindNames = {
   readonly roles: Readonly<Record<Role, RelationshipKindName>>;
   readonly concerns: RelationshipKindName;
   readonly relations: Readonly<Record<EventRelationKind, RelationshipKindName>>;
-  readonly placed: RelationshipKindName;
 };
 
 /** What higher packages registered at startup. */
@@ -47,8 +45,6 @@ export class TimeState {
   readonly #jurisdiction: JurisdictionReader;
   readonly #clock: Clock;
   kinds: KindNames | null = null;
-  /** What is due, expected or late, which is counted from events by time's reads alone (`calendar/`). */
-  calendar: CalendarState | null = null;
   /** Whether time has served a call: from then on no slot is filled. */
   served = false;
   readonly slots: Slots = {
@@ -84,10 +80,9 @@ export class TimeState {
     return value;
   }
 
-  /** Marks that time has served a call, closing every slot, calendar's too. */
+  /** Marks that time has served a call, closing every slot. */
   serve(): TimeState {
     this.served = true;
-    if (this.calendar !== null) this.calendar.served = true;
     return this;
   }
 

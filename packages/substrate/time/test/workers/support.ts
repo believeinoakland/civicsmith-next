@@ -4,16 +4,12 @@
 // the scheduler and the work kernel, a test jurisdiction combined by `found/jurisdictions`, and time started.
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import { validAt } from "@civicsmith/found-civil-time";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
 import {
   bindDimensionPackage,
   createDimensions,
   type DimensionsReader,
   dimensionsReader,
-  type Relationship,
-  type RelationshipId,
-  registerDimension,
 } from "@civicsmith/kernel-dimension";
 import {
   declareIdKind,
@@ -98,7 +94,6 @@ import {
   holdEvent,
   recordDatedFacts,
   registerFollowReader,
-  registerGoverningLines,
   registerHypothesisTest,
   startTime,
   TIME_PACKAGE,
@@ -295,17 +290,12 @@ export type World = {
   readonly hypotheses: Set<string>;
   /** The bodies a member follows, and whether the follow reader refuses. */
   readonly follows: { bodies: Set<string>; refuses: boolean };
-  /** The lines a fake owner of `part_of` holds, each from one node to another over inclusive UTC days, when the world
-   *  was asked for them. */
-  readonly lines: { from: string; to: string; fromDay: string; toDay: string }[];
 };
 
 export type Options = {
   readonly passageReader?: boolean;
   readonly hypothesisTest?: boolean;
   readonly followReader?: boolean;
-  /** Registers a fake owner of `part_of` as the governing lines, holding `World.lines`. */
-  readonly governingLines?: boolean;
   readonly before?: (time: Time, entities: Entities, start: TimeStart) => void;
 };
 
@@ -408,49 +398,10 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     scheduler: value(bindSchedulerPackage(scheduler, TIME_PACKAGE)),
     work: value(bindWorkPackage(work, TIME_PACKAGE.name, [TIME_WORK_KIND as never])),
     entities,
-    traverse,
     jurisdiction: () => current,
     clock,
   };
   const time = value(startTime(timeStart));
-  const lines: World["lines"] = [];
-  if (options.governingLines === true) {
-    const ORGS = pkg("substrate-orgs-test");
-    const [partOf] = value(
-      registerDimension(
-        value(
-          bindDimensionPackage(dimensions, { name: ORGS, scope: "meaning", tables: [], idKinds: [], dependsOn: [] }),
-        ),
-        {
-          recordTypes: [],
-          relationshipKinds: [{ name: "part_of", graded: true, hubBound: 1000, class: "evidenced" }],
-          neighbours: (_ctx, ask) => {
-            const items: Relationship[] = lines.flatMap((line, i) => {
-              if (line.from !== ask.node && line.to !== ask.node) return [];
-              const valid = { valid: { from: line.fromDay, to: line.toDay, precision: "day", zone: "UTC" } } as const;
-              const holds = ask.at === null ? "in" : validAt(valid, ask.at);
-              if (holds === "out" || partOf === undefined) return [];
-              return [
-                {
-                  id: `line-${i}` as RelationshipId,
-                  from: line.from as Id<string>,
-                  to: line.to as Id<string>,
-                  kind: partOf,
-                  owner: ORGS,
-                  valid,
-                  grounds: { basis: { cites: [] }, grade: { scale: "connection", letter: "B" } },
-                  undeterminedAt: holds !== "in",
-                },
-              ];
-            });
-            return { ok: true, value: { items, next: null, hub: null } };
-          },
-        },
-      ),
-    );
-    if (partOf === undefined) throw new Error("the fake lines' kind was not named");
-    value(registerGoverningLines(time, [partOf]));
-  }
   const hypotheses = new Set<string>();
   const follows = { bodies: new Set<string>(), refuses: false };
   if (options.hypothesisTest !== false) value(registerHypothesisTest(time, (id) => hypotheses.has(id)));
@@ -503,7 +454,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     },
     hypotheses,
     follows,
-    lines,
   };
 }
 
