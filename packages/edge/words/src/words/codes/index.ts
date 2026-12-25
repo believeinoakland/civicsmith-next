@@ -96,13 +96,7 @@ import {
 } from "./slice-ai-accounts.ts";
 import { basis, basisLoweredBy, basisOriginKind, basisUnmet, basisWithheldAs } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
-import {
-  caseDocument,
-  caseDocumentCalculationOutputIs,
-  caseDocumentCaseCalculationRecomputed,
-  caseDocumentSearchOutcome,
-  caseDocumentUnmet,
-} from "./slice-case-document.ts";
+import { caseDocument, caseDocumentUnmet } from "./slice-case-document.ts";
 import {
   caseDrafts,
   caseDraftsEvidencePart,
@@ -111,6 +105,12 @@ import {
   caseDraftsReadingSentIs,
   caseDraftsUnmet,
 } from "./slice-case-drafts.ts";
+import {
+  caseFacts,
+  caseFactsCalculationOutputIs,
+  caseFactsCaseCalculationRecomputed,
+  caseFactsSearchOutcome,
+} from "./slice-case-facts.ts";
 import { content, contentCarriedIs, contentPhotoCopyStandsIs, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
@@ -297,14 +297,15 @@ export const VOCABULARIES = {
   "bias.policy-sentence.why": biasPolicySentenceWhy,
   "bias.adoption.pins": biasAdoptionPins,
   "case-document": caseDocument,
-  "case-document.calculation-output.is": caseDocumentCalculationOutputIs,
-  "case-document.search-outcome": caseDocumentSearchOutcome,
-  "case-document.case-calculation.recomputed": caseDocumentCaseCalculationRecomputed,
   "case-drafts": caseDrafts,
   "case-drafts.reading-sent.is": caseDraftsReadingSentIs,
   "case-drafts.expunged-place.at": caseDraftsExpungedPlaceAt,
   "case-drafts.evidence-part": caseDraftsEvidencePart,
   "case-drafts.missing-shown.judged": caseDraftsMissingShownJudged,
+  "case-facts": caseFacts,
+  "case-facts.calculation-output.is": caseFactsCalculationOutputIs,
+  "case-facts.search-outcome": caseFactsSearchOutcome,
+  "case-facts.case-calculation.recomputed": caseFactsCaseCalculationRecomputed,
   content,
   "content.carried.is": contentCarriedIs,
   "content.photo-copy-stands.is": contentPhotoCopyStandsIs,

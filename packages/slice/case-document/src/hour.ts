@@ -4,25 +4,14 @@
 import type { Recipe, TableField } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import type {
-  CaseDay,
-  CaseDocument,
-  CaseMoment,
-  CheckFault,
-  Cite,
-  HourToldBy,
-  Material,
-  Sentence,
-  StatementKind,
-} from "../contract.ts";
+import type { CaseDay, CaseMoment, Material } from "@civicsmith/slice-case-facts";
+import type { CaseDocument, CheckFault, Cite, HourToldBy, Sentence, StatementKind } from "../contract.ts";
 import { caseEvidence } from "./evidence.ts";
 import { opaqueId } from "./shape.ts";
 import { datesIn, ownWords, plain } from "./stated.ts";
 import { onlySeen } from "./visible.ts";
-
-export const dayOf = (at: Instant): CaseDay => at.slice(0, 10) as CaseDay;
 
 /** Whether what is stated of when is the day alone. */
 export const isDayAlone = (at: CaseMoment): at is CaseDay => at.length === 10;

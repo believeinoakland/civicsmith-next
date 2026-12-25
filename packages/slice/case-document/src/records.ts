@@ -2,14 +2,8 @@
 // since a title or a sentence may hold any id its writer typed.
 
 import type { Id } from "@civicsmith/kernel-grammar";
-import type {
-  CaseDetermination,
-  CaseDocument,
-  CaseOutcome,
-  EntryRef,
-  PreviousEdition,
-  RecordNamed,
-} from "../contract.ts";
+import type { EntryRef } from "@civicsmith/slice-case-facts";
+import type { CaseDetermination, CaseDocument, CaseOutcome, PreviousEdition, RecordNamed } from "../contract.ts";
 
 type Target = CaseDocument["chain"][number]["legs"][number]["target"];
 type Named = readonly [id: Id<string>, as: RecordNamed["as"]];

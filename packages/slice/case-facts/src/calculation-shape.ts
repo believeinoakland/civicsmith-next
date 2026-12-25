@@ -343,3 +343,5 @@ const byWorkbook: Shape<WorkbookCalculation> = object<WorkbookCalculation>({
 export const calculation: Shape<CaseCalculation> = chosen<CaseCalculation>((row) =>
   row["recipe"] === null ? (byWorkbook as Shape<CaseCalculation>) : (byRecipe as Shape<CaseCalculation>),
 );
+
+export const isFigure = (value: unknown): value is Figure => figure(value, "") === null;

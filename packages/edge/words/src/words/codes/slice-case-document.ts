@@ -1,7 +1,6 @@
 // The words of `slice/case-document`'s codes.
 
 import type * as CaseDocument from "@civicsmith/slice-case-document";
-import type * as CaseFacts from "@civicsmith/slice-case-facts";
 import type * as CaseJudging from "@civicsmith/slice-case-judging";
 import { type At, type Codes, type Elsewhere, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
@@ -10,7 +9,6 @@ type Met = Codes<
   | At<CaseDocument.CaseDocument, "language">
   | CaseDocument.CaseFormat
   | CaseDocument.ChecksVersion
-  | CaseFacts.RiskTier
   | At<CaseDocument.PreviousEdition, "deletedBy.ground">
   | CaseDocument.FindingRole
   | At<CaseDocument.StatementWriter, "from">
@@ -18,43 +16,9 @@ type Met = Codes<
   | At<CaseDocument.Sentence, "as">
   | At<CaseDocument.Cite, "to">
   | At<CaseDocument.Cite, "lane">
-  | CaseFacts.SearchLevel
   | At<CaseDocument.MachineDraft, "then">
   | CaseDocument.DraftablePart
   | CaseDocument.EditionSection
-  | At<CaseFacts.AgainstOffice, "cause">
-  | CaseFacts.CitedVersion
-  | At<CaseFacts.AcceptedWork, "recreated">
-  | CaseFacts.StandardAccess
-  | At<CaseFacts.StandardBinding, "answer">
-  | At<CaseFacts.CaseIndependence, "shared.through">
-  | CaseFacts.ConcludedUnder
-  | At<CaseFacts.DividedFrom, "parent">
-  | At<CaseFacts.Material, "is">
-  | At<CaseFacts.Travels, "as">
-  | CaseFacts.HomeDetail
-  | At<CaseFacts.RegisterExtract, "standing.standing">
-  | At<CaseFacts.RegisterFile, "origin.came">
-  | At<CaseFacts.RegisterFile, "of">
-  | At<CaseFacts.CustodyHop, "who">
-  | At<CaseFacts.NamedSource, "basis">
-  | At<CaseFacts.Attestation, "by">
-  | At<CaseFacts.MemberAttestation, "by">
-  | At<CaseFacts.MemberAttestation, "credit.level">
-  | At<CaseFacts.ReleasedFromHold, "found.is">
-  | At<CaseFacts.ReleasedFromHold, "how">
-  | At<CaseFacts.ShownGenuine, "by">
-  | CaseFacts.EarlierTimestamp
-  | CaseFacts.CalculationKind
-  | At<CaseFacts.CalculationInput, "is">
-  | At<CaseFacts.CalculationOutput, "stands">
-  | At<CaseFacts.CalculationStep, "output.is">
-  | At<CaseFacts.CalculationStep, "apart.side">
-  | At<CaseFacts.WorkbookRecompute, "outcome">
-  | At<CaseFacts.WorkbookRecompute, "why">
-  | At<CaseFacts.WorkbookCheck, "outcome">
-  | At<CaseFacts.TimelineItem, "source">
-  | At<CaseFacts.OutwardAct, "is">
   | At<CaseDocument.CaseDetermination, "cause">
   | At<CaseDocument.DeterminedOn, "from">
   | At<CaseDocument.DeterminedOn, "stake">
@@ -90,17 +54,24 @@ const UNMET = {
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
 const ELSEWHERE = {
-  "basis.origin-kind": ["capture", "address", "person", "standard", "obligation", "event"],
-  basis: ["cover"],
+  "case-facts": [
+    "undetermined",
+    "calculation",
+    "not_established",
+    "in_force",
+    "not_read",
+    "consent",
+    "already_public",
+    "timestamp",
+    "project",
+    "team",
+    "act",
+  ],
 } as const satisfies Elsewhere<Met>;
 
 export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
   {
     en: "English",
-    file_freely: "File freely",
-    file_with_caution: "File with caution",
-    not_without_counsel: "Do not file without a lawyer",
-    undetermined: "Undetermined",
     court_order: "A court ordered it",
     unlawful_to_hold: "It is unlawful to hold",
     relied_on: "The case rests on it",
@@ -120,7 +91,6 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     finding: "A finding",
     leg: "Something a finding rests on",
     material: "A document or other material",
-    calculation: "A calculation",
     timeline: "The timeline",
     action: "An action",
     determination: "A determination",
@@ -133,10 +103,6 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     previous_edition: "The previous edition",
     they_did: "What they did",
     we_did: "What we did",
-    meaning: "What the record already says",
-    content: "The words of documents the team holds",
-    documents: "Documents the team holds",
-    internet: "The internet",
     revised: "A machine draft, changed by a member",
     adopted: "A machine draft, taken up as it was",
     title: "The title",
@@ -164,98 +130,6 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     related_work: "Related work",
     method: "How it was made",
     how_to_check: "How to check it",
-    not_established: "because it has not been established",
-    recreated: "Worked out again",
-    recreated_in_part: "Worked out again in part",
-    free: "Free to read",
-    reading_room: "Reading room only",
-    paywalled: "Behind a paywall",
-    binds: "Binds this body",
-    benchmark: "Benchmark · not binding on {body}",
-    not_stated: "not stated",
-    in_force: "In force",
-    another: "Another version than the one in force now",
-    not_published: "not published",
-    document: "Document",
-    photo: "Photo",
-    member_document: "Document that a member supplied",
-    observation: "A member's own account",
-    whole: "The whole document",
-    photo_copy: "A copy of the photo with parts covered",
-    cleaned_copy: "A copy cleaned of hidden details",
-    covered_copy: "A copy with something covered",
-    home_address: "Where a person lives",
-    phone_number: "A person's telephone number",
-    fingerprint: "Its fingerprint alone",
-    passages_only: "The passages relied on alone",
-    register_extract: "The rows relied on alone",
-    stands: "Still in the register",
-    gone: "No longer in the register",
-    not_found: "Not found in the register",
-    not_read: "Not read",
-    served: "sent by the register itself",
-    given: "given by a person",
-    file: "a file",
-    file_in_archive: "a file in an archive",
-    answer: "the register's answer to a question",
-    unrecorded: "not recorded",
-    published_it: "because they published it themselves",
-    consent: "because they agreed",
-    already_public: "because it is already public",
-    timestamp: "A timestamp",
-    archive: "A web archive",
-    project: "The project",
-    team: "The team",
-    member: "A member",
-    name: "by name",
-    found: "A threat was found.",
-    warned: "There was a warning.",
-    members: "Released by two members",
-    second_engine: "Released by a second scanner",
-    issuer: "by whoever issued it",
-    public_copy: "by a public copy that is the same",
-    other: "in another way",
-    none: "None",
-    agrees: "Worked out again, with the same result",
-    differs: "Worked out again, with another result",
-    count: "Count",
-    total: "Total",
-    share: "Share",
-    ratio: "Ratio",
-    difference: "Difference",
-    comparison: "Comparison",
-    span: "Time between",
-    unit_cost: "Cost for each",
-    budget_against_actuals: "Budget against actual spending",
-    ranking: "List in order",
-    estimate: "Estimate",
-    target: "Against a target",
-    outcome_share: "Share of each outcome",
-    consistency: "How alike the decisions are",
-    before_after: "Before and after",
-    reasons_missing: "Decisions with no reason given",
-    reasons_repeated: "Decisions that repeat one reason",
-    waiver_share: "Share of waivers",
-    table: "A table",
-    figure: "A figure",
-    lower: "Lower",
-    equal: "The same",
-    higher: "Higher",
-    rows: "Rows",
-    left: "the first table",
-    right: "the second table",
-    partial: "In part",
-    not_recomputed_here: "Not worked out again here",
-    no_worker: "because the team's Civicsmith has no program that works out workbooks",
-    worker_refused: "because the program that works out workbooks could not take it",
-    over_bound: "because it is too large",
-    disagrees: "Disagrees",
-    could_not_check: "Could not check",
-    team_record: "From the team's record",
-    act: "What the team did",
-    escalation: "What the team asked for next",
-    evidence_seeking: "What the team did to find evidence",
-    stopped_pursuing: "The team stopped pursuing this.",
     this_case: "on a finding of this case",
     published: "on a finding of a published case",
     accepted: "on another team's finding that the team accepted",
@@ -392,42 +266,6 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     passage_text_not_carried: "The case does not carry the text this passage stands in.",
   },
   ELSEWHERE,
-);
-
-export const caseDocumentCalculationOutputIs = vocabulary<
-  Codes<At<CaseFacts.CalculationOutput, "is">>,
-  Record<never, never>,
-  { "case-document": readonly ["table", "ratio", "comparison", "figure"] }
->()(
-  {
-    undetermined: "Undetermined",
-  },
-  { "case-document": ["table", "ratio", "comparison", "figure"] },
-);
-
-export const caseDocumentSearchOutcome = vocabulary<
-  Codes<CaseFacts.SearchOutcome>,
-  Record<never, never>,
-  { "case-document": readonly ["undetermined"] }
->()(
-  {
-    partial: "Searched in part",
-    searched: "Searched",
-    never_looked: "Nobody looked",
-    no_subjects: "The case names nothing to look for there.",
-  },
-  { "case-document": ["undetermined"] },
-);
-
-export const caseDocumentCaseCalculationRecomputed = vocabulary<
-  Codes<At<CaseFacts.CaseCalculation, "recomputed">>,
-  Record<never, never>,
-  { "case-document": readonly ["agrees", "differs"] }
->()(
-  {
-    unbound: "It can't be worked out again from what the case carries.",
-  },
-  { "case-document": ["agrees", "differs"] },
 );
 
 export const caseDocumentUnmet: Readonly<Record<string, UnmetWhy>> = UNMET;

@@ -34,7 +34,7 @@ import type {
   WorkingCalendar,
 } from "../contract.ts";
 import { figure, table } from "./calculation-shape.ts";
-import { CASE_LIMITS, parseJson, pastNesting } from "./format.ts";
+import { DATA_NESTING, parseJson, pastNesting } from "./json.ts";
 import { accept, refuse } from "./outcome.ts";
 
 const HASHING: Hashing = { sha256, startSha256, canonicalJson: (value) => canonicalJson(value as JsonValue) };
@@ -87,7 +87,7 @@ export const writeCalculationInput = (input: TableInput | Figure): string =>
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export function readCalculationInput(text: string): Outcome<TableInput | Figure, CalculationInputMalformed> {
   const malformed = refuse("calculation_input_malformed", {});
-  if (pastNesting(text, CASE_LIMITS.nesting)) return malformed;
+  if (pastNesting(text, DATA_NESTING)) return malformed;
   const read = parseJson(text);
   if (read === undefined || canonicalJson(read as JsonValue) !== text) return malformed;
   if (table(read, "") === null) {

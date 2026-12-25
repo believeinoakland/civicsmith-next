@@ -162,11 +162,11 @@ export const READ_AS: Readonly<
       "VersionNameRefused",
     ],
   },
-  "slice/case-document": {
-    redaction: ["LeftOutOfCopy"],
-  },
   "slice/case-drafts": {
     "case-drafts": ["Composed"],
+  },
+  "slice/case-facts": {
+    redaction: ["LeftOutOfCopy"],
   },
   "slice/content": {
     content: ["ContentSought"],

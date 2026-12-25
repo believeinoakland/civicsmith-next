@@ -3,6 +3,7 @@
 
 import { methodVersion } from "@civicsmith/found-calc";
 import { GRADING_VERSIONS } from "@civicsmith/slice-basis";
+import { DATA_NESTING } from "@civicsmith/slice-case-facts";
 import type { CaseFormat, ChecksVersion } from "../contract.ts";
 import { isRow } from "./shape.ts";
 
@@ -18,7 +19,7 @@ export const CHECKS_VERSION: ChecksVersion = "civicsmith-checks/1";
 export const CASE_LIMITS = Object.freeze({
   documentBytes: 8 * 1024 * 1024,
   manifestFiles: 20_000,
-  nesting: 32,
+  nesting: DATA_NESTING,
 });
 
 /** The format a name given in a text is, or `null` for one this package does not read. */

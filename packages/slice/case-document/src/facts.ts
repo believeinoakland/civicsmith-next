@@ -2,7 +2,8 @@
 
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ChainFacts, CreditLevel, LegFacts, WithheldAs } from "@civicsmith/slice-basis";
-import type { CaseCalculation, CaseDocument, CaseLeg, ChainFinding, Material } from "../contract.ts";
+import type { CaseCalculation, CaseLeg, ChainFinding, Material } from "@civicsmith/slice-case-facts";
+import type { CaseDocument } from "../contract.ts";
 
 // How much each level says of who the member is, the least first.
 // canon:31kwke — Attribution level
@@ -77,16 +78,6 @@ export function withheldDigests({ materials, calculations }: CaseDocument): Read
       withheld.set(workbook.original, null);
   return withheld;
 }
-
-/** Which of the things outside the team that would vouch for its copy of a document the case lacks: that the copy
- *  existed by a time; and that an archive holds one of its own, which nobody could take of what came from no address.
- *  With none lacking the document is co-attested. */
-// canon:jnt858 — A co-attested Grade B is sufficient to publish
-// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
-export const lackingOf = ({ attestations, origin }: Material): readonly ("timestamp" | "archive")[] =>
-  (origin === null ? (["timestamp"] as const) : (["timestamp", "archive"] as const)).filter(
-    (wanted) => !attestations.some(({ by }) => by === wanted),
-  );
 
 /** What a document or account is where its source is withheld, or `null` where it is not. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
