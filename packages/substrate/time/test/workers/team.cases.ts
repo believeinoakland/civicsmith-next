@@ -265,6 +265,37 @@ export const Cases = casesObject({
         }
     },
 
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a meeting moved again and then canceled tells each day it was put off from, but one that a limited document gives":
+    async (s) => {
+      const w = await world(s);
+      const { id } = await event(w, "meeting", "2027-01-12");
+      /** What the whole team is told once a status is stated, by the notice of a new day that governs, where there is one. */
+      const told = async (said: string | null, date: string | null, restricted = false) => {
+        let attestation: object = testimony("The clerk said so.");
+        if (date !== null) {
+          attestation = { datedFact: (await datedFact(w, document(w, restricted), date)).id, passage: null };
+          const by = (await wrote(w, attest, { event: id, attestation })).attestations.at(-1)?.id;
+          await wrote(w, chooseGoverning, { event: id, attestation: by, reason: "It is the notice's day." });
+        }
+        if (said !== null) await wrote(w, setStatus, { event: id, status: said, attestation });
+        const seen = teamTime(w.time, w.ctx.ann).event(id);
+        assert.ok(seen !== null);
+        return [dateGiven(seen)?.value ?? null, seen.putOffFrom];
+      };
+      const [first, second] = [day("2027-01-12"), day("2027-01-20")];
+      assert.deepEqual(await told("postponed", null), [null, [first]]);
+      assert.deepEqual(await told("rescheduled", "2027-01-20"), ["2027-01-20", [first]]);
+      // Another day is no move by itself, and one that a limited document gives is told by nothing.
+      assert.deepEqual(await told(null, "2027-01-27", true), ["2027-01-20", [first]]);
+      assert.deepEqual(await told("postponed", null), [null, [first, second]]);
+      // Back on its first day, it is held then.
+      assert.deepEqual(await told("rescheduled", "2027-01-12"), ["2027-01-12", [second]]);
+      assert.deepEqual(await told("rescheduled", "2027-02-03"), ["2027-02-03", [first, second]]);
+      assert.deepEqual(await told("canceled", null), [null, [first, second]]);
+    },
+
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "an end and a concern are graded by the attestation that governs only where the call may see it": async (s) => {
     const w = await world(s);
@@ -313,6 +344,7 @@ export const Cases = casesObject({
           id: minutes.id,
           status: "scheduled",
           putOff: false,
+          putOffFrom: [],
           when: day("2026-12-09"),
           concerns: [council, veiled.id].sort(),
           answers: [veiled.id],

@@ -120,6 +120,25 @@ export function startOf(when: DateTime | null): string | null {
   return "refused" in span ? null : span.earliest;
 }
 
+/** The local day on which a when wholly lies in the zone; `null` where it covers more than one, or that isn't settled. */
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
+export function dayOf(when: DateTime, zone: string): string | null {
+  const start = startOf(when);
+  const day = start === null ? null : localDay(start, zone);
+  if (typeof day !== "string") return null;
+  const ends = endOf({ value: day, precision: "day", zone });
+  const end = endOf(when);
+  return end !== null && ends !== null && instantKey(end) <= instantKey(ends) ? day : null;
+}
+
+/** Dates by the earliest instant each covers, one with an open or unknown start before them all. */
+export const inOrder = (dates: readonly DateTime[]): readonly DateTime[] =>
+  dates
+    .map((date) => ({ date, start: startOf(date) }))
+    .map(({ date, start }) => ({ date, key: start === null ? "" : instantKey(start) }))
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    .map(({ date }) => date);
+
 /** More digits than the year of any instant `found/civil-time` answers has. */
 const YEAR_DIGITS = 15;
 const SIGNED_YEAR = /^([+-])(\d+)(-.*)$/;

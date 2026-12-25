@@ -1151,9 +1151,17 @@ export const timeline: Op<
  *  they say it concerns; and the events it answers, by a standing relation resting on such an attestation. An event
  *  among `concerns` and `answers` is named, as it stands, only where the whole team sees it too; `namesUnseen` says
  *  that by such an attestation it also concerns or answers an event the whole team does not see, which any member may
- *  read there, so that it is never taken for one that names none. `dateGiven` takes it. */
+ *  read there, so that it is never taken for one that names none. `dateGiven` takes it.
+ *
+ *  `putOffFrom` is each day it was put off from, once, the earliest first, by every status that such an attestation
+ *  states and that puts it off (`postponed`, `rescheduled`), not by the latest alone: an event moved twice tells both old
+ *  days, and one canceled after it was moved the old day still. The day it gives now (`dateGiven`) isn't among them where
+ *  its dates settle that it is the same. An event is moved by such a status alone, so an attestation that states another
+ *  day tells none; and a day that only a limited document gives isn't told, nor that there is one. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 export type TeamEvent = Pick<Event, "id" | "status" | "putOff" | "when" | "concerns"> & {
+  readonly putOffFrom: readonly AsJson<DateTime>[];
   readonly answers: readonly EventId[];
   readonly namesUnseen: boolean;
 };

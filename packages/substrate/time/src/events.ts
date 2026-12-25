@@ -26,7 +26,7 @@ import type {
   StatusBeforeOff,
   Where,
 } from "../contract.ts";
-import { type DaySpan, daysCovered, order, plain, readDate } from "./dates.ts";
+import { type DaySpan, dayOf, daysCovered, inOrder, order, plain, readDate } from "./dates.ts";
 import { ATTESTATION_ID, EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./declare.ts";
 import { must, refuse } from "./outcome.ts";
 import {
@@ -937,6 +937,36 @@ export function statusSeen(
     statusBy: stated.by,
     putOff: isPutOff(status, () => dayPutOffFrom(state, ctx, stated.from), when),
   };
+}
+
+/** Each day an event was put off from, as the call may see it, by every status it may see that puts the event off: a day
+ *  once, the earliest first, without the day of `given`, the date the event gives now. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function daysPutOffFrom(
+  state: TimeState,
+  ctx: CallContext,
+  id: EventId,
+  given: DateTime | null,
+): readonly DateTime[] {
+  const from = statedSeen(state, ctx, id, "status").flatMap((stated) => {
+    const status = json<EventStatus>(stated.value);
+    if (status !== "postponed" && status !== "rescheduled") return [];
+    const day = dayPutOffFrom(state, ctx, stated.from);
+    return day === null ? [] : [plain(day)];
+  });
+  if (from.length === 0) return [];
+  const ordered = inOrder(from);
+  const zone = state.zone() ?? (given ?? ordered[0])?.zone ?? "UTC";
+  const keyOf = (day: DateTime): string => dayOf(day, zone) ?? canonicalJson(plain(day) as unknown as JsonValue);
+  // Two bands written alike may be two days, so one that settles no day is never the day given now.
+  const now = given === null || (given.precision === "edtf" && dayOf(given, zone) === null) ? null : keyOf(given);
+  const days = new Map<string, DateTime>();
+  for (const day of ordered) {
+    const key = keyOf(day);
+    if (key !== now && !days.has(key)) days.set(key, day);
+  }
+  return [...days.values()];
 }
 
 /** Whether an event gives no date, by each status the call may see, the latest first, down to the first that every member

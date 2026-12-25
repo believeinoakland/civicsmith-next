@@ -146,3 +146,49 @@ function newerAt(state: State, document: Id<string>, address: string): ReadonlyM
   });
   return new Map([...newer].map((one) => [one, last.get(one) ?? ""]));
 }
+
+// canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
+// canon:pr6j14 — "No newer version" is said only where the version history was read
+// canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
+export const versionsServed: typeof C.versionsServed = (handle, ctx, document) => {
+  const state = State.of(handle);
+  const hold = state.given.captureHold;
+  const [own = null] = factsOf(state, [document]);
+  if (own === null || !isSeen(state, ctx, document)) return [];
+  if (own.addressCut) return null;
+  if (own.address === null) return [];
+  const servings = addressServings(hold, { address: own.address })
+    .flatMap(({ at, ...one }) => (at === null ? [] : { ...one, at }))
+    .reverse();
+  const published = new Set(servings.filter((one) => one.by === "publisher").map((one) => one.document));
+  // An archive's copy of a document that its publisher had served by the time it entered came after that, however long
+  // before the archive took it, and doesn't move back where the list begins.
+  const isFromPublisher = servings.some(
+    (one) => one.document === document && one.by === "publisher" && compareInstants(one.at, own.entered) <= 0,
+  );
+  const start = servings.findIndex((one) => one.document === document && !(one.by === "archive" && isFromPublisher));
+  if (start === -1) return addressServings(hold, { document }).length > 0 ? null : [];
+  const since = servings.slice(start);
+  // canon:m3nb22 — A count is a disclosure
+  const seen = [...new Set(since.map((one) => one.document))].filter((one) => isSeen(state, ctx, one));
+  const entered = new Map(factsOf(state, seen).map((one, at) => [seen[at], one?.entered]));
+  const repeats = new Repeats(state);
+  const archived = new Set<InformationId>();
+  const served: C.VersionServed[] = [];
+  since.forEach((one, at) => {
+    const came = entered.get(one.document);
+    if (came === undefined) return;
+    if (at > 0 && (one.by === "stated" || (one.by === "archive" && published.has(one.document)))) return;
+    if (one.by === "archive") {
+      if (archived.has(one.document)) return;
+      archived.add(one.document);
+    }
+    if (served.at(-1)?.document === one.document) return;
+    served.push({
+      document: one.document,
+      repeats: repeats.of(ctx, one.document),
+      at: compareInstants(one.at, came) < 0 ? came : one.at,
+    });
+  });
+  return served;
+};

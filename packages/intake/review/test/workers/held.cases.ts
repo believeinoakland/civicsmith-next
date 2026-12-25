@@ -16,6 +16,7 @@ import {
   restoreDocuments,
   setAsideDocuments,
   stillWaiting,
+  versionsServed,
 } from "../../contract.ts";
 import { zip } from "./archive.ts";
 import { bytesOf, codeOf, DUES, stateful, TIPS, value, type Who, type World, world } from "./world.ts";
@@ -78,6 +79,29 @@ export const Cases = casesObject({
     const position = (await w.done("bo", heldAt, { at: { address: AGENDA }, after: null, limit: 1 })).next;
     assert.equal(await w.refused("bo", heldAt, { ...other, after: position }), "position_malformed");
   },
+
+  // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
+  // canon:m3nb22 — A count is a disclosure
+  "each time an address served another document is told in order, by what it served itself and the call may see":
+    async (state, env) => {
+      const w = await world(state, env);
+      const served = async (who: Who, document: Id<string>) => versionsServed(w.reviewing, await w.as(who), document);
+      const met = async (address: string, words: string) => [await w.fetched("ann", address, words), w.now()] as const;
+      const [a, first] = await met(AGENDA, "the first");
+      const [b, second] = await met(AGENDA, "the second");
+      // Another address serves the first text between.
+      assert.equal((await met(`${AGENDA}/copy`, "the first"))[0], a);
+      const [again, third] = await met(AGENDA, "the first");
+      assert.equal(again, a);
+      const entry = (document: Id<string>, at: string) => ({ document, repeats: null, at });
+      assert.deepEqual(await served("bo", a), [entry(a, first), entry(b, second), entry(a, third)]);
+      assert.deepEqual(await served("bo", b), [entry(b, second), entry(a, third)]);
+      await w.restrict(b, [TIPS]);
+      assert.equal((await served("ann", a))?.length, 3);
+      // To who doesn't see it, the address has served one text all along.
+      assert.deepEqual(await served("dee", a), [entry(a, first)]);
+      assert.deepEqual(await served("dee", b), []);
+    },
 
   // canon:0khz0t — Duplicate detection and change comparison use the stable digest, not the raw hash
   // canon:m3nb22 — A count is a disclosure
