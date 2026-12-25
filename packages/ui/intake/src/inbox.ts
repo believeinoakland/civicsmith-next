@@ -343,6 +343,7 @@ function moving(view: Inbox, { item }: InboxItem): View {
       "panel",
       form(
         paragraph(said("screen.inbox.move-says")),
+        earlierMissing(readings.parts),
         field({
           name: "letter",
           label: "screen.add.letter",

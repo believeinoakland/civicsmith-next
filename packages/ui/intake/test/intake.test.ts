@@ -429,11 +429,11 @@ test("whoever says on Add who gave them a file is warned that earlier withdrawal
 });
 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
-test("whoever records an agreement from the inbox is warned of the same", () => {
+test("whoever records an agreement from the inbox, or moves what somebody handed in into the record, is warned of the same", () => {
   const answer = { ...ITEM, kind: "answer", answer: { to: "everything", answer: "consent", at: AT } };
-  const opened = (parts: Reading<never>) =>
-    drawn(inbox, { subject: "INBX-1", readings: { item: yes(answer), parts } }).keys.includes(EARLIER);
-  assert.ok(opened(MOVED) && !opened(NEVER_MOVED));
+  const opened = (item: object, parts: Reading<never>) =>
+    drawn(inbox, { subject: "INBX-1", readings: { item: yes(item), parts } }).keys.includes(EARLIER);
+  for (const item of [answer, ITEM]) assert.ok(opened(item, MOVED) && !opened(item, NEVER_MOVED), item.kind);
 });
 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing

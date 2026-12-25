@@ -117,11 +117,10 @@ function arrivalActs(
       : layout(
           "box",
           // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
-          state(
-            readings.sourceParts,
-            () => layout("sheet", row({ mark: withIcon("flagged"), words: said("screen.intake.earlier-missing") })),
-            { none: ({ copies }) => copies.length === 0, empty: together() },
-          ),
+          state(readings.sourceParts, () => layout("note", said("screen.intake.earlier-missing")), {
+            none: ({ copies }) => copies.length === 0,
+            empty: together(),
+          }),
           form(
             field({
               name: "giver",

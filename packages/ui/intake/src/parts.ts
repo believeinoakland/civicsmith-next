@@ -108,11 +108,10 @@ export function turning(name: string, turned: Turned, next: string | null, turn:
  *  record was put back, of either kind and whatever was opened since, that what a source took back before may be missing. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export const earlierMissing = (parts: Reading<SourcePartStanding>): View =>
-  state(
-    parts,
-    () => layout("sheet", row({ mark: withIcon("flagged"), words: said("screen.intake.earlier-missing") })),
-    { none: ({ copies }) => copies.length === 0, empty: together() },
-  );
+  state(parts, () => layout("note", said("screen.intake.earlier-missing")), {
+    none: ({ copies }) => copies.length === 0,
+    empty: together(),
+  });
 
 // ---- a document ----
 
