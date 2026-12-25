@@ -24,7 +24,7 @@
 ## For `claude/w8-question-family`
 
 - `startInquiry` takes what `InquiryStart` names, after `startQuestionKeeping`. `whole` is first called at the scheduler's start, by the wake of `inquiry-ageing`, and never as inquiry starts.
-- `items` is bound with `INQUIRY_ITEMS`. The catalog ids are `inquiry-1` and `inquiry-3`; `inquiry-2` is left for the kind of a cited passage that moved, which is `slice/citing`'s. The three follow the order in which `edge/words` lists the kinds, since nobody read the earlier ids; no copy that is installed holds any.
+- `items` is bound with `INQUIRY_ITEMS`. The catalog ids are `inquiry-1` and `inquiry-3`; `inquiry-2` is left for the kind of a cited passage that moved, which is `slice/citing`'s. The three follow the order in which `edge/words` lists the kinds, since nobody read the earlier ids. Whether a copy that is installed holds items under other ids was not checked.
 - `inquiryRebuild(inquiries)` goes to the restore, after `questionKeepingRebuild`. `registerWorkOrder` and `drawingsWillBeTold` have nobody to call them yet: until then no work serves anything, and no question is refused as `drawings_untold`.
 - `questionBegun(inquiries, question)` is what publication gets as `begun`. It asks `whole`, so it is not called before that is filled.
 - A To-do of a wait names the wait as its subject and the question as its case: a screen that sends `answer_wait` or `remind_me_of_wait` takes the two from there.
