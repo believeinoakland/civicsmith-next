@@ -23,6 +23,7 @@ import { accept, refuse } from "./outcome.ts";
 import { facetOf } from "./proceedings.ts";
 import { judgmentsPage } from "./scan.ts";
 import { JudgmentsState } from "./state.ts";
+import { field, tells } from "./told.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -34,7 +35,7 @@ export function judgmentDetail(
   const state = JudgmentsState.of(judgments);
   const read = normOf(state.given.norms, ctx, norm);
   if (!read.ok) return read;
-  if (!isJudgmentKind(read.value.kind)) return refuse("not_a_judgment");
+  if (!isJudgmentKind(read.value.kind)) return refuse("not_a_judgment", tells(field("decision")));
   return accept(detailOf(read.value.detail));
 }
 
@@ -69,7 +70,7 @@ export async function readJudgmentRun(
   const id = args.value.norm as NormId;
   const norm = normOf(state.given.norms, ctx, id);
   if (!norm.ok) return norm;
-  if (!isJudgmentKind(norm.value.kind)) return refuse("not_a_judgment");
+  if (!isJudgmentKind(norm.value.kind)) return refuse("not_a_judgment", tells(field("decision")));
   const detail = detailOf(norm.value.detail);
   const made = detail.madeIn;
   const proceeding = made !== null && "proceeding" in made ? facetOf(state, ctx, made.proceeding) : null;

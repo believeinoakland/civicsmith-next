@@ -10,7 +10,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { DocumentUnknown, FileUnknown } from "../contract.ts";
 import { refuse } from "./outcome.ts";
 import { digestOf, type SafetyState } from "./state.ts";
-import { FILE } from "./tables.ts";
+import { BYTES, FILE } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 
 /** One file of a document. `no` is `null` for one that arrived and is not taken up yet. */
@@ -24,10 +24,17 @@ export type FileRow = {
   readonly mediaType: string | null;
   readonly fetched: boolean;
   readonly arrived: string;
+  /** Since when what the storage holds is not its bytes, or `null`. */
   readonly alteredAt: string | null;
 };
 
-export const fileOf = (row: Row): FileRow => ({
+/** Since when a file's stored bytes are not those captured, as far as is known here, or `null` where they are. */
+export const alteredSince = (state: SafetyState, document: string, file: string): string | null =>
+  textOrNull(
+    state.row(sql`SELECT altered_at FROM ${BYTES} WHERE document = ${document} AND file = ${file}`)?.altered_at,
+  );
+
+export const fileOf = (state: SafetyState, row: Row): FileRow => ({
   no: Number(row.file_no),
   document: String(row.document) as Id<string>,
   file: digestOf(row.file),
@@ -37,10 +44,10 @@ export const fileOf = (row: Row): FileRow => ({
   mediaType: textOrNull(row.media_type),
   fetched: Number(row.fetched) === 1,
   arrived: String(row.arrived),
-  alteredAt: textOrNull(row.altered_at),
+  alteredAt: alteredSince(state, String(row.document), String(row.file)),
 });
 
-const arrivedAs = (one: FileArrived): FileRow => ({
+const arrivedAs = (state: SafetyState, one: FileArrived): FileRow => ({
   no: null,
   document: one.document,
   file: one.capture,
@@ -50,14 +57,15 @@ const arrivedAs = (one: FileArrived): FileRow => ({
   mediaType: one.mediaType,
   fetched: one.fetched,
   arrived: one.at,
-  alteredAt: one.sound ? null : one.at,
+  alteredAt: alteredSince(state, one.document, one.capture) ?? (one.sound ? null : one.at),
 });
 
-/** A file as it was last given: what arrived of one since the last run says whether it is sound now. */
+/** A file as it was last given: one that arrived since the last run as not sound is out of use from then. One that
+ *  arrived sound after it was altered is read before it is in use again. */
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 const asGiven = (row: FileRow, arrived: readonly FileRow[]): FileRow => {
   const last = arrived.findLast(({ document, file }) => document === row.document && file === row.file);
-  return last === undefined ? row : { ...row, alteredAt: last.alteredAt && (row.alteredAt ?? last.alteredAt) };
+  return last === undefined ? row : { ...row, alteredAt: row.alteredAt ?? last.alteredAt };
 };
 
 /** The mark under which the place in capture's feed is kept. */
@@ -82,7 +90,7 @@ export function rowOf(state: SafetyState, document: string, file: string | null)
         )
       : state.row(sql`SELECT * FROM ${FILE} WHERE document = ${document} AND file = ${file}`);
   const arrived = [...arriving(state)];
-  if (found !== null) return asGiven(fileOf(found), arrived);
+  if (found !== null) return asGiven(fileOf(state, found), arrived);
   return arrived.findLast((one) => one.document === document && (file === null ? one.own : one.file === file)) ?? null;
 }
 
@@ -98,7 +106,7 @@ export const isHeld = (state: SafetyState, document: string, file: string | null
 export function* arriving(state: SafetyState): Generator<FileRow> {
   for (let after = state.mark(ARRIVALS); ; ) {
     const { files, next } = filesArrived(state.given.capturing, after as Parameters<typeof filesArrived>[1], 200);
-    yield* files.map(arrivedAs);
+    yield* files.map((one) => arrivedAs(state, one));
     if (files.length === 0 || next === null) return;
     after = next;
   }
@@ -109,7 +117,7 @@ export function documentsOf(state: SafetyState, capture: Sha256Hex): readonly Fi
   const arrived = [...arriving(state)].filter(({ own, file }) => own && file === capture);
   const held = state
     .rows(sql`SELECT * FROM ${FILE} WHERE file = ${capture} AND is_a = 'document' ORDER BY arrived, file_no`)
-    .map((row) => asGiven(fileOf(row), arrived));
+    .map((row) => asGiven(fileOf(state, row), arrived));
   return [...held, ...arrived.filter(({ document }) => held.every((one) => one.document !== document))];
 }
 
