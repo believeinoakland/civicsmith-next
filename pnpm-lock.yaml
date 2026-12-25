@@ -7675,13 +7675,88 @@ importers:
 
   packages/substrate/patterns:
     dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../analysis
+      '@civicsmith/substrate-datasets':
+        specifier: workspace:*
+        version: link:../datasets
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../entities
+      '@civicsmith/substrate-money':
+        specifier: workspace:*
+        version: link:../money
+      '@civicsmith/substrate-obligations':
+        specifier: workspace:*
+        version: link:../obligations
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../time
     devDependencies:
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../calendar
+      '@civicsmith/substrate-contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../norms
+      '@civicsmith/substrate-organisations':
+        specifier: workspace:*
+        version: link:../organisations
+      '@civicsmith/substrate-traverse':
+        specifier: workspace:*
+        version: link:../traverse
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
       typescript:
         specifier: 7.1.2
         version: 7.1.2

@@ -1,9 +1,29 @@
 // The machine's patterns: shipped, run in the background, gated by an administrator's measurement and switched per
 // project.
 import assert from "node:assert/strict";
+import { linkUse } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { patternResults, patterns, recordPatternGate, switchPattern } from "../../contract.ts";
-import { act, fireOnce, heldUses, looked, PROJECT_A, refusedWith, world, wrote } from "./support.ts";
+import {
+  type PatternId,
+  patternNoticedBy,
+  patternResults,
+  patterns,
+  recordPatternGate,
+  switchPattern,
+} from "../../contract.ts";
+import {
+  act,
+  event,
+  fireOnce,
+  heldUses,
+  later,
+  looked,
+  PROJECT_A,
+  refusedWith,
+  value,
+  world,
+  wrote,
+} from "./support.ts";
 
 export const Cases = casesObject({
   // canon:tm2vfh — A pattern the machine runs on its own is data-defined, with a denominator and a cited derivation
@@ -24,6 +44,7 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const { events, power } = await heldUses(w, ["waiver", "discretion"]);
+      const found = new Date(w.clock.now()).toISOString();
       await fireOnce(w);
       const ask = { project: PROJECT_A, pattern: null, after: null, limit: 10 };
       assert.deepEqual((await looked(w, patternResults, ask)).items, []);
@@ -52,6 +73,7 @@ export const Cases = casesObject({
         denominator: { counted: 2, sample: false, whole: 2 },
         derivation: "share_of_uses_of_kind_waiver",
         restsOn: [events[0]?.id, power, events[1]?.id],
+        found,
       });
       // canon:m3nb22 — A count is a disclosure
       // A result's number would tell how many were made before it, so it is no position.
@@ -102,6 +124,74 @@ export const Cases = casesObject({
     const ask = { project: "PRJ-2026-0002", pattern: null, after: null, limit: 10 };
     const counted = async (ctx = w.ctx.ann) => (await looked(w, patternResults, ask, ctx)).items.length;
     assert.deepEqual([await counted(), await counted(w.ctx.bo)], [1, 0]);
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  "what one version of a pattern found is read as the project's results are, the latest found first": async (s) => {
+    const w = await world(s);
+    const { clerk, power } = await heldUses(w, ["waiver", "discretion"], true);
+    await wrote(w, recordPatternGate, { pattern: "waiver_share", goldSet: "g", falseAlarmRate: "0.1" }, w.ctx.ada);
+    const noticed = (over: Record<string, unknown> = {}, ctx = w.ctx.ann) =>
+      patternNoticedBy(w.patterns, ctx, {
+        project: PROJECT_A,
+        pattern: "waiver_share" as PatternId,
+        version: 1,
+        after: null,
+        limit: 10,
+        ...over,
+      });
+    const items = async (ctx = w.ctx.ann) => {
+      const read = value(noticed({}, ctx)).items;
+      const ask = { project: PROJECT_A, pattern: null, after: null, limit: 10 };
+      assert.deepEqual(read, (await looked(w, patternResults, ask, ctx)).items);
+      return read;
+    };
+    const found = new Date(w.clock.now()).toISOString();
+    await fireOnce(w);
+    const [first] = await items();
+    assert.equal(first?.found, found);
+    assert.deepEqual(await items(w.ctx.bo), []);
+    // A run over the same uses finds nothing anew; one over another use does, and what it replaced is raised no more.
+    later(w, 61);
+    await fireOnce(w);
+    assert.deepEqual(await items(), [first]);
+    const third = await event(w, "waiver", "2026-02-20", [clerk]);
+    await wrote(w, linkUse, { obligation: power, event: third.id, linked: true, reason: "it cites § 12" });
+    later(w, 61);
+    await fireOnce(w);
+    const [again, ...more] = await items();
+    assert.deepEqual([again?.found, more], [new Date(w.clock.now()).toISOString(), []]);
+    // The one shipped pattern raises one result at a time, so others are laid beside it as a run would keep them.
+    const db = s.storage.sql;
+    const [table] = db
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%\\_pattern\\_result' ESCAPE '\\'")
+      .toArray();
+    if (table === undefined || first === undefined || again === undefined) assert.fail("results are kept");
+    const kept = (key: string, derivation: string, at: string, restsOn: readonly string[]) => {
+      const { found: _, ...result } = { ...first, derivation };
+      db.exec(
+        `INSERT INTO "${table.name}" (result_key, pattern, version, result, rests_on, made_at) VALUES (?, 'waiver_share', 1, ?, ?, ?)`,
+        key,
+        JSON.stringify(result),
+        JSON.stringify(restsOn),
+        at,
+      );
+    };
+    kept("bb", "earlier, by its key the second", found, first.restsOn);
+    kept("aa", "earlier, by its key the first", found, first.restsOn);
+    kept("cc", "withheld", found, ["DOC-2026-9999"]);
+    const page = (after: string | null) => value(noticed({ after, limit: 1 }));
+    const pages = [page(null)];
+    for (let next = pages[0]?.next ?? null; next !== null; next = pages.at(-1)?.next ?? null) pages.push(page(next));
+    assert.deepEqual(
+      pages.map((one) => one.items.map(({ derivation }) => derivation)),
+      [[again.derivation], ["earlier, by its key the first"], ["earlier, by its key the second"]],
+    );
+    refusedWith(noticed({ after: "cc" }), "position_malformed");
+    refusedWith(noticed({ after: "aa" }, w.ctx.bo), "position_malformed");
+    refusedWith(noticed({ limit: 501 }), "arguments_malformed");
+    refusedWith(noticed({ version: 2 }), "pattern_unknown");
+    refusedWith(noticed({ pattern: "boilerplate" }), "pattern_unknown");
   },
 
   "a pattern named, a gate and a page given are judged": async (s) => {
