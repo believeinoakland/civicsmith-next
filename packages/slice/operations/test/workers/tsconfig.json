@@ -32,6 +32,12 @@
       "path": "../../../../kernel/passages"
     },
     {
+      "path": "../../../../kernel/provenance"
+    },
+    {
+      "path": "../../../../kernel/work"
+    },
+    {
       "path": "../../../../substrate/entities"
     },
     {
@@ -44,19 +50,16 @@
       "path": "../../../../substrate/traverse"
     },
     {
+      "path": "../../../../../tools/clock"
+    },
+    {
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
       "path": "../../../../../tools/world-acquisition"
     },
     {
-      "path": "../../../../../tools/clock"
-    },
-    {
       "path": "../../../../../tools/world-capture"
-    },
-    {
-      "path": "../../../../../tools/clock"
     }
   ]
 }

@@ -14,11 +14,10 @@ const namesOf = (which: (table: (typeof tables)[number]) => boolean): readonly s
     .sort();
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-// canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
-test("proposals and what is under way never leave, and every table that travels has a reading", () => {
+test("what is under way never leaves, and every table that travels has a reading", () => {
   assert.deepEqual(
     namesOf(({ exportClass }) => exportClass === "never"),
-    ["open", "proposal", "reached"],
+    ["open", "reached"],
   );
   assert.deepEqual(
     Object.keys(OPERATIONS_READINGS.tables).sort(),
@@ -34,14 +33,13 @@ const described = Object.values(contract as Readonly<Record<string, unknown>>)
 
 // canon:0k5j2t — Only a member asks that a document be monitored, or no longer monitored
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
-// canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
-test("every act is a member's session's alone, and a machine only looks and proposes", () => {
+test("every act is a member's session's alone, and a machine only looks", () => {
   const acts = described.filter(({ nature }) => nature === "authored");
   assert.ok(acts.length > 0);
   for (const { name, classes } of acts) assert.deepEqual([...classes], ["interface"], String(name));
   assert.deepEqual(
-    described.filter(({ nature }) => nature === "propose").map(({ name }) => String(name)),
-    ["propose_standing"],
+    described.filter(({ nature }) => nature !== "authored" && nature !== "look"),
+    [],
   );
 });
 
@@ -52,12 +50,12 @@ test("the acts whose fetches cannot be taken back outside the record say so", ()
       .filter(({ weight }) => weight?.effectOutside === true)
       .map(({ name }) => String(name))
       .sort(),
-    ["check_now", "ratify_sweep"],
+    ["check_now"],
   );
 });
 
 // canon:qq843j — The items this construct generates
-test("the five kinds of item, each of its class, and only what moved asserts something of a public body", () => {
+test("the four kinds of item, each of its class, and only what moved asserts something of a public body", () => {
   assert.deepEqual(
     OPERATIONS_ITEMS.map(({ description: { name, class: of, aboutBody } }) => [String(name), of, aboutBody]),
     [
@@ -65,7 +63,6 @@ test("the five kinds of item, each of its class, and only what moved asserts som
       ["source_unwatched", "to_do", false],
       ["source_out_of_reach", "status", false],
       ["archive_fallback_due", "status", false],
-      ["sweep_condition", "status", false],
     ],
   );
 });

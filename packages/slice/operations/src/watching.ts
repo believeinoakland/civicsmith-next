@@ -203,7 +203,8 @@ export function standUp(
   return act.act;
 }
 
-/** Asks for a watch as judged, by a caller who may contribute, answering it, and whether it stood already. */
+/** Asks for a watch as judged, by a caller who may contribute, answering it, and whether it stood already. The history of
+ *  one that stood keeps how a proposal of it was taken up, though nothing else of it changes. */
 // canon:0k5j2t — Only a member asks that a document be monitored, or no longer monitored
 export function askWatch(
   state: OperationsState,
@@ -219,8 +220,8 @@ export function askWatch(
     const watch = stood.act.act;
     const before = fieldsOf<WatchFields>(stood.act);
     // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
-    if (before.basis === "investigation") {
-      const said: WatchFields = { ...before, basis: "asked" };
+    if (before.basis === "investigation" || from !== null) {
+      const said: WatchFields = before.basis === "investigation" ? { ...before, basis: "asked" } : before;
       const change = { fields: said as unknown as JsonValue, version: null, from, behind: "as_it_was" } as const;
       must(reviseAct(state.hold("watch"), tx, ctx, watch, change), NONE_LEFT);
     }

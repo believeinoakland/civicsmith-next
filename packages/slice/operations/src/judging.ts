@@ -9,7 +9,7 @@ import { type HeldDocument, heldDocuments } from "@civicsmith/intake-review";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Found, FoundChanged, FoundWaiting, SourceNews } from "../contract.ts";
+import type { Found, FoundChanged, FoundIndeterminate, FoundWaiting, SourceNews } from "../contract.ts";
 import { fallbackFrom, foundOf, isRemovalTold } from "./looks.ts";
 import { type Asking, heldAsking } from "./sight.ts";
 import { type OperationsState, plan, runIn, setReached } from "./state.ts";
@@ -32,11 +32,15 @@ const STILL_CHECKED: ReadonlySet<HeldWhy> = new Set<HeldWhy>([
   "file_unreadable",
 ]);
 
-const waiting = (on: FoundWaiting["for"], since: Instant): Found => ({ found: "waiting", for: on, since });
+const waiting = (on: FoundWaiting["for"], since: Instant): FoundWaiting => ({ found: "waiting", for: on, since });
 
 /** Whether a document may be read, or what a look that met it says until it may. */
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
-export function readable(state: OperationsState, ctx: CallContext, document: string): Found | null {
+export function readable(
+  state: OperationsState,
+  ctx: CallContext,
+  document: string,
+): FoundWaiting | FoundIndeterminate | null {
   const use = useOf(state.given.safety, ctx, document as Id<string>, null);
   // A file that nobody has looked at yet, as a large one is for a moment after its capture, waits like any other.
   if (!use.ok)

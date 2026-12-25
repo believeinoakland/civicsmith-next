@@ -350,7 +350,7 @@ import {
   restingReader as stepsResting,
   stepTimeline,
 } from "@civicsmith/slice-steps";
-import { STANDING_WORK } from "@civicsmith/slice-sweeps";
+import { STANDING_WORK, SWEEPS_ITEMS, SWEEPS_PACKAGE, startSweeps } from "@civicsmith/slice-sweeps";
 import { marksReader, registerStandingQuestions } from "@civicsmith/slice-watches";
 import { startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search";
 import {
@@ -873,6 +873,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     TEXT_PACKAGE,
     CONTENT_PACKAGE,
     OPERATIONS_PACKAGE,
+    SWEEPS_PACKAGE,
     FOLLOWING_PACKAGE,
     REGISTERS_PACKAGE,
     FIND_PACKAGE,
@@ -1345,8 +1346,22 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       interpreting,
       acts,
       record: recordOf(OPERATIONS_PACKAGE),
-      work: workOf(OPERATIONS_PACKAGE, [STANDING_WORK]),
       items: itemsOf(OPERATIONS_PACKAGE, OPERATIONS_ITEMS),
+    }),
+  );
+  const sweeping = kept(
+    startSweeps({
+      ...holds(SWEEPS_PACKAGE),
+      ...common,
+      ...intake,
+      gathering,
+      reviewing,
+      withholding,
+      acts,
+      operating,
+      record: recordOf(SWEEPS_PACKAGE),
+      work: workOf(SWEEPS_PACKAGE, [STANDING_WORK]),
+      items: itemsOf(SWEEPS_PACKAGE, SWEEPS_ITEMS),
     }),
   );
   const following = kept(
@@ -1740,6 +1755,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     guides,
     acts,
     operating,
+    sweeping,
     following,
     registers,
     finding,

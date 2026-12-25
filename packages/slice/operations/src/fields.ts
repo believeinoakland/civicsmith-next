@@ -1,5 +1,4 @@
-// What is wrong with what a member writes in a request or a sweep, field by field. Pure.
-import { type FormatKey, formatRows } from "@civicsmith/found-formats";
+// What is wrong with what a member writes in a request, field by field. Pure.
 import { readPublicAddress } from "@civicsmith/intake-fetch";
 import {
   addressKey,
@@ -7,8 +6,6 @@ import {
   type FieldFinding,
   STANDING_LIMITS as MOST,
 } from "@civicsmith/slice-standing-acts";
-import { isUnder } from "./address.ts";
-import { termOf } from "./term.ts";
 import { said } from "./values.ts";
 
 type Loose = { readonly [key: string]: unknown };
@@ -16,10 +13,8 @@ export const isObject = (value: unknown): value is Loose =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const REQUEST_CADENCES = ["hourly", "daily", "weekly", "monthly", "once"];
-const SWEEP_CADENCES = ["daily", "weekly", "monthly"];
 export const PAGES_AS = ["as_served", "as_seen"];
 export const ARCHIVE_SAVES = ["ask", "declined", "team_setting"];
-const FORMATS: ReadonlySet<string> = new Set(formatRows.map(({ format }): FormatKey => format));
 
 /** Gathers what is wrong, each check answering what it read where nothing was. */
 class Faults {
@@ -82,11 +77,6 @@ class Faults {
       return this.once(field, seen, addressKey(given), at) ? [{ text: given, at }] : [];
     });
   }
-
-  whole(field: string, value: unknown, most: number): number | null {
-    if (typeof value !== "number" || !Number.isInteger(value)) return this.add(field, "malformed");
-    return value < 1 || value > most ? this.add(field, "out_of_bounds") : value;
-  }
 }
 
 const REQUEST_KEYS = ["title", "description", "addresses", "weighing", "cadence", "page", "archiveSave"];
@@ -108,54 +98,6 @@ export function requestFaults(fields: unknown): readonly FieldFinding[] {
   }
   faults.word("cadence", given.cadence, REQUEST_CADENCES);
   faults.word("page", given.page, PAGES_AS);
-  faults.word("archiveSave", given.archiveSave, ARCHIVE_SAVES);
-  return faults.found;
-}
-
-const SWEEP_KEYS = ["title", "scope", "pages", "terms", "paths", "formats", "cadence", "budget", "archiveSave"];
-
-// canon:tc3xdf — Every field of a request or sweep has a bounded grammar, and a field a member reads is shown only as quoted data
-// canon:jzd4tr — A sweep names a scope, source constraints, a cadence and a breadth budget
-export function sweepFaults(fields: unknown): readonly FieldFinding[] {
-  const faults = new Faults();
-  const given = faults.object("", fields, SWEEP_KEYS);
-  if (given === null) return faults.found;
-  faults.line("title", given.title, MOST.titleChars);
-  const scope = faults
-    .addresses("scope", given.scope, 1, MOST.scopePrefixes)
-    .filter(({ text, at }) => !/[?#]/.test(text) || faults.add("scope", "prefix_has_query", at) !== null)
-    .map(({ text }) => text);
-  // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
-  const within = (field: string, value: unknown, least: number, most: number) => {
-    const read = faults.addresses(field, value, least, most);
-    if (scope.length > 0)
-      for (const { text, at } of read) if (!isUnder(text, scope)) faults.add(field, "out_of_scope", at);
-    return read;
-  };
-  within("pages", given.pages, 1, MOST.listingPages);
-  const terms = new Set<string>();
-  faults.list("terms", given.terms, 0, MOST.terms).forEach((value, at) => {
-    const term = faults.line("terms", value, MOST.termChars, at);
-    if (term === null || !faults.once("terms", terms, term.startsWith("/") ? term : term.toLowerCase(), at)) return;
-    const read = termOf(term);
-    if (!read.ok) faults.add("terms", read.fault, at);
-  });
-  within("paths", given.paths, 0, MOST.paths);
-  const formats = new Set<string>();
-  faults.list("formats", given.formats, 0, MOST.formats).forEach((value, at) => {
-    if (typeof value !== "string") faults.add("formats", "malformed", at);
-    else if (!FORMATS.has(value)) faults.add("formats", "format_unknown", at);
-    else faults.once("formats", formats, value, at);
-  });
-  faults.word("cadence", given.cadence, SWEEP_CADENCES);
-  // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
-  const budget = faults.object("budget", given.budget, ["perRun", "backlog"]);
-  if (budget !== null) {
-    const perRun = faults.whole("budget.perRun", budget.perRun, MOST.fetchesPerRun);
-    faults.whole("budget.backlog", budget.backlog, MOST.backlog);
-    if (perRun !== null && Array.isArray(given.pages) && perRun <= given.pages.length)
-      faults.add("budget.perRun", "budget_below_pages");
-  }
   faults.word("archiveSave", given.archiveSave, ARCHIVE_SAVES);
   return faults.found;
 }

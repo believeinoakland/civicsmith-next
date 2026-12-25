@@ -1,18 +1,14 @@
 // Being stopped at any instant, overlapping, waiting on a browser or a host, and a purge.
 import assert from "node:assert/strict";
-import { arm } from "@civicsmith/kernel-scheduler";
 import { acquireClaim, parseStoreName, purge } from "@civicsmith/kernel-store";
 import { stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { checkNow, ratifySweep, startOperations, sweepRuns } from "../../contract.ts";
-import { draft, list, looks, watchOf } from "./acts.ts";
-import { actor, DAY, everyRow, HOUR, id, linksPage, MINUTE, SITE, value, WEEK, type World, world } from "./support.ts";
+import { checkNow, startOperations } from "../../contract.ts";
+import { list, looks, watchOf } from "./acts.ts";
+import { actor, DAY, everyRow, HOUR, id, MINUTE, SITE, value, WEEK, type World, world } from "./support.ts";
 
 const MINUTES = `${SITE}/minutes.txt`;
 const TEXT = "The council met on 4 May.\n\nThe fee is 40 dollars.\n";
-/** Writes to one of operations' tables as a program stopped in the middle would have left it. */
-const left = (w: World, table: string, change: string, ...values: readonly (string | number | null)[]): void =>
-  void w.state.storage.sql.exec(change.replaceAll("TABLE", `corpus__slice_operations__${table}`), ...values);
 const ofSite = (w: World): number => w.asked.filter((address) => address.startsWith(SITE)).length;
 
 export const Cases = casesObject({
@@ -27,32 +23,6 @@ export const Cases = casesObject({
     assert.deepEqual(await looks(w, "ann", watch), []);
     await w.pass(20 * MINUTE);
     assert.equal((await looks(w, "ann", watch)).length, 1);
-  },
-  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-  "a run of a sweep stopped before it could note what it fetched takes that up, and asks for nothing twice": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const agenda = `${SITE}/council/a.txt`;
-    w.pages.set(agenda, { type: "text/plain", body: TEXT });
-    w.pages.set(`${SITE}/council/list`, { type: "text/html", body: linksPage([agenda, "Agenda"]) });
-    const { sweep, version } = await draft(w, "ann");
-    await w.done("ann", ratifySweep, { sweep, version });
-    await w.settle();
-    const runs = async () => (await w.done("ann", sweepRuns, { sweep, after: null, limit: 5 })).items;
-    const before = await runs();
-    assert.equal(before[0]?.filed, 1);
-    left(w, "run_link", "UPDATE TABLE SET state = 'asking', found = NULL, filed = 0, document = NULL");
-    left(w, "swept", "UPDATE TABLE SET filed = 0, document = NULL, asked_ms = NULL");
-    left(w, "run", "UPDATE TABLE SET ended = NULL, fetch_ms = ?", w.clock.now());
-    const asked = ofSite(w);
-    await arm(w.start.scheduler);
-    await w.settle();
-    assert.equal(ofSite(w), asked);
-    const [after] = await runs();
-    assert.deepEqual([after?.filed, after?.fetched[0]?.document], [1, before[0]?.fetched[0]?.document]);
   },
   // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
   // canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing

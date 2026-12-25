@@ -5,15 +5,7 @@ import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import {
-  type ActKind,
-  actHeld,
-  actSeen,
-  NAMED_REQUEST_ID,
-  type StandingAct,
-  SWEEP_ID,
-  WATCH_ID,
-} from "@civicsmith/slice-standing-acts";
+import { actHeld, actSeen, NAMED_REQUEST_ID, type StandingAct, WATCH_ID } from "@civicsmith/slice-standing-acts";
 import { asked, type OperationsState } from "./state.ts";
 import { SOURCE } from "./tables.ts";
 
@@ -50,11 +42,13 @@ export function isLimitedFrom(state: OperationsState, document: string, project:
 
 // ---- an act ----
 
-const IDS = { watch: WATCH_ID, request: NAMED_REQUEST_ID, sweep: SWEEP_ID } as const;
+const IDS = { watch: WATCH_ID, request: NAMED_REQUEST_ID } as const;
+
+type Kind = keyof typeof IDS;
 
 /** The kind of act an id is of by its form, or `null` for one of no act. */
-const kindOf = (act: string): ActKind | null =>
-  (Object.keys(IDS) as ActKind[]).find((kind) => parseId(IDS[kind], act).ok) ?? null;
+const kindOf = (act: string): Kind | null =>
+  (Object.keys(IDS) as Kind[]).find((kind) => parseId(IDS[kind], act).ok) ?? null;
 
 /** An act, whoever may see it. */
 export function heldAct(state: OperationsState, act: string): StandingAct | null {
@@ -67,14 +61,14 @@ export function seenAct(
   state: OperationsState,
   ctx: CallContext,
   act: string,
-  ...kinds: readonly ActKind[]
+  ...kinds: readonly Kind[]
 ): StandingAct | null {
   const kind = kindOf(act);
   return kind === null || !kinds.includes(kind) ? null : actSeen(state.given.acts, ctx, act);
 }
 
-/** Whether an act stands, or a sweep is in force. */
-export const stands = ({ state }: StandingAct): boolean => state === "standing" || state === "in_force";
+/** Whether an act stands. */
+export const stands = ({ state }: StandingAct): boolean => state === "standing";
 
 /** A watch or a request: the act, and what it asks of its source, as its row here keeps it. */
 export type Asking = { readonly act: StandingAct; readonly row: Row };

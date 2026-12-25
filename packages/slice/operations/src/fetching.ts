@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/intake-fetch";
 import {
   type CaptureRequest,
+  type CaptureRequestId,
   captureUnder,
   type NotCaptured,
   requestsUnder,
@@ -30,11 +31,7 @@ import { OPEN } from "./tables.ts";
 import { jsonOrNull, msOf, written } from "./values.ts";
 
 /** The act a fetch is directed by: a watch directs as a request does. */
-export const directing = (act: ActId, kind: "request" | "sweep"): StandingOrder["directedBy"] => ({
-  directed: "act",
-  kind,
-  act,
-});
+export const directing = (act: ActId): StandingOrder["directedBy"] => ({ directed: "act", kind: "request", act });
 
 /** What asking an address came to. `document`: a version was met, and its judgment follows; `servedAt` is when the source
  *  served it or, for an archive's copy, when the archive took it, `null` where nothing says. `found`: nothing was, and
@@ -51,7 +48,7 @@ export type Came = {
       readonly servedAt: Instant | null;
     }
   | { readonly came: "found"; readonly found: Found }
-  | { readonly came: "open"; readonly found: Found; readonly request: string; readonly until: number | null }
+  | { readonly came: "open"; readonly found: Found; readonly request: CaptureRequestId; readonly until: number | null }
 );
 
 /** The order was let out by nobody: nothing was sent, for a reason of its own. */
@@ -268,20 +265,6 @@ export function endOf(
       route: null,
     };
   return { came: "found", found: foundIn(refusal, state.instant()), movedTo: refusal.target, route: null };
-}
-
-/** The request an act made for an address since an instant, where a run was stopped before it could note it. */
-// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-export function requestSince(
-  state: OperationsState,
-  directedBy: StandingOrder["directedBy"],
-  address: string,
-  since: number,
-): CaptureRequest | null {
-  const page = requestsUnder(state.given.gathering, directedBy, null, 200);
-  if (!page.ok) return null;
-  const key = addressKey(address);
-  return page.value.items.find((one) => addressKey(one.address) === key && msOf(one.asked) >= since) ?? null;
 }
 
 /** A request an act made, by its id. */

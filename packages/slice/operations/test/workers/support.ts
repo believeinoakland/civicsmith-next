@@ -135,8 +135,6 @@ import {
   registerAlsoWatched,
   registerMeetingClock,
   registerRestingSources,
-  STANDING_WORK,
-  type SweepFields,
   startOperations,
 } from "../../contract.ts";
 
@@ -250,8 +248,6 @@ export type Answers =
 export type Options = {
   /** Whether no slot is filled, as before the packages above are there. */
   readonly bare?: true;
-  /** Whether no route takes a proposal's work to an assistant. */
-  readonly routeless?: true;
   /** How many requests a minute the team sends one host. */
   readonly appetite?: number;
 };
@@ -424,14 +420,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
-  if (options.routeless !== true)
-    value(
-      registerRoute(work, {
-        route: "member",
-        registered: () => undefined,
-        take: async () => ({ ok: true, value: true }),
-      }),
-    );
+  value(
+    registerRoute(work, {
+      route: "member",
+      registered: () => undefined,
+      take: async () => ({ ok: true, value: true }),
+    }),
+  );
   const meaning = (declaration: PackageDeclaration<"meaning">) =>
     value(bindRecordPackage(record, scopes.meaning, declaration, []));
   const ties = value(
@@ -736,7 +731,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ops: holdOf(OPERATIONS_PACKAGE),
     record: corpus(OPERATIONS_PACKAGE),
     scheduler: schedulerOf(OPERATIONS_PACKAGE),
-    work: value(bindWorkPackage(work, OPERATIONS_PACKAGE.name, [STANDING_WORK as never])),
     items: value(bindItemPackage(catalog, OPERATIONS_PACKAGE.name, [...OPERATIONS_ITEMS] as never)),
     fetching,
     capturing,
@@ -746,7 +740,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     safety,
     text,
     interpreting,
-    provenance,
     looks,
     contribute,
     position,
@@ -1060,23 +1053,6 @@ export const request = (given: Partial<RequestFields> = {}): RequestFields => ({
   archiveSave: "declined",
   ...given,
 });
-export const sweep = (given: Partial<SweepFields> = {}): SweepFields => ({
-  title: "The council's agendas",
-  scope: [`${SITE}/council`],
-  pages: [`${SITE}/council/list`],
-  terms: [],
-  paths: [],
-  formats: [],
-  cadence: "daily",
-  budget: { perRun: 20, backlog: 100 },
-  archiveSave: "declined",
-  ...given,
-});
 /** A page that is only an application's shell. */
 export const SHELL = `<!doctype html><html><head></head><body><div id="root"></div><script>${"window.app=1;".repeat(300)}</script></body></html>`;
-/** A page of links, each an address with its words. */
-export const linksPage = (...links: readonly (readonly [string, string])[]): string =>
-  `<!doctype html><html><head><title>List</title></head><body><main><h1>Agendas of the council</h1><p>Every agenda and set of minutes the council has published, the newest first, with what each is.</p><ul>${links
-    .map(([address, words]) => `<li><a href="${address}">${words}</a></li>`)
-    .join("")}</ul></main></body></html>`;
 export const page = (which = "all" as const) => ({ which, project: null, after: null, limit: 50 });

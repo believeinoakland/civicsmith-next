@@ -8,15 +8,13 @@ import {
   changeSweep,
   draftSweep,
   ratifySweep,
-  type Sweep,
-  type SweepFields,
   type SweepRun,
   sweepPassedOver,
   sweepRuns,
   sweeps,
   takeOutOfForce,
 } from "../../contract.ts";
-import { draft } from "./acts.ts";
+import { draft, inForce, now, runs } from "./acts.ts";
 import {
   type CallerName,
   DAY,
@@ -38,14 +36,6 @@ import {
 const LIST = `${SITE}/council/list`;
 const at = (name: string) => `${SITE}/council/${name}`;
 
-const inForce = async (w: World, given: Partial<SweepFields> = {}): Promise<Sweep> => {
-  const { sweep: name, version } = await draft(w, "bo", given);
-  return await w.done("ann", ratifySweep, { sweep: name, version });
-};
-const runs = async (w: World, name: string, who: CallerName = "ann"): Promise<readonly SweepRun[]> =>
-  (await w.done(who, sweepRuns, { sweep: name, after: null, limit: 50 })).items;
-const now = async (w: World, name: string): Promise<Sweep> =>
-  (await w.done("ann", sweeps, page())).items.find((one) => one.sweep === name) ?? assert.fail("it is not listed");
 /** Has the site list documents, each serving a text of its own. */
 const serve = (w: World, ...names: readonly string[]): void => {
   for (const name of names) w.pages.set(at(name), { type: "text/plain", body: `The agenda named ${name}.\n` });
@@ -97,7 +87,7 @@ export const Cases = casesObject({
 
       const ctx = await w.as("scheduler");
       const take = (one: string) =>
-        w.transact((tx) => takeOutOfForce(w.operating, tx, ctx, id(one), "found_wide" as never));
+        w.transact((tx) => takeOutOfForce(w.sweeping, tx, ctx, id(one), "found_wide" as never));
       assert.deepEqual(take(name), { ok: true, value: true });
       assert.deepEqual(take(name), { ok: false, code: "act_standing" });
       assert.deepEqual(take("SWEEP-2026-aaaaaaaaaaaaaaaa"), { ok: false, code: "act_unknown" });
@@ -140,7 +130,7 @@ export const Cases = casesObject({
     assert.ok(run?.ended !== null && run?.ended.cut === null, JSON.stringify(run));
     assert.deepEqual([run.as, run.links, run.matched, run.cut, run.filed], ["ann", 6, 2, 0, 1]);
     assert.deepEqual(
-      run.pages.map(({ address, read, links, found }) => [address, read, links, found.found]),
+      run.pages.map(({ address, read, links, found }) => [address, read, links, found?.found]),
       [[LIST, "read", 6, "first"]],
     );
     assert.deepEqual(fetched(run), [["agenda-1.txt", "first", true]]);
@@ -165,7 +155,7 @@ export const Cases = casesObject({
     const [next] = await runs(w, name);
     assert.deepEqual(fetched(next), [["agenda-3.txt", "first", true]]);
     assert.deepEqual([next?.skipped.already_filed, next?.skipped.already_held], [1, 1]);
-    assert.equal(next?.pages[0]?.found.found, "changed");
+    assert.equal(next?.pages[0]?.found?.found, "changed");
     const sweepNow = await now(w, name);
     assert.deepEqual([sweepNow.waiting, sweepNow.last?.run], [2, 2]);
     assert.equal(

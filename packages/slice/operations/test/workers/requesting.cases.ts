@@ -1,12 +1,11 @@
 // Named requests: planting one, its addresses tried in order, how it ends, and what is wrong with its fields.
 import assert from "node:assert/strict";
 import { heldDocument } from "@civicsmith/intake-review";
-import { STANDING_LIMITS, stopAct } from "@civicsmith/slice-standing-acts";
+import { fieldFaults, STANDING_LIMITS, stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changeRequest,
   checkNow,
-  checkStanding,
   type NamedRequest,
   namedRequests,
   newsAfter,
@@ -24,8 +23,8 @@ const TEXT = "The budget of 2027 is 40 million dollars.\n";
 const now = async (w: World, name: string): Promise<NamedRequest> =>
   (await w.done("ann", namedRequests, page())).items.find((one) => one.request === name) ??
   assert.fail("the request is not listed");
-const faults = async (w: World, of: "request" | "sweep", fields: unknown) =>
-  (await w.done("run", checkStanding, { of, fields })).map(({ field, at, fault }) => [field, at, fault]);
+const faults = (w: World, fields: unknown) =>
+  fieldFaults(w.acts, "request", fields).map(({ field, at, fault }) => [field, at, fault]);
 
 export const Cases = casesObject({
   // canon:62cc7g — A named request names exactly one target document, with its source constraint, criticality and cadence
@@ -177,9 +176,9 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    assert.deepEqual(await faults(w, "request", request()), []);
-    assert.deepEqual(await faults(w, "request", "no"), [["", null, "malformed"]]);
-    assert.deepEqual(await faults(w, "request", {}), [
+    assert.deepEqual(faults(w, request()), []);
+    assert.deepEqual(faults(w, "no"), [["", null, "malformed"]]);
+    assert.deepEqual(faults(w, {}), [
       ["title", null, "malformed"],
       ["description", null, "malformed"],
       ["addresses", null, "malformed"],
@@ -197,7 +196,7 @@ export const Cases = casesObject({
       cadence: "per_meeting",
       more: true,
     };
-    assert.deepEqual(await faults(w, "request", bad), [
+    assert.deepEqual(faults(w, bad), [
       ["more", null, "malformed"],
       ["title", null, "blank_or_lines"],
       ["description", null, "out_of_bounds"],
@@ -210,42 +209,8 @@ export const Cases = casesObject({
       ["cadence", null, "malformed"],
     ]);
     const many = Array.from({ length: STANDING_LIMITS.requestAddresses + 1 }, (_, n) => `${SITE}/${n}`);
-    assert.deepEqual(await faults(w, "request", request({ addresses: many })), [["addresses", null, "out_of_bounds"]]);
+    assert.deepEqual(faults(w, request({ addresses: many })), [["addresses", null, "out_of_bounds"]]);
     assert.equal(await w.refused("ann", plantRequest, { fields: bad as never, project: null }), "fields_refused");
     assert.deepEqual((await w.done("ann", namedRequests, page())).items, []);
-  },
-  // canon:1080ds — A sweep's term is one bounded line, a literal or a safe regular expression, matched in linear time
-  // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
-  "every fault of a sweep's fields is told": async (state, env) => {
-    const w = await world(state, env);
-    const bad = {
-      title: "",
-      scope: [`${SITE}/council`, `${SITE}/council?a=1`, "https://city.example.org/council/"],
-      pages: [`${SITE}/council/list`, `${SITE}/councils`],
-      terms: ["agenda", "AGENDA", "/(a)\\1/", "/(/", "/a{999}/", "x".repeat(201), "two\nlines"],
-      paths: ["https://other.example.org/"],
-      formats: ["pdf", "pdf", "wpd", 1],
-      cadence: "hourly",
-      budget: { perRun: 2, backlog: 1001 },
-      archiveSave: "ask",
-    };
-    assert.deepEqual(await faults(w, "sweep", bad), [
-      ["title", null, "blank_or_lines"],
-      ["scope", 1, "prefix_has_query"],
-      ["pages", 1, "out_of_scope"],
-      ["terms", 1, "repeated"],
-      ["terms", 2, "term_construct"],
-      ["terms", 3, "term_unreadable"],
-      ["terms", 4, "term_too_large"],
-      ["terms", 5, "out_of_bounds"],
-      ["terms", 6, "blank_or_lines"],
-      ["paths", 0, "out_of_scope"],
-      ["formats", 1, "repeated"],
-      ["formats", 2, "format_unknown"],
-      ["formats", 3, "malformed"],
-      ["cadence", null, "malformed"],
-      ["budget.backlog", null, "out_of_bounds"],
-      ["budget.perRun", null, "budget_below_pages"],
-    ]);
   },
 });
