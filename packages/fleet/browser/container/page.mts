@@ -172,6 +172,7 @@ const headerList = (given: Fields): readonly Header[] =>
 /** The value of a header of an answer the engine reports, by its name in lower case. */
 const headerIn = (response: Fields, name: string): string | null =>
   headerList(fieldsOf(response.headers)).find((header) => header.name === name)?.value ?? null;
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 const mementoIn = (response: Fields): string | null => headerIn(response, "memento-datetime");
 
 /** What an answer's headers may have the engine do by itself, held by nothing: fetch a list of pages ahead, and send

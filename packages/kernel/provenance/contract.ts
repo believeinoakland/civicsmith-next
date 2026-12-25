@@ -137,11 +137,14 @@ export type StatedAssertion = "stated";
  *  redacted copy they made themselves, or the system for a file cut from a container or a copy it redacted; for
  *  material someone gave it is where that came from: the giver in the member's own words, or, for an unnamed sender,
  *  the id of the knock's receipt, which names no one; and `null` where that never left the copy it was received in
- *  (`GiverNotCarried`). The receipt's `source` says which. Built by the system, never
- *  accepted from a caller. */
+ *  (`GiverNotCarried`). The receipt's `source` says which. `at` is `null` where no time is asserted: for material
+ *  someone gave, for a file of an imported case, and for a publisher reached through an archive that didn't say when it
+ *  took the bytes, whose evidence, of the kind `archive_claim`, then gives `archived_at` as `not_told`. Built by the
+ *  system, never accepted from a caller. */
 // canon:8tkvq7 — Hop
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 export type Hop = {
   readonly who: string | null;
   readonly asserts: {
@@ -391,8 +394,9 @@ export type Unpacked = {
  *  and its document; which arrival of the page it was served with, by the member that fetch presented as and the
  *  instant of its receipt, since the same page may have been fetched more than once; the part's own address; the
  *  address it was fetched from; the host or archive that served it and when; and, for an arrival an archive served,
- *  when the archive took the part, `not_told` where the archive didn't say, which the part's hop to its publisher then
- *  says in place of an instant (`null` for any other arrival). The rest of the fetch, by what directed and signed in as
+ *  when the archive took the part, or `not_told` where the archive didn't say (`null` for any other arrival). For
+ *  `not_told`, the part's hop to its publisher has `null` as its `at`, and its evidence, of the kind `archive_claim`,
+ *  gives `archived_at` as `not_told`. The rest of the fetch, by what directed and signed in as
  *  whom, is that arrival's: provenance reads it from its receipt, and the capturing component states none of it. Where a
  *  run made the page's address from one it had found, the part's receipt names the run and not that address. The
  *  part's receipt is absent, as an unpacked file's is, to a caller from whom the page's document is kept away. */
