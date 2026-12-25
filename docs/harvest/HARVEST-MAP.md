@@ -1482,6 +1482,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **616** [`slice/publication` is divided in two: `slice/public-docket` and `slice/publication`](rulings/616.md). 25 December, a session, under Bob's delegation
 - **617** [`substrate/norm-binding` is started before its code moves, and tests start norms by one starter](rulings/617.md). 25 December, a session, under Bob's delegation
 - **618** [`intake/sources` is divided in three: `intake/inbox`, `intake/sources` and `intake/source-parts`](rulings/618.md). 25 December, a session, under Bob's delegation
+- **619** [The users of `substrate/norms` take the handle of `substrate/norm-binding` before the code moves](rulings/619.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
