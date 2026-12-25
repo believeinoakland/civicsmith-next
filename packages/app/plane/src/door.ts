@@ -37,6 +37,9 @@ import { PATHS } from "./paths.ts";
 /** The headers the entry puts what only the platform knows under, having taken away any the request brought. */
 export const FROM = { source: "civicsmith-source", country: "civicsmith-country" } as const;
 
+/** The header beside a published file that names each case of which something later may be missing here. */
+const LATER_MISSING = "civicsmith-later-missing";
+
 const MIB = 1024 * 1024;
 /** The largest body: a file's range of 8 MiB written as text, with room beside it; and the largest line before a file's
  *  bytes. */
@@ -505,8 +508,13 @@ async function file(instance: Instance, request: Request, url: URL): Promise<Res
 
 // ---- the public ----
 
+/** The cases a published file is of, of which something later may be missing here, said beside its bytes. */
+// canon:krb8v7 — A published case is revised only as a new edition
+const lacking = ({ laterMissing }: Pick<PublicFile, "laterMissing">): Readonly<Record<string, string>> =>
+  laterMissing.length === 0 ? {} : { [LATER_MISSING]: laterMissing.join(", ") };
+
 /** A published file, read by ranges, each of which asks again whether an order withholds it by then. */
-async function publicFile(file: PublicFile, headers: Readonly<Record<string, string>>): Promise<Response> {
+export async function publicFile(file: PublicFile, headers: Readonly<Record<string, string>>): Promise<Response> {
   const read = (offset: number, length: number) => file.read({ offset, length });
   const first =
     file.size === 0 ? { ok: true as const, value: new Uint8Array() } : await read(0, Math.min(PIECE, file.size));
@@ -519,7 +527,7 @@ async function publicFile(file: PublicFile, headers: Readonly<Record<string, str
   const mediaType = inPage ? file.media : "application/octet-stream";
   return fileAnswer(
     { bytes: rest(first.value, size, more), size, mediaType, saveAs: inPage ? null : file.name },
-    headers,
+    { ...headers, ...lacking(file) },
   );
 }
 

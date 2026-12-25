@@ -7,7 +7,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DefinedName, ExternalLink, OverLimit, PartRefused, SheetState } from "../contract.ts";
 import { cellName, GRID_COLUMNS, GRID_ROWS } from "./address.ts";
 import { malformed, type Opened, overLimit, partText, textWithin } from "./package.ts";
-import { ArrayIndex, type HiddenRun, type WalkedCell } from "./sheet.ts";
+import { ArrayIndex, type HiddenRun, HiddenRuns, type WalkedCell } from "./sheet.ts";
 import { type Attr, attr, qattr, scanXml } from "./xml.ts";
 
 const CONTENT_PART = "content.xml";
@@ -68,6 +68,13 @@ export function valueOf(attrs: readonly Attr[], type: string | null): string | n
   return null;
 }
 
+// The elements but a row that say what of a sheet is hidden.
+const HIDING: ReadonlySet<string> = new Set([
+  "table:table-column",
+  "table:table-column-group",
+  "table:table-row-group",
+]);
+
 // A matrix's span in rows or columns, or 0 when none is stated.
 const spanOf = (raw: string | null): number => {
   const n = raw === null ? 0 : Number.parseInt(raw, 10);
@@ -79,6 +86,46 @@ export const repeats = (raw: string | null): number => {
   const n = raw === null ? 1 : Number.parseInt(raw, 10);
   return Number.isInteger(n) && n > 0 ? n : 1;
 };
+
+/** Tells a sheet's hidden rows and columns from its elements as they open and close, each by its name under the
+ * conventional prefix: those said to be, and those in a group that is not shown. One is made for each sheet. */
+export class OdsHidden {
+  private readonly runs: HiddenRuns;
+  private row = 0;
+  private column = 0;
+  // How deep the walk is in groups, and the depth of the outermost one that is not shown, 0 for none.
+  private groups = 0;
+  private folded = 0;
+  constructor(begins: (run: HiddenRun) => void) {
+    this.runs = new HiddenRuns(begins);
+  }
+
+  /** Whether the element is of rows or columns that are hidden. */
+  open(name: string, attrs: readonly Attr[]): boolean {
+    if (name === "table:table-row-group" || name === "table:table-column-group") {
+      this.groups++;
+      if (this.folded === 0 && attr(attrs, "display") === "false") this.folded = this.groups;
+      return false;
+    }
+    const rows = name === "table:table-row";
+    if (!rows && name !== "table:table-column") return false;
+    const first = 1 + (rows ? this.row : this.column);
+    const last = first - 1 + repeats(attr(attrs, rows ? "number-rows-repeated" : "number-columns-repeated"));
+    if (rows) this.row = last;
+    else this.column = last;
+    const visibility = attr(attrs, "visibility");
+    const most = rows ? GRID_ROWS : GRID_COLUMNS;
+    if ((this.folded === 0 && visibility !== "collapse" && visibility !== "filter") || first > most) return false;
+    this.runs.add(rows ? "rows" : "columns", first, Math.min(last, most));
+    return true;
+  }
+
+  /** A group of rows or columns closed. */
+  closeGroup(): void {
+    if (this.folded === this.groups) this.folded = 0;
+    if (this.groups > 0) this.groups--;
+  }
+}
 
 type PendingCell = {
   column: number;
@@ -97,7 +144,7 @@ type PendingCell = {
  * Walks `content.xml` within the ODS text limit, calling `onCell` with each sheet's name and each cell holding a
  * value or a formula, in sheet order and then row and column order. The workbook counts against the repeat limit,
  * across all its sheets, every address a cell holding something is given, every space a `text:s` stands for at each of
- * them, and each hidden row run, before it is made; an empty repeat is advanced over and costs nothing. Elements are
+ * them, and each hidden element of rows, before it is made; an empty repeat is advanced over and costs nothing. Elements are
  * matched by namespace and local name; a table inside a sheet, a sheet's name stated twice (read without regard to
  * case) or matrices that overlap make the part malformed. A matrix formula's range is given to each of its cells.
  */
@@ -121,7 +168,7 @@ export async function walkOds(
 
   let styleName: string | null = null;
   let sheet: string | null = null;
-  let sheetHidden: HiddenRun[] = [];
+  let hides = new OdsHidden(() => {});
   let units = 0;
   let columnAt = 0;
   let rowAt = 0;
@@ -132,6 +179,7 @@ export async function walkOds(
   let paragraph: string | null = null;
   let annotation = 0;
   let refused: OverLimit | null = null;
+  let spreadsheet = false;
   let bad = false;
   let arrays = new ArrayIndex();
   const matrices = new Map<WalkedCell, { readonly rows: number; readonly columns: number }>();
@@ -204,6 +252,7 @@ export async function walkOds(
       if (refused !== null || bad) return;
       const name = qualified(local, ns);
       if (name === "style:style") styleName = attr(attrs, "name");
+      else if (name === "office:spreadsheet") spreadsheet = true;
       else if (name === "style:table-properties" && styleName !== null && attr(attrs, "display") === "false")
         hiddenStyles.add(styleName);
       else if (name === "table:table" && sheet !== null) bad = true;
@@ -218,26 +267,17 @@ export async function walkOds(
         if (sheets.length > readBounds.sheet.sheets.standard)
           refused = overLimit(readBounds.sheet.sheets.key, readBounds.sheet.sheets.standard, sheets.length);
         sheet = n;
-        sheetHidden = [];
-        hidden.set(n, sheetHidden);
+        const runs: HiddenRun[] = [];
+        hides = new OdsHidden((run) => runs.push(run));
+        hidden.set(n, runs);
         arrays = new ArrayIndex();
-        columnAt = 0;
         rowAt = 0;
-      } else if (name === "table:table-column" && sheet !== null) {
-        const n = repeats(attr(attrs, "number-columns-repeated"));
-        const vis = attr(attrs, "visibility");
-        if ((vis === "collapse" || vis === "filter") && columnAt < GRID_COLUMNS)
-          sheetHidden.push({ what: "columns", first: columnAt + 1, last: Math.min(columnAt + n, GRID_COLUMNS) });
-        columnAt += n;
-      } else if (name === "table:table-row" && sheet !== null) {
+      } else if (HIDING.has(name) && sheet !== null) hides.open(name, attrs);
+      else if (name === "table:table-row" && sheet !== null) {
         rowAt += 1;
         rowCopies = repeats(attr(attrs, "number-rows-repeated"));
         columnAt = 0;
-        const vis = attr(attrs, "visibility");
-        if ((vis === "collapse" || vis === "filter") && rowAt <= GRID_ROWS) {
-          spend(1);
-          sheetHidden.push({ what: "rows", first: rowAt, last: Math.min(rowAt + rowCopies - 1, GRID_ROWS) });
-        }
+        if (hides.open(name, attrs)) spend(1);
       } else if ((name === "table:table-cell" || name === "table:covered-table-cell") && sheet !== null) {
         const copies = repeats(attr(attrs, "number-columns-repeated"));
         const type = attr(attrs, "value-type");
@@ -296,6 +336,7 @@ export async function walkOds(
         paragraph = null;
       } else if (name === "table:table-cell" || name === "table:covered-table-cell") endCell();
       else if (name === "table:table-row") endRow();
+      else if (name === "table:table-row-group" || name === "table:table-column-group") hides.closeGroup();
       else if (name === "table:table") sheet = null;
     },
     text(t) {
@@ -303,7 +344,9 @@ export async function walkOds(
     },
   });
   if (refused !== null) return refused;
-  if (!ok || bad) return malformed(CONTENT_PART);
+  // A part with no spreadsheet in it is not a workbook's.
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  if (!ok || bad || !spreadsheet) return malformed(CONTENT_PART);
   return { sheets, hidden, names, links, events };
 }
 

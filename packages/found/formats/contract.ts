@@ -296,7 +296,8 @@ export type ConstantCell = {
 };
 
 /** A hidden part of a workbook: a sheet and how it is hidden, or a run of rows or columns of a sheet (1-based,
- * inclusive). */
+ * inclusive), as long as the rows or columns beside each other are hidden. Where a sheet hides every row it does not
+ * list, those are among them, to the end of its grid. */
 export type HiddenPart =
   | { readonly sheet: string; readonly what: "sheet"; readonly state: "hidden" | "very-hidden" }
   | { readonly sheet: string; readonly what: "rows" | "columns"; readonly first: number; readonly last: number };
@@ -578,7 +579,10 @@ export type UnitKind =
   | "table-cell"
   /** A web page's table row, its cells told apart by a tab. */
   | "table-row"
-  /** Rows of a sheet or a delimited file, a line a row, its cells told apart by a tab. */
+  /** Rows of a sheet or a delimited file, a line a row, its cells told apart by a tab. A tab inside a cell is given as a
+   * space, so every tab stands between two cells and the n-th of a row begins column n + 1; `readCells` and `readWorkbook` give the
+   * cell's own characters. */
+  // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
   | "sheet-rows"
   | "footnote"
   | "endnote"
@@ -588,7 +592,7 @@ export type UnitKind =
   | "text-box"
   /** The words of a chart or a diagram, which the document draws and its text does not hold: titles and labels, a line
    * each; and of a chart the names of its series and the categories and figures it keeps of them, a line a category, told
-   * apart by a tab. */
+   * apart by a tab; a tab or a line break inside a name, a category or a figure is given as a space. */
   | "graphic-text"
   /** The text of a slide, notes or handout master, a slide layout or an OpenDocument master page. */
   | "master-text"
@@ -1061,10 +1065,13 @@ export type DocumentProperties = {
   readonly revision: string | null;
 };
 
-/** One item of the envelope: a tracked change with its text, a comment, a hidden slide or shape, or a slide's notes.
- * `place` is the item as a citation names it (`null` for a hidden slide or shape, which is cited as itself), `at` where
- * in the body it is, and the author, date and initials as the file states them. Formulas and hidden rows, columns and
- * sheets are `readWorkbook`'s. */
+/** One item of the envelope: a tracked change with its text, a comment, a hidden slide or shape, a slide's notes, or a
+ * hidden part of a workbook: a sheet, one without rows too, or a run of its rows or columns, as `readWorkbook` lists
+ * them. `place` is the item as a citation names it (`null` for a hidden slide, shape or part, which is cited as itself),
+ * `at` where in the body it is, and the author, date and initials as the file states them. A hidden part says in `hidden`
+ * where it is, by its sheet and its rows' or columns' numbers, and all the rest of it is `null`: no extent names a whole
+ * sheet, row or column. Where hidden parts could not be looked for or read, `unread` says so by an item whose `misses`
+ * has `envelope`. Formulas are `readWorkbook`'s. */
 // canon:vkfdk1 — What the envelope adds
 export type EnvelopeRead = {
   readonly place: EnvelopeExtent | null;
@@ -1076,6 +1083,7 @@ export type EnvelopeRead = {
 } & (
   | { readonly item: "tracked-change"; readonly change: "insertion" | "deletion" }
   | { readonly item: "comment" | "speaker-note" | "hidden-slide" | "hidden-shape" }
+  | { readonly item: "hidden-part"; readonly hidden: HiddenPart }
 );
 
 /** A place an office file can act from when opened, found and never run. What it says is that the file can act, not

@@ -186,12 +186,15 @@ export function chartWords(titles: readonly string[], series: readonly Series[],
   return lines.join("\n");
 }
 
+/** A value as a line of a chart's table holds it: what tells its lines and their cells apart is a space in it. */
+export const inLine = (value: string): string => value.replace(/\r\n|[\t\r\n]/g, " ");
+
 function table(series: readonly Series[], into: string[], gathered: Gathered): void {
   const by = series[0]?.by ?? [];
   const columns = [...by, ...series.flatMap((s) => s.of)];
   const heads = [...by.map(() => ""), ...series.flatMap((s) => s.of.map((_, k) => (k === 0 ? s.name : "")))];
   // A series that keeps no figures has a name all the same.
-  for (const s of series) if (s.of.length === 0 && s.name !== "") into.push(s.name);
+  for (const s of series) if (s.of.length === 0 && s.name !== "") into.push(inLine(s.name));
   // By the cells that hold something: a few values may name as many rows as columns.
   const rows = new Map<number, [column: number, value: string][]>();
   for (const [k, column] of columns.entries())
@@ -204,7 +207,7 @@ function table(series: readonly Series[], into: string[], gathered: Gathered): v
     let line = "";
     let at = 0;
     for (const [k, value] of cells) {
-      line += "\t".repeat(k - at) + value;
+      line += "\t".repeat(k - at) + inLine(value);
       at = k;
     }
     if (isVisible(line)) into.push(line.trimEnd());

@@ -178,8 +178,8 @@ export const OUTSIDE_REFUSALS = {
     "The limit is not a whole number within the range allowed.",
     "Enter a number within the range shown.",
   ],
-  case_unknown: ["There is no such published case.", "Check the address, or look for the case in the list."],
-  edition_unknown: ["This case has no published edition of that number.", "Look at the editions listed."],
+  case_unknown: ["No such published case is held here.", "Check the address, or look for the case in the list."],
+  edition_unknown: ["No published edition of this case with that number is held here.", "Look at the editions listed."],
   door_malformed: [
     "This request could not be read.",
     "This is a fault of the page, not of what you did. Reload it, and tell an administrator of your team if it happens again.",

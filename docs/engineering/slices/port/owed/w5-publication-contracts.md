@@ -1,6 +1,6 @@
 # `w5-publication-contracts`: the contracts of `slice/public-docket` and `slice/publication`, on paper
 
-The papers are [`slice-public-docket.ts`](../../splits/contracts/slice-public-docket.ts) and [`slice-publication.ts`](../../splits/contracts/slice-publication.ts), made from the contract as pull request 401 has it with what `main` changed since. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers were `slice-public-docket.ts` and `slice-publication.ts`; all they held is now in the two packages' own contracts, and they have left their folder. They were made from the contract as pull request 401 has it with what `main` changed since. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|

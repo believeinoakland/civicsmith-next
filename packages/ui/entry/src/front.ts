@@ -150,6 +150,18 @@ function standingOf({ standing }: CasesPage["cases"][number]): View | null {
   return null;
 }
 
+/** That something later of a case may be missing here, or nothing where none is. */
+// canon:krb8v7 — A published case is revised only as a new edition
+const mayLack = ({ laterMissing }: CasesPage["cases"][number]): View | null =>
+  laterMissing === null ? null : changed(codeWord("public-docket", laterMissing.numbers));
+
+/** That a document was destroyed alone in the newest edition, which stays. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+const lacksDocument = ({ standing }: CasesPage["cases"][number]): View | null =>
+  standing.stamps.some(({ is }) => is === "document_deleted")
+    ? changed(codeWord("public-docket", "document_deleted"))
+    : null;
+
 /** The first of the findings a case relies on, as its newest edition says it, or that an order withholds it. */
 // canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
 const findingOf = ({ firstReliedOn: first }: CasesPage["cases"][number]): ViewPart =>
@@ -178,6 +190,8 @@ const published = (view: Front): View =>
                     said("screen.front.signed"),
                   ),
                   standingOf(one),
+                  lacksDocument(one),
+                  mayLack(one),
                 ],
                 says: findingOf(one),
               }),

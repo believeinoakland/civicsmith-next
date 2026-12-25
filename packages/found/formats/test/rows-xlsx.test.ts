@@ -7,7 +7,8 @@ import { losable, served } from "./support/files.ts";
 import { chart, diagram } from "./support/graphics.ts";
 import { cellAt, linesOf, opened, placed, rangeAt, structureOf, told, unreadOf, whole } from "./support/rows.ts";
 import { readWithin } from "./support/small-heap.ts";
-import { enc, type Member, REL, rels, sheet, sst, styles, type XlsxSpec, xlsx, zip } from "./support/zip.ts";
+import * as X from "./support/xls.ts";
+import { enc, type Member, ods, REL, rels, sheet, sst, styles, type XlsxSpec, xlsx, zip } from "./support/zip.ts";
 
 const S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
 const inline = (cell: string, text: string): string => `<c r="${cell}" t="inlineStr"><is><t>${text}</t></is></c>`;
@@ -49,6 +50,154 @@ test("a sheet's rows are lines numbered by their rows, a cell its text as readCe
   assert.deepEqual(read.totals, { paragraphs: null, rows: null, words: 8, setAside: 0 });
   assert.deepEqual(read.unread, []);
   assert.deepEqual([read.head.dialect, read.head.encoding, read.head.head], [null, null, null]);
+});
+
+// canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
+test("a tab inside a cell stands between no two cells of its row, and none of its chart's, while the cell keeps its own", async () => {
+  const bytes = one(row(3, inline("B3", "2"), '<c r="C3" t="s"><v>0</v></c>', inline("E3", "d")), {
+    sharedStrings: sst(["c\tq"]),
+    extra: [{ name: "xl/charts/chart1.xml", data: chart.replace("Roads", "Roads\tand&#10;paths") }],
+  });
+  const read = await whole(bytes, "xlsx");
+  assert.deepEqual(linesOf(read), [[3, "\t2\tc q\t\td"]]);
+  assert.ok(read.units[1]?.text.split("\n").includes("\t\tRoads and paths\tParks"), read.units[1]?.text);
+  const book = await C.readWorkbook(bytes);
+  assert.equal(book.ok && book.constants[1]?.value, "c\tq");
+});
+
+// canon:vkfdk1 — What the envelope adds
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("what a workbook hides is in its envelope, piece by piece as readWorkbook lists it, and what of it cannot be told is stated", async () => {
+  const cells = (name: string, rows: string, more = ""): string =>
+    `<table:table table:name="${name}"${more}>${rows}</table:table>`;
+  const biff = (n: number, hidden: boolean): Uint8Array =>
+    X.rec(0x0208, X.u16(n, 0, 0, 255, 0, 0, hidden ? 0x20 : 0, 0));
+  const rowsOf = (sheetOwn: string, first: number, last: number) =>
+    ({ sheet: sheetOwn, what: "rows", first, last }) as const;
+  const books = {
+    xlsx: xlsx({
+      sheets: [
+        {
+          name: "S",
+          xml: sheet(
+            '<row r="1"><c r="A1"><v>1</v></c></row><row r="2" hidden="1"/><row r="3" hidden="1"/><row r="5" hidden="1"/>',
+            '<cols><col min="2" max="3" hidden="1"/><col min="4" max="4" hidden="1"/></cols>',
+          ),
+        },
+        { name: "Kept", xml: sheet(""), state: "hidden" },
+        { name: "Rest", xml: sheet('<row r="1"/><row r="2"/>', '<sheetFormatPr zeroHeight="1"/>') },
+      ],
+    }),
+    ods: ods(
+      cells(
+        "S",
+        '<table:table-column/><table:table-column table:visibility="collapse" table:number-columns-repeated="3"/><table:table-row/>' +
+          '<table:table-row table:visibility="collapse"/><table:table-row table:visibility="filter"/><table:table-row/>' +
+          '<table:table-row-group table:display="false"><table:table-row/></table:table-row-group><table:table-row/>',
+      ) +
+        '<table:table table:name="Kept" table:display="false"/>' +
+        cells("Rest", '<table:table-row table:number-rows-repeated="2"/>') +
+        cells("Shown", '<table:table-row table:number-rows-repeated="1048574" table:visibility="collapse"/>'),
+    ),
+    xls: X.xls({
+      sheets: [
+        {
+          name: "S",
+          records: [X.rec(0x007d, X.u16(1, 3, 0, 0, 1, 0)), biff(1, true), biff(2, true), biff(4, true)],
+        },
+        { name: "Kept", state: 1 },
+        { name: "Rest", records: [X.rec(0x0225, X.u16(2, 0)), biff(0, false), biff(1, false)] },
+      ],
+    }),
+  };
+  for (const [format, bytes] of Object.entries(books) as [keyof typeof books, Uint8Array][]) {
+    const last = {
+      xlsx: rowsOf("Rest", 3, 1_048_576),
+      ods: rowsOf("Shown", 1, 1_048_574),
+      xls: rowsOf("Rest", 3, 65_536),
+    };
+    const hidden: readonly C.HiddenPart[] = [
+      { sheet: "S", what: "columns", first: 2, last: 4 },
+      rowsOf("S", 2, 3),
+      rowsOf("S", 5, 5),
+      { sheet: "Kept", what: "sheet", state: "hidden" },
+      last[format],
+    ];
+    const book = await C.readWorkbook(bytes);
+    assert.deepEqual(book.ok && book.hidden, hidden, format);
+    const listed: C.EnvelopeRead[] = [];
+    let cursor: C.StructureCursor | null = null;
+    do {
+      const piece: C.StructurePiece | C.DocumentRefusal = await (await opened(bytes, format)).structurePiece(cursor, {
+        units: 1,
+      });
+      assert.ok(piece.ok);
+      assert.ok(piece.lists.envelope.length <= 1);
+      assert.ok(piece.lists.unread.every((u) => !u.misses.includes("envelope")));
+      listed.push(...piece.lists.envelope);
+      cursor = piece.next;
+    } while (cursor !== null);
+    const rest = { place: null, at: null, author: null, date: null, initials: null, text: null };
+    assert.deepEqual(
+      listed,
+      hidden.map((part) => ({ item: "hidden-part", hidden: part, ...rest })),
+      format,
+    );
+  }
+
+  const untold = await structureOf(one('<row r="1" hidden="1"/><row r="x" hidden="1"/>'), "xlsx");
+  assert.equal(untold.envelope.length, 1);
+  const lost = { part: "xl/worksheets/sheet1.xml", count: 1, textLost: false, misses: ["envelope"] } as const;
+  assert.deepEqual(untold.unread, [unreadOf("part-malformed", lost)]);
+
+  // One cut within its last hidden row's record, and one that is no sheet at all.
+  const cut = X.stream({ sheets: [{ name: "S", records: [biff(1, true), biff(5, true)] }] });
+  const short = await structureOf(X.xls(cut.subarray(0, -14)), "xls");
+  assert.deepEqual(
+    short.envelope.map((e) => e.item === "hidden-part" && e.hidden),
+    [rowsOf("S", 2, 2)],
+  );
+  assert.deepEqual(short.unread, [unreadOf("markup-unterminated", { part: "Workbook/S" })]);
+  for (const xml of ["words", "", "<html/>"]) {
+    const none = xlsx({
+      sheets: [
+        { name: "S", xml: sheet("") },
+        { name: "None", xml },
+      ],
+    });
+    const stated = [unreadOf("part-malformed", { part: "xl/worksheets/sheet2.xml", apart: true })];
+    assert.deepEqual((await structureOf(none, "xlsx")).unread, stated, xml);
+    assert.deepEqual((await whole(none, "xlsx")).unread, stated, xml);
+    const book = await C.readWorkbook(none);
+    assert.equal(!book.ok && book.code, "part-malformed", xml);
+    const bare = await C.readWorkbook(ods("", { content: xml }));
+    assert.equal(!bare.ok && bare.code, "part-malformed", xml);
+  }
+});
+
+// canon:vkfdk1 — What the envelope adds
+// canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
+test("a sheet's hidden columns are one run however they are listed, and one with no place refuses no reading of its cells", async () => {
+  const hiding = (...columns: readonly string[]): Uint8Array => {
+    const cols = columns.map((c) => `<col ${c} hidden="1"/>`).join("");
+    return xlsx({
+      sheets: [{ name: "S", xml: sheet('<row r="1"><c r="A1"><v>1</v></c></row>', `<cols>${cols}</cols>`) }],
+    });
+  };
+  const overlapping = hiding('min="4" max="5"', 'min="2" max="3"', 'min="3" max="6"');
+  const run = { sheet: "S", what: "columns", first: 2, last: 6 } as const;
+  const book = await C.readWorkbook(overlapping);
+  assert.deepEqual(book.ok && book.hidden, [run]);
+  assert.deepEqual(
+    (await structureOf(overlapping, "xlsx")).envelope.map((e) => e.item === "hidden-part" && e.hidden),
+    [run],
+  );
+
+  const placeless = hiding('min="0" max="0"');
+  const cells = await C.readCells(placeless, { sheet: "S", range: null });
+  assert.deepEqual(cells.ok && cells.rows, [["1"]]);
+  const refused = await C.readWorkbook(placeless);
+  assert.equal(!refused.ok && refused.code, "part-malformed");
 });
 
 // canon:trjac3 — A workbook's sheet and a deck's speaker notes each have an indexed unit

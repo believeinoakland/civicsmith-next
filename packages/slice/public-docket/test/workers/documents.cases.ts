@@ -149,13 +149,28 @@ export const Cases = casesObject({
       );
       assert.deepEqual(
         editionStanding(w.docket, other).stamps.slice(-1),
-        [{ at: "2026-12-21T09:30:00.000Z", is: "ordered", by, effect: "seal", parts: [part], endedBy: [] }],
+        [
+          {
+            at: "2026-12-21T09:30:00.000Z",
+            is: "ordered",
+            by,
+            effect: "seal",
+            parts: [part],
+            why: "A judge ordered that part of this case be withheld.",
+            endedBy: [],
+          },
+        ],
         label,
       );
       await place(w, ONE, unseal(by.entry));
       barred(w, null, null, `${label}, ended`);
       assert.deepEqual(withheldIn(w.docket, other), [], label);
     }
+    // The words of an order's own entry are withheld on its stamps too, by the order that withholds the entry.
+    const first = await place(w, ONE, order("seal", [{ part: "material", material: SEALED }]));
+    const over = { case: ONE, entry: await place(w, ONE, order("seal", [{ part: "entry", entry: first }])) };
+    const stamp = editionStanding(w.docket, { case: TWO, edition: 1 }).stamps.at(-1);
+    assert.deepEqual(stamp?.is === "ordered" ? stamp.why : null, { withheld: over });
   },
 
   // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes

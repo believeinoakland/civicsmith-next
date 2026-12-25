@@ -6,7 +6,7 @@ import { restoreUnready } from "@civicsmith/slice-restore";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { FILE_KINDS, type FileAskedOf, type Installed, PATHS } from "../../contract.ts";
 import { compose } from "../../src/compose.ts";
-import { answer } from "../../src/door.ts";
+import { answer, publicFile } from "../../src/door.ts";
 import { Strangers } from "../../src/strangers.ts";
 import {
   CLAIM,
@@ -387,6 +387,20 @@ export const Cases = casesObject({
     assert.deepEqual(await homes(await enter("bo")), { cases: [...open].sort(), unknown: ["out_of_sight"] });
     assert.deepEqual(await homes(fay), { cases: [...open, [kept, "Who gave me this?", 1]].sort(), unknown: [] });
   },
+
+  // canon:krb8v7 — A published case is revised only as a new edition
+  "a published file is given with the cases of which something later may be missing, and without the header where none is":
+    async () => {
+      const bytes = new TextEncoder().encode("a published text");
+      const given = async (laterMissing: readonly string[]) => {
+        const read = async () => ({ ok: true as const, value: bytes });
+        const file = { size: bytes.length, name: "a.txt", media: "text/plain", show: "in_page", laterMissing, read };
+        const said = await publicFile(file as unknown as Parameters<typeof publicFile>[0], { etag: '"t"' });
+        assert.deepEqual([await said.text(), said.headers.get("etag")], ["a published text", '"t"']);
+        return said.headers.get("civicsmith-later-missing");
+      };
+      assert.deepEqual([await given(["one", "two"]), await given([])], ["one, two", null]);
+    },
 
   "a program missing what it needs to start says so to every request, and changes nothing": async (state, env) => {
     const { ask, post } = await started(state, env, { SOURCE_KEY: "short" });

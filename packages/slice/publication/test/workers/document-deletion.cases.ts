@@ -17,6 +17,7 @@ import {
   placesCarrying,
   publishedEdition,
   readPublishedFile,
+  removedFrom,
   restingDocuments,
   whereIs,
 } from "../../contract.ts";
@@ -30,6 +31,7 @@ import {
   clearing,
   clearingEntry,
   contentLeg,
+  deleteEdition,
   document,
   documentDeletion,
   entryOf,
@@ -342,6 +344,37 @@ export const Cases = casesObject({
         barred.map(({ code, file: its }) => [code, its]),
         [["material_unlawful", askedFile]],
       );
+    },
+
+  // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+  "whoever would build on an edition is told what is gone from it now, and the newest later one that lacks nothing":
+    async (state, env) => {
+      const w = await world(state, env);
+      const of = newCase(w);
+      await publish(w, caseOf(of));
+      for (const _ of [2, 3]) {
+        w.clock.advance(1_000);
+        await publish(w, revised(w, of, {}, [{ key: "lease" }]));
+      }
+      const told = (edition: number) => {
+        const its = value(removedFrom(w.publication, at(of, edition)));
+        return its === null ? null : [its.by.map((one) => one.is), its.conclusions, its.next];
+      };
+      assert.deepEqual([1, 2, 3].map(told), [null, null, null]);
+      refused(removedFrom(w.publication, at(of, 4)), "edition_unknown");
+
+      // An order reaches every edition that carries the document, so none is left to rely on.
+      const ordered = await place(w, of, order("delete", [{ part: "material", material: MINUTES }]));
+      assert.deepEqual([told(1), told(3)], Array(2).fill([["ordered"], "unchanged", null]));
+      await place(w, of, documentDeletion(MINUTES, { is: "court_order", order: { case: of, entry: ordered } }));
+      assert.deepEqual(told(1), [["ordered", "document_deleted"], "unchanged", null]);
+      await place(w, of, unseal(ordered));
+      assert.deepEqual([told(1), told(2)], [[["document_deleted"], "unchanged", 3], null]);
+
+      await place(w, of, { kind: "withdrawal", shelf: "listed", reason: "We were wrong." }, { edition: 3 });
+      assert.deepEqual(told(1), [["document_deleted"], "unchanged", 2]);
+      await deleteEdition(w, of, 2);
+      assert.deepEqual([told(1), told(2)], [[["document_deleted"], "unchanged", null], null]);
     },
 
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
