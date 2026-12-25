@@ -308,8 +308,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     left: new Set<string>(),
     /** Whether a litigation hold stands, on everything or on one project; `null` where that cannot be told. */
     hold: false as boolean | null | string,
-    /** Which archives the record knows to hold some bytes. */
-    archives: new Map<Sha256Hex, readonly Sha256Hex[]>(),
+    /** The archives that the record says some bytes were cut from, by their documents, and the bytes of each. */
+    archives: new Map<Sha256Hex, readonly Id<string>[]>(),
+    archiveBytes: new Map<Id<string>, Sha256Hex>(),
     /** The projects nobody but their creator ever joined. */
     ownMatters: new Set<string>([MINE]),
     /** The projects hidden now, and when each was last made so. */
@@ -948,7 +949,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     projects: owners,
     captures: (documents) => {
       if (whole.ctx === null) throw new Error("the whole object is not started yet");
-      return heldDocuments(reviewing, whole.ctx, documents).map((one) => one?.capture ?? null);
+      const held = heldDocuments(reviewing, whole.ctx, documents);
+      return documents.map((one, i) => held[i]?.capture ?? here.archiveBytes.get(one) ?? null);
     },
     containers: (files) => files.map((one) => here.archives.get(one) ?? []),
   });

@@ -37,6 +37,7 @@ import {
   file,
   finding,
   held,
+  id,
   LEASE,
   LEASE_Q,
   LEASE_TEXT,
@@ -191,7 +192,9 @@ export const Cases = casesObject({
       const [covered, zipped] = [file("the minutes, covered"), file("the minutes and the lease, zipped")];
       const sealedAs = sha256("the minutes, sealed");
       w.now.bytes.set(MINUTES_ID, MINUTES);
-      w.now.archives.set(MINUTES, [zipped]);
+      const ZIPPED_ID = id<string>("INFO-2026-0011-zipped");
+      w.now.bytes.set(ZIPPED_ID, zipped);
+      w.now.archives.set(MINUTES, [ZIPPED_ID]);
       await publish(w, caseOf(one));
       w.clock.advance(1_000);
       // The second edition carries a covered copy, and the archive it was cut from beside the lease.
@@ -297,7 +300,8 @@ export const Cases = casesObject({
       const [mail, mailText] = [file("the mail that brought the minutes"), file("the mail and the minutes, as text")];
       const [scan, wordless] = [file("a scan of the same meeting"), file(writeExtractedText([]))];
       const [MAIL_ID, SCAN_ID] = ["INFO-2026-0009-mail", "INFO-2026-0010-scan"];
-      w.now.archives.set(MINUTES, [mail]);
+      w.now.bytes.set(MAIL_ID, mail);
+      w.now.archives.set(MINUTES, [id<string>(MAIL_ID)]);
       const [, lease] = caseOf(of).materials;
       assert.ok(lease !== undefined);
       const { leg, calculation, rentFile, askedFile } = overAsking(LEASE, MINUTES);
