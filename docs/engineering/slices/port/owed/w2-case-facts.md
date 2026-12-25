@@ -7,6 +7,8 @@
 - `slice/case-facts`: the row on items that the new names leave out: `ByDay` and `AnyCalculation` are exported.
 - `slice/case-facts`: every "Owes" row that `w2-case-contracts.md` has for whoever gives it its code.
 - `tool/case-checker`: its specification of the format says that the `address` of a register's file that was served is null where the publisher's record tells it no more, as `w2-case-contracts.md` asks of the pull request that changes `RegisterFile`.
+- `ui/published`: it asks the words that moved with their codes under `slice/case-facts`' name, and `edge/words` sends them to a stranger's browser with those of `slice/case-document`.
+- `slice/content`, `ui/published`: the notices `nyz9y9rza`, `n6fs076fd` and `nmv8j1tjq` ask nothing more of their code.
 
 ## Owed by others
 
@@ -23,6 +25,6 @@
 - `slice/case-facts` * -> none: the other items are those passed on before, with the same words, or new; `writeCalculationInput` now throws on a cell nested past what `readCalculationInput` reads, and none of its users writes one.
 - `slice/case-document` * -> none: the items that left it had no user here but those this pull request mends; `FixedWordKey` has one key more.
 - `slice/publication` * -> none: the same types, taken from their own package, and named as its in one comment.
-- `slice/content` * -> none: three comments name `slice/case-facts` as the holder of `pixelsDigest`, `COVERED_MARK` and `sealedOriginal`.
+- `slice/content` * -> none: three comments name `slice/case-facts` as the holder of `pixelsDigest`, `COVERED_MARK` and `sealedOriginal`, and two name `kernel/passages` as what is given the passage reader and asks it.
 - `slice/case-preparation` * -> none: two comments name `slice/case-facts` as the holder of `dayOf` and `sealedOriginal`.
 - `found/images` * -> none: one comment names `slice/case-facts` as the holder of `startPixelsDigest`.
