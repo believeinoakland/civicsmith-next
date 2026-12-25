@@ -4,9 +4,9 @@
 // here too, since they are found by the same lists.
 //
 // It is pure: it keeps nothing, asks nobody, declares no table and no op, and never throws. What a run read, and
-// whether somebody may still read it, `slice/assistant` says, which alone uses this package; whether an address was
-// found is `slice/run-web`'s to say. The lists of words are data here, one for each language they are written in, and a
-// sentence in no such language passes only as a quote.
+// whether somebody may still read it, `slice/assistant` says; whether an address was found is `slice/run-web`'s to
+// say. The lists of words are data here, one for each language they are written in, and a sentence in no such
+// language passes only as a quote (`language_unlisted`).
 //
 // Rule: how things are compared. A sentence is judged against what this run read, or this reading for a standing
 // question, and against no other. A quote is compared after one form for spaces and Unicode, and shown as the document
@@ -45,8 +45,10 @@ export type AnswerSentence = {
  *  so; it states a cause no source or concluded finding does; it gives a verdict, a likelihood or a rating; it states
  *  significance, or speaks for a population with no recorded draw; it says that something was done, saved, sent or
  *  asked for, since what a run did is told by the system alone (`RunShown`); it holds an address outside a quote, which
- *  has its own place (`suggests`); or it rests on nothing. The last two are of its reader, whatever the sentence: they
- *  have left the project the run was over, or may no longer see something it read (`resultWithout`). */
+ *  has its own place (`suggests`); it is no quote, and is in a language that the check has no lists of words for, so
+ *  that nobody can say whether it does any of these; or it rests on nothing. The last two are of its reader, whatever
+ *  the sentence: they have left the project the run was over, or may no longer see something it read
+ *  (`resultWithout`). */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
@@ -64,6 +66,7 @@ export type SentenceWithheld =
   | "significance_stated"
   | "act_claimed"
   | "address_apart"
+  | "language_unlisted"
   | "rests_on_nothing"
   | "left_project"
   | "no_longer_seen";
@@ -75,21 +78,21 @@ export type SentenceWithheld =
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
 /** What a run came to, after the check. A sentence that failed it is left out, never reworded, and `withheld` says why,
- *  once for each. An answer with none left says that it could not be established. The one question back, and what was
- *  understood, are the AI's own words and rest on nothing, so they are checked as a sentence that only joins others is:
- *  one that states a figure, a quote, a rule, an absence, a cause or a verdict is withheld. `suggests` is each address
- *  the assistant names that the run did not find, or may not visit, for the member to decide on; it stands nowhere
- *  else. Everything here is the machine's work, and no part of the record.
+ *  once for each. An answer with none left says that it could not be established. The one question back, and the words
+ *  of an interview's next question, are the AI's own and rest on nothing, so they are checked as `checkJoiningWords`
+ *  does. `suggests` is each address the assistant names that the run did not find, or may not visit, for the member to
+ *  decide on; it stands nowhere else. Everything here is the machine's work, and no part of the record.
  *
  *  - `answer`: with one question back where it could not tell what was meant, and the acts it offers next, such as one
  *    that would find what is not held: only one of those the composition root lists (`AssistantStart.offers`), each of
- *    which opens where the member does it, and does nothing by itself. `legal` says that it speaks of what a law or
- *    rule says, which is information and no advice.
+ *    which opens where the member does it, and does nothing by itself. `legal` says that a sentence of it speaks of
+ *    what a law or rule says, which is information and no advice.
  *  - `draft`: for a field, in one framing or more, with the mark to keep beside the words when a member saves them.
  *  - `note`: beside a document, on a question.
- *  - `interview`: the next question to ask, in words; or, once all were asked, the answers for the member to check.
+ *  - `interview`: the next question to ask, in the AI's words, `null` where they were withheld, and it is then asked in
+ *    the interview's own; or, once all were asked, the answers for the member to check.
  *  - `proposed`: what it raised stands in `RunShown` of `slice/assistant`; here is how many it held back as failing the
- *    check. */
+ *    check, `null` to a member who may no longer see all that it read. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
 // canon:ej0xnp — The assistant answers only from what the team holds
@@ -119,10 +122,10 @@ export type RunResult = {
   | { readonly is: "note"; readonly document: Id<string>; readonly sentences: readonly AnswerSentence[] }
   | {
       readonly is: "interview";
-      readonly next: { readonly to: InterviewQuestion; readonly words: string } | null;
+      readonly next: { readonly to: InterviewQuestion; readonly words: string | null } | null;
       readonly answers: readonly { readonly to: InterviewQuestion; readonly words: string; readonly draft: DraftId }[];
     }
-  | { readonly is: "proposed"; readonly heldBack: number }
+  | { readonly is: "proposed"; readonly heldBack: number | null }
 );
 
 // ---- the check ----
@@ -173,6 +176,18 @@ export declare const checkAnswer: (
   },
   AnswerUnreadable
 >;
+/** Takes words of the AI's own that rest on nothing named, such as what it understood a run to be asked or its question
+ *  back, with what the run read and what the member asked, and returns why they may not be shown, `null` where they
+ *  may. They are judged whole, as a sentence that only joins others is: words that state a figure, a quote, a rule, an
+ *  absence, a cause or a verdict, claim an act or name an address may not. As in an answer, a telephone number or a
+ *  street is no reason. */
+// canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
+// canon:8hbfjw — The assistant never infers a cause
+// canon:t52pyd — An answer in Civicsmith's own voice shows each baseline and the measured difference, and gives no verdict
+export declare const checkJoiningWords: (
+  words: string,
+  against: Pick<CheckedAgainst, "read" | "asked">,
+) => SentenceWithheld | null;
 /** The words hold what reads as a telephone number or a street address. An office's reads alike, and counts too; the
  *  passage that states it can still be cited. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
@@ -197,10 +212,12 @@ export declare const checkProposed: (
  *  A sentence, a framing, a note or an answer of the interview stays only where both hold: all it rests on is among
  *  those readings, and it passes the check against them alone; and each word of it stands in what it rests on, in what
  *  the member asked, or in the list of words that only join others. Of any other it can't be told what it rests on,
- *  since its AI had read the rest before it wrote, so it is left out: a sentence that only joins others most of all. An
- *  address suggested stays where one of those readings, or the member, shows it; an act offered stays where what it is
- *  on is among them. Where anything was left out `withheld` is that why alone, said once, so that neither how much nor
- *  what it was can be told. Words are never changed. */
+ *  since its AI had read the rest before it wrote, so it is left out: a sentence that only joins others most of all.
+ *  The question back, and the words of the interview's next question, stay by `wordsWithout`, and are `null` otherwise.
+ *  An address suggested stays where one of those readings, or the member, shows it; an act offered stays where what it
+ *  is on is among them, and one on nothing goes. `legal` stays only where a sentence is left, and `heldBack` is `null`.
+ *  Where anything was left out `withheld` is that why alone, said once, so that neither how much nor what it was can be
+ *  told. Words are never changed. */
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 // canon:m3nb22 — A count is a disclosure
 export declare const resultWithout: (

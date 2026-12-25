@@ -34,7 +34,8 @@
 //
 // | What | Goes |
 // |---|---|
-// | the showings and sendings of a run or a reading, and what its searches brought | in the transaction that ends it, a litigation hold or none (`endRunWeb`) |
+// | the showings and sendings of a run or a reading, and what its searches brought | in the transaction that ends it, a litigation hold or none (`endRunWeb`), but for the next row |
+// | each address tried that a document of the record showed, with that document (`placesProposed`) | with the document (`forgetWebOf`), or when the run is expunged; the run's end leaves it |
 // | the words of its searches | with what it was asked and answered (`forgetRunWeb`), or with a document that it had read (`forgetWebOf`) |
 // | each address tried that was made from another, with that one | when the run is expunged, or with the document that showed that one |
 // | that a search was made, when, by what and how it came out | never; and its look stays in the log |
@@ -162,8 +163,8 @@ export declare const endRunWeb: (web: RunWeb, tx: Transaction, run: RunId) => vo
  *  check answered. */
 export type ExpungingWith = { readonly ground: ExpungeGround; readonly hold: HoldAnswer };
 /** Takes the open transaction of the caller and an answer, `null` in place of its number for every one of the run's,
- *  and removes the words of its searches; and, with an expunging, the addresses the run tried too, leaving
- *  tombstones. */
+ *  and removes the words of its searches; and, with an expunging, the addresses the run tried too, places among them,
+ *  leaving tombstones. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export declare const forgetRunWeb: (
@@ -210,8 +211,8 @@ export declare const addressStands: (
 ) => AddressStands | null;
 
 /** The address is not one the run was shown, whoever showed it, nor differs from one only by a date or a short number
- *  (`intake/fetch`'s `addressVaried`), so it may be one an AI composed. The assistant suggests it to the member, who
- *  decides. */
+ *  (`addressVaried` of `intake/addresses`), so it may be one an AI composed. The assistant suggests it to the member,
+ *  who decides. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type AddressComposed = "address_composed";
 /** The address was made from one the run was shown, and the run has tried as many such as it may
@@ -269,14 +270,15 @@ export type SearchCame = "found" | "nothing_found" | "refused" | "no_credit" | "
 /** A search of the open web that a run made, and all that is kept of it: when; by what; the words asked; how it came
  *  out; and, where the service that refused it said, from when it may be asked again, else `null`.
  *
- *  It stands in the log of looks, at the internet's level, under the run, as `look`: that it was made, when, by which
- *  engine and how it came out, each a code, and never its words. An AI wrote them from what a member asked, so they can
- *  tell what that was. They go by the rule in the head, and are in no log, item or export: `words` is `null` once they
- *  are gone, and where an AI's provider does not say them or says blank ones. An AI's own words longer than
- *  `RUN_WEB_LIMITS.search` are held up to that length, and `cut` says so. While they are held, or from their own
- *  device, a member who wants the search on the record, to show in a case where the team looked, puts it there with its
- *  words by an act of theirs: they state it as a lead and record the look on it (`slice/looks`' `recordLead` and
- *  `recordLeadLook`). The assistant may offer that, and never does it.
+ *  It stands in the log of looks, at the internet's level, under the run, as `look`, which is `null` until the log has
+ *  answered (`carryOwedLooks`), as a stop may put off: that it was made, when, by which engine and how it came out,
+ *  each a code, and never its words. An AI wrote them from what a member asked, so they can tell what that was. They go
+ *  by the rule in the head, and are in no log, item or export: `words` is `null` once they are gone, and where an AI's
+ *  provider does not say them or says blank ones. An AI's own words longer than `RUN_WEB_LIMITS.search` are held up to
+ *  that length, and `cut` says so. While they are held, or from their own device, a member who wants the search on the
+ *  record, to show in a case where the team looked, puts it there with its words by an act of theirs: they state it as
+ *  a lead and record the look on it (`slice/looks`' `recordLead` and `recordLeadLook`). The assistant may offer that,
+ *  and never does it.
  *
  *  The results go as the run ends, and are in no log, answer or export. `captures` says whether an address among them
  *  could be captured at the assistant's request, which it cannot where an AI's provider hands its results to nobody.
@@ -296,7 +298,7 @@ export type WebSearched = {
   readonly by: SearchedBy;
   readonly words: string | null;
   readonly cut: boolean;
-  readonly look: LookId;
+  readonly look: LookId | null;
   readonly came: SearchCame;
   readonly askAgain: Instant | null;
   readonly captures: boolean;
@@ -389,8 +391,8 @@ export declare const readWebPage: Op<
 
 /** Takes the handle, and returns the places runs proposed to look, for the frontier's channel `proposal`, at the
  *  internet and at the documents' level: each address a run tried that a document of the record showed it, with that
- *  document (`KnownHow.foundIn`), seen by whoever sees the document. It stays known once it was looked at, and goes
- *  with the document. An address a search, a page or a member showed is no such place, nor is one the assistant
- *  made. */
+ *  document (`KnownHow.foundIn`), seen by whoever sees the document. It is kept as the run ends, stays known once it
+ *  was looked at, and goes with the document, or as the run is expunged. An address a search, a page or a member showed
+ *  is no such place, nor is one the assistant made. */
 // canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead
 export declare const placesProposed: (web: RunWeb, level: SearchLevel) => FrontierSource;
