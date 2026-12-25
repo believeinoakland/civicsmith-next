@@ -71,7 +71,11 @@ import {
 } from "./src/declare.ts";
 import { expungeHeld as expungeHeldImpl } from "./src/expunge.ts";
 import { heldFlag as heldFlagImpl, settleHeldFlag as settleHeldFlagImpl } from "./src/flag.ts";
-import { limitWhenMade as limitWhenMadeImpl, openHeld as openHeldImpl } from "./src/open.ts";
+import {
+  limitWhenMade as limitWhenMadeImpl,
+  openHeld as openHeldImpl,
+  subjectsOf as subjectsOfImpl,
+} from "./src/open.ts";
 import { personsHeld as personsHeldImpl } from "./src/persons.ts";
 import {
   QUESTION_KEEPING_READINGS as QUESTION_KEEPING_READINGSImpl,
@@ -358,6 +362,15 @@ export const SUBJECTS_MAX: 50 = SUBJECTS_MAXImpl;
  *  projects where the question is not; or there are too many. The items name each; of too many, a fact gives the
  *  `bound`. */
 export type SubjectUnknown = "subject_unknown";
+/** Takes the reading handle, the call's context, subjects, and of the question they are for whom it is limited to and
+ *  those it is about beside them, and returns them as a question holds them, each once, less any beside them; or
+ *  refuses. It is the one judge of what a question may be tied to. */
+export const subjectsOf: (
+  held: HeldQuestions,
+  ctx: CallContext,
+  asked: readonly SubjectAsked[],
+  of: { readonly limitedTo: HeldQuestion["limitedTo"]; readonly beside: readonly Subject[] },
+) => Outcome<readonly Subject[], SubjectUnknown, OffendingItems> = subjectsOfImpl;
 
 /** A person whom a question's words or subjects may name and for whom the record holds no public role: their entry; a
  *  name of theirs; and `false` where the lines the call may see were read and give none, or `null` where they could not
