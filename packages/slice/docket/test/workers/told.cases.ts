@@ -7,6 +7,7 @@ import * as C from "../../contract.ts";
 import { type About, asCoveredCopy, fileOf, publish } from "./editions.ts";
 import {
   DAY,
+  deletionOrdered,
   HOUR,
   MINUTES,
   OFFICE,
@@ -256,8 +257,8 @@ export const Cases = casesObject({
         place: "deletion",
         case: of,
         what: { edition: 1 },
-        ground: { unlawful: [fileOf(MINUTES)] },
-        reason: "It showed something nobody may hold.",
+        ground: await deletionOrdered(w, of),
+        reason: "A judge ordered it deleted.",
       } as const;
       const { seen } = await w.done("bo", C.beforeDeletion, asked);
       await w.done("bo", C.deleteForCause, { ...(await w.signed(asked)), seen });
@@ -266,12 +267,13 @@ export const Cases = casesObject({
         [`${of}#edition-1`, "edition_published", "2026-12-22"],
         [`${of}#entry-1`, "entry_response", "2026-12-23"],
         [`${of}#entry-1`, "response_received", "2026-12-22"],
-        [`${of}#entry-2`, "entry_deletion", "2026-12-23"],
+        [`${of}#entry-2`, "entry_court_order", "2026-12-23"],
+        [`${of}#entry-3`, "entry_deletion", "2026-12-23"],
       ];
       assert.deepEqual((await lane(harbor)).sort(), all.sort());
       assert.deepEqual(await lane(other), []);
       const second = { from: "2026-12-23", to: "2026-12-23" };
-      assert.equal((await lane(harbor, second)).length, 3);
+      assert.equal((await lane(harbor, second)).length, 4);
       const document = await w.fetched("order", "It is ordered.\n");
       const order = { effect: "seal", parts: [{ part: "entry", entry: 1 }] } as const;
       const says = "A judge ordered that the reply be withheld.";

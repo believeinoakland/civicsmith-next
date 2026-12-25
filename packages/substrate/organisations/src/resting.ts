@@ -1,6 +1,6 @@
-// What here rests on documents about to be limited to some projects, by no edge of the record, and how a line, an
-// identity claim or a person fact would then stand. Each is seen only with everything it names, so it goes with the
-// first of them to go; what it names besides is left behind.
+// What here rests on documents about to be limited to some projects, by no edge of the record, and how a line would then
+// stand. A line is seen only with everything it names, so it goes with the first of them to go; what it names besides is
+// left behind.
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -17,12 +17,10 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsConcerning, factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { Organisations } from "../contract.ts";
-import { claimRests } from "./identity.ts";
-import { isTie, lineRow } from "./lines.ts";
-import { factRow } from "./people.ts";
+import { lineRow, seenBy } from "./lines.ts";
 import { text } from "./shapes.ts";
 import { OrgState } from "./state.ts";
-import { IDENTITY_CLAIM, LINE, LINE_WITHDRAWAL, PERSON_FACTS } from "./tables.ts";
+import { LINE, LINE_WITHDRAWAL } from "./tables.ts";
 
 /** Something still seen outside the projects, part of which goes with the documents. */
 const LEFT_BEHIND: readonly StandsOutside[] = ["apart", "goes"];
@@ -32,38 +30,18 @@ const listed = (ids: Iterable<string>): string => canonicalJson([...new Set(ids)
 /** How what each thing here is seen by stands, once the documents asked are limited. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 class Outside {
-  readonly #state: OrgState;
   readonly document: (bundle: Id<string>) => StandsOutside;
   readonly event: (event: Id<string>) => StandsOutside;
 
   constructor(state: OrgState, asked: LimitAsked) {
-    this.#state = state;
     this.document = documentOutside(state.record, asked);
     this.event = eventsOutside(state.time, asked);
   }
 
-  /** A line: the document its passage lies in, and each event that bounds it. A declared tie names neither. */
+  /** A line: the document its passage lies in, and each event that bounds it. */
   line(row: Row): readonly StandsOutside[] {
-    if (isTie(row)) return [];
-    const events = [row.from_event, row.to_event].filter((event) => event !== null);
-    return [
-      ...(row.document === null ? [] : [this.document(text(row.document) as Id<string>)]),
-      ...events.map((event) => this.event(text(event) as Id<string>)),
-    ];
-  }
-
-  /** An identity claim: each document it cites, and each line held that corroborates it. */
-  claim(row: Row): readonly StandsOutside[] {
-    const { documents, lines } = claimRests(row);
-    const held = lines.map((id) => lineRow(this.#state, id)).filter((line) => line !== null);
-    return [
-      ...documents.map((document) => this.document(document as Id<string>)),
-      ...held.map((line) => outsideTogether(this.line(line))),
-    ];
-  }
-
-  personFact(row: Row): readonly StandsOutside[] {
-    return [this.document(text(row.document) as Id<string>)];
+    const { documents, events } = seenBy(row);
+    return [...documents.map(this.document), ...events.map(this.event)];
   }
 }
 
@@ -74,11 +52,7 @@ export function linesOutside(organisations: Organisations): OutsideReader {
     const outside = new Outside(state.serve(), asked);
     return (id) => {
       const line = lineRow(state, id);
-      if (line !== null) return outsideTogether(outside.line(line));
-      const [claim] = state.rows(sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${id}`);
-      if (claim !== undefined) return outsideTogether(outside.claim(claim));
-      const fact = factRow(state, id);
-      return outsideTogether(fact === null ? [] : outside.personFact(fact.row));
+      return outsideTogether(line === null ? [] : outside.line(line));
     };
   };
 }
@@ -109,13 +83,6 @@ export function linesResting(organisations: Organisations, whole: () => CallCont
         sql`SELECT l.*, w.line AS ended FROM ${LINE} l LEFT JOIN ${LINE_WITHDRAWAL} w ON w.line = l.id WHERE l.document IN (SELECT value FROM json_each(${limited})) OR l.from_event IN (SELECT value FROM json_each(${going})) OR l.to_event IN (SELECT value FROM json_each(${going}))`,
       )
       .filter((row) => keep(row, row.ended === null, outside.line(row)) && row.ended === null);
-    for (const row of state.rows(sql`SELECT * FROM ${IDENTITY_CLAIM}`))
-      keep(row, row.withdrawn_at === null, outside.claim(row));
-    for (const table of PERSON_FACTS)
-      for (const row of state.rows(
-        sql`SELECT * FROM ${table} WHERE document IN (SELECT value FROM json_each(${limited}))`,
-      ))
-        keep(row, row.withdrawn_at === null, outside.personFact(row));
     const fact = factsOutside(state.money, whole, asked);
     const concerning = factsConcerning(
       state.money,

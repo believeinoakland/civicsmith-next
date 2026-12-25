@@ -5,7 +5,10 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!test/**/{copies,moving,readers,writing}.{test,cases}.ts"
       ]
     },
@@ -13,7 +16,10 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{case-drafts,copies,declared,keeping,moving,proposals,readers,removing,shapes}.{test,cases}.ts"
       ]
@@ -22,7 +28,10 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{case-drafts,declared,keeping,moving,proposals,readers,removing,shapes,writing}.{test,cases}.ts"
       ]
@@ -31,7 +40,10 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{case-drafts,copies,declared,keeping,moving,proposals,removing,shapes,writing}.{test,cases}.ts"
       ]
@@ -40,7 +52,10 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{case-drafts,copies,declared,keeping,proposals,readers,removing,shapes,writing}.{test,cases}.ts"
       ]

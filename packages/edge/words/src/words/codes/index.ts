@@ -73,6 +73,7 @@ import { dimension } from "./kernel-dimension.ts";
 import { grammar } from "./kernel-grammar.ts";
 import { instance } from "./kernel-instance.ts";
 import { ops } from "./kernel-ops.ts";
+import { passagesNotCitable } from "./kernel-passages.ts";
 import { provenance, provenanceOwnBrowserSource, provenanceUnmet } from "./kernel-provenance.ts";
 import { record } from "./kernel-record.ts";
 import { recordDeclared } from "./kernel-record-declared.ts";
@@ -188,7 +189,8 @@ import { law } from "./substrate-law.ts";
 import { money } from "./substrate-money.ts";
 import { norms, normsInForceAnswerAnswer } from "./substrate-norms.ts";
 import { obligations } from "./substrate-obligations.ts";
-import { organisations, organisationsPersonFactKind } from "./substrate-organisations.ts";
+import { organisations } from "./substrate-organisations.ts";
+import { people, peoplePersonFactKind } from "./substrate-people.ts";
 import { policies } from "./substrate-policies.ts";
 import { standards } from "./substrate-standards.ts";
 import { ties } from "./substrate-ties.ts";
@@ -216,6 +218,7 @@ export const VOCABULARIES = {
   "part-locks": partLocks,
   passages,
   "passages.container-kind": passagesContainerKind,
+  "passages.not-citable": passagesNotCitable,
   query,
   reading,
   recognisers,
@@ -382,7 +385,8 @@ export const VOCABULARIES = {
   "norms.in-force-answer.answer": normsInForceAnswerAnswer,
   obligations,
   organisations,
-  "organisations.person-fact-kind": organisationsPersonFactKind,
+  people,
+  "people.person-fact-kind": peoplePersonFactKind,
   policies,
   standards,
   ties,

@@ -27,6 +27,7 @@ import type {
   ReasonMalformed,
   RemarkCode,
   TableExpected,
+  TeamCopyKind,
   UncheckedCode,
 } from "@civicsmith/slice-export";
 import type { Misfit, NotCarried, RestoreUnready } from "@civicsmith/slice-restore";
@@ -104,9 +105,9 @@ export type ToldRefusal =
   | AlreadyEntered
   | "other";
 
-/** The keys of the words the program prints, a closed list: every code it can meet, and its own lines. `left_out` says
- *  what the copy leaves out of what members wrote, each of whom is told in the app; `unstated`, that the copy was made
- *  before exports said so.
+/** The keys of the words the program prints, a closed list: every code it can meet, and its own lines. `kind` says which
+ *  kind the copy is, and `lacks` what a reduced one leaves out by its kind; `left_out`, what the copy leaves out of what
+ *  members wrote, each of whom is told in the app; `unstated`, that the copy was made before exports said so.
  *
  *  Of its own: `usage`; `folder_unopened`, `folder_unwritten`, `folder_other` (the folder holds the copy of another
  *  Civicsmith) and `copy_unreadable`; `unconnected`; `begun`, `goes_on` and `took` a table, a scope's markers, files or a
@@ -128,6 +129,8 @@ export type TeamCopyWordKey =
   | `refused.${ToldRefusal}`
   | `misfit.${Misfit}`
   | `empty.${NotCarried}`
+  | `kind.${TeamCopyKind}`
+  | `lacks.${Exclude<TeamCopyKind, "complete">}`
   | `left_out.${LeftOutCode | "unstated"}`
   | "program.usage"
   | "program.folder_unopened"
@@ -191,13 +194,16 @@ export type ProgramStatus = 0 | 1 | 2;
  *  completes it. What is removed from the record meanwhile it destroys in the folder; what is removed once the copy is
  *  completed it tells, and changes nothing. `--render` adds the record in an
  *  open standard. Given a folder that holds an export it began, it goes on with that one. Each of the three commands
- *  says what the copy leaves out of what members wrote, by its own word.
+ *  says which kind the copy is, and what it leaves out: by its kind, and of what members wrote, as the copy's manifest
+ *  states them, whether or not the copy is verified; one whose manifest can't be read is said to be so. `take` says the
+ *  first as soon as the export has begun, or is gone on with, before anything is taken. Every copy it takes is a reduced
+ *  one.
  *
  *  `check` checks the copy in a folder, reaching nothing: `--fingerprint` is the one the team's export log states, and
  *  without it the program says that it cannot tell whether this is the copy the team took.
  *
- *  `put-back` checks the copy here first, says which tables will come back empty, and gives it to a new Civicsmith,
- *  which checks it again whole before it writes any of it, and completes it. It says when the copy was made, and the
+ *  `put-back` checks the copy here first, says which kind it is and which tables will come back empty, and gives it to a
+ *  new Civicsmith, which checks it again whole before it writes any of it, and completes it. It says when the copy was made, and the
  *  verdict given there, with every remark and what was not checked. A copy an earlier release took may state
  *  fewer tables than this program knows; that Civicsmith tells which.
  *
@@ -213,6 +219,7 @@ export type ProgramStatus = 0 | 1 | 2;
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 export const runProgram: (

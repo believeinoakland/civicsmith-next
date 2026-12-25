@@ -1,7 +1,7 @@
 // What a copy's tables are to this Civicsmith's: which cannot be put back, which come back empty, and which are.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { RestorableTable, RestoredTable } from "@civicsmith/kernel-store";
-import { carriedAs, type ExportManifest, type TableStated } from "@civicsmith/slice-export";
+import { carriedAs, type ExportManifest, kindOf, type TableStated } from "@civicsmith/slice-export";
 import type { CopyRead, Misfit, NotCarried, TableAt } from "../contract.ts";
 
 const keyOf = ({ scope, owner, table }: TableAt): string => `${scope} ${owner} ${table}`;
@@ -13,7 +13,14 @@ type Carried = TableStated & { readonly carried: "rows" };
 export const carriedBy = (manifest: ExportManifest): readonly Carried[] =>
   manifest.tables.filter((table) => table.carried === "rows");
 
+/** Whether a table's rows leave only locked. */
+const isOnlyLocked = (own: RestorableTable | undefined): boolean => own?.exportClass === "leaves_locked";
+
+// A copy that states such a table in any way but as withheld would bring its rows, or its markers' keys, in the open.
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+// canon:xvmk0h — A source's records are exempt from purge and never leak
 function misfitOf(stated: TableStated, own: RestorableTable | undefined): Misfit | null {
+  if (isOnlyLocked(own) && stated.carried !== "none") return "table_only_locked";
   if (stated.carried === "rows") {
     if (own === undefined) return "table_unknown";
     return own.derivedFrom.length === 0 && stated.step > own.step ? "table_newer" : null;
@@ -26,9 +33,14 @@ function misfitOf(stated: TableStated, own: RestorableTable | undefined): Misfit
 type InPart = (table: RestorableTable) => boolean;
 
 // Why a table that fits comes back empty or in part, or `null` for one that holds rows again, put back or rebuilt.
-function lackOf({ carried }: TableStated, own: RestorableTable | undefined, inPart: InPart): NotCarried | null {
-  if (carried === "rows" || (own !== undefined && own.derivedFrom.length > 0)) return null;
-  if (own === undefined) return carried === "none" ? "never_leaves" : null;
+function lackOf(stated: TableStated, own: RestorableTable | undefined, inPart: InPart): NotCarried | null {
+  if (own !== undefined && own.derivedFrom.length > 0) return null;
+  if (isOnlyLocked(own)) return "only_locked";
+  if (stated.carried === "rows") return null;
+  if (own === undefined) {
+    if (stated.carried === "rule") return null;
+    return stated.class === "leaves_locked" ? "only_locked" : "never_leaves";
+  }
   if (carriedAs(own).carried !== "none") return "withheld";
   return inPart(own) ? "in_part" : "never_leaves";
 }
@@ -85,6 +97,7 @@ export const readOf = (
   inPart: InPart,
 ): CopyRead => ({
   export: manifest.export,
+  kind: kindOf(manifest),
   team: manifest.team,
   fingerprint,
   began: manifest.began,

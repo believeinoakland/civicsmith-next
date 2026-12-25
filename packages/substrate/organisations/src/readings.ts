@@ -3,10 +3,10 @@
 import { type OwnerReadings, SAYS_NOTHING } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";
 import {
-  IDENTITY_CLAIM,
   LINE,
+  LINE_REMOVED,
+  LINE_REMOVED_DOCUMENT,
   LINE_WITHDRAWAL,
-  PERSON_FACT,
   PROPOSAL,
   SECTOR,
   SEEDED_OFFICE,
@@ -20,11 +20,11 @@ export const ORGANISATIONS_READINGS: OwnerReadings = Object.freeze({
   tables: Object.freeze({
     [LINE.name]: SAYS_NOTHING,
     [LINE_WITHDRAWAL.name]: SAYS_NOTHING,
+    [LINE_REMOVED.name]: SAYS_NOTHING,
+    [LINE_REMOVED_DOCUMENT.name]: SAYS_NOTHING,
     [SECTOR.name]: SAYS_NOTHING,
     [SEEDED_OFFICE.name]: SAYS_NOTHING,
     [TIE_ATTESTATION.name]: SAYS_NOTHING,
-    [IDENTITY_CLAIM.name]: SAYS_NOTHING,
-    [PERSON_FACT.name]: SAYS_NOTHING,
     [PROPOSAL.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
