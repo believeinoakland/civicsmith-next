@@ -1,7 +1,7 @@
 // Asking one address through capture, under an act: what came of it, by which route and where it led; and what every
 // refusal of the source, of our own pacing and of the order itself is told as.
 
-import { documentFacts, type InformationId, transportOf } from "@civicsmith/intake-capture";
+import { type CopyServed, documentFacts, type InformationId, transportOf } from "@civicsmith/intake-capture";
 import {
   type AddressCode,
   type Attempt,
@@ -22,19 +22,27 @@ import {
 } from "@civicsmith/intake-gathering";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Found, FoundNotFollowed, FoundNotTaken, Look } from "../contract.ts";
 import { keyOf } from "./address.ts";
-import { type OperationsState, setReached } from "./state.ts";
-import { msOf } from "./values.ts";
+import { type OperationsState, runIn, setReached } from "./state.ts";
+import { OPEN } from "./tables.ts";
+import { jsonOrNull, msOf, written } from "./values.ts";
 
-/** What asking an address came to. `document`: a version was met, and its judgment follows. `found`: nothing was, and
+/** What asking an address came to. `document`: a version was met, and its judgment follows; `servedAt` is when the source
+ *  served it or, for an archive's copy, when the archive took it, `null` where nothing says. `found`: nothing was, and
  *  why. `open`: the capture goes on by itself; `found` says what is known meanwhile, and `document` a version still to
  *  come is not. */
 export type Came = {
   readonly movedTo: string | null;
   readonly route: Look["route"];
 } & (
-  | { readonly came: "document"; readonly document: InformationId; readonly isNew: boolean }
+  | {
+      readonly came: "document";
+      readonly document: InformationId;
+      readonly isNew: boolean;
+      readonly servedAt: Instant | null;
+    }
   | { readonly came: "found"; readonly found: Found }
   | { readonly came: "open"; readonly found: Found; readonly request: string; readonly until: number | null }
 );
@@ -169,7 +177,6 @@ export async function askUnder(
   const outcome = answer.value;
   const served = tried.findLast(({ outcome: how }) => how === "served" || how === "unchanged");
   const led = served ?? tried.at(-1);
-  const route = served?.route ?? null;
   if (outcome.outcome === "going_on")
     return {
       came: "open",
@@ -191,25 +198,58 @@ export async function askUnder(
     document: outcome.document,
     isNew: outcome.outcome === "captured",
     movedTo: movedTo(order.address, led?.movedTo),
-    route: route ?? "publisher",
+    // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
+    route: outcome.served?.route ?? served?.route ?? "publisher",
+    servedAt: outcome.served?.at ?? null,
   };
 }
 
-/** What a capture that went on by itself has come to, or `null` while it goes on. */
-export function endOf(state: OperationsState, ctx: CallContext, request: CaptureRequest, asked: number): Came | null {
+/** How a copy met since an instant came, by the latest fetch of its document, where nothing else tells it. */
+function servedSince(
+  state: OperationsState,
+  ctx: CallContext,
+  document: InformationId,
+  since: number,
+): CopyServed | null {
+  const fetches = transportOf(state.given.capturing, ctx, document);
+  const last = fetches.ok ? fetches.value.findLast(({ at }) => msOf(at) >= since) : undefined;
+  if (last === undefined) return null;
+  const { through, servedFrom, redirects, at } = last;
+  return {
+    route: through.route,
+    from: servedFrom,
+    redirected: redirects.length > 0,
+    at: through.route === "archive" ? through.archivedAt : at,
+  };
+}
+
+/** Keeps with a capture that went on by itself how its copy came, as its end tells once. */
+export const noteServed = (tx: Transaction, request: string, served: CopyServed): void =>
+  void runIn(tx, sql`UPDATE ${OPEN} SET served = ${written(served)} WHERE request = ${request}`);
+export const servedOf = (open: Row): CopyServed | null => jsonOrNull<CopyServed>(open.served);
+
+/** What a capture that went on by itself has come to, or `null` while it goes on. `told` is how its copy came, as its end
+ *  told it, `null` where that end was not read. */
+export function endOf(
+  state: OperationsState,
+  ctx: CallContext,
+  request: CaptureRequest,
+  asked: number,
+  told: CopyServed | null,
+): Came | null {
   const { document, refusal, address } = request;
   if (document !== null) {
     const [facts = null] = documentFacts(state.given.capturing, [document]);
     const isNew = facts !== null && msOf(facts.entered) >= asked;
-    const fetches = transportOf(state.given.capturing, ctx, document);
-    const last = fetches.ok ? fetches.value.at(-1) : undefined;
-    const redirected = last !== undefined && last.redirects.length > 0 ? last.servedFrom : null;
+    const served = told ?? servedSince(state, ctx, document, asked);
     return {
       came: "document",
       document,
       isNew,
-      movedTo: isNew ? movedTo(address, redirected) : null,
-      route: isNew ? (last?.through.route ?? "publisher") : "publisher",
+      // An archive's own address is nowhere that the document moved to.
+      movedTo: served?.redirected === true && served.route !== "archive" ? movedTo(address, served.from) : null,
+      route: served?.route ?? "publisher",
+      servedAt: served?.at ?? null,
     };
   }
   if (request.state !== "refused" && request.state !== "withdrawn" && request.state !== "expired") return null;

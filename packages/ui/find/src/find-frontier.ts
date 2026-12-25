@@ -90,11 +90,7 @@ function entered(entry: Entry): View {
     });
   }
   const { latest, candidate, repair, lastVerified } = entry;
-  const better =
-    repair === null
-      ? null
-      : (foreignCodeWord("@civicsmith/intake-acquisition" as never, repair) ??
-        foreignCodeWord("@civicsmith/intake-capture" as never, repair));
+  const better = repair === null ? null : foreignCodeWord("@civicsmith/intake-acquisition" as never, repair);
   return row({
     key: valueOf(latest.subject, latest.at),
     mark: withIcon("search"),

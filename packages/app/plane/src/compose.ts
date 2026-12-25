@@ -14,7 +14,8 @@ import {
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture, waitingFiles } from "@civicsmith/intake-capture";
+import { CAPTURE_PACKAGE, captureHold, INFORMATION, startCapture, waitingFiles } from "@civicsmith/intake-capture";
+import { CAPTURED_FILES_PACKAGE, fileHold, rawFiles, startCapturedFiles } from "@civicsmith/intake-captured-files";
 import { FETCH_PACKAGE, startFetch } from "@civicsmith/intake-fetch";
 import {
   captureReader,
@@ -27,7 +28,7 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
-import { GATHERING_PACKAGE, startGathering } from "@civicsmith/intake-gathering";
+import { GATHERING_ITEMS, GATHERING_PACKAGE, startGathering } from "@civicsmith/intake-gathering";
 import { INBOX_PACKAGE, SOURCES_ITEMS, startInbox, waitingFile } from "@civicsmith/intake-inbox";
 import {
   INTERPRETATION_PACKAGE,
@@ -49,11 +50,11 @@ import {
 import { SOURCES_PACKAGE, sourceReader, startSources } from "@civicsmith/intake-sources";
 import { registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civicsmith/intake-text";
 import {
-  CAPTURE_ITEMS,
   heldInConfidence,
   type RestingReader,
   registerRestingReader,
   startWithholding,
+  WITHHOLDING_ITEMS,
   WITHHOLDING_PACKAGE,
 } from "@civicsmith/intake-withholding";
 import {
@@ -764,6 +765,53 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       signingKey: env.SIGNING_KEY,
     }),
   );
+  const keyOf: FileKeyReader = (files, digest) =>
+    files === "derived"
+      ? fileKey(bound.name, files, digest, FILE_SAFETY_PACKAGE.name)
+      : fileKey(bound.name, files, digest);
+  const keeping = kept(startCapturedFiles({ ...holds(CAPTURED_FILES_PACKAGE), files: filesOf("captured") }));
+  const capturing = kept(
+    startCapture({
+      ...holds(CAPTURE_PACKAGE),
+      ...common,
+      fileHold: fileHold(keeping),
+      record: recordOf(CAPTURE_PACKAGE, [INFORMATION]),
+      provenance,
+      attesting,
+    }),
+  );
+  /** What the three packages that work on captured documents are given, and no other is. */
+  const documents = { fileHold: fileHold(keeping), capturing, captureHold: captureHold(capturing), provenance, looks };
+  const gathering = kept(
+    startGathering({
+      ...holds(GATHERING_PACKAGE),
+      ...common,
+      ...documents,
+      record: recordOf(GATHERING_PACKAGE),
+      items: itemsOf(GATHERING_PACKAGE, GATHERING_ITEMS),
+      fetching,
+      signIns,
+      largeArchives:
+        fleet.archives === null ? null : { worker: fleet.archives, keyOf: (capture) => keyOf("captured", capture) },
+    }),
+  );
+  const reviewing = kept(
+    startReview({
+      ...holds(REVIEW_PACKAGE),
+      ...common,
+      ...documents,
+      derived: derivedOf(REVIEW_PACKAGE),
+      record: recordOf(REVIEW_PACKAGE),
+      fetching,
+      attesting,
+      gathering,
+      linksTo: linksTo(ties),
+      systemOf: profiles.systemOf,
+      systemKnown: profiles.systemKnown,
+    }),
+  );
+  reviewingMade = reviewing;
+  kept(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
   // Each keeps something of a document and removes it as the document goes: until all have said how, none is removed.
   const forgetters = [
     FILE_SAFETY_PACKAGE,
@@ -775,86 +823,29 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     FIND_PACKAGE,
     STANDING_PACKAGE,
   ].map(({ name }) => name);
-  const restingPackages = RESTING.map(({ name }) => name);
-  const capturing = kept(
-    startCapture({
-      ...holds(CAPTURE_PACKAGE),
-      ...common,
-      files: filesOf("captured"),
-      derived: derivedOf(CAPTURE_PACKAGE),
-      record: recordOf(CAPTURE_PACKAGE, [INFORMATION]),
-      items: itemsOf(CAPTURE_PACKAGE, CAPTURE_ITEMS),
-      provenance,
-      fetching,
-      attesting,
-      signIns,
-      looks,
-      linksTo: linksTo(ties),
-      systemOf: profiles.systemOf,
-      systemKnown: profiles.systemKnown,
-      redactor,
-      forgetters,
-      resting: restingPackages,
-    }),
-  );
-  const gathering = kept(
-    startGathering({
-      ...holds(GATHERING_PACKAGE),
-      ...common,
-      record: recordOf(GATHERING_PACKAGE),
-      provenance,
-      fetching,
-      signIns,
-      looks,
-      capturing,
-    }),
-  );
-  const reviewing = kept(
-    startReview({
-      ...holds(REVIEW_PACKAGE),
-      ...common,
-      derived: derivedOf(REVIEW_PACKAGE),
-      record: recordOf(REVIEW_PACKAGE),
-      provenance,
-      fetching,
-      attesting,
-      looks,
-      capturing,
-      gathering,
-      linksTo: linksTo(ties),
-      systemOf: profiles.systemOf,
-      systemKnown: profiles.systemKnown,
-    }),
-  );
-  reviewingMade = reviewing;
-  kept(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
   const withholding = kept(
     startWithholding({
       ...holds(WITHHOLDING_PACKAGE),
       ...common,
+      ...documents,
       record: recordOf(WITHHOLDING_PACKAGE),
-      provenance,
+      items: itemsOf(WITHHOLDING_PACKAGE, WITHHOLDING_ITEMS),
       attesting,
-      looks,
-      capturing,
       gathering,
       reviewing,
       redactor,
       forgetters,
-      resting: restingPackages,
+      resting: RESTING.map(({ name }) => name),
     }),
   );
-  const keyOf: FileKeyReader = (files, digest) =>
-    files === "derived"
-      ? fileKey(bound.name, files, digest, FILE_SAFETY_PACKAGE.name)
-      : fileKey(bound.name, files, digest);
   const safety = kept(
     startFileSafety({
       ...holds(FILE_SAFETY_PACKAGE),
       ...common,
+      keeping,
       capturing,
       withholding,
-      raw: rawFiles(capturing),
+      raw: rawFiles(keeping),
       derived: derivedOf(FILE_SAFETY_PACKAGE),
       keyOf,
       scanner: fleet.scanner,
@@ -1591,7 +1582,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     time,
     calendar,
     looks,
+    keeping,
     capturing,
+    gathering,
+    reviewing,
     acquiring,
     contents,
     bias,

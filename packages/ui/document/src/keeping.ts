@@ -609,7 +609,7 @@ const copyRefused = (view: DocumentView, { at, why, place, shownAt }: Refused): 
         ),
   );
 const refusedWhy = (why: string): View => {
-  const word = foreignCodeWord("@civicsmith/intake-capture" as never, why);
+  const word = foreignCodeWord("@civicsmith/intake-withholding" as never, why);
   return word === null ? identifier(why) : said(word);
 };
 

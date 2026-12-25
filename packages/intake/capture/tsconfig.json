@@ -7,34 +7,22 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../../found/formats"
-    },
-    {
-      "path": "../../found/formats-container"
-    },
-    {
       "path": "../../found/html-capture"
-    },
-    {
-      "path": "../../found/recognisers"
     },
     {
       "path": "../../found/redaction"
     },
     {
-      "path": "../../found/runtime-limits"
+      "path": "../attestations"
     },
     {
-      "path": "../../found/signatures"
+      "path": "../captured-files"
     },
     {
-      "path": "../../intake/fetch"
+      "path": "../fetch"
     },
     {
       "path": "../../kernel/authority"
-    },
-    {
-      "path": "../../kernel/credentials"
     },
     {
       "path": "../../kernel/dimension"
@@ -43,13 +31,7 @@
       "path": "../../kernel/grammar"
     },
     {
-      "path": "../../kernel/notice"
-    },
-    {
       "path": "../../kernel/ops"
-    },
-    {
-      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/provenance"
@@ -58,19 +40,7 @@
       "path": "../../kernel/record"
     },
     {
-      "path": "../../kernel/scheduler"
-    },
-    {
       "path": "../../kernel/store"
-    },
-    {
-      "path": "../../slice/looks"
-    },
-    {
-      "path": "../attestations"
-    },
-    {
-      "path": "../member-sign-ins"
     }
   ]
 }

@@ -291,7 +291,9 @@ export type Answers =
   | { readonly to: string }
   | "down"
   | "browser absent"
-  | "browser stops";
+  | "browser stops"
+  /** The bytes come so slowly that the team's own call ends before any part of them is kept. */
+  | "never ends";
 
 // ---- the world ----
 
@@ -660,6 +662,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       if (page === "browser stops") return { ok: false, code: "browser-stopped" };
       if (page === "down") return { ok: false, code: "unreachable" };
       const at_ = at(clock.now());
+      if (page === "never ends") {
+        const pull = (to: ReadableStreamDefaultController<Uint8Array>) => {
+          clock.advance(5 * MINUTE);
+          to.enqueue(bytesOf("x"));
+        };
+        const headers = [{ name: "content-type", value: "text/html" }];
+        return { ok: true, status: 200, headers, body: new ReadableStream({ pull }, { highWaterMark: 0 }), at: at_ };
+      }
       if ("to" in page)
         return { ok: true, status: 302, headers: [{ name: "location", value: page.to }], body: null, at: at_ };
       if ("status" in page) return { ok: true, status: page.status, headers: [], body: null, at: at_ };
@@ -732,7 +742,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   // The cases limit a document by the record alone, through capture's own holds.
   const [captureStore, captureRecord] = [bound(CAPTURE_PACKAGE), corpus(CAPTURE_PACKAGE, [INFORMATION])];
-  const { capturing, gathering, reviewing, withholding, rawFiles } = startCaptureFamily({
+  const { keeping, capturing, gathering, reviewing, withholding, rawFiles } = startCaptureFamily({
     holds: (of) => ({
       store: of === CAPTURE_PACKAGE ? captureStore : bound(of),
       ops: holdOf(of),
@@ -802,6 +812,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: bound(FILE_SAFETY_PACKAGE),
       capturing,
       withholding,
+      keeping,
       raw: rawFiles,
       derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
       keyOf: (files, digest) =>

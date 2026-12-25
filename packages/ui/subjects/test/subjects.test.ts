@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { itemKindWords } from "@civicsmith/edge-words";
 import { evaluate } from "@civicsmith/found-calc";
-import * as capture from "@civicsmith/intake-capture";
+import * as review from "@civicsmith/intake-review";
 import * as text from "@civicsmith/intake-text";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
@@ -198,7 +198,7 @@ const about = (entity: object, more: object = {}, readings: object = {}, memory:
 test("each op is asked for by its own name", () => {
   const ops = {
     ...instance,
-    ...capture,
+    ...review,
     ...find,
     ...following,
     ...registers,

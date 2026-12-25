@@ -77,7 +77,7 @@ export const goingOn = ({ doing, until, browser }: Pick<GoingOn, "doing" | "unti
     "sheet",
     row({
       mark: withIcon("clock"),
-      words: strong(said(codeWord("capture", doing))),
+      words: strong(said(codeWord("gathering", doing))),
       beneath: [
         until === null ? null : together(said("screen.intake.until"), space, moment(until)),
         browser === null ? null : said(codeWord("fetch", browser)),
@@ -86,7 +86,7 @@ export const goingOn = ({ doing, until, browser }: Pick<GoingOn, "doing" | "unti
     }),
   );
 
-const FETCH = "@civicsmith/intake-fetch" as never;
+const GATHERING = "@civicsmith/intake-gathering" as never;
 /** Why nothing was brought in, whether the source was asked or not; what could be done next; and, folded under `name`,
  *  each route that was tried. `bring` is the way to bring the file in oneself, where the screen has one. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
@@ -99,7 +99,7 @@ export function broughtNothing(
   if (typeof refusal === "string") return turnedAway(said(codeWord("fetch", refusal)));
   const { why, reason, status, until, statedBytes, limitBytes, target, unprotected, tried, next }: NotCaptured =
     refusal;
-  const reasoned = reason === null || reason === why ? null : foreignCodeWord(FETCH, reason);
+  const reasoned = reason === null || reason === why ? null : foreignCodeWord(GATHERING, reason);
   // Signing in at a source can't be begun here, so it is no way on that is offered.
   const brings = bring !== null && next.some(({ step }) => step === "upload");
   const ways = next.filter(({ step }) => step !== "sign_in" && !(brings && step === "upload"));
@@ -107,7 +107,7 @@ export function broughtNothing(
     turnedAway(
       strong(said("screen.intake.brought-nothing")),
       space,
-      said(codeWord("capture", why)),
+      said(codeWord("gathering", why)),
       reasoned === null ? null : [space, said(reasoned)],
       status === null ? null : [space, said({ key: "screen.intake.status", values: { status: String(status) } })],
       statedBytes === null ? null : [space, said("screen.intake.stated-size"), space, sizeOf(statedBytes), called(".")],

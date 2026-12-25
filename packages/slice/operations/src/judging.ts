@@ -15,7 +15,7 @@ import { plan } from "./schedule.ts";
 import { actRow } from "./sight.ts";
 import { type OperationsState, runIn, setReached } from "./state.ts";
 import { ACT, ADDRESS, LOOK, NEWS } from "./tables.ts";
-import { bit, isSet, msOf, nextCheck, textOrNull, written } from "./values.ts";
+import { bit, isSet, msOf, nextCheck, numberOrNull, textOrNull, written } from "./values.ts";
 
 /** A judgment of a document a look met: what was found, and whether either version was drawn by a browser. */
 export type Judged = { readonly found: Found; readonly rendered: boolean };
@@ -238,12 +238,8 @@ function lastServed(state: OperationsState, ctx: CallContext, look: Row): number
 // canon:vv9nz7 — When uncertain, monitoring is noisy
 function isOlderCopy(state: OperationsState, ctx: CallContext, look: Row): boolean {
   if (look.route !== "archive" || look.document === null || look.against === null) return false;
-  const fetches = transportOf(state.given.capturing, ctx, String(look.document) as Id<string>);
-  const copies = (fetches.ok ? fetches.value : []).flatMap(({ through }) =>
-    through.route === "archive" ? [msOf(through.archivedAt)] : [],
-  );
-  const served = lastServed(state, ctx, look);
-  return copies.length > 0 && served !== null && Math.max(...copies) <= served;
+  const [taken, served] = [numberOrNull(look.served_ms), lastServed(state, ctx, look)];
+  return taken !== null && served !== null && taken <= served;
 }
 
 /** Whether an earlier look flagged this same version since the one judged against was taken for that, and none between

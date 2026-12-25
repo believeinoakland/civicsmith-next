@@ -34,7 +34,8 @@ export const ITEMS = {
       already_held: "Your team already held this.",
       not_whole: "This was captured, and some of its parts or files are missing.",
       needs_login: "This waits for you to sign in at its source.",
-      brought_nothing: "Nothing could be captured.",
+      brought_nothing: "Nothing was captured from {address}.",
+      stopped_here: "Civicsmith stopped each time it worked on this. That says nothing about the site.",
     },
   },
   capture_request_paused: {

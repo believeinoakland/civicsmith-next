@@ -95,7 +95,7 @@ test("a package's code for a fixed term leads to the one word held for it, unles
 test("what says who can see something, or warns of what leaves the team, is protected", () => {
   for (const key of [
     "authority.hidden",
-    "capture.opening-tells.giver",
+    "withholding.opening-tells.giver",
     "case-drafts.what_leaves_cannot_be_revoked",
     "member-sign-ins.source_sees_your_address",
     "filings.starter",
@@ -329,7 +329,7 @@ test("each fact a refusal tells is said in its order, by the words of its name a
       { name: "bound", value: null },
       { name: "reason", code: "present" },
       { name: "reason", code: "not_in_the_list" },
-      { name: "reason", code: "link_unknown", owner: owner("intake-capture") },
+      { name: "reason", code: "link_unknown", owner: owner("intake-review") },
       { name: "reason", code: "benchmark", owner: owner("substrate-norms") },
     ],
   });
@@ -340,7 +340,7 @@ test("each fact a refusal tells is said in its order, by the words of its name a
     told({ key: "refusal.fact.bound" }, { key: "refusal.fact-none" }),
     told({ key: "refusal.fact.reason" }, { key: foreignCodeWord(owner("slice-looks"), "present") }),
     told({ key: "refusal.fact.reason" }, "not_in_the_list"),
-    told({ key: "refusal.fact.reason" }, { key: "refusal.capture.link_unknown.says" }),
+    told({ key: "refusal.fact.reason" }, { key: "refusal.review.link_unknown.says" }),
     // Its words ask for a value, which a fact has none of.
     told({ key: "refusal.fact.reason" }, "benchmark"),
   ]);
@@ -392,6 +392,7 @@ test("a sentence of an item asks only for the values its package gives with that
     question_surfaced: ["words"],
     wait_due: ["what"],
     source_out_of_reach: ["address"],
+    capture_ended: ["address"],
     domain_no_longer_shown: ["host"],
     standing_found: ["things"],
     access_given: ["by", "who"],
@@ -465,7 +466,7 @@ test("a page begins with what somebody outside the team can meet, is told of any
   // A process that takes this package as a bundler for a browser does.
   const page = `
     import { actWords, codeWord, foreignCodeWord, bringWords, refusalWords, say, withWords, words } from "@civicsmith/edge-words";
-    const owner = "@civicsmith/intake-capture";
+    const owner = "@civicsmith/intake-review";
     const early = codeWord("contradiction", "undetermined");
     const asked = [
       () => say("screen.published.untitled"),
@@ -504,7 +505,7 @@ test("a page begins with what somebody outside the team can meet, is told of any
     say(codeWord("contradiction", "undetermined")),
     "act.expunge_document.label",
     null,
-    "refusal.capture.link_unknown.says",
+    "refusal.review.link_unknown.says",
     words().length,
   ];
   assert.equal(byCode, "link_unknown");

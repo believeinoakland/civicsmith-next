@@ -49,6 +49,9 @@ export const Cases = casesObject({
     assert.deepEqual([await conditions(w, question), await letter(w, question)], [[], "B"]);
     await w.hold(text("The Board approved the lease."));
     assert.deepEqual([await conditions(w, question), await letter(w, question)], [["out_of_use"], "B"]);
+    const [leg] = (await w.shown(question)).basis.legs.filter((one) => one.conditions.length > 0);
+    const since = leg?.conditions[0]?.since;
+    assert.ok(leg !== undefined && since != null && since >= leg.at, String(since));
     const flag = C.flagOf(w.inquiries, await w.as("bo"), question);
     assert.ok(flag.ok && flag.value?.events.some((one) => one.source === document && one.through.length === 1));
     const ground = { ground: "unlawful_to_hold" } as const;

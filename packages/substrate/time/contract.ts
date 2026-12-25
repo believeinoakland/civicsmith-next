@@ -1344,7 +1344,7 @@ export const eventIdsConcerning: (
  *  attestation keeps it seen outside those projects; each event or relation resting on something else that names an
  *  event seen by those documents alone; and what cites, outside those projects, an event or a participant that goes
  *  with the documents. What a machine only proposed rests on nothing. The composition root gives it to
- *  `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventsResting: (time: Time) => RestingReader = eventsRestingImpl;

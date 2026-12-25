@@ -1,6 +1,6 @@
 // Starting file safety: what it registers with the packages below, its consumers and producers, every op provided, and
 // its handle made.
-import { registerFileUse } from "@civicsmith/intake-capture";
+import { registerFileUse } from "@civicsmith/intake-captured-files";
 import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { NotAnAdministrator, NotASession } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -58,9 +58,9 @@ export function startFileSafety(start: FileSafetyStart): Outcome<FileSafety, Sta
 }
 
 function register(state: SafetyState, safety: FileSafety): Detail | null {
-  const { capturing, withholding, scheduler, items } = state.given;
+  const { keeping, withholding, scheduler, items } = state.given;
   const each: readonly (readonly [string, () => { readonly ok: boolean; readonly code?: string }])[] = [
-    ["intake-capture", () => registerFileUse(capturing, useReader(safety))],
+    ["intake-captured-files", () => registerFileUse(keeping, useReader(safety))],
     [
       "intake-withholding",
       () =>

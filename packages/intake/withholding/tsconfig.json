@@ -7,13 +7,22 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/html-capture"
+    },
+    {
+      "path": "../../found/redaction"
+    },
+    {
+      "path": "../addresses"
+    },
+    {
       "path": "../attestations"
     },
     {
       "path": "../capture"
     },
     {
-      "path": "../fetch"
+      "path": "../captured-files"
     },
     {
       "path": "../gathering"
@@ -28,7 +37,13 @@
       "path": "../../kernel/grammar"
     },
     {
+      "path": "../../kernel/notice"
+    },
+    {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/provenance"

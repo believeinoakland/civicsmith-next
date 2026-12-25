@@ -61,7 +61,8 @@ export const ADDRESS = table(
 );
 
 /** Every look at one address for a watch or a request: `found` is what it found, as JSON, and `word` that finding's
- *  name. `settled` is written last. A look that waits is asked about again from `check_ms`. */
+ *  name. `settled` is written last. A look that waits is asked about again from `check_ms`.
+ *  `served_ms` is when the source served what it met, or an archive took its copy of it. */
 // canon:sygewt — Every look is recorded, including one that found nothing
 export const LOOK = table(
   "look",
@@ -70,7 +71,7 @@ export const LOOK = table(
   "act",
   "exported",
   created((t) => [
-    sql`CREATE TABLE ${t} (look INTEGER PRIMARY KEY, act TEXT NOT NULL, at TEXT NOT NULL, at_ms INTEGER NOT NULL, as_member TEXT NOT NULL, because TEXT NOT NULL, address TEXT NOT NULL, address_key TEXT NOT NULL, moved_to TEXT, route TEXT, word TEXT NOT NULL, found TEXT NOT NULL, against TEXT, document TEXT, is_new INTEGER NOT NULL DEFAULT 0, rendered INTEGER NOT NULL DEFAULT 0, flagged INTEGER NOT NULL DEFAULT 0, settled INTEGER NOT NULL, check_ms INTEGER)`,
+    sql`CREATE TABLE ${t} (look INTEGER PRIMARY KEY, act TEXT NOT NULL, at TEXT NOT NULL, at_ms INTEGER NOT NULL, as_member TEXT NOT NULL, because TEXT NOT NULL, address TEXT NOT NULL, address_key TEXT NOT NULL, moved_to TEXT, route TEXT, word TEXT NOT NULL, found TEXT NOT NULL, against TEXT, document TEXT, is_new INTEGER NOT NULL DEFAULT 0, rendered INTEGER NOT NULL DEFAULT 0, flagged INTEGER NOT NULL DEFAULT 0, settled INTEGER NOT NULL, check_ms INTEGER, served_ms INTEGER)`,
     sql`CREATE INDEX ${t}_by_act ON ${t} (act, look)`,
     sql`CREATE INDEX ${t}_by_address ON ${t} (act, address_key, look)`,
     sql`CREATE INDEX ${t}_unsettled ON ${t} (settled, check_ms)`,
@@ -195,7 +196,8 @@ export const SWEPT = table(
   ]),
 );
 
-/** The captures begun and not done, each for the look or the link it was asked for. */
+/** The captures begun and not done, each for the look or the link it was asked for. `served` is how the copy came, as
+ *  JSON, once its end told it. */
 export const OPEN = table(
   "open",
   "mutable",
@@ -203,7 +205,7 @@ export const OPEN = table(
   "act",
   "never",
   created((t) => [
-    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, act TEXT NOT NULL, place INTEGER NOT NULL, address TEXT NOT NULL, look INTEGER, n INTEGER, by TEXT NOT NULL, because TEXT NOT NULL, asked_ms INTEGER NOT NULL, until_ms INTEGER, check_ms INTEGER NOT NULL, state TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, act TEXT NOT NULL, place INTEGER NOT NULL, address TEXT NOT NULL, look INTEGER, n INTEGER, by TEXT NOT NULL, because TEXT NOT NULL, asked_ms INTEGER NOT NULL, until_ms INTEGER, check_ms INTEGER NOT NULL, state TEXT NOT NULL, served TEXT)`,
     sql`CREATE INDEX ${t}_by_act ON ${t} (act, place)`,
     sql`CREATE INDEX ${t}_by_check ON ${t} (check_ms)`,
   ]),

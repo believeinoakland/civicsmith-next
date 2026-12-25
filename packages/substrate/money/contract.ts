@@ -945,8 +945,8 @@ export const factOf: (
  *  the whole team by a passage of the documents: a fund's type, told by the fund; a check's parameter, by its contract,
  *  or by the check where it is for every contract; and a detector's current version, by the detector. It answers `null`
  *  where one of these rests on a fact from a table whose binding names no document. The context, which sees the whole
- *  record, only asks what document each table was read from. The composition root gives the reader to `intake/capture`'s
- *  `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+ *  record, only asks what document each table was read from. The composition root gives the reader to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:m6svhy — A money fact follows its source's visibility
 export const factsResting: (money: Money, whole: () => CallContext) => RestingReader = factsRestingImpl;

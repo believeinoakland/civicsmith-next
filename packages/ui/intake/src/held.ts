@@ -168,8 +168,8 @@ function lookedOver({ readings }: Held, document: string): View {
           together(said(codeWord("fetch", kind)), called(": "), said(has ? "screen.held.has" : "screen.held.has-not")),
         ),
         ...(matched.length === 0 ? [] : [said({ key: "screen.held.matched", values: { count: matched.length } })]),
-        ...notInABatch.map((why) => said(codeWord("capture.not-in-abatch", why))),
-        ...cautions.map((why) => said(codeWord("capture", why))),
+        ...notInABatch.map((why) => said(codeWord("review.not-in-abatch", why))),
+        ...cautions.map((why) => said(codeWord("review", why))),
       ]),
       layout("small", said("screen.held.vouching-says")),
       layout(
@@ -209,7 +209,7 @@ function heldRow(view: Held, one: HeldCapture): HeldRow {
         : [
             paragraph(
               said("screen.held.alone"),
-              ...notInABatch.map((why) => [called(" "), said(codeWord("capture.not-in-abatch", why))]),
+              ...notInABatch.map((why) => [called(" "), said(codeWord("review.not-in-abatch", why))]),
             ),
           ]),
       open ? lookedOver(view, document) : null,

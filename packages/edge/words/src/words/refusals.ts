@@ -378,11 +378,11 @@ export const REFUSALS = {
   ],
   not_derived_yet: ["The copy is still being made.", "Come back to it in a few minutes."],
   not_in_hand: [
-    "This document was not handed over or picked up in person.",
+    "This wasn't given to you or obtained in person.",
     "Use this only for something a person gave you or you collected yourself.",
   ],
   not_posted: [
-    "The posted copy did not come from its publisher or an archive, is limited to certain projects, or is this same document.",
+    "The posted copy did not come from its publisher or an archive, is limited to certain projects, was retired, or is this same document.",
     "Capture the copy at its public address first, then link the two.",
   ],
   not_the_capturer: ["You did not capture this document.", "Ask the member who did."],
@@ -394,10 +394,17 @@ export const REFUSALS = {
     "This document has not been released for use yet.",
     "Wait until its check has ended, or see why it is held.",
   ],
-  nothing_captured: ["Nothing was captured of this document, so there is no file.", "Capture it first."],
+  nothing_captured: [
+    "Nothing was captured of this source, so there is no file, and no page or links of it to show.",
+    "Capture it first.",
+  ],
   page_over_bound: [
-    "This page has more parts or links than are kept, so no copy of it was made.",
+    "This page is larger, or has more parts or links, than can be read here, so no copy of it was made and its links are not listed.",
     "Save the page yourself, or capture the documents it links to one by one.",
+  ],
+  page_unreadable: [
+    "This page can't be read, so its links are not known and no copy of it was made. The page itself is held.",
+    "Open the original, or capture the page again.",
   ],
   part_malformed: [
     "A piece of the file arrived out of order or with the wrong size.",
@@ -465,7 +472,10 @@ export const REFUSALS = {
   ],
   system_unknown: ["The places your team works in name no such records system.", "Choose one of the systems offered."],
   upload_incomplete: ["Part of the file has not arrived yet.", "Let the upload finish, then try again."],
-  upload_unknown: ["You have no upload under way by that name.", "Start the upload again."],
+  upload_unknown: [
+    "You have no upload under way by that name, or what had arrived of it is gone.",
+    "Start the upload again.",
+  ],
   act_not_in_force: [
     "There is no request or watch in force that asks for this fetch.",
     "Open the request or watch to see whether it has ended.",
@@ -2950,18 +2960,6 @@ export const OWNERS_REFUSALS = {
   calendar: {
     fact_unknown: ["The places your team works in hold no such local fact.", "Choose one from the list."],
   },
-  capture: {
-    hand_over_absent: [
-      "The time for sending this file is over, or it was sent already.",
-      "Begin again where you said how it came.",
-    ],
-    letter_malformed: [
-      "A copy received from someone can't be given that grade.",
-      "Choose one of the letters offered for received copies.",
-    ],
-    link_unknown: ["The page has no link at that place.", "Open the page again and choose a link it shows."],
-    part_unknown: ["The page has no such part.", "Open the page again and choose a part it shows."],
-  },
   content: {
     not_an_owner: [
       "The member who wrote this has left, so only an owner of its project can do this now.",
@@ -3002,6 +3000,17 @@ export const OWNERS_REFUSALS = {
     ],
     reading_unknown: ["There is no such reading that you can see.", "Open what you follow to see its readings."],
     not_asked: ["You are not being asked about that any more.", "There is nothing more to do."],
+  },
+  gathering: {
+    hand_over_absent: [
+      "The time for sending this file is over, or it was sent already.",
+      "Begin again where you said how it came.",
+    ],
+    letter_malformed: [
+      "A copy received from someone can't be given that grade.",
+      "Choose one of the letters offered for received copies.",
+    ],
+    part_unknown: ["The page has no such part.", "Open the page again and choose a part it shows."],
   },
   import: {
     not_accepted: ["A finding named here is not accepted, or no longer.", "Reload the page to see which are."],
@@ -3071,6 +3080,13 @@ export const OWNERS_REFUSALS = {
       "Go back to the list of what was brought in, or of the alerts.",
     ],
   },
+  review: {
+    link_unknown: ["The page has no link at that place.", "Open the page again and choose a link it shows."],
+    words_malformed: [
+      "The text is empty, longer than fits here, or has more than one line where one line is kept.",
+      "Write something, shorten it, or put it on a single line.",
+    ],
+  },
   ties: {
     not_the_author: ["Only the member who made this connection, or an administrator, can do that.", "Ask that member."],
     proposal_set_aside: [
@@ -3079,12 +3095,17 @@ export const OWNERS_REFUSALS = {
     ],
     rule_unknown: ["There is no such rule for finding connections.", "Choose one from the list."],
   },
+  withholding: {
+    words_malformed: [
+      "The text is empty, longer than fits here, or has more than one line where one line is kept.",
+      "Write something, shorten it, or put it on a single line.",
+    ],
+  },
   ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;
-  capture: OwnRefusals<typeof Capture>;
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;
   export: OwnRefusals<typeof Export>;
@@ -3092,6 +3113,7 @@ export const OWNERS_REFUSALS = {
   "file-safety": OwnRefusals<typeof FileSafety>;
   find: OwnRefusals<typeof Find>;
   following: OwnRefusals<typeof Following>;
+  gathering: OwnRefusals<typeof Gathering>;
   import: OwnRefusals<typeof Import>;
   inquiry: OwnRefusals<typeof Inquiry>;
   "interest-checks": OwnRefusals<typeof InterestChecks>;
@@ -3104,5 +3126,7 @@ export const OWNERS_REFUSALS = {
   people: OwnRefusals<typeof People>;
   publication: OwnRefusals<typeof Publication>;
   registers: OwnRefusals<typeof Registers>;
+  review: OwnRefusals<typeof Review>;
   ties: OwnRefusals<typeof Ties>;
+  withholding: OwnRefusals<typeof Withholding>;
 };
