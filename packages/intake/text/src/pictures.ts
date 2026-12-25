@@ -1,6 +1,6 @@
 // The pictures that stand beside a document's text (`picture-places.ts`): what was read of each, where its words stand
 // in the text, and how they land.
-import { countWords } from "@civicsmith/found-formats";
+import { countWords, type EnvelopeRead } from "@civicsmith/found-formats";
 import { type Extent, extentRelation } from "@civicsmith/found-passages";
 import { unreadStands } from "@civicsmith/found-reading";
 import type { Chain } from "@civicsmith/found-text-chain";
@@ -72,7 +72,7 @@ export function placer(
 ): (beside: Beside) => Pick<UnitKept, "seq" | "atSeq" | "anchor" | "hidden" | "page"> {
   type Unit = { readonly seq: number; readonly place: Extent; readonly hidden: boolean };
   let units: readonly Unit[] | null = null;
-  let hides: readonly Extent[] | null = null;
+  let hides: readonly EnvelopeRead[] | null = null;
   const all = () =>
     (units ??= state
       .rows(
@@ -97,15 +97,19 @@ export function placer(
     return before?.seq ?? (here === null ? end() : -1);
   };
   const end = () => (all().at(-1)?.seq ?? -1) + 1;
-  /** Whether the file hides a place: a hidden slide or shape holds it, or all the words there are hidden. */
+  /** Whether the file hides a place: a hidden slide, shape or sheet holds it, or all the words there are hidden. */
   const isHidden = (at: Extent | null): boolean => {
     if (at === null) return false;
     hides ??= state
       .rows(
-        sql`SELECT item FROM ${BESIDE[body.side]} WHERE body = ${body.body} AND list = 'envelope' AND item ->> '$.item' IN ('hidden-slide', 'hidden-shape')`,
+        sql`SELECT item FROM ${BESIDE[body.side]} WHERE body = ${body.body} AND list = 'envelope' AND item ->> '$.item' IN ('hidden-slide', 'hidden-shape', 'hidden-part')`,
       )
-      .flatMap(({ item }) => (unpacked(String(item)) as { readonly at: Extent | null }).at ?? []);
-    if (hides.some((one) => ["same", "narrower"].includes(extentRelation(one, at)))) return true;
+      .map(({ item }) => unpacked(String(item)) as EnvelopeRead);
+    const sheet = sheetOf(at);
+    if (hides.some((one) => one.item === "hidden-part" && one.hidden.what === "sheet" && one.hidden.sheet === sheet))
+      return true;
+    if (hides.some(({ at: one }) => one !== null && ["same", "narrower"].includes(extentRelation(one, at))))
+      return true;
     const words = all().filter(({ place }) => isOf(at, place));
     return words.length > 0 && words.every(({ hidden }) => hidden);
   };

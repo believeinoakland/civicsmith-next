@@ -63,11 +63,13 @@ Pages read again in place have no text of their own: their landing's text is the
 
 What the ladder counted (`counts`), and each page's account as it is stored, stay as the reading had them once a picture is read; `missing.ts` alone takes what was read of pictures since into account, and every answer takes it from there.
 
-A rectangle of a page gives an engine's lines that lie inside it, as `extentRelation` says, and else the whole page, by its place; where others cross its edge, the place reads `in_part`. The cells of a sheet are cut to the place, a piece for each stretch of rows with words, whose place says which rows they are. A row with more cells than its block has columns holds a tab inside one, so its block is given whole.
+A rectangle of a page gives an engine's lines that lie inside it, as `extentRelation` says, and else the whole page, by its place; where others cross its edge, the place reads `in_part`. The cells of a sheet are cut to the place, a piece for each stretch of rows with words, whose place says which rows they are. A row with more cells than its block has columns was read before `found/formats` gave a tab inside a cell as a space, so its block is given whole.
 
 A text given up has no provenance of the ladder's. It is compared by what its page rows say (`toCompare`), never told to the ladder; one without pages compares as of another stretch.
 
-What a reader doesn't give isn't said to be absent: `besideText` answers `lookedFor` `false` for all but the pictures of a PDF, and for what a workbook hides (flaws `n71k0pxpy` and `nzqtje306`; `nse0zh31b` is of a tab inside a cell). A comment or a note asked for by its place is then `not_read`.
+What a reader doesn't give isn't said to be absent: `besideText` answers `lookedFor` `false` for each kind that the reader left unestablished, as a PDF's tables, names and envelope always are. What a workbook hides is looked for by its reader since `structureEnd` says `tellsHidden`; one read before that keeps what it was read with, and says that it was not looked for. A hidden part has no place of its own: it is given the cells of its sheet it covers, as far as the sheet is used, and is read as what it is (`Fees!2:3`). A comment or a note asked for by its place in a document whose envelope nobody looked for is `not_read`.
+
+Whom a reading asked for pages (`triedBy`, those that `stood` in vain too) is kept as it lands, under `tried` in `SAYS`, and goes once the reading holds the document's text: only an attempt that ended in nothing is told by it. The pages it kept of the text before say whom an earlier one asked, and are left out.
 
 A text that a new landing takes the place of is not taken away as that begins, since the index may not be told then. The next call that lands or ends does it (`clearLeftOver`).
 
