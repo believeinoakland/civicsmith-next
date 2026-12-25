@@ -414,6 +414,34 @@ test("a page is answered as the browser shows it at rest, with every load and th
   ]);
 });
 
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+test("each load is told with when an archive says it took it, however many are loaded side by side", async () => {
+  const [first, second] = ["Sun, 01 Mar 2020 00:00:00 GMT", "Thu, 02 Apr 2020 00:00:00 GMT"];
+  const copy = (taken: string) => ({ "content-type": "text/css", "memento-datetime": taken });
+  net.sites.set(HOST_A, (_, response) =>
+    page(
+      response,
+      `${["led", "own", "untold"].map((name) => `<link rel="stylesheet" href="${B}/${name}">`).join("")}<p>x</p>`,
+    ),
+  );
+  net.sites.set(HOST_B, (_, response, { path }) => {
+    if (path === "/led") response.writeHead(302, { location: "/nearest" }).end();
+    else if (path === "/nearest") setTimeout(() => response.writeHead(200, copy(first)).end("p{}"), 50);
+    else response.writeHead(200, path === "/own" ? copy(second) : { "content-type": "text/css" }).end("p{}");
+  });
+  const told: (readonly [string, number | null, string | null])[] = [];
+  const take = async ({ address, status, mementoDatetime }: Load) => {
+    if (address.startsWith(B)) told.push([address.slice(B.length), status, mementoDatetime]);
+  };
+  await visited(browser, pageAt(`${A}/`, { take }));
+  assert.deepEqual(told.sort(), [
+    ["/led", 302, null],
+    ["/nearest", 200, first],
+    ["/own", 200, second],
+    ["/untold", 200, null],
+  ]);
+});
+
 test("a load past the bounds is told of without its bytes", async () => {
   net.sites.set(HOST_A, (_, response, { path }) => {
     if (path === "/")

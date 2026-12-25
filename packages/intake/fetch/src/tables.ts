@@ -134,8 +134,8 @@ export const INDEX_ROW = table(
   ]),
 );
 
-/** The same rows of each address a document is held from, by the document: only these leave, and none says when it was
- *  read. */
+/** The same rows of each address a document is held from, by the document: of the index only these leave, and none says
+ *  when it was read. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export const HELD_INDEX_ROW = table(
   "held_index_row",
@@ -159,10 +159,12 @@ export const INDEX_READ = table(
   ]),
 );
 
-/** The addresses a document is held from, by which an index row may leave. */
+/** The addresses a document is held from, by which an index row may leave. They leave as those rows do, so that a copy
+ *  put back goes on keeping what is read of them, and may ask for the folder they lie in. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const HELD_ADDRESS = table(
   "held_address",
-  { key: ["key", "document"], exportClass: "never", bundleColumn: "document" },
+  { key: ["key", "document"], exportClass: "exported", bundleColumn: "document" },
   created((t) => [
     sql`CREATE TABLE ${t} (key TEXT NOT NULL, document TEXT NOT NULL, PRIMARY KEY (key, document))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,

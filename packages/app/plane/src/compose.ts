@@ -30,7 +30,12 @@ import {
 } from "@civicsmith/intake-file-safety";
 import { GATHERING_ITEMS, GATHERING_PACKAGE, startGathering } from "@civicsmith/intake-gathering";
 import { INBOX_PACKAGE, SOURCES_ITEMS, startInbox, waitingFile } from "@civicsmith/intake-inbox";
-import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpretation";
+import {
+  INTERPRETATION_PACKAGE,
+  READING_WORK,
+  registerPurposeWords,
+  startInterpretation,
+} from "@civicsmith/intake-interpretation";
 import { forgetMemberSignIns, MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
   heldDocuments,
@@ -43,7 +48,7 @@ import {
   startReview,
 } from "@civicsmith/intake-review";
 import { SOURCES_PACKAGE, sourceReader, startSources } from "@civicsmith/intake-sources";
-import { registerRegisterFiles, textReader } from "@civicsmith/intake-text";
+import { registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civicsmith/intake-text";
 import {
   heldInConfidence,
   type RestingReader,
@@ -865,7 +870,33 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(ACQUISITION_PACKAGE, ACQUISITION_ITEMS),
     }),
   );
-  kept(registerTextReader(ties, textReader(acquiring)));
+  const text = kept(
+    startText({
+      ...holds(TEXT_PACKAGE),
+      ...common,
+      capturing,
+      withholding,
+      safety,
+      acquiring,
+      ocr: fleet.ocr !== null,
+      record: recordOf(TEXT_PACKAGE),
+    }),
+  );
+  const interpreting = kept(
+    startInterpretation({
+      ...holds(INTERPRETATION_PACKAGE),
+      ...common,
+      capturing,
+      reviewing,
+      withholding,
+      safety,
+      text,
+      looks,
+      acquiring,
+      record: recordOf(INTERPRETATION_PACKAGE),
+    }),
+  );
+  kept(registerTextReader(ties, textReader(text)));
   const contents = kept(
     startContent({
       ...holds(CONTENT_PACKAGE),
@@ -1385,11 +1416,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
 
-  kept(registerPurposeWords(acquiring, purposeWordsReader(inquiries)));
+  kept(registerPurposeWords(interpreting, purposeWordsReader(inquiries)));
   kept(registerCited(contents, citedReader(inquiries)));
   const rowsAt = rowPlaces(registers);
   kept(registerRowPlaces(contents, rowsAt));
-  kept(registerRegisterFiles(acquiring, rowsAt.holds));
+  kept(registerRegisterFiles(text, rowsAt.holds));
   kept(registerInterestSource(following, interestSource(registers)));
   kept(registerInterestTurns(registers, interestTurns(following)));
 

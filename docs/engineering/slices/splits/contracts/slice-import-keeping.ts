@@ -186,8 +186,8 @@ export declare const startImportKeeping: (
  *  the case, with every edition held that it reaches; what was read of its publisher's pages, or a check of an edition
  *  beside them, changed how those `reached` stand with it (`PublisherStanding`), or how the key of a move that reached
  *  them stands, though the publisher did nothing that is told here: once for the call that changed it, and not where
- *  only the time of a reading is another; or a document it has was expunged where it is filed, on that ground and under
- *  that answer of the hold. */
+ *  only the time of a reading is another; or a document it has was expunged, `here` (`removeDocument`) or where it is
+ *  filed, on that ground and under that answer of the hold, told once for each edition that lost a file of it. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 export type ImportsHeldChange = { readonly imported: ImportId; readonly by: Actor | null } & (
@@ -208,6 +208,7 @@ export type ImportsHeldChange = { readonly imported: ImportId; readonly by: Acto
   | {
       readonly happened: "document_gone";
       readonly edition: ImportedEditionId;
+      readonly here: boolean;
       readonly ground: ExpungeGround["ground"];
       readonly answer: HoldAnswer;
     }
@@ -351,8 +352,8 @@ export type EditionGone = WordsExpunged & { readonly id: ImportedEditionId; read
 /** An edition held, for those packages: its own id; the case and team it is of; the title and the address of its
  *  publisher that its signed text gives; the digests of that text and its manifest; who brought it in, when, and from
  *  what address, `null` for files; whose it is shown to be; how its findings came out; whether every file it lists is
- *  here as listed, one expunged from here aside; whether a check of it waits or runs; how often a check of it has
- *  ended; and how it stands with its publisher. */
+ *  here as listed, one expunged from here aside, which is not asked for again; whether a check of it waits or runs; how
+ *  often a check of it has ended; and how it stands with its publisher. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 export type EditionInHand = ImportedRef & {
   readonly id: ImportedEditionId;
@@ -1058,7 +1059,7 @@ export type NotCome =
   | { readonly why: FileOverLimit }
   /** It was in nothing a member sent. */
   | { readonly why: "not_sent" }
-  /** It was expunged from here. */
+  /** It was expunged from here: when and on what ground is said with what the case rests on (`ImportedMaterial`). */
   | { readonly why: "removed_here" };
 /** A court order withholds it at the publisher's, so it can't be had from there. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
@@ -1167,8 +1168,11 @@ export declare const importedCalculations: Op<
 /** A document or observation the case rests on: its fingerprint; its title; and where this team holds it: `filed`, the
  *  document capture keeps it as; `waits` to be filed; `held_back`, since nothing filed it yet and the edition is not
  *  shown to be the named team's (`fileMaterials` of `slice/import`); `not_carried` by the case, which names it alone;
- *  `not_come`, with why; `differs`, since what came is not it; or `removed` from here by an expunging. It is opened,
- *  once file safety has released it, as any document is, and never through this package. */
+ *  `not_come`, with why; `differs`, since what came is not it; or `removed` from here by an expunging, with its ground,
+ *  when, and by whom. That last is `null` for one expunged where it was filed, of which `intake/withholding` tells who
+ *  did, and all of it is `null` for the moment until that is heard here. The fingerprint and what the signed text says
+ *  of it stay. It is opened, once file safety has released it, as any document is, and never through this package. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type ImportedMaterial = {
@@ -1177,7 +1181,15 @@ export type ImportedMaterial = {
   readonly held:
     | { readonly state: "filed"; readonly document: InformationId }
     | { readonly state: "not_come"; readonly cause: NotCome }
-    | { readonly state: "waits" | "held_back" | "not_carried" | "differs" | "removed" };
+    | {
+        readonly state: "removed";
+        readonly expunged: {
+          readonly by: Actor | null;
+          readonly at: Instant;
+          readonly ground: ExpungeGround["ground"];
+        } | null;
+      }
+    | { readonly state: "waits" | "held_back" | "not_carried" | "differs" };
 };
 /** Takes an edition, a position (or `null`) and a limit, and answers what the case rests on. Each file that came whole
  *  is filed with capture once the edition is checked and `shown` to be that team's, as a document that arrived in an
@@ -1203,11 +1215,16 @@ export declare const fileDocuments: (
   edition: ImportedEditionId,
   by: Actor,
 ) => Outcome<true, FiledAlready>;
-/** Takes the reading handle and an edition held, and returns the documents that capture filed from it, each once,
- *  whether or not the team holds one still. It may be asked within an open transaction, and is before the edition is
- *  removed (`removeEdition`), which leaves nothing that tells. It applies no sight. */
+/** Takes the reading handle, an edition held, and `null` or the fingerprint it states of one document, and returns the
+ *  documents that capture filed from it, or those filed of that one from whichever edition, each once, whether or not
+ *  the team holds one still. It may be asked within an open transaction, and is before the edition is removed
+ *  (`removeEdition`), which leaves nothing that tells. It applies no sight. */
 // canon:tnxf4b — The removal of cited material is never silent
-export declare const filedFrom: (held: ImportsHeld, edition: ImportedEditionId) => readonly InformationId[];
+export declare const filedFrom: (
+  held: ImportsHeld,
+  edition: ImportedEditionId,
+  material: Sha256Hex | null,
+) => readonly InformationId[];
 /** Takes the reading handle and a document's id, and returns the editions held that it is filed of, or that a member
  *  completed with it, the latest brought in first. It applies no sight: its caller asks first whether the call may see
  *  the document. It may be asked within an open transaction. */
@@ -1254,6 +1271,34 @@ export declare const removeEdition: (
   by: Actor,
   answer: HoldAnswer,
 ) => GroundIncomplete | HoldInPlace | HoldUnknown | null;
+/** Takes the writing handle, an open transaction, an edition held, the fingerprint it states of a document or
+ *  observation, the ground, the member and the hold's answer, and removes that document alone, filed or not; or answers
+ *  that nothing of it is held, or the refusal, and the caller undoes all. It goes in each form a case carries it in,
+ *  sound or altered: its original, the copy carried in its place, its extracted text, and each container it came in,
+ *  whatever else came in that and wherever the case lists it. It goes from every edition of every case that holds it,
+ *  and from whatever is being brought in, and their bytes from the store a moment after; one that waited to be filed is
+ *  filed no more. No edition takes it in again but where a member gives the file itself (`addToEdition`).
+ *
+ *  Each such edition stays, under its number: its signed text, its signature and its manifest, which goes on listing
+ *  the file, are untouched, and its other files stay. It lacks the file from then on (`removed_here`), says on what
+ *  ground, when and by whom (`ImportedMaterial`), and is checked again; it can't be checked whole while it lacks it. It
+ *  tells of each (`ImportsHeldTold`). A document expunged where it is filed goes from here in the same way, by
+ *  `import-file`. What the signed text says of it or quotes from it stays, and so does a table of it given to a
+ *  calculation. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:tnxf4b — The removal of cited material is never silent
+export declare const removeDocument: (
+  writing: ImportsHeldWriter,
+  tx: Transaction,
+  edition: ImportedEditionId,
+  material: Sha256Hex,
+  ground: ExpungeGround,
+  by: Actor,
+  answer: HoldAnswer,
+) => "nothing_held" | GroundIncomplete | HoldInPlace | HoldUnknown | null;
 /** Takes the writing handle, an open transaction, an imported case, the ground, the member and the hold's answer, and
  *  removes what the publisher's page says of itself, so that none of these words is kept again; or answers that nothing
  *  of it is held, or the refusal. */

@@ -16,11 +16,13 @@ import type {
   CopyStated,
   DirectingActKind,
   Fetch,
+  FetchedViaArchive,
   Hop,
   Observation,
   OwnBrowser,
   Receipt,
   ReceivedSource,
+  ServedWithPage,
   StatedGiver,
   UnnamedSender,
 } from "../contract.ts";
@@ -47,6 +49,12 @@ export type PageFetch = { readonly through: "direct" | "archive"; readonly fetch
 /** The capture a new one is made from, read from its receipts: an unpacked capture's container, or the page a part was
  *  served with. */
 export type Parent = { readonly container: ContainerChain } | { readonly page: PageFetch } | null;
+
+/** A page's part as an archive served it, which is built as any capture through one, but that the archive may not have
+ *  said when it took it. */
+type PartViaArchive = Omit<FetchedViaArchive, "archivedAt"> & {
+  readonly archivedAt: NonNullable<ServedWithPage["archivedAt"]>;
+};
 
 /** What a receipt is built of, short of its capture, document, actor and evidence. */
 export type Built = {
@@ -156,7 +164,7 @@ const browserHeld = ({ began, means, signedInAs, unprotected, copy }: OwnBrowser
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
 export function buildChain(
   capture: Sha256Hex,
-  observed: Observation,
+  observed: Observation | PartViaArchive,
   at: Instant,
   caller: Actor,
   system: Actor,
@@ -207,29 +215,25 @@ export function buildChain(
     // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
     case "archive": {
       const { address } = observed.locator;
+      const { archive, archivedAt } = observed;
+      const [taken, claim] =
+        archivedAt === "not_told" ? [null, { archive, archived_at: archivedAt }] : [archivedAt, { archive }];
       return {
         fetched: true,
         fetch: fetchHeld(observed.fetch),
         source: null,
         hops: [
           hop(
-            observed.archive,
+            archive,
             capture,
             observed.locator,
             at,
             evidence("archive_response"),
             servedBinding(observed.fetch.retrievedFrom),
           ),
-          hop(
-            hostOf(address),
-            capture,
-            observed.locator,
-            observed.archivedAt,
-            evidence("archive_claim", { archive: observed.archive }),
-            "stated",
-          ),
+          hop(hostOf(address), capture, observed.locator, taken, evidence("archive_claim", claim), "stated"),
         ],
-        authority: undetermined([observed.archive], system, at),
+        authority: undetermined([archive], system, at),
         address,
         depth: 0,
         cutFrom: [],
@@ -317,7 +321,7 @@ export function buildChain(
       const act: Fetch["directedBy"] =
         "varied" in directedBy ? { directed: "act", kind: directedBy.kind, act: directedBy.act } : directedBy;
       const own = { ...fetch, retrievedFrom, directedBy: act };
-      const served: Observation =
+      const served: Observation | PartViaArchive =
         through === "archive" && archivedAt !== null
           ? { route: "archive", locator, fetch: own, archive: servedBy, archivedAt }
           : { route: "direct", locator, fetch: own, servedBy, hostAlone: true, otherOrigins: [] };

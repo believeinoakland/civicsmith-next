@@ -39,6 +39,7 @@ const TELLS_OF_BROWSER = /^(?:user-agent|sec-ch-.*|cookie2?|authorization|proxy-
 const SETS_OR_REPEATS =
   /^(?:set-cookie2?|www-authenticate|authentication-info|proxy-authenticate|proxy-authentication-info)$/;
 const HOLDS_ADDRESS = /^(?:location|content-location|refresh|link|sourcemap|x-sourcemap|report-to|nel|referer|origin)$/;
+const holdsAddress = (value: string): boolean => value.includes("://");
 
 /** What is told of the document's answer. In a place no address is given but the one asked for and, without its query,
  *  each it was led to. */
@@ -49,7 +50,7 @@ function observedOf(page: Page, answered: Answered, asked: string, place: OpenPl
   const tellable = ({ name, value }: Header): boolean =>
     !SETS_OR_REPEATS.test(name) &&
     name !== key &&
-    (place === null || !(HOLDS_ADDRESS.test(name) || value.includes("://")));
+    (place === null || !(HOLDS_ADDRESS.test(name) || holdsAddress(value)));
   return {
     sent: (page.sent ?? []).filter((header) => !TELLS_OF_BROWSER.test(header.name) && tellable(header)),
     redirects: page.redirects.map(({ from, to, status }) => ({ from: shown(from), to: shown(to), status })),
@@ -167,19 +168,20 @@ class HandingOver {
     }
   }
 
-  #hand({ address, kind, outcome, status }: Loading, bytes: Uint8Array | null): void {
+  #hand({ address, kind, outcome, status, mementoDatetime }: Loading, bytes: Uint8Array | null): void {
     const { line, room, given, taken, stop } = this.#visiting;
     this.#handing = this.#handing.then(async () => {
       if (stop.aborted) return;
       const load: Omit<Load, "bytes"> =
         given === null
-          ? { address, addressSha256: null, kind, outcome, status }
+          ? { address, addressSha256: null, kind, outcome, status, mementoDatetime }
           : {
               address: withoutQuery(address),
               addressSha256: createHash("sha256").update(address).digest("hex"),
               kind,
               outcome,
               status,
+              mementoDatetime: mementoDatetime === null || holdsAddress(mementoDatetime) ? null : mementoDatetime,
             };
       if (bytes !== null) await sendParts(line, room, bytes);
       await line.send({ t: "load", load, bytes: bytes !== null });

@@ -716,7 +716,8 @@ export declare const clearFlag: Op<
 
 /** One thing done to an imported case or found of it, for its history. No act of a project's is among them, and none
  *  about a statement applied under this team's own lens, which is said where the statement is (`Weighed` of
- *  `slice/import-lens`). */
+ *  `slice/import-lens`). A document expunged is told once for each edition that lost it, with no member where that was
+ *  done where it is filed, which `intake/withholding` tells of; which document, `importedMaterials` says. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type ImportAct = { readonly at: Instant; readonly by: Actor | null; readonly edition: number | null } & (
   | { readonly did: "brought_in" | "files_added" | "document_added" | "asked_to_check_again" }
@@ -758,39 +759,50 @@ export declare const noteAct: (hold: ImportHold, tx: Transaction, imported: Impo
 
 // ---- removing what may not be held ----
 
-/** What of an imported case is expunged: an edition, whole; what a member wrote here: an acceptance's words, or a
- *  flag's issue and the reason it was cleared with (the words of an acceptance are those of the act that gave it, and
- *  of those that kept or withdrew it); or what its publisher's page says of itself. An entry of its docket is expunged
- *  by `expungeDocketEntry` of `slice/import-arrivals`, and the reason of an applied statement by `expungeAppliedWords`
- *  of `slice/import-lens`. One document of the case is expunged where it is filed (`intake/withholding`): from then on
- *  it is answered here as removed, and its file and its text are gone from here a moment after, from every edition of
- *  every case that holds them, by a consumer, since no commit spans that package's scope and this one's. No edition
- *  brings them in again, and one that comes later says that it lacks them for that (`NotCome`), but where a member
- *  gives the file itself, for that edition (`openBringing` and `completeWith` of `slice/import-arrivals`). Where it was
- *  confidential and a litigation hold was placed in between, they wait for its release. The edition then lacks it and
- *  is checked again, which says so, and an acceptance given before stands, that gap being raised on it. One not filed
- *  goes with its edition. */
+/** What of an imported case is expunged: an edition, whole; one document or observation of it, by the fingerprint the
+ *  edition states of it (`ImportedMaterial`), which goes alone, while the edition stays; what a member wrote here: an
+ *  acceptance's words, or a flag's issue and the reason it was cleared with (the words of an acceptance are those of
+ *  the act that gave it, and of those that kept or withdrew it); or what its publisher's page says of itself. An entry
+ *  of its docket is expunged by `expungeDocketEntry` of `slice/import-arrivals`, and the reason of an applied statement
+ *  by `expungeAppliedWords` of `slice/import-lens`.
+ *
+ *  A document that this team filed is expunged where it is filed (`intake/withholding`): from then on it is answered
+ *  here as removed, and it is gone from here a moment after, by a consumer, since no commit spans that package's scope
+ *  and this one's. Where it was confidential and a litigation hold was placed in between, that waits for its release.
+ *  One not filed, since it waits for that, is held back or came altered, is expunged here. One filed that is named here
+ *  goes from here at once, and the documents filed of it are answered, for the member to expunge there too.
+ *
+ *  Either way it goes from every edition of every case that holds it, in every form (`removeDocument` of
+ *  `slice/import-keeping`). No edition brings it in again, and one that comes later says that it lacks it for that
+ *  (`NotCome`), but where a member gives the file itself, for that edition (`openBringing` and `completeWith` of
+ *  `slice/import-arrivals`). The edition stays, says what was done and on what ground, and is checked again, which says
+ *  that it lacks the file: it can no longer be checked whole. An acceptance given before stands, that gap being raised
+ *  on it. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export type ExpungedPlace =
   | { readonly at: "edition" }
+  | { readonly at: "document"; readonly material: string }
   | { readonly at: "acceptance"; readonly acceptance: string }
   | { readonly at: "flag"; readonly flag: string }
   | { readonly at: "publisher_says" };
 
-/** Nothing is held at the place named, or it is a flag that the call may not see. */
+/** Nothing is held at the place named, a document that did not come or went before included, or it is a flag that the
+ *  call may not see. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type NothingThere = "nothing_there";
 /** Takes an imported case and its edition, `null` for what its publisher says of itself; what goes; the ground and a
- *  reason, and removes it for good, leaving that it was done, by whom, when and on what ground. A signed text can't be
- *  cut and stay what was signed, so where the text itself holds what may not be held the edition goes whole: its text,
- *  its files, its check and every word written on it, in `slice/import-lens` too (`registerWrittenOn`), of which the
- *  answer tells nothing; its acceptances end, and those who rest on it are told (`importChangesAfter`). Its number and
- *  id stay with the tombstone, every read of it answers that it was expunged, and it is brought in again only by a
- *  member who says so. Words the publisher still serves are not kept again when they are next read. The documents filed
- *  from it are the team's own captures: those that remain are answered, for the member to expunge. Editions beside it
- *  stay, and the case's watch. Under a litigation hold the confidential ground waits and the other three go on. No
- *  published edition of this team's changes. Rung: terminal; it can never be undone. */
+ *  reason, and removes it for good, leaving that it was done, by whom, when and on what ground. A document goes alone,
+ *  and nothing else of the edition with it (`ExpungedPlace`). A signed text can't be cut and stay what was signed, so
+ *  where the text itself holds what may not be held the edition goes whole: its text, its files, its check and every
+ *  word written on it, in `slice/import-lens` too (`registerWrittenOn`), of which the answer tells nothing; its
+ *  acceptances end, and those who rest on it are told (`importChangesAfter`). Its number and id stay with the
+ *  tombstone, every read of it answers that it was expunged, and it is brought in again only by a member who says so.
+ *  Words the publisher still serves are not kept again when they are next read. The documents filed from what went are
+ *  the team's own captures: those that remain are answered, for the member to expunge. Editions beside it stay, and the
+ *  case's watch. Under a litigation hold the confidential ground waits and the other three go on. No published edition
+ *  of this team's changes. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -823,9 +835,9 @@ export declare const expungeImported: Op<
 export type ImportFeedPosition = Branded<number, "ImportFeedPosition">;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings made here
  *  while a litigation hold covered the case, or could not be asked, in order, for the package that keeps the holds: a
- *  document gone from an edition here since it was expunged where it is filed is among them. `over` is what the hold
- *  was asked of, by which its placers are found: `null`, any hold in the team, since what is imported belongs to no
- *  project. Internal: it applies no sight. */
+ *  document expunged, here or where it is filed, is among them once for each edition it went from. `over` is what the
+ *  hold was asked of, by which its placers are found: `null`, any hold in the team, since what is imported belongs to
+ *  no project. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const importsExpungedUnderHold: (
   importing: Importing,

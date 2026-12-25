@@ -96,16 +96,15 @@ class Loads {
     this.#archived = archived;
   }
 
-  readonly take = async ({ address, addressSha256, kind, outcome, status, bytes }: Load): Promise<void> => {
+  // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+  readonly take = async (load: Load): Promise<void> => {
+    const { address, addressSha256, kind, outcome, status, bytes } = load;
     if (outcome === "completed") {
       this.unprotected ||= this.#overseer.wentOpen(address);
       const url = LAID_OUT.includes(kind) ? null : parseAddress(copyAt(address)?.original ?? address);
       if (url !== null && /^https?:$/.test(url.protocol) && url.hostname !== ARCHIVE.name)
         this.originals.add(`https://${url.hostname}`);
     }
-    const archivedAt = this.#archived ? this.#overseer.handedOver(address) : null;
-    // Led to a copy, the archive may still answer with a refusal of its own, which a copy of a refusal can't be told from.
-    const isServed = status !== null && status >= 200 && status < 300;
     const digest = addressSha256 === null ? null : parseSha256(addressSha256);
     await this.#take({
       address,
@@ -114,7 +113,7 @@ class Loads {
       outcome: OUTCOMES[outcome],
       status,
       bytes,
-      archivedAt: isServed ? archivedAt : null,
+      archivedAt: this.#archived ? httpDate(load.mementoDatetime ?? "") : null,
     });
   };
 }
