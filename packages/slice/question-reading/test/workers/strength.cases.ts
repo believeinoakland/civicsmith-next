@@ -398,11 +398,13 @@ export const Cases = casesObject({
         ["undetermined", true],
       ]);
 
+      // The rule is in a paper nobody gave, and the act is somebody's word alone, of which no paper is told.
+      const rule = await t.fetched("The clerk may waive a fee.\nRule 4.\n", "https://port.example.org/rules");
       const law = await t.done("ann", declareNorm, {
         citation: "Rule 4",
         kind: "ordinance",
         issuer: { name: "Port" },
-        held: { state: "text", text: [{ document, extent: para(0) }] },
+        held: { state: "text", text: [{ document: rule, extent: para(0) }] },
         copy: { declared: "official", saysOfItself: [], currentThrough: null },
         period: { start: { stated: false }, end: { stated: false } },
         basis: null,

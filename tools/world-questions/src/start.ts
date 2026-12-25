@@ -79,6 +79,7 @@ import { type Analysis, calculationsOutside } from "@civicsmith/substrate-analys
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Norms } from "@civicsmith/substrate-norms";
 import { dutiesOutside, type Obligations } from "@civicsmith/substrate-obligations";
+import type { Organisations } from "@civicsmith/substrate-organisations";
 
 /** One package of the family, as a world is asked for its holds. */
 export type OfTheFamily = PackageDeclaration<MeaningScope>;
@@ -110,6 +111,7 @@ export type QuestionFamilyGiven = {
   readonly bias: Bias;
   readonly publication: Publication;
   readonly entities: Entities;
+  readonly organisations: Organisations;
   readonly norms: Norms;
   readonly obligations: Obligations;
   readonly analysis: Analysis;

@@ -11,6 +11,7 @@ import { createEntity, testify } from "@civicsmith/substrate-entities";
 import { recordFact, withdrawFact } from "@civicsmith/substrate-money";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { declareObligation, occurrencesOf, reviseObligation } from "@civicsmith/substrate-obligations";
+import { recordLine, withdrawLine } from "@civicsmith/substrate-organisations";
 import { assertConnection, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -67,12 +68,12 @@ const begin = async (state: DurableObjectState, env: Parameters<typeof world>[1]
 };
 type Begun = Awaited<ReturnType<typeof begin>>;
 
-async function rule(t: Begun): Promise<Id<"STD">> {
+async function rule(t: Begun, issuer: JsonValue = { name: "City of Oakland" }): Promise<Id<"STD">> {
   const document = await t.read("Every lease is posted within ten days.\n", "https://port.example.org/rule");
   const norm = await t.done("ann", declareNorm, {
     citation: "Oakland Municipal Code 1.01",
     kind: "ordinance",
-    issuer: { name: "City of Oakland" },
+    issuer,
     held: { state: "text", text: [{ document, extent: para(0) }] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
     period: { start: { stated: false }, end: { stated: false } },
@@ -494,5 +495,24 @@ export const Cases = casesObject({
       await t.account(above.id, "Fourth", "It is good.");
       assert.deepEqual([mark("Third"), mark("Fourth"), mark("Fifth")], [null, null, null]);
       assert.ok(!moved());
+
+      const [body, town] = [await t.entity("institution", "Port"), await t.entity("institution", "City")];
+      const bound = await t.asked("Was it posted?");
+      await t.cited(bound.id, t.cites({ kind: "standard", norm: await rule(t, { entity: body }), portion: null }));
+      await t.account(bound.id, "Only", "It was.");
+      const ofLaw = () => originsMark(t.w.reading, { question: bound.id, version: "Only", stands });
+      const before = ofLaw();
+      const { line } = await t.done("ann", recordLine, {
+        kind: "part_of",
+        from: body,
+        to: town,
+        role: null,
+        capacity: null,
+        title: null,
+        valid: { valid: {} },
+        basis: { testimony: { author: "ann", statement: "It is a department." } },
+      });
+      await t.done("ann", withdrawLine, { line, reason: "Misread." });
+      assert.ok(before !== null && ofLaw() !== before, "a line come and gone since is told of");
     },
 });

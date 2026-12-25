@@ -28,6 +28,7 @@ import {
 import { OBSERVATION_ID, observationsNamed } from "@civicsmith/slice-content";
 import { type CalculationId, calculationForCase, gradeFactsOf, standingMark } from "@civicsmith/substrate-analysis";
 import type { Norm } from "@civicsmith/substrate-norms";
+import { linesAboveMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import type { LegTraced } from "./legs.ts";
 import type { State } from "./state.ts";
@@ -163,13 +164,15 @@ export function calculationFrom(state: State, calculation: Id<string>): Pick<Tak
 const PART_OF = "line_part_of" as RelationshipKindName;
 const ABOVE: readonly RelationshipKindName[] = [PART_OF, "line_acts_for" as RelationshipKindName];
 const ISSUERS = 100;
+/** What an issuer known by name alone is told apart from an entity by. */
+const BY_NAME = "name:";
 const LINES = 200;
 /** Who issued a law, and every body that one is part of or acts for, and whether they are all told. They are read of the
  *  dimension that keeps lines, by the names it keeps for its readers, since its ops refuse the call that sees the whole
  *  record. The day the law was made isn't compared with the days a line held, so what a line leads to is never
  *  certain. */
 function issuersOf(state: State, issuer: Norm["issuer"]): { readonly from: readonly From[]; readonly whole: boolean } {
-  if (!("entity" in issuer)) return { from: [from("issuer", `name:${issuer.name}`)], whole: false };
+  if (!("entity" in issuer)) return { from: [from("issuer", `${BY_NAME}${issuer.name}`)], whole: false };
   const { dimensions } = state.given;
   const owner = ownerOf(dimensions, PART_OF);
   const found = new Set<Id<string>>([issuer.entity]);
@@ -230,7 +233,7 @@ function documentsFrom(state: State, documents: ReadonlySet<Id<string>>): Readon
         const authority = issuers.get(document);
         if (authority?.status === "determined") {
           issued.add(document);
-          origins.push(from("issuer", `name:${authority.issuer}`, document));
+          origins.push(from("issuer", `${BY_NAME}${authority.issuer}`, document));
         }
         // An address cut back names no one document.
         if (one.address !== null && !one.addressCut) addresses.add(one.address);
@@ -293,8 +296,9 @@ function upstream(state: State, legs: readonly LegTraced[]): readonly Upstream[]
 }
 
 /** What of these legs' origins could change and be changed back, as it went: by each document they are taken from, every
- *  issuer it was said to have, one after the other, `null` for none that could be told; and by each calculation, the
- *  mark of how it stands. The rest is only ever added to, or its owner's feed tells of it, but for a body's lines. */
+ *  issuer it was said to have, one after the other, `null` for none that could be told; by each calculation, the mark
+ *  of how it stands; and by each body that issued a law or stands above one that did, the mark of the lines that put it
+ *  under another. The rest is only ever added to, or its owner's feed tells of it. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export function movesOf(state: State, legs: readonly LegTraced[]): readonly unknown[] {
   const { given, whole } = state;
@@ -311,11 +315,18 @@ export function movesOf(state: State, legs: readonly LegTraced[]): readonly unkn
       // A copy that comes in again and says the same is no change.
       issued.push([document, said.filter((issuer, place) => place === 0 || issuer !== said[place - 1])]);
     }
-  const calculations = taken.flatMap((one) =>
-    one.from.flatMap(({ kind, ref }) => (kind === "calculation" ? [ref] : [])),
-  );
-  const stand = [...new Set(calculations)].sort().map((id) => [id, standingMark(given.analysis, id as CalculationId)]);
-  return [issued, stand];
+  const refs = (of: OriginKind) => [
+    ...new Set(taken.flatMap((one) => one.from.flatMap(({ kind, ref }) => (kind === of ? [ref] : [])))),
+  ];
+  const stand = refs("calculation")
+    .sort()
+    .map((id) => [id, standingMark(given.analysis, id as CalculationId)]);
+  // A line recorded and since withdrawn is between one of these and another body, so the marks of these tell of it.
+  const under = refs("issuer")
+    .filter((ref) => !ref.startsWith(BY_NAME))
+    .sort()
+    .map((body) => [body, linesAboveMark(given.organisations, body as Id<string>)]);
+  return [issued, stand, under];
 }
 
 // ---- which legs are independent evidence beside each other ----
