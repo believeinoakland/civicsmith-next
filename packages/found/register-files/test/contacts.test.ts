@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { combine, get, type ProfileId, type View } from "@civicsmith/found-jurisdictions";
+import { ADDRESS_LEFT_OUT, addressSaid, type ColumnCut, headingReads, PHONE_LEFT_OUT, rowCutter } from "../contract.ts";
+
+function viewOf(): View {
+  const profile = get("test-port-ellery" as ProfileId);
+  assert.ok(profile !== null);
+  const combined = combine([profile]);
+  assert.ok(combined.ok);
+  return combined.view;
+}
+const VIEW = viewOf();
+
+const written = (columns: readonly ColumnCut[], ...cells: readonly (string | null)[]) =>
+  rowCutter(VIEW, columns)
+    .cut(cells)
+    .map((cell) => cell.written);
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+test("no street and no telephone number stands in a row, in whatever column each stood", () => {
+  const cells = [
+    "7",
+    "call 555-0100 or 20 Quay Street, back door",
+    "(207) 555-0100 ",
+    "20 Quay St",
+    "2075550100",
+    "12",
+  ];
+  assert.deepEqual(written(["exact", "words", "words", "address", "exact", "left_out"], ...cells), [
+    "7",
+    `call ${PHONE_LEFT_OUT} or ${ADDRESS_LEFT_OUT}, back door`,
+    PHONE_LEFT_OUT,
+    `${ADDRESS_LEFT_OUT} undetermined; undetermined; undetermined (town_unknown); undetermined (town_unknown)`,
+    "2075550100",
+  ]);
+  assert.deepEqual(written(["town", "words"], null, "Oak Street LLC"), ["", "Oak Street LLC"]);
+});
+
+// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
+test("of an address its town, postal code, neighborhood and district are kept, and read back from the cell's own words", () => {
+  const kept = {
+    town: "Port Ellery",
+    postalCode: "00042",
+    neighborhood: { name: "Lantern Hill" },
+    district: { name: "District 1" },
+  };
+  const cell = `${ADDRESS_LEFT_OUT} Port Ellery; 00042; Lantern Hill; District 1`;
+  const cutter = rowCutter(VIEW, ["words", "address", "town", "postal_code", "address", "town"]);
+  assert.equal(cutter.readsStreets, true);
+  const row = cutter.cut([
+    "14a Quay Street, Pt Ellery, QX 00042-1234",
+    "14A Quay St",
+    "Port Ellery",
+    "00042-1234",
+    "14A Quay St",
+    "Reno",
+  ]);
+  assert.deepEqual(
+    row.map((one) => one.written),
+    [
+      cell,
+      cell,
+      "Port Ellery",
+      "00042",
+      `${ADDRESS_LEFT_OUT} Reno; 00042; undetermined (not_held); undetermined (not_held)`,
+      "Reno",
+    ],
+  );
+  assert.deepEqual(
+    row.map((one) => one.emptied),
+    [true, true, false, true, true, false],
+  );
+  assert.partialDeepStrictEqual(row[0], { stated: ADDRESS_LEFT_OUT, address: kept });
+  assert.deepEqual(addressSaid(cell), kept);
+  assert.deepEqual(addressSaid(row[4]?.written ?? ""), {
+    town: "Reno",
+    postalCode: "00042",
+    neighborhood: { undetermined: "not_held" },
+    district: { undetermined: "not_held" },
+  });
+  assert.equal(addressSaid(`${ADDRESS_LEFT_OUT}, back door`), null);
+});
+
+test("a heading says whether its column is of streets or of telephone numbers, however it is written", () => {
+  const reads = (...headings: readonly string[]) => headings.map((one) => headingReads(VIEW, one));
+  assert.deepEqual(
+    reads("Address", "TRAN_ADR1", "contributorStreet1", "Mailing Address Line 2"),
+    Array(4).fill("address"),
+  );
+  assert.deepEqual(reads("Phone", "FILER_PHONE_NO", "TelephoneNumber", "Fax"), Array(4).fill("phone"));
+  assert.deepEqual(reads("Name", "E-mail Address", "Mailing Address City", "contributor_st"), Array(4).fill(null));
+});

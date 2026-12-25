@@ -7,8 +7,25 @@
 // declared here. Every refusal is a returned code.
 
 import type { DelimiterName } from "@civicsmith/found-formats";
+import type { Sha256Hex } from "@civicsmith/found-formats-container";
 import type { AreaRead, AreaUntold, JsonValue, View } from "@civicsmith/found-jurisdictions";
-import type { Branded, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import {
+  ADDRESS_LEFT_OUT as ADDRESS_LEFT_OUT_IMPL,
+  addressSaid as addressSaidImpl,
+  PHONE_LEFT_OUT as PHONE_LEFT_OUT_IMPL,
+  rowCutter as rowCutterImpl,
+} from "./src/contacts.ts";
+import { headingReads as headingReadsImpl } from "./src/headings.ts";
+import {
+  FILTER_LIMITS as FILTER_LIMITS_IMPL,
+  KEPT_FILE_MAX as KEPT_FILE_MAX_IMPL,
+  READ_FROM_MAX as READ_FROM_MAX_IMPL,
+  RECORD_CHARS_MAX as RECORD_CHARS_MAX_IMPL,
+  REGISTER_LIMITS as REGISTER_LIMITS_IMPL,
+} from "./src/limits.ts";
+import { writeLine as writeLineImpl } from "./src/line.ts";
+import { partText as partTextImpl } from "./src/parting.ts";
+import { readStretch as readStretchImpl } from "./src/stretch.ts";
 
 // ---- parting a text into records ----
 
@@ -24,7 +41,7 @@ export type RecordParted =
 /** The longest record taken, in characters as its text writes it: the longest row `found/row-changes` reads too
  *  (`ROW_CHARS_MAX`). */
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
-export declare const RECORD_CHARS_MAX: 8_000_000;
+export const RECORD_CHARS_MAX: 8_000_000 = RECORD_CHARS_MAX_IMPL;
 
 /** How a text is to be parted, which whoever asks says. Delimited: by which mark, and whether a quotation mark that
  *  opens a field encloses it, two of them within it being one. JSON: the records of the first list whose records have
@@ -48,7 +65,7 @@ export type TextParting = {
  *  field of a text end, for `found/row-changes` too, which asks it from the pull request that brings this package, once
  *  it has told by itself how its text is written. */
 // canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
-export declare const partText: (as: PartedAs, from: string | null) => TextParting;
+export const partText: (as: PartedAs, from: string | null) => TextParting = partTextImpl;
 
 // ---- a file, and its rows ----
 
@@ -78,13 +95,15 @@ export type RegisterBytes = {
   readonly from: (offset: number) => AsyncIterable<Uint8Array>;
 };
 
+declare const readFromBrand: unique symbol;
+
 /** A place in a file to read on from: the byte, and all that reading had come to there: what its archive, its encoding,
  *  its rows and its fingerprint carry over. A text of at most `READ_FROM_MAX` characters, which a caller stores and
  *  hands back with the same bytes and says nothing of; one it did not make is a defect and throws. */
-export type ReadFrom = Branded<string, "ReadFrom">;
+export type ReadFrom = string & { readonly [readFromBrand]: true };
 
 /** The longest such text, in characters. */
-export declare const READ_FROM_MAX: 131_072;
+export const READ_FROM_MAX: 131_072 = READ_FROM_MAX_IMPL;
 
 /** A register's file as it is asked for: its bytes; the file within an archive, `null` for none; how it is written,
  *  `null` to be told; and its headings where they stand elsewhere than in it, else `null`. */
@@ -167,11 +186,14 @@ export type FileStretch = {
 // canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-export declare const readStretch: (
+export const readStretch: (
   asked: RegisterFileAsked,
   from: ReadFrom | null,
   bytes: number,
-) => Promise<Outcome<FileStretch, FileUnread, { readonly size?: number; readonly bound?: number }>>;
+) => Promise<
+  | { readonly ok: true; readonly value: FileStretch }
+  | { readonly ok: false; readonly code: FileUnread; readonly size?: number; readonly bound?: number }
+> = readStretchImpl;
 
 // ---- what a register's columns and cells hold, and its bounds ----
 
@@ -198,27 +220,27 @@ export type ColumnLeftOut = "phone" | "not_said";
 export type CellRead =
   | { readonly amount: string; readonly currency: string }
   | { readonly day: string }
-  | { readonly address: AddressKept; readonly since: Instant | null }
+  | { readonly address: AddressKept; readonly since: string | null }
   | { readonly undetermined: true }
   | null;
 
 /** The most characters of a name or a heading, the most columns and the most files of a register, and the most bytes of
  *  one row's kept cells: a longer row is not taken, and is counted `undetermined`, as is a record longer in its source
  *  than `RECORD_CHARS_MAX`, whatever its columns. */
-export declare const REGISTER_LIMITS: {
+export const REGISTER_LIMITS: {
   readonly nameChars: 200;
   readonly headingChars: 200;
   readonly columns: 500;
   readonly files: 200;
   readonly rowBytes: 1_048_576;
-};
+} = REGISTER_LIMITS_IMPL;
 
 /** The largest file kept, in bytes: the published limit of a spreadsheet, so that each is read whole. */
 // canon:2nan1z — A CSV is read up to the spreadsheets' limit, and always through the CSV reader's own decode
-export declare const KEPT_FILE_MAX: number;
+export const KEPT_FILE_MAX: number = KEPT_FILE_MAX_IMPL;
 
 /** The most entries of one list in a filter, and the most characters of an entry. */
-export declare const FILTER_LIMITS: { readonly entries: 200; readonly entryChars: 200 };
+export const FILTER_LIMITS: { readonly entries: 200; readonly entryChars: 200 } = FILTER_LIMITS_IMPL;
 
 /** Why a row that arrived is not taken: as the file had it (`RowUnread`), or it lacks its key, or its kept cells are
  *  more than `REGISTER_LIMITS` takes. A reading counts it as `undetermined`. */
@@ -229,7 +251,7 @@ export type RowNotTaken = RowUnread | "key_missing" | "cells_too_long";
 /** Takes the view of the active profiles and a heading, and answers whether it names a column of street addresses or of
  *  telephone numbers, or `null` for neither. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export declare const headingReads: (view: View, heading: string) => "address" | "phone" | null;
+export const headingReads: (view: View, heading: string) => "address" | "phone" | null = headingReadsImpl;
 
 /** What becomes of a column's cells as they arrive: `left_out` whole; `address`, of which only `AddressKept` stays;
  *  `town`, `region` or `postal_code`, cleaned as any words are, a postal code besides being kept only as far as
@@ -243,7 +265,7 @@ export type ColumnCut = "left_out" | "address" | "town" | "region" | "postal_cod
  *  `found/jurisdictions`' `contactFinder`; whoever reads the file counts the cells by column. Whose a number is, the
  *  source seldom says, so an office's is left out as a person's is. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export declare const PHONE_LEFT_OUT: "[telephone number left out]";
+export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL;
 
 /** What stands in a kept file in place of each street address, found and counted as a telephone number is, and of every
  *  cell of a column that holds an `address`. In place of a cell that was an address and nothing else there follows,
@@ -257,7 +279,7 @@ export declare const PHONE_LEFT_OUT: "[telephone number left out]";
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-export declare const ADDRESS_LEFT_OUT: "[street address left out]";
+export const ADDRESS_LEFT_OUT: "[street address left out]" = ADDRESS_LEFT_OUT_IMPL;
 
 /** What is kept of an address: never the house number, the unit or the street. A town or a postal code is `null` where
  *  it can't be told; a neighborhood and a council district are as `localityReader` answers them, each with the bases it
@@ -297,7 +319,7 @@ export type RowCutter = {
  *  asked of many rows. It works from the view alone, so the same cells under the same view are always cut alike. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-export declare const rowCutter: (view: View, columns: readonly ColumnCut[]) => RowCutter;
+export const rowCutter: (view: View, columns: readonly ColumnCut[]) => RowCutter = rowCutterImpl;
 
 /** Where an address was, as a kept cell's own words say it: its town and postal code, and the name of its neighborhood
  *  and of its council district, or the code that says why each can't be told. */
@@ -308,9 +330,9 @@ export type AddressSaid = Pick<AddressKept, "town" | "postalCode"> & {
 
 /** Takes a kept cell as it is written, and reads back what `rowCutter` wrote there of an address; `null` where the cell
  *  was no address and nothing else. */
-export declare const addressSaid: (written: string) => AddressSaid | null;
+export const addressSaid: (written: string) => AddressSaid | null = addressSaidImpl;
 
 /** Takes a row's cells, and writes them as one line of a kept file: delimited text in UTF-8, by commas. `readStretch`
  *  and any reader of delimited text read it back as the same cells, one blank cell alone included. A cell that a row
  *  does not have is a blank one here (`CellCut.written`). */
-export declare const writeLine: (cells: readonly string[]) => string;
+export const writeLine: (cells: readonly string[]) => string = writeLineImpl;
