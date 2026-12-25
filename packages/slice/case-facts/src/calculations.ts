@@ -34,7 +34,7 @@ import type {
   WorkingCalendar,
 } from "../contract.ts";
 import { figure, table } from "./calculation-shape.ts";
-import { CASE_LIMITS, parseJson, pastNesting } from "./format.ts";
+import { DATA_NESTING, parseJson, pastNesting } from "./json.ts";
 import { accept, refuse } from "./outcome.ts";
 
 const HASHING: Hashing = { sha256, startSha256, canonicalJson: (value) => canonicalJson(value as JsonValue) };
@@ -81,13 +81,19 @@ function stated(input: TableInput): StatedTable {
 }
 
 // canon:fp4kz9 — What the case file holds
-export const writeCalculationInput = (input: TableInput | Figure): string =>
-  canonicalJson((isTable(input) ? stated(input) : { figure: only(input, FIGURE) }) as unknown as JsonValue);
+export function writeCalculationInput(input: TableInput | Figure): string {
+  const text = canonicalJson(
+    (isTable(input) ? stated(input) : { figure: only(input, FIGURE) }) as unknown as JsonValue,
+  );
+  // `readCalculationInput` would refuse it, so a case that carried it could never be recomputed.
+  if (pastNesting(text, DATA_NESTING)) throw new TypeError("a cell nests deeper than a carried input may");
+  return text;
+}
 
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export function readCalculationInput(text: string): Outcome<TableInput | Figure, CalculationInputMalformed> {
   const malformed = refuse("calculation_input_malformed", {});
-  if (pastNesting(text, CASE_LIMITS.nesting)) return malformed;
+  if (pastNesting(text, DATA_NESTING)) return malformed;
   const read = parseJson(text);
   if (read === undefined || canonicalJson(read as JsonValue) !== text) return malformed;
   if (table(read, "") === null) {

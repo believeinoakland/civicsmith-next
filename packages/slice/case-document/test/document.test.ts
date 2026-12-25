@@ -159,13 +159,7 @@ test("facts that are none, or lack a field, or have one of another type or one n
     "materials[0].custody[0].at",
     "materials[2].custody[0].day",
     "materials[3].travels.pixels",
-    "calculations[0].settings.calendar.years",
-    "calculations[1].results.steps[1].apart[0].side",
-    "calculations[2].workbook.bindings[0].agreed",
-    "calculations[2].workbook.recompute.engine",
     "calculations[0].kind",
-    "calculations[3].methodNote.steps",
-    "calculations[3].workbook.checks[0].outcome",
     "chain[0].againstOffice.cause",
     "chain[0].legs[9].standard.binding.answer",
     "materials[6].travels.howToRead",
@@ -282,64 +276,6 @@ test("a value of the right type and the wrong form is refused at its path", () =
     ],
     ["team.name", (facts) => Object.assign(facts["team"], { name: "Harbor Watch" })],
     ["calculations[0].period.value", (facts) => Object.assign(facts["calculations"][0]["period"], { value: "soon" })],
-    ["calculations[0].period", (facts) => Object.assign(facts["calculations"][0], { period: null })],
-    [
-      "calculations[0].terms.measuresOn.value",
-      (facts) => Object.assign(facts["calculations"][0]["terms"]["measuresOn"], { value: "2024-02-30" }),
-    ],
-    [
-      "calculations[0].moneyFacts.withdrawn",
-      (facts) => Object.assign(facts["calculations"][0]["moneyFacts"], { withdrawn: -1 }),
-    ],
-    // No money fact is tied to a workbook's cells.
-    ["calculations[2].moneyFacts", (facts) => Object.assign(facts["calculations"][2], { moneyFacts: null })],
-    ["calculations[0].recipe", (facts) => Object.assign(facts["calculations"][0]["recipe"], { output: "none" })],
-    // A recipe and a workbook are two engines, and one calculation has one.
-    ["calculations[0].workbook", (facts) => Object.assign(facts["calculations"][0], { recipe: null })],
-    [
-      "calculations[0].settings.calendar.years[0].closed[1]",
-      (facts) =>
-        Object.assign(facts["calculations"][0]["settings"]["calendar"]["years"][0], {
-          closed: ["2024-01-01", "2023-01-02"],
-        }),
-    ],
-    [
-      "calculations[0].results.output.value",
-      (facts) => Object.assign(facts["calculations"][0]["results"]["output"], { value: { value: "1", sign: "+" } }),
-    ],
-    [
-      "calculations[1].results.output.rows[1]",
-      (facts) => Object.assign(facts["calculations"][1]["results"]["output"], { rows: [["a", null], ["b"]] }),
-    ],
-    // A cell, a range and a sheet are named as a spreadsheet program names them.
-    ...(
-      [
-        ["bindings[0].range", "nonsense"],
-        ["bindings[0].range", "B2:"],
-        ["bindings[0].inputRange", ""],
-        ["bindings[0].sheet", ""],
-        ["results[0].cell", "B2:B3"],
-      ] as const
-    ).map(([at, value]): [string, (facts: Doc) => void] => [
-      `calculations[2].workbook.${at}`,
-      (facts) => {
-        const [list, field] = at.split("[0].") as [string, string];
-        Object.assign(facts["calculations"][2]["workbook"][list][0], { [field]: value });
-      },
-    ]),
-    [
-      "calculations[0].settings.calendar.weekend[1]",
-      (facts) => Object.assign(facts["calculations"][0]["settings"]["calendar"], { weekend: ["sat", "Sunday"] }),
-    ],
-    // What is not carried is given no digest, and a figure that is carried is stated.
-    [
-      "calculations[1].inputs[0].sha256",
-      (facts) => Object.assign(facts["calculations"][1]["inputs"][0], { sha256: "a".repeat(64) }),
-    ],
-    [
-      "calculations[2].inputs[1].figure",
-      (facts) => Object.assign(facts["calculations"][2]["inputs"][1], { figure: null }),
-    ],
     ["actions[0].reason", (facts) => Object.assign(facts["actions"][0], { reason: "Because" })],
     ["materials[6].travels.access", (facts) => Object.assign(facts["materials"][6]["travels"], { access: "free" })],
     // What a leg states beside its target is that of the target's kind.

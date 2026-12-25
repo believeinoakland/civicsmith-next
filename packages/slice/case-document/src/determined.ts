@@ -2,8 +2,8 @@
 // is shown by something, and says no more than the norm, the breach or the evidence allows.
 
 import { compare } from "@civicsmith/found-civil-time";
+import type { AcceptedWork } from "@civicsmith/slice-case-facts";
 import type {
-  AcceptedWork,
   CaseDetermination,
   CaseDocument,
   CaseOutcome,

@@ -5,16 +5,18 @@ import { test } from "node:test";
 import {
   type AcceptedWork,
   type Attestation,
+  type CaseMoment,
+  dayOf,
+  type Material,
+  type UnnamedSource,
+} from "@civicsmith/slice-case-facts";
+import {
   CASE_FORMAT,
   type CaseDocument,
-  type CaseMoment,
   caseEvidence,
-  dayOf,
   fixedWords,
   type HourToldBy,
-  type Material,
   type Sentence,
-  type UnnamedSource,
   writeCaseDocument,
   writeFinding,
 } from "../contract.ts";
