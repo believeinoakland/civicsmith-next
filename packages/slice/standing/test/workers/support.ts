@@ -3,6 +3,7 @@
 // team writes, one shared and one kept in a project; a dimension whose records a case states; find started over them;
 // and standing questions over find, with a reader that answers as a case has it.
 import assert from "node:assert/strict";
+import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get, type View } from "@civicsmith/found-jurisdictions";
 import { dateHeld, type Holding, keysHeld, numberHeld } from "@civicsmith/found-query";
@@ -183,9 +184,8 @@ import {
   type StandingStart,
   startStanding,
 } from "../../contract.ts";
-import { keepTime, START, timeless } from "./time.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export type { CasesEnv };
 
 export function value<T>(

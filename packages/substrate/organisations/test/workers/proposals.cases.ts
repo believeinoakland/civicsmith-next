@@ -57,6 +57,36 @@ export const Cases = casesObject({
     refusedWith(await propose(4, { person: { label: "Jo", passage: onPage(hidden) } }, w.ctx.bo), "passage_unknown");
     refusedWith(await propose(5, { line: { ...lineProposal, to: "ENT-2026-9999" } }), "entity_refused");
     refusedWith(await propose(6, { thing: {} }), "arguments_malformed");
+    refusedWith(
+      await propose(6, { line: { ...lineProposal, capacity: "boss" } }),
+      "arguments_malformed",
+      "off its list",
+    );
+    const candidate = { person: kim, fields: [], earns: { scale: "connection", letter: "C" } };
+    for (const odd of [
+      { probability: 0.93 },
+      { fields: "anything" },
+      { fields: [{ field: "name", here: "Pat" }] },
+      { earns: 1 },
+    ])
+      refusedWith(
+        await propose(6, { match: { a: pat, candidate: { ...candidate, ...odd } } }),
+        "arguments_malformed",
+        `a match explained by ${JSON.stringify(odd)}`,
+      );
+    const about = async (proposal: unknown) => {
+      const refused = await propose(5, proposal);
+      return refused.ok || !("facts" in refused) ? null : refused.facts;
+    };
+    // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+    const nobody = "ENT-2026-9999";
+    for (const [proposal, field] of [
+      [{ line: { ...lineProposal, from: nobody } }, "from"],
+      [{ line: { ...lineProposal, to: nobody } }, "to"],
+      [{ match: { a: nobody, candidate } }, "a"],
+      [{ match: { a: pat, candidate: { ...candidate, person: nobody } } }, "person"],
+    ] as const)
+      assert.deepEqual(await about(proposal), [{ name: "field", value: field }]);
     const accept = (proposal: string, taken: unknown = { uptake: "as_proposed" }) =>
       act(w, acceptOrganisationsProposal, { proposal, taken });
     refusedWith(
@@ -97,8 +127,13 @@ export const Cases = casesObject({
       "acting",
       "no kind here vouches, so a member's own words are taken as any uptake",
     );
-    const misfit = value(await propose(7, { line: { ...lineProposal, capacity: "boss" } })).proposal;
+    const misfit = value(await propose(7, { line: { ...lineProposal, capacity: null } })).proposal;
     refusedWith(await accept(misfit), "vocabulary_unknown", "accepting refuses as recordLine does");
+    refusedWith(
+      await accept(misfit, { uptake: "edited", content: { line: { ...lineProposal, capacity: "boss" } } }),
+      "vocabulary_unknown",
+      "an edited one too",
+    );
   },
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases

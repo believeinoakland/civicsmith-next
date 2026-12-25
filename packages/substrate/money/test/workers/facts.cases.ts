@@ -8,6 +8,7 @@ import {
   acceptMoneyProposal,
   attestFigure,
   BALANCE_FAMILIES,
+  defineDetector,
   factsChangedAfter,
   proposeToMoney,
   readFact,
@@ -19,6 +20,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  detector,
   document,
   entity,
   event,
@@ -134,6 +136,68 @@ export const Cases = casesObject({
         await act(w, recordFact, factArgs(doc, { kind: "debt", stage: "paid", debtPart: "both" })),
         "vocabulary_unknown",
       );
+    },
+
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  "a refusal says which text or list it is about, how long and how long it may be, and what is wrong with a figure, a period or a condition":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const calc = "@civicsmith/found-calc";
+      const time = "@civicsmith/found-civil-time";
+      const field = (code: string) => ({ name: "field", code });
+      const reason = (code: string, owner?: string) => ({
+        name: "reason",
+        code,
+        ...(owner !== undefined && { owner }),
+      });
+      const record = (fields: Record<string, unknown>) => act(w, recordFact, factArgs(doc, fields));
+      const fiscal = (label: string) => record({ period: { period: null, fiscal: { label, body: null } } });
+
+      const long = ` ${"x".repeat(2001)} `;
+      const past = [field("reason"), { name: "size", value: 2001 }, { name: "bound", value: 2000 }];
+      const withdraw = await act(w, withdrawFact, { fact: "MNY-x", reason: long });
+      assert.deepEqual(withdraw, { ok: false, code: "text_malformed", facts: past });
+      const blank = { stated: true, asWritten: "  " };
+      assert.deepEqual(await record({ payee: blank }), {
+        ok: false,
+        code: "text_malformed",
+        facts: [field("payee_written")],
+      });
+
+      const told = async (outcome: Promise<object>) => (await outcome) as { readonly facts?: unknown };
+      for (const [fields, why] of [
+        [{ figure: "a lot" }, reason("not_a_figure", calc)],
+        [{ figure: "1000" }, reason("currency_missing")],
+        [{ figure: "12%" }, reason("not_money")],
+      ] as const)
+        assert.deepEqual((await told(record(fields))).facts, [field("figure"), why]);
+      const buys = { what: "asphalt", quantity: "$5" };
+      assert.deepEqual((await told(record({ buys }))).facts, [field("quantity"), reason("not_a_quantity")]);
+      assert.deepEqual((await told(record({ balanceClass: "spare" }))).facts, [field("balance_class")]);
+
+      const on = (value: string, zone = ZONE) => record({ period: { period: { value, precision: "day", zone } } });
+      assert.deepEqual((await told(on("2026-02-30"))).facts, [reason("date_invalid", time)]);
+      assert.deepEqual((await told(on("2026-03-01", "Nowhere/X"))).facts, [reason("zone_invalid", time)]);
+      assert.deepEqual((await told(fiscal("last year"))).facts, [reason("label_yearless")]);
+      assert.deepEqual((await told(record({ period: {} }))).facts, [reason("period_unstated")]);
+
+      const define = (change: object) =>
+        act(w, defineDetector, { ...detector({ memberWord: "Ours to say." }), ...change });
+      assert.deepEqual((await told(define({ label: "Suspicious payments" }))).facts, [
+        field("label"),
+        { name: "forbidden_word", value: "Suspicious" },
+      ]);
+      const steps = [{ op: "sum", as: "part", from: "nope", field: "amount" }, { op: "zip" }];
+      const condition = { method: "bio-calc/1", inputs: [], steps, output: "part" };
+      assert.deepEqual((await told(define({ condition }))).facts, [
+        reason("name_undefined", calc),
+        { name: "step", value: "part" },
+        { name: "field", value: "from" },
+        reason("recipe_invalid", calc),
+        { name: "step", value: 2 },
+        { name: "field", value: "op" },
+      ]);
     },
 
   // canon:cypkr2 — Period, of an amount
@@ -765,7 +829,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(first.slice(1), [
       { row: "3", refused: "binding_refused", detail: "payee" },
-      { row: "4", refused: "vocabulary_unknown", detail: null },
+      { row: "4", refused: "vocabulary_unknown", detail: "kind" },
     ]);
     const written = "written" in first[0]! ? first[0].written : "";
     const read = await looked(w, readFact, { fact: written });
@@ -882,7 +946,7 @@ export const Cases = casesObject({
         [
           { row: "3", refused: "figure_malformed", detail: "amount" },
           { row: "4", refused: "stage_mismatch", detail: null },
-          { row: "5", refused: "period_malformed", detail: null },
+          { row: "5", refused: "period_malformed", detail: "label_yearless" },
           { row: "6", refused: "stage_mismatch", detail: null },
         ],
       );

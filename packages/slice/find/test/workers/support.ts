@@ -3,6 +3,7 @@
 // has it; two kinds of note the team writes, one shared and one kept in a project; a dimension whose records a case
 // states; and find started over them.
 import assert from "node:assert/strict";
+import { keepTime, MINUTE, START, timeless, WEEK } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import type { OcrClient, PageReading } from "@civicsmith/fleet-ocr-worker";
 import { type Combination, combine, get, type View } from "@civicsmith/found-jurisdictions";
@@ -166,9 +167,8 @@ import {
   startFind,
   type TeamText,
 } from "../../contract.ts";
-import { keepTime, MINUTE, START, timeless, WEEK } from "./time.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export type { CasesEnv };
 
 export function value<T>(

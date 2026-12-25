@@ -314,6 +314,9 @@ export const REFUSED_WORDS = {
   "refusal.fact.reason": "Reason",
   "refusal.fact.earns": "Grade the basis earns",
   "refusal.fact.value": "Given",
+  "refusal.fact.forbidden_word": "Word that can't be used here",
+  "refusal.fact.position": "Which one in the list",
+  "refusal.fact.step": "Step",
   // The fields of a place in a document, by which a refusal says what a passage lies outside.
   "refusal.fact.page": "Page",
   "refusal.fact.rect": "Place on the page",

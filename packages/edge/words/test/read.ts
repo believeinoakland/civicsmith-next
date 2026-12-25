@@ -233,6 +233,7 @@ export const READ_AS: Readonly<
     obligations: ["SourceKind"],
   },
   "substrate/organisations": {
+    "civil-time": ["ValidityAsked"],
     people: ["Binding"],
   },
   "substrate/time": {

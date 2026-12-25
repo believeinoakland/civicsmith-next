@@ -1562,7 +1562,6 @@ export const SCREEN_WORDS = {
   "screen.registers.every-held": { en: "Every register your team holds" },
   "screen.registers.every-row": { en: "You asked for nothing in particular, so every row is listed." },
   "screen.registers.extract": { en: "Cited as an extract of" },
-  "screen.registers.failing": { en: "It could not be read, this many times in a row: {count}. Since" },
   "screen.registers.file": { en: "The address of its file" },
   "screen.registers.file-help": {
     en: "The file its rows are in. Without it the register is listed, and its rows can be described later.",
@@ -1652,7 +1651,6 @@ export const SCREEN_WORDS = {
   "screen.registers.never-people": {
     en: "A watch is always of a named filer, license or docket, and never a search for a person.",
   },
-  "screen.registers.never-reached": { en: "it has not been reached yet" },
   "screen.registers.never-solicit": {
     en: "The names and addresses of donors in federal campaign finance records may not be used to ask for money or for commercial purposes.",
   },
@@ -2285,10 +2283,14 @@ export const SCREEN_WORDS = {
   "screen.watched.every-says": {
     en: "An address that isn't being checked says why. To set how often one is checked, open it.",
   },
-  "screen.watched.failing": { en: "Looks in a row that didn't reach the source: {count}, since" },
+  "screen.watched.failing": { en: "Looks in a row that brought nothing Civicsmith can read: {count}, since" },
   "screen.watched.failing-held": {
-    en: "Your team's own pacing held back {count} of them, which says nothing of the source.",
+    en: "Besides these, looks that your team's Civicsmith held back or broke off itself: {count}.",
   },
+  "screen.watched.failing-held-alone": {
+    en: "Looks in a row that your team's Civicsmith held back or broke off itself: {count}, since",
+  },
+  "screen.watched.failing-held-means": { en: "That says nothing of the source." },
   "screen.watched.flagged": { en: "Something changed that a member should look at" },
   "screen.watched.follows": { en: "Bodies, registers and datasets followed" },
   "screen.watched.follows-none": { en: "Nothing is followed yet." },
@@ -2342,6 +2344,7 @@ export const SCREEN_WORDS = {
   "screen.watched.not-held": { en: "Your team doesn't hold it yet" },
   "screen.watched.not-here": { en: "It isn't among those on this page. Turn to the next." },
   "screen.watched.not-owner-now": { en: "They are no longer an owner of the project." },
+  "screen.watched.not-reached": { en: "Its source hasn't been reached yet" },
   "screen.watched.not-running": { en: "It isn't being checked." },
   "screen.watched.of-project": { en: "What is watched for" },
   "screen.watched.often-needed": { en: "Choose how often first." },
@@ -2374,6 +2377,7 @@ export const SCREEN_WORDS = {
   "screen.watched.ratify-who": {
     en: "Only an owner of the project can ratify a sweep. Any member who can see one can stop it.",
   },
+  "screen.watched.reached": { en: "Its source last reached" },
   "screen.watched.relied-on": {
     en: "A plan or another project relies on this, so it isn't offered to be stopped here.",
   },
@@ -4179,6 +4183,7 @@ export const SCREEN_WORDS = {
   "screen.places.office-look-means": {
     en: "Shows the offices of your team's record whose names hold these words.",
   },
+  "screen.places.office-named": { en: "Named by a member" },
   "screen.places.office-none": { en: "No office of your team's record has these words in its name." },
   "screen.places.offices": { en: "Offices and seats" },
   "screen.places.offices-fill": { en: "Fill in the offices again" },

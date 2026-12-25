@@ -15,6 +15,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { idText, memberText, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
 import { MATCH } from "./tables.ts";
+import { textTold } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -51,9 +52,9 @@ export async function matchRun(
     return refuse("arguments_malformed");
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(a.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", textTold("reason", a.reason));
   const fence = hypothesisFence(state, [a.event, a.payment, a.occurrence, reason]);
-  if (fence !== null) return refuse(fence);
+  if (fence !== null) return fence;
   const held = seenHeld(state, ctx, a.obligation);
   if (held === null) return refuse("obligation_unknown");
   const id = text(held.row.id);

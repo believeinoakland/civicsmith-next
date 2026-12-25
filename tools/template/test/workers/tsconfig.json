@@ -163,6 +163,9 @@
     },
     {
       "path": "../../../../packages/substrate/traverse"
+    },
+    {
+      "path": "../../../clock"
     }
   ]
 }

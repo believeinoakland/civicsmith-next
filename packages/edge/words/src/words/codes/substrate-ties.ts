@@ -3,8 +3,12 @@
 import type * as Ties from "@civicsmith/substrate-ties";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
+/** What a refusal tells as a fact of its own: which text it is about. The contract has no type of them. */
+type Told = "basis" | "reason" | "theme_name" | "theme_note" | "theme_test";
+
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
+  | Told
   | Ties.ConnectionKind
   | Ties.Nature
   | At<Ties.AssertedBy, "by">
@@ -33,4 +37,9 @@ export const ties = vocabulary<Met>()({
   confirmed: "Confirmed",
   rejected: "Rejected",
   hunch: "Hunch",
+  basis: "Why they are connected",
+  reason: "Your reason",
+  theme_name: "Name of the theme",
+  theme_test: "What belongs in the theme",
+  theme_note: "Why it belongs there",
 });

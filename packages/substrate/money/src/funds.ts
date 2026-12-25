@@ -12,6 +12,7 @@ import { accept, refuse } from "./outcome.ts";
 import { json, passage, text } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { FUND_TYPE } from "./tables.ts";
+import { field, tells } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -42,7 +43,7 @@ export async function setFundTypeRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const fund = fundOf(state, ctx, args.value.fund);
   if (fund === null) return refuse("entity_unknown");
-  if (!oneOf(FUND_TYPES, args.value.type)) return refuse("vocabulary_unknown");
+  if (!oneOf(FUND_TYPES, args.value.type)) return refuse("vocabulary_unknown", tells(field("fund_type")));
   const type = args.value.type;
   const stated = args.value.basis === null ? null : passage(args.value.basis);
   if (args.value.basis !== null && stated === null) return refuse("arguments_malformed");

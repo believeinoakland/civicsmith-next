@@ -1,5 +1,7 @@
 # Splitting `slice/registers`
 
+> **The contracts are in [`contracts/`](contracts/)** (604), and they hold where this drawing says otherwise. `registers` came to 90 KB: see [`w9-registers-contracts.md`](../port/owed/w9-registers-contracts.md) for where it would be cut next. `filterFault` is `filterFor`; the files' forms and what is left out of a cell stand in `found/register-files`.
+
 > **Mended on reading all the drawings together, 24 December 2026.** `slice/registers` would be the largest source written by one builder beside so large a contract (310 KB, 74). The cut named below is therefore made at once: a pure package, here called `found/register-files`, opens a register's file, unpacks and decodes it, parts it into rows and takes contacts out (about 80 KB of source, 15 of contract; an estimate). `openRegisterFile` and part of `arrivingRow` then rest on it. `register-imports` takes its turns from `slice/follow-readings`, the act of following from `slice/following`, the pause from `slice/standing-acts`.
 
 **In short.** Yes, into two. `slice/registers` keeps what registers there are and the rows held of them, about 74 KB; `slice/register-imports` brings rows in, watches what projects brought in, and asks the alert services, about 61 KB. Today 115 KB in one. Nothing in it resists.

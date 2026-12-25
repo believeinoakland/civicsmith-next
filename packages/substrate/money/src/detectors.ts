@@ -3,9 +3,17 @@
 // derivation, versioned and never changed. A joined participant holding contribute switches one off or on for a project;
 // an administrator records each version's gate. The consumer `money-detectors` runs them and holds their results
 // apart, and a project reads them only as "Noticed", from a version measured at most 20%, where every input is seen.
-import { checkRecipe, evaluate, type Figure, parseFigure, type Recipe, type TableInput } from "@civicsmith/found-calc";
+import {
+  checkRecipe,
+  evaluate,
+  type Figure,
+  parseFigure,
+  type Recipe,
+  type RecipeFault,
+  type TableInput,
+} from "@civicsmith/found-calc";
 import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Row, sql, transact } from "@civicsmith/kernel-store";
 import { type AsJson, entityOf, type Page } from "@civicsmith/substrate-entities";
@@ -36,19 +44,7 @@ import { hypothesisFence, markDetectorsDue } from "./judge.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { rowNow, rowUndetermined } from "./period.ts";
 import { latestActs, seesProject } from "./sets.ts";
-import {
-  asJson,
-  idText,
-  isObject,
-  json,
-  keysAre,
-  memberText,
-  NAME_MAX,
-  PROSE_MAX,
-  pageLimit,
-  stringsIn,
-  text,
-} from "./shapes.ts";
+import { asJson, idText, isObject, json, keysAre, memberText, NAME_MAX, pageLimit, stringsIn, text } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import {
   CONCERN,
@@ -61,6 +57,7 @@ import {
   FACT,
   MONEY_SET,
 } from "./tables.ts";
+import { calcFault, type Field, fault, field, tells, textTold } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -161,23 +158,34 @@ function readPopulation(value: unknown): Population | null {
   return { subject: value.subject as Population["subject"], kinds, phases };
 }
 
-/** Whether a recipe is one a detector may run: in the closed grammar, reading only the two tables and the stated
- *  parameters as figures, its output a comparison whose first operand is a ratio or a share. */
-function recipeFits(recipe: Recipe, parameters: ReadonlySet<string>): boolean {
+/** What is wrong with a recipe that `found/calc` did not read, each of its faults in their order: the fault, the step it
+ *  is in, by its name or its place counted from one, and the field, as the recipe writes them. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+const recipeFaults = (errors: readonly RecipeFault[]): readonly RefusalFact[] =>
+  errors.flatMap(({ code, step, field: at }) => [
+    calcFault(code),
+    ...(step === null ? [] : [{ name: "step", value: typeof step === "number" ? step + 1 : step }]),
+    ...(at === null ? [] : [{ name: "field", value: at }]),
+  ]);
+
+/** What is wrong with a recipe of the closed grammar that no detector may run, or `null` for one that may: it reads only
+ *  the two tables and the stated parameters as figures, and its output is a comparison whose first operand is a ratio or
+ *  a share. */
+function misfit(recipe: Recipe, parameters: ReadonlySet<string>): readonly RefusalFact[] | null {
   for (const input of recipe.inputs) {
     if (TABLE_INPUTS.has(input.name) ? input.kind !== "table" : !parameters.has(input.name) || input.kind !== "figure")
-      return false;
+      return [fault("input_unstated"), { name: "value", value: input.name }];
   }
   const output = recipe.steps.find((step) => step.as === recipe.output);
-  if (output === undefined || output.op !== "compare") return false;
+  if (output === undefined || output.op !== "compare") return [fault("output_no_share")];
   const first = recipe.steps.find((step) => step.as === output.a);
-  return first !== undefined && (first.op === "ratio" || first.op === "share");
+  return first?.op === "ratio" || first?.op === "share" ? null : [fault("output_no_share")];
 }
 
-/** The words no detector's label, denominator or derivation says, in any form: a result raises a question, never one of
- *  these. */
+/** The words no detector's label, denominator or derivation says, in any form, each matched whole: a result raises a
+ *  question, never one of these. */
 // canon:qqdv3m — A detector's subject is never a person, and no result says "violation", "breach", "conflict" or "suspicious"
-const FORBIDDEN = /(violat|breach|conflict|suspicio)/i;
+const FORBIDDEN = /[\p{L}\p{M}]*(violat|breach|conflict|suspicio)[\p{L}\p{M}]*/iu;
 
 /** A detector's id from its label: lower-case words joined by hyphens, numbered where another holds it. */
 function idFor(state: MoneyState, label: string): DetectorId {
@@ -218,10 +226,15 @@ export async function defineDetectorRun(
   const fence = hypothesisFence(state, Object.values(args.value));
   if (fence !== null) return fence;
   const label = memberText(args.value.label, NAME_MAX);
-  const denominator = memberText(args.value.denominator, PROSE_MAX);
-  const derivation = memberText(args.value.derivation, PROSE_MAX);
-  if (label === null || denominator === null || derivation === null) return refuse("text_malformed");
-  if ([label, denominator, derivation].some((words) => FORBIDDEN.test(words))) return refuse("text_malformed");
+  if (label === null) return refuse("text_malformed", textTold("label", args.value.label, NAME_MAX));
+  const denominator = memberText(args.value.denominator);
+  if (denominator === null) return refuse("text_malformed", textTold("denominator", args.value.denominator));
+  const derivation = memberText(args.value.derivation);
+  if (derivation === null) return refuse("text_malformed", textTold("derivation", args.value.derivation));
+  for (const [of, words] of Object.entries({ label, denominator, derivation }) as [Field, string][]) {
+    const word = FORBIDDEN.exec(words)?.[0];
+    if (word !== undefined) return refuse("text_malformed", tells(field(of), { name: "forbidden_word", value: word }));
+  }
   const named = args.value.detector;
   if (named !== null && versionRow(state, named) === null) return refuse("detector_unknown");
   const population = readPopulation(args.value.population);
@@ -250,8 +263,10 @@ export async function defineDetectorRun(
     });
   }
   const checked = checkRecipe(args.value.condition);
-  if (!checked.ok || !recipeFits(checked.recipe, new Set(parameters.map((p) => p.name))))
-    return refuse("recipe_malformed");
+  const wrong = checked.ok
+    ? misfit(checked.recipe, new Set(parameters.map((p) => p.name)))
+    : recipeFaults(checked.errors);
+  if (!checked.ok || wrong !== null) return refuse("recipe_malformed", tells(...(wrong ?? [])));
   const person = stringsIn([args.value.condition, args.value.parameters]).find((one) => {
     if (idText(one) === null || !one.startsWith("ENT-")) return false;
     const entity = entityOf(state.entities, ctx, one);

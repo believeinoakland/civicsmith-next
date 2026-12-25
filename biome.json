@@ -6,6 +6,7 @@
       "packages/**",
       "tools/build-cache/**",
       "tools/checks/**",
+      "tools/clock/**",
       "tools/template/**",
       "tools/workers-test/**",
       "tools/world/**",
