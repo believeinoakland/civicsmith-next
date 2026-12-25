@@ -210,7 +210,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
             kind: word("The finding's kind.", lists.lintKinds),
             sheet: text("The sheet's name."),
             cell: text("The cell, such as B7."),
-            words: text("The explanation, in plain words."),
+            words: text("The explanation, in plain words before any web address."),
           }),
         }),
       ]),

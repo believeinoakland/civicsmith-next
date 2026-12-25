@@ -702,6 +702,17 @@ export const Cases = casesObject({
       await act(w, noteLint, { calculation: id, kind: "error_value", sheet: "Model", cell: "B3", note: "" }),
       "text_malformed",
     );
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(
+      await act(w, noteLint, {
+        calculation: id,
+        kind: "error_value",
+        sheet: "Model",
+        cell: "B3",
+        note: "https://db.example.com/?q=jane doe",
+      }),
+      "text_malformed",
+    );
     const parts = { purpose: "p", sources: "s", steps: "t", limitations: "l" };
     await wrote(w, recordMethodNote, { calculation: id, ...parts });
     await wrote(w, recordMethodNote, { calculation: id, ...parts, purpose: "p2" });

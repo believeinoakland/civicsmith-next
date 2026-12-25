@@ -221,9 +221,8 @@ export async function proposeRun(
 > {
   const proposal = proposalOf(args.proposal);
   if (proposal === null) return refuse("arguments_malformed");
-  // The assistant's note is no member's reason.
-  if (ctx.class === "interface" && memberReason(proposal.note) === null)
-    return refuse("text_malformed", textTold("theme_note", proposal.note));
+  // The note is the member's reason once the proposal is taken up, whoever wrote it.
+  if (memberReason(proposal.note) === null) return refuse("text_malformed", textTold("theme_note", proposal.note));
   if (themeRow(state, proposal.theme) === null) return refuse("theme_unknown");
   if (!state.sees(ctx, proposal.target.document)) return refuse("passage_unknown");
   const judged = await mayCite(state, ctx, [proposal.target]);
@@ -286,14 +285,13 @@ export async function acceptRun(
       sql`SELECT * FROM ${PLACEMENT} WHERE proposal = ${args.proposal} AND standing = 'hunch' AND ended IS NULL`,
     );
     if (hunch === undefined || !state.sees(ctx, text(hunch.document))) return refuse("proposal_unknown");
-    // What the hunch says already is its proposer's, so a note left as it was is taken.
-    if (content !== null && content.note !== hunch.proposal_note && memberReason(content.note) === null)
-      return refuse("text_malformed", textTold("theme_note", content.note));
     const placed: ThemeProposal = content ?? {
       theme: text(hunch.theme),
       target: JSON.parse(text(hunch.target)) as CitedPassage,
       note: text(hunch.proposal_note),
     };
+    // The note becomes the member's reason, as proposed too: a hunch may be held from before such a one was refused.
+    if (memberReason(placed.note) === null) return refuse("text_malformed", textTold("theme_note", placed.note));
     if (themeRow(state, placed.theme) === null) return refuse("theme_unknown");
     return state.sees(ctx, placed.target.document) ? accept({ hunch, placed }) : refuse("passage_unknown");
   };

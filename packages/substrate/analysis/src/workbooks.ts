@@ -1203,7 +1203,8 @@ export function judgeLintNote(
   const args = parseNoteLint(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const words = memberText(args.value.note);
+  // The note is the reason of the act.
+  const words = memberReason(args.value.note);
   if (words === null) return textRefused("note", args.value.note);
   const held = workbookRow(state, ctx, args.value.calculation);
   if (held === null) return refuse("workbook_unknown");
