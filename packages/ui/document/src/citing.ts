@@ -194,10 +194,7 @@ function wordsShown(piece: PieceRead): View {
   const { text } = piece;
   if (text.words === null) {
     const beside = isUnread(text) ? limitSaid(piece.useLimit) : goesWith(piece);
-    return together(
-      wordsMissing(text.why),
-      beside === null ? null : layout("small", beside),
-    );
+    return together(wordsMissing(text.why), beside === null ? null : layout("small", beside));
   }
   const { words } = text;
   const beside = goesWith(piece);
