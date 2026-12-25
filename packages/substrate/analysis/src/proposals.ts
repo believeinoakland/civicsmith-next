@@ -3,6 +3,7 @@
 // performing what it proposes as the member's own, the uptake kept; and the member's act that sets one aside.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
@@ -35,7 +36,7 @@ import { heldAs, heldOf, hold } from "./held.ts";
 import { calculationRow, countedSeen, inputsOf, refSeen } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
 import { textRefused } from "./refusals.ts";
-import { isObject, keysAre, memberText, shaKey, text, textOrNull } from "./shapes.ts";
+import { isObject, keysAre, memberReason, shaKey, text, textOrNull } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { setAside, type Taking, takeUp } from "./uptake.ts";
@@ -286,11 +287,12 @@ export async function setAsideProposalRun(
   state: AnalysisState,
   ctx: CallContext,
   given: unknown,
-): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "proposal_unknown"> {
+): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "text_malformed" | "proposal_unknown"> {
   const args = parseSettingAside(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const { proposal, reason } = args.value;
+  if (reason !== null && beginsWithAddress(reason)) return textRefused("reason", reason);
   if ((await decidable(state, ctx, proposal)) === null) return refuse("proposal_unknown");
   const aside = { by: ctx.caller, at: state.now(), reason };
   // Refused where another act decided the proposal while this one was judged.
@@ -311,7 +313,7 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
   const args = parseAcceptAnalysisProposal(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason);
   const id = args.value.proposal;
   const proposed = await decidable(state, ctx, id);

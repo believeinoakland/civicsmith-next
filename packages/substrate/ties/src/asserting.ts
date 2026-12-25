@@ -30,7 +30,7 @@ import { connectionOf, heldWith, linksWith, standingConnection, testimony, write
 import type { AssertArgs, AssertedArgs, ConnectionsOfArgs, WithdrawArgs } from "./declare.ts";
 import { derivationCut } from "./derive.ts";
 import { accept, refuse } from "./outcome.ts";
-import { memberText, PROSE_MAX } from "./shapes.ts";
+import { memberReason } from "./shapes.ts";
 import { isMember, runIn, type TiesState } from "./state.ts";
 import { CONNECTION } from "./tables.ts";
 import { textTold } from "./told.ts";
@@ -75,7 +75,8 @@ export async function assertRun(
   if (args.from === args.to) return refuse("connection_self");
   const outOfUse = notInUse(state, ctx, [args.from, args.to]);
   if (outOfUse !== null) return outOfUse;
-  const basis = memberText(args.basis, PROSE_MAX);
+  // The basis is the reason of the act.
+  const basis = memberReason(args.basis);
   if (basis === null) return refuse("text_malformed", textTold("basis", args.basis));
   // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
   const hypotheses = [args.from, args.to].filter((end) => test(end as Id<string>)) as Id<string>[];
@@ -127,7 +128,7 @@ export async function withdrawRun(
   if (held === null) return refuse("connection_unknown");
   const author = held.assertedBy.by === "member" ? held.assertedBy.member : null;
   if (author !== ctx.caller) return refuse("not_the_author");
-  const reason = memberText(args.reason, PROSE_MAX);
+  const reason = memberReason(args.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.reason));
   return transact(state.store, state.attribution(ctx), (tx) => {
     runIn(

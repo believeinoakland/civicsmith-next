@@ -361,6 +361,15 @@ export const Cases = casesObject({
       await act(w, unbindWorkbookInput, { calculation: id, binding: figured.id, reason: " " }),
       "text_malformed",
     );
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(
+      await act(w, unbindWorkbookInput, {
+        calculation: id,
+        binding: figured.id,
+        reason: "https://db.example.com/?q=jane doe",
+      }),
+      "text_malformed",
+    );
     const after = await looked(w, readWorkbook, { calculation: id });
     assert.deepEqual([after.bindings.length, after.comparisons.map((one) => one.binding)], [2, [figured.id]]);
     const untested = await world(s, { hypothesisTest: false });

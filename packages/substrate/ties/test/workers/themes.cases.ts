@@ -475,6 +475,9 @@ export const Cases = casesObject({
       const wrong = await proposing(onPage(document, 8));
       refusedWith(await aside(wrong, null, w.ctx.assistant), "assistant_fenced");
       refusedWith(await aside(wrong, " "), "arguments_malformed");
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      refusedWith(await aside(wrong, "https://db.example.com/?q=jane doe"), "text_malformed");
+      refusedWith(await accept(wrong, { ...to(8), note: "https://db.example.com/?q=jane doe" }), "text_malformed");
       const set = value(await aside(wrong, null, w.ctx.bo)).written;
       assert.deepEqual(set, { proposal: wrong, by: "bo", at: set.at, reason: null });
       assert.deepEqual(kept(wrong), ["hunch", "rejected", null]);

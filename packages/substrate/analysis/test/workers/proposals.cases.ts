@@ -335,6 +335,8 @@ export const Cases = casesObject({
       refusedWith(await aside(own, null, w.ctx.bo), "proposal_unknown", "another member's");
       refusedWith(await aside(first, null, w.ctx.sessionless), "not_a_member");
       refusedWith(await aside(first, " "), "arguments_malformed");
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      refusedWith(await aside(first, "https://db.example.com/?q=jane doe"), "text_malformed");
       const at = new Date(w.clock.now()).toISOString();
       assert.deepEqual(value(await aside(first, "The column is text.")).written, {
         proposal: first,

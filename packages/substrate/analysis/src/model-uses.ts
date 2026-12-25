@@ -101,7 +101,10 @@ const tableSaid = (standings: readonly string[], units: readonly string[]) =>
     ),
     sourceDate: orNull(
       either("The source's own date, only where its document states none.", [
-        record("The date.", { date: dateTime("The date."), reason: text("What it is known by.") }),
+        record("The date.", {
+          date: dateTime("The date."),
+          reason: text("What it is known by, in words before any web address."),
+        }),
         undetermined,
       ]),
     ),

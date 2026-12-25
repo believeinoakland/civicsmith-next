@@ -263,8 +263,10 @@ export const rosterSource: (datasets: Datasets) => RosterSource = rosterSourceIm
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
-/** A question, terms, a reason, a note, a label or a source's words are blank or past their limit, or a draw's seed is
- *  past its own (400 characters); the detail names it. */
+/** A question, terms, a reason, a note, a label or a source's words are blank or past their limit, a draw's seed is past
+ *  its own (400 characters), or, since nothing can cut it later, a member's reason begins with a web address, the note
+ *  of a second check of a workbook being such a reason; the detail names it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 /** A kind, role, field type, finding, outcome or lint kind is not one of its list; the detail names the list. */
 export type VocabularyUnknown = "vocabulary_unknown";

@@ -98,6 +98,15 @@ export const Cases = casesObject({
       "reason_missing",
     );
     refusedWith(await act(w, writeMoneyFromTable, { binding: binding.key, rows: null, reason: " " }), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(
+      await act(w, writeMoneyFromTable, {
+        binding: binding.key,
+        rows: null,
+        reason: "https://db.example.com/?q=jane doe",
+      }),
+      "text_malformed",
+    );
     refusedWith(
       await act(w, writeMoneyFromTable, { binding: binding.key, rows: [99], reason: null }),
       "arguments_malformed",

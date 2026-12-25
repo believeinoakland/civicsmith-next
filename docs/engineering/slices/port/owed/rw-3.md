@@ -1,0 +1,14 @@
+# rw-3: a reason kept in datasets, analysis, ties or interest-checks begins with no web address
+
+## Met
+
+- `substrate/datasets` (`n2kv4he5b`), `substrate/analysis` (`nttt31fzc`), `substrate/ties` (`nnq934nwd`), `substrate/interest-checks` (`n0495kr1t`): every act that keeps a member's reason refuses one that begins with a web address (`text_malformed`), by each package's one `memberReason`. A proposal set aside in analysis or ties refuses one too, before the proposal is looked for.
+- Reasons under other names, which the notices don't name, are refused alike, since each is the words that a screen gives as why the act is done: in `substrate/ties` the basis of a connection a member asserts (`assertConnection`, "Why they are connected") and a placement's note (`placeInTheme`, "Why it belongs there"), also where a member proposes the placement or edits the note as they take one up; in `substrate/analysis` a second check's note (`recordSecondCheck`). What the assistant wrote of a placement is taken, unchanged in an edit too.
+- `substrate/datasets`: `isTableSaid` answers no to a source's date whose reason begins with a web address, as to a blank one: once taken up it is a member's word, and the act would refuse it. The assistant is told so where it proposes a table's structure.
+- `edge/words`: `REASON_TEXT_MALFORMED` is the words of these four too.
+
+## Must act
+
+- `substrate/datasets` `TextMalformed` -> none: `substrate/analysis`, its one user, is brought into step here.
+- `substrate/analysis` `setAsideAnalysisProposal` -> none: no package calls it yet, and its words are in step.
+- `substrate/ties` `TextMalformed`, `proposeForTheme`, `acceptThemeProposal`, `setAsideThemeProposal` -> none: `ui/document` shows the refusal of the acts it offers by its code, whose words are in step, and no package calls the three on proposals yet.

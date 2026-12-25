@@ -1357,7 +1357,7 @@ export const acceptAnalysisProposal: Op<
 export const setAsideAnalysisProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideAnalysisProposalImpl;
 
