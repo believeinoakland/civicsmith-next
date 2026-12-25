@@ -239,6 +239,8 @@ export async function removeRow(
     if (!given.ok) {
       if (given.code === "document_unknown") continue;
       if (given.code === "files_unavailable") throw new TypeError("registers: the files cannot be reached");
+      // A kept file is cut far below every kind's limit (`STRETCH_BYTES`), and its copy is no larger but for blank lines.
+      if (given.code.startsWith("over_limit_")) throw new TypeError("registers: a copy is over its kind's limit");
       return refuse(given.code);
     }
     copies.push(given.value.copy);

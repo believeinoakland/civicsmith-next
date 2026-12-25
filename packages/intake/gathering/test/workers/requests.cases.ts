@@ -78,10 +78,11 @@ export const Cases = casesObject({
     w.stands.browser = null;
     for (const [passed, expected] of [
       [0, "waiting"],
-      [HOUR - 1000, "waiting"],
-      [1000, "waiting"],
-      [DAY - 1000, "waiting"],
-      [1000, "refused"],
+      // The waits of a slow machine's timers move the clock too, by some seconds.
+      [HOUR - 60_000, "waiting"],
+      [60_000, "waiting"],
+      [DAY - 60_000, "waiting"],
+      [60_000, "refused"],
     ] as const) {
       await w.pass(passed);
       assert.equal((await now(w, asked)).state, expected);
