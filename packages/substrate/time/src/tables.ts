@@ -133,7 +133,8 @@ export const CHOICE = table(
 );
 
 /** Each event's when, rebuilt from its governing attestation in the transaction of every change to it: the governing
- *  attestation and the when (as JSON), both `null` where none states a date. */
+ *  attestation and the when (as JSON), both `null` where none states a date. One held before a choice of a purged
+ *  attestation came to count for nothing is handed to the rebuild a purge asks for, by naming that attestation. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export const WHEN = table(
   "event_when",
@@ -141,7 +142,12 @@ export const WHEN = table(
   "mutable",
   [],
   null,
-  created((t) => [sql`CREATE TABLE ${t} (event TEXT PRIMARY KEY, governing TEXT, value TEXT)`]),
+  created((t) => [sql`CREATE TABLE ${t} (event TEXT PRIMARY KEY, governing TEXT, value TEXT)`]).concat({
+    step: 2,
+    statements: (t) => [
+      sql`UPDATE ${t} SET governing = p.attestation FROM (SELECT c.event, c.attestation, max(c.seq) FROM ${CHOICE} c JOIN ${ATTESTATION} a ON a.id = c.attestation AND a.event = c.event GROUP BY c.event) p JOIN ${ATTESTATION} a ON a.id = p.attestation WHERE p.event = ${t}.event AND a.form = 'dated_fact' AND a.dated_fact NOT IN (SELECT id FROM ${DATED_FACT})`,
+    ],
+  }),
   ["attestation", "choice", "dated_fact"],
 );
 
@@ -170,8 +176,9 @@ export const CONCERN = table(
  *  `place`), its value (as JSON, `null` for a where not known), the attestation stating it, whose sight it keeps,
  *  who recorded it and when. The latest a call may see is what it reads. A source's row states one status and one
  *  place (`by_row`), brought to what it now states; what a member states citing the row is their own. A status that
- *  puts the event off keeps what gave the day it was put off from (`PutOffFrom`, as JSON), `null` where it held
- *  none; one made before that was kept takes what gives the event's day as this step runs. */
+ *  puts the event off keeps what gave its day, in the order they governed, and the statuses before it (`PutOff`, as
+ *  JSON), `null` where there is neither; one made before that was kept takes what gives the event's day as the step
+ *  runs, and one that kept a single day's giver takes after it, in that order, the others held when it was made. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const STATED = table(
@@ -196,6 +203,13 @@ export const STATED = table(
       statements: (t) => [
         sql`ALTER TABLE ${t} ADD COLUMN by_row INTEGER NOT NULL DEFAULT 0`,
         sql`UPDATE ${t} SET by_row = 1 WHERE attestation IN (SELECT id FROM ${ATTESTATION} WHERE form = 'source_row') AND seq = (SELECT MIN(o.seq) FROM ${t} o WHERE o.event = ${t}.event AND o.part = ${t}.part AND o.attestation = ${t}.attestation)`,
+      ],
+    })
+    .concat({
+      step: 4,
+      statements: (t) => [
+        // What governed before is kept beside the one held, for a call that may not see that one.
+        sql`UPDATE ${t} SET put_off_from = json_object('after', json('[]'), 'said', json('{}'), 'days', json((SELECT json_group_array(json(o.day)) FROM (SELECT CASE WHEN a.id = json_extract(${t}.put_off_from, '$.by') THEN ${t}.put_off_from ELSE json_object('by', a.id, 'row', CASE a.form WHEN 'source_row' THEN json_object('precision', a.precision, 'value', a.value, 'zone', a.zone) END) END AS day FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = json_extract(${t}.put_off_from, '$.by') OR (a.event = ${t}.event AND coalesce(a.value, f.value) IS NOT NULL AND (a.made_at < ${t}.made_at OR (a.made_at = ${t}.made_at AND a.id <> ${t}.attestation))) ORDER BY a.id <> json_extract(${t}.put_off_from, '$.by'), a.id = ${t}.attestation, (SELECT max(c.seq) FROM ${CHOICE} c WHERE c.event = ${t}.event AND c.attestation = a.id AND c.made_at <= ${t}.made_at) DESC NULLS LAST, a.seq) o))) WHERE put_off_from IS NOT NULL`,
       ],
     }),
 );

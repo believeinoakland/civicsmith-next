@@ -496,7 +496,13 @@ export const Cases = casesObject({
       value(read(after, sql`SELECT put_off_from FROM ${STATED} ORDER BY seq`)).map((row) =>
         row.put_off_from === null ? null : JSON.parse(String(row.put_off_from)),
       ),
-      [{ by: "att-1", row: null }, { by: "att-2", row: JSON.parse(day("2026-10-01")) }, null, null, null],
+      [
+        { after: [], days: [{ by: "att-1", row: null }], said: {} },
+        { after: [], days: [{ by: "att-2", row: JSON.parse(day("2026-10-01")) }], said: {} },
+        null,
+        null,
+        null,
+      ],
     );
   },
 });

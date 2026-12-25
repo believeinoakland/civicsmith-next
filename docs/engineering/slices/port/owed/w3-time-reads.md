@@ -4,6 +4,7 @@
 
 - `substrate/time`: the new reads of [`substrate-time.ts`](../../splits/contracts/substrate-time.ts), word for word: `teamTime` with `TeamTime`, `TeamEvent` and `TeamDocument`, `eventListed`, `attestationSeen`, `eventGrade`, `noHypothesisCited`. Its three sections "reading events", "time as the whole team sees it" and "reads for the packages above" now stand on `main`, but for `eventsResting` and `eventKinds`, which keep today's words until calendar's part leaves them.
 - `substrate/time`: the flaws `n7tfaedzg` (`Event.putOff`) and `namzcrbh7` (the governing attestation's grade in `relationOf` and `neighboursOf`), each with its test in `test/workers/team.cases.ts`.
+- `substrate/time`: a limited document no longer changes what a call that may not see it is told of an event's day or of its being put off, after a source's row is read again, a status, a merge or a split: a status that puts an event off keeps everything that gave its day then and the statuses before it, and a merge keeps the kept event's day for every call. A choice of an attestation whose document was purged counts for nothing, so the choice before it governs. Three tables have a migration step (`attestation`, `event_when`, `event_stated`), each tested against the shape before.
 - `substrate/time`: found on the way and mended: `Event.aliases` left out an event merged into one that was itself merged since; and `placed_in_stage` left out of a walk an event placed before it was merged. The walk gives the id the event stands under.
 
 ## Owes

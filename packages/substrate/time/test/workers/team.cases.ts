@@ -3,19 +3,47 @@
 import assert from "node:assert/strict";
 import { neighbours } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
+import {
+  bindPackage,
+  declareTable,
+  openStore,
+  parseStoreName,
+  read,
+  run,
+  sql,
+  type TableDeclaration,
+  transact,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   attest,
   chooseGoverning,
   eventKinds,
   holdEvent,
+  importSourceRows,
+  mergeEvents,
   readEvent,
   relateEvents,
   setStatus,
+  splitEvent,
   TIME_PACKAGE,
   teamTime,
 } from "../../contract.ts";
-import { act, datedFact, document, entity, event, testimony, value, type World, world, wrote } from "./support.ts";
+import { ATTESTATION, CHOICE, CONCERN, STATED, WHEN } from "../../src/tables.ts";
+import {
+  act,
+  actor,
+  datedFact,
+  document,
+  entity,
+  event,
+  testClock,
+  testimony,
+  value,
+  type World,
+  world,
+  wrote,
+} from "./support.ts";
 
 const day = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" });
 
@@ -58,6 +86,110 @@ export const Cases = casesObject({
       assert.deepEqual(await putOff("2027-01-12", null), [true, true, true]);
       assert.deepEqual(await putOff("2027-01-05", null), [false, true, true]);
       assert.deepEqual(await putOff("2027-01-12", "2027-01-07"), [true, false, false]);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:m3nb22 — A count is a disclosure
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "the same acts leave an event the same for whoever may not see a limited document, with that document and without it":
+    async (s) => {
+      const w = await world(s);
+      const by = async (date: string) => ({
+        datedFact: (await datedFact(w, document(w, true), date)).id,
+        passage: null,
+      });
+      const hold = (attestation: object) =>
+        wrote(w, holdEvent, {
+          kind: "meeting",
+          status: "scheduled",
+          attestation,
+          where: null,
+          concerns: [],
+          within: null,
+        });
+      const add = async (event: string, attestation: object, governs = true) => {
+        const id = (await wrote(w, attest, { event, attestation })).attestations.at(-1)?.id;
+        if (governs) await wrote(w, chooseGoverning, { event, attestation: id, reason: "It governs." });
+      };
+      const status = (event: string, said: string, attestation: object) =>
+        wrote(w, setStatus, { event, status: said, attestation });
+      const moved = testimony("It was moved.");
+      let bodies = 0;
+      /** What is done to an event, with the acts resting on a limited document or without them. */
+      const histories: Record<string, (limited: boolean) => Promise<string>> = {
+        "a source's row read again with its new day": async (limited) => {
+          const body = await entity(w, "body", `Harbor Council ${++bodies}`);
+          w.follows.bodies.add(body);
+          const reread = (date: string, status: string) => {
+            const row = { system: "legistar", key: `M-${bodies}`, kind: "meeting", date, status };
+            return act(
+              w,
+              importSourceRows,
+              { body, from: "2027-01-01", to: "2027-01-31", rows: [row] },
+              w.ctx.scheduler,
+            );
+          };
+          const [id = ""] = value(await reread("2027-01-10", "scheduled")).written.written;
+          if (limited) await add(id, await by("2027-01-11"));
+          value(await reread("2027-01-17", "rescheduled"));
+          return id;
+        },
+        "a limited document put it off before it had a day": async (limited) => {
+          const { id } = await hold(testimony("I heard of it."));
+          if (limited) await status(id, "postponed", await by("2027-02-01"));
+          await add(id, testimony("It is the tenth.", "2027-01-10"));
+          await status(id, "rescheduled", moved);
+          return id;
+        },
+        "its first open day given with the status": async (limited) => {
+          const { id } = await hold(testimony("I heard of it."));
+          if (limited) await add(id, await by("2027-01-10"), false);
+          await status(id, "rescheduled", testimony("It is moved to the seventeenth.", "2027-01-17"));
+          return id;
+        },
+        "the day it was put off from split off since": async (limited) => {
+          const { id, attestations } = await hold(testimony("The tenth.", "2027-01-10"));
+          if (limited) await add(id, await by("2027-01-11"));
+          await status(id, "rescheduled", moved);
+          await add(id, testimony("The tenth again.", "2027-01-10"), false);
+          await wrote(w, splitEvent, { event: id, attestations: [attestations[0]?.id], reason: "Another meeting." });
+          return id;
+        },
+        "put off, and then merged with one put off before it had a day": async (limited) => {
+          const absorb = await hold(testimony("I heard of it."));
+          await status(absorb.id, "postponed", testimony("It is put off."));
+          const { id } = await hold(testimony("The tenth.", "2027-01-10"));
+          if (limited) await add(id, await by("2027-01-11"));
+          await status(id, "rescheduled", moved);
+          await wrote(w, mergeEvents, { keep: id, absorb: absorb.id, reason: "One meeting." });
+          return id;
+        },
+        "merged with one held before it": async (limited) => {
+          const absorb = await hold(testimony("The fifth.", "2027-01-05"));
+          const { id } = await hold(testimony("The eighth.", "2027-01-08"));
+          if (limited) await add(id, await by("2027-01-20"));
+          await wrote(w, mergeEvents, { keep: id, absorb: absorb.id, reason: "One meeting." });
+          return id;
+        },
+      };
+      const expected: Record<string, [string, boolean, string]> = {
+        "a source's row read again with its new day": ["rescheduled", false, "2027-01-17"],
+        "a limited document put it off before it had a day": ["rescheduled", true, "2027-01-10"],
+        "its first open day given with the status": ["rescheduled", false, "2027-01-17"],
+        "the day it was put off from split off since": ["rescheduled", true, "2027-01-10"],
+        "put off, and then merged with one put off before it had a day": ["rescheduled", true, "2027-01-10"],
+        "merged with one held before it": ["scheduled", false, "2027-01-08"],
+      };
+      for (const [history, run] of Object.entries(histories))
+        for (const limited of [false, true]) {
+          const id = await run(limited);
+          const seen = teamTime(w.time, w.ctx.ann).event(id as Id<string>);
+          assert.deepEqual(
+            [seen?.status, seen?.putOff, seen?.when?.value],
+            expected[history],
+            `${history}, ${limited}`,
+          );
+        }
     },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -124,4 +256,62 @@ export const Cases = casesObject({
         assert.deepEqual([of(council, "meeting"), of(clerk, "meeting"), of(veiled.id, "publication")], [[], [], []]);
       }
     },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "what attested, chose and put off an event, as held before this release, is read on after it": async (s) => {
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const opened = () => value(openStore(s.storage, value(parseStoreName("harbor-team")), testClock(), randomness));
+    // The attestations as the release before left them, and the tables whose steps read them as their first step did.
+    const steps = new Map([
+      [ATTESTATION, 2],
+      [CONCERN, 1],
+      [WHEN, 1],
+      [STATED, 1],
+    ]);
+    const tables = TIME_PACKAGE.tables.map((one) =>
+      steps.has(one)
+        ? value(declareTable({ ...one, migrations: one.migrations.slice(0, steps.get(one)) } as never))
+        : one,
+    );
+    const was = (table: TableDeclaration) => tables.find(({ name }) => name === table.name) ?? table;
+    const before = value(bindPackage(opened(), { ...TIME_PACKAGE, tables }));
+    const at = (hour: number) => `2026-12-01T0${hour}:00:00Z`;
+    const [passage, when] = ['{"document":"DOC-1"}', '{"precision":"day","value":"2027-01-05","zone":"UTC"}'];
+    const attested = (seq: number, form: string, date: string | null, hour: number) =>
+      sql`INSERT INTO ${was(ATTESTATION)} (seq, id, event, form, dated_fact, passage, value, precision, zone, directness, grade, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${"EVT-1"}, ${form}, ${date === null ? "purged" : null}, ${date === null ? passage : null}, ${date}, ${"day"}, ${"UTC"}, ${"direct"}, ${"{}"}, ${"ann"}, ${at(hour)})`;
+    const chosen = (seq: number) =>
+      sql`INSERT INTO ${CHOICE} (event, attestation, reason, author, made_at) VALUES (${"EVT-1"}, ${`att-${seq}`}, ${"It governs."}, ${"ann"}, ${at(2)})`;
+    value(
+      transact(before, { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") }, (tx) => {
+        for (const statement of [
+          attested(1, "testimony", "2027-01-05", 1),
+          attested(2, "source_row", "2027-01-08", 1),
+          attested(3, "dated_fact", null, 1),
+          attested(4, "testimony", "2027-01-17", 3),
+          chosen(2),
+          chosen(3),
+          sql`INSERT INTO ${was(WHEN)} (event, governing, value) VALUES (${"EVT-1"}, ${"att-1"}, ${when})`,
+          sql`INSERT INTO ${was(STATED)} (event, part, value, attestation, author, made_at) VALUES (${"EVT-1"}, ${"status"}, ${'"rescheduled"'}, ${"att-4"}, ${"ann"}, ${at(3)})`,
+        ])
+          value(run(tx, statement));
+        return { ok: true as const, value: null };
+      }),
+    );
+    const after = value(bindPackage(opened(), TIME_PACKAGE));
+    const attests = sql`SELECT id FROM ${ATTESTATION} WHERE passage IS NOT NULL AND json_extract(passage, '$.document') = ${"DOC-1"}`;
+    assert.deepEqual(value(read(after, attests)), [{ id: "att-3" }]);
+    assert.deepEqual(
+      value(read(after, sql`SELECT governing, value FROM ${WHEN}`)),
+      [{ governing: "att-3", value: when }],
+      "handed to the rebuild a purge asks for",
+    );
+    const [kept] = value(read(after, sql`SELECT put_off_from FROM ${STATED}`));
+    const row = { precision: "day", value: "2027-01-08", zone: "UTC" };
+    const days = [
+      { by: "att-3", row: null },
+      { by: "att-2", row },
+      { by: "att-1", row: null },
+    ];
+    assert.deepEqual(JSON.parse(String(kept?.put_off_from)), { days, after: [], said: {} });
+  },
 });
