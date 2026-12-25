@@ -6,7 +6,7 @@ import type * as C from "../contract.ts";
 import { liveRow } from "./calibrations.ts";
 import { heldFrontier } from "./log.ts";
 import { State } from "./state.ts";
-import { readingConsumer } from "./turns.ts";
+import { askedConsumer, readingConsumer } from "./turns.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -20,6 +20,7 @@ export const startAcquisition: typeof C.startAcquisition = (start) => {
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["intake/interpretation", () => registerAbove(start.kinds, above)],
     ["slice/looks", () => registerFrontierSource(start.looks, "content", "held", heldFrontier(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, askedConsumer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, readingConsumer(state))],
   ];
   for (const [name, register] of registrations) {

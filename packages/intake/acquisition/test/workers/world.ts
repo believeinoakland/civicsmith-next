@@ -4,6 +4,8 @@
 import assert from "node:assert/strict";
 import { DAY, keepTime, MINUTE, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
+import type { OcrClient } from "@civicsmith/fleet-ocr-worker";
+import type { PdfWorker } from "@civicsmith/fleet-pdf-worker";
 import { combine, get } from "@civicsmith/found-jurisdictions";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
@@ -22,10 +24,12 @@ import {
   type FileStated,
   finishUpload,
   putUploadPart,
+  UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
 import { INTERPRETATION_PACKAGE, READING_WORK, startInterpretation } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
+  type PictureGave,
   type ReadingId,
   registerReadingListener,
   registerRegisterFiles,
@@ -66,6 +70,7 @@ import {
   registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
+  arm,
   bindSchedulerPackage,
   createScheduler,
   fire,
@@ -89,6 +94,7 @@ import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { startCaptureFamily } from "@civicsmith/world-capture";
 import { ACQUISITION_PACKAGE, startAcquisition } from "../../contract.ts";
+import { picturesWanted } from "../../src/pictures.ts";
 
 export * from "@civicsmith/clock";
 
@@ -123,9 +129,12 @@ type Indexed = {
   readonly current: Map<string, ReadingId | null>;
   readonly order: Set<string>;
 };
-/** What a case gives the world: whether a text index and a reading listener are there, which they are unless it says. */
+/** What a case gives the world: whether a text index and a reading listener are there, which they are unless it says; and
+ *  what stands in for the PDF worker and the OCR worker, which a copy has none of unless it says. */
 export type Given = {
   readonly reads?: boolean;
+  readonly pdf?: PdfWorker;
+  readonly ocr?: OcrClient;
   /** The world of the program that ran over the same storage before this one, which was cut short. */
   readonly afterwards?: {
     readonly clock: ReturnType<typeof keepTime>;
@@ -395,7 +404,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
   value(registerUseReader(record, useReader(safety)));
   const beneath = { ...base, capturing, withholding, safety };
   const { text, landing } = value(
-    startText({ ...beneath, ...holds(TEXT_PACKAGE), record: recordOf(TEXT_PACKAGE), ocr: false }),
+    startText({ ...beneath, ...holds(TEXT_PACKAGE), record: recordOf(TEXT_PACKAGE), ocr: given.ocr !== undefined }),
   );
   const index: Indexed = given.afterwards?.index ?? {
     units: new Map<string, string>(),
@@ -453,8 +462,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
       text,
       landing,
       kinds,
-      pdf: null,
-      ocr: null,
+      pdf: given.pdf ?? null,
+      ocr: given.ocr ?? null,
       build: "program-1",
       record: recordOf(ACQUISITION_PACKAGE),
       items: itemsOf(ACQUISITION_PACKAGE, []),
@@ -555,6 +564,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
   const spoil = (): void =>
     void state.storage.sql.exec(`UPDATE "${tableOf("saved")}" SET held = '{"form":"another"}' WHERE part = 0`);
 
+  /** Has a member ask for pictures beside a document's text, by the row of work that asking writes. */
+  async function askPictures(who: Who, document: Id<string>, pictures: readonly PictureGave["picture"][]) {
+    const wants = JSON.stringify(picturesWanted(pictures));
+    state.storage.sql.exec(
+      `INSERT INTO "${tableOf("work")}" (document, what, wants, since, asked_by, asked_at, asked_why, next_at) VALUES (?, 'pictures', ?, ?, ?, ?, 'The chart is needed.', ?)`,
+      ...[document, wants, when(), who, when(), when()],
+    );
+    await arm(own.scheduler);
+  }
+
   /** One firing of the scheduler, and no more. */
   const once = async (): Promise<void> => assert.deepEqual((await fire(scheduler)).threw, [], "a consumer threw");
 
@@ -581,7 +600,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
       limitedTo: null,
       ...stated,
     });
-    await done(who, putUploadPart, { upload, index: 0, bytes });
+    for (let index = 0; index * UPLOAD_PART_BYTES < bytes.length; index += 1) {
+      const from = index * UPLOAD_PART_BYTES;
+      await done(who, putUploadPart, { upload, index, bytes: bytes.subarray(from, from + UPLOAD_PART_BYTES) });
+    }
     const { document } = await done(who, finishUpload, { upload });
     digests.set(document, sha256(bytes));
     await settle();
@@ -620,6 +642,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
     found,
     listen,
     lost,
+    altered,
     meanwhile,
     digests,
     alter,
@@ -627,6 +650,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: Giv
     pass,
     rowsOf,
     spoil,
+    askPictures,
     digestsOf,
     when,
     as,

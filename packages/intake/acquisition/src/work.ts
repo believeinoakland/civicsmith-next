@@ -22,6 +22,7 @@ export type Work = {
   readonly began: Instant | null;
   readonly tries: number;
   readonly stalled: string | null;
+  readonly judged: Instant | null;
   readonly claim: string | null;
 };
 const orNull = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
@@ -39,6 +40,7 @@ const workOf = (row: Row): Work =>
     began: orNull(row.began),
     tries: Number(row.tries),
     stalled: orNull(row.stalled),
+    judged: orNull(row.judged_since),
     claim: orNull(row.claim),
   }) as unknown as Work;
 
@@ -55,6 +57,8 @@ export type Run = {
   /** The tries begun of the step in hand, this one among them. */
   tries: number;
   reading: ReadingId | null;
+  /** When a worker said that the file's bytes are others, until that is judged; `null` for no such word. */
+  judged: Instant | null;
   /** Where the ladder stands, and what is kept beside it; `null` while the reading has not begun. */
   at: { readonly ladder: ReadingState; readonly beside: Beside } | null;
 };
@@ -84,8 +88,14 @@ export function take(state: State, ctx: CallContext, document: Id<string>): Run 
   });
   if (!taken.ok) return null;
   const { value: work } = taken;
-  return { document, work, claim, tries: work.tries, reading: work.reading, at: null };
+  return { document, work, claim, tries: work.tries, reading: work.reading, judged: work.judged, at: null };
 }
+
+/** Why a run goes no further with a document: its time is over or the work stands still (`stops`), the work ended
+ *  (`ended`), its bytes were found to be others than those captured (`altered`), or what is beneath says that nothing of
+ *  it may land. */
+export type Came =
+  "stops" | "ended" | "altered" | WorkLost | "document_not_in_use" | "document_unknown" | "landing_over";
 
 /** The run holds the document's work no more: its claim ran out, or the work ended or was begun anew meanwhile. */
 export type WorkLost = "work_lost";
@@ -116,7 +126,7 @@ export function goOn(state: State, tx: Transaction, run: Run, goes: boolean): vo
 export const standStill = (tx: Transaction, run: Run, tries: number, stalled: string, next: Instant): void =>
   void runIn(
     tx,
-    sql`UPDATE ${WORK} SET tries = ${tries}, stalled = ${stalled}, next_at = ${next}, claim = NULL, claimed_until = NULL WHERE document = ${run.document}`,
+    sql`UPDATE ${WORK} SET tries = ${tries}, stalled = ${stalled}, next_at = ${next}, judged_since = ${run.judged}, claim = NULL, claimed_until = NULL WHERE document = ${run.document}`,
   );
 /** Has a document's work wait until it is told that the document is back in use; no try is counted for that. */
 export const waitOut = (tx: Transaction, document: Id<string>): void =>

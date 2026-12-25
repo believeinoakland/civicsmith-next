@@ -2,14 +2,38 @@
 // goes out of use gives no byte more.
 import type { RangeSource } from "@civicsmith/found-formats-container";
 import type { StepFailed } from "@civicsmith/found-reading";
-import { readForUse } from "@civicsmith/intake-file-safety";
+import { type objectForUse, readForUse } from "@civicsmith/intake-file-safety";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { State } from "./state.ts";
 
+/** A document that was captured, with what is read of it. */
+export type HeldFile = HeldDocument & {
+  readonly capture: NonNullable<HeldDocument["capture"]>;
+  readonly bytes: number;
+};
 /** Why a file gave no bytes: it is out of use, or its document is held no more; or what keeps it did not give it, which
  *  says nothing of the file. */
 export type FileKept = "out" | "gone" | StepFailed;
+
+export const notGiven = (code: string): StepFailed => ({
+  ok: false,
+  code,
+  again: true,
+  ended: false,
+  unavailable: true,
+});
+type Refusal<F extends (...given: never[]) => Promise<unknown>> = Extract<
+  Awaited<ReturnType<F>>,
+  { readonly ok: false }
+>["code"];
+/** What a refusal to give a file says of it, `null` for one that a well-made call never gets. */
+export function keptBy(code: Refusal<typeof readForUse> | Refusal<typeof objectForUse>): FileKept | null {
+  if (code === "file_not_in_use") return "out";
+  if (code === "document_unknown") return "gone";
+  return code === "file_absent" || code === "files_unavailable" ? notGiven(code) : null;
+}
 
 /** Many small reads of one place, as of an archive's directory, are one read of the storage. */
 const WINDOW = 1024 * 1024;
@@ -37,10 +61,7 @@ export class FileSource implements RangeSource {
   async #give(offset: number, length: number): Promise<Uint8Array> {
     const got = await this.#read(offset, length).catch(() => ({ ok: false, code: "files_unavailable" }) as const);
     if (got.ok) return got.value.bytes;
-    if (got.code === "file_not_in_use") this.kept = "out";
-    else if (got.code === "document_unknown") this.kept = "gone";
-    else if (got.code === "file_absent" || got.code === "files_unavailable")
-      this.kept = { ok: false, code: got.code, again: true, ended: false, unavailable: true };
+    this.kept = keptBy(got.code);
     // The reader takes any rejection as a file it could not read; whoever asked it looks at `kept` first.
     throw new Error(`acquisition: the file was not given (${got.code})`);
   }

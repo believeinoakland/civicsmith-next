@@ -14,7 +14,7 @@
 //   where the ladder stands, and what it is given         `SAVED`, beside that row
 //   what holds up a document of which nothing is read     `landingReady` of `intake/text`
 //     in this copy
-//   how a step is tried, waits, and is given up           `trying.ts`
+//   how a step is tried, waits, and is given up           `trying.ts`, its figures; `waiting.ts`, what a run does by them
 //   which work is next                                    `turns.ts`
 //   whether a run still holds its work                    `inWork` of `work.ts`, asked in every commit
 //   which calibration is live                             `CALIBRATION`, by the last recorded of an engine
@@ -42,7 +42,13 @@
 //   goes, at a landing          the same                            the reading is given up (`giveUpBody`)
 //   goes, at its end            the same                            it ends without its kind's reader; where even that
 //                                                                   throws: next_at = a day from now
-//   goes                        its bytes are being judged          stalled, judged_since, next_at; tries - 1
+//   goes                        it fails by what a step before      the ladder is told so at once; tries = 1
+//                               waited for in vain (`silent`)
+//   goes, at a PDF not opened   that was the last try, and each     `Beside.pdf` = by-page; tries = 1
+//                               ended the program
+//   goes                        a worker said that its bytes are    stalled, judged_since, next_at; tries - 1. A run then
+//                               others, and they are being judged   has them judged before it does anything else
+//   goes                        they are the captured ones          as a step that fails and may pass
 //   any                         it is out of use                    out = 1; the claim goes; tries = 0
 //   out                         `released`                          out = 0, next_at = now
 //   any                         the saved state does not read, or   `first`, `whole`, `pages`: reading = null and nothing
@@ -57,9 +63,12 @@
 //
 //   the step is                 who answers                         what else is written
 //   format                      this program, from the file         what the bytes were told to be (`Beside.detected`)
-//   piece, structure, pages     this program, from the file; a      nothing
-//                               large PDF by `workers.ts`
+//   piece, structure            this program, from the file         nothing
+//   pages                       this program, from the file, a      how the PDF is read (`Beside.pdf`): `opens` once it
+//                               copy without its pictures, or each  has opened; `by-page` where it can't be opened here,
+//                               page cut out (`pdf.ts`)             which holds until the reading ends
 //   pdf-worker, ocr-worker      the worker, given `objectForUse`    that the file was held to its digest (`checked`)
+//                               (`workers.ts`)
 //   transcriber                 the model, `sent` written before    sent = 0 with its answer
 //   calibration                 `CALIBRATION`                       nothing
 //   land                        `intake/text`, a batch a commit     what the document is judged to be (`judged`), what
@@ -74,9 +83,11 @@
 //                               asks the OCR worker for it
 //   wanted                      it gave words, or none, or was      `landPicture`; its words with `followPicture`; it
 //                               refused                             leaves `wants`; turned + 1; tries = 0
-//   wanted                      the worker fails and may pass       stalled, next_at; at the last try it is landed as failed
+//   wanted                      the worker fails and may pass       stalled, next_at; at the last try, and at once where
+//                                                                   one was waited for in vain, it is landed as failed
+//   wanted                      the bytes are being judged          stalled, judged_since, next_at; tries - 1
 //   wanted                      its place is in the text no more    it leaves `wants`, as one that gave nothing
-//   none is wanted              the last has gone                   `endPictures`, the looks, told, (none)
+//   none is wanted              the last has gone                   with it: `endPictures`, the looks, told, (none)
 //   wanted                      the bytes were altered, or it is    told as stopped short, (none)
 //                               a register's file
 //

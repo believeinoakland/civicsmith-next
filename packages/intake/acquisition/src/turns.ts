@@ -52,9 +52,11 @@ export async function doWork(state: State, ctx: CallContext, whose: Whose): Prom
   const began = state.given.clock.now();
   const hasTime = () => state.given.clock.now() - began < RUN;
   let hasEnded = false;
-  for (const document of dueWork(state, whose)) {
-    if (!hasTime()) break;
+  let due = dueWork(state, whose);
+  for (let [document] = due; document !== undefined && hasTime(); [document] = due) {
     if (await turn(state, ctx, document, hasTime)) hasEnded = true;
+    // A request of which something was read goes behind the others.
+    due = whose === "asked" ? dueWork(state, whose) : due.slice(1);
   }
   return hasEnded;
 }
@@ -80,6 +82,24 @@ export function readingConsumer(state: State): ConsumerSpec {
       if (landingReady(state.given.landing) !== true) return { endedRows: false };
       follow(state, ctx);
       return { endedRows: await doWork(state, ctx, "own") };
+    },
+  };
+}
+
+/** Does what members asked for: a reading again, a picture's, a page's transcription. It is apart from the first
+ *  readings, so that what somebody waits for is not held up by a long backlog of them. */
+export function askedConsumer(state: State): ConsumerSpec {
+  const wake = (): Instant | null => (landingReady(state.given.landing) === true ? nextWork(state, "asked") : null);
+  return {
+    name: "text-asked",
+    phase: must(parsePhase(4), "the phase"),
+    // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+    wake,
+    due: wake,
+    // Every row that is not done waits for an instant of its own, and one that stands still is tried so often and no more.
+    holdsItself: true,
+    async run(ctx) {
+      return { endedRows: landingReady(state.given.landing) === true && (await doWork(state, ctx, "asked")) };
     },
   };
 }

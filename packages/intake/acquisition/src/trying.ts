@@ -13,6 +13,10 @@ const WAITS: readonly number[] = [2 * MINUTE, 15 * MINUTE];
 export const waitAfter = (tries: number): number => WAITS[tries - 1] ?? 0;
 /** How soon an end is tried again that could not be written though its kind's reader was left out. */
 export const DAY = 24 * 60 * MINUTE;
+/** How soon it is asked again whether a file's bytes are those captured, while they are being read. */
+export const JUDGING = 5 * MINUTE;
+/** What a document stands still by while file safety judges its bytes. */
+export const UNDER_WAY = "under_way";
 /** A run takes up no further step once it has gone on so long: other consumers wait for the same firing. */
 export const RUN = 20_000;
 
@@ -23,10 +27,11 @@ export const THREW = "program_failed";
 
 export const isGivenUp = (tries: number): boolean => tries > STEP_TRIES;
 export const mayTryAgain = (tries: number): boolean => tries < STEP_TRIES;
-/** What the ladder is told of a step that was tried as often as it is, by what the last try left. */
-export const givenUp = (stalled: string | null): StepFailed => ({
+/** What the ladder is told of a step that was tried as often as it is, by what the last try left. That this program was
+ *  ended as it waited for a worker says nothing of what the worker was asked. */
+export const givenUp = (stalled: string | null, isWorkers: boolean): StepFailed => ({
   ok: false,
   code: stalled ?? ENDED,
   again: false,
-  ended: stalled === null || stalled === ENDED,
+  ended: !isWorkers && (stalled === null || stalled === ENDED),
 });

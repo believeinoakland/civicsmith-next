@@ -27,7 +27,7 @@ const table = (
 // ---- the work on a document: what waits and what goes ----
 
 /** The one piece of work a document has (`state.ts` has the states). `what`: `first`, or what a member asked: `whole`,
- *  `pages`, `pictures`, `transcription`, with `wants` what is left to read of it. `since` when it began to wait;
+ *  `pages`, `pictures`, `transcription`, with `wants` what is left to read of it (`PicturesWanted` for pictures). `since` when it began to wait;
  *  `asked_by`, `asked_at` and `asked_why` are `null` for the system's own. `project` and `account` are a
  *  transcription's, told to nobody; `sent` says that its pictures may have gone to the model. `turned` counts what was
  *  read of a request, so that others go before it. `reading` is the landing begun in `intake/text`. `tries` counts the

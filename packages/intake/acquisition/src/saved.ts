@@ -10,14 +10,19 @@ import { SAVED } from "./tables.ts";
 /** `reads` is what the landing was begun as. `detected` is what the file's bytes were told to be. `judged` is what the
  *  document was last judged to be, and by which piece, `null` while none has landed. `checked` says that the file was
  *  held to its digest, by the worker that gave the pages of the piece in hand. `spent` says that a step was tried as
- *  often as one is, for the look at the end. */
+ *  often as one is, for the look at the end. `pdf` is how a PDF is read here: nothing is known of its opening yet, it
+ *  opened, or its pages are cut out one by one, since it can't be opened. `silent` names what was waited for through
+ *  every try of a step, a worker or what keeps the files, and has given nothing since. */
 export type Beside = {
   readonly reads: "first" | "whole" | "pages";
   readonly detected: Detection | null;
   readonly judged: { readonly n: number; readonly profile: DocumentProfile } | null;
   readonly checked: boolean;
   readonly spent: boolean;
+  readonly pdf: "unopened" | "opens" | "by-page";
+  readonly silent: readonly Waited[];
 };
+export type Waited = "file" | "pdf-worker" | "ocr-worker" | "transcriber";
 
 /** One value of the database holds two megabytes; a character takes four bytes at most. */
 const PART = 400_000;
