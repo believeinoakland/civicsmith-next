@@ -1004,10 +1004,10 @@ export const factsListed: (
 ) => Outcome<Page<MoneyFact>, ArgumentsMalformed | PositionMalformed> = factsListedImpl;
 
 /** Takes the handle, the call's context, an entity, its side (payer, payee or either), an optional period (one whose
- *  period is undetermined is refused as malformed) and a limit, and answers the standing facts naming it there,
+ *  period is undetermined is refused as malformed), a limit and, for what follows a read cut at it, the fact to read
+ *  after (one that the read does not list is refused as malformed), and answers the standing facts naming it there,
  *  oldest period first, a fact whose period is undetermined listed under every period, last, with whether more were
- *  held. Read by
- *  `substrate/organisations`' interest checks and by the person's page. */
+ *  held. Read by `substrate/interest-checks`' run and by the person's page. */
 // canon:ttn97y — Money a person gave or received is a money fact with that person as payer or payee
 export const factsOfParty: (
   money: Money,
@@ -1016,6 +1016,7 @@ export const factsOfParty: (
   side: "payer" | "payee" | "either",
   period: AccountingPeriod | null,
   limit: number,
+  after?: MoneyFactId | null,
 ) => Outcome<{ readonly facts: readonly MoneyFact[]; readonly more: boolean }, ArgumentsMalformed | EntityUnknown> =
   factsOfPartyImpl;
 

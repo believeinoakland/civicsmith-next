@@ -1233,7 +1233,8 @@ export type StatusBeforeOff = { readonly by: AttestationId; readonly putOff: Put
 /** Whether an event gives no date (`dateGiven`), being canceled or put off, to each reader who sees its when: the
  *  statuses stated of it, the latest first, the first they see being theirs, with whether the event is then off, or what
  *  that is judged by; the statuses before those; whether it is off to one who sees no day it was put off from; and the
- *  attestations among all these that not every member could see (`LimitedTo`). Plain data, to be kept, whose size grows
+ *  attestations among all these that not every member could see (`LimitedTo`), or, where it was read whole, every one,
+ *  with no project of one that every member could see. Plain data, to be kept, whose size grows
  *  with the statuses and the dates stated of the event; read by `offReadBy` alone. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export type EventOffs = {
@@ -1246,12 +1247,15 @@ export type EventOffs = {
   readonly limited: { readonly [attestation: string]: LimitedTo };
 };
 
-/** Takes the handle, the call's context and an event's id, and answers what tells each reader whether the event gives no
- *  date, among what the call may see and by the when it reads; `null` for an event the call may not see. For a package
- *  above that keeps, for each reader, how an event stood when it read it, as `substrate/calendar`'s overdue scan does. */
+/** Takes the handle, the call's context, an event's id and whether to read it whole, and answers what tells each reader
+ *  whether the event gives no date, among what the call may see and by the when it reads; `null` for an event the call
+ *  may not see. For a package above that keeps, for each reader, how an event stood when it read it, as
+ *  `substrate/calendar`'s overdue scan does. Read whole, it holds what lies under an attestation that every member could
+ *  see too, for a package that judges by who may see each later, once a document may have been limited since. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export const eventOffs: (time: Time, ctx: CallContext, id: Id<string>) => EventOffs | null = eventOffsImpl;
+export const eventOffs: (time: Time, ctx: CallContext, id: Id<string>, whole?: boolean) => EventOffs | null =
+  eventOffsImpl;
 
 /** Takes what `eventOffs` answered and which of its limited attestations a reader sees, and answers whether the event was
  *  off to them, as `eventOf` told them then; right only for a reader who saw the when it was read by. */

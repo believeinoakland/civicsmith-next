@@ -74,6 +74,7 @@ import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analy
 import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, ENTITIES_READINGS } from "@civicsmith/substrate-entities";
+import { INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS } from "@civicsmith/substrate-interest-checks";
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE } from "@civicsmith/substrate-law";
 import { MONEY_PACKAGE, MONEY_READINGS } from "@civicsmith/substrate-money";
@@ -124,6 +125,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   MONEY_PACKAGE,
   CONTRACTS_PACKAGE,
   ORGANISATIONS_PACKAGE,
+  INTEREST_CHECKS_PACKAGE,
   NORMS_PACKAGE,
   NORM_BINDING_PACKAGE,
   LAW_PACKAGE,
@@ -181,6 +183,7 @@ export const READINGS: readonly OwnerReadings[] = [
   MONEY_READINGS,
   CONTRACTS_READINGS,
   ORGANISATIONS_READINGS,
+  INTEREST_CHECKS_READINGS,
   NORMS_READINGS,
   NORM_BINDING_READINGS,
   JUDGMENTS_READINGS,

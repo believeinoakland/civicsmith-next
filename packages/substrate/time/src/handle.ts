@@ -142,10 +142,10 @@ export function eventListed(time: Time, ctx: CallContext, id: Id<string>): Event
   return typeof view === "string" ? null : view;
 }
 
-export function eventOffs(time: Time, ctx: CallContext, id: Id<string>): EventOffs | null {
+export function eventOffs(time: Time, ctx: CallContext, id: Id<string>, whole = false): EventOffs | null {
   const state = TimeState.of(time).serve();
   const event = standing(state, id);
-  return event === null ? null : offsSeen(state, ctx, event);
+  return event === null ? null : offsSeen(state, ctx, event, whole);
 }
 
 export const limitedTo = (time: Time, id: AttestationId | Id<string>): LimitedTo =>
