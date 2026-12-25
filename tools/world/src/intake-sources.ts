@@ -1,7 +1,6 @@
-import { waitingFiles } from "@civicsmith/intake-capture";
 import { knock, SOURCES_ITEMS } from "@civicsmith/intake-inbox";
 import { recordGiver, SOURCES_PACKAGE, startSources } from "@civicsmith/intake-sources";
-import { arrivedAt, capturingOf } from "./intake-capture.ts";
+import { arrivedAt, captureFamilyOf, capturingOf } from "./intake-capture.ts";
 import { provenanceOf } from "./kernel-provenance.ts";
 import { STRANGER, starter, value, type Who, type World } from "./world.ts";
 
@@ -10,7 +9,7 @@ export const sourcesOf = starter("intake-sources", (w) => {
   return value(
     startSources({
       store: own.store,
-      waiting: waitingFiles(capturingOf(w)),
+      waiting: captureFamilyOf(w).waitingFiles,
       forgetWaiting: () => undefined,
       ops: own.ops,
       record: own.record(),

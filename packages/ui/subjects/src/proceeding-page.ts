@@ -16,7 +16,9 @@ import type { Arising, ObligationName, Occurrences } from "@civicsmith/substrate
 import type { Timeline } from "@civicsmith/substrate-time";
 import { type Phrase, press, type ScreenView, type View } from "@civicsmith/ui-shell";
 import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
+import type { PlacesRead } from "./from-places.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
+import type { KindsRead } from "./proceeding-kinds.ts";
 import type { EventsRead } from "./timeline-page.ts";
 
 /** The forms of the page. One stands open at a time. */
@@ -29,6 +31,8 @@ export type Memory = {
   readonly made: number;
   readonly source: Looking<Source>;
   readonly whom: Readonly<Record<WhomKey, Looking<Whom>>>;
+  /** The kind of proceeding chosen, by its key. */
+  readonly kind: string | null;
   /** The law or rule a decision is linked to: what it was looked for by, and the one chosen. */
   readonly law: Looking<Law>;
   /** The pages turned to: of the list, and of a proceeding's registers and its decisions. */
@@ -56,6 +60,8 @@ export type Reads = {
   readonly list?: Page<Entity>;
   /** The court and number of those that have them. */
   readonly facets?: Page<ProceedingFacet>;
+  /** The kinds the team's places list. */
+  readonly kinds?: KindsRead;
   readonly entity?: Entity;
   readonly read?: Named<ProceedingRead>;
   readonly line?: Timeline;
@@ -65,7 +71,9 @@ export type Reads = {
   readonly source?: SearchAnswer;
   readonly laws?: Page<Law>;
   readonly law?: NormRead;
-} & { readonly [K in WhomKey as `whom-${K}`]?: Page<Entity> } & { readonly [K in `about-${string}`]?: EventsRead };
+} & PlacesRead & { readonly [K in WhomKey as `whom-${K}`]?: Page<Entity> } & {
+    readonly [K in `about-${string}`]?: EventsRead;
+  };
 export type ProceedingView = ScreenView<Reads, Memory>;
 
 export const FORUMS: readonly EntityKind[] = ["institution", "body", "office"];
@@ -74,6 +82,7 @@ export const BEGUN: Memory = {
   made: 0,
   source: NOWHERE,
   whom: { forum: NOWHERE, party: NOWHERE },
+  kind: null,
   law: NOWHERE,
   turned: [],
   turnedFollows: [],
