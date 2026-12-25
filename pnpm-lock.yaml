@@ -5968,7 +5968,13 @@ importers:
       '@civicsmith/slice-case-judging':
         specifier: workspace:*
         version: link:../case-judging
+      '@civicsmith/slice-public-docket':
+        specifier: workspace:*
+        version: link:../public-docket
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/found-formats-container':
         specifier: workspace:*
         version: link:../../found/formats-container

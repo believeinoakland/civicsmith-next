@@ -6,7 +6,6 @@ import {
   canonicalJson,
   type Id,
   type Instant,
-  instantAt,
   type JsonValue,
   type Outcome,
   parseSha256Snapshot,
@@ -29,13 +28,14 @@ import {
   sql,
 } from "@civicsmith/kernel-store";
 import { MANIFEST_PATH, type Manifest, type ManifestFile } from "@civicsmith/slice-case-judging";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type * as Contract from "../contract.ts";
-import type { EditionRef } from "../contract.ts";
-import { claimOf, deletedBy } from "./deletion.ts";
+import { claimOf } from "./deletion.ts";
 import { add, change, Kernel, text, textOrNull, whole } from "./kernel.ts";
+import { tell } from "./moves.ts";
 import { accept, must } from "./outcome.ts";
-import { tell } from "./publish.ts";
-import { ARCHIVED, ARCHIVES, ARCHIVING, EDITIONS, FILES, STAMPS, SYSTEM } from "./tables.ts";
+import { deletedBy } from "./standing.ts";
+import { ARCHIVED, ARCHIVES, ARCHIVING, DELETIONS, EDITIONS, FILES, SYSTEM } from "./tables.ts";
 import { textOf, textRange } from "./texts.ts";
 import { utf8 } from "./utf8.ts";
 import { crc32, layOut, type ZipLayout, zipRange } from "./zip.ts";
@@ -260,7 +260,7 @@ type Owed = {
 function longestWaiting(kernel: Kernel, by: Instant, passed: ReadonlySet<string>): Owed | null {
   const row = kernel
     .rows(
-      sql`SELECT e.case_id, e.edition, e.project, coalesce(a.failures, 0) AS failures, a.step FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND NOT EXISTS (SELECT 1 FROM ${STAMPS} s WHERE s.case_id = e.case_id AND s.edition = e.edition AND s.stamp = 'deleted') AND coalesce(a.due, e.published_at) <= ${by} ORDER BY coalesce(a.worked_at, e.published_at), e.write_order LIMIT ${passed.size + 1}`,
+      sql`SELECT e.case_id, e.edition, e.project, coalesce(a.failures, 0) AS failures, a.step FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND coalesce(a.due, e.published_at) <= ${by} ORDER BY coalesce(a.worked_at, e.published_at), e.write_order LIMIT ${passed.size + 1}`,
     )
     .find((one) => !passed.has(`${text(one, "case_id")} ${whole(one, "edition")}`));
   return row === undefined
@@ -272,9 +272,6 @@ function longestWaiting(kernel: Kernel, by: Instant, passed: ReadonlySet<string>
         step: textOrNull(row, "step"),
       };
 }
-
-const later = (kernel: Kernel, milliseconds: number): Instant =>
-  instantAt(kernel.start.clock.now() + milliseconds, "millisecond");
 
 /** Works on editions, the longest waiting first, until the run's share is done or none is due. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
@@ -319,7 +316,7 @@ async function runOnce(kernel: Kernel): Promise<ConsumerRun> {
       }
       const wait = Math.min(FIRST_RETRY_MILLISECONDS * 2 ** failures, LAST_RETRY_MILLISECONDS);
       const failed = error instanceof Failed ? error : null;
-      keep(kernel, ref, later(kernel, wait), failures + 1, failed?.from ?? step);
+      keep(kernel, ref, kernel.later(wait), failures + 1, failed?.from ?? step);
       if (failed === null) throw error;
     } finally {
       releaseClaim(kernel.start.store, claim.value);
@@ -345,7 +342,7 @@ function keepDue(kernel: Kernel, ref: EditionRef, due: Instant): void {
 /** When the next edition owed its archives is due, or `null` with none owed. */
 function nextDue(kernel: Kernel): Instant | null {
   const row = kernel.one(
-    sql`SELECT min(coalesce(a.due, e.published_at)) AS due FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND NOT EXISTS (SELECT 1 FROM ${STAMPS} s WHERE s.case_id = e.case_id AND s.edition = e.edition AND s.stamp = 'deleted')`,
+    sql`SELECT min(coalesce(a.due, e.published_at)) AS due FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = e.case_id AND d.edition = e.edition)`,
   );
   return row === null ? null : (textOrNull(row, "due") as Instant | null);
 }

@@ -12,25 +12,18 @@ import {
 import {
   ARCHIVED,
   ARCHIVES,
-  COPIES_DESTROYED,
-  DESTROYED,
+  DELETIONS,
   EDITIONS,
-  ENDS,
-  ENTRIES,
   FILES,
+  FINDING_NUMBERS,
   FINDINGS,
-  HOLDS,
   KEYS,
-  LET_IN,
   LINKS,
   MOVES,
   PACKAGE_NAME,
-  REACH,
   REMOVED_UNDER_HOLD,
   SIGNATURES,
-  STAMPS,
   TEXTS,
-  UNLAWFUL,
 } from "./tables.ts";
 import { PIECE_BYTES } from "./texts.ts";
 
@@ -98,26 +91,17 @@ export const PUBLICATION_READINGS: OwnerReadings = Object.freeze({
           ? heldText("sha256", "bytes")(row)
           : null,
     ),
-    [ENTRIES.name]: namesOf(heldText("text_sha256", "text_bytes"), heldText("signature", null), (row) =>
-      row["captured_bytes"] === null ? [] : file("captured_sha256", "captured_bytes")(row),
-    ),
-    [STAMPS.name]: SAYS_NOTHING,
-    [HOLDS.name]: SAYS_NOTHING,
-    [ENDS.name]: SAYS_NOTHING,
-    [REACH.name]: SAYS_NOTHING,
-    [UNLAWFUL.name]: SAYS_NOTHING,
-    [LET_IN.name]: SAYS_NOTHING,
     [LINKS.name]: SAYS_NOTHING,
     [KEYS.name]: SAYS_NOTHING,
+    [FINDING_NUMBERS.name]: SAYS_NOTHING,
     [MOVES.name]: SAYS_NOTHING,
     [ARCHIVES.name]: namesOf(file("sha256", "bytes")),
     [ARCHIVED.name]: SAYS_NOTHING,
-    [DESTROYED.name]: SAYS_NOTHING,
-    [COPIES_DESTROYED.name]: SAYS_NOTHING,
+    [DELETIONS.name]: SAYS_NOTHING,
     [REMOVED_UNDER_HOLD.name]: SAYS_NOTHING,
   }),
   // A text goes only with an edition deleted for cause, and every row of it goes by its digest.
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   accounts: ({ table, key }) => {
     const text = table === TEXTS.name ? digestOf(key["sha256"]) : null;
     return { items: [], texts: text === null ? [] : [text] };

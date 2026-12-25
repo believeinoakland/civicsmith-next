@@ -1,5 +1,6 @@
-// What would refuse a verified act as the published record stands. It is asked when the act is cleared, so that nothing
-// is carried for one that would be refused, and again inside the commit.
+// What would refuse an edition as the published record stands, and what the next one must state. It is asked when the
+// edition is cleared, so that nothing is carried for one that would be refused, and again inside the commit; and of a
+// text nobody has signed yet, for all of it at once.
 import {
   canonicalJson,
   compareInstants,
@@ -9,48 +10,31 @@ import {
   type Refused,
   type Sha256Hex,
 } from "@civicsmith/kernel-grammar";
-import { type Row, recordId, sql } from "@civicsmith/kernel-store";
-import { type CaseDocument, orderedWords, type PreviousEdition } from "@civicsmith/slice-case-document";
+import { recordId, sql } from "@civicsmith/kernel-store";
+import type { CaseDocument, PreviousEdition } from "@civicsmith/slice-case-document";
 import { type CaseMoment, dayOf } from "@civicsmith/slice-case-facts";
-import { caseFilePath } from "@civicsmith/slice-case-judging";
-import type {
-  CourtOrder,
-  DocketEntry,
-  EditionRef,
-  EditionRefusal,
-  EntryFacts,
-  EntryRefusal,
-  MaterialUnderOrder,
-  MaterialUnlawful,
-  NextEdition,
-  OrderedPart,
-  OrderRef,
-  RefusalDetail,
-  SignedAct,
-} from "../contract.ts";
-import type { EditionAct, EntryAct } from "./crossing.ts";
-import { beingDestroyed, copyDeletedBy, deletedBy, deletionAt } from "./deletion.ts";
-import { documentsNamed, firstNamed, firstUnlawful, hasFileOf } from "./documents.ts";
-import { fileOf } from "./entry-format.ts";
-import { type Kernel, text, whole } from "./kernel.ts";
 import {
-  documentAt,
-  firstWithheld,
-  newestOf,
-  type Reached,
-  reachOf,
-  type Standing,
-  withheldAt,
-  withheldFrom,
-  withheldWithin,
-} from "./orders.ts";
-import { refuse } from "./outcome.ts";
-import { dayAt } from "./shape.ts";
-import { CASE_KIND, EDITIONS, ENDS, ENTRIES, FINDINGS, HOLDS, REACH, STAMPS, SYSTEM } from "./tables.ts";
-import { type Said, wordsDigest, wordsOfDocument, wordsOfEntry } from "./words.ts";
-
-/** A refusal as an act's judge gives it, or that the act may go on, or that it is published already. */
-type Judged<C extends string> = Refused<C, RefusalDetail> | "clear" | "held";
+  type ActBrings,
+  barsOver,
+  deletionsOf,
+  editionStanding,
+  numbersOf,
+  type OrderRef,
+  type RefusalDetail,
+} from "@civicsmith/slice-public-docket";
+import type * as Contract from "../contract.ts";
+import type { EditionForeseen, EditionRefusal, NextEdition, SignedAct } from "../contract.ts";
+import { evidenceFiles, findingText } from "./contents.ts";
+import type { EditionAct } from "./crossing.ts";
+import { beingDestroyed } from "./dropping.ts";
+import { numberOf } from "./findings.ts";
+import { Kernel, text } from "./kernel.ts";
+import { accept, refuse } from "./outcome.ts";
+import { deletedBy, documentAt, newestOf, type Standing, withheldFrom, withheldWithin } from "./standing.ts";
+import { CASE_KIND, EDITIONS, SYSTEM } from "./tables.ts";
+import { written } from "./texts.ts";
+import { readEdition } from "./verify.ts";
+import { wordsOfDocument } from "./words.ts";
 
 // ---- what the next edition states ----
 
@@ -81,7 +65,7 @@ function statedAgain(document: CaseDocument, digest: Sha256Hex, standing: readon
 }
 
 // canon:krb8v7 — A published case is revised only as a new edition
-export function nextEdition(kernel: Kernel, of: Id<"CASE">): NextEdition {
+export function nextEditionOf(kernel: Kernel, of: Id<"CASE">): NextEdition {
   const edition = newestOf(kernel, of);
   if (edition === null) return { edition: 1, previous: null, withheld: [] };
   const ref = { case: of, edition };
@@ -90,11 +74,12 @@ export function nextEdition(kernel: Kernel, of: Id<"CASE">): NextEdition {
   const digest = text(row, "document") as Sha256Hex;
   const standing = withheldFrom(kernel, ref);
   const withheld = standing.map(({ withholding }) => withholding);
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-  const gone = deletedBy(kernel, ref);
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  const { whole: gone } = deletionsOf(kernel.start.docket, ref);
   if (gone !== null) {
-    const { ground, date } = deletionAt(kernel, gone);
-    const said = { entry: gone.entry, on: date, ground: ground.is };
+    const stamp = editionStanding(kernel.start.docket, ref).stamps.find((one) => one.is === "deleted");
+    if (stamp === undefined) throw new Error("publication: an edition is deleted with no stamp");
+    const said = { entry: gone.by.entry, on: gone.on, ground: stamp.ground };
     return { edition: edition + 1, previous: { edition, document: digest, deletedBy: said }, withheld };
   }
   const document = documentAt(kernel, ref);
@@ -102,17 +87,7 @@ export function nextEdition(kernel: Kernel, of: Id<"CASE">): NextEdition {
   return { edition: edition + 1, previous: statedAgain(document, digest, standing), withheld };
 }
 
-// canon:6cn64k — A finding serves many cases, and a project may span several
-export function findingEdition(kernel: Kernel, finding: Id<"INQ">, digest: Sha256Hex): number {
-  const held = kernel.one(
-    sql`SELECT finding_edition FROM ${FINDINGS} WHERE inquiry = ${finding} AND sha256 = ${digest} LIMIT 1`,
-  );
-  if (held !== null) return whole(held, "finding_edition");
-  const last = kernel.one(
-    sql`SELECT coalesce(max(finding_edition), 0) AS newest FROM ${FINDINGS} WHERE inquiry = ${finding}`,
-  );
-  return last === null ? 1 : whole(last, "newest") + 1;
-}
+export const nextEdition: typeof Contract.nextEdition = (publication, of) => nextEditionOf(Kernel.of(publication), of);
 
 /** Whether this package drew the id. The ledger of ids refuses one it has, so one it would take was never drawn; it is
  *  asked in a commit that is always undone. */
@@ -138,25 +113,39 @@ function misdated(signedAt: CaseMoment, now: Instant, before: readonly Instant[]
   return compareInstants(at, now) > 0 || before.some((one) => compareInstants(at, one) < 0);
 }
 
-/** The words a text says again that an order withholds: where the first of them stands, and the order. */
-function saidAgain(kernel: Kernel, said: readonly Said[]): RefusalDetail | null {
-  const found = firstWithheld(
-    kernel,
-    "words",
-    said.map((one) => wordsDigest(one.text)),
-  );
-  const first = found === null ? undefined : said[found.place];
-  return found === null || first === undefined ? null : { at: first.at, order: found.by };
-}
+/** An edition as it is judged, signed or not: `key` is `null` for one nobody has signed yet. */
+type Judging = Pick<EditionAct, "document" | "signer" | "owed"> & {
+  readonly text: Pick<EditionAct["text"], "sha256">;
+  readonly key: EditionAct["key"] | null;
+};
 
-export function judgeEdition(
+/** The documents an edition states, as the docket takes them. */
+export const documentsOf = ({ materials }: CaseDocument): ActBrings["documents"] =>
+  materials.map((one) => ({ document: one.document, material: one.sha256, sealed: "sealed" in one && one.sealed }));
+
+/** What an edition brings, as the docket judges it. A document only named is refused as one carried is, and so is a
+ *  finding's text that an order names. */
+const broughtBy = ({ document, owed }: Judging): ActBrings => ({
+  documents: documentsOf(document),
+  files: [
+    ...new Set([...document.chain.map((one) => findingText(document, one).sha256), ...owed.map((one) => one.sha256)]),
+  ],
+  words: wordsOfDocument(document).map((one) => ({ at: one.at, says: one.text })),
+});
+
+type Refusal = Refused<EditionRefusal, RefusalDetail>;
+
+/** Each thing that refuses an edition now, in the order it is judged; and `held`, first and alone, for one that is
+ *  published already as it is. */
+function* against(
   kernel: Kernel,
-  act: EditionAct,
-  { signedAt }: SignedAct,
+  act: Judging,
+  signedAt: CaseMoment,
   caseDrawn: (id: Id<"CASE">) => boolean,
-): Judged<EditionRefusal> {
-  const no = (code: EditionRefusal, detail: RefusalDetail = {}) => refuse(code, detail);
-  const { document, key, signer, text: signed, owed, parts } = act;
+): Generator<Refusal | "held", void> {
+  const no = (code: EditionRefusal, detail: RefusalDetail = {}): Refusal => refuse(code, detail);
+  const { docket } = kernel.start;
+  const { document, key, signer, owed } = act;
   const of = document.case;
   const rows = kernel.rows(
     sql`SELECT edition, project, document, signing_key, published_at FROM ${EDITIONS} WHERE case_id = ${of} ORDER BY edition`,
@@ -165,51 +154,79 @@ export function judgeEdition(
   if (same !== undefined) {
     const gone = deletedBy(kernel, { case: of, edition: document.edition });
     // Nothing of it is carried again, though the act is the one it was published by.
-    if (gone !== null) return no("edition_deleted", { order: gone });
-    return same["document"] === signed.sha256 && same["signing_key"] === key ? "held" : no("edition_held");
+    if (gone !== null) yield no("edition_deleted", { order: gone });
+    else if (same["document"] === act.text.sha256 && (key === null || same["signing_key"] === key)) return yield "held";
+    else yield no("edition_held");
   }
 
+  // A lost edition can be stated by nobody, so none comes after it.
+  // canon:krb8v7 — A published case is revised only as a new edition
+  const numbers = numbersOf(docket, of);
+  if (numbers.numbers === "to_compare" || (numbers.numbers === "later_lost" && numbers.edition !== rows.length))
+    yield no("numbers_unsure");
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
-  const next = nextEdition(kernel, of);
+  const next = nextEditionOf(kernel, of);
   const alike = (a: unknown, b: unknown): boolean => canonicalJson(a as JsonValue) === canonicalJson(b as JsonValue);
-  if (document.edition !== next.edition || !alike(document.previous, next.previous)) return no("edition_stale");
+  if (document.edition !== next.edition || !alike(document.previous, next.previous)) yield no("edition_stale");
   const last = rows.at(-1);
-  if (last === undefined && !caseDrawn(of)) return no("case_not_drawn");
-  if (last !== undefined && last["project"] !== document.project) return no("case_other_project");
+  if (last === undefined && !caseDrawn(of)) yield no("case_not_drawn");
+  if (last !== undefined && last["project"] !== document.project) yield no("case_other_project");
 
   for (const { key: finding, edition, sha256: digest } of document.findings) {
     const inquiry = document.chain.find((one) => one.key === finding)?.inquiry;
-    if (inquiry === undefined || findingEdition(kernel, inquiry, digest) !== edition)
-      return no("finding_edition_differs", { finding });
+    const number = inquiry === undefined ? null : numberOf(kernel, inquiry, digest);
+    if (number?.isSure === false) yield no("numbers_unsure", { finding });
+    else if (number?.edition !== edition) yield no("finding_edition_differs", { finding });
   }
 
-  // A document only named is refused as one carried is, and so is a finding's text an order names.
-  const refused = barred(
-    kernel,
-    document.materials.map((one) => ({ document: one.document, material: one.sha256 })),
-    [...parts.map((one) => one.sha256), ...owed.map((one) => one.sha256)],
-  );
-  if (refused !== null) return refused;
-  const again = saidAgain(kernel, wordsOfDocument(document));
-  if (again !== null) return no("words_under_order", again);
-  const going = beingDestroyed(
+  yield* barsOver(docket, broughtBy(act));
+  for (const file of beingDestroyed(
     kernel,
     owed.map((one) => one.sha256),
-  );
-  if (going !== null) return no("file_being_destroyed", { file: going });
+  ))
+    yield no("file_being_destroyed", { file });
 
-  if (!kernel.owns(signer, document.project)) return no("signer_not_owner");
+  if (!kernel.owns(signer, document.project)) yield no("signer_not_owner");
   // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
   // A case that states the day alone was prepared at some time on it.
   const prepared =
     document.preparedAt.length === 10 ? (`${document.preparedAt}T00:00:00Z` as Instant) : document.preparedAt;
   const before = [prepared as Instant, ...(last === undefined ? [] : [text(last, "published_at") as Instant])];
-  if (misdated(signedAt, kernel.now(), before)) return no("signing_misdated");
-  return "clear";
+  if (misdated(signedAt, kernel.now(), before)) yield no("signing_misdated");
 }
+
+/** The first refusal of a signed edition, or that it may go on, or that it is published already. */
+export const judgeEdition = (
+  kernel: Kernel,
+  act: EditionAct,
+  { signedAt }: SignedAct,
+  caseDrawn: (id: Id<"CASE">) => boolean,
+): Refusal | "clear" | "held" => {
+  for (const first of against(kernel, act, signedAt, caseDrawn)) return first;
+  return "clear";
+};
 
 /** Asks whether an id was drawn, outside any commit. */
 export const askDrawn =
   (kernel: Kernel) =>
   (id: Id<"CASE">): boolean =>
     drawn(kernel, id);
+
+// canon:36t8tj — The checks before signing
+// canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
+export const foreseeEdition: typeof Contract.foreseeEdition = (publication, given, signer) => {
+  const kernel = Kernel.of(publication);
+  const read = readEdition(kernel, given);
+  if (!read.ok) return read;
+  const document = read.value;
+  // Nobody but an owner is told what an order or a deletion has against a case.
+  if (!kernel.owns(signer, document.project)) return accept([{ refused: "signer_not_owner", detail: {} }]);
+  const act: Judging = { document, signer, owed: evidenceFiles(document), text: written(given), key: null };
+  const foreseen: EditionForeseen[number][] = [];
+  for (const one of against(kernel, act, kernel.now(), askDrawn(kernel))) {
+    if (one === "held") continue;
+    const { ok: _, code, ...detail } = one;
+    foreseen.push({ refused: code, detail });
+  }
+  return accept(foreseen);
+};

@@ -50,6 +50,9 @@
     },
     {
       "path": "../case-judging"
+    },
+    {
+      "path": "../public-docket"
     }
   ]
 }

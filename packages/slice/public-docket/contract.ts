@@ -231,8 +231,8 @@ export type EditionReached = { readonly in: EditionRef; readonly namesFinding: b
 
 /** All that a part reaches in the editions, as `OrderedPart` says of each kind of part, the next edition's
  *  restatement and the same words in another case among it: `matched`, whether the case has the part in an edition
- *  that stands, among those concerned where the part names one (of an `entry`, always); what is reached; the files
- *  withheld wherever they are carried, by digest; and the words withheld wherever they are the whole of a field, as
+ *  that stands, among those concerned where the part names one (of an `entry`, always; of an `edition`, though it is
+ *  deleted, since the next one may say its words again); what is reached; the files withheld wherever they are carried, by digest; and the words withheld wherever they are the whole of a field, as
  *  they are written. Of an `entry` it is the files of the documents it names. A part not matched in any edition may
  *  still have others reached. */
 export type EditionsReached = {

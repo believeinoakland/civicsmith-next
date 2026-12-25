@@ -9,6 +9,7 @@ import {
   type NamedBytes,
   nameExporter,
 } from "@civicsmith/kernel-store";
+import { PUBLIC_DOCKET_READINGS } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { PUBLICATION_PACKAGE, PUBLICATION_READINGS } from "../../contract.ts";
 import { caseOf, newCase, order, own, place, publish, response, runCaseFiles, value, world } from "./support.ts";
@@ -29,35 +30,36 @@ export const Cases = casesObject({
     await place(w, of, { kind: "disclosure", shelf: "listed", says: "We learned more", captured: null });
     await runCaseFiles(w);
     const exporter = value(nameExporter(w.store, PUBLICATION_PACKAGE.name));
-    const tables = exportTables(exporter, "published").filter(
-      // What is being dropped is work under way, and says nothing that was published.
-      (one) => one.owner === PUBLICATION_PACKAGE.name && String(one.table) !== "dropping",
-    );
-    const travelling = tables.filter((one) => one.derivedFrom.length === 0).map((one) => String(one.table));
-    assert.deepEqual(travelling.sort(), Object.keys(PUBLICATION_READINGS.tables).sort());
-    assert.ok(tables.every((one) => one.exportClass === "exported"));
-
     const named: NamedBytes[] = [];
     const held = new Set<string>();
-    for (const table of travelling) {
-      const reading = PUBLICATION_READINGS.tables[table];
-      assert.ok(reading !== undefined);
-      for (let after: string | null = null; ; ) {
-        const page: ExportedRows = value(
-          exportRows(exporter, "published", PUBLICATION_PACKAGE.name, table, after, 100),
-        );
-        for (const row of page.rows) {
-          const said = reading.read(row, "published");
-          assert.ok(said !== null, table);
-          named.push(...said.names);
-          for (const { sha256: digest, text } of said.texts) {
-            assert.equal(sha256(text), digest);
-            held.add(digest);
+    // The files of the docket's entries lie among the published ones too, and its own rows name them.
+    for (const { owner, tables: readings } of [PUBLICATION_READINGS, PUBLIC_DOCKET_READINGS]) {
+      const tables = exportTables(exporter, "published").filter(
+        // What is being dropped is work under way, and says nothing that was published.
+        (one) => one.owner === owner && String(one.table) !== "dropping",
+      );
+      const travelling = tables.filter((one) => one.derivedFrom.length === 0).map((one) => String(one.table));
+      assert.deepEqual(travelling.sort(), Object.keys(readings).sort());
+      assert.ok(tables.every((one) => one.exportClass === "exported"));
+
+      for (const table of travelling) {
+        const reading = readings[table];
+        assert.ok(reading !== undefined);
+        for (let after: string | null = null; ; ) {
+          const page: ExportedRows = value(exportRows(exporter, "published", owner, table, after, 100));
+          for (const row of page.rows) {
+            const said = reading.read(row, "published");
+            assert.ok(said !== null, table);
+            named.push(...said.names);
+            for (const { sha256: digest, text } of said.texts) {
+              assert.equal(sha256(text), digest);
+              held.add(digest);
+            }
+            assert.equal(reading.read({}, "published") === null, reading.says.length > 0, table);
           }
-          assert.equal(reading.read({}, "published") === null, reading.says.length > 0, table);
+          after = page.next;
+          if (after === null) break;
         }
-        after = page.next;
-        if (after === null) break;
       }
     }
     for (const one of named)

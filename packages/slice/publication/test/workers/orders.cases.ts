@@ -5,20 +5,22 @@ import { evaluate, type Figure, type Recipe } from "@civicsmith/found-calc";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type CaseDocument, orderedWords, type Sentence, writeCaseDocument } from "@civicsmith/slice-case-document";
 import { type CaseLeg, calculationKey, calculationResults, writeCalculationInput } from "@civicsmith/slice-case-facts";
-import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   anyFindingWithheld,
-  caseFileOf,
   docketEntryAt,
   docketOf,
   type EntryBody,
+  type OrderedPart,
+} from "@civicsmith/slice-public-docket";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  caseFileOf,
   editionsNaming,
   editionsOf,
   findingAt,
   linkPublished,
   movesAfter,
   nextEdition,
-  type OrderedPart,
   placesCarrying,
   publishedCases,
   publishedEdition,
@@ -37,6 +39,7 @@ import {
   contentLeg,
   DREDGING_Q,
   document,
+  documentOfFile,
   entryOf,
   file,
   finding,
@@ -172,7 +175,7 @@ async function shown(w: World): Promise<string> {
       digests.add(caseFile.sha256);
       for (const { sha256: digest } of caseFile.manifest.files) digests.add(digest);
     }
-    for (const entry of value(docketOf(w.publication, its.case, null, 200)).items) {
+    for (const entry of value(docketOf(w.docket, its.case, null, 200)).items) {
       all.push(entry);
       digests.add(entry.sha256);
       if ("entry" in entry.says && "captured" in entry.says.entry.body && entry.says.entry.body.captured !== null)
@@ -250,7 +253,7 @@ export const Cases = casesObject({
     for (const ref of editions)
       assert.deepEqual(value(publishedEdition(w.publication, ref)).standing.stamps, [stamp], JSON.stringify(ref));
     assert.equal(value(publishedEdition(w.publication, at(none))).document.shown, "whole");
-    assert.deepEqual(value(docketEntryAt(w.publication, two, quoting)).says, { withheld: by });
+    assert.deepEqual(value(docketEntryAt(w.docket, two, quoting)).says, { withheld: by });
     for (const path of ["case.md", "complete-edition.html", "findings/lease/finding.json"])
       for (const ref of editions)
         refused(
@@ -261,7 +264,7 @@ export const Cases = casesObject({
     assert.ok(whereIs(w.publication, MINUTES).ok);
     const at1 = value(findingAt(w.publication, at(two), LEASE_Q));
     assert.deepEqual([at1.claim, at1.role], [null, "relied_on"]);
-    assert.equal(anyFindingWithheld(w.publication), false);
+    assert.equal(anyFindingWithheld(w.docket), false);
     const told = movesAfter(w.publication, null, 200).items.flatMap((move) =>
       move.happened === "ordered" ? [[move.case, move.edition, move.by, move.effect]] : [],
     );
@@ -304,7 +307,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(publishedEdition(w.publication, at(two))).standing.stamps, [
       { ...stamp, endedBy: [ending] },
     ]);
-    assert.ok("text" in value(docketEntryAt(w.publication, two, quoting)).says);
+    assert.ok("text" in value(docketEntryAt(w.docket, two, quoting)).says);
     refused(await clearingEntry(w, entryOf(w, one, unseal(1))), "order_unmatched");
   },
 
@@ -375,7 +378,7 @@ export const Cases = casesObject({
       refused(publishedFileSize(w.publication, digest), "file_withheld", { order: by });
     }
     assert.ok(whereIs(w.publication, LEASE).ok);
-    assert.deepEqual(value(docketEntryAt(w.publication, two, brought)).says, { withheld: by });
+    assert.deepEqual(value(docketEntryAt(w.docket, two, brought)).says, { withheld: by });
     // Its id and digest are still given, so its naming is not withheld.
     const naming = editionsNaming(w.publication, { capture: MINUTES }, null, 5).items;
     assert.deepEqual(
@@ -422,8 +425,8 @@ export const Cases = casesObject({
     const quoted = await place(w, two, says(QUOTED));
     const plain = await place(w, two, says("The clerk wrote back."));
     const texts = [
-      value(docketEntryAt(w.publication, one, announced)).sha256,
-      value(docketEntryAt(w.publication, two, quoted)).sha256,
+      value(docketEntryAt(w.docket, one, announced)).sha256,
+      value(docketEntryAt(w.docket, two, quoted)).sha256,
     ];
     const part: OrderedPart = { part: "material", material: MINUTES };
     const itself = { case: one, entry: announced + 1 };
@@ -435,9 +438,9 @@ export const Cases = casesObject({
     const by = { case: one, entry: await place(w, one, order("seal", [part]), { edition: 2 }) };
     const during = await shown(w);
     for (const words of [what, QUOTED, SIDE, HEARD]) assert.ok(!during.includes(words), words);
-    assert.deepEqual(value(docketEntryAt(w.publication, one, announced)).says, { withheld: by });
-    assert.deepEqual(value(docketEntryAt(w.publication, two, quoted)).says, { withheld: by });
-    assert.ok("text" in value(docketEntryAt(w.publication, two, plain)).says);
+    assert.deepEqual(value(docketEntryAt(w.docket, one, announced)).says, { withheld: by });
+    assert.deepEqual(value(docketEntryAt(w.docket, two, quoted)).says, { withheld: by });
+    assert.ok("text" in value(docketEntryAt(w.docket, two, plain)).says);
     for (const digest of texts)
       refused(await readPublishedFile(w.publication, digest, whole), "file_withheld", { order: by });
     assert.deepEqual(facts(w, three).title, { part, at: "title", effect: "seal", by });
@@ -479,7 +482,10 @@ export const Cases = casesObject({
       ...one,
       legs: [...one.legs, contentLeg(reply, "INFO-2026-0004-reply", "We put it to a vote.")],
     }));
-    const materials = [...(sharing.materials ?? []), document(reply, "INFO-2026-0004-reply", { text: LEASE })];
+    const materials = [
+      ...(sharing.materials ?? []),
+      document(reply, "INFO-2026-0004-reply", { text: file("the reply, as text") }),
+    ];
     await publish(w, caseOf(three, { ...sharing, chain, materials }, [{ key: "dredging" }]));
     const brought = await place(w, one, response());
     const told = () =>
@@ -616,7 +622,7 @@ export const Cases = casesObject({
     assert.equal(publishedCases(w.publication, null, null, 5).items.find((its) => its.case === one)?.title, null);
     const its = value(findingAt(w.publication, at(one), LEASE_Q));
     assert.deepEqual([its.claim, its.role], [null, "relied_on"]);
-    assert.equal(anyFindingWithheld(w.publication), true);
+    assert.equal(anyFindingWithheld(w.docket), true);
     assert.deepEqual(
       editionsNaming(w.publication, { id: LEASE_Q }, null, 5).items.map((its) => its.withheld),
       [by, null],
@@ -635,7 +641,7 @@ export const Cases = casesObject({
     await publish(w, revised(w, one, {}, [{ key: "lease", edition: 2 }]));
     assert.equal(value(publishedEdition(w.publication, at(one, 2))).document.shown, "whole");
     await place(w, one, unseal(by.entry));
-    assert.equal(anyFindingWithheld(w.publication), false);
+    assert.equal(anyFindingWithheld(w.docket), false);
   },
 
   "an order over a whole edition, or its text, withholds what the next edition, already published, says of it": async (
@@ -810,6 +816,7 @@ export const Cases = casesObject({
         says: "We learned more",
         captured: { ...captured("the letter"), sha256: sealed, sealed: true, ...over },
       });
+      w.now.bytes.set(documentOfFile(sealed), sha256("the letter itself"));
       const carrying = disclosure({ copy: { as: "cleaned_copy", copy: cleaned, nothingToClean: false } });
       const docket = { case: one, entry: await place(w, one, carrying) };
       const stating = { case: two, entry: await place(w, two, disclosure({ carried: false })) };
@@ -823,7 +830,7 @@ export const Cases = casesObject({
       const by = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: sealed }])) };
       refused(whereIs(w.publication, cleaned), "file_withheld", { order: by });
       for (const its of [docket, stating])
-        assert.ok("withheld" in value(docketEntryAt(w.publication, its.case, its.entry)).says);
+        assert.ok("withheld" in value(docketEntryAt(w.docket, its.case, its.entry)).says);
       refused(await clearingEntry(w, entryOf(w, two, disclosure({ carried: false }))), "material_under_order", {
         file: sealed,
         order: by,
@@ -838,6 +845,7 @@ export const Cases = casesObject({
 
       // By the copy an entry carries, what the editions say of the same document goes too.
       const copy = { as: "cleaned_copy", copy: file("the minutes, cleaned"), nothingToClean: false };
+      w.now.bytes.set(documentOfFile(MINUTES), MINUTES);
       await place(w, two, disclosure({ sha256: MINUTES, copy }));
       assert.ok((await shown(w)).includes(QUOTED));
       const last = {
@@ -848,6 +856,7 @@ export const Cases = casesObject({
       for (const words of [QUOTED, SECRET_TITLE, HEARD]) assert.ok(!during.includes(words), words);
       refused(whereIs(w.publication, MINUTES_TEXT), "file_withheld", { order: last });
     },
+
   // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
   "an order over an entry withholds its text, its captured copy and the reason it put on a stamp": async (
     state,
@@ -869,7 +878,7 @@ export const Cases = casesObject({
     assert.equal(its.shown, "whole");
     assert.equal(standing.withdrawn, true);
     assert.deepEqual(standing.stamps[0], { at: now(w), is: "withdrawn", entry: withdrawn, reason: { withheld: by } });
-    const read = value(docketEntryAt(w.publication, of, reply));
+    const read = value(docketEntryAt(w.docket, of, reply));
     assert.deepEqual([read.kind, read.says], ["response", { withheld: by }]);
     refused(whereIs(w.publication, file(REPLY)), "file_withheld", { order: by });
     refused(await clearingEntry(w, entryOf(w, of, response())), "material_under_order", {
@@ -932,7 +941,7 @@ export const Cases = casesObject({
     const hidden = await place(w, parent, order("seal", [{ part: "field", edition: 1, at: "chain[0].inquiry" }]));
     const unnamed = { at: at(child), as: "parent" };
     assert.deepEqual(links(), [{ ...unnamed, finding: LEASE_Q, withheld: { case: parent, entry: hidden } }]);
-    assert.equal(anyFindingWithheld(w.publication), true);
+    assert.equal(anyFindingWithheld(w.docket), true);
     await place(w, parent, unseal(hidden));
     assert.deepEqual(links(), [link]);
     const all = await place(w, child, order("seal", [{ part: "edition" }]));
@@ -950,7 +959,7 @@ export const Cases = casesObject({
     const part: OrderedPart = { part: "field", edition: 2, at: "statements.what_changed[0].text" };
     const by = { case: of, entry: await place(w, of, order("redact", [part]), { edition: 2 }) };
     assert.ok(!(await shown(w)).includes(what));
-    assert.deepEqual(value(docketEntryAt(w.publication, of, quoting)).says, { withheld: by });
+    assert.deepEqual(value(docketEntryAt(w.docket, of, quoting)).says, { withheld: by });
     const format = "civicsmith-case/1";
     await place(w, of, { kind: "new_edition", shelf: "listed", newer: 2, whatChanged: [orderedWords(by, format)] });
   },

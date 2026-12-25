@@ -24,9 +24,11 @@
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-case-facts": "workspace:*",
-    "@civicsmith/slice-case-judging": "workspace:*"
+    "@civicsmith/slice-case-judging": "workspace:*",
+    "@civicsmith/slice-public-docket": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
     "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

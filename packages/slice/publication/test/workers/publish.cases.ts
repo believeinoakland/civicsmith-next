@@ -626,6 +626,14 @@ export const Cases = casesObject({
         },
         [{ key: "lease" }, { key: "dredging", role: "supporting" }],
       );
+      w.now.bytes.set("INFO-2026-0003-gate-photo", sha256("the photo itself"));
+      refused(
+        await clearing(w, doc),
+        "bytes_unknown",
+        { file: letter },
+        "nobody can tell what an order has against it",
+      );
+      w.now.bytes.set("INFO-2026-0005-letter", sha256("the letter itself"));
       const cleared = value(await clearing(w, doc));
       const owed = filesOwed(cleared).map((one) => one.sha256);
       assert.deepEqual([owed.includes(copy), owed.includes(photo), owed.includes(memo)], [true, false, false]);

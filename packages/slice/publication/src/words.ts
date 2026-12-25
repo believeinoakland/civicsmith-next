@@ -1,16 +1,15 @@
-// Which fields of a case document and of a docket entry hold words somebody wrote. A court order over such words reaches
-// them wherever they are the whole of a field, and nothing else does: an id, a digest, a date, a number, a label and a
-// word of a closed set are the same in many places without being the same statement.
+// Which fields of a case document hold words somebody wrote. A court order over such words reaches them wherever they are
+// the whole of a field, and nothing else does: an id, a digest, a date, a number, a label and a word of a closed set are
+// the same in many places without being the same statement.
 //
-// Each table is typed by the format: a field of plain text added to it does not compile until it is judged here. An id,
-// a digest and a closed word have types of their own and so are never asked about.
+// The table is typed by the format: a field of plain text added to it does not compile until it is judged here. An id, a
+// digest and a closed word have types of their own and so are never asked about.
 import type { Figure, Recipe, TableField } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
 import { type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import type { CaseDocument, Cite } from "@civicsmith/slice-case-document";
-import type { DocketEntry } from "../contract.ts";
 import { stringsOf } from "./paths.ts";
 
 /** What machines read, all of whose text is labels, ids, dates and numbers. */
@@ -247,5 +246,5 @@ const saidIn = (facts: unknown, table: Readonly<Record<string, boolean>>): reado
   [...stringsOf(facts)].filter(({ pattern, text }) => table[pattern] === true && isWords(text));
 
 export const wordsOfDocument = (document: CaseDocument): readonly Said[] => saidIn(document, DOCUMENT);
-/** The digest words are told by: the same words however they are spaced or composed. */
+/** The digest words are told by, here as on the docket: the same words however they are spaced or composed. */
 export const wordsDigest = (text: string): Sha256Hex => sha256(text.normalize("NFC").replace(/\s+/gu, " ").trim());
