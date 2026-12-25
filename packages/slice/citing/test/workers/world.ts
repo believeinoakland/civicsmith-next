@@ -862,6 +862,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       dimensions: dimensionsReader(dimensions),
       held,
       inquiries,
+      provenance,
       contents,
       text,
       capturing,
