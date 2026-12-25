@@ -4,7 +4,10 @@ import { canonicalJson, type JsonValue, type Outcome, type Sha256Hex } from "@ci
 import {
   type ExportManifest,
   type ExportVerdict,
+  type FormUnknown,
+  type KindUnread,
   kindOf,
+  type ManifestMalformed,
   readManifest,
   toBase64,
   verifyExport,
@@ -12,6 +15,7 @@ import {
 import {
   beginRestoration,
   checkPage,
+  checkSourcePage,
   completeRestoration,
   filesWanted,
   firstInChoices,
@@ -23,9 +27,10 @@ import {
   readCopy,
   restorationProgress,
   writePage,
+  writeSourcePage,
 } from "@civicsmith/slice-restore";
 import type { Civicsmith, CopyFolder, ProgramStatus } from "../contract.ts";
-import { copyIn, fileName, MANIFEST, pageName, partName, readText } from "./folder.ts";
+import { copyIn, fileName, MANIFEST, pageName, partName, readBytes, readText, sourceName } from "./folder.ts";
 import { ask, placeText, type Session } from "./session.ts";
 
 export type PutBackAsked = {
@@ -33,6 +38,13 @@ export type PutBackAsked = {
   readonly reason: string;
   readonly fingerprint: Sha256Hex | null;
 };
+
+/** What a Civicsmith answers of a manifest it cannot read, as one of an earlier release may: asking again never helps. */
+const UNREAD: ReadonlySet<string> = new Set<ManifestMalformed | FormUnknown | KindUnread>([
+  "manifest_malformed",
+  "form_unknown",
+  "kind_unread",
+]);
 
 const giveRange = (
   civicsmith: Civicsmith,
@@ -69,7 +81,7 @@ class Giver {
       checked: "count",
       written: "count",
     } as const;
-    const shape = { fingerprint: "text", step: "text", parts: "object", pages: [page] } as const;
+    const shape = { fingerprint: "text", step: "text", parts: "object", pages: [page], sources: "given" } as const;
     const asked = await ask(this.#civicsmith, restorationProgress, {}, shape);
     return !asked.ok && asked.code === "restoration_unbegun" ? null : this.must(asked);
   }
@@ -90,6 +102,24 @@ class Giver {
         const body = await this.text(pageName(place, index));
         this.must(await ask(this.#civicsmith, op, { ...place, index, body }, { had: "count" }));
       }
+    }
+  }
+
+  /** Gives every page of a complete copy's parts still to be checked, or kept, as it is sealed. */
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  async sources(
+    { sources }: ExportManifest,
+    op: typeof checkSourcePage | typeof writeSourcePage,
+    had: "checked" | "written",
+  ): Promise<void> {
+    if (sources === undefined) return;
+    const { making, pages, locks } = sources;
+    const from = (await this.progress())?.sources?.[had] ?? this.#session.refused("unreachable");
+    for (let at = from; at < locks.length * pages; at += 1) {
+      const place = { part: Math.floor(at / pages), page: at % pages };
+      const read = await readBytes(this.#folder, sourceName(making, place));
+      if (!read.ok) return this.#session.end(2, "program.copy_unreadable");
+      this.must(await ask(this.#civicsmith, op, { ...place, body: toBase64(read.value) }, { had: "count" }));
     }
   }
 
@@ -169,7 +199,12 @@ export async function putBack(session: Session, path: string, asked: PutBackAske
   if (!read.ok) return session.end(2, "program.copy_unreadable");
   const manifest = canonicalJson(read.value.manifest as unknown as JsonValue);
   const named = [{ scope: "text", owner: "text", table: "text", why: "text" }] as const;
-  const found = giver.must(await ask(civicsmith, readCopy, { manifest }, { misfits: named, empty: named }));
+  const asking = await ask(civicsmith, readCopy, { manifest }, { misfits: named, empty: named });
+  if (!asking.ok && UNREAD.has(asking.code)) {
+    await session.describe(given.copy);
+    return session.refused(asking.code, 1);
+  }
+  const found = giver.must(asking);
   if (found.misfits.length > 0) {
     await session.describe(given.copy);
     for (const { why, ...place } of found.misfits) session.tell("misfit", why, placeText(place));
@@ -199,6 +234,7 @@ async function goOn(session: Session, giver: Giver, manifest: ExportManifest): P
     session.say("program.checking_there", { what: id });
     await giver.pages(checkPage, "checked");
     await giver.files();
+    await giver.sources(manifest, checkSourcePage, "checked");
   }
   // Its verdict is the one that counts, and is told whichever it is, with what it could not check.
   const verdict = await giver.judge();
@@ -207,11 +243,13 @@ async function goOn(session: Session, giver: Giver, manifest: ExportManifest): P
   if (step !== "rebuilt" && step !== "completed") {
     session.say("program.writing", { what: id });
     await giver.pages(writePage, "written");
+    await giver.sources(manifest, writeSourcePage, "written");
   }
   await giver.complete();
   session.say("program.put_back", { what: id });
   session.tell("kind", kindOf(manifest));
   session.say("program.enter_again");
+  session.say("program.unknown_secrets");
   // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
   const { founder, others } = await giver.choices();
   if (founder !== null) session.say("program.founder_first", { what: founder });
