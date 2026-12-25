@@ -27,6 +27,8 @@ export type About = {
   readonly address: string | null;
   /** A web page's own markup, `null` for any other document and where the file could not be read. */
   readonly markup: string | null;
+  /** Whether the text it is judged by is only the first of it. */
+  readonly inPart: boolean;
   /** Whether the page came by a member's own act (`RegisterPage.memberCapture`). */
   readonly memberCapture: boolean;
   /** A budget's sheets, each with its cells, read from the file; `null` until they are asked for. */
@@ -229,10 +231,16 @@ export const civicTypes = (about: About): readonly ContentType[] => [
   ),
   civic(
     "legislative_records",
-    (ctx) =>
-      about.address === null || ctx.window !== undefined
-        ? NONE
-        : matched(V.detectLegistar({ locator: about.address, text: ctx.text, at: about.at })),
+    (ctx) => {
+      if (about.address === null) return NONE;
+      const whole = matched(V.detectLegistar({ locator: about.address, text: ctx.text, at: about.at }));
+      if (whole.match) return whole;
+      // The beginning of a long capture reads as no records of its own, and its address says whose they are.
+      const { window } = ctx;
+      const isBeginning = about.inPart || (window !== undefined && window.to - window.from < window.of);
+      const isOfOne = isBeginning && /^\s*[[{]/.test(ctx.text) && V.readLegistarAddress(about.address).ok;
+      return isOfOne ? { match: true, confidence: "certain", signals: [] } : NONE;
+    },
     (ctx) => read(V.readLegistar({ locator: about.address ?? "", text: ctx.text, at: about.at }, placeOf(ctx.view))),
     ({ rows, client, endpoint, record, page }) => ({
       entities: rows.map(({ kind, key, label, facts, source: _, assertion: _a, ...more }) =>

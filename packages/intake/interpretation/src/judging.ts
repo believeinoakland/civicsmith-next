@@ -48,7 +48,7 @@ export const judgeKind: typeof C.judgeKind = async (kinds, ctx, document, known,
     if (flat.chars === 0) return unjudged("no_text");
     const view = state.given.view();
     const { sheets } = known.classify.text;
-    const registry = kindsFor(about);
+    const registry = kindsFor({ ...about, inPart: known.classify.scope !== null });
     const found = await registry.classifyYielding(
       { text: flat.text, ...contextOf(view, about, page), ...(sheets === undefined ? {} : { sheets }) },
       giveWay,

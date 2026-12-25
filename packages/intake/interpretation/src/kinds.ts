@@ -56,6 +56,7 @@ const NOTHING_KNOWN: About = {
   address: null,
   markup: null,
   memberCapture: false,
+  inPart: false,
   sheets: null,
   at: null,
 };
@@ -115,6 +116,7 @@ export async function aboutDocument(
       ({ came, signedIn }) =>
         came === "own_browser" || came === "given" || came === "in_person" || (came === "fetched" && signedIn === true),
     ),
+    inPart: false,
     sheets: null,
     at: facts?.entered ?? null,
   };
