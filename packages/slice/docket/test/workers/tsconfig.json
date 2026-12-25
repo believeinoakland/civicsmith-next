@@ -47,9 +47,6 @@
       "path": "../../../../intake/interpretation"
     },
     {
-      "path": "../../../../intake/sources"
-    },
-    {
       "path": "../../../../intake/text"
     },
     {
@@ -113,9 +110,6 @@
       "path": "../../../../slice/publication"
     },
     {
-      "path": "../../../../substrate/analysis"
-    },
-    {
       "path": "../../../../substrate/calendar"
     },
     {
@@ -152,7 +146,16 @@
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
+      "path": "../../../../../tools/world-analysis"
+    },
+    {
       "path": "../../../../../tools/world-norms"
+    },
+    {
+      "path": "../../../../../tools/world-published"
+    },
+    {
+      "path": "../../../../../tools/world-sources"
     },
     {
       "path": "../../../citing"

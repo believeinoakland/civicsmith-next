@@ -5,7 +5,10 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!test/**/{filing,going-on,placing,sending}.{test,cases}.ts"
       ]
     },
@@ -13,7 +16,10 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{declared,docket,expunging,filing,going-on,orders,owing,sending,shapes,starting,suggesting,told}.{test,cases}.ts"
       ]
@@ -22,7 +28,10 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{declared,docket,expunging,going-on,orders,owing,placing,sending,shapes,starting,suggesting,told}.{test,cases}.ts"
       ]
@@ -31,7 +40,10 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{declared,docket,expunging,filing,orders,owing,placing,sending,shapes,starting,suggesting,told}.{test,cases}.ts"
       ]
@@ -40,7 +52,10 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{declared,docket,expunging,filing,going-on,orders,owing,placing,shapes,starting,suggesting,told}.{test,cases}.ts"
       ]

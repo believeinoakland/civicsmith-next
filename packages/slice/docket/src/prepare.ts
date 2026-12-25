@@ -305,7 +305,7 @@ function ofOrder(
 }
 
 type DeletionRefused = C.TextMalformed | C.NothingCarried | C.AlreadyDeleted | "edition_unknown" | "entry_unknown";
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 function ofDeletion(state: DocketState, one: Case, asked: C.DeletionAsked): Judged<Draft, DeletionRefused> {
   const { what, ground: given } = asked;
@@ -437,7 +437,7 @@ export async function prepare(
   const draft = await drafted(state, ctx, one, asked);
   if (!draft.ok) return draft;
   const team = state.given.team();
-  const next = nextDocketEntry(state.given.publication, one.id);
+  const next = nextDocketEntry(state.given.docket, one.id);
   if (team === null) return refuse("team_differs");
   if (!next.ok) return refuse("case_unknown");
   if (!isDay(date)) throw new TypeError("docket: the day it is where the team is was not given as one");
@@ -445,7 +445,7 @@ export async function prepare(
   const { edition, body } = draft.value;
   const stated = { format: DOCKET_FORMAT, team, case: one.id, entry: number, previous, date, edition, body };
   const entry = stated as DocketEntry;
-  const foreseen = foreseeEntry(state.given.publication, entry, ctx.caller);
+  const foreseen = foreseeEntry(state.given.docket, entry, ctx.caller);
   if (!foreseen.ok) {
     const { code } = foreseen;
     if (code === "entry_malformed")

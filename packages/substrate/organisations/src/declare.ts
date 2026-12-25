@@ -49,29 +49,19 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 // A line's id is opaque, so a counter tells nothing of the declared ties minted between two lines a caller sees.
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export const LINE_ID: IdKind<"LIN"> = must(declareIdKind("LIN", "opaque", null, false), "the line id kind");
-// A claim and a person fact are seen through their documents, so their ids are opaque too: a counter would tell how
-// many rest on documents a caller may not see.
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-export const IDENTITY_CLAIM_ID: IdKind<"IDC"> = must(
-  declareIdKind("IDC", "opaque", null, false),
-  "the identity claim id kind",
-);
-export const PERSON_FACT_ID: IdKind<"PFA"> = must(
-  declareIdKind("PFA", "opaque", null, false),
-  "the person fact id kind",
-);
+/** The kind of the ids by which organisations' own rows are told apart where nothing they say may be: what is kept of a
+ *  line removed. */
+export const ROW_ID: IdKind<"ORK"> = must(declareIdKind("ORK", "opaque", null, false), "the row id kind");
 
-/** The record types organisations answers to a search as. */
+/** The record type organisations answers to a search as. */
 export const LINE_TYPE = must(parseObjectTypeName("line"), "the line's record type");
-export const IDENTITY_CLAIM_TYPE = must(parseObjectTypeName("identity_claim"), "the claim's record type");
-export const PERSON_FACT_TYPE = must(parseObjectTypeName("person_fact"), "the person fact's record type");
 
 // canon:3yeakw — The registry of people is team-wide
 export const ORGANISATIONS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([LINE_ID, IDENTITY_CLAIM_ID, PERSON_FACT_ID]),
+  idKinds: Object.freeze([LINE_ID, ROW_ID]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
     named("@civicsmith/kernel-store"),
@@ -211,18 +201,6 @@ export const SECTORS: readonly C.Sector[] = Object.freeze([
 // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
 export const ATTRIBUTIONS: readonly C.Attribution[] = Object.freeze(["team", "project", "cover", "name"]);
 
-// canon:dk21v7 — Identity claims link records and never merge them
-export const CLAIM_KINDS: readonly C.ClaimKind[] = Object.freeze(["same_as", "not_same_as", "unsure"]);
-
-// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-export const PERSON_FACT_KINDS: readonly C.PersonFactKind[] = Object.freeze([
-  "name",
-  "birth",
-  "death",
-  "locality",
-  "contact",
-]);
-
 /** The entity kinds that are organisations. */
 // canon:prmc39 — Organization
 export const ORGANISATION_KINDS: readonly string[] = Object.freeze(["institution", "body", "movement"]);
@@ -232,13 +210,10 @@ export const ORGANISATION_KINDS: readonly string[] = Object.freeze(["institution
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export const EXPORT_CLASSES: typeof C.EXPORT_CLASSES = Object.freeze({
   line: "exported",
-  identity_claim: "exported",
-  person_fact: "exported",
-  contact: "never",
+  line_removed: "administrators_only",
   member_tie: "never",
   tie_disclosure: "never",
   tie_noticed: "never",
-  source_link: "never",
 });
 
 /** Whether a value is one of a closed list. */
@@ -480,66 +455,6 @@ export const disclosedTies: typeof C.disclosedTies = lookOp("disclosed_ties", pa
 
 export const parseTieMatches = parser<Args<typeof C.tieMatches>>({ member: "text?", after: "text?", limit: "number" });
 export const tieMatches: typeof C.tieMatches = lookOp("tie_matches", parseTieMatches);
-
-// ---- identity ----
-
-export const parseClaimIdentity = parser<Args<typeof C.claimIdentity>>({
-  a: "text",
-  b: "text",
-  kind: "text",
-  basis: "any",
-  grade: "text",
-  note: "text",
-});
-export const claimIdentity: typeof C.claimIdentity = authoredOp("claim_identity", parseClaimIdentity);
-
-export const parseWithdrawClaim = parser<Args<typeof C.withdrawIdentityClaim>>({ claim: "text", reason: "text" });
-export const withdrawIdentityClaim: typeof C.withdrawIdentityClaim = authoredOp(
-  "withdraw_identity_claim",
-  parseWithdrawClaim,
-);
-
-export const parsePersonArgs = parser<Args<typeof C.identityOf>>({ person: "text" });
-export const identityOf: typeof C.identityOf = lookOp("identity_of", parsePersonArgs);
-
-export const parseCandidates = parser<Args<typeof C.samePersonCandidates>>({ person: "text", limit: "number" });
-export const samePersonCandidates: typeof C.samePersonCandidates = lookOp("same_person_candidates", parseCandidates);
-
-// ---- person facts ----
-
-export const parsePersonFact = parser<Args<typeof C.recordPersonFact>>({
-  person: "text",
-  kind: "text",
-  value: "text",
-  valid: "any",
-  cites: "any",
-});
-export const recordPersonFact: typeof C.recordPersonFact = authoredOp(
-  "record_person_fact",
-  parsePersonFact,
-  REVERSIBLE,
-);
-
-export const parseWithdrawFact = parser<Args<typeof C.withdrawPersonFact>>({ fact: "text", reason: "text" });
-export const withdrawPersonFact: typeof C.withdrawPersonFact = authoredOp("withdraw_person_fact", parseWithdrawFact);
-
-export const personFactsOf: typeof C.personFactsOf = lookOp("person_facts_of", parsePersonArgs);
-
-export const parsePersonAt = parser<Args<typeof C.personAt>>({ person: "text", at: "any" });
-export const personAt: typeof C.personAt = lookOp("person_at", parsePersonAt);
-
-// ---- the source link ----
-
-export const parseLinkSource = parser<Args<typeof C.linkSourceToPerson>>({
-  source: "text",
-  person: "text",
-  evidence: "text",
-  sight: "texts",
-});
-export const linkSourceToPerson: typeof C.linkSourceToPerson = authoredOp("link_source_to_person", parseLinkSource);
-
-export const parseSourceLinksOf = parser<Args<typeof C.sourceLinksOf>>({ source: "text?", person: "text?" });
-export const sourceLinksOf: typeof C.sourceLinksOf = lookOp("source_links_of", parseSourceLinksOf);
 
 // ---- expunging ----
 

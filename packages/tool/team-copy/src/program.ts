@@ -57,7 +57,7 @@ async function check(session: Session, path: string, fingerprint: Sha256Hex | nu
   const checked = await verifyExport({ copy, readings, expects, fingerprint });
   if (!checked.ok) return session.end(2, "program.copy_unreadable");
   session.verdict(checked.value);
-  await session.leftOut(copy);
+  await session.describe(copy);
   return checked.value.verdict === "not_verified" ? 1 : 0;
 }
 

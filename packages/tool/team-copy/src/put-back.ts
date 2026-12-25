@@ -4,6 +4,7 @@ import { canonicalJson, type JsonValue, type Outcome, type Sha256Hex } from "@ci
 import {
   type ExportManifest,
   type ExportVerdict,
+  kindOf,
   readManifest,
   toBase64,
   verifyExport,
@@ -159,6 +160,7 @@ export async function putBack(session: Session, path: string, asked: PutBackAske
   if (!checked.ok) return session.end(2, "program.copy_unreadable");
   if (checked.value.verdict === "not_verified") {
     session.verdict(checked.value);
+    await session.describe(given.copy);
     return 1;
   }
   const civicsmith = await session.connect(asked.address);
@@ -168,12 +170,15 @@ export async function putBack(session: Session, path: string, asked: PutBackAske
   const manifest = canonicalJson(read.value.manifest as unknown as JsonValue);
   const named = [{ scope: "text", owner: "text", table: "text", why: "text" }] as const;
   const found = giver.must(await ask(civicsmith, readCopy, { manifest }, { misfits: named, empty: named }));
-  for (const { why, ...place } of found.misfits) session.tell("misfit", why, placeText(place));
-  if (found.misfits.length > 0) return 1;
+  if (found.misfits.length > 0) {
+    await session.describe(given.copy);
+    for (const { why, ...place } of found.misfits) session.tell("misfit", why, placeText(place));
+    return 1;
+  }
   // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
   session.say("program.taken", { what: read.value.manifest.export, at: read.value.manifest.made });
   for (const { why, ...place } of found.empty) session.tell("empty", why, placeText(place));
-  await session.leftOut(given.copy);
+  await session.describe(given.copy);
 
   const before = await giver.progress();
   const isSame = before?.fingerprint === read.value.fingerprint && before.step !== "refused";
@@ -184,7 +189,8 @@ export async function putBack(session: Session, path: string, asked: PutBackAske
   return goOn(session, giver, read.value.manifest);
 }
 
-async function goOn(session: Session, giver: Giver, { export: id, parts }: ExportManifest): Promise<ProgramStatus> {
+async function goOn(session: Session, giver: Giver, manifest: ExportManifest): Promise<ProgramStatus> {
+  const { export: id, parts } = manifest;
   const at = await giver.progress();
   if (at === null || !Number.isSafeInteger(at.parts.had)) return session.refused("unreachable");
   if (at.step === "parts") await giver.parts(at.parts.had, parts.length);
@@ -204,6 +210,7 @@ async function goOn(session: Session, giver: Giver, { export: id, parts }: Expor
   }
   await giver.complete();
   session.say("program.put_back", { what: id });
+  session.tell("kind", kindOf(manifest));
   session.say("program.enter_again");
   // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
   const { founder, others } = await giver.choices();

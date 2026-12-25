@@ -86,6 +86,7 @@ import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS } from "@civicsmith/substrate-organisations";
 import { PATTERNS_PACKAGE, PATTERNS_READINGS } from "@civicsmith/substrate-patterns";
+import { PEOPLE_PACKAGE, PEOPLE_READINGS } from "@civicsmith/substrate-people";
 import { POLICIES_PACKAGE } from "@civicsmith/substrate-policies";
 import { STANDARDS_PACKAGE } from "@civicsmith/substrate-standards";
 import { TIES_PACKAGE, TIES_READINGS } from "@civicsmith/substrate-ties";
@@ -130,6 +131,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   MONEY_PACKAGE,
   CONTRACTS_PACKAGE,
   ORGANISATIONS_PACKAGE,
+  PEOPLE_PACKAGE,
   INTEREST_CHECKS_PACKAGE,
   NORMS_PACKAGE,
   NORM_BINDING_PACKAGE,
@@ -191,6 +193,7 @@ export const READINGS: readonly OwnerReadings[] = [
   MONEY_READINGS,
   CONTRACTS_READINGS,
   ORGANISATIONS_READINGS,
+  PEOPLE_READINGS,
   INTEREST_CHECKS_READINGS,
   NORMS_READINGS,
   NORM_BINDING_READINGS,
@@ -227,6 +230,7 @@ export const RESTING: readonly Declared[] = [
   CALENDAR_PACKAGE,
   MONEY_PACKAGE,
   ORGANISATIONS_PACKAGE,
+  PEOPLE_PACKAGE,
   NORMS_PACKAGE,
   JUDGMENTS_PACKAGE,
   CONTRACTS_PACKAGE,

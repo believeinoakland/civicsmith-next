@@ -1,16 +1,17 @@
 // What the packages above read here in the middle of their own work, where no op can be waited for: an entity's lines, the
-// people lines lead from, the sector that governs, and the mark that tells a scheduled run whether there is more to read.
+// people lines lead from, the sector that governs, the mark that tells a scheduled run whether there is more to read, and
+// what a line is seen by.
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { ENTITY_ID, type EntityId, type Page } from "@civicsmith/substrate-entities";
-import type { LineKind, LinesConcerning, Organisations, SectorHeld } from "../contract.ts";
-import { bare, entityAt, linesAt, linesMarkOf, lineView } from "./lines.ts";
+import type { LineKind, LineSeenBy, LinesConcerning, Organisations, SectorHeld } from "../contract.ts";
+import { bare, entityAt, isTie, lineRow, linesAt, linesMarkOf, lineView, seenBy } from "./lines.ts";
 import { sectorsSeen } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
-import { text } from "./shapes.ts";
+import { json, text } from "./shapes.ts";
 import { OrgState } from "./state.ts";
-import { LINE, LINE_WITHDRAWAL } from "./tables.ts";
+import { LINE, LINE_REMOVED, LINE_REMOVED_DOCUMENT, LINE_WITHDRAWAL } from "./tables.ts";
 
 /** The most one of these reads answers. */
 const READ_MAX = 1000;
@@ -66,3 +67,16 @@ export const sectorsFor = (
 ): readonly SectorHeld[] => [...sectorsSeen(OrgState.of(organisations).serve(), ctx, entity)];
 
 export const linesMark = (organisations: Organisations): string => linesMarkOf(OrgState.of(organisations));
+
+/** What a line is seen by, held or since expunged, or `null` for no line and for a declared tie. */
+export function lineSeenBy(organisations: Organisations, line: Id<string>): LineSeenBy | null {
+  const state = OrgState.of(organisations).serve();
+  const row = lineRow(state, line);
+  if (row !== null) return isTie(row) ? null : { held: true, purged: false, ...seenBy(row) };
+  const [kept] = state.rows(sql`SELECT cited, events FROM ${LINE_REMOVED} WHERE line = ${line}`);
+  if (kept === undefined) return null;
+  const documents = state
+    .rows(sql`SELECT document FROM ${LINE_REMOVED_DOCUMENT} WHERE line = ${line}`)
+    .map((one) => text(one.document) as Id<string>);
+  return { held: false, purged: documents.length < Number(kept.cited), documents, events: json(kept.events) };
+}

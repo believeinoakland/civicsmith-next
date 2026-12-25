@@ -10,6 +10,7 @@ import {
   caseOf,
   clearing,
   DREDGING_Q,
+  deleteOrdered,
   deletion,
   file,
   keyOf,
@@ -46,7 +47,7 @@ async function published(w: World): Promise<Id<"CASE">> {
 }
 
 export const Cases = casesObject({
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   // canon:t5sg25 — A citation names an edition, and is never silently redirected
   "every page of a deleted edition says that it was deleted and where that is said, and none gives anything it said":
     async (state, env) => {
@@ -115,7 +116,7 @@ export const Cases = casesObject({
       await pages();
     },
 
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
   "whoever holds a file of a deleted edition, or an opened seal of it, still learns that the team published it": async (
     state,
@@ -129,7 +130,7 @@ export const Cases = casesObject({
     const digests = [MINUTES, edition.sha256, caseFile.manifest, caseFile.completeEdition, seal];
     // A file being taken as the edition is deleted stops there.
     const served = await Promise.all(digests.map((digest) => file(w, { at: "file", sha256: digest })));
-    const by = { case: of, entry: await place(w, of, deletion()) };
+    const by = { case: of, entry: await deleteOrdered(w, of) };
     const at = { case: of, edition: 1 };
     for (const [i, digest] of digests.entries()) {
       const found = await page(w, { at: "fingerprint", sha256: digest });
@@ -145,11 +146,11 @@ export const Cases = casesObject({
   },
 
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   "a later edition stands, says that the one before was deleted, and heads the case again": async (state, env) => {
     const w = await world(state, env);
     const of = await published(w);
-    const by = { case: of, entry: await place(w, of, deletion()) };
+    const by = { case: of, entry: await deleteOrdered(w, of) };
     const early = await clearing(w, revised(w, of));
     assert.ok(!early.ok && early.code === "file_being_destroyed");
     for (let i = 0; i < 6; i++) {

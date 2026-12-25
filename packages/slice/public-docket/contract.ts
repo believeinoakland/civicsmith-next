@@ -132,6 +132,7 @@ export { appendDocketEntry, clearEntry, foreseeEntry, verifyDocketEntry } from "
 // ---- what a court order withholds ----
 
 export type { EditionStanding, EntryRef, OrderRef, Stamp, Withholding } from "@civicsmith/slice-publication";
+export { anyFindingWithheld } from "@civicsmith/slice-publication";
 
 // ---- reading the docket ----
 

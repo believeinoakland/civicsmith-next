@@ -1,4 +1,4 @@
-// Validity in the common form, as a line or a fact takes it from outside and as a read judges it at a date; and the
+// Validity in the common form, as a line takes it from outside and as a read judges it at a date; and the
 // dates the reads are asked at. Bounds are values at the validity's precision, or the event that bounds them, whose
 // "when" is read afresh through time at every read.
 import {
@@ -175,12 +175,4 @@ export function startOf(valid: AsJson<Validity>): string | null {
   if (at === null) return null;
   const span = bounds(at);
   return "refused" in span ? null : span.earliest;
-}
-
-/** The last moment a validity states (the first instant after its end), or `null` where its end is not stated. */
-export function endOf(valid: AsJson<Validity>): string | null {
-  const at = statedAt(valid, "to");
-  if (at === null) return null;
-  const span = bounds(at);
-  return "refused" in span ? null : span.latest;
 }

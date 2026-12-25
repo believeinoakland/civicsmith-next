@@ -25,7 +25,7 @@ import {
 
 const LETTER = "We put the lease to a vote in committee.\n";
 const bodyAt = (w: World, of: string, entry: number): EntryBody => {
-  const { says } = value(docketEntryAt(w.publication, of as never, entry));
+  const { says } = value(docketEntryAt(w.publicDocket, of as never, entry));
   return "entry" in says ? says.entry.body : assert.fail("an order withholds it");
 };
 const servedOf = async (w: World, text: string): Promise<string | null> => {
@@ -60,7 +60,7 @@ export const Cases = casesObject({
       persons: [],
       truncated: false,
     });
-    assert.equal(value(docketOf(w.publication, edition.case, null, 10)).items.length, 0, "nothing is written");
+    assert.equal(value(docketOf(w.publicDocket, edition.case, null, 10)).items.length, 0, "nothing is written");
 
     const signed = await w.signed(asked);
     const placed = await w.done("bo", C.placeEntry, signed);
@@ -154,7 +154,7 @@ export const Cases = casesObject({
     w.clock.advance(DAY);
     const placed = await w.done("bo", C.placeEntry, late);
     assert.equal(placed.state, "placed");
-    assert.equal(value(docketEntryAt(w.publication, edition.case, placed.entry)).date, "2026-12-23");
+    assert.equal(value(docketEntryAt(w.publicDocket, edition.case, placed.entry)).date, "2026-12-23");
     assert.deepEqual((await w.done("bo", C.placings, { case: edition.case, ...PAGE })).items.length, 2);
   },
 
@@ -231,7 +231,7 @@ export const Cases = casesObject({
         received: "2026-12-22",
         reason: "It names a private person.",
       });
-      assert.ok(!JSON.stringify(docketOf(w.publication, edition.case, null, 9)).includes(fileOf(letter)));
+      assert.ok(!JSON.stringify(docketOf(w.publicDocket, edition.case, null, 9)).includes(fileOf(letter)));
       assert.equal(await servedOf(w, letter), null);
       const { stands, owed, history } = await w.shown(filing);
       assert.deepEqual([stands, owed], [{ is: "received", entry: 1, takenBackBy: null }, false]);
@@ -415,7 +415,7 @@ export const Cases = casesObject({
     await w.place({ place: "take_back", case: of, entry: 1, reason: "It was too soon." });
     const withdrawal = { place: "withdrawal", case: of, editions: { through: 1 }, reason: "We were wrong." } as const;
     await w.done("bo", C.withdrawEditions, await w.signed(withdrawal));
-    assert.equal(value(docketOf(w.publication, of, null, 9)).items.length, 3);
+    assert.equal(value(docketOf(w.publicDocket, of, null, 9)).items.length, 3);
     // Who files on it is any member, as before.
     await w.filed(outcome(edition, { says: "It was signed a third time." }), null);
   },
@@ -435,7 +435,7 @@ export const Cases = casesObject({
       assert.equal(await w.refused("bo", C.prepareEntry, { ...asked, newer: 3 }), "edition_unknown");
       assert.equal(await w.refused("bo", C.prepareEntry, { ...asked, newer: 1 }), "edition_unknown");
       await w.place(asked);
-      const { says } = value(docketEntryAt(w.publication, of, 1));
+      const { says } = value(docketEntryAt(w.publicDocket, of, 1));
       assert.ok("entry" in says && says.entry.edition === 1);
       assert.deepEqual(says.entry.body, {
         kind: "new_edition",
