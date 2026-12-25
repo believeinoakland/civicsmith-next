@@ -4,10 +4,31 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["contract.ts"],
+  "include": ["contract.ts", "src"],
   "references": [
     {
       "path": "../acquisition"
+    },
+    {
+      "path": "../capture"
+    },
+    {
+      "path": "../file-safety"
+    },
+    {
+      "path": "../withholding"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/store"
     }
   ]
 }

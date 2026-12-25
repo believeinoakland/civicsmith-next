@@ -4,8 +4,8 @@ The papers are [`slice-import-keeping.ts`](../../splits/contracts/slice-import-k
 
 | Paper | Formatted | Bound |
 |---|---|---|
-| `slice-import-keeping.ts` | 78,393 | 80,907 |
-| `slice-import.ts` | 54,194 | 55,879 |
+| `slice-import-keeping.ts` | 81,528 | 84,100 |
+| `slice-import.ts` | 55,264 | 56,949 |
 | `slice-import-arrivals.ts` | 47,357 | 49,227 |
 | `slice-import-lens.ts` | 26,456 | 27,403 |
 
@@ -15,7 +15,7 @@ What passes upward is one slot more: `slice/import` is told of each change benea
 
 `slice/import-keeping`, over 75,000 bytes bound, has two checkers, parted at the section "checking an edition"; the others have one each, `slice/import` too, where two were foreseen.
 
-`main` has the 190 items of the drawing's list, none more and none fewer. Each stands in exactly one paper: 52 in `import-keeping`, 50 in `import`, 56 in `import-arrivals`, 32 in `import-lens`. 138 read as they did but for how a constant is declared, where lines break, and the title of today for `mtb4xp`; 52 are changed as said here. 94 are new. Against the drawing's assignment, `BringInto` goes down to `import-keeping`, since `keepEdition` takes it, and is passed on by `import-arrivals`; `NotAPublicPage` and `NotPublishedThere` go up to `import-arrivals`, which alone uses them; and the seven codes by which an edition goes nowhere are cut out of `BringingFailure` as `EditionUnplaced`, beside the judge that gives them. The papers were type-checked together with those of waves 4 to 8. What stands under "Met" holds on `main` once the piece's code has landed.
+`main` has the 190 items of the drawing's list, none more and none fewer. Each stands in exactly one paper: 52 in `import-keeping`, 50 in `import`, 56 in `import-arrivals`, 32 in `import-lens`. 138 read as they did but for how a constant is declared, where lines break, and the title of today for `mtb4xp`; 52 are changed as said here. 95 are new. Against the drawing's assignment, `BringInto` goes down to `import-keeping`, since `keepEdition` takes it, and is passed on by `import-arrivals`; `NotAPublicPage` and `NotPublishedThere` go up to `import-arrivals`, which alone uses them; and the seven codes by which an edition goes nowhere are cut out of `BringingFailure` as `EditionUnplaced`, beside the judge that gives them. The papers were type-checked together with those of waves 4 to 8. What stands under "Met" holds on `main` once the piece's code has landed.
 
 ## Met
 
@@ -36,6 +36,14 @@ On paper, for the units that write the code to make true. The notices are closed
 - `case-checker.md`, its line on `slice/import`: as before; the progress of a check, and the checker's answer as it is, are `import-keeping`'s.
 - Item 556 (`j69h1r`, notice `npf3wx2xw`): each piece says which of its tables travel; none is a source's, and none is sorted into `complete_copy_only`.
 - `p16-refusal-facts.md`: `TextMalformed`, `FileOverLimit`, `FilesOverLimit`, `PieceMalformed`, `FilesIncomplete`, `BringingStanding`, `LegNotThere` and `StatementNotHeld` say which facts they tell. What names a finding still names it in `items`. `import-arrivals` passes on what fetch told with its refusal (`browser`, `askAgain`).
+- *One document of an imported case that may not be held* (`ExpungedPlace`, `removeDocument`, `ImportedMaterial`; [606](../../../../harvest/rulings/606.md), `693q64`): it goes alone, filed or not, and the edition stays. Before, one that this team hadn't filed went with its whole edition. Nothing technical asks for that:
+  - each file stands by itself in the store of imported cases, by its digest, and what each edition lacks of what its manifest lists is kept beside it, with why;
+  - the signature is over the signed text, which states each document by its fingerprint, and the manifest lists it by its digest: neither holds the file, so both stay as they are. The checker answers `file_missing` of what isn't given, and judges the rest;
+  - a file that several editions carry is held once, and goes from all of them. Here that is wanted: this isn't the deleting of an edition, where such a file goes only with the last;
+  - a document that was filed already went alone, by withholding's feed. One that waits, is held back or came altered now goes in the same way, by `expungeImported` at `document`.
+
+  The four grounds stay (`9vk4q9`): the two of `693q64` are for what this team published itself. `ImportedMaterial` says of each document on what ground, when and by whom, and the history has a line of the act for each edition; the check and the gaps say only that the file was removed here. Who removed one where it was filed is withholding's to tell.
+- *Not touched: an edition whose own signed text holds the words.* It goes whole, as before, and waits for `q9v5vr4zg`, which is asked of the team's own published cases. If Bob's answer is to hold for an imported edition too, `at: "edition"` and `removeEdition` change with it. A table of a document given to a calculation is no document either, and goes with the edition alone.
 - Expunging: three acts, `expungeImported`, `expungeDocketEntry` and `expungeAppliedWords`, each with its feed and `over`.
 - What no design named, and the papers mend:
   - The hold on expunging a project's applied statement is asked of that project, no longer of the whole team: `5qbxm3` stops the confidential ground only where a hold covers the material.
@@ -59,7 +67,7 @@ On paper, for the units that write the code to make true. The notices are closed
 
   No world of another package starts `slice/import`.
 - `app/plane`: `startImportKeeping`, `startImport`, `startImportLens`, `startImportArrivals`, in that order; the files of imported cases to the first; `held` and `writing` to `import` and `import-arrivals`, `held` to `import-lens`, `within` of `startImport` to the two above; `IMPORT_ITEMS` bound for `IMPORT_ARRIVALS_PACKAGE`; `subjectNamed` to the lens; `importsStandingBehind(arrivals)` among the readers of what a watch's member leaves; `importsResting(held)` of `import-keeping` under `IMPORT_KEEPING_PACKAGE`; no `scheduler` to `import` and no `record` to `import-arrivals`; four packages and readings in the lists of `src/own.ts`. No reader given beneath changes: `importsResting` to `intake/withholding`, and the reader of accepted findings, which `startImport` registers itself.
-- `edge/words`: three new acts, `editions_of_document`, `expunge_docket_entry`, `expunge_applied_words`; the codes `deleted_there`, `document_deleted_by_publisher`, `document_deleted`, the entries' two new kinds, and what is said of `taken` and of `listed`, by which of the two it is shown; the acts and codes of each piece under its own package. `publisher_read` needs no words: no member is told it.
+- `edge/words`: three new acts, `editions_of_document`, `expunge_docket_entry`, `expunge_applied_words`; the place `document` of `expungeImported` and of the history, and what is said of one `removed`, with its ground; the codes `deleted_there`, `document_deleted_by_publisher`, `document_deleted`, the entries' two new kinds, and what is said of `taken` and of `listed`, by which of the two it is shown; the acts and codes of each piece under its own package. `publisher_read` needs no words: no member is told it.
 - `ui/document`: names the team, the edition and who accepted it, from `editionsOfDocument`. When next opened.
 - `slice/public-read`: `CasePage` gives which files were deleted and by which entry (`CaseFile.deleted`), as `w5-publication-contracts.md` has it, from which `deleted_there` comes.
 - `slice/determinations`, contract alone: `movesOf` for what moved since a determination.
@@ -67,7 +75,7 @@ On paper, for the units that write the code to make true. The notices are closed
 - `slice/understanding`, then `slice/reevaluation`: the comments on `importChangesAfter` and `ACCEPTANCE_RAISED` name `slice/understanding`; wave 11 names `slice/reevaluation` there. A move `document_deleted` is told as a withdrawal is.
 - **The plan of the splits, for the coordinator:**
   - `splits/ORDER.md`, the row of wave 9: **M** `import-keeping` with `import`, then `import-lens` and `import-arrivals`; one piece more; "Contract first": "all of `import-keeping`"; no job for users. "Canon entries": one new, for `import-keeping`. "How a split goes", point 4: "In that of `import`, `import-keeping` lands first, in one pull request with what `slice/import` then no longer keeps."
-  - `splits/README.md`, the row of import: `import-keeping` 78 (81 bound), `import` 54 (56), `import-arrivals` 47 (49), `import-lens` 26 (27), measured on the contracts.
+  - `splits/README.md`, the row of import: `import-keeping` 82 (84 bound), `import` 55 (57), `import-arrivals` 47 (49), `import-lens` 26 (27), measured on the contracts.
   - `splits/import.md`, at its head: "The contracts are in `contracts/`. The edition as it is held is a fourth piece beneath, `slice/import-keeping`, since `slice/import` came to 109 KB: what this page gives to `slice/import` of files, keeping, checking, keys and moves is there, and `slice/import` keeps acceptances, flags, the history, the feeds, and the reads that show them: see [`w9-import-contracts.md`](../port/owed/w9-import-contracts.md)."
 
 ## Owes
@@ -76,7 +84,8 @@ For whoever moves the code, by piece. The code stands in `packages/slice/import/
 
 - `slice/import-keeping`, from `keeping`, `files`, `opening`, `zip`, `checking`, `gaps`, `gone`, `filing`, `findings`, `editions`, `placing`, `moves`, half of `keys` and the reads of `reads.ts` that show no acceptance or flag:
   - The marks of files: `putting` gains the act, the path, the size and `crc`, and whether it is kept; it stands for the four tables of the arrivals that `isNamed` asks today. `FileCome` gives neither size nor `crc`, since the mark has them. `forgetOne` looks for a document in the marks, by `bearing` of path and digest, where it walked `coming`; of an archive or a piece, in each file it `carries`. `keepCaseFiles` sets a mark's putting against when the document was expunged (`gone_file`).
-  - `filedFrom` is the first half of today's: which are still held, and open to the whole team, `slice/import` asks capture, in the transaction that removes the edition and before it does.
+  - `removeDocument` is today's `forgetOne` within its caller's transaction, by a document's fingerprint in place of its id: `import-file` calls the same code for one expunged where it was filed. The digests it goes by are the fingerprint, those of what each edition holds of it (an altered file's own too), of its text, and of each container listed under it. Today a container isn't among them, so one listed under another document as well stays, with the document in it; by the paper it goes, and the other document loses that container. An altered file is one of the document's by its path alone. `gone_file` keeps by whom, when and on what ground, and whether here, for `ImportedMaterial`.
+  - `filedFrom` is the first half of today's, or for one document those filed of it from any edition: which are still held, and open to the whole team, `slice/import` asks capture, in the transaction that removes the edition and before it does.
   - `keepEdition` keeps `showNewer` as it is; `betterKeys` too.
   - `keepEdition` is today's `keepEdition` with the end of `keep` of `bringing.ts`: `placeOf` is asked in the transaction, and the rows of `coming` come as `files`. It skips a file whose mark is gone or that `isMarked`, and lists it as `removed_here`.
   - A turn counts the askings of one edition for good: `checking.asked` starts at 1 after each check today. It stands with the edition, and with the check that ended.
@@ -87,6 +96,7 @@ For whoever moves the code, by piece. The code stands in `packages/slice/import/
   - It calls what it is told by, once, after its own rows, where it called `keepDone`, `tell`, `moved`, `settleAcceptances` and `keepUnderHold`. A check's `otherwise` is what `keepCheck` compares today.
 - `slice/import`, from `acceptances`, `accepting`, `flags`, `telling`, `texts`, `expunge` and the rest of `reads.ts`:
   - The count `rev` stands in a table here, by edition. What is raised is `movesInHand` past the number an acceptance settled, of those that stand.
+  - Expunging a document, in one transaction under one `askHold` of the whole store: `filedFrom` of it, then `removeDocument`. The history, the feeds and what is kept of the hold are written as it is told of `document_gone`, once for each edition, and not again by the act.
   - Expunging an edition, in one transaction under one `askHold` of the whole store: its own words and rows, then the lens's by the slot, then `removeEdition`; any refusal undoes all.
   - `editionsOfDocument` asks the record whether the call sees the document (`heldAndVisible`), then `editionsWith`.
   - `fileMaterials` and `expungeImported` call `armImportsHeld` where they armed.
