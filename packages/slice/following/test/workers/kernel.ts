@@ -12,6 +12,7 @@ import {
   type ItemHold,
   itemProducers,
   itemReader,
+  type ProducerReading,
   type ReadItem,
   readItemsAfter,
 } from "@civicsmith/kernel-notice";
@@ -403,16 +404,18 @@ export function kernel(state: DurableObjectState, env: CasesEnv) {
     }
     if (clock.now() < until) clock.advance(until - clock.now());
   }
-  /** What a package puts before a member now. */
+  /** What a package puts before a member now, read so many at a time. */
   async function items(who: Who, of: PackageDeclaration, limit = 100): Promise<readonly ReadItem[]> {
     const ctx = await as(who);
     const reader = itemReader(catalog);
     const all: ReadItem[] = [];
-    for (const { name } of itemProducers(reader).filter(({ owner }) => owner === of.name)) {
-      const read = value(await readItemsAfter(reader, ctx, name, null, limit, new Promise(() => {})));
-      if (!read.answered) assert.fail(`the items of ${name} were not answered: ${read.failure}`);
-      all.push(...read.items);
-    }
+    for (const { name } of itemProducers(reader).filter(({ owner }) => owner === of.name))
+      for (let after: string | null = null, going = true; going; going = after !== null) {
+        const read: ProducerReading = value(await readItemsAfter(reader, ctx, name, after, limit, new Promise(() => {})));
+        if (!read.answered) assert.fail(`the items of ${name} were not answered: ${read.failure}`);
+        all.push(...read.items);
+        after = read.next;
+      }
     return all;
   }
 

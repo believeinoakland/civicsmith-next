@@ -197,8 +197,12 @@ const told = (state: State, ctx: CallContext, follow: FollowId): C.Follow => {
 };
 
 /** Judges what a member or a proposal asks to be followed. */
-export function judgeAsked(state: State, ctx: CallContext, asked: Asked, isByName: boolean) {
-  if (asked.project !== null && !seesProject(ctx, asked.project)) return refuse("project_unknown");
+export const judgeAsked = (state: State, ctx: CallContext, asked: Asked, isByName: boolean) =>
+  asked.project !== null && !seesProject(ctx, asked.project)
+    ? refuse("project_unknown")
+    : judgeWhat(state, ctx, asked, isByName);
+/** Judges the same but for its project, of which the caller has judged. */
+export function judgeWhat(state: State, ctx: CallContext, asked: Omit<Asked, "project">, isByName: boolean) {
   const judged = judgeSubject(state, ctx, asked.subject, isByName);
   if (!judged.ok) return judged;
   if (judged.value.closed) return refuse("address_closed");

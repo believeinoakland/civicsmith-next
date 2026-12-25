@@ -1,9 +1,10 @@
 // How the policy behind a watch stands. All of it is the norms core's and the record's, and is asked anew each time:
 // that a policy ended, was superseded or lost its text is in no row here, but for the state the upkeep then records.
-import { arrivalsOf, documentFacts } from "@civicsmith/intake-capture";
+import { arrivalsOf, documentFacts, type InformationId } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
+import type { Actor } from "@civicsmith/kernel-store";
 import type { PolicyFollowed } from "@civicsmith/slice-follow-readings";
 import { type NormId, normOf, versionInForce } from "@civicsmith/substrate-norms";
 import { type State, today } from "./state.ts";
@@ -50,6 +51,16 @@ export function publicAddressOf(state: State, document: Id<string>): string | nu
     ({ came, signedIn }) => (came === "fetched" || came === "own_browser") && signedIn !== true,
   );
   return isCaptured ? facts.address : null;
+}
+
+/** The document a policy's text rests on: of several, the first that was captured from a public address. `null` for a
+ *  norm that isn't held, is no policy, or whose text isn't held. */
+export function policyText(state: State, policy: NormId): { readonly text: InformationId; readonly by: Actor } | null {
+  const held = normOf(state.given.norms, OF_THE_TEAM, policy);
+  if (!held.ok || held.value.kind !== "policy" || held.value.held.state !== "text") return null;
+  const documents = held.value.held.text.map(({ document }) => document as InformationId);
+  const text = documents.find((document) => publicAddressOf(state, document) !== null) ?? documents[0];
+  return text === undefined ? null : { text, by: held.value.declaredBy };
 }
 
 /** Why a policy has no watch now, or its watch nothing to read; `null` where it is to be watched. */

@@ -53,6 +53,11 @@ export const oneOf = (kinds: Readonly<Record<string, Readonly<Record<string, Che
   const checks = new Map(Object.entries(kinds).map(([of, fields]) => [of, record({ of: text, ...fields })]));
   return (value) => isObject(value) && typeof value.of === "string" && checks.get(value.of)?.(value) === true;
 };
+/** One of several shapes. */
+export const either =
+  (...checks: readonly Check[]): Check =>
+  (value) =>
+    checks.some((check) => check(value));
 /** A parser of arguments. It checks what each is; the act judges what it holds. */
 export const parser =
   <A>(fields: Readonly<Record<string, Check>>) =>

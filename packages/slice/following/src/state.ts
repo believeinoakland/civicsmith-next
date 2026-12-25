@@ -18,9 +18,12 @@
 // | whether the caller takes part in the project it is for | `joins` |
 // | when it is read, whether it is or why not, and what came | `slice/follow-readings`, never here |
 // | the version a member's change starts from | the record (`recordOf` of `bundle.ts`) |
+// | which policies the team holds, as the feed of norms told | the rows of `policy_held` |
 // | whether somebody the call may see relies on it, and whether the caller is asked about it | `reliedOn` and `askedOf`, by the slot |
 // | whether a subject may be followed | `judgeSubject` of `subjects.ts`, for an act and for a proposal |
 // | what today is for a last day | `today` |
+// | whether a proposal is open, and whether a call may see it | `proposalSeen` of `proposals.ts` |
+// | what a reading's finding is told as, and to whom | `newsOf` of `tellings.ts` |
 
 import { localDay } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome, parseId, sha256 } from "@civicsmith/kernel-grammar";
@@ -177,7 +180,7 @@ export function keptOf(state: State, ids: readonly string[]): readonly (Kept | n
 export const keptRows = (state: State, statement: Statement): readonly Kept[] => state.rows(statement).map(keptIn);
 
 /** Whether an id from outside is written as one of the two kinds kept here. */
-const isOurs = (asked: string): boolean => parseId(FOLLOW_ID, asked).ok || parseId(POLICY_WATCH_ID, asked).ok;
+export const isOurs = (asked: string): boolean => parseId(FOLLOW_ID, asked).ok || parseId(POLICY_WATCH_ID, asked).ok;
 /** The only way to one thing followed for a call: one it may not see is not there for it. */
 export function seenBy(state: State, ctx: CallContext, asked: string): Kept | null {
   if (!isOurs(asked)) return null;
@@ -314,12 +317,12 @@ export const askedOf = (state: State, ctx: CallContext, ids: readonly FollowedId
 // ---- positions of a page ----
 
 /** An opaque position: the order of the last thing answered, sealed, so that it tells no count of what was passed over. */
-const crossed = (secret: string, mark: string, n: number): number =>
-  Number(BigInt(n) ^ BigInt(`0x${sha256(`${secret}\n${mark}`).slice(0, 12)}`));
+const crossed = (secret: string, mark: string, n: number | string): bigint =>
+  BigInt(typeof n === "string" ? `0x${n}` : n) ^ BigInt(`0x${sha256(`${secret}\n${mark}`).slice(0, 14)}`);
 export function positionAt(state: State, list: string, n: number): string {
   const secret = state.secret();
   const mark = sha256(`${secret}\n${list}\n${n}`).slice(0, 16);
-  return `${mark}${crossed(secret, mark, n).toString(16).padStart(12, "0")}`;
+  return `${mark}${crossed(secret, mark, n).toString(16).padStart(14, "0")}`;
 }
 export function orderAfter(
   state: State,
@@ -328,7 +331,7 @@ export function orderAfter(
   start: number,
 ): Outcome<number, "position_malformed"> {
   if (position === null) return accept(start);
-  if (!/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");
-  const n = crossed(state.secret(), position.slice(0, 16), Number.parseInt(position.slice(16), 16));
+  if (!/^[0-9a-f]{30}$/.test(position)) return refuse("position_malformed");
+  const n = Number(crossed(state.secret(), position.slice(0, 16), position.slice(16)));
   return positionAt(state, list, n) === position ? accept(n) : refuse("position_malformed");
 }

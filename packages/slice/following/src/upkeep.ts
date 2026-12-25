@@ -4,15 +4,32 @@
 import { filesArrived } from "@civicsmith/intake-capture";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { sql } from "@civicsmith/kernel-store";
+import { allocateId, sql } from "@civicsmith/kernel-store";
+import type { FollowSettings, PolicyFollowed } from "@civicsmith/slice-follow-readings";
+import { type NormId, normsChangedAfter } from "@civicsmith/substrate-norms";
 import { endPassed } from "./acts.ts";
-import { type KeptFollow, keep, keptRows, type State, today } from "./state.ts";
-import { FOLLOWED } from "./tables.ts";
+import { POLICY_WATCH_ID } from "./declare.ts";
+import { policyRests, policyText, publicAddressOf } from "./policies.ts";
+import { type KeptFollow, type KeptPolicy, keep, keptRows, moved, runIn, type State, today } from "./state.ts";
+import { FOLLOWED, POLICY } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
+/** What `kept` holds of it: when it was last done whole, how far the feed of norms was read, and after which policy the
+ *  walk over them goes on. */
 const DONE = "upkeep";
+const FEED = "norms";
+const WALK = "policies";
 const DAY = 24 * 60 * 60 * 1000;
 const BATCH = 100;
+const FEED_BATCH = 500;
+/** How a policy's watch reads: weekly, whatever the pace of the policy, and as anyone may. */
+// canon:v4vvtc — What is followed, and how each is read
+const POLICY_READS: FollowSettings = {
+  every: "weekly",
+  page: "as_served",
+  access: "open",
+  archiveSave: "team_setting",
+};
 const NAME: import("../contract.ts").FollowUpkeepConsumer = "following-upkeep";
 
 /** Whether there may be anything to keep up: something followed, or a document that a policy may rest on. Nothing wakes
@@ -46,6 +63,89 @@ function endFollows(state: State): { readonly ended: number; readonly isAll: boo
   return { ended: passed.length, isAll: passed.length < BATCH };
 }
 
+/** Learns from the feed of norms which policies the team holds. */
+// canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
+function hearOfPolicies(state: State): { readonly isAll: boolean } {
+  const heard = state.kept(FEED);
+  const { changes, next } = normsChangedAfter(
+    state.given.norms,
+    heard === null ? null : (Number(heard) as Parameters<typeof normsChangedAfter>[1]),
+    FEED_BATCH,
+  );
+  if (changes.length === 0) return { isAll: true };
+  const declared = changes.flatMap((change) => ("norm" in change && change.did === "declared" ? [change.norm] : []));
+  const policies = declared.filter((norm) => policyText(state, norm) !== null);
+  state.transact(null, (tx) => {
+    for (const policy of policies)
+      runIn(tx, sql`INSERT INTO ${POLICY} (policy) VALUES (${policy}) ON CONFLICT DO NOTHING`);
+    if (next !== null) keep(tx, FEED, next);
+    return accept(true);
+  });
+  return { isAll: changes.length < FEED_BATCH };
+}
+
+/** Has a policy's watch stand as the policy does now: made, ended, or set going again. Answers whether it changed. */
+// canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
+function keepWatch(state: State, policy: NormId): boolean {
+  const [watch = null] = keptRows(
+    state,
+    sql`SELECT * FROM ${FOLLOWED} WHERE kind = 'policy' AND subject_key = ${policy}`,
+  ) as readonly KeptPolicy[];
+  if (watch !== null) {
+    const isOver = policyRests(state, watch.reads) !== null;
+    if (isOver === (watch.state === "over")) return false;
+    state.transact(null, (tx) => {
+      if (isOver) moved(state, tx, watch.id, "over", null, { why: "policy_over" });
+      else moved(state, tx, watch.id, "set_going", null, { version: null, from: null });
+      return accept(true);
+    });
+    return true;
+  }
+  const held = policyText(state, policy);
+  if (held === null || policyRests(state, { policy, text: held.text }) !== null) return false;
+  const address = publicAddressOf(state, held.text);
+  if (address === null) return false;
+  state.transact(null, (tx) => {
+    const year = new Date(state.given.clock.now()).getUTCFullYear();
+    const id = must(allocateId(tx, POLICY_WATCH_ID, year, null), "a policy watch's id");
+    const reads: PolicyFollowed = { of: "policy", policy, address, text: held.text };
+    runIn(
+      tx,
+      sql`INSERT INTO ${FOLLOWED} (id, kind, subject_key, project, about, state, reads, settings, until, until_day, member, since, taken) VALUES (${id}, 'policy', ${policy}, NULL, NULL, 'standing', ${JSON.stringify(reads)}, ${JSON.stringify(POLICY_READS)}, NULL, NULL, ${held.by}, ${state.instant()}, NULL)`,
+    );
+    moved(state, tx, id, "made", null, { version: null, from: null });
+    return accept(true);
+  });
+  return true;
+}
+/** Goes through the policies a batch at a time, in the order of their ids, from where the last batch ended. */
+function keepWatches(state: State): { readonly changed: number; readonly isAll: boolean } {
+  const policies = state
+    .rows(sql`SELECT policy FROM ${POLICY} WHERE policy > ${state.kept(WALK) ?? ""} ORDER BY policy LIMIT ${BATCH}`)
+    .map(({ policy }) => String(policy) as NormId);
+  const changed = policies.filter((policy) => keepWatch(state, policy)).length;
+  const last = policies.at(-1);
+  const isAll = policies.length < BATCH;
+  if (!isAll && last !== undefined) state.transact(null, (tx) => accept(keep(tx, WALK, last)));
+  return { changed, isAll };
+}
+
+/** Does a part of the day's upkeep, and answers whether anything ended or was made by it, and whether it was the last
+ *  part, which alone is noted. */
+export function upkeepPart(state: State, began: Instant): { readonly changed: boolean; readonly isDone: boolean } {
+  const { ended, isAll } = endFollows(state);
+  if (!isAll) return { changed: true, isDone: false };
+  if (!hearOfPolicies(state).isAll) return { changed: true, isDone: false };
+  const watches = keepWatches(state);
+  const changed = ended > 0 || watches.changed > 0;
+  if (!watches.isAll) return { changed: true, isDone: false };
+  state.transact(null, (tx) => {
+    keep(tx, WALK, "");
+    return accept(keep(tx, DONE, began));
+  });
+  return { changed, isDone: true };
+}
+
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -56,9 +156,5 @@ export const upkeepConsumer = (state: State): ConsumerSpec => ({
   wake: (now) => nextUpkeep(state, now),
   due: (now) => nextUpkeep(state, now),
   holdsItself: false,
-  async run(_ctx, began) {
-    const { ended, isAll } = endFollows(state);
-    if (isAll) state.transact(null, (tx) => accept(keep(tx, DONE, began)));
-    return { endedRows: ended > 0 };
-  },
+  run: async (_ctx, began) => ({ endedRows: upkeepPart(state, began).changed }),
 });

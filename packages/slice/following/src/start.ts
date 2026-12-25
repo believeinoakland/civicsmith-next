@@ -1,12 +1,19 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerFocusReader, registerReleaseJudge, registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerFollowReader } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { armAll, changeRun, endRun, followRun, stopRun, takeOverRun } from "./acts.ts";
 import { FOLLOW_BUNDLE } from "./bundle.ts";
 import * as D from "./declare.ts";
+import { expungeRun } from "./expunging.ts";
+import { itemProducers } from "./items.ts";
+import { followReader } from "./offered.ts";
+import { versionsRun, watchesRun } from "./policy-reads.ts";
+import { acceptRun, askRun, declineRun, openRun, proposeRun } from "./proposals.ts";
 import { followsRun, historyRun } from "./reads.ts";
 import { fillSlot } from "./slot.ts";
 import { State, seenBy } from "./state.ts";
@@ -28,6 +35,8 @@ export const startFollowing: typeof C.startFollowing = (start) => {
     ["kernel/record", () => registerReleaseJudge(record, FOLLOW_BUNDLE.name, () => false)],
     ["kernel/record", () => registerRowKind(record, D.POLICY_WATCH_ID, (id, ctx) => seenBy(state, ctx, id) !== null)],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, upkeepConsumer(state))],
+    ["substrate/time", () => registerFollowReader(start.time, followReader(held as C.Following))],
+    ...itemProducers(state).map((one) => ["kernel/notice", () => registerItemProducer(start.items, one)] as const),
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -58,6 +67,14 @@ export const startFollowing: typeof C.startFollowing = (start) => {
     provide(D.takeOverFollow, PARSE.takeOverFollow, takeOverRun),
     provide(D.follows, PARSE.follows, followsRun),
     provide(D.followHistory, PARSE.followHistory, historyRun),
+    provide(D.expungeFollowWords, PARSE.expungeFollowWords, expungeRun),
+    provide(D.policyWatches, PARSE.policyWatches, watchesRun),
+    provide(D.policyVersions, PARSE.policyVersions, versionsRun),
+    provide(D.askForFollow, PARSE.askForFollow, askRun),
+    provide(D.proposeFollow, PARSE.proposeFollow, proposeRun),
+    provide(D.openFollowProposals, PARSE.openFollowProposals, openRun),
+    provide(D.acceptFollow, PARSE.acceptFollow, acceptRun),
+    provide(D.declineFollow, PARSE.declineFollow, declineRun),
   ];
   for (const one of provided) if (!one.ok) return { ok: false, code: one.code };
   return accept(held as C.Following);

@@ -99,20 +99,49 @@ import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type { FollowReader, Time } from "@civicsmith/substrate-time";
 import { FOLLOW_BUNDLE as FOLLOW_BUNDLEImpl, FOLLOW_TEAM_TEXT as FOLLOW_TEAM_TEXTImpl } from "./src/bundle.ts";
 import {
+  acceptFollow as acceptFollowImpl,
+  askForFollow as askForFollowImpl,
   changeFollow as changeFollowImpl,
+  declineFollow as declineFollowImpl,
+  expungeFollowWords as expungeFollowWordsImpl,
   FOLLOW_ID as FOLLOW_IDImpl,
   FOLLOWING_PACKAGE as FOLLOWING_PACKAGEImpl,
   followHistory as followHistoryImpl,
   followSubject as followSubjectImpl,
   follows as followsImpl,
+  openFollowProposals as openFollowProposalsImpl,
   POLICY_WATCH_ID as POLICY_WATCH_IDImpl,
+  policyVersions as policyVersionsImpl,
+  policyWatches as policyWatchesImpl,
+  proposeFollow as proposeFollowImpl,
   setFollowEnd as setFollowEndImpl,
   stopFollow as stopFollowImpl,
   takeOverFollow as takeOverFollowImpl,
 } from "./src/declare.ts";
-import { later } from "./src/later.ts";
-import { FOLLOWING_READINGS as FOLLOWING_READINGSImpl } from "./src/readings.ts";
+import { followWordsExpungedUnderHold as followWordsExpungedUnderHoldImpl } from "./src/expunging.ts";
+import {
+  COPY_DUE as COPY_DUEImpl,
+  FOLLOW_CHANGED as FOLLOW_CHANGEDImpl,
+  FOLLOW_PAUSED as FOLLOW_PAUSEDImpl,
+  FOLLOW_UNREAD as FOLLOW_UNREADImpl,
+  FOLLOWING_ITEMS as FOLLOWING_ITEMSImpl,
+  POLICY_CHANGED as POLICY_CHANGEDImpl,
+} from "./src/items.ts";
+import {
+  followReader as followReaderImpl,
+  followSeen as followSeenImpl,
+  registerReliers as registerReliersImpl,
+  standingBehind as standingBehindImpl,
+  stopOrKeep as stopOrKeepImpl,
+  watchStands as watchStandsImpl,
+} from "./src/offered.ts";
+import { FOLLOW_WORK as FOLLOW_WORKImpl } from "./src/proposals.ts";
+import {
+  FOLLOWING_READINGS as FOLLOWING_READINGSImpl,
+  followingRebuild as followingRebuildImpl,
+} from "./src/readings.ts";
 import { armFollowing as armFollowingImpl, startFollowing as startFollowingImpl } from "./src/start.ts";
+import { changesUntold as changesUntoldImpl, toldOtherwise as toldOtherwiseImpl } from "./src/tellings.ts";
 
 // ---- binding ----
 
@@ -179,7 +208,7 @@ export const FOLLOWING_READINGS: OwnerReadings = FOLLOWING_READINGSImpl;
  *  tables is made from another, so every follow stands as `FollowState` says. Put back before `slice/follow-readings`,
  *  which works out every turn from it. It arms no alarm. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export const followingRebuild: (following: Following) => OwnerRebuild = later("followingRebuild");
+export const followingRebuild: (following: Following) => OwnerRebuild = followingRebuildImpl;
 
 /** What following is given at startup: the handle of follow-readings, whose slot it fills; its store handle; its holds
  *  on ops, the record (with `FOLLOW_BUNDLE`), the scheduler, work (with `FOLLOW_WORK`) and the catalog of items (with
@@ -604,7 +633,7 @@ export const expungeFollowWords: Op<
   | HoldInPlace
   | HoldUnknown,
   "authored"
-> = later("expungeFollowWords");
+> = expungeFollowWordsImpl;
 
 /** A position in the feed of words expunged under a litigation hold. Positions only increase, and are no count. */
 export type FollowWordsPosition = Branded<number, "FollowWordsPosition">;
@@ -632,7 +661,7 @@ export const followWordsExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: FollowWordsPosition | null;
-} = later("followWordsExpungedUnderHold");
+} = followWordsExpungedUnderHoldImpl;
 
 // ---- the policies the team holds ----
 
@@ -678,7 +707,7 @@ export const policyWatches: Op<
   FollowingPage<PolicyWatch> & { readonly none: "no_public_address" | "policy_over" | "not_yet_made" | null },
   ArgumentsMalformed | PolicyUnknown | PositionMalformed,
   "look"
-> = later("policyWatches");
+> = policyWatchesImpl;
 
 /** No policy of that id is held, or the call may not see it; the two answer alike. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -711,7 +740,7 @@ export const policyVersions: Op<
   FollowingPage<PolicyVersion>,
   ArgumentsMalformed | PolicyUnknown | PositionMalformed,
   "look"
-> = later("policyVersions");
+> = policyVersionsImpl;
 
 // ---- proposals ----
 
@@ -733,7 +762,7 @@ export type FollowWork = { readonly want: string; readonly project: string | nul
 
 /** The kind of work whose results `proposeFollow` receives; accepting one vouches for no statement. */
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
-export const FOLLOW_WORK: WorkKind<FollowWork, FollowProposal> = later("FOLLOW_WORK");
+export const FOLLOW_WORK: WorkKind<FollowWork, FollowProposal> = FOLLOW_WORKImpl;
 
 /** Takes what a member wants to be told of, and asks for a follow to be worked out, answering the request's id. It goes
  *  to the members' list of work, and nothing here starts a run. Admitted to a session of a member who holds contribute
@@ -751,7 +780,7 @@ export const askForFollow: Op<
   | RouteAbsent
   | ForeignCode,
   "authored"
-> = later("askForFollow");
+> = askForFollowImpl;
 
 /** Takes a proposal and the request it answers (or `null`), judges it as `followSubject` would, and holds it, fetching
  *  nothing. One for a project is held only from a call that sees it. Admitted to a member's session and to the
@@ -763,7 +792,7 @@ export const proposeFollow: Op<
   ProposalHeld,
   ArgumentsMalformed | SubjectRefused | AddressClosed | ProjectUnknown | DayRefused | ReasonMalformed,
   "propose"
-> = later("proposeFollow");
+> = proposeFollowImpl;
 
 /** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, newest first,
  *  to a call that sees the project and the standard each names. Admitted to a member's session and to the assistant. */
@@ -773,7 +802,7 @@ export const openFollowProposals: Op<
   FollowingPage<OpenProposal<FollowProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = later("openFollowProposals");
+> = openFollowProposalsImpl;
 
 /** No proposal of that id waits to be decided, or the call may not see all it names; they answer alike. */
 export type ProposalUnknown = "proposal_unknown";
@@ -804,7 +833,7 @@ export const acceptFollow: Op<
   | NotJoined
   | DayRefused,
   "authored"
-> = later("acceptFollow");
+> = acceptFollowImpl;
 
 /** Takes a proposal and a reason, or `null`, and sets the proposal aside for good, the act kept. Admitted to a session
  *  of a member who holds contribute and, where it is for a project, has joined it. */
@@ -815,7 +844,7 @@ export const declineFollow: Op<
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown | NotJoined,
   "authored"
-> = later("declineFollow");
+> = declineFollowImpl;
 
 // ---- who relies on what is followed, and what they read of it ----
 
@@ -838,7 +867,7 @@ export type FollowReliers = {
  *  stays. Called at startup. */
 // canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
 export const registerReliers: (following: Following, reliers: FollowReliers) => Outcome<true, SlotFilled> =
-  later("registerReliers");
+  registerReliersImpl;
 
 /** How something followed stands, for the package that links it to plans: its state, a last day that has passed or a
  *  policy that is over told at once; its project, and the projects by which it is seen (`Followed.seenBy`), each `null`
@@ -855,12 +884,12 @@ export type WatchStands = {
 /** Takes the handle and an id, and answers how what is followed under it stands, `null` for an id that names neither.
  *  Internal: it applies no sight (`followSeen`). */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
-export const watchStands: (following: Following, id: Id<string>) => WatchStands | null = later("watchStands");
+export const watchStands: (following: Following, id: Id<string>) => WatchStands | null = watchStandsImpl;
 
 /** Takes the handle, the call's context and an id, and answers whether the call may see what is followed under it;
  *  `false` for an id that names neither. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export const followSeen: (following: Following, ctx: CallContext, id: Id<string>) => boolean = later("followSeen");
+export const followSeen: (following: Following, ctx: CallContext, id: Id<string>) => boolean = followSeenImpl;
 
 /** Takes the handle, the open transaction, which it joins, the call's context, a follow and an answer, and stops it as
  *  `stopFollow` does, with no reason, or keeps it until the day as `setFollowEnd` does, by the caller's own act and in
@@ -876,7 +905,7 @@ export const stopOrKeep: (
 ) => Outcome<
   true,
   NotASession | CapabilityMissing | FollowUnknown | PolicyStands | NotJoined | FollowStanding | DayRefused
-> = later("stopOrKeep");
+> = stopOrKeepImpl;
 
 /** Takes the handle, the call's context, something followed and an instant, and answers when, after it, its readings
  *  found a change that the call may see and that `FOLLOW_CHANGED` and `POLICY_CHANGED` do not tell the caller, each
@@ -890,7 +919,7 @@ export const changesUntold: (
   ctx: CallContext,
   followed: Id<string>,
   since: Instant,
-) => readonly { readonly at: Instant; readonly by: "by_comparison" | "by_two_looks" }[] = later("changesUntold");
+) => readonly { readonly at: Instant; readonly by: "by_comparison" | "by_two_looks" }[] = changesUntoldImpl;
 
 /** Takes the handle, the call's context and a change of a document, from one version to another, or to `null` as its
  *  source is gone, and answers whether the caller is told of it already, by `FOLLOW_CHANGED` or `POLICY_CHANGED`; or,
@@ -902,7 +931,7 @@ export const toldOtherwise: (
   following: Following,
   ctx: CallContext,
   change: { readonly from: InformationId; readonly to: InformationId | null },
-) => boolean = later("toldOtherwise");
+) => boolean = toldOtherwiseImpl;
 
 // ---- for the packages below and above ----
 
@@ -914,13 +943,13 @@ export const toldOtherwise: (
  *  whose follow led to them; that somebody follows the body can be told from their standing at all. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:m3nb22 — A count is a disclosure
-export const followReader: (following: Following) => FollowReader = later("followReader");
+export const followReader: (following: Following) => FollowReader = followReaderImpl;
 
 /** Takes the handle, and returns the reader `kernel/authority` asks what would pause if a member left: the follows and
  *  the policies' watches they stand behind, a watch of a policy limited to projects answered once for each. The root
  *  joins it with that of `slice/standing-acts`. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export const standingBehind: (following: Following) => PauseReader = later("standingBehind");
+export const standingBehind: (following: Following) => PauseReader = standingBehindImpl;
 
 // ---- what members are told ----
 
@@ -981,7 +1010,7 @@ export type FollowUnreadCode =
 // canon:yhdy2t — One check across many instances is one item with many instances
 // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
 // canon:m3nb22 — A count is a disclosure
-export const FOLLOW_CHANGED: ItemKind<FollowChangedCode> = later("FOLLOW_CHANGED");
+export const FOLLOW_CHANGED: ItemKind<FollowChangedCode> = FOLLOW_CHANGEDImpl;
 
 /** A policy's published copy changed: a Noticed item for each version judged `changed` or `undetermined`, and for its
  *  confirmed removal, told to all who see the policy, for a member to review. It offers `compareCaptures` of
@@ -990,7 +1019,7 @@ export const FOLLOW_CHANGED: ItemKind<FollowChangedCode> = later("FOLLOW_CHANGED
 // canon:e7asd4 — How a follow's reads are taken and handed on
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
-export const POLICY_CHANGED: ItemKind<PolicyChangedCode> = later("POLICY_CHANGED");
+export const POLICY_CHANGED: ItemKind<PolicyChangedCode> = POLICY_CHANGEDImpl;
 
 /** A follow or a policy's watch paused because the member behind it left: a To-do. A project's follow goes to its
  *  owners; a watch of a policy limited to projects, to the owners of each; any other to nobody yet. Whoever may take it
@@ -998,14 +1027,14 @@ export const POLICY_CHANGED: ItemKind<PolicyChangedCode> = later("POLICY_CHANGED
  *  again. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export const FOLLOW_PAUSED: ItemKind<FollowPausedCode> = later("FOLLOW_PAUSED");
+export const FOLLOW_PAUSED: ItemKind<FollowPausedCode> = FOLLOW_PAUSEDImpl;
 
 /** A new copy is due of an address behind an account or a fee: a Status item for each such follow whose turn has come,
  *  told to the member behind it alone. It offers `captureAddress` of `intake/gathering`, `giveReading` of
  *  `slice/follow-readings`, and `setFollowEnd`. */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export const COPY_DUE: ItemKind<CopyDueCode> = later("COPY_DUE");
+export const COPY_DUE: ItemKind<CopyDueCode> = COPY_DUEImpl;
 
 /** Something followed is not being read: a Status item for each follow or policy's watch that is overdue by more than
  *  one whole cadence; whose last reading reached nothing it could read, at any address (`ReadingsTold.failing` of
@@ -1019,7 +1048,7 @@ export const COPY_DUE: ItemKind<CopyDueCode> = later("COPY_DUE");
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-export const FOLLOW_UNREAD: ItemKind<FollowUnreadCode> = later("FOLLOW_UNREAD");
+export const FOLLOW_UNREAD: ItemKind<FollowUnreadCode> = FOLLOW_UNREADImpl;
 
 /** The kinds of item following puts before members, for the composition root to bind to the catalog. Each is seen only
  *  by who may see the follow or policy, and the documents, that it is about, and names no other follow of the same
@@ -1031,4 +1060,4 @@ export const FOLLOWING_ITEMS: readonly [
   typeof FOLLOW_PAUSED,
   typeof COPY_DUE,
   typeof FOLLOW_UNREAD,
-] = later("FOLLOWING_ITEMS");
+] = FOLLOWING_ITEMSImpl;

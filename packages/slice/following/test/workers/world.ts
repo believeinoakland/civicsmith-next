@@ -11,14 +11,15 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
-import { captureAddress } from "@civicsmith/intake-gathering";
+import { beginUpload, captureAddress, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
-import { registerTextIndex } from "@civicsmith/intake-text";
+import { registerReadingListener, registerTextIndex } from "@civicsmith/intake-text";
 import { registerRestingReader } from "@civicsmith/intake-withholding";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
 import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
-import { registerNewerDocumentsReader } from "@civicsmith/kernel-passages";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
 import { heldAndVisible, registerUseReader } from "@civicsmith/kernel-record";
 import { fileKey, type PackageDeclaration } from "@civicsmith/kernel-store";
@@ -30,7 +31,7 @@ import {
 } from "@civicsmith/slice-follow-readings";
 import { LOOKS_PACKAGE, registerAuthority, startLooks } from "@civicsmith/slice-looks";
 import { createEntity, ENTITIES_PACKAGE, startEntities } from "@civicsmith/substrate-entities";
-import { openNorms } from "@civicsmith/substrate-norms";
+import { declareNorm, openNorms } from "@civicsmith/substrate-norms";
 import { POLICIES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
 import { startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
@@ -38,8 +39,15 @@ import { ACQUISITION_FAMILY_FORGETTERS, startAcquisitionFamily } from "@civicsmi
 import { startCaptureFamily } from "@civicsmith/world-capture";
 import { startNormsFamily } from "@civicsmith/world-norms";
 import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
-import { FOLLOW_BUNDLE, FOLLOWING_PACKAGE, type FollowingStart, startFollowing } from "../../contract.ts";
-import { at, bytesOf, kernel, packageName, value, type Who } from "./kernel.ts";
+import {
+  FOLLOW_BUNDLE,
+  FOLLOW_WORK,
+  FOLLOWING_ITEMS,
+  FOLLOWING_PACKAGE,
+  type FollowingStart,
+  startFollowing,
+} from "../../contract.ts";
+import { actor, at, bytesOf, kernel, packageName, value, type Who } from "./kernel.ts";
 
 export * from "./kernel.ts";
 
@@ -119,14 +127,14 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   // ---- what brings documents in ----
 
   /** What each address answers now; one that isn't here can't be reached. */
-  const pages = new Map<string, { readonly type: string; readonly body: Uint8Array }>();
+  const pages = new Map<string, { readonly type: string; readonly body: Uint8Array; readonly status?: number }>();
   const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
   const browser = {
     send: async ({ address }: { readonly address: string }) => {
       const page = pages.get(address);
       if (page === undefined) return { ok: false, code: "unreachable" };
       const headers = [{ name: "content-type", value: page.type }];
-      return { ok: true, status: 200, headers, body: new Response(page.body).body, at: at(clock.now()) };
+      return { ok: true, status: page.status ?? 200, headers, body: new Response(page.body).body, at: at(clock.now()) };
     },
   };
   const ownBrowser = new Proxy(browser, { get: (of, name) => Reflect.get(of, name) ?? unreachable }) as never;
@@ -217,6 +225,8 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     clock,
     randomness,
   });
+  // Contents are above this package: every passage is one of its document here.
+  value(registerPassageReader(k.recordKernel, () => ({ ok: true, within: "inside" })));
   value(registerNewerDocumentsReader(k.recordKernel, newerDocuments(capture.reviewing)));
   const { sealed } = value(
     startCredentials(
@@ -290,13 +300,14 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     clock,
     randomness,
   });
-  // Find's index stands in here as one that keeps nothing, since nothing is read without one.
+  // Find's index and what contents do as a reading changes stand in here as doing nothing: nothing is read without them.
   const nothing = (): void => undefined;
   value(registerTextIndex(acquisition.text, { take: nothing, drop: nothing, current: nothing }));
+  value(registerReadingListener(acquisition.text, nothing));
 
   // ---- what fetches on its own, and this package over it ----
 
-  const custody = () => [];
+  const custody = () => ({ administrators: [actor("ann")], founder: null });
   const { acts, operating } = startStandingActsFamily({
     ...forEach,
     capture,
@@ -308,7 +319,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     contribute,
     position,
     owners,
-    custody: custody as never,
+    custody,
     activeMember,
     demandKnown,
     zone,
@@ -352,8 +363,8 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     ops: own.ops,
     record: own.record([FOLLOW_BUNDLE]),
     scheduler: own.scheduler,
-    work: own.work([]),
-    items: own.items([]),
+    work: own.work([FOLLOW_WORK]),
+    items: own.items(FOLLOWING_ITEMS),
     capturing: capture.capturing,
     acts,
     entities,
@@ -392,6 +403,10 @@ export const entity = async (w: World, kind: string, label: string, aliases: rea
 export const serves = (w: World, address: string, text: string): void =>
   void w.pages.set(address, { type: "text/plain", body: bytesOf(text) });
 
+/** Has an address answer from now on that what it served is gone. */
+export const isGone = (w: World, address: string): void =>
+  void w.pages.set(address, { type: "text/plain", body: bytesOf("gone"), status: 410 });
+
 /** Has a member capture an address, and answers the document. */
 export async function captured(w: World, address: string, text: string, who: Who = "ann"): Promise<string> {
   serves(w, address, text);
@@ -406,4 +421,61 @@ export async function captured(w: World, address: string, text: string, who: Who
   if (ended.outcome !== "captured") assert.fail(`not captured: ${JSON.stringify(ended)}`);
   await w.settle();
   return ended.document;
+}
+
+/** Has a member give a file they were handed, limited to projects or not, and answers the document. */
+export async function given(w: World, text: string, limitedTo: readonly string[] | null = null): Promise<string> {
+  const bytes = bytesOf(text);
+  const { upload } = await w.done("ann", beginUpload, {
+    sha256: sha256(bytes),
+    bytes: bytes.length,
+    name: "policy.txt",
+    mediaType: null,
+    arrival: { came: "given", from: "a clerk at the counter", where: null },
+    evidence: "document",
+    letter: "B",
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+    limitedTo: limitedTo as readonly Id<string>[] | null,
+  });
+  await w.done("ann", putUploadPart, { upload, index: 0, bytes });
+  const { document } = await w.done("ann", finishUpload, { upload });
+  await w.settle();
+  return document;
+}
+
+/** Declares a policy whose text is a document, and answers its id. */
+export async function policy(
+  w: World,
+  document: string,
+  more: {
+    readonly who?: Who;
+    readonly citation?: string;
+    readonly supersedes?: string;
+    readonly in?: readonly string[];
+    /** The first and the last day it is in force. */
+    readonly from?: string;
+    readonly until?: string;
+  } = {},
+): Promise<string> {
+  const text = { document, extent: { kind: "document", ref: "whole" } };
+  const on = (day: string | undefined) =>
+    day === undefined
+      ? { stated: false }
+      : { stated: true, date: { value: day, precision: "day", zone: "America/Los_Angeles" }, cites: text };
+  const { id } = await w.done(more.who ?? "ann", declareNorm, {
+    citation: more.citation ?? "Vehicle Policy 12",
+    kind: "policy",
+    issuer: { name: "The city" },
+    held: { state: "text", text: [text] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: on(more.from), end: on(more.until) },
+    basis: null,
+    supersedes: more.supersedes ?? null,
+    reason: "The city must follow it.",
+    inquiry: null,
+    restrictedTo: more.in ?? null,
+    detail: null,
+  });
+  return id;
 }

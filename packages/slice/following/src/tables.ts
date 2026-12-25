@@ -66,13 +66,14 @@ export const OPEN = table(
   { key: ["proposal"], exportClass: "never", bundleColumn: "project" },
 );
 /** A proposal taken up or set aside, whole, with who decided it, when, how it was taken up (`null` for set aside), the
- *  reason a member gave for setting it aside, and the follow it was taken up as. A hold is asked of `bundle`: that
- *  follow, or else the project it was made for. */
+ *  reason a member gave for setting it aside, and the follow it was taken up as. It keeps its number `n` from among the
+ *  open ones, so that a list read as far as it goes on. A hold is asked of `bundle`: that follow, or else the project it
+ *  was made for. */
 export const DECIDED = table(
   "decided_proposal",
   (t) => [
-    sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, request TEXT, project TEXT, proposed TEXT NOT NULL, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, at TEXT NOT NULL, decided_by TEXT NOT NULL, decided_at TEXT NOT NULL, uptake TEXT, reason TEXT, followed TEXT, bundle TEXT)`,
-    sql`CREATE INDEX ${t}_by_followed ON ${t} (followed)`,
+    sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, n INTEGER NOT NULL, request TEXT, project TEXT, proposed TEXT NOT NULL, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, at TEXT NOT NULL, decided_by TEXT NOT NULL, decided_at TEXT NOT NULL, uptake TEXT, reason TEXT, followed TEXT, bundle TEXT)`,
+    sql`CREATE INDEX ${t}_by_bundle ON ${t} (bundle)`,
   ],
   { key: ["proposal"], bundleColumn: "bundle" },
 );
@@ -88,8 +89,15 @@ export const UNDER_HOLD = table(
   { exportClass: "never" },
 );
 
-/** How far the feed of norms was read, when the day's upkeep was last done whole, and the secret that positions are
- *  sealed under. It never leaves the team: a copy put back reads the feed from its start and is kept up at once. */
+/** The policies the team holds, by id alone, as the feed of norms told of each. How one stands is asked of the norms
+ *  core. */
+export const POLICY = table("policy_held", (t) => [sql`CREATE TABLE ${t} (policy TEXT PRIMARY KEY)`], {
+  exportClass: "never",
+});
+
+/** How far the feed of norms was read, how far the day's walk over the policies came, when the day's upkeep was last
+ *  done whole, and the secret that positions are sealed under. It never leaves the team: a copy put back reads the feed
+ *  from its start and is kept up at once. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   exportClass: "never",
 });
@@ -101,5 +109,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   OPEN,
   DECIDED,
   UNDER_HOLD,
+  POLICY,
   KEPT,
 ]);
