@@ -4,7 +4,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { Came } from "./observed.ts";
 import { documentRow, type State } from "./state.ts";
-import { ARRIVAL } from "./tables.ts";
+import { ARRIVAL, NOTE } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 
 /** One arrival as its row has it (`ARRIVAL`). */
@@ -87,6 +87,15 @@ export const arrivalOf = (row: Row): ArrivalRow =>
 /** Every arrival of a document, the first first. */
 export const arrivalRows = (state: State, document: string): readonly ArrivalRow[] =>
   state.rows(sql`SELECT * FROM ${ARRIVAL} WHERE document = ${document} ORDER BY n`).map(arrivalOf);
+
+/** The words strangers sent with a document, by the arrival each came with. */
+// canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+export const notesOf = (state: State, document: string): ReadonlyMap<string, string> =>
+  new Map(
+    state
+      .rows(sql`SELECT arrival, words FROM ${NOTE} WHERE document = ${document}`)
+      .map((row) => [String(row.arrival), String(row.words)]),
+  );
 
 /** Every arrival that stands whole at an address, the last served first. */
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it

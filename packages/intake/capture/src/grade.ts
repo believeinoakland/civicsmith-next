@@ -71,10 +71,18 @@ export function gradeOfArrival(state: State, one: ArrivalRow): Graded {
 
 /** Whether a call may see the receipt of one arrival of a document it sees: a file cut from an archive, or served with a
  *  page, that is kept away from the call is not told of. */
-const isReceiptSeen = (state: State, ctx: CallContext, one: ArrivalRow): boolean =>
+export const isReceiptSeen = (state: State, ctx: CallContext, one: ArrivalRow): boolean =>
   one.from === null ||
   (one.came !== "unpacked" && one.came !== "with_page") ||
   !(limitOf(state, one.from) ?? []).some((project) => ctx.sight.keptAway?.includes(project) === true);
+
+/** The arrivals of a document that a call which sees it is told of; all of them where that would be none, which tells of
+ *  none of them. */
+export function arrivalsSeen(state: State, ctx: CallContext, document: string): readonly ArrivalRow[] {
+  const all = arrivalRows(state, document);
+  const seen = all.filter((one) => isReceiptSeen(state, ctx, one));
+  return seen.length === 0 ? all : seen;
+}
 
 // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
 /** A document's grade, by the receipts the call may see, or by all of them for no call. Of two alike the one that was

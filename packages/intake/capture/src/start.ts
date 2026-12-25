@@ -1,4 +1,6 @@
 // Starting: what is registered with the record, every op provided, and the handle made; and the slot of paid marks.
+import type { Outcome, Refused } from "@civicsmith/kernel-grammar";
+import { provideOp } from "@civicsmith/kernel-ops";
 import {
   type CheckSubject,
   declareMechanicalOperation,
@@ -7,9 +9,11 @@ import {
   registerRestrictionJudge,
 } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
-import { INFORMATION } from "./declare.ts";
+import { INFORMATION, observationsOf, PARSE, weighDocument } from "./declare.ts";
+import { weighRun } from "./facts.ts";
 import { documentRow, holderOf, State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
+import { observationsRun } from "./ways.ts";
 
 // canon:4emk46 — The invariant set: identity, contract, state and references
 /** What is wrong with the file a document's bundle holds: one that a member has vouched for holds a capture, and none
@@ -20,6 +24,17 @@ function captureWrong(state: State, { id, fields, files }: CheckSubject): "captu
   const row = documentRow(state, id);
   const capture = held[0]?.sha256 ?? null;
   return row !== null && (held.length > 1 || row.capture !== capture) ? "capture_other" : null;
+}
+
+/** Runs an op's work on its arguments as its own parser reads them, so that a package's call is held to what a request
+ *  is. */
+async function parsed<A, R>(
+  parse: (input: unknown) => Outcome<A, "arguments_malformed">,
+  given: A,
+  run: (args: A) => Promise<R>,
+): Promise<R | Refused<"arguments_malformed">> {
+  const args = parse(given);
+  return args.ok ? run(args.value) : args;
 }
 
 export const startCapture: typeof C.startCapture = (start) => {
@@ -47,6 +62,24 @@ export const startCapture: typeof C.startCapture = (start) => {
     registerRestrictionJudge(record, INFORMATION.name, (ctx, document) => isHolder(ctx.caller, document)),
   ];
   for (const one of registered) if (!one.ok) return refused(one.code);
+  const { ops } = start;
+  const provided = [
+    provideOp(
+      ops,
+      weighDocument,
+      (ctx, args) => parsed(PARSE.weighDocument, args, (a) => weighRun(state, ctx, a)),
+      null,
+      null,
+    ),
+    provideOp(
+      ops,
+      observationsOf,
+      (ctx, args) => parsed(PARSE.observationsOf, args, (a) => observationsRun(state, ctx, a)),
+      null,
+      null,
+    ),
+  ];
+  for (const one of provided) if (!one.ok) return refuse(one.code);
   const handle: object = state;
   return accept(handle as C.Capturing);
 };

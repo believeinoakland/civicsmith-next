@@ -9,7 +9,7 @@
 // |                       | `verified`               | `retired` by `moveDocument`                                    | a row of `course`             |
 // |                       | any of the three         | removed by `forgetCaptured`; a purge leaves nothing of it      | its arrivals' names in `gone_arrival`; what other documents have of it (below) |
 // | its use, as told here | `out_since` an instant   | `null` as `useJudged` finds it in use                          | set as it is filed            |
-// |                       | `out_since` `null`       | an instant as `useJudged` finds it out of use                  | another `useJudged` out of use changes nothing |
+// |                       | `out_since` `null`       | an instant as `useJudged` finds it out of use                  | another `useJudged` out of use changes nothing, nor does one by which it can't be told |
 // | its sight             | open                     | limited by `limitDocuments`                                    | the record's; and a row of `holding` |
 // |                       | limited                  | open by `openDocuments`                                        | the record's                  |
 // | its holder            | whoever brought it in    | another by `passDocuments`, or as it is limited                | a row of `holding`            |
@@ -34,11 +34,23 @@
 // - its letter: `gradeHeld` of `grade.ts`, from its arrivals, and nothing keeps it but as `course` dates it.
 // - what is attested or owed: `intake/attestations`, asked at each reading.
 // - how an arrival came: its row of `arrival`, written from what was observed by `observed.ts` alone.
+// - what it is called and its address: `calledBy` of `facts.ts`, from its arrivals. Who captured it, and for whom:
+//   `captorOf` of `brought.ts`, from the first of them. From where its bytes came though no arrival says so: `untold`
+//   (`untoldOf` of `ways.ts`).
+// - whether a file of its own is in use, where no call asks: the reader that `intake/captured-files` holds.
+// - which arrivals a call is told of: `isReceiptSeen` of `grade.ts`.
+// - what order a position shown to a member stands for: `placeRead`, one numbering for every list here.
 // - its weighing: the last row of `course` that has one. What it was captured for: `purpose`.
 // - how whole a page is: `intake/gathering`, through the slot after a filing.
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible, type MechanicalOperation, wholeRestriction } from "@civicsmith/kernel-record";
+import {
+  heldAndVisible,
+  type MechanicalOperation,
+  positionRead,
+  positionShown,
+  wholeRestriction,
+} from "@civicsmith/kernel-record";
 import {
   type Actor,
   joinTransaction,
@@ -54,7 +66,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { CHANGED, COURSE, DOCUMENT, DUE, HOLDING, LAST } from "./tables.ts";
+import { ARRIVAL, CHANGED, COURSE, DOCUMENT, DUE, HOLDING, LAST, PURPOSE } from "./tables.ts";
 import { must } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -115,6 +127,9 @@ export function nextOf(tx: Transaction, list: TableDeclaration): number {
   );
   return Number(row?.last);
 }
+/** The last number given to the rows of a table. */
+export const lastOf = (state: State, list: TableDeclaration): number =>
+  Number(state.rows(sql`SELECT last FROM ${LAST} WHERE list = ${list.name}`)[0]?.last ?? 0);
 /** Puts a document last in a feed. */
 const last = (tx: Transaction, feed: TableDeclaration, document: string): void =>
   void runIn(
@@ -123,6 +138,33 @@ const last = (tx: Transaction, feed: TableDeclaration, document: string): void =
   );
 export const putChanged = (tx: Transaction, document: string): void => last(tx, CHANGED, document);
 export const putDue = (tx: Transaction, document: string): void => last(tx, DUE, document);
+
+/** What another package's own act writes here is never the act of a member who is away. */
+export function notAway(ctx: CallContext): void {
+  if (ctx.away) throw new TypeError("capture: something was stated of a document for a member who is away");
+}
+
+// ---- positions a member is shown ----
+
+/** The lists that are read by page, each a place in the one numbering the record hides for this package, so that a
+ *  position of one is none of another. */
+const LISTS = ["observations", "brought", "limited"] as const;
+export type List = (typeof LISTS)[number];
+// canon:dcw5xt — An id carries no count and is never issued again
+// canon:m3nb22 — A count is a disclosure
+export function placeShown(state: State, list: List, n: number): string {
+  const shown = positionShown(state.given.record, n * LISTS.length + LISTS.indexOf(list));
+  if (shown === null) throw new TypeError("capture: a list has a row and the record no change");
+  return String(shown);
+}
+/** The number a position stands for in its list, `null` for what is no position of it. Whether a row ever had that
+ *  number is its reader's to judge. */
+export function placeRead(state: State, list: List, position: string): number | null {
+  if (!/^(0|[1-9]\d{0,15})$/.test(position) || !Number.isSafeInteger(Number(position))) return null;
+  const order = positionRead(state.given.record, Number(position));
+  if (order === null || order % LISTS.length !== LISTS.indexOf(list)) return null;
+  return (order - (order % LISTS.length)) / LISTS.length;
+}
 
 // ---- a document as it stands ----
 
@@ -146,6 +188,28 @@ export function stateOf(state: State, document: string): C.InformationState {
   );
   if (row === undefined) return "collected";
   return row.did === "released" ? "verified" : "retired";
+}
+/** The documents after a number that stand at a state, `null` for any, in the order they came in, by the same rule as
+ *  `stateOf`; of those that a member captured or that were captured for them, for a project, or for a question. */
+export function documentsAfter(
+  state: State,
+  after: number,
+  at: C.InformationState | null,
+  of: { readonly member?: string; readonly project?: string; readonly question?: string },
+  most: number,
+): readonly { readonly n: number; readonly document: C.InformationId }[] {
+  const { member = null, project = null, question = null } = of;
+  const did = at === null ? null : { collected: "none", verified: "released", retired: "retired" }[at];
+  return state
+    .rows(
+      sql`SELECT d.n, d.document FROM ${DOCUMENT} d WHERE d.n > ${after}
+        AND (${did} IS NULL OR ${did} = coalesce((SELECT c.did FROM ${COURSE} c WHERE c.document = d.document AND c.did IN ('released', 'retired') ORDER BY c.n DESC LIMIT 1), 'none'))
+        AND (${member} IS NULL OR EXISTS (SELECT 1 FROM ${ARRIVAL} a WHERE a.document = d.document AND a.confirmed = 'first' AND (a.caller = ${member} OR (a.by_actor = ${member} AND a.came <> 'redacted'))))
+        AND (${project} IS NULL OR EXISTS (SELECT 1 FROM ${PURPOSE} p WHERE p.document = d.document AND p.project = ${project}))
+        AND (${question} IS NULL OR EXISTS (SELECT 1 FROM ${PURPOSE} p WHERE p.document = d.document AND p.question = ${question}))
+        ORDER BY d.n LIMIT ${most}`,
+    )
+    .map((row) => ({ n: Number(row.n), document: String(row.document) as C.InformationId }));
 }
 /** Who holds it as last recorded, whether or not they are still on the team. */
 export function heldBy(state: State, document: string): Actor | null {

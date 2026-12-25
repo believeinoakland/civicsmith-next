@@ -9,6 +9,7 @@ import {
   type FileKept,
   fileHold,
   keptFiles,
+  registerFileUse,
   startCapturedFiles,
 } from "@civicsmith/intake-captured-files";
 import { FETCH_PACKAGE, startFetch } from "@civicsmith/intake-fetch";
@@ -26,7 +27,10 @@ import {
   admitCaller,
   bindOpsPackage,
   type CallContext,
+  call,
   createOps,
+  type Nature,
+  type Op,
   type ResolvedCaller,
   registerClassResolver,
   registerSightProducer,
@@ -136,6 +140,17 @@ const QUESTIONS: PackageDeclaration<"meaning"> = {
   idKinds: [INQUIRY_ID],
   dependsOn: [],
 };
+/** What a package above keeps in the corpus of a document it cites. */
+const READING_ID = value(declareIdKind("READ", "opaque", null, false));
+const READING = value(
+  declareBundleType("reading" as BundleType["name"], READING_ID, [
+    {
+      version: 1,
+      headings: [],
+      machine: { states: ["open"], legacyStates: [], transitions: [], retired: [], lowest: "open" },
+    },
+  ]),
+);
 const MARK = value(
   declareTable({
     name: "mark",
@@ -152,7 +167,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   name: packageName("above-stand-in"),
   scope: "corpus",
   tables: [MARK],
-  idKinds: [],
+  idKinds: [READING_ID],
   dependsOn: [CAPTURE_PACKAGE.name],
 };
 
@@ -217,12 +232,12 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       return owner === undefined ? null : { owners: [actor(owner)], active: [actor(owner)] };
     }) as never),
   );
-  value(
-    registerUseReader(record, (document) => {
-      const code = here.heldFor.get(document);
-      return code === undefined ? { use: "released" } : { use: "held", code: code as never };
-    }),
-  );
+  // One reader, which the record asks for a call and the captured files where there is none.
+  const use: Parameters<typeof registerUseReader>[1] = (document) => {
+    const code = here.heldFor.get(document);
+    return code === undefined ? { use: "released" } : { use: "held", code: code as never };
+  };
+  value(registerUseReader(record, use));
   let alarm: number | null = null;
   const scheduler = value(
     createScheduler(
@@ -302,6 +317,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const keeping = value(
     startCapturedFiles({ ...own(CAPTURED_FILES_PACKAGE), files: value(openFiles(env.FILES, name, "captured")) }),
   );
+  value(registerFileUse(keeping, use));
   const files = fileHold(keeping);
   const mine = own(CAPTURE_PACKAGE, [INFORMATION]);
   const start = {
@@ -337,7 +353,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
         },
       }),
   };
-  const above = own(ABOVE);
+  const above = own(ABOVE, [READING]);
   const joined = (tx: Transaction): Transaction => tx;
   const questions = own(QUESTIONS, [INQUIRY]);
   await startScheduler(scheduler);
@@ -388,6 +404,12 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     pages,
     follows,
     above: above.store,
+    /** Calls an op at the package's own seam, as a package above does. */
+    call: async <A, T extends JsonValue, C extends string, N extends Nature>(
+      who: string,
+      op: Op<A, T, C, N>,
+      args: NoInfer<A>,
+    ) => call(above.ops, await as(who), op, args),
     as,
     act,
     pass,
@@ -414,6 +436,24 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
           value(read(mine.store, sql`SELECT * FROM ${table}`)).map((row) => JSON.stringify(row)),
         ]),
       ),
+    /** A bundle of a package above that cites a document. */
+    reading: async (document: Id<string>): Promise<Id<string>> => {
+      const ctx = await as("ann");
+      const text = QUESTION.replaceAll("inquiry", "reading").replace(
+        "references: []",
+        `references:\n  - kind: cites\n    target: ${document}\n    status: confirmed\n    note: rests on it`,
+      );
+      return value(
+        act(ctx, (tx) =>
+          promote(above.record, tx, ctx, {
+            target: { create: READING.name, year: 2026, slug: null },
+            writer: { writer: "authored" },
+            files: [{ held: "inline", path: "bundle.md", text, sha256: null }],
+            resolves: [],
+          }),
+        ),
+      ).bundle;
+    },
     /** A question of the team's. */
     question: async (who = "ann", restrictedTo?: readonly Id<string>[]): Promise<Id<string>> => {
       const ctx = await as(who);
