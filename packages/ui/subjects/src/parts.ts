@@ -16,9 +16,11 @@ import type { Line, LineBasis } from "@civicsmith/substrate-organisations";
 import type { Event } from "@civicsmith/substrate-time";
 import {
   type Ask,
+  type Choice,
   called,
   day,
   each,
+  field,
   grade,
   identifier,
   itemClass,
@@ -58,6 +60,9 @@ export const AT = {
   timeline: ["app", "timeline", ":subject", ":within"],
   dueDate: ["app", "due-date", ":subject", ":within"],
   proceeding: ["app", "proceeding", ":subject"],
+  money: ["app", "money", ":subject", ":within"],
+  calculation: ["app", "calculation", ":subject", ":within"],
+  standard: ["app", "standard", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 const EXPLORE = ["app", "explore", ":subject"];
 /** Explore connections, begun from one thing. */
@@ -69,6 +74,12 @@ export const timelineOf = (ids: readonly string[], flow: string | null = null): 
 export const dueDateOf = (id: string, occurrence: string | null = null): string =>
   screenAddress(AT.dueDate, { subject: id, within: occurrence });
 export const proceedingAt = (id: string): string => screenAddress(AT.proceeding, { subject: id });
+/** A money trail, one figure, or what the record holds of the money of somebody or something, by the id. */
+export const moneyAt = (id: string): string => screenAddress(AT.money, { subject: id });
+/** A calculation; with a draw named, the spot-check over it. */
+export const calculationAt = (id: string, draw: string | null = null): string =>
+  screenAddress(AT.calculation, { subject: id, within: draw });
+export const standardAt = (id: string): string => screenAddress(AT.standard, { subject: id });
 /** A document's own page. */
 export const screenOfDocument = (id: string): string =>
   screenAddress(["app", "document", ":subject", ":within"], { subject: id });
@@ -259,6 +270,55 @@ export const daysAhead = (now: () => number, years: number): { readonly from: st
  *  just done is counted. */
 export const thisMinute = (now: () => number): string =>
   new Date((Math.floor(now() / 60_000) + 1) * 60_000).toISOString().replace(".000Z", "Z");
+
+// ---- forms ----
+
+/** Opens a form, or closes the one that stands open: one form stands open at a time, and closing it drops what was
+ *  written in it. */
+export const formButton = <F extends string>(
+  open: F | "",
+  change: (form: F | "") => void,
+  name: F,
+  label: Phrase,
+  primary = false,
+): View =>
+  press({
+    key: `open-${name}`,
+    label: open === name ? "screen.timeline.close-form" : label,
+    means: open === name ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
+    ...(primary && open !== name && { tone: "primary" }),
+    does: () => change(open === name ? "" : name),
+  });
+/** One of several in a list that opens. */
+export const menu = (name: string, label: Phrase, one: readonly Choice[], help?: Phrase): View =>
+  field({ name, label, ...(help !== undefined && { help }), takes: { one }, choices: "menu" });
+/** The same, where what is chosen changes what is asked beside it. */
+export const menuAtOnce = (
+  name: string,
+  label: Phrase,
+  one: readonly Choice[],
+  stands: string,
+  choose: (value: string) => void,
+  help?: Phrase,
+): View =>
+  field({
+    name,
+    label,
+    ...(help !== undefined && { help }),
+    takes: { one },
+    choices: "menu",
+    atOnce: { stands, choose },
+  });
+/** The dates of a span as an op takes them: from the first to the last, each a day, a month or a year, and an end that
+ *  isn't stated left open; `null` where one can't be read. */
+export function spanGiven(
+  from: string,
+  to: string,
+  zone: string,
+): { value: string; precision: string; zone: string } | null {
+  if ([from, to].some((one) => one !== "" && !DATE.test(one)) || (from === "" && to === "")) return null;
+  return { value: from === to ? from : `${from || ".."}/${to || ".."}`, precision: "edtf", zone };
+}
 
 // ---- names ----
 
@@ -557,3 +617,29 @@ export const note = (word: Phrase): View => layout("note", said(word));
 /** What is said beside anything overdue: that it was noticed, and that this asks a question and finds nobody at fault. */
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
 export const noticed = (): View => layout("note", itemClass("noticed"), gapless, said("screen.subject.overdue-asks"));
+
+// ---- figures ----
+
+/** A figure as an answer carries it: one, or the two ends of a range. */
+type FigureHeld = {
+  readonly value?: string;
+  readonly low?: string;
+  readonly high?: string;
+  readonly sign?: string;
+  readonly unit?: string;
+  readonly currency?: string;
+  readonly asRead?: string;
+};
+/** Digits with their thousands apart. They stay text, since a figure is exact and a number of the browser's isn't. */
+const grouped = (digits: string): string => {
+  const [whole = "", part] = digits.split(".");
+  const apart = whole.replace(/\B(?=(\d{3})+$)/g, ",");
+  return part === undefined ? apart : `${apart}.${part}`;
+};
+/** A figure in full, with its sign, its currency or its unit: never rounded here. */
+export function figureText(held: FigureHeld): string {
+  const { value, low = "", high = "", sign, unit, currency } = held;
+  const digits =
+    value === undefined ? `${grouped(low)} – ${grouped(high)}` : `${sign === "-" ? "−" : ""}${grouped(value)}`;
+  return `${digits}${unit === "percent" ? "%" : unit === undefined ? "" : ` ${unit}`}${currency === undefined ? "" : ` ${currency}`}`;
+}

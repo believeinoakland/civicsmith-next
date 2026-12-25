@@ -4,6 +4,7 @@
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import { dueDate as dueDateImpl } from "./src/due-date.ts";
+import { moneyTrail as moneyTrailImpl } from "./src/money.ts";
 import { people as peopleImpl } from "./src/people.ts";
 import { person as personImpl } from "./src/person.ts";
 import { proceeding as proceedingImpl } from "./src/proceeding.ts";
@@ -47,3 +48,13 @@ export const dueDate: AnyScreen = defineScreen(dueDateImpl);
  *  require of whom by when. `/app/proceeding` lists every one entered, and enters another. */
 // canon:ss9p66 — Proceeding
 export const proceeding: AnyScreen = defineScreen(proceedingImpl);
+
+/** The money that one question needs, at `/app/money/<id>`. The id of a trail: its figures, as a picture and as a table,
+ *  each with who paid whom, when it moved, how far it had gone, its period and its source, and why it is in the trail or
+ *  left out; a member reads a figure in there, brings in one already held, compares two, and asks what authorized one.
+ *  What a source doesn't state is said to be undetermined, with what would help, and nothing is ever added up. The id of
+ *  one figure opens that one; of somebody or something the record follows, every figure of theirs, and of a contract also
+ *  what was committed against what was paid; of a project, the trails begun in it. `/app/money` begins a trail. It opens
+ *  what a view names as `money` (a figure) or a `money_set`. */
+// canon:ctghwy — Money trail
+export const moneyTrail: AnyScreen = defineScreen(moneyTrailImpl);

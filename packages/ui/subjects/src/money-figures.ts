@@ -1,0 +1,480 @@
+// The figures, a row each: who paid whom, when it moved, how far it had gone, for which period, and by what source. A
+// row opens on where the figure came from, what can't be told of it and what would help, and every act on it.
+
+import { codeWord, type WordKey } from "@civicsmith/edge-words";
+import type { MoneyFact, SetAct } from "@civicsmith/substrate-money";
+import {
+  act,
+  type Column,
+  called,
+  facts,
+  type Given,
+  layout,
+  link,
+  moment,
+  origin,
+  type Phrase,
+  press,
+  said,
+  state,
+  strong,
+  subsection,
+  table,
+  tag,
+  thing,
+  together,
+  undetermined,
+  type View,
+  type ViewPart,
+  withIcon,
+  written,
+} from "@civicsmith/ui-shell";
+import type { Known } from "./money-graph.ts";
+import { amountOf, type MoneyView, partySaid, periodOf, unread } from "./money-page.ts";
+import { OPS } from "./ops.ts";
+import {
+  atTimes,
+  documentNamed,
+  entityNamed,
+  exploreFrom,
+  figureText,
+  findInDocument,
+  gapless,
+  gradeOf,
+  inLine,
+  moneyAt,
+  note,
+  passageNamed,
+  timelineOf,
+  wordFor,
+} from "./parts.ts";
+import { eventSaid } from "./timeline-page.ts";
+
+/** A row: a figure, and the act by which it stands in the trail or out of it. */
+export type Row = Known & {
+  /** `null` where nobody has said yet whether it belongs to the trail; `undefined` where there is no trail. */
+  readonly act?: SetAct | null;
+  /** Whether the assistant proposed it for the trail, and nobody has decided. */
+  readonly proposed?: boolean;
+  readonly adjustments?: readonly MoneyFact[];
+};
+const TABLE = "figures";
+
+const isEvent = (id: string): boolean => id.startsWith("EVT-");
+/** The day it moved: of the event it is tied to, never its accounting period. */
+// canon:cypkr2 — Period, of an amount
+const moved = ({ fact, names }: Row): { readonly event: string; readonly said: View } | null => {
+  for (const id of fact.concerns.filter(isEvent)) {
+    const event = names.event(id);
+    if (typeof event !== "string" && event.when !== null && !event.putOff)
+      return { event: id, said: link(timelineOf([id]), eventSaid({ event, names: null })) };
+  }
+  return null;
+};
+/** Whether an event it is tied to is still being read, or could not be. */
+const movedUntold = ({ fact, names }: Row): boolean =>
+  fact.concerns.some((id) => isEvent(id) && ["waiting", "unread"].includes(names.event(id) as string));
+const isActual = ({ fact }: Row): boolean => fact.phase === "actual";
+
+/** What a cell says is undetermined, and what would help. */
+const missing = (why: Phrase, helps: Phrase, ...ways: readonly ViewPart[]): View =>
+  layout("stack", said(why), said(helps), ways.length === 0 ? null : layout("links", ...ways));
+/** The document it was read from, to look through for what the figure doesn't say. */
+const lookIn = ({ fact }: Row): ViewPart =>
+  "passage" in fact.source
+    ? link(findInDocument(fact.source.passage.document), withIcon("search", said("screen.money.look-in-document")))
+    : null;
+
+const side = (of: "payer" | "payee"): Pick<Column<Row>, "cell" | "undetermined"> => ({
+  cell: (one: Row) => partySaid(one.names, one.fact[of]),
+  undetermined: (one: Row) =>
+    one.fact[of].stated
+      ? null
+      : missing(
+          of === "payer" ? "screen.money.payer-not-stated" : "screen.money.payee-not-stated",
+          "screen.money.party-helps",
+          lookIn(one),
+        ),
+});
+
+const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] => [
+  {
+    heading: "screen.money.column-figure",
+    cell: ({ fact }) =>
+      thing({
+        kind: "money",
+        id: fact.id,
+        name: together(
+          said(codeWord("money", fact.kind)),
+          fact.withdrawn === null ? null : together(gapless, tag("screen.money.withdrawn", { as: "attention" })),
+        ),
+        card: [called(amountOf(fact)), said("screen.money.figure-card")],
+      }),
+    sortedBy: ({ fact }) => fact.kind,
+  },
+  { heading: "screen.money.column-from", ...side("payer") },
+  { heading: "screen.money.column-to", ...side("payee") },
+  {
+    heading: "screen.money.column-moved",
+    means: "screen.money.column-moved-means",
+    cell: (row) =>
+      !isActual(row)
+        ? said("screen.money.no-money-moved")
+        : (moved(row)?.said ?? (movedUntold(row) ? said("screen.subject.name-waiting") : null)),
+    undetermined: (row) =>
+      !isActual(row) || moved(row) !== null || movedUntold(row)
+        ? null
+        : missing("screen.money.moved-untold", "screen.money.moved-helps", lookIn(row)),
+  },
+  {
+    heading: "screen.money.column-stage",
+    means: "screen.money.column-stage-means",
+    cell: ({ fact }) => said(codeWord("money", fact.stage ?? fact.phase)),
+    sortedBy: ({ fact }) => fact.stage ?? fact.phase,
+  },
+  {
+    heading: "screen.money.column-period",
+    means: "screen.money.column-period-means",
+    cell: ({ fact, names }) => periodOf(fact, names),
+    undetermined: ({ fact: { period }, names }) =>
+      "undetermined" in period
+        ? missing(
+            { key: "screen.money.period-untold", values: { label: period.fiscal.label } },
+            codeWord("money", period.undetermined.why),
+          )
+        : periodOf({ period }, names) === null
+          ? said("screen.money.period-none")
+          : null,
+    sortedBy: ({ fact: { period } }) => period.period?.value ?? "",
+  },
+  {
+    heading: "screen.money.column-amount",
+    figures: true,
+    cell: ({ fact }) => called(amountOf(fact)),
+    sortedBy: ({ fact: { figure } }) =>
+      "value" in figure ? Number(figure.value) * (figure.sign === "-" ? -1 : 1) : Number(figure.low),
+  },
+  {
+    heading: "screen.money.column-source",
+    means: "screen.money.column-source-means",
+    cell: ({ fact }) => gradeOf(fact.grade.reading),
+    sortedBy: ({ fact }) => fact.grade.reading.letter ?? "Z",
+  },
+  ...(withTrail
+    ? [
+        {
+          heading: "screen.money.column-trail",
+          cell: ({ act: stands, proposed }: Row) =>
+            stands == null
+              ? proposed === true
+                ? origin({ by: "machine", facts: said("screen.money.proposed") })
+                : said("screen.money.not-yet")
+              : inLine(said(codeWord("money", stands.act)), written(stands.reason)),
+          sortedBy: ({ act: stands }: Row) => stands?.act ?? "",
+        } satisfies Column<Row>,
+      ]
+    : []),
+];
+
+/** Where the figure came from: its passage, a table's row, or another figure; and how it was read. */
+function cameFrom({ fact, names }: Row): View {
+  const { source, method, by, at } = fact;
+  return layout(
+    "small",
+    "passage" in source
+      ? passageNamed(names, source.passage)
+      : "fact" in source
+        ? link(moneyAt(source.fact), said("screen.money.another-figure"))
+        : together(
+            said({ key: "screen.money.table-row", values: { row: source.tableRow.row } }),
+            source.tableRow.use === undefined
+              ? null
+              : together(called(" · "), undetermined(said("screen.money.table-use-untold"))),
+          ),
+    called(" · "),
+    said(codeWord("money", method)),
+    called(" · "),
+    said({ key: "screen.money.entered-by", values: { member: by } }),
+    gapless,
+    moment(at),
+  );
+}
+
+/** What else its source says of it: each its own fact, left out where the source doesn't say. */
+function told({ fact, names }: Row): ViewPart {
+  const { payer, payee, basis, debtPart, balanceClass, buys, concerns, adjusts } = fact;
+  const partsOf = (party: typeof payer, name: "payer" | "payee"): readonly (readonly [Phrase, ViewPart])[] =>
+    !party.stated
+      ? []
+      : (
+          [
+            ["fund", party.fund === null ? null : entityNamed(names, party.fund)],
+            ["account", party.account === null ? null : entityNamed(names, party.account)],
+            ["written", party.asWritten === null ? null : written(party.asWritten)],
+            [
+              "identifier",
+              party.identifier === null
+                ? null
+                : inLine(
+                    ...[wordFor("screen.subject", `space-${party.identifier.space}`)].flatMap((word) =>
+                      word === null ? [] : [said(word)],
+                    ),
+                    called(party.identifier.value),
+                  ),
+            ],
+          ] as const
+        ).flatMap(([what, shown]) => (shown === null ? [] : [[SIDES[name][what], shown] as const]));
+  const others = concerns.filter((id) => !isEvent(id));
+  const rows: readonly (readonly [Phrase, ViewPart])[] = [
+    ["screen.money.basis", said(codeWord("money", basis))],
+    ...partsOf(payer, "payer"),
+    ...partsOf(payee, "payee"),
+    ...(debtPart === null ? [] : [["screen.money.debt-part", said(codeWord("money", debtPart))] as const]),
+    ...(balanceClass === null ? [] : [["screen.money.balance-class", said(codeWord("money", balanceClass))] as const]),
+    ...(buys === null
+      ? []
+      : [
+          [
+            "screen.money.buys",
+            inLine(written(buys.what), buys.quantity === null ? null : called(figureText(buys.quantity))),
+          ] as const,
+        ]),
+    ...(others.length === 0
+      ? []
+      : [
+          [
+            "screen.money.concerns",
+            inLine(
+              ...others.map((id) => (id.startsWith("ENT-") ? entityNamed(names, id) : said("screen.money.a-line"))),
+            ),
+          ] as const,
+        ]),
+    ...(adjusts === null
+      ? []
+      : [["screen.money.adjusts", link(moneyAt(adjusts), said("screen.money.another-figure"))] as const]),
+  ];
+  return facts(rows);
+}
+const SIDES = {
+  payer: {
+    fund: "screen.money.payer-fund",
+    account: "screen.money.payer-account",
+    written: "screen.money.payer-written",
+    identifier: "screen.money.payer-identifier",
+  },
+  payee: {
+    fund: "screen.money.payee-fund",
+    account: "screen.money.payee-account",
+    written: "screen.money.payee-written",
+    identifier: "screen.money.payee-identifier",
+  },
+} as const satisfies Readonly<Record<"payer" | "payee", Readonly<Record<string, WordKey>>>>;
+
+/** What authorized it, as far as the record tells: each step, and how far it was looked for. */
+// canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
+// canon:n3kccs — A hub is named "too common to walk" by its measured size
+function authority({ readings }: MoneyView): View {
+  return subsection(
+    "screen.money.authority",
+    state(atTimes(readings.chain) ?? { is: "waiting" }, ({ given: { chains, level }, more }) => {
+      const named = (id: string): View => {
+        const one = more[id];
+        const event = one?.is === "read" ? one.value.given.items[0] : undefined;
+        return event === undefined
+          ? unread(one)
+          : link(timelineOf([id]), eventSaid({ event, names: one?.is === "read" ? one.value.names : null }));
+      };
+      return layout(
+        "stack",
+        chains.length === 0 ? note("screen.money.authority-no-event") : null,
+        ...chains.map(({ event, hops, held, cut }) =>
+          layout(
+            "stack",
+            strong(named(event)),
+            ...hops.map((hop) =>
+              together(said("screen.money.authorized-by"), gapless, named(hop.from), gapless, gradeOf(hop.grade)),
+            ),
+            held ? null : note("screen.money.authority-none"),
+            cut === null ? null : undetermined(said(codeWord("money", cut))),
+          ),
+        ),
+        note(LEVELS[level]),
+      );
+    }),
+  );
+}
+export const LEVELS = {
+  meaning: "screen.money.level-meaning",
+  content: "screen.money.level-content",
+  documents: "screen.money.level-documents",
+  internet: "screen.money.level-internet",
+} as const satisfies Readonly<Record<string, WordKey>>;
+
+const include = (set: string, fact: string, label: "include" | "exclude", then?: () => void): View =>
+  act(OPS.actInSet, {
+    key: label,
+    label: label === "include" ? "screen.money.include" : "screen.money.leave-out",
+    ...(label === "include" && { tone: "primary" }),
+    args: ({ reason }) => ({ set, fact, act: label, reason }),
+    ...(then !== undefined && { then }),
+  });
+
+/** What opens beneath a figure. */
+// canon:05dwjr — A row's name opens a panel beneath it: where it came from, what is undetermined, and every act on that row
+function panel(view: MoneyView, set: string | null, row: Row): View {
+  const { memory, remember, me } = view;
+  const { fact, names, act: stands, adjustments = [] } = row;
+  const isOwn = fact.by === me?.member;
+  return layout(
+    "stack",
+    cameFrom(row),
+    fact.withdrawn === null
+      ? null
+      : together(
+          said({ key: "screen.money.withdrawn-by", values: { member: fact.withdrawn.by } }),
+          gapless,
+          written(fact.withdrawn.reason),
+        ),
+    told(row),
+    fact.phase === "actual" ? null : note("screen.money.planned"),
+    // canon:1atyyt — A fact's adjustments are answered beside it, never netted into it
+    adjustments.length === 0
+      ? null
+      : subsection(
+          "screen.money.adjustments",
+          ...adjustments.map((one) =>
+            together(link(moneyAt(one.id), called(amountOf(one))), gapless, said(codeWord("money", one.kind))),
+          ),
+          note("screen.money.adjustments-apart"),
+        ),
+    // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
+    fact.grade.parties === null
+      ? note("screen.money.parties-ungraded")
+      : together(said("screen.money.parties-grade"), gapless, gradeOf(fact.grade.parties.weaker)),
+    fact.attestations.length === 0
+      ? null
+      : said({
+          key: "screen.money.vouched",
+          values: { members: fact.attestations.map(({ by }) => String(by)).join(", ") },
+        }),
+    // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+    "passage" in fact.source && names.document(fact.source.passage.document) === "unread"
+      ? documentNamed(names, fact.source.passage.document)
+      : null,
+    memory.chain === fact.id ? authority(view) : null,
+    layout(
+      "acts",
+      set === null || stands?.act === "include"
+        ? null
+        : include(set, fact.id, "include", () => remember({ beside: memory.beside.filter((one) => one !== fact.id) })),
+      set === null || stands?.act === "exclude"
+        ? null
+        : include(set, fact.id, "exclude", () => remember({ beside: memory.beside.filter((one) => one !== fact.id) })),
+      press({
+        key: "chain",
+        label: memory.chain === fact.id ? "screen.money.authority-close" : "screen.money.authority-ask",
+        means: "screen.money.authority-means",
+        does: () => remember({ chain: memory.chain === fact.id ? "" : fact.id }),
+      }),
+      // The one who typed it can't vouch for their own typing.
+      fact.withdrawn !== null || isOwn || fact.method !== "typed"
+        ? null
+        : act(OPS.attestFigure, { args: () => ({ fact: fact.id }) }),
+      fact.withdrawn !== null
+        ? null
+        : act(OPS.withdrawMoneyFact, { tone: "quiet", args: ({ reason }) => ({ fact: fact.id, reason }) }),
+    ),
+    layout(
+      "links",
+      ...[fact.payer, fact.payee].flatMap((party) => {
+        const id = party.stated ? (party.fund ?? party.entity) : null;
+        return id === null
+          ? []
+          : [link(moneyAt(id), together(withIcon("money", said("screen.money.of")), gapless, entityLabel(row, id)))];
+      }),
+      link(exploreFrom(fact.id), withIcon("connection", said("screen.subject.connections-to"))),
+    ),
+  );
+}
+const entityLabel = ({ names }: Row, id: string): View => {
+  const known = names.entity(id);
+  return typeof known === "string" || known === null ? said("screen.subject.no-name") : called(known.label);
+};
+
+/** The two that are picked, set side by side. */
+// canon:9yxrmk — Reconciling, of two readings
+// canon:vg7kd8 — Amounts at different precision are not a contradiction
+function compared({ memory, readings, remember }: MoneyView, all: readonly Row[]): ViewPart {
+  if (memory.pair === null) return null;
+  const amounts = memory.pair.map((id) => all.find(({ fact }) => fact.id === id)?.fact);
+  const valueOf = (value: string): View => {
+    const word = wordFor("money", value);
+    return word === null ? called(value) : said(word);
+  };
+  return subsection(
+    "screen.money.compared",
+    inLine(...amounts.map((one) => (one === undefined ? null : called(amountOf(one))))),
+    state(atTimes(readings.pair) ?? { is: "waiting" }, (told) =>
+      told.consistent === true
+        ? note("screen.money.compared-agree")
+        : told.consistent === "undetermined"
+          ? undetermined(said("screen.money.compared-period"))
+          : layout(
+              "stack",
+              note("screen.money.compared-differ"),
+              facts(
+                told.differs.map(({ dimension, a, b }) => [
+                  codeWord("money", dimension),
+                  together(valueOf(a), called(" – "), valueOf(b)),
+                ]),
+              ),
+            ),
+    ),
+    layout(
+      "acts",
+      press({
+        key: "compared-close",
+        label: "screen.money.compared-close",
+        means: "screen.money.compared-close-means",
+        tone: "quiet",
+        does: () => remember({ pair: null }),
+      }),
+    ),
+  );
+}
+
+/** The table, with what stands under it. */
+// canon:be8w1b — A table's rows are acted on where they are
+// canon:crp4qq — Include or leave out each item, with a reason
+export function figuresOn(view: MoneyView, set: string | null, all: readonly Row[], empty: Phrase): View {
+  const { remember } = view;
+  return together(
+    table<Row>({
+      name: TABLE,
+      rows: all,
+      key: ({ fact }) => fact.id,
+      columns: columns(set !== null),
+      panel: (row) => panel(view, set, row),
+      undetermined: ({ fact }) => fact.basis === "undetermined",
+      hold: {
+        // canon:pzv6rp — The member compares two sources of one figure; the screen names any difference (basis, period or rounding)
+        acts: (picked) =>
+          picked.length === 2
+            ? press({
+                key: "compare",
+                label: "screen.money.compare",
+                means: "screen.money.compare-means",
+                tone: "primary",
+                does: ({ picked: chosen }: Given) => {
+                  const [a, b] = chosen(TABLE);
+                  if (a !== undefined && b !== undefined) remember({ pair: [a, b] });
+                },
+              })
+            : said("screen.money.compare-two"),
+      },
+      empty: said(empty),
+    }),
+    compared(view, all),
+    note("screen.money.tension"),
+  );
+}
