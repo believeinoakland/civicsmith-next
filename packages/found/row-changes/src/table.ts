@@ -4,7 +4,7 @@
 import type { RowOver, SourceRow } from "../contract.ts";
 import { HEADER_WITHIN, ROW_CHARS_MAX } from "./limits.ts";
 import { attributesOf, Markup, type MarkupMeets } from "./markup.ts";
-import { numberOf } from "./numbers.ts";
+import { numberOf, type Pair } from "./numbers.ts";
 import { held, rowUnder } from "./values.ts";
 import { type Reading, rowOver, type TableTold, type Walk } from "./walk.ts";
 
@@ -190,15 +190,21 @@ abstract class Tables implements MarkupMeets {
 
 /** How many characters of the words before a table are looked at. */
 const TITLE_KEPT = 1000;
+const NOTHING: Pair = { high: 0, low: 0 };
+const asText = ({ high, low }: Pair): string => `${high}.${low}`;
 /** Words in little room, the same for the same words in any reading. */
-const digestOf = (words: string): string => {
-  const { high, low } = numberOf(words, { high: 0, low: 0 });
-  return `${high}.${low}`;
-};
+const digestOf = (words: string): string => asText(numberOf(words, NOTHING));
 
-/** What the first reading finds of a table: its rows; which of them names its columns, and what those names come to; and
- *  the words before it. */
-type Found = { rows: number; keyed: number | null; headed: number | null; headings: string; title: string };
+/** What the first reading finds of a table: its rows; which of them names its columns, and what those names come to; the
+ *  words before it; and what the words of all its rows so far come to. */
+type Found = {
+  rows: number;
+  keyed: number | null;
+  headed: number | null;
+  headings: string;
+  title: string;
+  words: Pair;
+};
 
 /** Which row names a table's columns: the first that has the key, or else that is all of headings, or else the first. */
 const headerOf = ({ keyed, headed }: Found): number => keyed ?? headed ?? 0;
@@ -218,7 +224,7 @@ export class TableProbe extends Tables {
   }
 
   #found(table: number): Found {
-    this.#tables[table] ??= { rows: 0, keyed: null, headed: null, headings: "", title: "" };
+    this.#tables[table] ??= { rows: 0, keyed: null, headed: null, headings: "", title: "", words: NOTHING };
     return this.#tables[table];
   }
 
@@ -250,13 +256,14 @@ export class TableProbe extends Tables {
     if (words !== "") this.#title = digestOf(words);
   }
 
-  protected wants(table: number): boolean {
-    const { rows, keyed } = this.#found(table);
-    return keyed === null && rows < HEADER_WITHIN;
+  protected wants(): boolean {
+    return true;
   }
 
-  protected row(table: number, cells: readonly Cell[] | null): void {
+  protected row(table: number, cells: readonly Cell[] | null, size: number): void {
     const found = this.#found(table);
+    // The number of each row is made with that of the rows above it. A row over the bound is told by its size.
+    found.words = numberOf(JSON.stringify(cells?.map(({ text }) => text) ?? size), found.words);
     if (found.rows < HEADER_WITHIN && cells !== null) {
       const before = headerOf(found);
       if (this.#key !== null && cells.some(({ text }) => text === this.#key)) found.keyed ??= found.rows;
@@ -285,7 +292,11 @@ export class TableProbe extends Tables {
     }
     if (best === null) return null;
     const { table, header } = best;
-    const tables: readonly TableTold[] = this.#tables.map(({ headings, title }) => ({ headings, title }));
+    const tables: readonly TableTold[] = this.#tables.map(({ headings, title, words }) => ({
+      headings,
+      title,
+      words: asText(words),
+    }));
     return {
       walk: () => new TableRows(table, header, this.#key),
       stand: { tables, read: tables[table] as TableTold },

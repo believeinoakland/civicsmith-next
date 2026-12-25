@@ -130,22 +130,53 @@ export function areApart(one: RowsGiven, other: RowsGiven): boolean {
   return !("tables" in b) && (lacks(a, b.way) || lacks(b, a.way));
 }
 
-/** Whether the table read of one page is shown to be the one read of the other. Its headings show it where no other
- *  table has them; among several that have them, the words before it, and then its place among as many. Where its
- *  headings changed, its place among as many tables shows it, unless another table has the headings of either. */
+/** Whether the table read of one page is shown to be the one read of the other: by its words, all the same; by headings
+ *  or words before it that no other table has, unless the other of the two tells of another table; or, where both have
+ *  the same words before them or none, by the tables around it, which stand as they did. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function isOneTable(a: OfTables, b: OfTables): boolean {
-  let [ofA, ofB] = [a.tables, b.tables];
-  for (const by of ["headings", "title"] as const) {
-    const [inA, inB] = [a.read[by], b.read[by]];
-    const have = (tables: readonly TableTold[], told: string) => tables.filter((one) => one[by] === told);
-    // Two tables with no words before them are told by neither.
-    if (inA === "" && inB === "") continue;
-    if (inA === inB) [ofA, ofB] = [have(ofA, inA), have(ofB, inB)];
-    else if ((inB !== "" && have(ofA, inB).length > 0) || (inA !== "" && have(ofB, inA).length > 0)) return false;
-    else if (by === "headings") break;
-  }
-  return ofA.length === ofB.length && ofA.indexOf(a.read) === ofB.indexOf(b.read);
+  if (a.read.words === b.read.words) return true;
+  const isHeadedAlike = a.read.headings === b.read.headings;
+  const isTitledAlike = a.read.title === b.read.title;
+  if (isHeadedAlike && isTitledAlike) return isAmongTheSame(a, b, (one) => isToldAlike(one, a.read));
+  if (isHeadedAlike) return isAlone("headings", a, b) && !isElsewhere("title", a, b) && !isElsewhere("title", b, a);
+  if (!isTitledAlike) return false;
+  const isTitleItsOwn = a.read.title !== "" && isAlone("title", a, b);
+  if (isTitleItsOwn && !isElsewhere("headings", a, b) && !isElsewhere("headings", b, a)) return true;
+  return isAmongTheSame(a, b, () => true);
+}
+
+const isToldAlike = (one: TableTold, other: TableTold): boolean =>
+  one.headings === other.headings && one.title === other.title;
+
+/** Whether no other table of either page has the headings, or the title, of the one read. */
+const isAlone = (by: "headings" | "title", ...pages: readonly OfTables[]): boolean =>
+  pages.every(({ tables, read }) => tables.every((one) => one === read || one[by] !== read[by]));
+
+/** Whether another table of the later page has the headings, or the title, of the one read of the earlier, and is none
+ *  that stood beside it there already; and so the other way about. */
+const isElsewhere = (by: "headings" | "title", { tables, read }: OfTables, other: OfTables): boolean =>
+  read[by] !== "" &&
+  other.tables.some(
+    (one) =>
+      one !== other.read &&
+      one[by] === read[by] &&
+      !tables.some((before) => before !== read && isToldAlike(before, one)),
+  );
+
+/** Whether the two read stand at one place among as many tables, and each of the others is told alike on both pages.
+ *  One that nothing tells from those read but its rows must have the same words too: otherwise it could be either. */
+function isAmongTheSame(a: OfTables, b: OfTables, isCounted: (one: TableTold) => boolean): boolean {
+  const [ofA, ofB] = [a.tables.filter(isCounted), b.tables.filter(isCounted)];
+  return (
+    ofA.length === ofB.length &&
+    ofA.every((one, at) => {
+      const other = ofB[at] as TableTold;
+      if (one === a.read || other === b.read) return one === a.read && other === b.read;
+      const isLikeThoseRead = isToldAlike(one, a.read) || isToldAlike(one, b.read);
+      return isToldAlike(one, other) && (!isLikeThoseRead || one.words === other.words);
+    })
+  );
 }
 
 function lacks({ way, isAlone, passesBy }: Stand, rows: Way): boolean {

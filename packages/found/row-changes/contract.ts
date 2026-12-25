@@ -118,11 +118,13 @@ export type RowsCompared = {
  *  `undetermined`, since an outage looks the same. Two versions that list nothing differ in nothing. Nor does a key
  *  stand in both where the rows of one stand within the only row of the other, or in a list or element that the other
  *  has too, while its rows were read from another place: the list was emptied, or another has more now. Nor, of two web
- *  pages, where the table read of one can't be shown to be the one read of the other. It is shown by headings that no
- *  other table of either page has; where several have them, by the words right before it or in its caption, or, where
- *  those don't tell, by its place among as many; and where its headings changed, by its place among as many tables,
- *  while neither page has a table with the headings of the one read of the other. So what `openRows` answered is given
- *  here as it is, with its own `rows`.
+ *  pages, where the table read of one can't be shown to be the one read of the other. It is shown by its words, all the
+ *  same; by headings that no other table of either page has; by the words right before it or in its caption, where no
+ *  other table has them; or, where both have the same such words or none, by its place: among as many tables with its
+ *  headings and such words, the others of them unchanged; or, where its headings changed, among as many tables, the
+ *  others with the headings and such words they had, and any with its own, old or new, unchanged. It is not shown where
+ *  its headings and those words both differ, nor where either stand on one page with another table, which the other
+ *  page didn't have beside it. So what `openRows` answered is given here as it is, with its own `rows`.
  *
  *  Each is read in one pass, whatever its length, and once more, as far as its last row, for a page. It is compared by
  *  three numbers that stand for each row, so what it costs grows with the rows and never with their square. Two rows

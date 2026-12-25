@@ -16,6 +16,9 @@ const ofRows = (rows: readonly (readonly [string | null, string])[]): RowsGiven 
   },
 });
 
+/** A table of a page: the words before it, its two columns, and its rows by their ids from 1. */
+const table = (title: string, column: string, ...cells: readonly string[]): string =>
+  `<h2>${title}</h2><table><tr><th>id<th>${column}${cells.map((one, at) => `<tr><td>${at + 1}<td>${one}`).join("")}</table>`;
 const PERMITS = "<table><tr><th>id<th>name<tr><td>1<td>Oak<tr><td>2<td>Elm</table>";
 const CSV = "id,name,fee\n1,Oak,5\n2,Elm,6\n3,Fir,7\n";
 
@@ -70,6 +73,24 @@ const PAIRS: readonly (readonly [string, string, string, Partial<RowCounts>])[] 
     `${PERMITS}<table><tr><th>id<th>staff<tr><td>1<td>Ann</table>`,
     `${PERMITS.replace("name", "street")}<table><tr><th>id<th>staff<tr><td>1<td>Bo</table>`,
     { changed: 2 },
+  ],
+  [
+    "a table in whose place another stands, with other headings and another title",
+    table("Permits", "name", "Oak", "Elm"),
+    table("Staff", "person", "Ann", "Bo", "Cy"),
+    { undetermined: 5 },
+  ],
+  [
+    "a table whose headings changed under its title, beside one that keeps them and a new one",
+    table("Open", "name", "Oak", "Elm") + table("Closed", "name", "Fir"),
+    table("News", "item", "Fair") + table("Open", "street", "Oak", "Elm") + table("Closed", "name", "Fir"),
+    { changed: 2 },
+  ],
+  [
+    "a table taken away before another like it, which nothing else tells from it",
+    table("", "name", "Oak", "Elm", "Fir") + table("", "name", "Ash", "Bay"),
+    table("", "name", "Ash", "Bay") + table("", "name", "Yew"),
+    { undetermined: 5 },
   ],
   ["a list under another name", '{"permits":[{"id":1},{"id":2}]}', '{"licenses":[{"id":1}]}', { removed: 1 }],
   [
