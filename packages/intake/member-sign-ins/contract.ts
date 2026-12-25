@@ -61,6 +61,7 @@ export type {
   SourceLogin,
 } from "@civicsmith/intake-fetch";
 export {
+  armMemberSignIns,
   beginSourceSignIn,
   browserOwner,
   closeSourceSignIn,
@@ -87,12 +88,13 @@ export type {
 } from "@civicsmith/intake-fetch";
 export {
   beginOwnBrowserFetch,
+  cutHandOvers,
   judgeOwnBrowserAddress,
   OWN_BROWSER_COSTS,
   takeHandOver,
 } from "@civicsmith/intake-fetch";
 
-// ---- timestamps and archive saves ----
+// ---- the places a document came through ----
 
 export type { SignedInThrough } from "@civicsmith/intake-fetch";
-export { keepDocumentPlace } from "@civicsmith/intake-fetch";
+export { forgetPlacesOf, keepDocumentPlace } from "@civicsmith/intake-fetch";

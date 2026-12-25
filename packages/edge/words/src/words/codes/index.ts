@@ -25,6 +25,7 @@ import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition, acquisitionBesideItemOf, acquisitionReadingTakenTaken } from "./intake-acquisition.ts";
 import { addresses } from "./intake-addresses.ts";
+import { attestations, attestationsFailedOutcome } from "./intake-attestations.ts";
 import {
   capture,
   captureArrivalCame,
@@ -43,7 +44,6 @@ import {
 import {
   fetch,
   fetchAppetiteSource,
-  fetchAttestationFailedOutcome,
   fetchBrowserFault,
   fetchFetchRefusalWhy,
   fetchHostPaceHeldAfter,
@@ -219,6 +219,8 @@ export const VOCABULARIES = {
   acquisition,
   "acquisition.beside-item.of": acquisitionBesideItemOf,
   "acquisition.reading-taken.taken": acquisitionReadingTakenTaken,
+  attestations,
+  "attestations.attestation-failed.outcome": attestationsFailedOutcome,
   capture,
   "capture.asked-by.by": captureAskedByBy,
   "capture.arrival.signed-in-as": captureArrivalSignedInAs,
@@ -234,7 +236,6 @@ export const VOCABULARIES = {
   addresses,
   fetch,
   "fetch.appetite-source": fetchAppetiteSource,
-  "fetch.attestation-failed.outcome": fetchAttestationFailedOutcome,
   "fetch.host-pace.held.after": fetchHostPaceHeldAfter,
   "fetch.browser-fault": fetchBrowserFault,
   "fetch.fetch-refusal.why": fetchFetchRefusalWhy,

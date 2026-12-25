@@ -1,4 +1,4 @@
-// Which kinds of statement the team may sign, judged from their text alone.
+// What the team may sign for another package, judged by its kind's text alone.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseStatementKind } from "../contract.ts";

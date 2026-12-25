@@ -4,7 +4,7 @@ import { NS_TEAM } from "@civicsmith/found-signatures";
 import { canonicalJson, type Instant, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type {
-  Fetching,
+  Attesting,
   SigningKeyMissing,
   StatementKind,
   StatementKindMalformed,
@@ -14,7 +14,7 @@ import type {
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { base64Of, bytesOf, platform, utf8 } from "./platform.ts";
-import { FetchState } from "./state.ts";
+import { AttestationsState } from "./state.ts";
 import { TEAM_KEY } from "./tables.ts";
 
 export const TEAM_NAMESPACE: typeof NS_TEAM = NS_TEAM;
@@ -43,11 +43,12 @@ function keyBytes(bound: unknown): Uint8Array | null {
 
 /** Whether a signing key is set, as far as is known: that the bytes bound are no Ed25519 key shows only once they are
  *  used. */
-export const keySet = (state: FetchState): boolean => !state.keyUnusable && keyBytes(state.signingKey()) !== null;
+export const keySet = (state: AttestationsState): boolean =>
+  !state.keyUnusable && keyBytes(state.signingKey()) !== null;
 
 type Key = { readonly secret: object; readonly raw: Uint8Array };
 
-async function teamKey(state: FetchState): Promise<Key | null> {
+async function teamKey(state: AttestationsState): Promise<Key | null> {
   const bytes = keyBytes(state.signingKey());
   if (bytes === null) return null;
   const { subtle } = platform().crypto;
@@ -115,7 +116,7 @@ async function sshSignature({ secret, raw }: Key, message: Uint8Array): Promise<
 /** Signs a statement of the team's, keeping the public key it is checked by. */
 // canon:n6erg1 — The formats: SHA-256, RFC 3161 timestamps, WARC or WACZ, public archives and documented plain JSON
 export async function signed(
-  state: FetchState,
+  state: AttestationsState,
   stated: TeamReceipt | TeamStatement,
 ): Promise<Outcome<TeamSignature, SigningKeyMissing>> {
   const key = await teamKey(state);
@@ -133,12 +134,15 @@ export async function signed(
 }
 
 export const signStatement = (
-  fetching: Fetching,
+  attesting: Attesting,
   kind: StatementKind,
   digest: Sha256Hex,
-): Promise<Outcome<TeamSignature, SigningKeyMissing>> => signed(FetchState.of(fetching), { kind, sha256: digest });
+): Promise<Outcome<TeamSignature, SigningKeyMissing>> =>
+  signed(AttestationsState.of(attesting), { kind, sha256: digest });
 
-export const teamKeys = (fetching: Fetching): readonly { readonly publicKey: string; readonly firstUsed: Instant }[] =>
-  FetchState.of(fetching)
+export const teamKeys = (
+  attesting: Attesting,
+): readonly { readonly publicKey: string; readonly firstUsed: Instant }[] =>
+  AttestationsState.of(attesting)
     .rows(sql`SELECT public_key, first_used FROM ${TEAM_KEY} ORDER BY first_used, public_key`)
     .map((row) => ({ publicKey: String(row.public_key), firstUsed: String(row.first_used) as Instant }));

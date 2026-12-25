@@ -519,7 +519,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: bound(FETCH_PACKAGE),
       ops: holdOf(FETCH_PACKAGE),
       scheduler: schedulerOf(FETCH_PACKAGE),
-      provenance,
       contribute,
       activeMember,
       memberContributes: () => true,
@@ -527,7 +526,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       locale: () => null,
       ownNetwork: unreachable,
       browser: ownBrowser,
-      signingKey: undefined,
       settings: { appetitePerMinute: options.appetite ?? 60 },
       clock,
       randomness: {
