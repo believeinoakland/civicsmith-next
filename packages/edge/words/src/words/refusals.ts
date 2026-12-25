@@ -3109,6 +3109,9 @@ export const OWNERS_REFUSALS = {
       "Write something, shorten it, or say why before you give the address.",
     ],
   },
+  contracts: {
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   contradiction: {
     hunch_uncleared: [
       "This version rests on something that the question now holds as a hunch that was never cleared.",
@@ -3124,6 +3127,9 @@ export const OWNERS_REFUSALS = {
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
     set_unknown: ["There is no such set or sample that you can see.", "Go back to the list of sets."],
     ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
+  },
+  entities: {
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   export: {
     signature_refused: [
@@ -3303,8 +3309,10 @@ export const OWNERS_REFUSALS = {
   capture: OwnRefusals<typeof Capture>;
   "case-drafts": OwnRefusals<typeof CaseDrafts>;
   content: OwnRefusals<typeof Content>;
+  contracts: OwnRefusals<typeof Contracts>;
   contradiction: OwnRefusals<typeof Contradiction>;
   datasets: OwnRefusals<typeof Datasets>;
+  entities: OwnRefusals<typeof Entities>;
   export: OwnRefusals<typeof Export>;
   feed: OwnRefusals<typeof Feed>;
   "file-safety": OwnRefusals<typeof FileSafety>;

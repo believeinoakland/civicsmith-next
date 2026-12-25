@@ -641,7 +641,7 @@ export const acceptNormsProposal: Op<
 export const setAsideNormsProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown | ProposalAdopted | ProposalAside,
+  ArgumentsMalformed | TextMalformed | NotAMember | ProposalUnknown | ProposalAdopted | ProposalAside,
   "authored"
 > = setAsideNormsProposalImpl;
 

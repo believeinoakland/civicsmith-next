@@ -55,6 +55,7 @@ import {
   json,
   keysAre,
   LINE_BREAK,
+  memberReason,
   memberText,
   NAME_MAX,
   passage,
@@ -301,7 +302,7 @@ export async function acceptNormsProposalRun(
   const args = parseAcceptance(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  if (memberText(args.value.reason, REASON_MAX) === null) return textRefused("reason", args.value.reason, REASON_MAX);
+  if (memberReason(args.value.reason) === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const row = proposalRow(state, ctx, args.value.proposal);
   if (row === null) return refuse("proposal_unknown");
   const already = decidedBy(row);
@@ -390,11 +391,12 @@ export async function setAsideNormsProposalRun(
   state: BindingState,
   ctx: CallContext,
   given: unknown,
-): Answer<ProposalSetAside, ArgumentsMalformed | NotAMember | C.ProposalUnknown | ProposalDecided> {
+): Answer<ProposalSetAside, ArgumentsMalformed | TextMalformed | NotAMember | C.ProposalUnknown | ProposalDecided> {
   const args = parseSettingAside(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const { proposal, reason } = args.value;
+  if (reason !== null && memberReason(reason) === null) return textRefused("reason", reason, REASON_MAX);
   const row = proposalRow(state, ctx, proposal);
   if (row === null) return refuse("proposal_unknown");
   const already = decidedBy(row);

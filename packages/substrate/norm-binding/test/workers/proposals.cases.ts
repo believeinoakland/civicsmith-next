@@ -110,6 +110,10 @@ export const Cases = casesObject({
     refusedWith(await aside(first, null, w.ctx.assistant), "assistant_fenced");
     refusedWith(await aside(first, null, w.ctx.sessionless), "not_a_member");
     refusedWith(await aside(first, " "), "arguments_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedTelling(await aside(UNHELD_PROPOSAL, "https://db.example.com/?q=jane doe"), "text_malformed", [
+      toldPart("field", "reason"),
+    ]);
     const kept = value(await aside(first, " Repealed. ", w.ctx.bo)).written;
     assert.deepEqual(kept, { proposal: first, by: "bo", at: kept.at, reason: "Repealed." });
     const read = value(await act(w, readProposal, { proposal: first }));
@@ -125,6 +129,7 @@ export const Cases = casesObject({
       [await listed("open"), await listed("adopted"), await listed("set_aside"), await listed("all")],
       [[third], [second], [first], [first, second, third]],
     );
+    assert.equal(value(await aside(third, null)).written.reason, null);
   },
 
   // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
