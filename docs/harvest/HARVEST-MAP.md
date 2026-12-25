@@ -1469,6 +1469,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **603** [The use of AI accounts asks of accounts by one door](rulings/603.md). 25 December, a session, under Bob's delegation
 - **604** [`substrate/norms` is divided in two, and whom a norm binds is `substrate/norm-binding`'s](rulings/604.md). 25 December, a session, under Bob's delegation
 - **605** [`substrate/people` is a name first, and its users take their items from it](rulings/605.md). 25 December, a session, under Bob's delegation
+- **606** [A document in a published case that must be destroyed goes alone, and the edition stays](rulings/606.md). 25 December, Bob
+- **607** [An administrator's unused invitation stops working once somebody else becomes an administrator](rulings/607.md). 25 December, Bob
+- **608** [`kernel/instance` lists the deadline rules and the kinds of proceeding of the places chosen](rulings/608.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
