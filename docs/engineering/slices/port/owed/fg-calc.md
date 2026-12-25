@@ -6,6 +6,7 @@
 - `found/calc`: "`Step` groups by a cell's exact value and measures by `count` and `sum` alone" (the same page): `group` takes a period (`over`) and five more measures in the method version `bio-calc/2`; `bio-calc/1` is kept and evaluated as it was.
 - `found/calc`: "`sumRule` looks for a field *named* `period`" (the same page): in `bio-calc/2` it goes by the column's `role`, and an average is refused without its rounding.
 - `substrate/analysis`: "`fieldsOf` passes a column's name and not its role to `found/calc`" (the same page): it says which column is the period, and a total it composes over a table whose column of periods isn't named `period` is of `bio-calc/2`, which finds it. The settings kept with a calculation hold the day a week begins on and each body's fiscal year, where a step grouped over one. The rest of that line is `claude/fg-analysis`'s.
+- `ui/subjects`: a total or a share that a member asks for in the form, over a table whose column of periods isn't named `period`, is of `bio-calc/2` too, so that rows of different periods aren't added there either.
 - `edge/words`: the standings, the ways of combining and the new codes of `found/calc`, of the same page's line on it. The rest is others'.
 
 ## Owed by others
@@ -24,7 +25,6 @@
 - `found/calc` `MethodVersion`, `TableField`, `Step` -> `slice/case-facts`: hold each version of `methodVersions`, not `methodVersion` alone; carry a field's `role`, which is dropped today, and the rows a step left out (`leftOut` of `TraceStep`); and give the evaluation the week's first day and the fiscal year it read.
 - `found/calc` `Step`, `TraceStep` -> `substrate/analysis`: a result names the rows left out of a period (`leftOut`), which `apart` doesn't count, since they aren't undetermined; the recipes it composes over a period name `bio-calc/2`, and so do all its totals once the case packages hold it, so that two amounts of one approximate month aren't added; and the assistant's page of the grammar (`src/model-uses.ts`) tells of `over` and the measures.
 - `substrate/analysis` `EvaluationSettings` -> `slice/case-facts`: `CalculationSettings` has no place yet for the day a week begins on and the bodies' fiscal years, now answered as `week` and `fiscalYears`.
-- `found/calc` `evaluate` -> `ui/subjects`: the total its form of a calculation composes (`src/calculation-forms.ts`) is of `bio-calc/1`, which finds a table's periods only in a column named `period`; where the column of that role has another name, the recipe is of `bio-calc/2`.
 - `found/calc` `methodVersion`, `TableField` -> `slice/case-document`: name the versions held by `methodVersions`, and word the rows left out and why (`LeftOutCode`).
 - `found/calc` `MethodVersion`, `EvaluationRefusalCode` -> `tool/case-checker`: list the versions of `methodVersions` in `CHECKER_VERSIONS`, and tell of the later one in the specification. The words of the two new refusals are there already.
 - `found/calc` * -> none: a recipe of `bio-calc/1` is checked, evaluated, traced and keyed as it was, and `methodVersion` is still `bio-calc/1`; `sumRule` has its form.
