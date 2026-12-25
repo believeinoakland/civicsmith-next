@@ -22,7 +22,15 @@ import {
 import { chooseSource, chooseWhom, NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, note, sortOf } from "./parts.ts";
-import type { Memory, Part, PersonView, SourceKey, WhomKey } from "./person-page.ts";
+import {
+  type FormKey,
+  type Memory,
+  onceMore,
+  type Part,
+  type PersonView,
+  type SourceKey,
+  type WhomKey,
+} from "./person-page.ts";
 
 const ORGANIZATIONS = ["institution", "body", "movement"] as const satisfies readonly EntityKind[];
 
@@ -145,21 +153,26 @@ export const whomIn = (
     stands: memory.whom[key],
     change: (stands) => remember({ whom: { ...memory.whom, [key]: stands } }),
     found: atTimes(readings[`whom-${key}`]),
+    kinds: kindsFor(memory, key),
     but,
   });
 /** What the page remembers once something was entered from one of its forms: nothing chosen for the next. */
 export const enteredFrom = (
   memory: Memory,
+  form: FormKey,
   sources: readonly SourceKey[],
   whom: readonly WhomKey[],
 ): Partial<Memory> => ({
-  made: memory.made + 1,
+  made: onceMore(memory, form),
   source: { ...memory.source, ...Object.fromEntries(sources.map((key) => [key, NOWHERE])) },
   whom: { ...memory.whom, ...Object.fromEntries(whom.map((key) => [key, NOWHERE])) },
 });
 
-/** What may be looked for as the other end of what is being stated, by the page's memory. */
-export function endsLookedFor({ stating }: Memory): readonly EntityKind[] | null {
+/** What kinds are looked for in each place, by the page's memory. */
+export const kindsFor = (memory: Memory, key: WhomKey): readonly EntityKind[] | null =>
+  key === "claim" ? ["person"] : key === "state" ? endsLookedFor(memory) : null;
+/** What may be looked for as the other end of what is being stated. */
+function endsLookedFor({ stating }: Memory): readonly EntityKind[] | null {
   const all = [
     ...OF_A_PERSON.map((one) => ["person ", one] as const),
     ...OF_AN_OFFICE.map((one) => ["office ", one] as const),
@@ -185,8 +198,9 @@ type Stating = {
 function stating({ part, prefix, kinds, offices, word }: Stating): View {
   const { entity, view } = part;
   const { memory, remember, me } = view;
-  const key = `${prefix.trim()}-${memory.made}`;
-  const chosen = kinds.find((one) => valueOf(one, prefix) === memory.stating);
+  const key = `${prefix.trim()}-${memory.made.state}`;
+  const kindOf = (value: string): Stated | undefined => kinds.find((one) => valueOf(one, prefix) === value);
+  const [chosen, stated] = [kindOf(memory.stating), kindOf(memory.stated)];
   const onWord = word && memory.statedBy === "word";
   const byDocument = !word || memory.statedBy === "document";
 
@@ -240,11 +254,23 @@ function stating({ part, prefix, kinds, offices, word }: Stating): View {
         ];
 
   const pressed = (one: Stated): View => {
-    const then = (): void => remember({ ...enteredFrom(memory, ["state"], ["state"]), stating: "" });
+    // Nothing stands chosen for the next statement. The act stays, with its receipt.
+    // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+    // canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
+    const then = (): void =>
+      remember({
+        ...enteredFrom(memory, "state", ["state"], ["state"]),
+        stating: "",
+        statedBy: "",
+        stated: valueOf(one, prefix),
+      });
+    const label = offices === undefined ? "screen.person.add-it" : "screen.person.keeps-act";
+    const first = { missing: "screen.person.what-needed" } as const;
     if ("fact" in one)
       return act(OPS.recordPersonFact, {
-        key,
+        key: prefix,
         args: (given) => {
+          if (chosen === undefined) return first;
           const value = given.typed(`${key}-value`).trim();
           if (value === "") return { missing: "screen.person.fact-value-needed" };
           const held = heldFor(given.typed(`${key}-from`), given.typed(`${key}-to`));
@@ -253,13 +279,14 @@ function stating({ part, prefix, kinds, offices, word }: Stating): View {
           if (source === null) return { missing: "screen.subject.source-needed" };
           return { person: entity.id, kind: one.fact, value, valid: held.valid, cites: source.passage };
         },
-        label: "screen.person.add-it",
+        label,
         tone: "primary",
         then,
       });
     return act(OPS.recordLine, {
-      key,
+      key: prefix,
       args: (given) => {
+        if (chosen === undefined) return first;
         const office = offices === undefined ? entity.id : given.chosen(`${key}-office`);
         if (office === null || office === "") return { missing: "screen.person.office-needed" };
         const other = memory.whom.state.chosen;
@@ -283,7 +310,7 @@ function stating({ part, prefix, kinds, offices, word }: Stating): View {
           basis: basis.basis,
         };
       },
-      label: offices === undefined ? "screen.person.add-it" : "screen.person.keeps-act",
+      label,
       tone: "primary",
       then,
     });
@@ -339,8 +366,8 @@ function stating({ part, prefix, kinds, offices, word }: Stating): View {
                 ownWords: true,
               })
             : null,
-          layout("acts", pressed(chosen)),
         ),
+    (chosen ?? stated) === undefined ? null : layout("acts", pressed((chosen ?? stated) as Stated)),
   );
 }
 

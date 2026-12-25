@@ -49,7 +49,7 @@ type Owned = Pick<
     | "withdrawPersonFact"
   > &
   Pick<typeof ties, "deriveThrough"> &
-  Pick<typeof time, "eventsFor"> &
+  Pick<typeof time, "eventsFor" | "readEvent"> &
   Pick<typeof traverse, "explore"> &
   Pick<typeof capture, "heldDocument"> &
   Pick<typeof find, "search"> &
@@ -80,6 +80,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   personAt: opRef("person_at"),
   personFactsOf: opRef("person_facts_of"),
   readEntity: opRef("read_entity"),
+  readEvent: opRef("read_event"),
   recordLine: opRef("record_line"),
   recordPersonFact: opRef("record_person_fact"),
   registers: opRef("registers"),

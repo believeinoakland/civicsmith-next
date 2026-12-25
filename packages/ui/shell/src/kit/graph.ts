@@ -39,6 +39,7 @@ const KINDS: Readonly<Record<Kind, readonly [drawn: string, name: Phrase, means:
   same: ["same", "screen.shell.graph-same", "screen.shell.graph-same-means"],
   source: ["step_source", "screen.shell.graph-source", "screen.shell.graph-source-means"],
   lead: ["lead", "screen.shell.graph-lead", "screen.shell.graph-lead-means"],
+  other: ["other", "screen.shell.graph-other-step", "screen.shell.graph-other-step-means"],
 };
 const THINGS: Readonly<Record<GraphThing["is"], Phrase>> = {
   person: "screen.shell.graph-person",
@@ -49,6 +50,7 @@ const THINGS: Readonly<Record<GraphThing["is"], Phrase>> = {
   payment: "screen.shell.graph-payment",
   event: "screen.shell.graph-event",
   unstated: "screen.shell.graph-unstated",
+  other: "screen.shell.graph-other",
 };
 
 /** The size of the center and of the others, and how far each ring stands from the center, wider than it is tall. A ring
@@ -69,8 +71,10 @@ const [LINE, UNDER] = [15, 16];
 const [LETTER, SMALLER, WORDS_LEAST, FREE, RING, EDGE] = [7.4, 6.4, 80, 8, 7, 16];
 
 const text = (value: string): Content => ({ is: "text", text: value });
-/** What a thing is called: its name, or, where the record has none, that it has none. */
-const callOf = (name: string | null): Content => (name === null ? sayIt("screen.shell.graph-unnamed") : text(name));
+type Name = GraphThing["name"];
+/** What a thing is called: its name, or what is said in its place. */
+const callOf = (name: Name): Content =>
+  name === null ? sayIt("screen.shell.graph-unnamed") : typeof name === "string" ? text(name) : sayIt(name);
 const letters = (of: Content, most = Number.POSITIVE_INFINITY): Content => ({ is: "letters", of, most });
 const at = (value: number): string => value.toFixed(1);
 
@@ -220,7 +224,12 @@ const chip = (letter: Content, x: number, y: number, subject: boolean): Content 
     element("text", { "text-anchor": "middle", y: 4.5 }, [letter]),
   ]);
 const lineOf = (kind: Kind, d: string): readonly Content[] => [
-  element("path", { class: `e e-${KINDS[kind][0]}`, d }),
+  element("path", {
+    class: `e e-${KINDS[kind][0]}`,
+    d,
+    // It has no color of its own: those of the others are reserved for them.
+    ...(kind === "other" && { stroke: "currentColor", "stroke-dasharray": "3 3" }),
+  }),
   ...(kind === "money" ? [element("path", { class: "e e-money-in", d })] : []),
 ];
 
@@ -257,7 +266,7 @@ function graphIn(
     pictured(center, new Map(sized), joined),
   );
   const drawn = steps.filter(({ from, to }) => bodies.has(from) && bodies.has(to) && from !== to);
-  const nameOf = (key: string): string | null => known.get(key)?.name ?? null;
+  const nameOf = (key: string): Name => known.get(key)?.name ?? null;
   // One already on the trail is gone back to; any other goes at its end.
   const follow = (key: string): void => {
     const on = trail.indexOf(key);

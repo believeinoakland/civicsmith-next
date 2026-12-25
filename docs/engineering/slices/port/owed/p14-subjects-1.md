@@ -24,4 +24,4 @@
 
 ## Must act
 
-- `ui/shell` * -> none: `GraphThing.name` may be `null` too, and `day` takes a month or a year too. Whoever gives what they gave is drawn as before.
+- `ui/shell` * -> none: `GraphThing.name` may be `null` too, and `day` takes a month or a year too. A name in a picture may also be a word (`Said`), a thing may be `other`, and so may a step (`Connection.kind`), which adds a line to every picture's legend: what is an event, a duty or unread could be drawn only as something it isn't. Whoever gives what they gave is drawn as before.

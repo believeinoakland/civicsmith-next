@@ -6,9 +6,10 @@ import type { ConcernedDocument, Entity, Page } from "@civicsmith/substrate-enti
 import type { HolderAt, Line, PersonAt, Structure } from "@civicsmith/substrate-organisations";
 import {
   type Ask,
-  day,
+  called,
   link,
   look,
+  moment,
   type Reading,
   row,
   said,
@@ -25,6 +26,7 @@ import {
   basisOf,
   bundled,
   dateOf,
+  dateShown,
   documentsOf,
   dot,
   endsOf,
@@ -38,6 +40,8 @@ import {
   kindWord,
   type Named,
   named,
+  namedBeside,
+  period,
   sortOf,
   today,
 } from "./parts.ts";
@@ -45,29 +49,70 @@ import {
 /** Who somebody is on a day: a person by the posts they hold, an office by who holds it, an organization by what it is
  *  part of. */
 export type Who =
-  | { readonly of: "person"; readonly at: PersonAt }
+  | {
+      readonly of: "person";
+      /** Their posts, whenever held, and those of them that hold on the day. */
+      readonly posts: Page<Line>;
+      readonly on: Reading<PersonAt>;
+      readonly day: string;
+    }
   | { readonly of: "office"; readonly at: HolderAt }
   | { readonly of: "organization"; readonly at: Structure };
 /** The lines that say so. */
 const linesIn = (who: Who): readonly Line[] => {
-  if (who.of === "person") return who.at.lines.filter(({ kind }) => kind === "holds");
-  if (who.of === "organization")
-    return who.at.held.filter(({ from }) => "entity" in from && from.entity === who.at.entity);
+  if (who.of === "person") {
+    const { on, posts } = who;
+    return on.is === "read" ? posts.items.filter(({ id }) => on.value.lines.some((one) => one.id === id)) : [];
+  }
+  if (who.of === "organization") return who.at.held.filter((line) => isFrom(line, who.at.entity));
   return who.at.holder === null ? [] : [who.at.line];
 };
+/** The lines of which it can't be told whether they hold. */
+const untoldIn = (who: Who): readonly Line[] => {
+  if (who.of === "person") return who.on.is === "waiting" ? [] : unsettledOn(who.day, linesIn(who), who.posts.items);
+  if (who.of === "organization")
+    return who.at.undetermined.map(({ line }) => line).filter((line) => isFrom(line, who.at.entity));
+  return [];
+};
+const isFrom = ({ from }: Line, entity: string): boolean => "entity" in from && from.entity === entity;
+
+/** How many of a person's posts are looked through for those with no stated end. */
+const POSTS = 50;
+/** The posts of a person that may hold on a day and aren't among those that are told to: begun by then, as far as is
+ *  known, and with no end stated. */
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+const unsettledOn = (day: string, told: readonly Line[], posts: readonly Line[]): readonly Line[] =>
+  posts.filter(({ id, valid: { valid } }) => {
+    const [from, to] = [dateOf(valid.from), dateOf(valid.to)];
+    return to === null && (from === null || from.slice(0, day.length) <= day) && !told.some((one) => one.id === id);
+  });
 
 /** Asks who somebody is today, where that can be asked of their kind. */
 export function askWho({ id, kind }: Pick<Entity, "id" | "kind">, now: () => number): Ask<Named<Who>> | null {
   const at = today(now);
   const lines = (who: Who) => ({
-    entities: linesIn(who).flatMap(endsOf),
+    entities: [...linesIn(who), ...untoldIn(who)].flatMap(endsOf),
     documents: linesIn(who).flatMap(documentsOf),
   });
   switch (sortOf(kind)) {
     case "person":
-      return named(
-        taken(look(OPS.personAt, { person: id, at }), (it): Who => ({ of: "person", at: it })),
-        lines,
+      return taken(
+        namedBeside(
+          look(OPS.linesOf, {
+            entity: id,
+            kinds: ["holds"],
+            direction: "from",
+            withdrawn: false,
+            after: null,
+            limit: POSTS,
+          }),
+          ({ items }) => ({ entities: items.flatMap(endsOf) }),
+          look(OPS.personAt, { person: id, at }),
+        ),
+        ({ given, beside, names }): Named<Who> => ({
+          given: { of: "person", posts: given, on: beside, day: at.value },
+          names,
+        }),
       );
     case "office":
       return named(
@@ -93,13 +138,17 @@ export function askWho({ id, kind }: Pick<Entity, "id" | "kind">, now: () => num
 /** Since when a line holds, where that is stated. */
 function since({ valid }: Line): ViewPart {
   const from = dateOf(valid.valid.from);
-  return from === null ? null : together(gapless, said("screen.subject.since"), gapless, day(from));
+  return from === null ? null : together(gapless, said("screen.subject.since"), gapless, dateShown(from));
 }
-/** Says who somebody is today, and nothing where the record has nothing to say of it. */
+/** Says who somebody is today, what of it can't be told, and nothing where the record has nothing to say of it. */
 // canon:3j471j — People
 export function whoSaid({ given, names }: Named<Who>): ViewPart {
   if (given.of === "office" && given.at.holder === null)
     return undetermined(said(codeWord("organisations", given.at.undetermined)));
+  const cut =
+    given.of === "person"
+      ? given.posts.next !== null || (given.on.is === "read" && given.on.value.truncated)
+      : given.of === "organization" && given.at.truncated;
   const words = linesIn(given).map((line): View => {
     if (given.of === "office")
       return together(
@@ -112,9 +161,27 @@ export function whoSaid({ given, names }: Named<Who>): ViewPart {
       return together(said(codeWord("organisations", line.kind)), gapless, entityNamed(names, line.to.entity));
     return together(entityNamed(names, line.to.entity), since(line));
   });
-  return words.length === 0 ? null : inLine(...words);
+  const unsure = untoldIn(given).map((line): View => {
+    const other = entityNamed(names, line.to.entity);
+    if (given.of === "person") return together(other, called(", "), period(line.valid));
+    return together(
+      said(codeWord("organisations", line.kind)),
+      gapless,
+      other,
+      called(", "),
+      undetermined(said(codeWord("organisations", "line_undetermined"))),
+    );
+  });
+  const all = [
+    ...words,
+    ...unsure,
+    ...(given.of === "person" && (given.on.is === "refused" || given.on.is === "unreached")
+      ? [said("screen.subject.posts-unread")]
+      : []),
+    ...(cut ? [said("screen.subject.who-cut")] : []),
+  ];
+  return all.length === 0 ? null : inLine(...all);
 }
-
 /** How many documents are counted for a row; one named in more is said to be named in as many or more. */
 const COUNTED = 100;
 export type Row = {
@@ -170,11 +237,22 @@ export function namedIn(documents: Reading<Page<ConcernedDocument>>): ViewPart {
   if (documents.is === "waiting") return null;
   if (documents.is !== "read") return said("screen.subject.count-unread");
   const { items, next } = documents.value;
-  if (next !== null) return said({ key: "screen.subject.named-in-more", values: { count: items.length } });
-  if (items.length === 0) return said("screen.subject.named-in-none");
-  return items.length === 1
-    ? said("screen.subject.named-in-one")
-    : said({ key: "screen.subject.named-in", values: { count: items.length } });
+  // A match that a member reported as wrong is counted apart.
+  const [count, reported] = [
+    items.filter(({ strongest }) => strongest.disputed === null).length,
+    items.filter(({ strongest }) => strongest.disputed !== null).length,
+  ];
+  const standing =
+    next !== null
+      ? said({ key: "screen.subject.named-in-more", values: { count } })
+      : count === 0
+        ? said(reported === 0 ? "screen.subject.named-in-none" : "screen.subject.named-in-none-sure")
+        : count === 1
+          ? said("screen.subject.named-in-one")
+          : said({ key: "screen.subject.named-in", values: { count } });
+  return reported === 0
+    ? standing
+    : together(standing, called(", "), said({ key: "screen.subject.named-in-reported", values: { count: reported } }));
 }
 
 /** One row: who they are, opening their page, and the way to explore from them. */
@@ -194,7 +272,7 @@ export const personRow = ({ entity, documents, who }: Row): View =>
       // An office says what its holder is known by, so that whoever checks the offices sees where each came from.
       who?.is === "read" ? sourceOf(who.value) : null,
       namedIn(documents),
-      together(said("screen.people.followed-since"), gapless, day(entity.registered.slice(0, 10))),
+      together(said("screen.people.followed-since"), gapless, moment(entity.registered)),
     ],
   });
 /** What says who holds an office today. */

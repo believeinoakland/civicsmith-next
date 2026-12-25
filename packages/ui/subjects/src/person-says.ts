@@ -2,17 +2,18 @@
 // members declared, and the documents that name them or may.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { Reference, RelationKind, Resolution, Unresolved } from "@civicsmith/substrate-entities";
+import type { Entity, Reference, RelationKind, Resolution, Unresolved } from "@civicsmith/substrate-entities";
 import {
   act,
   type Choice,
   called,
-  day,
   field,
   fold,
   form,
   layout,
   link,
+  moment,
+  type Phrase,
   row,
   said,
   section,
@@ -28,10 +29,13 @@ import {
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
 import {
+  atTimes,
   documentName,
   documentNamed,
   dot,
+  doubtsOf,
   entityNamed,
+  entityThing,
   gapless,
   gradeOf,
   iconOf,
@@ -39,8 +43,9 @@ import {
   pager,
   passageNamed,
   sortOf,
+  UNTOLD,
 } from "./parts.ts";
-import { type Part, turning, unasked } from "./person-page.ts";
+import { type Memory, onceMore, type Part, type PersonView, turning, unasked } from "./person-page.ts";
 import { enteredFrom, sourceIn, whomIn } from "./person-stating.ts";
 
 // ---- other names ----
@@ -48,7 +53,7 @@ import { enteredFrom, sourceIn, whomIn } from "./person-stating.ts";
 // canon:phsvyt — Alias
 function names({ entity, view }: Part): View {
   const { memory, remember } = view;
-  const key = `alias-${memory.made}`;
+  const key = `alias-${memory.made.alias}`;
   const others = entity.aliases.filter((alias) => alias !== entity.label);
   return subsection(
     "screen.person.names",
@@ -89,7 +94,7 @@ function names({ entity, view }: Part): View {
               ? { missing: "screen.person.name-needed" }
               : { entity: entity.id, alias: typed(key).trim() },
           label: "screen.person.add-name",
-          then: () => remember({ made: memory.made + 1 }),
+          then: () => remember({ made: onceMore(memory, "alias") }),
         }),
       ),
     ),
@@ -106,7 +111,7 @@ const RELATIONS = { member_of: true, proxy_for: true, overlaps: true } as const 
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
 function ties({ entity, more, view }: Part): View {
   const { memory, remember } = view;
-  const key = `tie-${memory.made}`;
+  const key = `tie-${memory.made.tie}`;
   return subsection(
     "screen.person.ties",
     state(
@@ -133,7 +138,7 @@ function ties({ entity, more, view }: Part): View {
                 together(
                   said({ key: "screen.person.declared-by", values: { member: one.by } }),
                   gapless,
-                  day(one.at.slice(0, 10)),
+                  moment(one.at),
                 ),
                 one.cites === null ? null : passageNamed(known, one.cites),
                 act(OPS.withdrawRelation, {
@@ -186,7 +191,7 @@ function ties({ entity, more, view }: Part): View {
               };
             },
             label: "screen.person.tie-act",
-            then: () => remember(enteredFrom(memory, ["tie"], ["tie"])),
+            then: () => remember(enteredFrom(memory, "tie", ["tie"], ["tie"])),
           }),
         ),
       ),
@@ -209,8 +214,9 @@ const naming = ({ entity, more, view }: Part): View =>
         together(
           layout(
             "sheet",
-            ...items.map(({ document, strongest: { reference, grade, matched, disputed } }) =>
-              row({
+            ...items.map(({ document, strongest }) => {
+              const { reference, grade, matched, disputed } = strongest;
+              return row({
                 key: document,
                 mark: withIcon("document"),
                 words: documentNamed(known, document),
@@ -221,6 +227,7 @@ const naming = ({ entity, more, view }: Part): View =>
                     called(", "),
                     called(reference.passage.extent.ref),
                   ),
+                  ...doubtsOf(strongest),
                   disputed === null
                     ? act(OPS.reportWrongResolution, {
                         key: document,
@@ -234,8 +241,8 @@ const naming = ({ entity, more, view }: Part): View =>
                         written(disputed.reason),
                       ),
                 ],
-              }),
-            ),
+              });
+            }),
           ),
           pager("documents", view.memory.turned.documents, next, turning(view, "documents")),
         ),
@@ -248,8 +255,10 @@ const naming = ({ entity, more, view }: Part): View =>
 
 const plain = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const isOpen = (one: Resolution | Unresolved): one is Unresolved => "unresolved" in one;
-const keyOf = (document: string, { passage, text }: Reference): string =>
-  `${document} ${JSON.stringify(passage.extent)} ${text}`;
+/** What tells a reference from every other: two with the same words at one place differ by the source's own key, or by
+ *  the name they carry. */
+const keyOf = (document: string, { passage, text, key, name }: Reference): string =>
+  JSON.stringify([document, passage.extent, text, key, name]);
 
 /** The documents that hold a name they go by which nobody has matched yet: to be matched by the record itself, or by a
  *  member who knows. */
@@ -267,13 +276,18 @@ function mayName({ entity, more, view }: Part): View {
       const rows = items.flatMap((document): readonly View[] => {
         const [held, refs] = [asked[heldKey(document)] ?? unasked, asked[refsKey(document)] ?? unasked];
         if (refs.is !== "read" || !("references" in refs.value)) return [];
-        const open = refs.value.references.filter(isOpen).filter(({ reference }) => isTheirs(reference));
+        const open = new Map(
+          refs.value.references
+            .filter(isOpen)
+            .filter(({ reference }) => isTheirs(reference))
+            .map((one) => [keyOf(document, one.reference), one] as const),
+        );
         const name =
           held.is === "read" && "held" in held.value
             ? documentName(held.value.held)
-            : said("screen.subject.name-unread");
-        return open.map(({ reference }) => {
-          const key = keyOf(document, reference);
+            : said(UNTOLD[held.is === "waiting" ? "waiting" : "unread"]);
+        return [...open].map(([key, one]) => {
+          const { reference } = one;
           return row({
             key,
             mark: withIcon("document"),
@@ -281,16 +295,23 @@ function mayName({ entity, more, view }: Part): View {
             beneath: [
               called(reference.passage.extent.ref),
               link(`/app/document/${encodeURIComponent(document)}`, said("screen.person.read-it")),
+              ...doubtsOf(one),
               memory.unmatched.includes(key) ? said("screen.person.still-unmatched") : null,
               act(OPS.resolve, {
                 key,
                 args: () => ({ document, references: [reference] }),
                 reason: "none",
                 label: "screen.person.match",
-                then: ({ written: answers }) =>
+                then: ({ written: answers }) => {
+                  const other = answers.find((answer) => !isOpen(answer) && answer.entity !== entity.id);
                   remember({
                     unmatched: answers.some(isOpen) ? [...memory.unmatched, key] : memory.unmatched,
-                  }),
+                    elsewhere:
+                      other === undefined || isOpen(other)
+                        ? memory.elsewhere
+                        : [...memory.elsewhere, { key, text: reference.text, entity: other.entity }],
+                  });
+                },
               }),
             ],
             says: fold(
@@ -323,10 +344,21 @@ function mayName({ entity, more, view }: Part): View {
           });
         });
       });
-      const unread = items.some((document) => (asked[refsKey(document)] ?? unasked).is !== "read");
+      const states = items.map((document) => (asked[refsKey(document)] ?? unasked).is);
+      const [waiting, unread] = [
+        states.includes("waiting"),
+        states.some((is) => is === "refused" || is === "unreached"),
+      ];
+      const whole = next === null && memory.turned.naming.length === 0;
       return together(
+        matchedElsewhere(view),
         rows.length > 0 ? layout("sheet", ...rows) : null,
-        unread ? note("screen.person.may-name-unread") : rows.length === 0 ? note("screen.person.may-name-none") : null,
+        waiting ? note("screen.shell.loading") : null,
+        unread ? note("screen.person.may-name-unread") : null,
+        // Documents matched already are listed among them, so a page may have none left to match.
+        rows.length === 0 && !waiting && !unread
+          ? note(whole ? "screen.person.may-name-none" : "screen.person.none-on-page")
+          : null,
         pager("naming", memory.turned.naming, next, turning(view, "naming")),
       );
     }),
@@ -336,17 +368,43 @@ function mayName({ entity, more, view }: Part): View {
         args: () => ({ entity: entity.id, bound: null }),
         reason: "none",
         label: sortOf(entity.kind) === "person" ? "screen.person.connect" : "screen.person.connect-it",
-        then: ({ written: { documents } }) => remember({ joined: documents }),
+        then: ({ written: { documents, pairs, truncated } }) => remember({ joined: { documents, pairs, truncated } }),
       }),
     ),
-    memory.joined === null
-      ? null
-      : note(
-          memory.joined < 2
-            ? "screen.person.connected-none"
-            : { key: "screen.person.connected", values: { count: memory.joined } },
-        ),
+    memory.joined === null ? null : note(joinedSaid(memory.joined)),
+    memory.joined?.truncated === true ? note("screen.person.connected-cut") : null,
   );
+}
+/** What joining the documents did: how many pairs were written, which may be none though documents were read. */
+const joinedSaid = ({ documents, pairs }: NonNullable<Memory["joined"]>): Phrase => {
+  if (pairs > 0) return { key: "screen.person.connected-pairs", values: { count: pairs, documents } };
+  return documents < 2
+    ? "screen.person.connected-none"
+    : { key: "screen.person.connected-no-pair", values: { documents } };
+};
+/** The names that were matched to somebody else than whom the page is about, and to whom. */
+// canon:27322k — Person
+function matchedElsewhere({ memory, readings }: PersonView): ViewPart {
+  const labels = atTimes(readings.elsewhere);
+  return memory.elsewhere.map(({ text, entity }) => {
+    const found = labels?.is === "read" ? labels.value.find(({ id }) => id === entity) : undefined;
+    const whom =
+      found === undefined
+        ? said(UNTOLD[labels === undefined || labels.is === "waiting" ? "waiting" : "unread"])
+        : found.label === null || found.kind === null
+          ? said("screen.subject.no-name")
+          : entityThing({ id: entity as Entity["id"], label: found.label, kind: found.kind });
+    return layout(
+      "note",
+      written(`“${text}”`),
+      gapless,
+      said("screen.person.matched-elsewhere"),
+      gapless,
+      whom,
+      called(". "),
+      said("screen.person.matched-elsewhere-says"),
+    );
+  });
 }
 export const heldKey = (document: string): string => `held ${document}`;
 export const refsKey = (document: string): string => `refs ${document}`;

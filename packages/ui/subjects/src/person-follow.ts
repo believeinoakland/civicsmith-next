@@ -22,8 +22,8 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { atTimes, note, sortOf, today } from "./parts.ts";
-import type { Part } from "./person-page.ts";
+import { atTimes, entityNamed, gapless, note, sortOf } from "./parts.ts";
+import { onceMore, type Part } from "./person-page.ts";
 
 const EVERY = { daily: true, weekly: true, monthly: true } as const satisfies Readonly<
   Record<FollowSettings["every"], true>
@@ -41,13 +41,15 @@ const everyField = (name: string): View =>
   });
 const isEvery = (value: string | null): value is FollowSettings["every"] =>
   value !== null && Object.hasOwn(EVERY, value);
-const settings = (every: FollowSettings["every"]): FollowSettings => ({
+const settings = (every: FollowSettings["every"], access: FollowSettings["access"]): FollowSettings => ({
   every,
   page: "as_served",
-  access: "open",
+  access,
   archiveSave: "team_setting",
 });
 
+/** One thing followed, and, where it isn't being read, why. */
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 const followRow = ({ follow, subject, settings: { every }, running }: Follow): View =>
   row({
     key: follow,
@@ -57,39 +59,47 @@ const followRow = ({ follow, subject, settings: { every }, running }: Follow): V
       ...(subject.of === "register_query" ? [called(": "), identifier(subject.identifier)] : []),
     ],
     end: said(running.runs ? codeWord("standing", every) : "screen.person.follow-not-read"),
+    beneath: running.runs ? null : running.why.map((why) => said(codeWord("following", why))),
   });
 
 const followed = ({ more }: Part): ViewPart =>
   more.follows === undefined
     ? null
-    : state(more.follows, ({ items }) => (items.length === 0 ? null : layout("sheet", ...items.map(followRow))));
+    : state(more.follows, ({ items, next }) =>
+        items.length === 0
+          ? null
+          : together(
+              layout("sheet", ...items.map(followRow)),
+              next === null ? null : note("screen.person.follows-more"),
+            ),
+      );
 
 /** Following the body's own meetings, votes and seats, from a day on. */
-function theBody({ entity, view: { memory, remember, now } }: Part): View {
-  const key = `body-${memory.made}`;
+function theBody({ entity, view: { memory, remember } }: Part): View {
+  const key = `body-${memory.made.body}`;
   return fold(
     "follow-body",
     "screen.person.follow-body",
     form(
       note("screen.person.follow-body-says"),
-      field({ name: `${key}-from`, label: "screen.person.follow-from", takes: "day", starts: today(now).value }),
+      field({ name: `${key}-from`, label: "screen.person.follow-from", takes: "day" }),
       everyField(`${key}-every`),
       layout(
         "acts",
         act(OPS.followSubject, {
-          key,
+          key: "body",
           args: ({ typed, chosen }) => {
             const [from, every] = [typed(`${key}-from`), chosen(`${key}-every`)];
             if (from === "") return { missing: "screen.person.follow-from-needed" };
             if (!isEvery(every)) return { missing: "screen.person.follow-every-needed" };
             return {
               subject: { of: "body" as const, body: entity.id, period: { from, until: null } },
-              settings: settings(every),
+              settings: settings(every, "open"),
               project: null,
               until: null,
             };
           },
-          then: () => remember({ made: memory.made + 1 }),
+          then: () => remember({ made: onceMore(memory, "body") }),
         }),
       ),
     ),
@@ -104,8 +114,9 @@ const asked = (registers: readonly Register[]): readonly Register[] =>
  *  address for it is known, how often it is read. */
 // canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
 // canon:008bcy — There is never an unattended crawl of, or search for, a person
-function aRegister({ view: { memory, remember, readings } }: Part): View {
-  const key = `register-${memory.made}`;
+function aRegister({ entity, view: { memory, remember, readings } }: Part): View {
+  const key = `register-${memory.made.register}`;
+  const { following } = memory;
   const toFollow = atTimes(readings.toFollow);
   return fold(
     "follow-register",
@@ -141,29 +152,50 @@ function aRegister({ view: { memory, remember, readings } }: Part): View {
             },
           }),
         ),
-        memory.following === "incomplete" ? note("screen.person.follow-needed") : null,
-        toFollow === undefined
+        following === "incomplete" ? note("screen.person.follow-needed") : null,
+        toFollow === undefined || following === null || following === "incomplete"
           ? null
-          : state(toFollow, (subject) =>
-              together(
+          : state(toFollow, ({ given: subject, names }) => {
+              const access = able.find(({ register }) => register === following.register)?.access ?? "account";
+              return together(
                 layout("box", said("screen.person.follow-at"), called(" "), identifier(subject.address)),
+                // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
+                access === "open"
+                  ? null
+                  : layout("note", said(codeWord("following", access)), gapless, said("screen.person.follow-by-hand")),
+                subject.entity === entity.id
+                  ? null
+                  : layout(
+                      "note",
+                      ...(subject.entity === null
+                        ? [said("screen.person.follow-nobody")]
+                        : [
+                            said("screen.person.follow-somebody"),
+                            gapless,
+                            entityNamed(names, subject.entity),
+                            called(". "),
+                            said("screen.person.follow-there"),
+                          ]),
+                    ),
                 everyField(`${key}-every`),
                 layout(
                   "acts",
                   act(OPS.followSubject, {
-                    key,
+                    // By the number, so that what one press did isn't told beside another number.
+                    key: JSON.stringify(following),
                     args: ({ chosen }) => {
                       const every = chosen(`${key}-every`);
                       return isEvery(every)
-                        ? { subject, settings: settings(every), project: null, until: null }
+                        ? { subject, settings: settings(every, access), project: null, until: null }
                         : { missing: "screen.person.follow-every-needed" };
                     },
                     label: "screen.person.follow-register",
-                    then: () => remember({ made: memory.made + 1, following: null }),
+                    // The number stays, and with it what the act says it did.
+                    then: () => remember({ made: onceMore(memory, "register") }),
                   }),
                 ),
-              ),
-            ),
+              );
+            }),
       );
     }),
   );

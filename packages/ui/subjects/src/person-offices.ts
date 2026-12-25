@@ -8,6 +8,7 @@ import {
   called,
   layout,
   paragraph,
+  type Reading,
   row,
   said,
   section,
@@ -44,10 +45,11 @@ export const officesIn = (lines: readonly Line[]): readonly string[] => [
   ...new Set(lines.flatMap((line) => (line.withdrawn === null ? (officeOf(line) ?? []) : []))),
 ];
 
-/** One statement that an office keeps the records on something, or answers for it. */
+/** One statement that an office keeps the records on something, or answers for it. Where that is the organization itself
+ *  it stands among how it stands to others too, so its key here says which row it is. */
 const keeperRow = (names: Names, office: string, { names: ends, given }: Named<Line>): View =>
   row({
-    key: given.id,
+    key: `keeps ${given.id}`,
     mark: withIcon("group"),
     words: [
       strong(entityNamed(names, office)),
@@ -69,11 +71,17 @@ const keeperRow = (names: Names, office: string, { names: ends, given }: Named<L
     ],
   });
 
+/** What is said of names while what they come with isn't read. */
+function noNames(reading: Reading<unknown> | undefined): Names {
+  const none = () => (reading === undefined || reading.is === "waiting" ? "waiting" : "unread");
+  return { entity: none, document: none, event: none };
+}
+
 // canon:27322k — Person
 export function officesOn(part: Part): ViewPart {
   const { more, view } = part;
   if (more.offices === undefined) return null;
-  const names = more.officeNames?.is === "read" ? more.officeNames.value.names : NO_NAMES;
+  const names = more.officeNames?.is === "read" ? more.officeNames.value.names : noNames(more.officeNames);
   return state(more.offices, ({ given: { items, next }, more: asked }) => {
     const offices = officesIn(items);
     const kept = offices.flatMap((office) => {
@@ -82,7 +90,11 @@ export function officesOn(part: Part): ViewPart {
       const { given, names: ends } = reading.value.keeps;
       return given.items.map((line) => keeperRow(names, office, { given: line, names: ends }));
     });
-    const untold = offices.some((office) => (asked[keepsKey(office)] ?? unasked).is !== "read");
+    const asks = offices.map((office) => asked[keepsKey(office)] ?? unasked);
+    const untold = asks.some(({ is }) => is === "refused" || is === "unreached");
+    const waiting = asks.some(({ is }) => is === "waiting");
+    const cut = asks.some((one) => one.is === "read" && "keeps" in one.value && one.value.keeps.given.next !== null);
+    const unnamed = offices.some((office) => names.entity(office) === "unread");
     const choices = offices.flatMap((office): readonly Choice[] => {
       const label = labelIn(names, office);
       return label === null ? [] : [{ value: office, words: called(label) }];
@@ -120,7 +132,11 @@ export function officesOn(part: Part): ViewPart {
             together(
               paragraph(said("screen.person.keeps-says")),
               kept.length === 0 ? null : layout("sheet", ...kept),
-              untold ? note("screen.person.keeps-unread") : kept.length === 0 ? note("screen.person.keeps-none") : null,
+              waiting ? note("screen.shell.loading") : null,
+              untold ? note("screen.person.keeps-unread") : null,
+              cut ? note("screen.person.keeps-cut") : null,
+              kept.length === 0 && !waiting && !untold ? note("screen.person.keeps-none") : null,
+              unnamed ? note("screen.person.keeps-unnamed") : null,
               addKeeper(part, choices),
               note("screen.person.keeps-withdraw"),
             ),
@@ -128,4 +144,3 @@ export function officesOn(part: Part): ViewPart {
     );
   });
 }
-const NO_NAMES: Names = { entity: () => "unread", document: () => "unread" };

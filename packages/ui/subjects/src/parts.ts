@@ -4,8 +4,16 @@
 import { codeWord, findWord, type WordKey } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-capture";
 import type { Grade } from "@civicsmith/kernel-dimension";
-import type { CitedPassage, Entity, EntityKind } from "@civicsmith/substrate-entities";
+import type {
+  CitedPassage,
+  Entity,
+  EntityKind,
+  SchemeIdentifier,
+  Stale,
+  Unchecked,
+} from "@civicsmith/substrate-entities";
 import type { Line, LineBasis } from "@civicsmith/substrate-organisations";
+import type { Event } from "@civicsmith/substrate-time";
 import {
   type Ask,
   called,
@@ -15,6 +23,7 @@ import {
   identifier,
   layout,
   look,
+  moment,
   type Phrase,
   press,
   type Reading,
@@ -52,8 +61,6 @@ export const exploreFrom = (id: string): string => screenAddress(EXPLORE, { subj
 /** The screens of other packages these lead to, by address alone. */
 export const ELSEWHERE = {
   members: "/app/members",
-  add: "/app/add",
-  find: "/app/find",
   registers: "/app/registers",
 } as const;
 
@@ -78,36 +85,54 @@ export function bundled<T, R extends object>(
   }));
 }
 
+/** Why something named can't be shown yet: it is still being asked for; or it could not be read. */
+type Untold = "waiting" | "unread";
 /** What the record calls the things an answer names by their ids alone. */
 export type Names = {
-  /** An entity's name and kind; `null` where the registry has none by that id; what is said while it isn't known. */
-  readonly entity: (id: string) => { readonly label: string; readonly kind: EntityKind } | "unread" | null;
-  readonly document: (id: string) => HeldDocument | "unread" | "unseen";
+  /** An entity's name and kind; `null` where the registry has none by that id. */
+  readonly entity: (id: string) => { readonly label: string; readonly kind: EntityKind } | Untold | null;
+  /** A document, or an event, as it is held; `unseen` where it isn't there for the member to see. */
+  readonly document: (id: string) => HeldDocument | Untold | "unseen";
+  readonly event: (id: string) => Event | Untold | "unseen";
 };
 export type Named<T> = { readonly given: T; readonly names: Names };
 /** The ids an answer names. */
-export type Ids = { readonly entities?: Iterable<string>; readonly documents?: Iterable<string> };
+export type Ids = {
+  readonly entities?: Iterable<string>;
+  readonly documents?: Iterable<string>;
+  readonly events?: Iterable<string>;
+};
 type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
 type Came =
   | { readonly of: "labels"; readonly labels: readonly Label[] }
-  | { readonly of: "document"; readonly held: HeldDocument };
+  | { readonly of: "document"; readonly held: HeldDocument }
+  | { readonly of: "event"; readonly event: Event };
 
 /** The most ids one read of names takes (`substrate/entities`' `labels_of`). */
 const LABELS_MOST = 500;
 
 /** Asks for something, and for the names of what it names. */
-export function named<T>(ask: Ask<T>, ids: (given: T) => Ids): Ask<Named<T>> {
-  const wanted = (given: T): readonly [entities: readonly string[], documents: readonly string[]] => {
-    const { entities = [], documents = [] } = ids(given);
-    return [[...new Set(entities)], [...new Set(documents)]];
+export const named = <T>(ask: Ask<T>, ids: (given: T) => Ids): Ask<Named<T>> =>
+  taken(namedBeside<T, never>(ask, ids, null), ({ given, names }) => ({ given, names }));
+/** The same, with one thing more asked beside the names, which is read, refused or waiting by itself. */
+export function namedBeside<T, U>(
+  ask: Ask<T>,
+  ids: (given: T) => Ids,
+  also: Ask<U> | null,
+): Ask<Named<T> & { readonly beside: Reading<U> }> {
+  type Asked = Came | { readonly of: "beside"; readonly beside: U };
+  type Wanted = readonly [entities: readonly string[], documents: readonly string[], events: readonly string[]];
+  const wanted = (given: T): Wanted => {
+    const { entities = [], documents = [], events = [] } = ids(given);
+    return [[...new Set(entities)], [...new Set(documents)], [...new Set(events)]];
   };
   const pagesOf = (all: readonly string[]): readonly (readonly string[])[] =>
     Array.from({ length: Math.ceil(all.length / LABELS_MOST) }, (_, nth) =>
       all.slice(nth * LABELS_MOST, (nth + 1) * LABELS_MOST),
     );
   return taken(
-    each(ask, (given): readonly Ask<Came>[] => {
-      const [entities, documents] = wanted(given);
+    each(ask, (given): readonly Ask<Asked>[] => {
+      const [entities, documents, events] = wanted(given);
       return [
         ...pagesOf(entities).map((page) =>
           taken(look(OPS.labelsOf, { ids: page }), (labels): Came => ({ of: "labels", labels })),
@@ -115,33 +140,56 @@ export function named<T>(ask: Ask<T>, ids: (given: T) => Ids): Ask<Named<T>> {
         ...documents.map((document) =>
           taken(look(OPS.heldDocument, { document }), (held): Came => ({ of: "document", held })),
         ),
+        ...events.map((id) => taken(look(OPS.readEvent, { event: id }), (event): Came => ({ of: "event", event }))),
+        ...(also === null ? [] : [taken(also, (beside): Asked => ({ of: "beside", beside }))]),
       ];
     }),
     ({ given, each: came }) => {
-      const [entities, documents] = wanted(given);
+      const [entities, documents, events] = wanted(given);
       const pages = pagesOf(entities).length;
       const labels = new Map<string, Label>();
       for (const one of came.slice(0, pages))
         if (one.is === "read" && one.value.of === "labels")
           for (const label of one.value.labels) labels.set(label.id, label);
+      const last = came.at(-1);
+      const beside: Reading<U> =
+        last === undefined
+          ? { is: "waiting" }
+          : last.is !== "read"
+            ? last
+            : last.value.of === "beside"
+              ? { is: "read", value: last.value.beside }
+              : { is: "waiting" };
       return {
         given,
+        beside,
         names: {
           entity: (id) => {
             const found = labels.get(id);
-            if (found === undefined) return "unread";
+            if (found === undefined) return untold(came[Math.floor(entities.indexOf(id) / LABELS_MOST)]);
             return found.label === null || found.kind === null ? null : { label: found.label, kind: found.kind };
           },
           document: (id) => {
             const one = came[pages + documents.indexOf(id)];
             if (one?.is === "read" && one.value.of === "document") return one.value.held;
-            return one?.is === "refused" ? "unseen" : "unread";
+            return isRefused(one, "document_unknown") ? "unseen" : untold(one);
+          },
+          event: (id) => {
+            const one = came[pages + documents.length + events.indexOf(id)];
+            if (one?.is === "read" && one.value.of === "event") return one.value.event;
+            return isRefused(one, "event_unknown") ? "unseen" : untold(one);
           },
         },
       };
     },
   );
 }
+
+/** Whether something asked is still on its way, or could not be read. */
+const untold = (reading: Reading<unknown> | undefined): Untold => (reading?.is === "waiting" ? "waiting" : "unread");
+/** Whether an op refused for just that: only then is what was asked for not there, and not unread. */
+const isRefused = (reading: Reading<unknown> | undefined, code: "document_unknown" | "event_unknown"): boolean =>
+  reading?.is === "refused" && reading.refusal.code === code;
 
 /** The day it is now where the member is, as the ops that read a day take it. */
 export function today(now: () => number): {
@@ -182,33 +230,54 @@ export const entityThing = (
   { id, label, kind }: Pick<Entity, "id" | "label" | "kind">,
   card: readonly ViewPart[] = [],
 ): View => thing({ kind: "entity", id, name: called(label), card: [kindWord(kind), ...card] });
+/** What is said in place of a name that isn't known yet. */
+export const UNTOLD = {
+  waiting: "screen.subject.name-waiting",
+  unread: "screen.subject.name-unread",
+} as const satisfies Readonly<Record<Untold, WordKey>>;
 /** Names an entity that something else names. */
 export function entityNamed(names: Names, id: string): View {
   const known = names.entity(id);
-  if (known === "unread") return said("screen.subject.name-unread");
+  if (typeof known === "string") return said(UNTOLD[known]);
   return known === null ? said("screen.subject.no-name") : entityThing({ id: id as Entity["id"], ...known });
 }
 /** What something the record names is called, as plain text, where it is known. */
 export const labelIn = (names: Names, id: string): string | null => {
   const known = names.entity(id);
-  return known === "unread" || known === null ? null : known.label;
+  return typeof known === "string" || known === null ? null : known.label;
 };
+/** The same, with what stands in the name's place where it isn't known, for a list to choose from. */
+export function labelSaid(names: Names, id: string): View {
+  const known = names.entity(id);
+  if (typeof known === "string") return said(UNTOLD[known]);
+  return known === null ? said("screen.subject.no-name") : called(known.label);
+}
 
 /** What a document is called: its name, or the address it is of. */
 export const documentName = ({ name, address }: Pick<HeldDocument, "name" | "address">): View =>
   name !== null ? called(name) : address !== null ? identifier(address) : said("screen.subject.document-no-name");
 export function documentNamed(names: Names, id: string): View {
   const held = names.document(id);
-  if (held === "unread") return said("screen.subject.name-unread");
-  // A document that isn't held and one that isn't theirs to see answer alike, so no more is said of either.
-  if (held === "unseen") return said("screen.subject.document-unseen");
-  return thing({ kind: "document", id, name: documentName(held), card: [said("screen.subject.document-card")] });
+  return typeof held === "string" ? documentUntold(held) : documentThing(id, held);
 }
-/** A passage: its document, and where in it. */
-export const passageNamed = (names: Names, { document, extent }: CitedPassage): View =>
-  extent.kind === "document"
-    ? documentNamed(names, document)
-    : together(documentNamed(names, document), called(", "), called(extent.ref));
+// A document that isn't held and one that isn't theirs to see answer alike, so no more is said of either.
+const documentUntold = (why: Untold | "unseen"): View =>
+  said(why === "unseen" ? "screen.subject.document-unseen" : UNTOLD[why]);
+const documentThing = (id: string, held: HeldDocument): View =>
+  thing({ kind: "document", id, name: documentName(held), card: [said("screen.subject.document-card")] });
+/** The same in plain words, for a list to choose from. */
+export function documentSaid(names: Names, id: string): View {
+  const held = names.document(id);
+  return typeof held === "string" ? documentUntold(held) : documentName(held);
+}
+/** A passage: its document, and where in it, or that this could not be checked. */
+export const passageNamed = (names: Names, { document, extent, ...held }: CitedPassage & Unchecked): View =>
+  inLine(
+    extent.kind === "document"
+      ? documentNamed(names, document)
+      : together(documentNamed(names, document), called(", "), called(extent.ref)),
+    ...doubtsOf(held),
+  );
 
 // ---- what a claim rests on ----
 
@@ -220,8 +289,34 @@ export function gradeOf(given: Grade): View {
     : grade({ scale: given.scale, letter: given.letter });
 }
 
+/** What is said beside something a document gave: that a later reading of it no longer gives this; and that it can't be
+ *  told whether the passage lies inside the document. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export const doubtsOf = ({ stale, unchecked }: Stale & Unchecked): readonly ViewPart[] => [
+  stale === undefined ? null : said("screen.subject.stale"),
+  unchecked === undefined ? null : undetermined(said("screen.subject.unchecked")),
+];
+
+/** The spaces identifiers are of, each in words. */
+const SPACES: Readonly<Record<SchemeIdentifier["space"], WordKey>> = {
+  enactment: "screen.subject.space-enactment",
+  project: "screen.subject.space-project",
+  fund: "screen.subject.space-fund",
+  parcel: "screen.subject.space-parcel",
+  account: "screen.subject.space-account",
+  object: "screen.subject.space-object",
+  vendor: "screen.subject.space-vendor",
+  proceeding: "screen.subject.space-proceeding",
+  person: "screen.subject.space-person",
+  body: "screen.subject.space-body",
+  office: "screen.subject.space-office",
+  institution: "screen.subject.space-institution",
+};
+export const spaceWord = (space: SchemeIdentifier["space"]): View => said(SPACES[space]);
+
 /** What a line rests on: a passage, a place's own list, a row of a source's own system, or somebody's word. */
-// canon:3pk6ph — A line's grade has two parts: who asserts it, and how each end resolved
+// canon:3pk6ph — A line's grade: who asserts it, and how each end resolved
 export function basisOf(names: Names, basis: LineBasis): View {
   if ("passage" in basis) return passageNamed(names, basis.passage);
   if ("rule" in basis) return said("screen.subject.from-places");
@@ -247,18 +342,34 @@ export function dateOf(bound: Bound): string | null {
   if (bound === null || typeof bound === "string") return bound;
   if (typeof bound.value === "string") return bound.value;
   const at = bound.at ?? null;
-  return at === null ? null : typeof at === "string" ? at.slice(0, 10) : at.value;
+  return at === null ? null : typeof at === "string" ? at : at.value;
 }
+/** Shows a bound's date: an instant by its time in the team's zone, since the day it fell on turns on that. */
+const INSTANT = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
+export const dateShown = (date: string): View => (INSTANT.test(date) ? moment(date) : day(date));
 /** When something held: from when, and until when. An end that isn't stated is said to be so, and never read as "now". */
 // canon:gje7x7 — Undetermined
 export function period({ valid }: Valid): View {
   const [from, to] = [dateOf(valid.from), dateOf(valid.to)];
-  if (from === null && to === null) return undetermined(said("screen.subject.no-dates"));
-  if (from !== null && to !== null) return together(day(from), called(" – "), day(to));
-  return from !== null
-    ? together(said("screen.subject.from"), gapless, day(from), called(", "), said("screen.subject.no-end"))
-    : together(said("screen.subject.until"), gapless, day(to as string), called(", "), said("screen.subject.no-start"));
+  if (from === null && to === null)
+    return undetermined(said(byEvent(valid.from) || byEvent(valid.to) ? "screen.subject.event-undated" : NO_DATES));
+  return periodSaid({ valid });
 }
+/** The same in plain words, for a list to choose from, where nothing explains itself. */
+export function periodSaid({ valid }: Valid): View {
+  const [from, to] = [dateOf(valid.from), dateOf(valid.to)];
+  const start = byEvent(valid.from) ? "screen.subject.start-by-event" : "screen.subject.no-start";
+  const end = byEvent(valid.to) ? "screen.subject.end-by-event" : "screen.subject.no-end";
+  if (from === null && to === null) return together(said(start), called(", "), said(end));
+  if (from !== null && to !== null) return together(dateShown(from), called(" – "), dateShown(to));
+  return from !== null
+    ? together(said("screen.subject.from"), gapless, dateShown(from), called(", "), said(end))
+    : together(said("screen.subject.until"), gapless, dateShown(to as string), called(", "), said(start));
+}
+const NO_DATES = "screen.subject.no-dates";
+/** Whether an event is stated to set a bound: where that event has no day, the bound is stated and its day isn't known. */
+const byEvent = (bound: Bound): boolean =>
+  bound !== null && typeof bound !== "string" && (bound.event ?? null) !== null;
 /** Puts what has dates in order, the latest first, and what has none last. */
 export const latestFirst = <T extends { readonly valid: Valid }>(all: readonly T[]): readonly T[] =>
   all.toSorted((one, other) =>

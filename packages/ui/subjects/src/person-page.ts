@@ -9,11 +9,13 @@ import type {
   DeclaredRelation,
   DocumentId,
   Entity,
+  EntityKind,
   Page,
   Resolution,
   Unresolved,
 } from "@civicsmith/substrate-entities";
 import type { Candidate, IdentityCluster, Line, PersonFact } from "@civicsmith/substrate-organisations";
+import type { Derived } from "@civicsmith/substrate-ties";
 import type { Event } from "@civicsmith/substrate-time";
 import type { Walked } from "@civicsmith/substrate-traverse";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
@@ -27,6 +29,9 @@ export type WhomKey = "state" | "tie" | "claim";
 /** The lists of the page that are read a page at a time. */
 export type ListKey = "lines" | "offices" | "events" | "documents" | "naming";
 
+/** The forms of the page. */
+export type FormKey = "state" | "tie" | "claim" | "alias" | "body" | "register" | "remove";
+
 export type Memory = {
   /** What was the center of the graph, the center now last; empty while it is whom the page is about. */
   readonly trail: readonly string[];
@@ -38,12 +43,18 @@ export type Memory = {
   readonly statedBy: string;
   readonly claimBasis: string;
   readonly ground: string;
-  /** How many acts were taken here, so that the fields for the next begin blank. */
-  readonly made: number;
+  /** The kind last stated, whose act stays drawn with its receipt until another is chosen. */
+  readonly stated: string;
+  /** How many times each form was sent, so that its fields begin blank for the next. */
+  readonly made: Readonly<Record<FormKey, number>>;
   /** The references that are still not matched after the record was asked to match them. */
   readonly unmatched: readonly string[];
-  /** How many documents joining those that name them read, the last time it was asked here. */
-  readonly joined: number | null;
+  /** The names that were matched here to somebody other than whom the page is about. */
+  readonly elsewhere: readonly { readonly key: string; readonly text: string; readonly entity: string }[];
+  /** Whether a record that may be the same person was taken from the list, for the claim to stand open beneath it. */
+  readonly comparing: boolean;
+  /** What joining the documents that name them did, the last time it was asked here. */
+  readonly joined: Pick<Derived, "documents" | "pairs" | "truncated"> | null;
   /** The number a register is to be followed for; `incomplete` where something of it was left out. */
   readonly following: { readonly register: string; readonly is: string; readonly value: string } | "incomplete" | null;
 };
@@ -72,14 +83,21 @@ export type More = {
   readonly candidates?: Named<readonly Candidate[]>;
   readonly offices?: Offices;
   readonly officeNames?: Named<Page<Line>>;
-  readonly follows?: { readonly items: readonly Follow[] };
+  readonly follows?: { readonly items: readonly Follow[]; readonly next: string | null };
 };
 export type Reads = {
   readonly page: Bundle<Entity, More>;
   readonly registers: { readonly items: readonly Register[]; readonly next: string | null };
-  /** The lines of the record chosen to be claimed the same, to find what both hold. */
+  /** The lines from each of the two records chosen to be claimed the same, to find what both hold. */
+  readonly ownLines?: Named<Page<Line>>;
   readonly otherLines?: Named<Page<Line>>;
-  readonly toFollow?: Extract<Follow["subject"], { readonly of: "register_query" }>;
+  /** Whom names were matched to that were matched elsewhere. */
+  readonly elsewhere?: readonly {
+    readonly id: string;
+    readonly label: string | null;
+    readonly kind: EntityKind | null;
+  }[];
+  readonly toFollow?: Named<Extract<Follow["subject"], { readonly of: "register_query" }>>;
 } & { readonly [K in SourceKey as `source-${K}`]?: SearchAnswer } & {
   readonly [K in WhomKey as `whom-${K}`]?: Page<Entity>;
 };
@@ -96,5 +114,7 @@ export const turning =
   ({ memory, remember }: PersonView, list: ListKey) =>
   (turned: Turned): void =>
     remember({ turned: { ...memory.turned, [list]: turned } });
+/** That a form was sent once more. */
+export const onceMore = ({ made }: Memory, form: FormKey): Memory["made"] => ({ ...made, [form]: made[form] + 1 });
 /** What a part draws where its reading was not asked, which happens to no part that is drawn. */
 export const unasked: Reading<never> = { is: "waiting" };

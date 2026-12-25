@@ -7,11 +7,11 @@ import {
   act,
   type Choice,
   called,
-  day,
   field,
   fold,
   form,
   layout,
+  moment,
   row,
   said,
   section,
@@ -25,8 +25,21 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { gapless, gradeOf, labelIn, latestFirst, type Names, note, passageNamed, period } from "./parts.ts";
-import type { Part } from "./person-page.ts";
+import {
+  documentSaid,
+  dot,
+  gapless,
+  gradeOf,
+  inLine,
+  labelSaid,
+  latestFirst,
+  type Names,
+  note,
+  passageNamed,
+  period,
+  periodSaid,
+} from "./parts.ts";
+import { onceMore, type Part } from "./person-page.ts";
 
 const factRow = (names: Names, fact: PersonFact): View =>
   row({
@@ -46,7 +59,7 @@ const factRow = (names: Names, fact: PersonFact): View =>
         : together(
             said({ key: "screen.person.withdrawn-by", values: { member: fact.withdrawn.by } }),
             gapless,
-            day(fact.withdrawn.at.slice(0, 10)),
+            moment(fact.withdrawn.at),
             called(": "),
             written(fact.withdrawn.reason),
           ),
@@ -91,7 +104,10 @@ const GROUNDS = {
   lawful_demand: true,
 } as const satisfies Readonly<Record<ExpungeGround["ground"], true>>;
 
-/** What can be removed here, as it is chosen from. */
+/** What can be removed here, as it is chosen from. Nothing removed comes back, so each says all that tells it from
+ *  another: what it states, in which direction, when it held, by what source, who recorded it and when, and whether it
+ *  was withdrawn. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 const removable = (part: Part): readonly Choice[] => {
   const { facts, lines } = part.more;
   return [
@@ -100,30 +116,54 @@ const removable = (part: Part): readonly Choice[] => {
       : facts.value.given.map(
           (one): Choice => ({
             value: `fact ${one.id}`,
-            words: together(
-              said(codeWord("organisations.person-fact-kind", one.kind)),
-              called(": "),
-              called(one.value),
+            words: inLine(
+              together(
+                said(codeWord("organisations.person-fact-kind", one.kind)),
+                called(": "),
+                strong(called(one.value)),
+              ),
+              ...recorded(one, documentSaid(facts.value.names, one.cites.document)),
             ),
           }),
         )),
     ...(lines.is !== "read"
       ? []
-      : lines.value.given.items.map(
-          (one): Choice => ({ value: `line ${one.id}`, words: lineCalled(lines.value.names, one, part.entity.id) }),
-        )),
+      : lines.value.given.items.map((one): Choice => {
+          const { names } = lines.value;
+          return {
+            value: `line ${one.id}`,
+            words: inLine(
+              lineCalled(names, one, part.entity.id),
+              ...recorded(one, "passage" in one.basis ? documentSaid(names, one.basis.passage.document) : null),
+            ),
+          };
+        })),
   ];
 };
+const recorded = (
+  { valid, by, at, withdrawn }: Pick<Line | PersonFact, "valid" | "by" | "at" | "withdrawn">,
+  source: ViewPart,
+): readonly ViewPart[] => [
+  periodSaid(valid),
+  source,
+  together(said({ key: "screen.person.recorded-by", values: { member: by } }), gapless, moment(at)),
+  withdrawn === null ? null : said("screen.person.is-withdrawn"),
+];
 /** A line in plain words, for a list to choose from, where nothing may explain itself. */
 function lineCalled(names: Names, line: Line, self: string): View {
-  const other = "entity" in line.from && line.from.entity !== self ? line.from.entity : line.to.entity;
-  const label = labelIn(names, other);
-  return together(
-    said(codeWord("organisations", line.kind)),
-    called(": "),
-    line.title === null ? null : called(`${line.title}, `),
-    label === null ? said("screen.subject.no-name") : called(label),
-  );
+  const from = "entity" in line.from ? line.from.entity : null;
+  const kind = said(codeWord("organisations", line.kind));
+  const title = line.title === null ? null : called(`, ${line.title}`);
+  return from === self
+    ? together(kind, called(": "), strong(labelSaid(names, line.to.entity)), title)
+    : together(
+        strong(from === null ? said("screen.subject.no-name") : labelSaid(names, from)),
+        dot,
+        kind,
+        gapless,
+        said("screen.person.this"),
+        title,
+      );
 }
 
 /** Removing something for good: what it does, what goes, on which ground, and what the ground has to name. */
@@ -132,9 +172,13 @@ function lineCalled(names: Names, line: Line, self: string): View {
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export function removing(part: Part): ViewPart {
   const { memory, remember } = part.view;
+  const { facts, lines } = part.more;
   const choices = removable(part);
-  if (choices.length === 0) return null;
-  const key = `remove-${memory.made}`;
+  const [turned, gone] = [memory.turned.lines.length > 0, memory.made.remove];
+  const unread = [facts, lines].some((one) => one?.is === "refused" || one?.is === "unreached");
+  const paged = turned || (lines.is === "read" && lines.value.given.next !== null);
+  if (choices.length === 0 && !unread && !paged && gone === 0) return null;
+  const key = `remove-${gone}`;
   return section(
     "screen.person.correction",
     fold(
@@ -142,11 +186,14 @@ export function removing(part: Part): ViewPart {
       "screen.person.remove",
       form(
         note("screen.person.remove-says"),
+        // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+        unread ? note("screen.person.remove-unread") : null,
+        paged ? note("screen.person.remove-paged") : null,
         field({
           name: `${key}-what`,
           label: "screen.person.remove-what",
           takes: { one: choices },
-          choices: "menu",
+          choices: "plain",
         }),
         field({
           name: `${key}-ground`,
@@ -182,8 +229,17 @@ export function removing(part: Part): ViewPart {
               if (Object.values(ground).includes("")) return { missing: "screen.intake.ground-more" };
               return { item: { [what]: id }, ground };
             },
-            then: () => remember({ made: memory.made + 1, ground: "" }),
+            then: () => remember({ made: onceMore(memory, "remove"), ground: "" }),
           }),
+          // What can never be undone is pressed once, so each removal has an act of its own; the last one keeps its
+          // receipt beside it.
+          // canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
+          gone === 0
+            ? null
+            : act(OPS.expunge, {
+                key: `remove-${gone - 1}`,
+                args: () => ({ missing: "screen.person.remove-needed" }),
+              }),
         ),
       ),
     ),

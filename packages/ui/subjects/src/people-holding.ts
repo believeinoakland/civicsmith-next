@@ -54,14 +54,18 @@ export const holdersIn = (reading: Reading<HeldPosts>): View =>
           beneath: [period(line.valid), basisOf(names, line.basis)],
         });
       return [
-        layout("sheet", ...staff.map(rowOf)),
+        staff.length === 0 ? null : layout("sheet", ...staff.map(rowOf)),
         undetermined.length === 0 ? null : note("screen.people.holding-undetermined"),
         undetermined.length === 0 ? null : layout("sheet", ...undetermined.map(({ line }) => rowOf(line))),
-        truncated ? note("screen.people.holding-cut") : null,
+        truncated
+          ? note(
+              staff.length + undetermined.length === 0 ? "screen.people.holding-none-cut" : "screen.people.holding-cut",
+            )
+          : null,
       ];
     },
     {
-      none: ({ given: { staff, undetermined } }) => staff.length + undetermined.length === 0,
+      none: ({ given: { staff, undetermined, truncated } }) => staff.length + undetermined.length === 0 && !truncated,
       empty: note("screen.people.holding-none"),
     },
   );

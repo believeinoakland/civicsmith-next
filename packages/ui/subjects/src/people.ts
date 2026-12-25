@@ -142,21 +142,14 @@ const nothingAsked = ({ memory, address }: People): boolean =>
 // canon:rf46rp — An empty screen offers a next step only on something the member has just created
 function nobody(view: People): View {
   const { memory } = view;
+  // How somebody enters the record is said in words, and no way there is offered.
   const [is, says]: readonly [View, Phrase] =
     memory.words !== ""
       ? [said({ key: "screen.people.none-found", values: { words: memory.words } }), "screen.people.none-found-says"]
       : nothingAsked(view)
         ? [said("screen.people.none"), "screen.people.none-says"]
         : [said("screen.people.none-of-kind"), "screen.people.none-of-kind-says"];
-  return together(
-    layout("sheet", row({ mark: withIcon("nobody"), words: [strong(is), gapless, said(says)] })),
-    layout(
-      "links",
-      memory.words !== ""
-        ? link(ELSEWHERE.find, withIcon("search", said("screen.people.look-in-documents")))
-        : link(ELSEWHERE.add, withIcon("add", said("screen.people.capture"))),
-    ),
-  );
+  return layout("sheet", row({ mark: withIcon("nobody"), words: [strong(is), gapless, said(says)] }));
 }
 
 function directory(view: People, list: Reading<Reads["list"]>): View {
@@ -188,6 +181,7 @@ const inABody = ({ memory, remember, readings }: People): View => {
       stands: memory.body,
       change: (body) => remember({ body }),
       found: atTimes(readings.bodies),
+      kinds: SHOWN.organizations[1],
       but: null,
     }),
     holding === undefined ? null : holdersIn(holding),
@@ -227,6 +221,7 @@ export const people: Screen<Reads, Memory> = {
       adding({
         anything: shown !== "both" && shown !== "people" && shown !== "organizations",
         near: atTimes(readings.near),
+        nearTo: memory.near,
         typed: (near) => remember({ near }),
         made: (entity) => go(screenAddress(AT.person, { subject: entity })),
       }),

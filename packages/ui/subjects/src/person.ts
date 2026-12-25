@@ -44,16 +44,17 @@ import { askGraph, connectionsOn } from "./person-graph.ts";
 import { linesOn } from "./person-lines.ts";
 import { keepsKey, officesIn, officesOn, whoKey } from "./person-offices.ts";
 import type { Memory, More, NamingAsked, OfficeAsked, Part, Reads, SourceKey, WhomKey } from "./person-page.ts";
-import { passagesOf, sameOn } from "./person-same.ts";
+import { CANDIDATES, passagesOf, sameOn } from "./person-same.ts";
 import { heldKey, refsKey, saysOn } from "./person-says.ts";
-import { addStatement, endsLookedFor } from "./person-stating.ts";
+import { addStatement, kindsFor } from "./person-stating.ts";
 
 /** How many stand on a page of each list. Each document one names is asked for by itself, for its name. */
 const LINES = 50;
+/** How many statements of each of two records are looked through for what both hold: the most one read takes. */
+const SHARED = 500;
 const OFFICES = 25;
 const DOCUMENTS = 25;
 const NAMING = 10;
-const CANDIDATES = 10;
 const REGISTERS = 200;
 const FOLLOWS = 20;
 
@@ -71,6 +72,13 @@ const askLines = (
     entities: items.flatMap(endsOf),
     documents: items.flatMap(documentsOf),
   }));
+
+/** What one record holds, to be set beside what another does. */
+const askHeld = (entity: string): Ask<Named<Page<Line>>> =>
+  named(
+    look(OPS.linesOf, { entity, kinds: null, direction: "from", withdrawn: false, after: null, limit: SHARED }),
+    ({ items }) => ({ entities: items.map(({ to }) => to.entity) }),
+  );
 
 /** The offices in an organization, with what is asked of each. */
 const askOffices = (
@@ -158,7 +166,8 @@ function askMore(
         entities: [...("records" in cluster ? cluster.records : []), ...cluster.claims.flatMap(({ a, b }) => [a, b])],
         documents: cluster.claims.flatMap(passagesOf).map(({ document }) => document),
       })),
-      candidates: named(look(OPS.samePersonCandidates, { person: id, limit: CANDIDATES }), (all) => ({
+      // One more than is shown is asked for, to tell whether there are others.
+      candidates: named(look(OPS.samePersonCandidates, { person: id, limit: CANDIDATES + 1 }), (all) => ({
         entities: all.map(({ person }) => person),
       })),
     }),
@@ -216,8 +225,11 @@ export const person: Screen<Reads, Memory> = {
     statedBy: "",
     claimBasis: "",
     ground: "",
-    made: 0,
+    stated: "",
+    made: { state: 0, tie: 0, claim: 0, alias: 0, body: 0, register: 0, remove: 0 },
     unmatched: [],
+    elsewhere: [],
+    comparing: false,
     joined: null,
     following: null,
   },
@@ -226,21 +238,22 @@ export const person: Screen<Reads, Memory> = {
     registers: look(OPS.registers, { which: "all", after: null, limit: REGISTERS }),
     ...(memory.following !== null &&
       memory.following !== "incomplete" && {
-        toFollow: look(OPS.identifierSubject, {
-          register: memory.following.register,
-          is: memory.following.is as IdentifierIs,
-          value: memory.following.value,
-        }),
+        toFollow: named(
+          look(OPS.identifierSubject, {
+            register: memory.following.register,
+            is: memory.following.is as IdentifierIs,
+            value: memory.following.value,
+          }),
+          ({ entity }) => ({ entities: entity === null ? [] : [entity] }),
+        ),
       }),
+    ...(memory.elsewhere.length > 0 && {
+      elsewhere: look(OPS.labelsOf, { ids: [...new Set(memory.elsewhere.map(({ entity }) => entity))] }),
+    }),
     ...(memory.whom.claim.chosen !== null &&
       memory.claimBasis === "corroborated" && {
-        otherLines: askLines(memory.whom.claim.chosen.id, {
-          kinds: null,
-          direction: "from",
-          withdrawn: false,
-          after: null,
-          limit: LINES,
-        }),
+        ownLines: askHeld(subject ?? ""),
+        otherLines: askHeld(memory.whom.claim.chosen.id),
       }),
     ...Object.fromEntries(
       SOURCES.flatMap((key) =>
@@ -253,15 +266,7 @@ export const person: Screen<Reads, Memory> = {
       WHOM.flatMap((key) =>
         memory.whom[key].words === "" || memory.whom[key].chosen !== null
           ? []
-          : [
-              [
-                `whom-${key}`,
-                lookForWhom(
-                  memory.whom[key].words,
-                  key === "claim" ? ["person"] : key === "state" ? endsLookedFor(memory) : null,
-                ),
-              ],
-            ],
+          : [[`whom-${key}`, lookForWhom(memory.whom[key].words, kindsFor(memory, key))]],
       ),
     ),
   }),

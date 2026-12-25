@@ -45,11 +45,12 @@ const KINDS: Readonly<Record<"whom" | "anything", readonly (readonly [EntityKind
 
 /** Those that already have a name like the one typed, so that nobody is entered twice. */
 // canon:b2hfhj — There is one entity per person across every role and every source
-function alreadyThere(near: Reading<Page<Entity>> | undefined): View | null {
-  if (near?.is !== "read") return null;
-  const { items } = near.value;
+function alreadyThere(near: Reading<Page<Entity>> | undefined, words: string): View | null {
+  if (near === undefined || near.is === "waiting") return null;
+  if (near.is !== "read") return note("screen.people.near-unread");
+  const { items, next } = near.value;
   return items.length === 0
-    ? note("screen.people.near-none")
+    ? note({ key: "screen.people.near-none", values: { words } })
     : together(
         note("screen.people.near"),
         layout(
@@ -63,12 +64,15 @@ function alreadyThere(near: Reading<Page<Entity>> | undefined): View | null {
             }),
           ),
         ),
+        next === null ? null : note("screen.people.near-more"),
       );
 }
 
 export const adding = (given: {
   readonly anything: boolean;
   readonly near: Reading<Page<Entity>> | undefined;
+  /** The words those were looked for by. */
+  readonly nearTo: string;
   readonly typed: (name: string) => void;
   readonly made: (entity: string) => void;
 }): View =>
@@ -82,7 +86,7 @@ export const adding = (given: {
         takes: "line",
         paused: (name) => given.typed(name.trim()),
       }),
-      alreadyThere(given.near),
+      alreadyThere(given.near, given.nearTo),
       field({
         name: "new-kind",
         label: given.anything ? "screen.people.new-kind-anything" : "screen.people.new-kind",

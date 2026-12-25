@@ -45,7 +45,8 @@ function choosing<T, A>(given: {
   readonly found: Reading<A> | undefined;
   readonly shown: (chosen: T) => ViewPart;
   readonly offered: (answer: A) => readonly { readonly value: string; readonly words: View; readonly is: T }[];
-  readonly none: ViewPart;
+  /** What is said where none of what was found can be chosen. */
+  readonly none: (answer: A) => ViewPart;
   readonly more: (answer: A) => boolean;
 }): View {
   const { key, label, help, placeholder, stands, change, found } = given;
@@ -84,7 +85,7 @@ function choosing<T, A>(given: {
       ? null
       : state(found, (answer) => {
           const offered = given.offered(answer);
-          if (offered.length === 0) return given.none;
+          if (offered.length === 0) return given.none(answer);
           return together(
             field({
               name: `${key}-found`,
@@ -119,6 +120,8 @@ export const chooseWhom = (given: {
   readonly stands: Looking<Whom>;
   readonly change: (stands: Looking<Whom>) => void;
   readonly found: Reading<Page<Entity>> | undefined;
+  /** The kinds that were looked for, `null` for all. */
+  readonly kinds: readonly EntityKind[] | null;
   /** The one the screen is about, which is never offered as the other end of something. */
   readonly but: string | null;
 }): View =>
@@ -130,10 +133,16 @@ export const chooseWhom = (given: {
       items
         .filter(({ id }) => id !== given.but)
         .map((is) => ({ value: is.id, is, words: inLine(called(is.label), kindWord(is.kind)) })),
-    none: together(
-      note("screen.subject.whom-none"),
-      layout("links", link(screenAddress(AT.people), said("screen.people.add"))),
-    ),
+    // Somebody not found is added under People, so it is said where they may be held all the same.
+    // canon:b2hfhj — There is one entity per person across every role and every source
+    none: ({ items, next }) =>
+      together(
+        items.length > 0
+          ? note("screen.subject.whom-only-this")
+          : note(given.kinds === null ? "screen.subject.whom-none" : "screen.subject.whom-none-of-kind"),
+        next === null ? null : note("screen.subject.choose-more"),
+        layout("links", link(screenAddress(AT.people), said("screen.subject.whom-people"))),
+      ),
     more: ({ next }) => next !== null,
   });
 
@@ -188,8 +197,8 @@ function sourcesIn({ lanes, documents }: SearchAnswer): readonly Source[] {
 }
 
 /** Whether a search left something out that more words would bring. */
-const cut = ({ lanes }: SearchAnswer): boolean =>
-  lanes.some((lane) => !lane.searched || lane.next !== null || lane.looked !== "whole");
+const cut = ({ lanes, unread }: SearchAnswer): boolean =>
+  unread || lanes.some((lane) => !lane.searched || lane.next !== null || lane.looked !== "whole");
 
 export const chooseSource = (given: {
   readonly key: string;
@@ -216,6 +225,7 @@ export const chooseSource = (given: {
       ),
     offered: (answer) =>
       sourcesIn(answer).map((is) => ({ value: JSON.stringify(is.passage), is, words: sourceShown(is) })),
-    none: note("screen.subject.source-none"),
+    // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+    none: (answer) => note(cut(answer) ? "screen.subject.source-none-cut" : "screen.subject.source-none"),
     more: cut,
   });

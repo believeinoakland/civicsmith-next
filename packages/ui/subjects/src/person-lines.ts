@@ -6,9 +6,9 @@ import type { Line } from "@civicsmith/substrate-organisations";
 import {
   act,
   called,
-  day,
   fold,
   layout,
+  moment,
   origin,
   type Phrase,
   row,
@@ -37,6 +37,7 @@ import {
   pager,
   period,
   sortOf,
+  wordFor,
 } from "./parts.ts";
 import { type Part, turning } from "./person-page.ts";
 
@@ -71,11 +72,15 @@ const withdrawnBy = (names: Names, { withdrawn }: Pick<Line, "withdrawn">): View
     : together(
         said({ key: "screen.person.withdrawn-by", values: { member: withdrawn.by } }),
         gapless,
-        day(withdrawn.at.slice(0, 10)),
+        moment(withdrawn.at),
         withdrawn.reason === null
           ? together(dot, said("screen.person.withdrawn-by-source"))
           : together(called(": "), written(withdrawn.reason)),
       );
+
+/** Which party or kind a line that has several is of, such as the supplier of a contract. */
+const roleSaid = (role: string): View =>
+  said(wordFor("screen.person", `role-${role}`) ?? "screen.person.role-unworded");
 
 /** A line as a row, with what it rests on, how it is graded, and the act that withdraws it. */
 // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
@@ -88,6 +93,7 @@ export const lineRow = (names: Names, line: Line, self: string, says: View = lin
     beneath: [
       period(line.valid),
       line.capacity === null ? null : said(codeWord("organisations", line.capacity)),
+      line.role === null ? null : roleSaid(line.role),
       basisOf(names, line.basis),
       // How each end was matched is the grade's other part, and is told where a document names the two.
       line.ends === null || "testimony" in line.basis
