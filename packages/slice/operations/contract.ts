@@ -628,9 +628,10 @@ export const REMOVAL_WINDOW_HOURS: 24 = REMOVAL_WINDOW_HOURSImpl;
  *  **What is flagged**: a change judged `changed` or `undetermined`, and a confirmed removal, which may be
  *  concealment. The version judged against is never moved by a look (`takeVersion`), so a changed source goes on
  *  reading as changed, and raises nothing more until it serves something new, or goes back to that version and changes
- *  again. What cannot be told of a version is flagged once: another of which it can't be told either flags nothing
- *  more, while a change was flagged and the source has not been found since to serve the version judged against. One
- *  flagged so and then judged `changed` is flagged as that. An archive's copy no newer than the version judged against
+ *  again, or serves a changed version after its removal was flagged. What cannot be told of a version is flagged once:
+ *  another of which it can't be told either flags nothing more, while a change was flagged and the source has since
+ *  neither been found to serve the version judged against nor had its removal flagged. One flagged so and then judged
+ *  `changed` is flagged as that. An archive's copy no newer than the version judged against
  *  is no change of the source: it is kept, and flags and tells nothing.
  *
  *  **What is written on the document** (`intake/capture`'s `recordSourceStatus`), on the version judged against and on

@@ -456,9 +456,13 @@ export type JoinedBy = {
 /** What a passage or a rule does for the claim of the question it is a leg of. */
 export type SideRole = "supports" | "cuts_against";
 
-/** A judgment that two assertions are no conflict: which; who gave it, the machine or a member by name; why; when; and
- *  the id by which its words may be expunged, which no other op answers to. It is told here, beside the pair, and
- *  never as a conflict. A member who thinks otherwise says so with `flagCandidate`. */
+/** A judgment that two assertions are no conflict: which; who gave it, the machine or a member by name; why; when;
+ *  whether more stood at the place of a side then than was read, or may have (`readInPart`), so that it says nothing
+ *  of the rest; and the id by which its words may be expunged, which no other op answers to. It is told here, beside
+ *  the pair, and never as a conflict. One given on text read in part settles nothing: the pair is still to be judged,
+ *  and once all of it is read a judgment given then stands before it. A member who thinks otherwise says so with
+ *  `flagCandidate`. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:n6qh7z — A candidate labeled precision or unrelated is never shown as a tension, and is counted
 // canon:xx89t3 — Every authored act is attributed
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -468,6 +472,7 @@ export type JudgedNoConflict = {
   readonly by: "machine" | { readonly member: Actor };
   readonly reason: string | null;
   readonly at: Instant;
+  readonly readInPart: boolean;
 };
 
 /** Two assertions put side by side, as they are held now: what joined them; the two sides; the candidate made of them
@@ -488,8 +493,8 @@ export type Pair = JoinedBy & {
  *  nothing is said of it (`unread`); and, where none of its pairs is a candidate, why: `nothing_to_join`: the record
  *  holds nothing of the kind to bring together, which says that it is sparse there and never that it agrees;
  *  `not_formed`: only pairs that want a date or a kind; `awaiting_test`: pairs, of a key in `KEYS_AWAITING_TEST`;
- *  `not_judged`: pairs, of which some have been judged by nobody; `none_in_conflict`: pairs, each judged, and none
- *  said to conflict; `not_run`. A call with no recognized viewer is refused before it is answered. */
+ *  `not_judged`: pairs, of which some have been judged by nobody, or only on text read in part; `none_in_conflict`:
+ *  pairs, each judged on all that stands at its two places, and none said to conflict; `not_run`. A call with no recognized viewer is refused before it is answered. */
 // canon:6yqdpr — "No candidates" is never printed bare
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
@@ -557,13 +562,16 @@ export type JudgmentLabel = "world" | "record" | "precision" | "unrelated" | "un
 
 /** A pair as whoever judges it is shown it, and nothing more: the key, both sides' words, the date and the kind of
  *  each one's document, and the role of each where the key is `opposite_roles`; and what the key joined them
- *  through, in words: the question asked, the entity's name or the passage both rest on. */
+ *  through, in words: the question asked, the entity's name or the passage both rest on, `null` where its words can't
+ *  be given; and `throughInPart` says that more stands at that passage's place than was read, or may. */
 // canon:qtt0qv — The judgment sees only the two sides and their immediate context
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type PairToJudge = {
   readonly key: PairingKey;
   readonly a: JudgedSide;
   readonly b: JudgedSide;
-  readonly through: string;
+  readonly through: string | null;
+  readonly throughInPart?: true;
 };
 /** One side of it. What is not stated is left out, and never filled; and `inPart` says that more stands at its place
  *  than was read, or may, so that its silence says nothing. */

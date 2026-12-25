@@ -201,7 +201,8 @@ export async function formedBy(eyes: Eyes, key: C.PairingKey, a: C.Side, b: C.Si
   return null;
 }
 
-/** The candidates over two sides that the call may see: the conflict, and the judgment that there is none. */
+/** The candidates over two sides that the call may see: the conflict, and the judgment that there is none, one given on
+ *  all of their text before one given on a part of it. */
 export function candidatesOver(
   eyes: Eyes,
   a: C.Side,
@@ -211,7 +212,11 @@ export function candidatesOver(
     .rows(sql`SELECT * FROM ${CANDIDATE} WHERE pair = ${pairKey(a, b)} AND gave_way = 0 ORDER BY hides, n`)
     .map(candidateRead)
     .filter((one) => seesWhole(eyes, one));
-  return { conflict: all.find((one) => !isNoConflict(one)) ?? null, none: all.find(isNoConflict) ?? null };
+  const none = all.filter(isNoConflict);
+  return {
+    conflict: all.find((one) => !isNoConflict(one)) ?? null,
+    none: none.find(({ inPart }) => !inPart) ?? none[0] ?? null,
+  };
 }
 
 function noConflictOf(state: ContradictionState, one: Candidate): C.JudgedNoConflict {
@@ -221,6 +226,7 @@ function noConflictOf(state: ContradictionState, one: Candidate): C.JudgedNoConf
     by: one.machine ? "machine" : { member: one.by },
     reason: textsOf(state, one.id).words,
     at: one.at,
+    readInPart: one.inPart,
   };
 }
 
@@ -275,11 +281,13 @@ async function runKey(stated: Stated, key: C.PairingKey, about: About): Promise<
     if (formed.length === 0) return wants ? "not_formed" : "nothing_to_join";
     if (isAwaiting) return "awaiting_test";
     if (over.some(({ conflict }) => conflict !== null)) return null;
-    return over.some((pair) => pair.none === null) ? "not_judged" : "none_in_conflict";
+    // What was not read may say otherwise.
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    return over.some((pair) => pair.none === null || pair.none.inPart) ? "not_judged" : "none_in_conflict";
   };
   // By the silence of what was not read nothing is said of a pair.
   // canon:8ghvb1 — Undetermined is a first-class answer
-  const unread = formed.filter(({ a, b }) => eyes.words(a).inPart || eyes.words(b).inPart).length;
+  const unread = formed.filter(({ a, b }) => eyes.areInPart(a, b)).length;
   const report = { key, ran: true, formed: formed.length, truncated, unstated, unread, none: none() };
   const pairs: C.Pair[] = [];
   // canon:d932kp — Two projects' conclusions that cannot both hold are paired, shown only once the test corpus holds such a case

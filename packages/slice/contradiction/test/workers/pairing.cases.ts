@@ -168,6 +168,67 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", C.proposeJudgment, { request: null, proposal }), "pair_unformed");
   },
 
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:6yqdpr — "No candidates" is never printed bare
+  "a judgment that nothing conflicts, given on text read in part, says so and leaves the pair to be judged": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { rule } = await w.law(await w.read("Every lease of a pier is put to a vote.\n"));
+    const minutes = await w.read(halfScanned("The board let the pier."), { name: "minutes.pdf" });
+    const question = await w.open("Was the lease lawful?");
+    await w.cite(question, { target: { kind: "standard", norm: rule.norm, portion: "1" } });
+    await w.cite(
+      question,
+      { document: minutes, place: { kind: "document", ref: "document" } },
+      { role: "cuts_against" },
+    );
+    await w.settle();
+    const [pair] = (await ask(w, { question })).pairs;
+    if (pair === undefined) assert.fail("no pair");
+    const named = { key: pair.key, a: asked(pair.a), b: asked(pair.b) };
+    const quoted = { a: String(pair.a.words), b: String(pair.b.words) };
+    const proposal = { pair: named, label: "unrelated", quoted, reason: "It says nothing of a vote." } as const;
+    await w.done("ann", C.proposeJudgment, { request: null, proposal });
+    const { pairs, report } = await ask(w, { question });
+    assert.deepEqual([pairs[0]?.noConflict?.label, pairs[0]?.noConflict?.readInPart], ["unrelated", true]);
+    assert.equal(report("opposite_roles").none, "not_judged");
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a rule too long to be given and a passage two claims rest on say too that they were read in part": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const whole = { kind: "document", ref: "document" } as const;
+    const long = await w.read(halfScanned("Every lease is put to a vote. ".repeat(40_000)), { name: "code.pdf" });
+    const { rule } = await w.law(long, "1", whole);
+    const question = await w.open("Was the lease lawful?");
+    await w.cite(question, { target: { kind: "standard", norm: rule.norm, portion: "1" } });
+    const lease = await w.read("The board let the pier.\n");
+    await w.cite(question, { document: lease, place: whole }, { role: "cuts_against" });
+    await w.settle();
+    const { pairs, report } = await ask(w, { question });
+    const side = [pairs[0]?.a, pairs[0]?.b].find((one) => one !== undefined && "rule" in one.side);
+    assert.deepEqual([side?.words === null, side?.wordsAbsent, side?.readInPart], [true, "not_kept", true]);
+    assert.equal(report("opposite_roles").unread, 1);
+
+    const part = await w.read(halfScanned("The harbor office paid 40,000 dollars."), { name: "part.pdf" });
+    const none = await w.read("%PDF-1.7\nnothing of one", { name: "none.pdf" });
+    for (const [on, words] of [
+      [part, "The harbor office paid 40,000 dollars."],
+      [none, null],
+    ] as const) {
+      const one = await w.claims("What was paid?", "It paid 40,000 dollars.", { on });
+      const other = await w.claims("Was it paid whole?", "It paid 90,000 dollars.", { on });
+      const asks = { key: "same_passage", a: one.side, b: other.side } as const;
+      const [judged] = await w.done("run", C.pairsToJudge, { pairs: [asks] });
+      assert.deepEqual([judged?.through, judged?.throughInPart], [words, true]);
+    }
+  },
+
   // canon:8qveea — Six rules bring two assertions together to be compared
   "two claims that rest on one passage are a pair": async (state, env) => {
     const w = await world(state, env);

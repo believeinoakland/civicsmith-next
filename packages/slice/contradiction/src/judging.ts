@@ -57,10 +57,12 @@ async function judgedSide(stated: Stated, side: C.Side, role: C.SideRole | undef
     ...(inPart ? { inPart } : {}),
   };
 }
-function throughWords(eyes: Eyes, { through }: Formed): string {
-  if ("question" in through) return eyes.question(through.question)?.words ?? "";
-  if ("entity" in through) return labelOf(eyes, through.entity);
-  return eyes.words(passageSide(through.passage.document, through.passage.address)).words ?? "";
+// canon:8ghvb1 — Undetermined is a first-class answer
+function throughWords(eyes: Eyes, { through }: Formed): Pick<C.PairToJudge, "through" | "throughInPart"> {
+  if ("question" in through) return { through: eyes.question(through.question)?.words ?? null };
+  if ("entity" in through) return { through: labelOf(eyes, through.entity) };
+  const { words, inPart } = eyes.words(passageSide(through.passage.document, through.passage.address));
+  return { through: words, ...(inPart ? { throughInPart: inPart } : {}) };
 }
 
 export async function toJudgeRun(
@@ -83,7 +85,7 @@ export async function toJudgeRun(
       await judgedSide(stated, formed.a, formed.roles?.a),
       await judgedSide(stated, formed.b, formed.roles?.b),
     ];
-    answered.push({ key: formed.key, ...(turned ? { a: b, b: a } : { a, b }), through: throughWords(eyes, formed) });
+    answered.push({ key: formed.key, ...(turned ? { a: b, b: a } : { a, b }), ...throughWords(eyes, formed) });
   }
   return accept(answered);
 }
@@ -178,7 +180,11 @@ export async function proposeRun(
     if (reason === null) return refuse("text_malformed");
     if (!isTested(state, ctx, "judgment", formed.key)) return refuse("judge_untested");
 
-    const { conflict, none } = candidatesOver(eyes, a, b);
+    const over = candidatesOver(eyes, a, b);
+    const { conflict } = over;
+    // One that there is no conflict, given on text read in part, is given anew once all of it is read.
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    const none = over.none?.inPart === true && !eyes.areInPart(a, b) ? null : over.none;
     const saysConflict = label !== "precision" && label !== "unrelated";
     if (conflict !== null && isMember && label === "record") sayTheyConflict(eyes, tx, conflict, reason);
     const held = conflict ?? (isMember && saysConflict ? null : none);

@@ -1244,6 +1244,9 @@ export const SCREEN_WORDS = {
   "screen.find-in.what": { en: "What to find" },
   "screen.find-in.what-needed": { en: "Tick what to look for, or write a name or term, first." },
   "screen.find-in.where-help": { en: "Set by where you opened it: a document, what you hold together, or a project." },
+  "screen.find-in.words-left-out": {
+    en: "Some of its words are left out here, because they hold a phone number or a street address.",
+  },
   "screen.find-in.zone-needed": {
     en: "Your team hasn't said which time zone it works in, and a day can't be placed without it. An administrator sets it.",
   },

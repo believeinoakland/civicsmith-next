@@ -24,6 +24,7 @@ import {
   typePart,
   withdrawMark,
 } from "../../contract.ts";
+import { photo } from "./images.ts";
 import { docx, pdf, SCAN, tracked, workbook } from "./made.ts";
 import { bytesOf, fakeOcr, id, TIPS, value, type World, world } from "./support.ts";
 
@@ -274,6 +275,11 @@ export const Cases = casesObject({
       ocr.say(`rect ${rect}`, ["WEIGHT LIMIT 3 TONS"]);
       await w.again(document, "pictures");
       assert.deepEqual(await opened(page), [false, "A bridge"]);
+
+      // canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
+      const drawn = await w.read(docx(["Intro"], [["Fee", ""]], await photo(1, 1)));
+      const empty = await mark(w, drawn, { kind: "doc-table", ref: "x", table: 0, cell: "B1" });
+      assert.deepEqual(await opened(empty), [true, "not_read"], "a picture beside it was not read");
 
       const scan = await w.read(pdf([SCAN], "alone"));
       assert.deepEqual(await opened(await mark(w, scan, null)), [true, "not_read"]);

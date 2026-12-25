@@ -130,6 +130,13 @@ export const Cases = casesObject({
       assert.deepEqual(await told(), ["unchanged", null, false]);
       scan("The fee is 40 dollars.", "b");
       assert.deepEqual(await told(), ["changed", "undetermined", true]);
+      w.pages.set(MINUTES, { status: 404 });
+      await told();
+      await w.pass(DAY);
+      await told();
+      assert.equal(await status(w, document), "removed");
+      scan("The fee is 40 dollars.", "c");
+      assert.deepEqual([await told(), await status(w, document)], [["changed", "undetermined", true], "modified"]);
     },
   // canon:qahm3n — Be told a source was modified or removed
   "a source that goes back to an earlier version raises another item than the one it raised by it before": async (

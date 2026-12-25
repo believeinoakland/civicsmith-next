@@ -1,7 +1,7 @@
 // What a call may see of the sides, and whether each is held. One is made for each call, and one more after each write:
 // it remembers what it asked of other packages, since a list names the same few things again and again.
 import { type Extent, extentRelation, readExtent } from "@civicsmith/found-passages";
-import { passageText } from "@civicsmith/intake-text";
+import { passageParts, passageText } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
@@ -260,12 +260,40 @@ export class Eyes {
       const place = this.placeOf(side);
       if (place === null || !this.inUse(place.document)) return given(null, "held");
       const text = passageText(this.state.given.text, this.ctx, place.document, place.extent);
-      if (!text.ok) return text.code === "passage_over" ? given(null) : given(null, "not_read", true);
+      if (!text.ok) return this.#notGiven(place, text.code);
       const { parts, read } = text.value;
       // canon:8ghvb1 — Undetermined is a first-class answer
       if (parts.length === 0) return given(null, read === "whole" ? "no_text" : "not_read", read !== "whole");
       return given(parts.map((part) => part.text).join("\n"), undefined, read !== "whole");
     });
+  }
+
+  /** Whether more stands at the place of either side than was read, or may. */
+  areInPart(a: Side, b: Side): boolean {
+    return this.words(a).inPart || this.words(b).inPart;
+  }
+
+  /** Why the words of a rule cannot be given, by the code `passageText` refused them with. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  #notGiven(place: { readonly document: Id<string>; readonly extent: Extent }, code: string): SideWords {
+    const absent = (why: WordsAbsent, inPart = false): SideWords => ({ words: null, absent: why, inPart });
+    switch (code) {
+      case "passage_over": {
+        const all = passageParts(this.state.given.text, this.ctx, place.document, place.extent);
+        return absent("not_kept", !all.ok || all.value.read !== "whole");
+      }
+      case "document_unknown":
+      case "document_not_in_use":
+        return absent("held");
+      case "place_outside":
+        return absent("no_text");
+      case "place_not_text":
+        return place.extent.kind === "image" && place.extent.citedAs !== "text"
+          ? absent("cited_as_itself")
+          : absent("not_read", true);
+      default:
+        return absent("not_read", true);
+    }
   }
 
   /** The member whose words a claim or a conclusion is, `null` where that is no member or cannot be told. */

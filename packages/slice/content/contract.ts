@@ -302,10 +302,11 @@ export type PlaceMalformed = "place_malformed";
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PlaceOutside = "place_outside";
 /** The place names a part whose text no reading gave: the document holds no text, or its reading was refused whole;
- *  nobody read what stands there, as on a page nobody opened; or it is an image inside a file cited as text that no
- *  engine has read. The refusal tells as a fact (`reason`) which it is, by the codes of `WordsAbsent`: `no_text`, where
- *  all of it was read, or `not_read`, so that nothing says whether it holds any. The whole document can still be cited,
- *  an image cited as itself, and what a part says typed. */
+ *  it is a page, or a region of one, of which nothing was read though something may stand there, as a page nobody
+ *  opened; or it is an image inside a file cited as text that no engine has read. Any other place inside its document
+ *  is accepted, one that holds nothing included. The refusal tells as a fact (`reason`) which it is, by the codes of
+ *  `WordsAbsent`: `no_text`, where all of it was read, or `not_read`, so that nothing says whether it holds any. The
+ *  whole document can still be cited, an image cited as itself, and what a part says typed. */
 // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read
 export type PlaceWithoutText = "place_without_text";
 /** Why a place cannot be made content of. */

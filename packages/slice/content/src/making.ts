@@ -101,6 +101,13 @@ const withoutText = (parts: PartsRead | null): Refused<"place_without_text", Pla
   return refuse("place_without_text", { facts: [{ name: "reason", code: reason, owner: CONTENT }] });
 };
 
+/** Whether a place is a page, or a region of one, that nothing was read of though something may stand there. Any other
+ *  place that holds nothing is one all the same, as an empty cell is, though something of its document is missing that
+ *  nobody can place. */
+// canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
+const isUnreadPage = ({ place }: Making, parts: PartsRead | null): boolean =>
+  place.kind === "pdf-page" && parts?.read === "not_read";
+
 /** The words at a place of a document, put together, and whether the words given for its own stand there. */
 type Read = {
   readonly making: Making;
@@ -134,9 +141,7 @@ async function readPlace(
     if (!read.ok) return read;
   } else if (making.rests !== "bytes") {
     const parts = partsAt(state, ctx, making.document, making.place);
-    // One that was read and is empty is a place all the same, as a cell with nothing in it is.
-    // canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
-    if (parts?.read === "not_read" && making.place.kind !== "document") return withoutText(parts);
+    if (isUnreadPage(making, parts)) return withoutText(parts);
     readInPart = parts?.read !== "whole";
     for (const part of parts ?? []) take(part);
   }

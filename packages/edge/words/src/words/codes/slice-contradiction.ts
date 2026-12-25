@@ -53,7 +53,7 @@ export const contradiction = vocabulary<Met, Record<never, never>, typeof ELSEWH
     nothing_to_join: "There is nothing to compare it with.",
     not_formed: "These were not compared.",
     awaiting_test: "No AI has passed the test for comparing these yet.",
-    not_judged: "Nobody has compared these yet.",
+    not_judged: "Not all of these have been compared in full yet.",
     none_in_conflict: "These were compared, and none contradicts another.",
     not_run: "This was not looked at.",
     world: "Two sources say what can't both be true.",

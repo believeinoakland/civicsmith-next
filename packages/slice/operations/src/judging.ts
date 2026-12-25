@@ -245,15 +245,17 @@ function isOlderCopy(state: OperationsState, ctx: CallContext, look: Row): boole
 }
 
 /** Whether an earlier look flagged the same since the version judged against was taken for that, and none between found
- *  that the source served that one again since: at that look, or as an archive's copy taken after it was flagged shows.
- *  An archive's copy that nothing dates shows no such thing. Of a change the same is this very version flagged as one;
- *  of a version that nobody can tell from the one judged against, any flagged, whether or not it could be told: where
- *  part of the text is not read each new copy would else raise the same doubt again. */
+ *  that the source served that one again since: at that look, or as an archive's copy taken after it was flagged shows;
+ *  nor flagged that it was gone from there, before what is met now was served. An archive's copy that nothing dates
+ *  shows no such thing. Of a change the same is this very version flagged as one; of a version that nobody can tell
+ *  from the one judged against, any flagged, whether or not it could be told: where part of the text is not read each
+ *  new copy would else raise the same doubt again. */
 // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
 // canon:vxyv0j — Detecting change is mechanical, what a change means is not, and a change raises a flag for a member
 // canon:6c70ab — When the stack was only likely, the answer is "undetermined"
 function isTold(state: OperationsState, act: Row, look: Row, { judged }: FoundChanged): boolean {
   const [name, number, against] = [String(look.act), Number(look.look), textOrNull(look.against)];
+  const served = look.route === "archive" ? numberOrNull(look.served_ms) : Number(look.at_ms);
   const isUntold = judged === "undetermined";
   const told = state.row(
     sql`SELECT look, CASE WHEN route IS 'archive' THEN COALESCE(served_ms, at_ms) ELSE at_ms END AS served FROM ${LOOK} WHERE act = ${name} AND word = 'changed' AND (${bit(isUntold)} = 1 OR (document = ${textOrNull(look.document)} AND json_extract(found, '$.judged') IS NOT 'undetermined')) AND against = ${against} AND flagged = 1 AND look > ${Number(act.against_from)} AND look <> ${number} ORDER BY look DESC LIMIT 1`,
@@ -261,7 +263,7 @@ function isTold(state: OperationsState, act: Row, look: Row, { judged }: FoundCh
   if (told === null) return false;
   return (
     state.row(
-      sql`SELECT look FROM ${LOOK} WHERE act = ${name} AND address_key = ${String(look.address_key)} AND against = ${against} AND word = 'unchanged' AND (route IS NOT 'archive' OR served_ms > ${Number(told.served)}) AND look > ${Number(told.look)} AND look < ${number} LIMIT 1`,
+      sql`SELECT look FROM ${LOOK} WHERE act = ${name} AND address_key = ${String(look.address_key)} AND against = ${against} AND ((word = 'unchanged' AND (route IS NOT 'archive' OR served_ms > ${Number(told.served)})) OR (word = 'removed' AND flagged = 1 AND at_ms < ${served})) AND look > ${Number(told.look)} AND look < ${number} LIMIT 1`,
     ) === null
   );
 }
