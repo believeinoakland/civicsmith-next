@@ -1473,6 +1473,15 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **607** [An administrator's unused invitation stops working once somebody else becomes an administrator](rulings/607.md). 25 December, Bob
 - **608** [`kernel/instance` lists the deadline rules and the kinds of proceeding of the places chosen](rulings/608.md). 25 December, a session, under Bob's delegation
 - **609** [`substrate/analysis` is divided in three: `substrate/datasets`, `substrate/analysis` and `substrate/patterns`](rulings/609.md). 25 December, a session, under Bob's delegation
+- **610** [`intake/captured-files`: how bytes are put, made whole and removed](rulings/610.md). 25 December, a session, under Bob's delegation
+- **611** [A day that a law or an order states is held as law's, and every stated day is told as whose it is](rulings/611.md). 25 December, a session, under Bob's delegation
+- **612** [`intake/fetch` says whether the source was asked, what a fetch is for, and why a run covers no address](rulings/612.md). 25 December, a session, under Bob's delegation
+- **613** [A rule and a kind of proceeding are chosen on rows, from the lists of the team's places](rulings/613.md). 25 December, a session, under Bob's delegation
+- **614** [The users of capture take four handles before its code lands](rulings/614.md). 25 December, a session, under Bob's delegation
+- **615** [The use of AI accounts has its own tables, and what a purged project's account paid still counts](rulings/615.md). 25 December, a session, under Bob's delegation
+- **616** [`slice/publication` is divided in two: `slice/public-docket` and `slice/publication`](rulings/616.md). 25 December, a session, under Bob's delegation
+- **617** [`substrate/norm-binding` is started before its code moves, and tests start norms by one starter](rulings/617.md). 25 December, a session, under Bob's delegation
+- **618** [`intake/sources` is divided in three: `intake/inbox`, `intake/sources` and `intake/source-parts`](rulings/618.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
