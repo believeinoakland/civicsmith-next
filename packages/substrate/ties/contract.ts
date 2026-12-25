@@ -878,8 +878,12 @@ export const readTheme: Op<
 // ---- reads ----
 
 /** Takes an entity or a document, a position and a limit (at most 5,000), and answers a page of its connections,
- *  strongest first; derived connections through an entity whose derivation, as the call's sight reaches it, was cut
- *  or is incomplete say so (`Derived`). */
+ *  strongest first. `truncated` says of the whole list, alike on every page, whether it is cut: whether the derivation
+ *  through the entity, through one that a connection listed runs through, or through one that the document resolves to
+ *  was, as the call's sight reaches it, cut or is incomplete (`Derived`). So a document that the bound left out of every
+ *  pair is told that too, and never that it has no connection. Admits a member's session, the assistant and the
+ *  scheduler, for a package that reads the same for everybody: its context sees everything, and a cut list says so to it
+ *  as to anyone. */
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export const connectionsOf: Op<

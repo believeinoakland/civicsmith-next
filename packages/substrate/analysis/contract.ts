@@ -773,16 +773,39 @@ export const exportCalculation: Op<
   "look"
 > = exportCalculationImpl;
 
+/** The documents that one input of a calculation was taken from, each once, by the input's name in its grade facts, or
+ *  `threshold` for the threshold; `null` where that can't be told whole. A table's is the one it was read from, with
+ *  those of the crosswalks its columns are resolved through; a money fact's, its passage's, its table's, or that of the
+ *  fact it is read from; a figure's, its passage's, which may be a member's own account; a set's, the captured documents
+ *  in it and those behind its calculations and money facts; a draw's, those of what it was drawn from; a calculation's,
+ *  those of all its inputs and its threshold; a norm's as the threshold, those its text is in. What of a workbook is
+ *  bound to no source stands in the workbook's own file. `null` for a frozen table of uses, a draw something of which
+ *  was visited, a set that holds anything else, and a norm whose text was not kept with the calculation, for whatever is
+ *  taken from one of these too. */
+export type InputDocuments = { readonly name: string; readonly documents: readonly DocumentId[] | null };
+
 /** Takes the handle, the call's context and a calculation's id from outside, and answers its grade facts, its status
  *  and whether it is accepted; one the call may not see whole is refused exactly as one not held. Read by the slices
- *  that cite a calculation as a leg. */
+ *  that cite a calculation as a leg.
+ *
+ *  `restsOn` answers the documents each input was taken from, read only when it is asked for, in the same turn. No
+ *  document is named that the call may not see: a calculation is answered only to who may see all it was computed over,
+ *  and where a document behind an input is still out of the call's sight, that input is `null`, as wherever it can't be
+ *  told. The scheduler's context sees every document, so a package that judges by it, as whether a source is withheld,
+ *  is told all of them, and itself keeps from its own caller any that this one may not see. What tells whether a target
+ *  binds the body is no input, and is not among them. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const gradeFactsOf: (
   analysis: Analysis,
   ctx: CallContext,
   id: unknown,
 ) => Outcome<
-  { readonly grade: GradeFacts; readonly accepted: boolean; readonly status: RecomputeStatus },
+  {
+    readonly grade: GradeFacts;
+    readonly accepted: boolean;
+    readonly status: RecomputeStatus;
+    readonly restsOn: () => readonly InputDocuments[];
+  },
   CalculationUnknown
 > = gradeFactsOfImpl;
 

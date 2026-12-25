@@ -199,12 +199,13 @@ function authoredOp<A, T extends JsonValue, C extends string>(
 function lookOp<A, T extends JsonValue, C extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, C>,
+  classes: readonly CallerClass[] = ["interface", "assistant"],
 ): Op<A, T, C, LookNature> {
   return must(
     declareOp<A, "one", T, C, LookNature>({
       owner: PACKAGE_NAME,
       name,
-      classes: ["interface", "assistant"],
+      classes,
       applies: "one",
       target: null,
       dryRun: false,
@@ -464,12 +465,13 @@ export const readTheme: Op<
   "look"
 > = lookOp("read_theme", parseReadTheme);
 
+// The scheduler's class is admitted as well: a package that reads the same for everybody reads by its context.
 export const connectionsOf: Op<
   ConnectionsOfArgs,
   Page<Connection> & { readonly truncated: boolean },
   ArgumentsMalformed | EndUnknown | PositionMalformed,
   "look"
-> = lookOp("connections_of", parseConnectionsOf);
+> = lookOp("connections_of", parseConnectionsOf, ["interface", "assistant", "scheduler"]);
 
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export const asserted: Op<

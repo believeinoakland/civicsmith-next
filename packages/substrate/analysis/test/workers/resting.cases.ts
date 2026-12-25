@@ -1,4 +1,5 @@
-// What of analysis rests on a document that is about to be limited to some projects, as seen from outside them.
+// What of analysis rests on a document that is about to be limited to some projects, as seen from outside them; and
+// which documents a calculation's inputs were taken from.
 import assert from "node:assert/strict";
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -15,6 +16,7 @@ import {
   bindWorkbookInput,
   calculationsOutside,
   createCalculation,
+  gradeFactsOf,
 } from "../../contract.ts";
 import {
   attested,
@@ -96,11 +98,122 @@ const count = async (w: World, refs: readonly unknown[], over: Record<string, un
 const counted = (w: World, ref: unknown, over: Record<string, unknown> = {}) =>
   count(w, [ref], { recipe: null, ...over });
 
+/** What makes a count a target measured against a norm: the share of the rows that are rows. */
+const AGAINST = {
+  kind: "target",
+  terms: { counts: "requests", population: "all", definition: "each row", measuresOn: null },
+  recipe: {
+    method: "bio-calc/1",
+    inputs: [{ name: "n0", kind: "table" }],
+    steps: [
+      { as: "n", op: "count", from: "n0" },
+      { as: "share", op: "ratio", numerator: "n", denominator: "n" },
+    ],
+    output: "share",
+  },
+};
+
 /** The difference of two calculations. */
 const difference = (w: World, one: string, other: string, over: Record<string, unknown> = {}) =>
   count(w, [{ calculation: one }, { calculation: other }], { kind: "difference", recipe: null, ...over });
 
+/** The documents behind each input of a calculation, to the scheduler unless said otherwise. */
+const behind = (w: World, calculation: string, ctx = w.ctx.scheduler) =>
+  value(gradeFactsOf(w.analysis, ctx, calculation))
+    .restsOn()
+    .map(({ name, documents }) => [name, documents?.toSorted() ?? null]);
+
 export const Cases = casesObject({
+  // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+  // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
+  "each input of a calculation tells the documents it was taken from, down through calculations": async (s) => {
+    const w = await world(s);
+    const [one, two] = [await held(w, 1), await held(w, 2)];
+    const [read, said, listed] = [captured(w), captured(w), captured(w)];
+    const payer = await entity(w, "institution", "Port Ellery");
+    const fact = await payment(w, payer, await entity(w, "institution", "Paving Co"), "$5.00", false, {
+      source: { passage: page(read) },
+    });
+    const first = await count(w, [{ table: one.key }, { moneyFacts: [fact] }]);
+    assert.deepEqual(behind(w, first), [
+      ["n0", [one.document]],
+      ["n1", [read]],
+    ]);
+    const threshold = { value: { value: "3", sign: "+", precision: "exact" }, cites: page(said) };
+    const measured = await difference(w, first, await counted(w, { table: two.key }), { threshold });
+    assert.deepEqual(behind(w, measured), [
+      ["n0", [one.document, read].toSorted()],
+      ["n1", [two.document]],
+      ["threshold", [said]],
+    ]);
+    const set = await wrote(w, freezeSet, { query: "all", ids: [listed, fact, measured], focus: null });
+    const every = [listed, read, one.document, two.document, said].toSorted();
+    assert.deepEqual(behind(w, await counted(w, { set: set.key })), [["n0", every]]);
+  },
+
+  // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+  // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
+  "a workbook's inputs tell their sources' documents, or its own file, and a policy's target those of its text": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const file = spreadsheet([
+      { name: "Model", rows: [[{ number: "1" }, { formula: "A1*2", cached: { number: "2" } }]] },
+    ]);
+    const address = capture(w, file, false, B);
+    const own = w.fakes.captures.get(address)?.document as string;
+    const asked = { capture: address, question: "What does it cost?", period: YEAR, focus: null };
+    const { calculation } = await wrote(w, addWorkbook, asked);
+    assert.deepEqual(behind(w, calculation), [
+      ["unbound", [own]],
+      ["formulas", [own]],
+    ]);
+    const source = await held(w, 1);
+    const bound = await wrote(w, bindWorkbookInput, {
+      calculation,
+      sheet: "Model",
+      range: "A1",
+      source: { table: source.key, range: "A2" },
+    });
+    assert.deepEqual(behind(w, calculation), [
+      [bound.id, [source.document]],
+      ["formulas", [own]],
+    ]);
+    const policy = await targetPolicy(w, await entity(w));
+    const target = await counted(w, { table: source.key }, { ...AGAINST, threshold: { norm: policy.id, path: null } });
+    const text = policy.held.state === "text" ? policy.held.text.map((one) => one.document) : [];
+    assert.deepEqual(behind(w, target).at(-1), ["threshold", [...new Set(text)]]);
+  },
+
+  // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a draw tells the documents it was drawn from until it is visited, and a frozen table of uses tells none": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const one = await held(w, 1);
+    const draw = { set: one.key, n: 1, seed: "s", question: "Was it?", focus: null };
+    const drawn = await wrote(w, recordDraw, draw);
+    const judged = await counted(w, { draw: drawn.key });
+    assert.deepEqual(behind(w, judged), [["n0", [one.document]]]);
+    await wrote(w, recordVisit, {
+      draw: drawn.key,
+      item: drawn.sample[0],
+      testimony: captured(w, false, "ann"),
+      finding: "yes",
+      exhibits: [],
+      observedAt: null,
+    });
+    await heldUses(w, ["waiver"]);
+    const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+    const over = await count(w, [{ draw: drawn.key }, { table: uses.table.key }, { table: one.key }]);
+    assert.deepEqual(behind(w, over), [
+      ["n0", null],
+      ["n1", null],
+      ["n2", [one.document]],
+    ]);
+  },
+
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   "a table and what is computed over it alone go with its document, and count where something outside cites them":
@@ -238,17 +351,7 @@ export const Cases = casesObject({
         w,
         { table: one.key },
         {
-          kind: "target",
-          terms: { counts: "requests", population: "all", definition: "each row", measuresOn: null },
-          recipe: {
-            method: "bio-calc/1",
-            inputs: [{ name: "n0", kind: "table" }],
-            steps: [
-              { as: "n", op: "count", from: "n0" },
-              { as: "share", op: "ratio", numerator: "n", denominator: "n" },
-            ],
-            output: "share",
-          },
+          ...AGAINST,
           threshold: { norm: policy.id, path: null },
         },
       );
@@ -336,5 +439,13 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, walk.document), [sum], "nor one nobody outside sees");
     await declared(pairs.replaceAll("\r\n", "\n"), ends);
     assert.deepEqual(resting(w, walk.document), [], "another document shows the crosswalk whole");
+    assert.deepEqual(behind(w, sum), [["n0", both.toSorted()]]);
+    const hidden = "local,official\r\nharbor,V-200\r\n";
+    const away = await declared(hidden, ends, capture(w, hidden, true));
+    const by = column("vendor", "string", { role: "payee", resolves: { crosswalk: away.key } });
+    const open = await declared("vendor,amount\r\nharbor,7.00\r\n", [by, column("amount", "number")]);
+    const seven = await counted(w, { table: open.key });
+    assert.deepEqual(behind(w, seven), [["n0", [away.document, open.document].toSorted()]]);
+    assert.deepEqual(behind(w, seven, w.ctx.bo), [["n0", null]], "no document is named to who may not see it");
   },
 });
