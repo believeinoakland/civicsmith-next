@@ -20,7 +20,6 @@ import {
 import {
   actor,
   bindTerms,
-  id,
   inline,
   inTx,
   large,
@@ -41,16 +40,6 @@ const naming = (w: World, ...references: readonly unknown[]) =>
   value(writeNote(w, { files: [inline("names.json", JSON.stringify(references))] })) as Promoted;
 
 export const Cases = casesObject({
-  "what a type's files name is said once for each type, by its owner, at startup": async (s) => {
-    const w = await world(s);
-    assert.throws(() => registerFileReferences(w.notes, NOTE, {} as FileReferencesReader), TypeError);
-    refusedWith(registerFileReferences(w.casesHold, NOTE, fromText), "type_not_owned");
-    assert.equal(value(registerFileReferences(w.notes, NOTE, fromText)), true);
-    refusedWith(registerFileReferences(w.notes, NOTE, fromText), "file_references_registered");
-    readFile(w.notes, w.ctx.ann, id("NOTE-2026-0001"), "bundle.md");
-    assert.throws(() => registerFileReferences(w.casesHold, "case" as ObjectTypeName, fromText), TypeError);
-  },
-
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "until a type's owner says what its files name, no hold is given one but its document": async (s) => {
     const w = await world(s);

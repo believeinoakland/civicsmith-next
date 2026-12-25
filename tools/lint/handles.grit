@@ -11,7 +11,7 @@ language js(typescript)
 // parameters, and to `never` of a value that the file didn't import by its name.
 // canon:rzqj80 — Every use of another package names an item of its contract
 pattern handle() {
-  r"[\s\S]*\b(?:AnyOp|AuthorityRoot|AwayCredential|BoundStore|CredentialsRoot|DimensionHold|Dimensions|DimensionsReader|Exporter|Exposure|FileStore|InstanceRoot|ItemCatalog|ItemHold|ItemKind|ItemReader|MechanicalOperation|MigratingTable|Op|OpRef|Ops|PackageOps|PackageStore|ProjectScopes|Projector|RecordHold|RecordKernel|Restorer|Scheduler|SchedulerCredential|SchedulerHold|SealedSecrets|SecretPurpose|SecretsHold|StorageObjectStub|Store|TableDeclaration|Transaction|WorkHold|WorkKernel|WorkKind)\b[\s\S]*"
+  r"[\s\S]*\b(?:AnyOp|AuthorityRoot|AwayCredential|BoundStore|CredentialsRoot|DimensionHold|Dimensions|DimensionsReader|Exporter|Exposure|FileStore|InstanceRoot|ItemCatalog|ItemHold|ItemKind|ItemReader|MechanicalOperation|MigratingTable|Op|OpRef|Ops|PackageOps|PackageStore|ProjectScopes|Projector|RecordHold|RecordKernel|RecordPlace|Restorer|Scheduler|SchedulerCredential|SchedulerHold|SealedSecrets|SecretPurpose|SecretsHold|StorageObjectStub|Store|TableDeclaration|Transaction|WorkHold|WorkKernel|WorkKind)\b[\s\S]*"
 }
 
 pattern of_another_package() {
@@ -40,7 +40,7 @@ or {
     )
   },
   JsNamedImportSpecifier() as $renamed where {
-    $renamed <: r"(?:type\s+)?(?:AnyOp|AuthorityRoot|AwayCredential|BoundStore|CredentialsRoot|DimensionHold|Dimensions|DimensionsReader|Exporter|Exposure|FileStore|InstanceRoot|ItemCatalog|ItemHold|ItemKind|ItemReader|MechanicalOperation|MigratingTable|Op|OpRef|Ops|PackageOps|PackageStore|ProjectScopes|Projector|RecordHold|RecordKernel|Restorer|Scheduler|SchedulerCredential|SchedulerHold|SealedSecrets|SecretPurpose|SecretsHold|StorageObjectStub|Store|TableDeclaration|Transaction|WorkHold|WorkKernel|WorkKind)\s+as\s[\s\S]*",
+    $renamed <: r"(?:type\s+)?(?:AnyOp|AuthorityRoot|AwayCredential|BoundStore|CredentialsRoot|DimensionHold|Dimensions|DimensionsReader|Exporter|Exposure|FileStore|InstanceRoot|ItemCatalog|ItemHold|ItemKind|ItemReader|MechanicalOperation|MigratingTable|Op|OpRef|Ops|PackageOps|PackageStore|ProjectScopes|Projector|RecordHold|RecordKernel|RecordPlace|Restorer|Scheduler|SchedulerCredential|SchedulerHold|SealedSecrets|SecretPurpose|SecretsHold|StorageObjectStub|Store|TableDeclaration|Transaction|WorkHold|WorkKernel|WorkKind)\s+as\s[\s\S]*",
     register_diagnostic(
       span = $renamed,
       message = "A handle type imported under another name hides the casts to it. Import it by its own name.",

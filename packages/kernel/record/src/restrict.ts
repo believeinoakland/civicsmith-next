@@ -1,7 +1,8 @@
 // Restricting to named projects the sight of bundles the whole team could see, as whom the owner of their type says,
 // while nothing outside those projects cites one of them.
-import { type Id, type Instant, instantAt, type ObjectTypeName, type Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, Sight } from "@civicsmith/kernel-ops";
+import { rowKinds } from "@civicsmith/kernel-record-declared";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type {
   BundleUnknown,
@@ -16,9 +17,6 @@ import type {
   RestrictionCited,
   RestrictionEntry,
   RestrictionHeld,
-  RestrictionJudge,
-  RestrictionJudgeMisplaced,
-  RestrictionJudgeRegistered,
   RestrictionMalformed,
   RestrictionNotAllowed,
   RestrictionNotProject,
@@ -29,34 +27,17 @@ import type {
 import { edgesToAny, type HeldEdge, projectReaches } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { rowKindOf } from "./row-kinds.ts";
 import { bundleRow, type Reach, restrictionOf, restrictionTurn, shownTo, turnEntry, visible } from "./rows.ts";
 import { RESTRICTIONS } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
 import { AUTHORED, add, feed, type Live, liveOf, projectsAsked, readReaches, writeReach } from "./write.ts";
-
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export function registerRestrictionJudge(
-  given: RecordHold,
-  type: ObjectTypeName,
-  judge: RestrictionJudge,
-): Outcome<true, TypeNotOwned | RestrictionJudgeRegistered | RestrictionJudgeMisplaced> {
-  const hold = Hold.of(given);
-  hold.kernel.starting();
-  if (typeof judge !== "function") throw new TypeError("record: a judge of restrictions is a function");
-  if (!hold.pkg.types.has(type)) return refuse("type_not_owned");
-  if (hold.pkg.scope === "project") return refuse("restriction_judge_misplaced");
-  if (hold.kernel.restrictionJudges.has(type)) return refuse("restriction_judge_registered");
-  hold.kernel.restrictionJudges.set(type, judge);
-  return accept(true);
-}
 
 /** Whether the member whose own call it is may restrict the bundle, as the owner of its type judges; with no judge, or
  *  one that fails, nobody may. */
 function allows(kernel: Kernel, ctx: CallContext, type: string, bundle: Id<string>): boolean {
   if (ctx.class !== "interface") return false;
   try {
-    return kernel.restrictionJudges.get(type)?.(ctx, bundle) === true;
+    return kernel.declared.type(type)?.restriction?.(ctx, bundle) === true;
   } catch {
     return false;
   }
@@ -117,7 +98,7 @@ export function restrictBundles(
 > {
   const hold = Hold.of(given);
   const reach = writeReach(hold, tx, ctx);
-  if (hold.pkg.scope === "project") throw new TypeError("record: a bundle kept in a project's scope is not restricted");
+  if (hold.scope === "project") throw new TypeError("record: a bundle kept in a project's scope is not restricted");
   const each = [...new Set(bundles)];
   if (each.length === 0) throw new TypeError("record: a restriction is of at least one bundle");
   const asked = projectsAsked(hold.kernel, reach, ctx, restrictedTo);
@@ -130,7 +111,7 @@ export function restrictBundles(
   for (const bundle of each) {
     const one = liveOf(hold, reach, ctx, bundle);
     if (one === null) return refuse("bundle_unknown");
-    if (!hold.pkg.types.has(one.row.type)) return refuse("type_not_owned");
+    if (hold.typeOf(one.row.type) === null) return refuse("type_not_owned");
     if (restrictionOf(reach, bundle) !== null) return refuse("restriction_held");
     if (!allows(hold.kernel, ctx, one.row.type, bundle)) return refuse("restriction_not_allowed");
     live.push(one);
@@ -200,15 +181,14 @@ export const documentOutside =
 export const standsOutside =
   (given: RecordHold, rows: Readonly<Record<string, OutsideReader>>): OutsideReader =>
   (asked) => {
-    const { kernel } = Hold.of(given);
-    const registered = new Set([...kernel.rowKinds.values()].map(({ kind }) => kind.prefix));
-    const unknown = Object.keys(rows).find((prefix) => !registered.has(prefix));
+    const kinds = rowKinds(given);
+    const unknown = Object.keys(rows).find((prefix) => !kinds.some((kind) => kind.prefix === prefix));
     if (unknown !== undefined) throw new TypeError(`record: ${unknown} is the prefix of no registered row kind`);
     const bundle = documentOutside(given, asked);
     // Each reader begins as it is first asked, since one may itself ask this one of what its rows rest on.
     const begun = new Map<string, ReturnType<OutsideReader>>();
     return (id) => {
-      const prefix = rowKindOf(kernel, id)?.kind.prefix;
+      const prefix = kinds.find((kind) => parseId(kind, id).ok)?.prefix;
       if (prefix === undefined) return bundle(id);
       const reader = begun.get(prefix) ?? rows[prefix]?.(asked);
       if (reader === undefined) return null;

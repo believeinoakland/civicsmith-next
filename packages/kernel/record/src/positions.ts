@@ -77,7 +77,7 @@ export function listKey(reach: Reach, list: string): string | null {
 const ownKey = (given: RecordHold): string | null => {
   const hold = Hold.of(given);
   const reach = readReach(hold);
-  return reach === null ? null : listKey(reach, hold.pkg.name);
+  return reach === null ? null : listKey(reach, hold.owner);
 };
 
 export function positionShown(hold: RecordHold, order: number): number | null {

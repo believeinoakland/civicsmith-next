@@ -57,4 +57,14 @@ The other 89 stay. By type the moved ones name eleven of the docket's: `ArrivalU
 
 `slice/docket-signing` is just over 75 KB. If it grows, "deleting for cause" is what looks separate, but the division's design turned that down for good reason: a deletion is prepared, signed and placed as every entry is. It has 25 KB of room.
 
+## A withdrawn response: what the contract job takes in (item 546)
+
+The contracts on the branches follow an earlier answer: the owner closes the response as withdrawn, and "the public docket says nothing of it". Bob decided otherwise (`39yen6`, `qvby4n`). To change:
+
+- **`slice/docket`:** a response whose sender withdrew it before it was listed no longer ends as declined for `withdrawn`. It stays owed, and what is owed is an entry saying that a response came and was withdrawn, with the day it was withdrawn. The head's rule on how a response came, `PlacingBar`, `DeclinedFor`, `filingsOwed` and the act of declining all say the old rule. What the same person sends again is owed as its own, as before.
+- **`mayPublish`** gets a third way to go out beside `whole` and `receipt`: this entry. `sender_withdrew` doesn't bar it, nor does the end of the document, since it brings none. While a withdrawal only waits in the inbox, the response is held as before (`jp8djv`).
+- **`slice/docket-signing`,** and the form of an entry in the published record (`slice/public-docket` after its split): an entry with no name, no text, no copy and no fingerprint, by which the sender or the text could be known, and fixed words that draw no conclusion.
+- **`slice/docket-inbox`:** `SenderTold` gets one more value: if you take your response back before it is listed, the docket still says that a response was withdrawn, and when. That a response is listed it says already (`listed_whole`, `subject_is_listed`). A member who files a response for somebody is told the same, so as to tell them.
+- **Not changed:** a response already listed when its sender withdraws stays (`f5684r`), and an entry is taken back only by a later one (`5zc3q9`).
+
 **Not known:** whether either has mends still open; I read contracts and package notes, not the checkers' reports. **For Bob:** nothing.

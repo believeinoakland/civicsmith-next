@@ -10,7 +10,6 @@ import { readReaches } from "./write.ts";
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export function purgedBundle(given: RecordHold, bundle: Id<string>): boolean {
   const hold = Hold.of(given);
-  hold.kernel.serve();
   if (typeof bundle !== "string") return false;
   for (const reach of readReaches(hold)) {
     // A bundle whose versions are still held lost its row to an expunging, not to a purge.

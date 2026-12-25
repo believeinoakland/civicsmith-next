@@ -46,18 +46,6 @@ function recaptured(w: World): { readonly first: Promoted; readonly second: Prom
 }
 
 export const Cases = casesObject({
-  "there is one use reader, registered at startup": async (s) => {
-    const w = await world(s);
-    assert.throws(() => registerUseReader(w.record, null as unknown as UseReader), TypeError);
-    assert.equal(value(registerUseReader(w.record, () => RELEASED)), true);
-    refusedWith(
-      registerUseReader(w.record, () => RELEASED),
-      "use_reader_registered",
-    );
-    readBundle(w.notes, w.ctx.ann, id("NOTE-2026-0001"));
-    assert.throws(() => registerUseReader(w.record, () => RELEASED), TypeError, "after the record serves");
-  },
-
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   "until a use reader is registered, a bundle holding a large file is not in use, and one holding none is": async (
     s,

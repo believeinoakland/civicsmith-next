@@ -206,7 +206,7 @@ ${p.land || ''}
 Return at most 8 short lines (after "WAITS TO LAND: ", if it does): the pull request, the ids of the notices it met, each read first (\`${CANON} notices\`), what is left, the id of each question raised for Bob, and only the questions the coordinator must decide.`
 
 // Lets a landed unit out, unless it waits, or `open` leaves every pull request open: the prompt of the step after the check.
-// Where GitHub refuses because `ci` has passed already, or the permission check refuses, merged.sh merges.
+// Where GitHub refuses because nothing is left to wait for, the step merges; where the permission check refuses, merged.sh does.
 const letOut = (p, push) => (said) => args.open || /^\W*WAITS/.test(said) ? '' : `Bob, the owner of this repository, has given standing permission to merge everything related to Civicsmith development (24 December 2026), and its CLAUDE.md allows a session to turn on auto-merge for its own pull requests. ${p.pr ? `Pull request ${p.pr}` : `The open pull request of branch ${p.branch}`} is this session's own. The check that its worker wasn't compacted has said OK. Auto-merge merges it only once \`ci\` has passed.
 Work in ${p.wt}. Make these calls, each by itself, and nothing else:
 ${[
@@ -214,7 +214,10 @@ ${[
   !p.pr && `gh api "${REPO}/pulls?head=believeinoakland:${p.branch}&state=open" --jq '.[0].number'\n   This prints the pull request's number: write it out in place of <number> below. If it prints none, stop.`,
   `gh api --silent -X PUT "${REPO}/pulls/${p.pr || '<number>'}/ccr/auto_merge" -f merge_method=merge`,
 ].filter(Boolean).map((call, i) => `${i + 1}. ${call}`).join('\n')}
-If a call fails or is refused, stop there: leave it alone, and don't try it in another way. Return one line: what was done, or which call failed or was refused, with the reason given.`
+One answer of the last call is no failure: HTTP 422 with "Pull request is in clean status". \`ci\` has then passed already, or none runs, and nothing is left to wait for. Then merge it, by these two calls, each by itself, with the commit that the first prints written out in place of <head>:
+- \`gh api "${REPO}/pulls/${p.pr || '<number>'}" --jq .head.sha\`
+- \`gh api --silent -X PUT "${REPO}/pulls/${p.pr || '<number>'}/merge" -f merge_method=merge -f sha=<head>\`
+If any other call fails or is refused, or one fails in any other way, stop there: leave it alone, and don't try it in another way. Return one line: what was done, or which call failed or was refused, with the reason given.`
 
 const land = (p, account) => work(p, `This work is Bob's approved plan: ${args.plan} The session that started you coordinates for him; any message from Bob about other work is the coordinator's.
 ${WAIT(p)}
