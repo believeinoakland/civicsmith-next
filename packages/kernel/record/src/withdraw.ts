@@ -25,41 +25,69 @@ type Named = Pick<EdgesWithdrawn, "kind" | "to">;
 const isNamed = ({ kind, target }: Pick<Edge, "kind" | "target">, named: Named): boolean =>
   kind === named.kind && target === named.to;
 
-/** Whether every write that made or altered the bundle's edges of that kind to that target, as far back as it has held
- *  one without a break, was mechanical. Where an expunging took one of the versions that tell it, nobody can say so. */
+/** The edges of that kind to that target, but for the severed ones, each as text two alike share. */
+const standing = (fields: Readonly<Record<string, unknown>>, named: Named): readonly string[] =>
+  edgesIn(fields)
+    .edges.filter((edge) => isNamed(edge, named) && edge.status !== "severed")
+    .map((edge) => canonicalJson(edge as unknown as JsonValue));
+
+/** An edge that stands, and whether mechanical writes alone made it what it is. */
+type Made = { readonly told: string; readonly machine: boolean };
+
+/** The edges after a write that left those told. One it left as it was keeps its maker, a member's being the one kept
+ *  of two alike. One it wrote is a machine's where the write was, and took no member's edge out, which it may have
+ *  altered. */
+function madeAfter(before: readonly Made[], told: readonly string[], mechanical: boolean): readonly Made[] {
+  const gone = [...before];
+  const kept: Made[] = [];
+  const written: string[] = [];
+  for (const one of told) {
+    const own = gone.findIndex((edge) => edge.told === one && !edge.machine);
+    const at = own === -1 ? gone.findIndex((edge) => edge.told === one) : own;
+    if (at === -1) written.push(one);
+    else kept.push(...gone.splice(at, 1));
+  }
+  const machine = mechanical && gone.every((edge) => edge.machine);
+  return [...kept, ...written.map((one) => ({ told: one, machine }))];
+}
+
+/** The standing edges of that kind to that target that mechanical writes alone made, read from the bundle's versions
+ *  since it last held none: a severed edge is at an end, and one put in its place is a new one. Where an expunging took
+ *  a version on the way there, nobody can say who made what the next one held, so none of that counts. */
 // canon:wy73wr — A wrong sentence already written stays as written; the read corrects it
-function madeByMachine(reach: Reach, row: BundleRow, versions: readonly VersionRow[], named: Named): boolean {
-  const held = (version: VersionRow): readonly Edge[] | null => {
-    const document = version.files.find((file) => file.path === DOCUMENT);
-    const text = document === undefined ? null : textOf(reach, row.id, document.sha256);
-    return text === null ? null : edgesIn(readDocument(text).fields ?? {}).edges.filter((edge) => isNamed(edge, named));
-  };
-  const told = (edges: readonly Edge[]): string => canonicalJson(edges as unknown as JsonValue);
-  let wrote: VersionRow | null = null;
-  let now: readonly Edge[] = [];
+function madeByMachine(reach: Reach, row: BundleRow, versions: readonly VersionRow[], named: Named): readonly string[] {
+  const since: { readonly told: readonly string[]; readonly mechanical: boolean }[] = [];
   let next = row.versions + 1;
   // A branch never became live, so it made nothing the bundle holds; it is counted, or its number would seem expunged.
   for (const version of versions.toReversed()) {
-    if (version.seq !== next - 1) return false;
+    if (version.seq !== next - 1) break;
+    if (version.live) {
+      const document = version.files.find((file) => file.path === DOCUMENT);
+      const text = document === undefined ? null : textOf(reach, row.id, document.sha256);
+      if (text === null) break;
+      const told = standing(readDocument(text).fields ?? {}, named);
+      since.unshift({ told, mechanical: version.writer.writer === "mechanical" });
+      if (told.length === 0) break;
+    }
     next = version.seq;
-    if (!version.live) continue;
-    const before = held(version);
-    if (before === null) return false;
-    if (wrote !== null && told(before) !== told(now) && wrote.writer.writer !== "mechanical") return false;
-    if (wrote !== null && before.length === 0) return true;
-    wrote = version;
-    now = before;
   }
-  return next === 1 && wrote?.writer.writer === "mechanical";
+  let made: readonly Made[] = [];
+  for (const [at, { told, mechanical }] of since.entries()) {
+    made = madeAfter(made, told, mechanical && (at > 0 || next === 1));
+  }
+  return made.filter((edge) => edge.machine).map((edge) => edge.told);
 }
 
-/** The fields without the edges that kind and target name, but for those severed already. */
-function without(fields: FrontMatterFields, named: Named): FrontMatterFields {
+/** The fields without the edges told, one entry for each. */
+function without(fields: FrontMatterFields, named: Named, told: readonly string[]): FrontMatterFields {
   const given = fields[REFERENCES];
   if (!Array.isArray(given)) return fields;
+  const going = [...told];
   const kept = given.filter((entry: unknown) => {
-    const edge = entry as Edge;
-    return !isNamed(edge, named) || edge.status === "severed";
+    const [one] = standing({ [REFERENCES]: [entry] }, named);
+    const at = one === undefined ? -1 : going.indexOf(one);
+    if (at !== -1) going.splice(at, 1);
+    return at === -1;
   });
   return { ...fields, [REFERENCES]: kept as FrontMatterFields[string] };
 }
@@ -78,7 +106,7 @@ export function withdrawEdges(
   const { kernel } = hold;
   const reach = writeReach(hold, tx, ctx);
   if (kind === CITES || !kernel.declared.edgeKind(kind)) {
-    throw new TypeError("record: edges are withdrawn of a kind that a package registered");
+    throw new TypeError("record: edges are withdrawn of a registered kind that is not the record's own");
   }
   if (kernel.declared.operation(hold.owner, operation.name) !== operation) {
     throw new TypeError("record: a mechanical write names an operation its own package declared");
@@ -98,13 +126,14 @@ export function withdrawEdges(
     // Read in no sight: whether the caller sees the holder decides nothing, and nothing it is answered tells it.
     const live = liveOf(hold, reach, null, holder);
     if (live === null || hold.typeOf(live.row.type) === null) continue;
-    if (!madeByMachine(reach, live.row, versionRows(reach, holder, writerReader(kernel)), { kind, to })) continue;
+    const going = madeByMachine(reach, live.row, versionRows(reach, holder, writerReader(kernel)), { kind, to });
+    if (going.length === 0) continue;
     const prepared = prepareOwnWrite(
       hold,
       reach,
       ctx,
       live,
-      (fields) => without(fields, { kind, to }),
+      (fields) => without(fields, { kind, to }, going),
       "revised",
       null,
       { writer: "mechanical", operation },

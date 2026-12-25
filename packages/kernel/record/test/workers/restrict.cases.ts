@@ -167,6 +167,39 @@ export const Cases = casesObject({
     },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a link the system wrote is withdrawn where a member severed an earlier one, and from beside a member's own": async (
+    s,
+  ) => {
+    const { w } = await started(s);
+    const kind = value(registerEdgeKind(w.notes, "links_to", "The page links to it."));
+    const operation = value(declareMechanicalOperation(w.notes, "link", ["references"]));
+    const target = note(w);
+    const edge = (status: string, words = "") => ({ kind, target, status, note: words });
+    const write = (writer: Promotion["writer"], references: ReturnType<typeof edge>[], held?: Promoted) =>
+      value(
+        writeNote(w, {
+          writer,
+          fields: { references },
+          ...(held === undefined ? {} : { target: { bundle: held.bundle, base: held.version } }),
+        }),
+      ) as Promoted;
+    const member = { writer: "authored" } as const;
+    const system = { writer: "mechanical", operation } as const;
+    const severed = write(member, [edge("severed", "Not this one.")], write(member, [edge("confirmed")]));
+    const anew = write(system, [edge("confirmed")], severed);
+    const own = edge("confirmed", "I checked it.");
+    const both = write(member, [edge("confirmed"), own], write(system, [edge("confirmed")]));
+
+    const withdrawn = { kind, to: target, operation };
+    assert.deepEqual(
+      inTx(w.notesStore, (tx) => withdrawEdges(w.notes, tx, w.ctx.bo, withdrawn)),
+      accepted,
+    );
+    assert.deepEqual(value(readBundle(w.notes, w.ctx.ann, anew.bundle)).edges, []);
+    assert.deepEqual(value(readBundle(w.notes, w.ctx.ann, both.bundle)).edges, [own]);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   "a type's owner says who may restrict what is held of it, and a type whose owner says nothing is never restricted since":
     async (s) => {
       const w = await world(s);

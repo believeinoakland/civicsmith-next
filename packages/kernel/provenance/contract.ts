@@ -528,7 +528,8 @@ export type ContentAuthority = Determined | Undetermined;
  *  assigned at capture. `addressCut` says that the address the capture came at was cut back since (`cutReceiptAddress`):
  *  its locators and `retrievedFrom` then state the shorter one, which says where it came from and names no one document.
  *  A file cut from a container has its container's `fetched`, `fetch` and `source`, and a page's
- *  part its page's fetch. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy, or a file
+ *  part its page's fetch, but for the address the part itself was fetched from, and without the one from which a run
+ *  made the page's. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy, or a file
  *  of another team's case that was given as files. In a
  *  team's copy put back, a receipt recorded before says that its giver, its custody notes and the words of a member's
  *  attestation were not carried, and all else as it did. Every
