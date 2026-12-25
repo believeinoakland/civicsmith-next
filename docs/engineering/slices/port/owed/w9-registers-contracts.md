@@ -8,7 +8,7 @@ The papers are `found-register-files.ts` (the contract of [`found/register-files
 |---|---|---|---|
 | `found-register-files.ts` | 20,732 | 21,655 | one |
 | `slice-register-list.ts` | 43,845 | 45,122 | one |
-| `slice-registers.ts` | 79,740 | 81,616 | two |
+| `slice-registers.ts` | 79,778 | 81,654 | two |
 | `slice-register-imports.ts` | 75,441 | 78,305 | two |
 
 The checkers' halves of `slice/registers` part at the section "two files side by side" (35 KB and 45), and those of `slice/register-imports` at "the rows of a reading" (48 KB and 28). `slice/registers` has some 8,000 bytes to the line where it would be cut once more: then two files side by side and evidence go above it.

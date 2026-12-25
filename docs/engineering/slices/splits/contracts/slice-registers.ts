@@ -244,11 +244,13 @@ export {
   measureRegister,
   NAMED_REGISTER_ID,
   nameRegister,
+  openRegisterFile,
   PHONE_LEFT_OUT,
   REGISTER_LIMITS,
   REGISTERS_BUNDLES,
   REGISTERS_PAGE_MAX,
   REGISTERS_WAIT,
+  registerRead,
   registers,
 } from "@civicsmith/slice-register-list";
 
