@@ -1,13 +1,10 @@
 // Restricting to named projects the sight of bundles the whole team could see, as whom the owner of their type says,
 // while nothing outside those projects cites one of them.
-import { type Id, type Instant, instantAt, type ObjectTypeName, type Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, Sight } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type {
   BundleUnknown,
-  KeptOnDocuments,
-  LimitAsked,
-  OutsideReader,
   ProjectsUnreadable,
   ReasonMissing,
   RecordHold,
@@ -16,47 +13,26 @@ import type {
   RestrictionCited,
   RestrictionEntry,
   RestrictionHeld,
-  RestrictionJudge,
-  RestrictionJudgeMisplaced,
-  RestrictionJudgeRegistered,
   RestrictionMalformed,
   RestrictionNotAllowed,
   RestrictionNotProject,
   RestrictionUnseen,
-  StandsOutside,
   TypeNotOwned,
 } from "../contract.ts";
 import { edgesToAny, type HeldEdge, projectReaches } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { rowKindOf } from "./row-kinds.ts";
-import { bundleRow, type Reach, restrictionOf, restrictionTurn, shownTo, turnEntry, visible } from "./rows.ts";
+import { bundleRow, deleted, type Reach, restrictionOf, restrictionTurn, shownTo, turnEntry, visible } from "./rows.ts";
 import { RESTRICTIONS } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
 import { AUTHORED, add, feed, type Live, liveOf, projectsAsked, readReaches, writeReach } from "./write.ts";
-
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export function registerRestrictionJudge(
-  given: RecordHold,
-  type: ObjectTypeName,
-  judge: RestrictionJudge,
-): Outcome<true, TypeNotOwned | RestrictionJudgeRegistered | RestrictionJudgeMisplaced> {
-  const hold = Hold.of(given);
-  hold.kernel.starting();
-  if (typeof judge !== "function") throw new TypeError("record: a judge of restrictions is a function");
-  if (!hold.pkg.types.has(type)) return refuse("type_not_owned");
-  if (hold.pkg.scope === "project") return refuse("restriction_judge_misplaced");
-  if (hold.kernel.restrictionJudges.has(type)) return refuse("restriction_judge_registered");
-  hold.kernel.restrictionJudges.set(type, judge);
-  return accept(true);
-}
 
 /** Whether the member whose own call it is may restrict the bundle, as the owner of its type judges; with no judge, or
  *  one that fails, nobody may. */
 function allows(kernel: Kernel, ctx: CallContext, type: string, bundle: Id<string>): boolean {
   if (ctx.class !== "interface") return false;
   try {
-    return kernel.restrictionJudges.get(type)?.(ctx, bundle) === true;
+    return kernel.declared.type(type)?.restriction?.(ctx, bundle) === true;
   } catch {
     return false;
   }
@@ -66,21 +42,27 @@ function allows(kernel: Kernel, ctx: CallContext, type: string, bundle: Id<strin
 const onlyWithin = (restrictedTo: readonly string[] | null, within: readonly string[]): boolean =>
   restrictedTo?.every((project) => within.includes(project)) ?? false;
 
-/** What outside the projects named cites one of the ids, by an edge not severed: held by a bundle that is none of the
- *  documents to be restricted and that somebody sees who sees none of those projects. */
+/** Where a bundle is held, or was when a gated deletion removed it: the project it is recorded under (`null` for a
+ *  team-wide one), and the projects its sight is restricted to. */
+type Sighted = Pick<HeldEdge, "project" | "restrictedTo">;
+
+/** Whether somebody who sees none of the projects named sees a bundle so held: the one judge of it. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-function citedOutside(
+const outsideSees = ({ project, restrictedTo }: Sighted, within: readonly string[]): boolean =>
+  project === null ? !onlyWithin(restrictedTo, within) : !within.includes(project);
+
+/** What outside the projects named cites one of the ids, by an edge not severed: held by a bundle that is none of
+ *  those to be restricted and that somebody sees who sees none of those projects. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+function citingFromOutside(
   kernel: Kernel,
   reaches: readonly Reach[],
   cited: readonly Id<string>[],
-  { documents, within, projects }: LimitAsked,
+  { bundles, restrictedTo: within, projects }: Omit<Restricting, "reason">,
 ): readonly HeldEdge[] {
-  const limited = new Set(documents);
+  const limited = new Set(bundles);
   return edgesToAny([...reaches, ...projectReaches(kernel, projects)], cited).filter(
-    ({ derived, project, restrictedTo }) =>
-      derived.edge.status !== "severed" &&
-      !limited.has(derived.from) &&
-      (project === null ? !onlyWithin(restrictedTo, within) : !within.some((one) => one === project)),
+    (held) => held.derived.edge.status !== "severed" && !limited.has(held.derived.from) && outsideSees(held, within),
   );
 }
 
@@ -117,7 +99,7 @@ export function restrictBundles(
 > {
   const hold = Hold.of(given);
   const reach = writeReach(hold, tx, ctx);
-  if (hold.pkg.scope === "project") throw new TypeError("record: a bundle kept in a project's scope is not restricted");
+  if (hold.scope === "project") throw new TypeError("record: a bundle kept in a project's scope is not restricted");
   const each = [...new Set(bundles)];
   if (each.length === 0) throw new TypeError("record: a restriction is of at least one bundle");
   const asked = projectsAsked(hold.kernel, reach, ctx, restrictedTo);
@@ -130,13 +112,17 @@ export function restrictBundles(
   for (const bundle of each) {
     const one = liveOf(hold, reach, ctx, bundle);
     if (one === null) return refuse("bundle_unknown");
-    if (!hold.pkg.types.has(one.row.type)) return refuse("type_not_owned");
+    if (hold.typeOf(one.row.type) === null) return refuse("type_not_owned");
     if (restrictionOf(reach, bundle) !== null) return refuse("restriction_held");
     if (!allows(hold.kernel, ctx, one.row.type, bundle)) return refuse("restriction_not_allowed");
     live.push(one);
   }
   const reaches = [reach, ...readReaches(hold).filter(({ scope }) => scope !== reach.scope)];
-  const outside = citedOutside(hold.kernel, reaches, each, { documents: each, within: asked.value, projects });
+  const outside = citingFromOutside(hold.kernel, reaches, each, {
+    bundles: each,
+    restrictedTo: asked.value,
+    projects,
+  });
   if (outside.length > 0) return refuse("restriction_cited", { citedBy: seenAmong(ctx.sight, outside) });
 
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
@@ -178,66 +164,32 @@ function restrictOne(
   });
 }
 
-/** Whether the bundle is recorded in that project's scope, where only who sees the project sees it. */
-function heldInProject(kernel: Kernel, project: Id<string>, bundle: Id<string>): boolean {
-  const store = kernel.handleOn("project", project);
-  return store !== null && bundleRow({ store, scope: "project", project, tx: null }, bundle) !== null;
+/** Where one of the reaches holds the bundle, or held it until a gated deletion, whose history is still seen as the
+ *  bundle was; or `null`. */
+function sighted(reaches: readonly Reach[], bundle: Id<string>): Sighted | null {
+  for (const reach of reaches) {
+    const restrictedTo = restrictionOf(reach, bundle);
+    if (restrictedTo !== null || bundleRow(reach, bundle) !== null || deleted(reach, bundle)) {
+      return { project: reach.project, restrictedTo };
+    }
+  }
+  return null;
 }
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const documentOutside =
-  (given: RecordHold, { documents, within }: LimitAsked) =>
-  (bundle: Id<string>): StandsOutside => {
-    if (documents.includes(bundle)) return "goes";
-    const hold = Hold.of(given);
-    const hidden =
-      readReaches(hold).some((reach) => onlyWithin(restrictionOf(reach, bundle), within)) ||
-      within.some((project) => heldInProject(hold.kernel, project, bundle));
-    return hidden ? "hidden" : "apart";
-  };
-
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const standsOutside =
-  (given: RecordHold, rows: Readonly<Record<string, OutsideReader>>): OutsideReader =>
-  (asked) => {
-    const { kernel } = Hold.of(given);
-    const registered = new Set([...kernel.rowKinds.values()].map(({ kind }) => kind.prefix));
-    const unknown = Object.keys(rows).find((prefix) => !registered.has(prefix));
-    if (unknown !== undefined) throw new TypeError(`record: ${unknown} is the prefix of no registered row kind`);
-    const bundle = documentOutside(given, asked);
-    // Each reader begins as it is first asked, since one may itself ask this one of what its rows rest on.
-    const begun = new Map<string, ReturnType<OutsideReader>>();
-    return (id) => {
-      const prefix = rowKindOf(kernel, id)?.kind.prefix;
-      if (prefix === undefined) return bundle(id);
-      const reader = begun.get(prefix) ?? rows[prefix]?.(asked);
-      if (reader === undefined) return null;
-      begun.set(prefix, reader);
-      return reader(id);
-    };
-  };
-
-/** Whether something that stands so rests on one of the documents. */
-const rests = (stands: StandsOutside): boolean => stands === "goes" || stands === "loses";
-
-/** Whether who sees none of the projects named sees it still. */
-const seenStill = (stands: StandsOutside): boolean => stands === "apart" || stands === "loses";
-
-export function outsideTogether(on: readonly StandsOutside[]): StandsOutside {
-  if (on.every(seenStill)) return on.some(rests) ? "loses" : "apart";
-  return on.some(rests) ? "goes" : "hidden";
+export function seenOutside(given: RecordHold, bundle: Id<string>, within: readonly Id<string>[]): boolean {
+  const hold = Hold.of(given);
+  const found = sighted([...readReaches(hold), ...projectReaches(hold.kernel, within)], bundle);
+  return found === null || outsideSees(found, within);
 }
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export function restingOutside(
+export function citedOutside(
   given: RecordHold,
-  asked: LimitAsked,
-  kept: readonly KeptOnDocuments[],
+  cited: readonly Id<string>[],
+  asked: Omit<Restricting, "reason">,
 ): readonly Id<string>[] {
   const hold = Hold.of(given);
-  const resting = kept.filter(({ on }) => on.some(rests));
-  const stays = resting.filter(({ on }) => on.some(seenStill)).map(({ id }) => id);
-  const goes = resting.filter(({ on }) => !on.some(seenStill)).map(({ id }) => id);
-  const citers = citedOutside(hold.kernel, readReaches(hold), goes, asked).map(({ derived }) => derived.from);
-  return Object.freeze([...new Set([...stays, ...citers])].sort());
+  const held = citingFromOutside(hold.kernel, readReaches(hold), cited, asked);
+  return Object.freeze([...new Set(held.map(({ derived }) => derived.from))].sort());
 }

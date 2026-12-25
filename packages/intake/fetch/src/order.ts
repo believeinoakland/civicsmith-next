@@ -1,6 +1,7 @@
 // Whether a fetch may be made: by whose act, for which member, over which addresses and signed in with what. Everything
 // is read at the fetch itself, from the packages that keep it, and nothing is taken from the caller's word.
 import type { Presenting } from "@civicsmith/fleet-browser";
+import { addressVaried } from "@civicsmith/intake-addresses";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AddressVaried, DirectingActKind, Fetch as FetchMade } from "@civicsmith/kernel-provenance";
@@ -25,7 +26,6 @@ import { heldOwn, hostOf, inBothSchemes } from "./address.ts";
 import { presentingAs } from "./browsers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { goesTo, mayUseTeams, opened, type Placed, placeFor, type Session, standsFor } from "./places.ts";
-import { addressVaried } from "./series.ts";
 import { FetchState } from "./state.ts";
 
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes

@@ -1,22 +1,15 @@
 // The minimal audit pass: every gate check and every audit check that applies, over a page of held bundles, writing
 // nothing.
-import { type Id, type Outcome, readDocument } from "@civicsmith/kernel-grammar";
+import { type Id, readDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type {
-  AuditCheckSpec,
-  AuditFinding,
-  BytesProbe,
-  CheckId,
-  CheckMalformed,
-  CheckTaken,
-  RecordHold,
-  RecordKernel,
-  ScopesEmpty,
-} from "../contract.ts";
-import { addCheck, applies, findingOf, runGate } from "./checks.ts";
+import type { AuditFinding, BytesProbe, Finding, RecordKernel } from "../contract.ts";
+import { findingOf, runGate } from "./checks.ts";
 import { TEAM_WIDE } from "./edges.ts";
 import { Kernel } from "./kernel.ts";
+import { OWN_CHECKS } from "./own-checks.ts";
 import {
+  type BundleRow,
+  bundleRow,
   bundleRows,
   DOCUMENT,
   inSight,
@@ -30,14 +23,6 @@ import {
 } from "./rows.ts";
 import { BUNDLES } from "./tables.ts";
 import { ownContext, readerFor, subjectOf, textReader, writerReader } from "./write.ts";
-
-// canon:cne6jn — What the audit finds on the record reaches members as a Noticed item
-export function registerAuditCheck<C extends string>(
-  hold: RecordHold,
-  check: AuditCheckSpec<C>,
-): Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty> {
-  return addCheck(hold, check, { form: "audit", judge: check.judge });
-}
 
 // The places the audit reads, in order: each team-wide scope a package is bound in, then each project given.
 function placesOf(kernel: Kernel, projects: readonly Id<string>[]): readonly Reach[] {
@@ -64,7 +49,6 @@ export async function auditPage(
   limit: number,
 ): Promise<{ readonly findings: readonly AuditFinding[]; readonly next: number | null }> {
   const kernel = Kernel.of(record);
-  kernel.serve();
   let skip = Number.isSafeInteger(after) && after > 0 ? after : 0;
   let left = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 200) : 0;
   let position = skip;
@@ -93,8 +77,8 @@ export async function auditPage(
     );
     if (skip + rows.length < held) more = true;
     skip = 0;
-    for (const row of rows) {
-      findings.push(...(await auditOne(kernel, reach, row, probe, ctx)));
+    for (const { id } of rows) {
+      findings.push(...(await auditOne(kernel, reach, id, probe, ctx)));
       position++;
       left--;
     }
@@ -103,20 +87,47 @@ export async function auditPage(
   return { findings, next: more ? position : null };
 }
 
-// Runs every check that applies over one held bundle, as its live version holds it.
+/** The bundle's live row where the reach is, held now and in the context's sight, or `null`. */
+function heldNow(reach: Reach, ctx: CallContext, id: string): BundleRow | null {
+  return visible(ctx.sight, reach.project, restrictionOf(reach, id)) ? bundleRow(reach, id) : null;
+}
+
+// Runs every check that applies over one held bundle, as its live version holds it. The checks wait for the bytes
+// probe, and other requests write meanwhile: a bundle written since is judged again as it now is, and one deleted, or
+// restricted out of the context's sight, is told of by nothing.
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 async function auditOne(
   kernel: Kernel,
   reach: Reach,
-  row: ReturnType<typeof bundleRows>[number],
+  id: string,
   probe: BytesProbe,
   ctx: CallContext,
 ): Promise<readonly AuditFinding[]> {
+  for (let row = heldNow(reach, ctx, id); row !== null; ) {
+    const found = await judgeHeld(kernel, reach, row, probe, ctx);
+    const now = heldNow(reach, ctx, id);
+    if (now !== null && now.version === row.version) {
+      const bundle = now.id;
+      const restrictedTo = shownTo(ctx.sight, restrictionOf(reach, id));
+      return found.map((finding) => Object.freeze({ bundle, finding, restrictedTo }));
+    }
+    row = now;
+  }
+  return [];
+}
+
+async function judgeHeld(
+  kernel: Kernel,
+  reach: Reach,
+  row: BundleRow,
+  probe: BytesProbe,
+  ctx: CallContext,
+): Promise<readonly Finding[]> {
   const sight = ctx.sight;
   const version = versionRow(reach, row.id, row.version, writerReader(kernel));
   if (version === null) throw new Error("record: a live bundle's version is held");
   const text = textReader(reach, row.id, version.files, new Map());
   const documentText = text(DOCUMENT) ?? "";
-  const restriction = restrictionOf(reach, row.id);
   const subject = subjectOf(
     row.id,
     row.type,
@@ -128,7 +139,7 @@ async function auditOne(
     version.files,
     text,
     null,
-    restriction !== null,
+    restrictionOf(reach, row.id) !== null,
   );
   const reader = readerFor(kernel, reach, sight);
   const own = ownContext(
@@ -142,11 +153,14 @@ async function auditOne(
     ctx,
   );
   const found = [...runGate(kernel, reach.scope, subject, reader, own)];
-  for (const entry of kernel.catalog) {
-    if (entry.judge.form !== "audit" || !applies(entry, subject.stamp, reach.scope)) continue;
-    const judged = await entry.judge.judge(subject, reader([reach.scope, ...entry.readsAcross]), probe);
+  for (const entry of OWN_CHECKS) {
+    if (entry.runs !== "audit") continue;
+    for (const one of await entry.judge(subject, probe)) found.push(findingOf(entry, one));
+  }
+  for (const entry of kernel.declared.checks(subject.stamp, reach.scope)) {
+    if (entry.runs !== "audit") continue;
+    const judged = await entry.judge(subject, reader([reach.scope, ...entry.readsAcross]), probe);
     for (const one of judged) found.push(findingOf(entry, one));
   }
-  const restrictedTo = shownTo(sight, restriction);
-  return found.map((finding) => Object.freeze({ bundle: row.id, finding, restrictedTo }));
+  return found;
 }

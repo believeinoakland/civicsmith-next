@@ -14,17 +14,21 @@ import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "
 import { CREDENTIALS_PACKAGE, CREDENTIALS_READINGS } from "@civicsmith/kernel-credentials";
 import { type Id } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, INSTANCE_READINGS } from "@civicsmith/kernel-instance";
+import { MEMBERS_PACKAGE, MEMBERS_READINGS } from "@civicsmith/kernel-members";
 import { PROVENANCE_PACKAGE, PROVENANCE_READINGS } from "@civicsmith/kernel-provenance";
 import { RECORD_PACKAGE, RECORD_READINGS, recordRebuild } from "@civicsmith/kernel-record";
 import {
+  type Actor,
   type EveryScopeStores,
   type OwnerReadings,
   type OwnerRebuild,
   type PackageDeclaration,
+  parseActor,
   parsePackageName,
   type Scope,
 } from "@civicsmith/kernel-store";
 import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
+import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-catalog";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
@@ -84,8 +88,10 @@ type Declared = Pick<PackageDeclaration, "name" | "tables">;
 /** Every package started here that keeps tables or could, but the record, which keeps a set in every scope. */
 export const PACKAGES: readonly PackageDeclaration[] = [
   INSTANCE_PACKAGE,
+  MEMBERS_PACKAGE,
   AUTHORITY_PACKAGE,
   CREDENTIALS_PACKAGE,
+  AI_CATALOG_PACKAGE,
   AI_ACCOUNTS_PACKAGE,
   WEB_SEARCH_PACKAGE,
   PROVENANCE_PACKAGE,
@@ -136,8 +142,10 @@ export const PACKAGES: readonly PackageDeclaration[] = [
 export const READINGS: readonly OwnerReadings[] = [
   RECORD_READINGS,
   INSTANCE_READINGS,
+  MEMBERS_READINGS,
   AUTHORITY_READINGS,
   CREDENTIALS_READINGS,
+  AI_CATALOG_READINGS,
   AI_ACCOUNTS_READINGS,
   WEB_SEARCH_READINGS,
   PROVENANCE_READINGS,
@@ -207,6 +215,9 @@ export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
 });
+
+/** The name what the root does by itself is recorded under. */
+export const PLANE_ACTOR: Actor = kept(parseActor(PLANE_PACKAGE.name));
 
 /** What is done over each package's own tables once a team's copy is put back. `slice/restore` orders them by what each
  *  is made from. */

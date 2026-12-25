@@ -228,7 +228,7 @@ export type RegistrationRefused = "registration_refused";
  *  transaction that changes a document's reading every piece whose text rested on the earlier chain is marked stale;
  *  gives capture `forgetContent` (`registerDocumentForgetter`); registers with the record who may open an observation
  *  to the team; registers its consumer; provides every op below; and returns the handle, or refuses. Called once by the
- *  composition root, at startup, which then gives `passageReader` to `kernel/record` and `memberAccounts` to
+ *  composition root, at startup, which then gives `passageReader` to `kernel/passages` and `memberAccounts` to
  *  `substrate/policies`, and fills the slots below. Capture is given this package's name among those that must forget a
  *  document (`CaptureStart.forgetters`).
  *
@@ -1871,12 +1871,12 @@ export const observationText: (contents: Contents) => ObservationText = observat
 
 // ---- for the kernel, and for removal ----
 
-/** Takes the handle, and returns the reader `kernel/record` asks whether a passage lies within a document
+/** Takes the handle, and returns the reader `kernel/passages` asks whether a passage lies within a document
  *  (`registerPassageReader`): the one check that an extent resolves. A captured document is judged by the facts its
  *  reading gave (`citedFacts`), and an observation by its own words. The whole of anything held is within it. Of a
  *  document whose first reading has not ended, nothing is citable yet, and of an observation withdrawn, nothing is
  *  citable (`NotCitable`). A part of a document whose reading was refused is undetermined, `not_held`; so is a part of a
- *  bundle that is neither. It is given no caller and applies no sight, which the record did before it asked. */
+ *  bundle that is neither. It is given no caller and applies no sight, which `kernel/passages` did before it asked. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape

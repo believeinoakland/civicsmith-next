@@ -642,7 +642,7 @@ const offices = ({ memory, remember }: Setup): View => {
               values: { created: memory.offices.created, held: memory.offices.held },
             }),
           ),
-      layout("note", said(whetherStands("people", "screen.setup.offices-check", "screen.setup.offices-check-until"))),
+      layout("note", said("screen.setup.offices-check")),
       wayTo("people") ?? wayTo("places"),
       memory.added.length === 0 ? null : saved(called(memory.added.join(", "))),
       field({ name: office, label: "screen.setup.office", help: "screen.setup.office-help", takes: "line" }),

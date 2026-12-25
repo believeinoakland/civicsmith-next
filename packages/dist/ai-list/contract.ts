@@ -1,7 +1,7 @@
 // The contract of `dist/ai-list`: the small service on Civicsmith's own account that signs and publishes the list of
 // AIs, and receives what teams chose to send, as those who reach it use it: a team's copy, the locked tester, and the
 // people and programs that keep the list. The service is a program of its own; importing this contract brings in none
-// of it. The list's own format is `slice/ai-accounts`', read there by `readAiList`. A refusal is a returned code.
+// of it. The list's own format is `slice/ai-catalog`', read there by `readAiList`. A refusal is a returned code.
 
 import type { Measure } from "@civicsmith/found-ai-gate";
 import type { Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -72,7 +72,7 @@ export type OpenAnswers = {
 };
 
 /** Takes how the service is reached, and returns what fetches the newest signed list for a team's copy, `null` where
- *  none came back whole. The request carries nothing but the path. It judges no signature: `slice/ai-accounts` does. */
+ *  none came back whole. The request carries nothing but the path. It judges no signature: `slice/ai-catalog` does. */
 // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
 export const listSource: (reach: ServiceReach) => ListSource = listSourceImpl;
 

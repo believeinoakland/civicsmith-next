@@ -11,13 +11,35 @@ import {
   sectionOf,
   writeSchemaStamp,
 } from "@civicsmith/kernel-grammar";
-import { parsePackageName, type Scope } from "@civicsmith/kernel-store";
-import type { BytesProbe, CheckReader, CheckSubject, Invariant } from "../contract.ts";
-import { type CatalogEntry, checkId, type Judged } from "./catalog.ts";
+import type {
+  BytesProbe,
+  CheckId,
+  CheckReader,
+  CheckSubject,
+  Edge,
+  ErrorSeverity,
+  Invariant,
+  StateMachine,
+  WarningSeverity,
+} from "../contract.ts";
 import type { Kernel } from "./kernel.ts";
-import { OperationValue } from "./operations.ts";
 import { DOCUMENT, edgesIn } from "./rows.ts";
+import { RECORD_PACKAGE } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
+
+/** What a check returns: its own code, a severity and the path it concerns. */
+export type Judged = {
+  readonly code: string;
+  readonly severity: ErrorSeverity | WarningSeverity;
+  readonly path: string | null;
+};
+
+/** One of the record's own checks, which apply to every bundle in every scope: run by the gate, and given what the
+ *  record alone knows; or run by the audit alone, and able to ask whether bytes exist. */
+export type OwnCheck = { readonly id: CheckId; readonly invariant: Invariant; readonly codes: readonly string[] } & (
+  | { readonly runs: "gate"; readonly judge: (subject: CheckSubject, read: CheckReader, own: OwnContext) => Judged[] }
+  | { readonly runs: "audit"; readonly judge: (subject: CheckSubject, probe: BytesProbe) => Promise<Judged[]> }
+);
 
 /** What the record alone knows about a write, given to its own checks beside the subject: the kernel's vocabulary and
  *  types, the instant the version is written at, whether bytes written under an earlier vocabulary are being judged (a
@@ -44,34 +66,30 @@ export const CITATION_BOUND = 12_000;
 /** Front matter fields the record computes at every write, which a writer's own changes are never judged by. */
 export const COMPUTED_FIELDS: readonly string[] = ["last_updated", "annotations_open", "reeval_pending"];
 
-const EVERY_SCOPE: readonly Scope[] = Object.freeze(["head", "corpus", "meaning", "project", "published"]);
-
 const error = (code: string, path: string | null = DOCUMENT): Judged => ({ code, severity: "error", path });
 const warning = (code: string, path: string | null = DOCUMENT): Judged => ({ code, severity: "warning", path });
+
+/** The identity of one of the record's own checks. */
+const ownId = (name: string): CheckId => `${RECORD_PACKAGE.name}#${name}` as CheckId;
 
 function own(
   name: string,
   invariant: Invariant,
   codes: readonly string[],
   judge: (subject: CheckSubject, read: CheckReader, context: OwnContext) => Judged[],
-): CatalogEntry {
-  const record = parsePackageName("@civicsmith/kernel-record");
-  if (!record.ok) throw new TypeError("record: its own name is refused");
-  return Object.freeze({
-    id: checkId(record.value, name),
-    owner: record.value,
-    name,
-    invariant,
-    appliesTo: "every",
-    scopes: EVERY_SCOPE,
-    readsAcross: EVERY_SCOPE,
-    codes: Object.freeze([...codes]),
-    judge: { form: "own" as const, judge },
-  });
+): OwnCheck {
+  return Object.freeze({ id: ownId(name), invariant, codes: Object.freeze([...codes]), runs: "gate", judge });
 }
 
-const machineOf = (context: OwnContext, subject: CheckSubject) =>
-  context.kernel.types.get(subject.type)?.type.schema(subject.stamp.version)?.machine;
+/** The schema of the bundle's type at the version its stamp declares, or `null` where the type declares none. */
+const schemaOf = (context: OwnContext, { type, stamp }: Pick<CheckSubject, "type" | "stamp">) =>
+  context.kernel.declared.schema({ type, version: stamp.version });
+
+const machineOf = (context: OwnContext, bundle: Pick<CheckSubject, "type" | "stamp">) =>
+  schemaOf(context, bundle)?.machine;
+
+/** Whether the write creates a bundle whose id it cannot know, which a replayed creation states itself. */
+const bornNow = (context: OwnContext): boolean => context.creating && !context.legacyReadable;
 
 const stateOf = (subject: CheckSubject): string | null =>
   typeof subject.fields.current_state === "string" ? subject.fields.current_state : null;
@@ -83,9 +101,9 @@ const same = (a: unknown, b: unknown): boolean =>
 
 // canon:4emk46 — The invariant set: identity, contract, state and references
 // canon:a7ncz0 — The id grammar
-const idReadable = (): CatalogEntry =>
+const idReadable = (): OwnCheck =>
   own("id_readable", 1, ["id_malformed", "id_disagrees"], (subject, _read, context) => {
-    const kind = context.kernel.types.get(subject.type)?.type.kind;
+    const kind = context.kernel.declared.type(subject.type)?.type.kind;
     const id = subject.fields.id;
     if (kind === undefined || !parseId(kind, id).ok) return [error("id_malformed")];
     return id === subject.id ? [] : [error("id_disagrees")];
@@ -93,7 +111,7 @@ const idReadable = (): CatalogEntry =>
 
 // canon:0c3kz4 — Front matter
 // canon:8hnf6q — Schema stamp
-const frontMatterReadable = (): CatalogEntry =>
+const frontMatterReadable = (): OwnCheck =>
   own(
     "front_matter_readable",
     2,
@@ -102,8 +120,7 @@ const frontMatterReadable = (): CatalogEntry =>
       const found: Judged[] = subject.frontMatterFindings.map((finding) =>
         finding.repairable ? warning("front_matter_repairable") : error("front_matter_unreadable"),
       );
-      const type = context.kernel.types.get(subject.type)?.type;
-      if (type?.schema(subject.stamp.version) === undefined) found.push(error("stamp_unknown"));
+      if (schemaOf(context, subject) === null) found.push(error("stamp_unknown"));
       const stated = parseSchemaStamp(subject.fields.schema);
       const typeStated = typeof subject.fields.object_type === "string" ? subject.fields.object_type : null;
       const agrees =
@@ -118,16 +135,16 @@ const frontMatterReadable = (): CatalogEntry =>
   );
 
 // canon:mcxve1 — Prose section headings are literal constants per type
-const headingsPresent = (): CatalogEntry =>
+const headingsPresent = (): OwnCheck =>
   own("headings_present", 3, ["heading_missing"], (subject, _read, context) => {
-    const headings = context.kernel.types.get(subject.type)?.type.schema(subject.stamp.version)?.headings ?? [];
+    const headings = schemaOf(context, subject)?.headings ?? [];
     return headings.filter((heading) => sectionOf(subject.body, heading) === null).map(() => error("heading_missing"));
   });
 
 // canon:c9dcdt — State and its transitions are legal for the type
 // canon:ja743p — A mechanical write changes only its operation's declared fields
 // canon:k5td4z — A legacy document validates against the vocabulary it was written under
-const stateLegal = (): CatalogEntry =>
+const stateLegal = (): OwnCheck =>
   own(
     "state_legal",
     4,
@@ -193,7 +210,7 @@ function transitionEntry(subject: CheckSubject, context: OwnContext): Judged[] {
 
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
-const retirementUncited = (): CatalogEntry =>
+const retirementUncited = (): OwnCheck =>
   own("retirement_uncited", 4, ["retirement_cited"], (subject, _read, context) => {
     const state = stateOf(subject);
     const retired =
@@ -205,7 +222,7 @@ const retirementUncited = (): CatalogEntry =>
 
 // canon:mht3h3 — State history is append-only, each entry with its reason
 // canon:28aawv — The append-only surfaces
-const stateHistoryKept = (): CatalogEntry =>
+const stateHistoryKept = (): OwnCheck =>
   own("state_history_kept", 5, ["state_history_rewritten"], (subject) => {
     if (subject.replaces === null) return [];
     const held = listOf(subject.replaces.fields.state_history);
@@ -214,28 +231,51 @@ const stateHistoryKept = (): CatalogEntry =>
     return kept ? [] : [error("state_history_rewritten")];
   });
 
+/** The states a machine's transitions lead to from its lowest, that one included. */
+function reachedFrom(lowest: string, transitions: StateMachine["transitions"]): ReadonlySet<string> {
+  const reached = new Set([lowest]);
+  // A set's walk takes in what is added to it on the way.
+  for (const state of reached) for (const edge of transitions) if (edge.from === state) reached.add(edge.to);
+  return reached;
+}
+
+// A write makes a binding transition by the state it leaves, by an entry it adds to the state history, or, as a
+// creation, by being born in a state no path from the lowest reaches but through one. A replayed creation's are the
+// past's, and the audit reads no write.
 // canon:97q32s — A member authors every transition that binds
 // canon:p8n46s — Verifying a captured item is a named member's act
-const bindingAuthored = (): CatalogEntry =>
+const bindingAuthored = (): OwnCheck =>
   own("binding_transition_authored", 18, ["transition_unauthored"], (subject, _read, context) => {
-    const before = subject.replaces?.state ?? null;
+    const { replaces } = subject;
     const state = stateOf(subject);
-    if (before === null || state === null || before === state) return [];
-    const binds = machineOf(context, subject)?.transitions.some(
-      (edge) => edge.from === before && edge.to === state && edge.binds,
-    );
-    const member = subject.writer.writer === "authored" && subject.class === "interface";
-    return binds === true && !member ? [error("transition_unauthored")] : [];
+    const machine = machineOf(context, subject);
+    if (subject.writer.writer === "authored" && subject.class === "interface") return [];
+    if (state === null || machine === undefined || (replaces === null && !bornNow(context))) return [];
+    const binding = machine.transitions.filter((edge) => edge.binds);
+    const binds = (from: unknown, to: unknown) => binding.some((edge) => edge.from === from && edge.to === to);
+    const unbound = machine.transitions.filter((edge) => !edge.binds);
+    const made =
+      replaces === null
+        ? reachedFrom(machine.lowest, machine.transitions).has(state) &&
+          !reachedFrom(machine.lowest, unbound).has(state)
+        : binds(replaces.state, state);
+    const added = listOf(subject.fields.state_history).slice(listOf(replaces?.fields.state_history).length);
+    const entered = added.some((entry) => {
+      if (typeof entry !== "object" || entry === null) return false;
+      const { from, to } = entry as Readonly<Record<string, unknown>>;
+      return binds(from, to);
+    });
+    return made || entered ? [error("transition_unauthored")] : [];
   });
 
 // canon:8cyw13 — The vocabulary of edge kinds is closed
 // canon:b09rhd — Every relationship is an edge with a kind, a target, a status and a note
-const edgeKindsRegistered = (): CatalogEntry =>
+const edgeKindsRegistered = (): OwnCheck =>
   own("edge_kinds_registered", 6, ["edge_malformed", "edge_kind_unknown"], (subject, _read, context) => {
     const found: Judged[] = [];
     if (edgesIn(subject.fields).malformed) found.push(error("edge_malformed"));
     for (const edge of subject.edges) {
-      if (!context.kernel.edgeKinds.has(edge.kind)) found.push(error("edge_kind_unknown"));
+      if (!context.kernel.declared.edgeKind(edge.kind)) found.push(error("edge_kind_unknown"));
     }
     return found;
   });
@@ -244,10 +284,12 @@ const edgeKindsRegistered = (): CatalogEntry =>
 // newly cited, being neither live nor a preserved retired one. A row its owner answers held resolves, and is never
 // retired or deleted by the record. An edge the version replaced already held is carried and not judged again where its
 // target does not resolve: it did when it was first written, and a writer who may not see what another cited may still
-// write to the bundle that cites it.
+// write to the bundle that cites it. An edge is one of its kind to its target: another kind is a new edge. The bytes of
+// a replay, and of a bundle audited, may hold an edge severed since from what was then deleted. A bundle cites itself
+// only once it has its id: at its creation nobody knows it, and an edge naming it names nothing held.
 // canon:aj9ta0 — Every edge's target resolves
 // canon:1zq178 — A retired object is not citable by any path
-const edgeTargetsResolve = (): CatalogEntry =>
+const edgeTargetsResolve = (): OwnCheck =>
   own(
     "edge_targets_resolve",
     6,
@@ -255,14 +297,15 @@ const edgeTargetsResolve = (): CatalogEntry =>
     (subject, read, context) => {
       const found: Judged[] = [];
       const before = subject.replaces?.edges ?? [];
-      const heldBefore = new Set(before.map((edge) => `${edge.kind} ${edge.target}`));
-      const citedBefore = new Set(before.filter((edge) => edge.status !== "severed").map((edge) => edge.target));
+      const named = (edge: Pick<Edge, "kind" | "target">) => `${edge.kind} ${edge.target}`;
+      const heldBefore = new Set(before.map(named));
+      const citedBefore = new Set(before.filter((edge) => edge.status !== "severed").map(named));
       // Each distinct target is judged once per write: many edges may cite one target, and each judgment reads storage.
       // A target is a held row (always resolving, never retired or deleted by the record), a bundle, or unresolved.
       const kindOf = new Map<string, "row" | "bundle" | "unresolved">();
       const standingOf = new Map<string, Judged | null>();
       for (const edge of subject.edges) {
-        if (edge.target === subject.id) continue;
+        if (edge.target === subject.id && !bornNow(context)) continue;
         let kind = kindOf.get(edge.target);
         if (kind === undefined) {
           kind = context.row(edge.target) ? "row" : context.resolves(edge.target) ? "bundle" : "unresolved";
@@ -270,31 +313,30 @@ const edgeTargetsResolve = (): CatalogEntry =>
         }
         if (kind === "row") continue;
         if (kind === "unresolved") {
-          if (!heldBefore.has(`${edge.kind} ${edge.target}`)) found.push(error("edge_target_unresolved"));
+          if (!heldBefore.has(named(edge))) found.push(error("edge_target_unresolved"));
           continue;
         }
-        if (edge.status === "severed" || citedBefore.has(edge.target)) continue;
+        const severed = edge.status === "severed";
+        if (severed ? context.legacyReadable || heldBefore.has(named(edge)) : citedBefore.has(named(edge))) continue;
         let standing = standingOf.get(edge.target);
         if (standing === undefined) {
           const target = read(edge.target);
           if (target === null) standing = error("edge_target_deleted");
           else {
-            const retired = context.kernel.types
-              .get(target.type)
-              ?.type.schema(target.stamp.version)
-              ?.machine.retired.includes(target.state);
+            const retired = machineOf(context, target)?.retired.includes(target.state);
             standing = retired === true ? error("edge_target_retired") : null;
           }
           standingOf.set(edge.target, standing);
         }
-        if (standing !== null) found.push(standing);
+        // A severed edge cites nothing, so it may be written to a retired target; to a deleted one none is new.
+        if (standing !== null && (!severed || standing.code === "edge_target_deleted")) found.push(standing);
       }
       return found;
     },
   );
 
 // canon:z4nmy2 — A project's citations are bounded by the size of its state surface
-const citationsBounded = (): CatalogEntry =>
+const citationsBounded = (): OwnCheck =>
   own("citations_bounded", 6, ["citations_over_bound"], (subject, _read, context) => {
     const elsewhere = context.citationsElsewhere();
     if (elsewhere === null) return [];
@@ -303,7 +345,7 @@ const citationsBounded = (): CatalogEntry =>
 
 // canon:qntnsa — Written files are complete documents, never diffs
 // canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
-const writeComplete = (): CatalogEntry =>
+const writeComplete = (): OwnCheck =>
   own("write_complete", 13, ["last_updated_stale"], (subject, _read, context) => {
     if (context.at === null) return [];
     const stated =
@@ -314,7 +356,7 @@ const writeComplete = (): CatalogEntry =>
 
 // canon:y3v11t — A canonical id is assigned at creation and never changes
 // canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
-const baseCoherent = (): CatalogEntry =>
+const baseCoherent = (): OwnCheck =>
   own("base_coherent", 17, ["created_changed"], (subject) => {
     if (subject.replaces === null) return [];
     return same(subject.fields.created, subject.replaces.fields.created) ? [] : [error("created_changed")];
@@ -344,14 +386,14 @@ export function changedParts(subject: CheckSubject): readonly string[] {
  *  (`capture`) included: no operation declares that. */
 export function undeclaredChanges(subject: CheckSubject, captureMoved: boolean): readonly string[] {
   if (subject.writer.writer !== "mechanical") return [];
-  const declared = OperationValue.of(subject.writer.operation).fields;
+  const declared: readonly string[] = subject.writer.operation.fields;
   const undeclared = changedParts(subject).filter((part) => !declared.includes(part));
   return captureMoved ? [...undeclared, "capture"] : undeclared;
 }
 
 // canon:ja743p — A mechanical write changes only its operation's declared fields
 // canon:4pjs1g — Mechanical writer
-const mechanicalConformance = (): CatalogEntry =>
+const mechanicalConformance = (): OwnCheck =>
   own("mechanical_conformance", 20, ["fields_undeclared"], (subject, _read, context) =>
     undeclaredChanges(subject, context.captureMoved).length > 0 ? [error("fields_undeclared")] : [],
   );
@@ -359,42 +401,46 @@ const mechanicalConformance = (): CatalogEntry =>
 // A large file's bytes are asked for only by the audit: whether bytes exist under its address, as the probe answers.
 // canon:ftnt87 — A large file's bytes are not checked for existence at the write
 // canon:cne6jn — What the audit finds on the record reaches members as a Noticed item
-const largeFilesHeld = (): CatalogEntry => {
-  const entry = own("large_files_held", 12, ["large_file_absent", "large_file_undetermined"], () => []);
-  return Object.freeze({
-    ...entry,
-    judge: {
-      form: "audit" as const,
-      judge: async (subject: CheckSubject, _read: CheckReader, probe: BytesProbe): Promise<readonly Judged[]> => {
-        const found: Judged[] = [];
-        for (const file of subject.files) {
-          if (file.held !== "large") continue;
-          const present = await probe(file.sha256);
-          if (present === false) found.push(error("large_file_absent", file.path));
-          else if (present === null) found.push(warning("large_file_undetermined", file.path));
-        }
-        return found;
-      },
+const largeFilesHeld = (): OwnCheck =>
+  Object.freeze({
+    id: ownId("large_files_held"),
+    invariant: 12,
+    codes: Object.freeze(["large_file_absent", "large_file_undetermined"]),
+    runs: "audit",
+    judge: async (subject: CheckSubject, probe: BytesProbe): Promise<Judged[]> => {
+      const found: Judged[] = [];
+      for (const file of subject.files) {
+        if (file.held !== "large") continue;
+        const present = await probe(file.sha256);
+        if (present === false) found.push(error("large_file_absent", file.path));
+        else if (present === null) found.push(warning("large_file_undetermined", file.path));
+      }
+      return found;
     },
   });
-};
+
+/** What stops a write the record makes itself on a held bundle, a state change or a re-evaluation: its document, as the
+ *  record would write it, passes the most one file holds inline. No gate or audit runs it: `prepareOwnWrite` asks. */
+export const OWN_WRITE = Object.freeze({
+  id: ownId("own_write_kept"),
+  invariant: 2,
+  codes: Object.freeze(["document_oversize"] as const),
+});
 
 /** The record's own checks, in the order they run. */
-export function ownChecks(): readonly CatalogEntry[] {
-  return [
-    idReadable(),
-    frontMatterReadable(),
-    headingsPresent(),
-    stateLegal(),
-    retirementUncited(),
-    stateHistoryKept(),
-    bindingAuthored(),
-    edgeKindsRegistered(),
-    edgeTargetsResolve(),
-    citationsBounded(),
-    writeComplete(),
-    baseCoherent(),
-    mechanicalConformance(),
-    largeFilesHeld(),
-  ];
-}
+export const OWN_CHECKS: readonly OwnCheck[] = Object.freeze([
+  idReadable(),
+  frontMatterReadable(),
+  headingsPresent(),
+  stateLegal(),
+  retirementUncited(),
+  stateHistoryKept(),
+  bindingAuthored(),
+  edgeKindsRegistered(),
+  edgeTargetsResolve(),
+  citationsBounded(),
+  writeComplete(),
+  baseCoherent(),
+  mechanicalConformance(),
+  largeFilesHeld(),
+]);

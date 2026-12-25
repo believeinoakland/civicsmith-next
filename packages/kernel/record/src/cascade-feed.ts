@@ -11,7 +11,7 @@ import type {
   CascadeUnknown,
   RecordHold,
 } from "../contract.ts";
-import { flagEntry, flagOne } from "./cascade.ts";
+import { flagEntry, flagOne, type SetOff } from "./cascade.ts";
 import { edgesTo } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -40,7 +40,6 @@ function cascadeOf(scope: TeamWide, row: Row, key: string): CascadeSetOff {
 
 // The reach of a team-wide scope, or `null` when no package is bound there; a project's scope keeps no such feed.
 function feedReach(hold: Hold, scope: Scope): Reach | null {
-  hold.kernel.serve();
   if (scope === "project") throw new TypeError("record: a feed of cascades is a team-wide scope's");
   return teamWideReach(hold.kernel, scope);
 }
@@ -96,19 +95,20 @@ export function replayCascade(
       dependents.add(held.derived.from);
     }
   }
+  const setOff: SetOff = { event, at, scope: cascade.scope, number: Number(row.position) };
   const now = instantAt(hold.kernel.clock.now(), "millisecond");
   const flagged = [...dependents]
     .sort()
-    .filter((id) => !toldOf(reach, id, event, at) && citedAt(hold.kernel, reach, id, event.source, at));
-  for (const id of flagged) flagOne(reach, ctx, id, event, now, at);
+    .filter((id) => !toldOf(reach, id, setOff) && citedAt(hold.kernel, reach, id, event.source, at));
+  for (const id of flagged) flagOne(reach, ctx, id, setOff, now);
   return accept({ flagged: Object.freeze(flagged) });
 }
 
 // Whether the cascade flagged the bundle before.
-const toldOf = (reach: Reach, bundle: string, event: CascadeEvent, setOffAt: Instant): boolean =>
+const toldOf = (reach: Reach, bundle: string, setOff: SetOff): boolean =>
   query(
     reach,
-    sql`SELECT 1 AS told FROM ${FEED} WHERE bundle = ${bundle} AND change = ${"flagged"} AND entry = ${flagEntry(event, setOffAt)}`,
+    sql`SELECT 1 AS told FROM ${FEED} WHERE bundle = ${bundle} AND change = ${"flagged"} AND entry = ${flagEntry(setOff)}`,
   ).length > 0;
 
 // Whether the bundle cited the source at that instant, read from the document of the version live then, which its

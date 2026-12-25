@@ -320,11 +320,13 @@ export const Cases = casesObject({
         check: "committed_against_paid",
         noticed: {
           check: "committed_against_paid",
+          version: null,
           subject: contract,
           derivation: "paid=USD +3400000;committed=USD +2600000;relation=higher",
           denominator: "committed",
           facts: [signed, changed, pay],
           level: "meaning",
+          found: null,
         },
       });
       assert.deepEqual(checks[1] !== undefined && "noticed" in checks[1] ? checks[1].noticed?.facts : null, [

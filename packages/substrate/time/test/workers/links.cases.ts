@@ -13,9 +13,7 @@ import {
   type Event,
   eventKinds,
   eventsFor,
-  expectedMeetings,
   holdEvent,
-  holdRecurrence,
   readEvent,
   relateEvents,
   statementsOf,
@@ -141,27 +139,6 @@ export const Cases = casesObject({
       ids(value(await act(w, statementsOf, { entity: clerk, from: null, to: null, limit: 10 }, ctx)).items);
     assert.deepEqual(await statements(w.ctx.ann), [hidden.id, said.id]);
     assert.deepEqual(await statements(w.ctx.bo), [said.id]);
-  },
-
-  // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "a body's meetings are matched against its recurrence only through links the call may see": async (s) => {
-    const w = await world(s);
-    const council = await entity(w, "body", "Harbor Council");
-    await wrote(w, holdRecurrence, {
-      body: council,
-      rule: "FREQ=MONTHLY;BYDAY=2TU",
-      start: "2026-01-13T19:00",
-      zone: "America/Los_Angeles",
-      from: { profile: "test-harbor/recurrences/body=Harbor%20Council,dtstart=2026-01-13T19%3A00" },
-    });
-    const met = await hiddenlyConcerning(w, "meeting", council, "2026-11-10");
-    const extra = await hiddenlyNaming(w, "meeting", council, "present", "2026-11-20");
-    const read = async (ctx: typeof w.ctx.bo) =>
-      value(await act(w, expectedMeetings, { body: council, from: "2026-11-01", to: "2026-11-30", sight: "own" }, ctx));
-    const ann = await read(w.ctx.ann);
-    assert.deepEqual([ann.expected.map((x) => x.meeting), ann.unexpected], [[met.id], [extra.id]]);
-    const bo = await read(w.ctx.bo);
-    assert.deepEqual([bo.expected.map((x) => x.meeting), bo.unexpected], [[null], []]);
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility

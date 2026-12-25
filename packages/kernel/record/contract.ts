@@ -1,29 +1,86 @@
-// The contract of `kernel/record`: the bundle, the one write path, the check gate with its registration seam, edges,
-// state, the cascade, the change feed and the audit. Packages that own bundle types declare them, their checks and
-// their edge kinds through the seam below; the record imports none of them.
+// The contract of `kernel/record`: the bundle, the one write path, the check gate, edges, state, the cascade, the
+// change feed and the audit. Packages that own bundle types declare them, their checks and their edge kinds through the
+// items of `kernel/record-declared`, which are passed on here; the record imports none of those packages.
 // Every write joins the caller's open transaction with the record's own handle in that scope, so the owner's own
 // refusals and writes, the checks, the bundle's new version and its change-feed row commit together or not at all.
+//
+// Whether a passage can be cited is said by `kernel/passages`, which stands above: `readPassage`, `NotCitable` and the
+// readers that answer them are its items.
 
-import type { ExtentBounds } from "@civicsmith/found-passages";
 import type {
   AnnotationId,
   Branded,
   FrontMatterFields,
   FrontMatterFinding,
-  Heading,
   Id,
-  IdKind,
   Instant,
-  JsonValue,
   ObjectTypeName,
   Outcome,
   SchemaStamp,
   Sha256Hex,
   Slug,
-  TeamSlug,
   TeamSlugMalformed,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, CallerClass, ForeignCode } from "@civicsmith/kernel-ops";
+import type {
+  BaseUnknown,
+  Branch,
+  BranchUnknown,
+  BundleType,
+  BundleView,
+  BytesProbe,
+  CaptureMoved,
+  CaptureUnknown,
+  CascadeEvent,
+  Change,
+  ChecksFailed,
+  CorrectionUnauthored,
+  CreationNotLowest,
+  DigestMismatch,
+  DocumentMissing,
+  DocumentUnreadable,
+  Edge,
+  ExpungedEntry,
+  FeedPosition,
+  FieldsUndeclared,
+  FileOversize,
+  Finding,
+  FocusUnknown,
+  FocusUnregistered,
+  HeldFile,
+  IdHeld,
+  IdUnallocated,
+  InlineFile,
+  KindNotDeclared,
+  LargeFile,
+  NotAccretive,
+  PathMalformed,
+  Projector,
+  ProjectorPlace,
+  ProjectsUnreadable,
+  RecordHold,
+  RecordKernel,
+  RecordPackageBound,
+  ReleaseEntry,
+  ReplayUnsighted,
+  RestrictionEntry,
+  RestrictionMalformed,
+  RestrictionMisplaced,
+  RestrictionNotProject,
+  RestrictionUnseen,
+  Revision,
+  StampChanged,
+  StateEntry,
+  StateName,
+  TeamUnreadable,
+  TeamUnstated,
+  TypeDuplicated,
+  TypeNotOwned,
+  TypeTaken,
+  UsesUnreadable,
+  VersionKey,
+  Writer,
+} from "@civicsmith/kernel-record-declared";
 import type {
   Actor,
   BoundStore,
@@ -46,7 +103,7 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import { addressAnnotation as addressAnnotationImpl, annotate as annotateImpl } from "./src/annotations.ts";
-import { auditPage as auditPageImpl, registerAuditCheck as registerAuditCheckImpl } from "./src/audit.ts";
+import { auditPage as auditPageImpl } from "./src/audit.ts";
 import {
   agedFlags as agedFlagsImpl,
   cascade as cascadeImpl,
@@ -54,36 +111,14 @@ import {
   recordReevaluation as recordReevaluationImpl,
 } from "./src/cascade.ts";
 import { cascadesSetOff as cascadesSetOffImpl, replayCascade as replayCascadeImpl } from "./src/cascade-feed.ts";
-import { registerCheck as registerCheckImpl } from "./src/checks.ts";
 import { deleteBundle as deleteBundleImpl } from "./src/deletion.ts";
 import { expungeHistory as expungeHistoryImpl } from "./src/expunge.ts";
-import {
-  readFile as readFileImpl,
-  readOwnFile as readOwnFileImpl,
-  registerFileReferences as registerFileReferencesImpl,
-} from "./src/file-references.ts";
-import { focusOf as focusOfImpl, registerFocusReader as registerFocusReaderImpl } from "./src/focus.ts";
-import {
-  heldAndVisible as heldAndVisibleImpl,
-  readPassage as readPassageImpl,
-  registerPassageReader as registerPassageReaderImpl,
-  registerRowKind as registerRowKindImpl,
-} from "./src/held.ts";
-import {
-  bindRecordPackage as bindRecordPackageImpl,
-  CITES as CITESImpl,
-  createRecord as createRecordImpl,
-  declareMechanicalOperation as declareMechanicalOperationImpl,
-  onProject as onProjectImpl,
-  registerEdgeKind as registerEdgeKindImpl,
-  registerEveryProjectReader as registerEveryProjectReaderImpl,
-  registerProjectReader as registerProjectReaderImpl,
-  registerTeamReader as registerTeamReaderImpl,
-} from "./src/kernel.ts";
-import { registerNewerDocumentsReader as registerNewerDocumentsReaderImpl } from "./src/newer.ts";
+import { readFile as readFileImpl, readOwnFile as readOwnFileImpl } from "./src/file-references.ts";
+import { focusOf as focusOfImpl } from "./src/focus.ts";
+import { heldAndVisible as heldAndVisibleImpl } from "./src/held.ts";
+import { bindRecordPackage as bindRecordPackageImpl, createRecord as createRecordImpl } from "./src/kernel.ts";
 import { positionRead as positionReadImpl, positionShown as positionShownImpl } from "./src/positions.ts";
 import {
-  openProjector as openProjectorImpl,
   projectedBundle as projectedBundleImpl,
   projectedChanges as projectedChangesImpl,
   projectedVersion as projectedVersionImpl,
@@ -99,22 +134,15 @@ import {
   wholeRestriction as wholeRestrictionImpl,
 } from "./src/reads.ts";
 import { recordRebuild as recordRebuildImpl } from "./src/rebuild.ts";
+import { releaseRestriction as releaseRestrictionImpl } from "./src/release.ts";
 import {
-  registerReleaseJudge as registerReleaseJudgeImpl,
-  releaseRestriction as releaseRestrictionImpl,
-} from "./src/release.ts";
-import {
-  documentOutside as documentOutsideImpl,
-  outsideTogether as outsideTogetherImpl,
-  registerRestrictionJudge as registerRestrictionJudgeImpl,
-  restingOutside as restingOutsideImpl,
+  citedOutside as citedOutsideImpl,
   restrictBundles as restrictBundlesImpl,
-  standsOutside as standsOutsideImpl,
+  seenOutside as seenOutsideImpl,
 } from "./src/restrict.ts";
 import { changeState as changeStateImpl } from "./src/state.ts";
 import { RECORD_PACKAGE as RECORD_PACKAGEImpl } from "./src/tables.ts";
-import { declareBundleType as declareBundleTypeImpl } from "./src/types.ts";
-import { registerUseReader as registerUseReaderImpl } from "./src/use.ts";
+import { openVersionReader as openVersionReaderImpl } from "./src/version-reader.ts";
 import {
   classifyDivergence as classifyDivergenceImpl,
   INLINE_MAX as INLINE_MAXImpl,
@@ -122,11 +150,150 @@ import {
   promote as promoteImpl,
 } from "./src/write.ts";
 
-// ---- the record kernel and a package's hold ----
+// ---- passed on from `kernel/record-declared` ----
 
-/** The record kernel: every package's bundle types, checks and edge kinds, and the gate that runs them. Held by the
- *  composition root alone. */
-export type RecordKernel = Branded<object, "RecordKernel">;
+export type {
+  AuditCheckSpec,
+  AuthoredWriter,
+  BaseUnknown,
+  Branch,
+  BranchUnknown,
+  BundleType,
+  BundleView,
+  BytesProbe,
+  CaptureMoved,
+  CaptureUnknown,
+  CascadeEvent,
+  Change,
+  ChangeKind,
+  CheckId,
+  CheckMalformed,
+  CheckReader,
+  CheckSpec,
+  CheckSubject,
+  ChecksFailed,
+  CheckTaken,
+  CorrectionUnauthored,
+  CreationNotLowest,
+  DateMoved,
+  DigestMismatch,
+  DocumentMissing,
+  DocumentUnreadable,
+  Edge,
+  EdgeKind,
+  EdgeKindMalformed,
+  EdgeKindTaken,
+  EdgeStatus,
+  ErrorSeverity,
+  EveryProjectReader,
+  EveryStamp,
+  ExpungedEntry,
+  FeedPosition,
+  FieldName,
+  FieldsUndeclared,
+  FileAsked,
+  FileOversize,
+  FileReference,
+  FileReferencesReader,
+  FileReferencesRegistered,
+  Finding,
+  FindingCode,
+  FocusMisplaced,
+  FocusReader,
+  FocusReaderRegistered,
+  FocusUnknown,
+  FocusUnregistered,
+  GatedDeletion,
+  HeldFile,
+  IdHeld,
+  IdUnallocated,
+  InlineFile,
+  Invariant,
+  KindNotDeclared,
+  LargeFile,
+  MechanicalOperation,
+  MechanicalWriter,
+  NotAccretive,
+  OperationMalformed,
+  OperationTaken,
+  ParticipantCorrected,
+  PassageRef,
+  PathMalformed,
+  Projector,
+  ProjectorPlace,
+  ProjectorTaken,
+  ProjectReader,
+  ProjectReaderRegistered,
+  ProjectsUnreadable,
+  RecordHold,
+  RecordKernel,
+  RecordPackageBound,
+  ReleaseEntry,
+  ReleaseJudge,
+  ReleaseJudgeMisplaced,
+  ReleaseJudgeRegistered,
+  ReplayUnsighted,
+  RestrictionEntry,
+  RestrictionJudge,
+  RestrictionJudgeMisplaced,
+  RestrictionJudgeRegistered,
+  RestrictionMalformed,
+  RestrictionMisplaced,
+  RestrictionNotProject,
+  RestrictionUnseen,
+  Revision,
+  RowKindTaken,
+  RowResolver,
+  SchemasOutOfOrder,
+  ScopesEmpty,
+  SourceStatus,
+  StampChanged,
+  StateEntry,
+  StateMachine,
+  StateMalformed,
+  StateName,
+  StateUnlisted,
+  SubstantiveAnnotation,
+  TeamReader,
+  TeamReaderRegistered,
+  TeamUnreadable,
+  TeamUnstated,
+  Transition,
+  TypeDuplicated,
+  TypeNotOwned,
+  TypeSchema,
+  TypeTaken,
+  UpstreamRetraction,
+  UseHeld,
+  UseReader,
+  UseReaderRegistered,
+  UseReleased,
+  UsesUnreadable,
+  VersionKey,
+  WarningSeverity,
+  Writer,
+} from "@civicsmith/kernel-record-declared";
+export {
+  CITES,
+  declareBundleType,
+  declareMechanicalOperation,
+  onProject,
+  openProjector,
+  registerAuditCheck,
+  registerCheck,
+  registerEdgeKind,
+  registerEveryProjectReader,
+  registerFileReferences,
+  registerFocusReader,
+  registerProjectReader,
+  registerReleaseJudge,
+  registerRestrictionJudge,
+  registerRowKind,
+  registerTeamReader,
+  registerUseReader,
+} from "@civicsmith/kernel-record-declared";
+
+// ---- the record kernel and a package's hold ----
 
 /** Takes the clock every write's instant is read from and the randomness it draws from (only for the key under which
  *  the change feed's positions read under a context are made opaque), and returns a record kernel holding no package
@@ -138,16 +305,16 @@ export type RecordKernel = Branded<object, "RecordKernel">;
  *  or a preserved retired bundle, a bundle removed by gated deletion resolving only for edges held before, or to a row
  *  its owner's resolver answers held (`registerRowKind`), an edge the version replaced already held being carried and
  *  not judged again, so that a writer who may not see what another cited may still write to the bundle, and so that a
- *  target since purged stops nobody; a project's citations within the bound on its state surface,
- *  refused before anything is written; written files complete, with a refreshed last-updated instant (each write's log
- *  entry is the version the write path adds to history, in the same commit); base coherence; and a mechanical write
- *  changing only its operation's fields. Required edges, being a type's, are checks its owner registers. Every
- *  guarantee the store states about a bundle is enforced here, on the write side, whatever gate the producing surface
- *  ran first. Every registration (packages, the team reader, the project reader, the use reader, the passage reader,
- *  the newer documents' reader, the readers of a type's files' references and of its focus, projectors, checks, audit
- *  checks, edge kinds, row kinds and mechanical operations) is made at startup: once the record has served a read or a
- *  write, one is a defect and throws. So is a write of any kind under the context of a call made for a member who is
- *  away, which only reads. */
+ *  target since purged stops nobody; a project's citations within the bound on its state surface, refused before
+ *  anything is written; written files complete, with a refreshed last-updated instant (each write's log entry is the
+ *  version the write path adds to history, in the same commit); base coherence; and a mechanical write changing only
+ *  its operation's fields. Required edges, being a type's, are checks its owner registers. Every guarantee the store
+ *  states about a bundle is enforced here, on the write side, whatever gate the producing surface ran first. Every
+ *  registration (packages, the team reader, the project reader, the use reader, the readers of a type's files'
+ *  references and of its focus, the judges of a type's restrictions and releases, projectors, the reader of versions,
+ *  checks, audit checks, edge kinds, row kinds and mechanical operations) is made at startup: once the record has
+ *  served a read or a write, one is a defect and throws. So is a write of any kind under the context of a call made
+ *  for a member who is away, which only reads. */
 // canon:vvzh0h — A guarantee the store states is enforced by something the store controls
 // canon:rbywqt — Where the gate runs
 // canon:q7cwva — A promotion's instant is the real time of the write
@@ -184,25 +351,14 @@ export const RECORD_READINGS: OwnerReadings = RECORD_READINGSImpl;
 /** Takes the handles that binding `RECORD_PACKAGE` returned and the reader of every project's id, those ended or hidden
  *  included, and returns what the record does over its own tables once a team's copy is put back: in every scope, and in
  *  each project's, the edges are read again from the document of every live bundle, and the bundles a gated deletion
- *  removed are noted again from the deletion record. The projects are read as the work begins, from the rows put back. The
- *  composition root registers it with the package that puts a copy back. */
+ *  removed are noted again from the deletion record; and where the copy did not carry the key of a feed it holds, the
+ *  feed is given a new one, so that it is read and written on, though no place kept in it before reads any longer. The
+ *  projects are read as the work begins, from the rows put back. The composition root registers it with the package that
+ *  puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:qa6me6 — An edge is written on the object that depends on its target
 export const recordRebuild: (stores: EveryScopeStores, projects: () => readonly Id<string>[]) => OwnerRebuild =
   recordRebuildImpl;
-
-/** A package's hold on the record: it writes bundles of the package's own types, registers the package's checks and
- *  edge kinds, and reads bundles in the package's scope. Held by that package alone. */
-export type RecordHold = Branded<object, "RecordHold">;
-
-/** A package of that name is already bound to the record. */
-export type RecordPackageBound = "record_package_bound";
-/** A bundle type the package declares is already declared by another package; the detail names it. */
-export type TypeTaken = "type_taken";
-/** Two of the package's bundle types share a name. */
-export type TypeDuplicated = "type_duplicated";
-/** A bundle type's id kind is not one the package declares to the store. */
-export type KindNotDeclared = "kind_not_declared";
 
 /** Takes the record kernel, the record's own handle in the owner's scope (from `bindEveryScope`, the one set of bundle
  *  tables, history and change feed kept in that scope), the package's declaration (the same value the store binds,
@@ -225,479 +381,14 @@ export const bindRecordPackage: <S extends Scope>(
   { readonly heldBy?: PackageName }
 > = bindRecordPackageImpl;
 
-/** Takes a package's hold and a project's id, and returns the hold on that project's scope, as `projectStore` opens a
- *  handle: every read and write through it reaches that project's bundles, and every bundle it creates is recorded
- *  under that project. A project-scoped package's hold reaches no bundle until it is opened so, and a write through
- *  one not opened is a defect and throws. The hold of a package in another scope is returned as it is: its bundles
- *  are team-wide, recorded under no project, and seen by every caller unless a bundle's sight is restricted to named
- *  projects, at its creation (`Creation.restrictedTo`) or since (`restrictBundles`). */
-// canon:vkf4bz — A project scope, one per project, holds the project's own thinking
-// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-// canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
-export const onProject: (hold: RecordHold, project: Id<string>) => RecordHold = onProjectImpl;
-
-// ---- the producing team ----
-
-/** Reads the producing team the instance has recorded, answering `null` while none is recorded. Read at every
- *  creation and revision, never kept by the record, so a team recorded after startup governs from the next write. */
-// canon:xvg0vd — The store's recorded producing team governs
-export type TeamReader = () => TeamSlug | null;
-
-/** A team reader is already registered. */
-export type TeamReaderRegistered = "team_reader_registered";
-
-/** Takes the record kernel and the reader `kernel/instance` offers, and registers it; there is one. Called once by the
- *  composition root, at startup, so the record reads the recorded team without importing the package that records
- *  it. Until one is registered, every creation and revision is refused with `team_unreadable`. */
-// canon:xvg0vd — The store's recorded producing team governs
-export const registerTeamReader: (record: RecordKernel, reader: TeamReader) => Outcome<true, TeamReaderRegistered> =
-  registerTeamReaderImpl;
-
-// ---- the projects ----
-
-/** Reads a project as it stands when asked: its owners, or `null` when the id names no project. Read at each use,
- *  never kept by the record: by a restricted creation whose caller's sight is every project (a narrower sight holds
- *  only projects, so it is its own check), and by every release of a type with no judge of its own
- *  (`registerReleaseJudge`). */
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export type ProjectReader = (project: Id<string>) => { readonly owners: readonly Actor[] } | null;
-
-/** A project reader is already registered. */
-export type ProjectReaderRegistered = "project_reader_registered";
-
-/** Takes the record kernel and the reader the package that keeps the projects offers, and registers it; there is one.
- *  Called once by the composition root, at startup, so the record reads the projects without importing the package
- *  that keeps them. Until one is registered, a restricted creation by a caller who sees every project, and every
- *  release it is read for, is refused with `projects_unreadable`. */
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export const registerProjectReader: (
-  record: RecordKernel,
-  reader: ProjectReader,
-) => Outcome<true, ProjectReaderRegistered> = registerProjectReaderImpl;
-
-/** Answers the id of every project there is, hidden and closed ones included. Read at each use, never kept by the
- *  record, and only to find what cites a bundle for a caller whose sight is every project; a narrower sight names its
- *  own. No answer shows an id it gave, nor their count, to a caller of a narrower sight. */
-// canon:gse9ge — Retirement is refused while a live edge cites the item
-// canon:m3nb22 — A count is a disclosure
-export type EveryProjectReader = () => readonly Id<string>[];
-
-/** Takes the record kernel and the reader of every project the package that keeps the projects offers, and registers
- *  it; there is one. Called once by the composition root, at startup. Where a package of the projects' scope is bound
- *  and none is registered, or it fails, whatever needs it throws and writes nothing: a retirement, a gated deletion
- *  and the audit of a retired bundle, for a caller whose sight is every project. */
-// canon:gse9ge — Retirement is refused while a live edge cites the item
-export const registerEveryProjectReader: (
-  record: RecordKernel,
-  reader: EveryProjectReader,
-) => Outcome<true, ProjectReaderRegistered> = registerEveryProjectReaderImpl;
-
-// ---- use ----
-
-/** The document is released for use: each file asked about has a clear verdict. */
-// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export type UseReleased = { readonly use: "released" };
-/** The document is held out of use, and why: a code the reader's owner declares, lower-case words of `[a-z0-9]` joined
- *  by underscores. */
-// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-export type UseHeld = { readonly use: "held"; readonly code: ForeignCode };
-
-/** Answers whether a held document is released for use, given the bundle that holds it and the digest of each large
- *  file of the version asked about, each digest once. The answer can be withdrawn, so it is asked for at each use and
- *  never kept, by the record or by a caller. It is read from its owner's own tables; it never asks the record about the
- *  document it is judging. Any other answer, and a throw, is read as held (`uses_unreadable`). */
-// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export type UseReader = (document: Id<string>, files: readonly Sha256Hex[]) => UseReleased | UseHeld;
-
-/** A use reader is already registered. */
-export type UseReaderRegistered = "use_reader_registered";
-/** Whether the document is released for use cannot be read: no use reader is registered, or it threw or gave no answer
- *  of the shape it promises. The document is not in use. */
-export type UsesUnreadable = "uses_unreadable";
-
-/** Takes the record kernel and the reader the package that keeps files' verdicts offers (`intake/file-safety`), and
- *  registers it; there is one. Called once by the composition root, at startup, so the record says whether a document
- *  is in use without importing that package. Until one is registered, no bundle holding a large file is in use. A
- *  bundle holding none always is: the record cannot tell captured text held inline from any other, so a package that
- *  captures holds what it captured only as large files, whatever its size. */
-// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-export const registerUseReader: (record: RecordKernel, reader: UseReader) => Outcome<true, UseReaderRegistered> =
-  registerUseReaderImpl;
-
-// ---- passages ----
-
-/** A passage as the record is asked about it: the document, named by the id of the bundle that holds it, and the extent
- *  within it, which the record holds opaque and passes to the passage reader as given. */
-// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
-export type PassageRef = { readonly document: Id<string>; readonly extent: JsonValue };
-
-/** One version of a document's bundle, as the passage reader is shown it: the bundle, the version, that version's
- *  files, the one of them stated to be the captured original (`null` when none is stated, which is never guessed at;
- *  `Promotion.capture`), and the text of one of them by its path, read from the record when asked: `null` for a large
- *  file, whose bytes the record does not hold and the reader reads under its content address, and for a path the
- *  version does not hold. */
-// canon:3sxgpd — The document's own bytes are the record's word on what it is
-export type DocumentVersion = {
-  readonly bundle: Id<string>;
-  readonly version: VersionKey;
-  readonly files: readonly HeldFile[];
-  readonly capture: LargeFile | null;
-  readonly text: (path: string) => string | null;
-};
-
-/** Nothing of the document can be cited yet: its first reading has not ended, or it waits for one. */
-// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-export type NotCitableYet = "not_citable_yet";
-/** The document is an observation its author has withdrawn: nothing cites it anew, and what cited it before rests on
- *  words their author took back. The word is here for the packages that cite one and cannot ask whoever keeps it. */
-// canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
-export type ObservationWithdrawn = "observation_withdrawn";
-/** That no passage of the document can be cited now, though it is held and in use, and why. */
-export type NotCitable = { readonly citable: false; readonly why: NotCitableYet | ObservationWithdrawn };
-
-/** Answers, at once or when its promise settles, whether that version of the document holds the passage's extent, as
- *  `found/passages`' `checkExtentBounds` judges it: inside; outside, refused by name with the figure where there is
- *  one; or undetermined, at which level and why (the version's text has not been read), which is never read as outside.
- *  Or it answers that no passage of the document can be cited now, and why (`NotCitable`). Read at each use, never kept
- *  by the record; it is given no caller, the record having applied the call's sight first. An answer of no such shape
- *  is read as undetermined, the record holding no fact of the document; one that says it is not citable and gives no
- *  reason listed is read as not citable yet. */
-// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
-// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
-// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-export type PassageReader = (
-  passage: PassageRef,
-  version: DocumentVersion,
-) => ExtentBounds | NotCitable | Promise<ExtentBounds | NotCitable>;
-
-/** A passage reader is already registered. */
-export type PassageReaderRegistered = "passage_reader_registered";
-
-/** Takes the record kernel and the reader the package that keeps documents' content offers (`slice/content`), and
- *  registers it; there is one. Called once by the composition root, at startup, so the one judgment of a passage is
- *  read through the record without the record importing that package. Until one is registered, no passage is read. */
-// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export const registerPassageReader: (
-  record: RecordKernel,
-  reader: PassageReader,
-) => Outcome<true, PassageReaderRegistered> = registerPassageReaderImpl;
-
-/** Answers the documents the source served at the address of the document given, or an archive of that address held,
- *  after it was last served that one, the last served first; none where its address's history was read and holds no
- *  later one; or `null` when that history cannot be read. What makes a document newer is when it was served, not when
- *  it was first captured: a source that goes back to an earlier text makes that earlier document the newest again. Each
- *  capture of an address with different bytes is a document of its own, so a later version of the document given is
- *  never an answer. The record takes the order as it is answered. Read at each use, never kept by the record, which
- *  applies the call's sight to what it names. Any other answer, and a throw, is read as `null`. */
-// canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
-// canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
-// canon:pr6j14 — "No newer version" is said only where the version history was read
-export type NewerDocumentsReader = (document: Id<string>) => readonly Id<string>[] | null;
-
-/** A reader of newer documents is already registered. */
-export type NewerDocumentsReaderRegistered = "newer_documents_reader_registered";
-
-/** Takes the record kernel and the reader the package that keeps each address's captures offers (`intake/capture`), and
- *  registers it; there is one. Called once by the composition root, at startup, so a passage's read says whether a
- *  newer document of its address holds it without the record importing that package. Until one is registered, no
- *  address's history is read, and no read says that nothing newer is held (`PassageRead.historyRead`). */
-// canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
-// canon:pr6j14 — "No newer version" is said only where the version history was read
-export const registerNewerDocumentsReader: (
-  record: RecordKernel,
-  reader: NewerDocumentsReader,
-) => Outcome<true, NewerDocumentsReaderRegistered> = registerNewerDocumentsReaderImpl;
-
-/** The newest document of another's address, last served after that one, that the call's sight may see: its id, its
- *  live version, whether that version holds the passage read (`null` when the passage reader cannot tell, when the
- *  document is not released for use, which is named and not read, and while it cannot be cited), and the bounds that
- *  says it by, as `PassageRead` has them (`null` when no passage of the document was judged). */
-// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
-export type NewerDocument = {
-  readonly document: Id<string>;
-  readonly version: VersionKey;
-  readonly holds: boolean | null;
-  readonly bounds: ExtentBounds | null;
-};
-
-/** What a passage read answers: the document, the version judged (the one it was cited from, or the live one), whether
- *  that version holds the extent (`null` for cannot tell), and the bounds the passage reader judged it by, so that
- *  whoever refuses it says what it is outside, with the figure, and whoever admits it undetermined says at which level
- *  and why; the newest later document of its address (`null` when none is named), and whether that address's history
- *  was read. Only a `null` with the history read says that the call may see no newer capture; a later version of the
- *  document itself is none, and is not told of. */
-// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
-// canon:pr6j14 — "No newer version" is said only where the version history was read
-// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
-// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-export type PassageRead = {
-  readonly document: Id<string>;
-  readonly version: VersionKey;
-  readonly holds: boolean | null;
-  readonly bounds: ExtentBounds;
-  readonly newer: NewerDocument | null;
-  readonly historyRead: boolean;
-};
-
-/** The passage lies in no document the call's sight may see: no bundle of that id is held where the hold is or in a
- *  team-wide scope, or the caller may not see it (its project's, or a restricted one none of whose projects it sees),
- *  or it was removed by a gated deletion, or the version named is not one of its versions that was live (a kept branch
- *  is not); these are not told apart.
- *  Whether the extent lies within the document is answered, never refused. */
-export type PassageUnknown = "passage_unknown";
-/** No passage reader is registered, so no passage can be judged; nothing is answered. */
-export type PassagesUnreadable = "passages_unreadable";
-/** The document is held and the caller may see it, and no passage of the version judged is read or newly cited: it is
- *  not released for use (`UseReader`), or the passage reader answers that it cannot be cited (`NotCitable`). The detail
- *  says why (`heldFor`), and names the newest later document of its address, and whether that address's history was
- *  read, as `PassageRead` does, so that a fact already held on that version still says whether a newer capture holds
- *  its passage. Judged after the sight, so a document the caller may not see is refused `passage_unknown`. */
-// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-export type DocumentNotInUse = "document_not_in_use";
-
-/** Takes a package's hold, the call's context, a passage and the version of its document it was cited from (`null` for
- *  the live version), and answers it under the call's sight, or refuses. The one reader of a passage's sight: the
- *  document is looked for where the hold is and then in each team-wide scope, and the sight is applied to it as
- *  `readBundle` applies it, a restriction included; then whether the version cited is released for use; then the
- *  passage reader judges that version, which it may answer cannot be cited, and, when one is held and released, the
- *  newest later document of its address (`registerNewerDocumentsReader`), looked for and its sight applied as the
- *  document's are. A fact already held on the document is its owner's to answer, and is not refused for the document's
- *  use. A document held in another project's scope is reached only through a hold opened on that project, and a
- *  project-scoped hold not opened on one reaches none, as `readBundle` does. Writes nothing. */
-// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
-// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export const readPassage: (
-  hold: RecordHold,
-  ctx: CallContext,
-  passage: PassageRef,
-  cited: VersionKey | null,
-) => Promise<
-  Outcome<
-    PassageRead,
-    PassageUnknown | PassagesUnreadable | DocumentNotInUse,
-    {
-      readonly heldFor?: ForeignCode | UsesUnreadable | NotCitable["why"];
-      readonly newer?: PassageRead["newer"];
-      readonly historyRead?: boolean;
-    }
-  >
-> = readPassageImpl;
-
-// ---- bundle types and their state machines ----
-
-/** A state's name as front matter writes it: lower-case words of `[a-z0-9]` joined by underscores. */
-export type StateName = Branded<string, "StateName">;
-
-/** One legal edge of a state machine: the state it leaves, the state it enters, and whether it binds (verifying,
- *  retiring, closing, severing, expunging), in which case only a member's own authored act may fire it. */
-// canon:97q32s — A member authors every transition that binds
-// canon:p8n46s — Verifying a captured item is a named member's act
-export type Transition = { readonly from: StateName; readonly to: StateName; readonly binds: boolean };
-
-/** A type's state machine under one schema version: the states a bundle may enter; the states no longer enterable,
- *  read only when judging bytes written while they were; the legal transitions; the retired states, from which the
- *  bundle is not citable; and the lowest state, where material taken in by a sweep lands. */
-// canon:c9dcdt — State and its transitions are legal for the type
-// canon:k0shae — The check catalog is the authority for each machine's edges
-// canon:k5td4z — A legacy document validates against the vocabulary it was written under
-// canon:1zq178 — A retired object is not citable by any path
-// canon:p8n46s — Verifying a captured item is a named member's act
-export type StateMachine = {
-  readonly states: readonly StateName[];
-  readonly legacyStates: readonly StateName[];
-  readonly transitions: readonly Transition[];
-  readonly retired: readonly StateName[];
-  readonly lowest: StateName;
-};
-
-/** One schema version of a type: its version number, the literal headings its state surface carries, and its state
- *  machine. A bundle is judged by the version its stamp declares. */
-// canon:9dh0gq — Checks are versioned with schema stamps
-export type TypeSchema = {
-  readonly version: number;
-  readonly headings: readonly Heading[];
-  readonly machine: StateMachine;
-};
-
-/** A bundle type as its owner declares it: its name, the id kind its bundles are named by, and every schema version
- *  it has had, oldest first. A new version is added; an existing one is never changed. */
-// canon:w090xd — The catalog is added to, never changed in place
-export type BundleType = Branded<
-  {
-    readonly name: ObjectTypeName;
-    readonly kind: IdKind<string>;
-    readonly schemas: readonly TypeSchema[];
-  },
-  "BundleType"
->;
-
-/** A state's name is not lower-case words of `[a-z0-9]` joined by underscores. */
-export type StateMalformed = "state_malformed";
-/** A transition, a retired state or the lowest state names a state the machine does not list. */
-export type StateUnlisted = "state_unlisted";
-/** Schema versions do not run 1, 2, 3 and so on without a gap. */
-export type SchemasOutOfOrder = "schemas_out_of_order";
-
-/** Takes a type's name, its id kind and its schema versions, and returns the bundle type, or refuses it. Pure: it
- *  registers nothing; the owner passes the result to `bindRecordPackage`. */
-export const declareBundleType: (
-  name: ObjectTypeName,
-  kind: IdKind<string>,
-  schemas: readonly {
-    readonly version: number;
-    readonly headings: readonly Heading[];
-    readonly machine: {
-      readonly states: readonly string[];
-      readonly legacyStates: readonly string[];
-      readonly transitions: readonly { readonly from: string; readonly to: string; readonly binds: boolean }[];
-      readonly retired: readonly string[];
-      readonly lowest: string;
-    };
-  }[],
-) => Outcome<BundleType, StateMalformed | StateUnlisted | SchemasOutOfOrder> = declareBundleTypeImpl;
-
 // ---- edges ----
-
-/** A kind of edge, registered by the reviewed package that adds it, with its meaning: lower-case words of `[a-z0-9]`
- *  joined by underscores. Made only by `registerEdgeKind`, but for the record's own (`CITES`). */
-// canon:8cyw13 — The vocabulary of edge kinds is closed
-export type EdgeKind = Branded<string, "EdgeKind">;
-
-/** The kind `cites`: the citing object depends on the target as evidence. It is the one kind the record registers itself,
- *  as `createRecord` makes it, since bundles of many owners cite and none of them could own it. An owner writes it with
- *  no registration of its own; one that registers a kind of that name is refused `edge_kind_taken`. */
-// canon:8cyw13 — The vocabulary of edge kinds is closed
-// canon:x3ec1n — The relationship vocabulary
-export const CITES: EdgeKind = CITESImpl;
-
-/** An edge's status. A severed edge discharges support and keeps the connection. */
-// canon:axwz0e — Edge
-// canon:75741y — Severing an edge discharges support, never connection
-export type EdgeStatus = "proposed" | "confirmed" | "severed";
-
-/** An edge as the dependent bundle's front matter holds it: its kind, its target (a bundle, or a row of a registered
- *  row kind, `registerRowKind`), its status and its note. */
-// canon:b09rhd — Every relationship is an edge with a kind, a target, a status and a note
-// canon:qa6me6 — An edge is written on the object that depends on its target
-export type Edge = {
-  readonly kind: EdgeKind;
-  readonly target: Id<string>;
-  readonly status: EdgeStatus;
-  readonly note: string;
-};
 
 /** An edge read from its target's side: the bundle that holds it, and the edge. Derived from what dependents hold,
  *  never kept by hand. */
 // canon:qa6me6 — An edge is written on the object that depends on its target
 export type DerivedEdge = { readonly from: Id<string>; readonly edge: Edge };
 
-/** The kind's name is not lower-case words of `[a-z0-9]` joined by underscores, or its meaning is empty. */
-export type EdgeKindMalformed = "edge_kind_malformed";
-/** Another package, or the record itself, already registered a kind of that name; the detail names it. */
-export type EdgeKindTaken = "edge_kind_taken";
-
-/** Takes a package's hold, a kind's name and its meaning, and registers the kind, returning it; or refuses. Called at
- *  startup. A kind is never registered inline by a write: the gate rejects an edge whose kind is not registered. */
-// canon:8cyw13 — The vocabulary of edge kinds is closed
-export const registerEdgeKind: (
-  hold: RecordHold,
-  name: string,
-  meaning: string,
-) => Outcome<EdgeKind, EdgeKindMalformed | EdgeKindTaken, { readonly heldBy?: PackageName }> = registerEdgeKindImpl;
-
-// ---- facts held as rows ----
-
-/** Answers whether a row of its owner's id kind is held under the id and may be seen under the context given: the
- *  caller's at the gate, in judging, in a cascade and in `heldAndVisible`, and the auditor's in the audit, as every
- *  bundle target is resolved there. It reads the owner's tables through the owner's handle, which it closes over, at
- *  each use, and may judge the documents a row is seen through under the same context with `heldAndVisible` on the
- *  owner's hold, so a row follows its document's sight, a restriction included. An id it does not hold, and one the
- *  context may not see, are both `false`. A resolver that asks `heldAndVisible` about a row asks that row's resolver
- *  in turn; one that asks again about a row whose answer it is judging is its owner's defect, and the record throws
- *  rather than recursing without end. */
-// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-export type RowResolver = (id: Id<string>, ctx: CallContext) => boolean;
-
-/** The kind is already registered as a row kind, or a bundle type's bundles are named by it. */
-export type RowKindTaken = "row_kind_taken";
-
-/** Takes a package's hold, one of the id kinds the package declares to the store whose facts it holds as rows of its
- *  own tables, not bundles (an event, a money fact, a calculation), and the resolver of those ids, and registers the
- *  kind; or refuses. Called at startup. From then on an id of that kind is, through its owner's resolver: an edge's
- *  target that resolves, as a bundle's does (`Edge`), so a bundle citing it as an edge passes the gate; a cascade's
- *  source (`cascade`); and an id `heldAndVisible` answers. A citation a row-held fact holds in its owner's own tables
- *  is not written through the record and so never reaches the gate: its owner checks it through `heldAndVisible`. A
- *  row is never retired or deleted by the record, and the record keeps nothing of it. */
-// canon:aj9ta0 — Every edge's target resolves
-// canon:thagh6 — An answer's figure is accepted only when it is a money fact or a calculation
-// canon:e7h6gf — The cascade
-export const registerRowKind: (
-  hold: RecordHold,
-  kind: IdKind<string>,
-  resolver: RowResolver,
-) => Outcome<true, KindNotDeclared | RowKindTaken> = registerRowKindImpl;
-
 // ---- what a bundle holds, and the views read from it ----
-
-/** A version of a bundle, as a write names the version it started from. Made only by the record. */
-// canon:be85ek — Base
-export type VersionKey = Branded<string, "VersionKey">;
-
-/** A file held inline: its path within the bundle, its digest and its size in bytes, both computed by the record. */
-// canon:nh7zae — A stored digest is of the stored bytes
-export type InlineFile = {
-  readonly held: "inline";
-  readonly path: string;
-  readonly sha256: Sha256Hex;
-  readonly bytes: number;
-};
-
-/** A large file, named by its content address and the size its writer stated. Whether bytes exist under the address
- *  is not judged at the write, and the size is checked at ratification. */
-// canon:nh7zae — A stored digest is of the stored bytes
-// canon:ftnt87 — A large file's bytes are not checked for existence at the write
-export type LargeFile = {
-  readonly held: "large";
-  readonly path: string;
-  readonly sha256: Sha256Hex;
-  readonly bytes: number;
-};
-
-/** A file of a bundle's live version. */
-export type HeldFile = InlineFile | LargeFile;
-
-/** A bundle as a reader starts from it: its id, type, schema stamp, current state, the project it is recorded under (or
- *  `null`), its live version and when that version was promoted, its front matter fields and the body of its state
- *  surface, its edges, the files of its live version, the path of the one of them stated to be the captured original
- *  (or `null`), the count of its pending annotations as its last write left it (writing an annotation does not refresh
- *  it; the bundle's next write does), and the projects its sight is restricted to that the reader sees (every one, to a
- *  reader who sees every project), or `null` when it is not restricted or its restriction was released. */
-// canon:8zs8ab — A reader can start from the state surface alone
-// canon:wa7b0w — Lifecycle state lives in front matter only
-// canon:frq7dw — Writing an annotation does not promote its target
-export type BundleView = {
-  readonly id: Id<string>;
-  readonly type: ObjectTypeName;
-  readonly stamp: SchemaStamp;
-  readonly state: StateName;
-  readonly project: Id<string> | null;
-  readonly version: VersionKey;
-  readonly promotedAt: Instant;
-  readonly fields: FrontMatterFields;
-  readonly body: string;
-  readonly edges: readonly Edge[];
-  readonly files: readonly HeldFile[];
-  readonly capture: string | null;
-  readonly openAnnotations: number;
-  readonly restrictedTo: readonly Id<string>[] | null;
-};
 
 /** No bundle of that id is held where the hold reaches, or the caller may not see it (its project's, or, for a
  *  team-wide bundle restricted to named projects and not released, none of them, is in the caller's sight), or it was
@@ -721,40 +412,6 @@ export const readBundle: (
   ctx: CallContext,
   bundle: Id<string>,
 ) => Outcome<BundleView, BundleUnknown> = readBundleImpl;
-
-/** One thing a file names that a caller must see to be given the file: a passage, seen with its document; or, by its
- *  id, a document, any other bundle, or a row of a registered row kind. A value carrying both names both. */
-export type FileReference = PassageRef | { readonly id: Id<string> };
-
-/** An inline file as its references are asked for: the bundle and the live version that hold it, its path and its
- *  text. */
-export type FileAsked = {
-  readonly bundle: Id<string>;
-  readonly version: VersionKey;
-  readonly path: string;
-  readonly text: string;
-};
-
-/** Answers every passage, document and row an inline file of its owner's bundles names, for the call given; none for a
- *  file that names none. Answers `null` when it cannot say, or when its owner keeps the file from this call for a
- *  reason of its own; the file is then withheld. */
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-export type FileReferencesReader = (file: FileAsked, ctx: CallContext) => readonly FileReference[] | null;
-
-/** A reader of that type's files' references is already registered. */
-export type FileReferencesRegistered = "file_references_registered";
-
-/** Takes a package's hold, one of its own bundle types and the reader of what that type's files name, and registers
- *  it; there is one for each type. Called at startup. From then on `readFile` gives a file of the type only to a call
- *  that sees everything the file names. Until one is registered, no file of the type but its document is given, through
- *  its owner's hold or any other (`FilesUndeclared`). */
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export const registerFileReferences: (
-  hold: RecordHold,
-  type: ObjectTypeName,
-  reader: FileReferencesReader,
-) => Outcome<true, TypeNotOwned | FileReferencesRegistered> = registerFileReferencesImpl;
 
 /** The file names a passage, a document or a row the caller may not see, or one no longer held, or what it names could
  *  not be read, or its owner keeps it from this call; these are not told apart. */
@@ -797,75 +454,6 @@ export const readOwnFile: (
   { readonly file: InlineFile; readonly text: string },
   BundleUnknown | FileUnknown | FileLarge | TypeNotOwned | FilesUndeclared
 > = readOwnFileImpl;
-
-/** One revision of a bundle, as its history holds it: the version, the version it replaced (or `null` at creation),
- *  how it was written, its actor and the actor's class, its instant, its files, and the path of the one of them stated
- *  to be the captured original (or `null`). */
-export type Revision = {
-  readonly version: VersionKey;
-  readonly base: VersionKey | null;
-  readonly writer: Writer;
-  readonly by: Actor;
-  readonly class: CallerClass;
-  readonly at: Instant;
-  readonly files: readonly HeldFile[];
-  readonly capture: string | null;
-};
-
-/** One entry of a bundle's state history: the instant, the states left and entered, the author, and the one sentence
- *  saying why. */
-// canon:mht3h3 — State history is append-only, each entry with its reason
-export type StateEntry = {
-  readonly at: Instant;
-  readonly from: StateName | null;
-  readonly to: StateName;
-  readonly by: Actor;
-  readonly reason: string;
-};
-
-/** A restricted bundle's release to the team: the bundle, the projects its sight was restricted to, the one of them
- *  the releasing owner owns (`null` where the owner of its type judged who may release it, `registerReleaseJudge`), who
- *  released it, the instant and the reason. Kept forever, though the bundle be restricted again. */
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export type ReleaseEntry = {
-  readonly bundle: Id<string>;
-  readonly restrictedTo: readonly Id<string>[];
-  readonly ownerOf: Id<string> | null;
-  readonly by: Actor;
-  readonly at: Instant;
-  readonly reason: string;
-};
-
-/** A restriction of a bundle already held (`restrictBundles`): the bundle, the projects its sight was restricted to, who
- *  restricted it, the instant and the reason. Kept forever, though the bundle be released since. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export type RestrictionEntry = {
-  readonly bundle: Id<string>;
-  readonly restrictedTo: readonly Id<string>[];
-  readonly by: Actor;
-  readonly at: Instant;
-  readonly reason: string;
-};
-
-/** A version kept as a diverged branch: it was written over a base that no longer matched, and is not live. */
-// canon:343836 — A write over a stale base is never silently applied
-export type Branch = {
-  readonly version: VersionKey;
-  readonly base: VersionKey;
-  readonly by: Actor;
-  readonly at: Instant;
-};
-
-/** An expunging of a bundle's history (`expungeHistory`), as its tombstone holds it: the version removed (`null` for
- *  every version), the ground, the member and the instant; never the content. What the litigation hold's check
- *  answered stays in the tombstone, since a reader of the bundle may not see what the hold was placed on. */
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-export type ExpungedEntry = {
-  readonly version: VersionKey | null;
-  readonly ground: ExpungeGround;
-  readonly by: Actor;
-  readonly at: Instant;
-};
 
 /** Takes a package's hold, the call's context, a bundle's id, a position to read after (0 for the newest) and a limit,
  *  and returns, newest first, the bundle's revisions, its state history, its kept branches, its deletion entry (or
@@ -947,18 +535,28 @@ export const heldAndVisible: (
 
 /** Takes a package's hold and an id, and answers whether a purge cleared a bundle of that id. It answers `false` alike
  *  for one held, one deleted and not purged, one expunged, and one never held. It is looked for where the hold is and
- *  then in each team-wide scope, as `readBundle` looks, so it answers `false` for another project's too. Internal: it
- *  takes no context and applies no sight, for a package that kept a reference of its own. That package withholds from
- *  every member whatever names a purged bundle, as it does a row about something hidden, whoever could see the bundle
- *  before; only a read with no member behind it marks the reference as purged. */
+ *  then in each team-wide scope, as `readBundle` looks, so it answers `false` for another project's too; through a
+ *  project-scoped hold not opened on a project, in the team-wide scopes alone. Internal: it takes no context and
+ *  applies no sight, for a package that kept a reference of its own. That package withholds from every member whatever
+ *  names a purged bundle, as it does a row about something hidden, whoever could see the bundle before; only a read
+ *  with no member behind it marks the reference as purged. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 // canon:0c6kn6 — Purge
 export const purgedBundle: (hold: RecordHold, bundle: Id<string>) => boolean = purgedBundleImpl;
 
-/** Takes a package's hold and a bundle's id, and returns every project the bundle's sight is restricted to, one removed
- *  by a gated deletion included; or `null`, alike for one never restricted, one released since and one not held. It is
- *  looked for where the hold is and then in each team-wide scope, as `readBundle` looks. Internal: it takes no context
- *  and applies no sight, for a package that must judge later who could see a bundle that will be gone by then. What it
+/** Takes a package's hold and a bundle's id, and returns every project the bundle's sight is restricted to; or `null`,
+ *  alike for one never restricted, one released since, one purged and one not held. A bundle removed is answered as it
+ *  stood when it went: one a gated deletion took from the live record, and one whose history an expunging then
+ *  removed, the whole of it included. A copy put back answers each the same.
+ *
+ *  `null` never says that everybody sees the thing. It is the answer for the id of a registered row, whatever its
+ *  owner answers of it, and for a bundle recorded under a project, which only who sees the project sees; and one
+ *  purged is withheld from every member, which `purgedBundle` tells until a copy is put back. A package that must know
+ *  later who could see a thing that is no team-wide bundle keeps that itself.
+ *
+ *  It is looked for where the hold is and then in each team-wide scope, as `readBundle` looks; through a
+ *  project-scoped hold not opened on a project, in the team-wide scopes alone. Internal: it takes no context and
+ *  applies no sight, for a package that must judge later who could see a bundle that will be gone by then. What it
  *  names is shown to nobody. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -966,43 +564,6 @@ export const wholeRestriction: (hold: RecordHold, bundle: Id<string>) => readonl
   wholeRestrictionImpl;
 
 // ---- focus ----
-
-/** The owner cannot say now which projects the bundle belongs to: its reader refused, threw or gave no answer of
- *  the shape promised; or the bundle's type is no longer held. Asked again, it may be said. Never read as naming none:
- *  a litigation hold's check then answers that it cannot tell, and nothing is purged. */
-// canon:6v3f9w — Nothing named in a litigation hold is purged
-export type FocusUnknown = "focus_unknown";
-/** The owner of the bundle's type registered no focus reader, so no later asking answers either while the program runs.
- *  Never read as naming none, as `focus_unknown` is not. */
-// canon:6v3f9w — Nothing named in a litigation hold is purged
-export type FocusUnregistered = "focus_unregistered";
-
-/** Answers the projects a hold on which covers a team-wide bundle of its owner's, or refuses when it cannot say: the
- *  one the bundle names as its focus, and each whose confidential material it was captured from; none where there is
- *  neither. It is given, beside the bundle's id, every project the bundle's sight was ever restricted to as the record
- *  holds them, whether or not it was released since (`null` for one never restricted), so an owner whose
- *  restricted bundles keep their material's sight answers those. It is asked of every bundle of its type held and not
- *  purged, one removed by a gated deletion included, and reads its owner's own tables at each use. */
-// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export type FocusReader = (
-  bundle: Id<string>,
-  restrictedTo: readonly Id<string>[] | null,
-) => Outcome<readonly Id<string>[], FocusUnknown>;
-
-/** A focus reader is already registered for that type. */
-export type FocusReaderRegistered = "focus_reader_registered";
-/** The hold's bundles are kept in a project's scope, where each is recorded under its project and names no other. */
-export type FocusMisplaced = "focus_misplaced";
-
-/** Takes the hold of a package whose bundles are team-wide, one of its own bundle types and the reader of the projects
- *  a hold on which covers each of that type's bundles, and registers it; there is one for each type. Called at startup.
- *  An owner whose bundles never belong to a project registers a reader that answers none. */
-// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export const registerFocusReader: (
-  hold: RecordHold,
-  type: ObjectTypeName,
-  reader: FocusReader,
-) => Outcome<true, TypeNotOwned | FocusReaderRegistered | FocusMisplaced> = registerFocusReaderImpl;
 
 /** Takes a package's hold and a bundle's id, and answers the projects the bundle belongs to, each once, so that a hold
  *  on any of them covers it: the one it is recorded under, or, for a team-wide bundle, those its owner's reader says
@@ -1017,153 +578,7 @@ export const focusOf: (
   bundle: Id<string>,
 ) => Outcome<readonly Id<string>[], BundleUnknown | FocusUnknown | FocusUnregistered> = focusOfImpl;
 
-// ---- the gate: checks and their registration ----
-
-/** A numbered invariant of the record, which a check decides. Slot 16 belonged to a retired queue and is not used. */
-// canon:nbh1s9 — Invariant
-// canon:4emk46 — The invariant set: identity, contract, state and references
-// canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
-export type Invariant = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 17 | 18 | 19 | 20;
-
-/** A check's stable identity, unique in the catalog. Made only by `registerCheck`. */
-// canon:39sxw1 — An invariant binds only together with its executable check
-export type CheckId = Branded<string, "CheckId">;
-
-/** A code a check's finding carries: one of the codes its check declared, which the edge maps to words. Branded, so
- *  the record carries every check's codes without importing their owners. */
-export type FindingCode = Branded<string, "FindingCode">;
-
-/** The finding stops the write: nothing is delivered. */
-export type ErrorSeverity = "error";
-/** The finding is reported and the write goes on. */
-export type WarningSeverity = "warning";
-
-/** One thing a check found: the check, its invariant, the check's own code, its severity, and the path of the file it
- *  concerns (or `null` for the bundle as a whole). */
-export type Finding = {
-  readonly check: CheckId;
-  readonly invariant: Invariant;
-  readonly code: FindingCode;
-  readonly severity: ErrorSeverity | WarningSeverity;
-  readonly path: string | null;
-};
-
-/** A bundle as a check reads it: as the write would leave it, or as it is held when the audit reads it. Its id,
- *  type and stamp, how the write was made, its author and the author's class (of the write, or of the live version
- *  when the audit reads it), its parsed front matter with what reading it found, its body, its edges and files, the
- *  text of an inline file by path (or `null`), the live version it replaces (or `null`), and whether its sight is
- *  restricted to named projects, which the projects themselves are not told with. */
-// canon:6xqrws — The check catalog's families
-export type CheckSubject = {
-  readonly id: Id<string>;
-  readonly writer: Writer;
-  readonly by: Actor;
-  readonly class: CallerClass;
-  readonly type: ObjectTypeName;
-  readonly stamp: SchemaStamp;
-  readonly fields: FrontMatterFields;
-  readonly frontMatterFindings: readonly FrontMatterFinding[];
-  readonly body: string;
-  readonly edges: readonly Edge[];
-  readonly files: readonly HeldFile[];
-  readonly text: (path: string) => string | null;
-  readonly replaces: BundleView | null;
-  readonly limited: boolean;
-};
-
-/** What a check may read beyond its subject: another bundle's state surface by id, in the scopes the check declared
- *  it relies on, as the record holds it (or `null`). The same reader is given wherever the check runs. */
-// canon:ta5ckm — A check is fed identical input wherever it runs
-export type CheckReader = (bundle: Id<string>) => BundleView | null;
-
-/** A check applies to every type and every schema version, such as one that judges ids or front matter. */
-export type EveryStamp = "every";
-
-/** A check as its owner declares it: its name (unique within the owner), its invariant, the schema stamps it applies
- *  to (each type at each version listed, or every stamp), the scopes whose writes it judges, the other scopes it reads
- *  across, the codes its findings carry, and its predicate, which reads only what it is given, and its own package's
- *  tables. A check may read its owner's tables through the owner's handle, which it closes over: the gate and the audit
- *  run the same check through the same handle, so it is fed the same input wherever it runs. When the scopes are split,
- *  such reads stay in the owner's scope. */
-// canon:6xqrws — The check catalog's families
-// canon:9dh0gq — Checks are versioned with schema stamps
-// canon:ta5ckm — A check is fed identical input wherever it runs
-export type CheckSpec<C extends string> = {
-  readonly name: string;
-  readonly invariant: Invariant;
-  readonly appliesTo: readonly SchemaStamp[] | EveryStamp;
-  readonly scopes: readonly Scope[];
-  readonly readsAcross: readonly Scope[];
-  readonly codes: readonly C[];
-  readonly judge: (
-    subject: CheckSubject,
-    read: CheckReader,
-  ) => readonly {
-    readonly code: C;
-    readonly severity: ErrorSeverity | WarningSeverity;
-    readonly path: string | null;
-  }[];
-};
-
-/** The check's name or one of its codes is not lower-case words of `[a-z0-9]` joined by underscores, or it declares
- *  no code. */
-export type CheckMalformed = "check_malformed";
-/** A check of that name is already in the catalog; a check is added, never replaced. */
-// canon:w090xd — The catalog is added to, never changed in place
-export type CheckTaken = "check_taken";
-/** The check names no scope to judge, or the projector none to read. */
-export type ScopesEmpty = "scopes_empty";
-
-/** Takes a package's hold and a check, and adds the check to the catalog under the package's name, returning its
- *  identity; or refuses. Called at startup. The gate runs every check that applies to a write's stamp and scope; the
- *  record imports no package that registers one. */
-// canon:2psv4g — There is one check codebase
-// canon:39sxw1 — An invariant binds only together with its executable check
-export const registerCheck: <C extends string>(
-  hold: RecordHold,
-  check: CheckSpec<C>,
-) => Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty> = registerCheckImpl;
-
 // ---- the one write path ----
-
-/** The write is a member's or another caller's authored act. */
-export type AuthoredWriter = { readonly writer: "authored" };
-/** The write is mechanical, a scheduled or system operation that is no member's act: it names an operation its package
- *  declared, changes only that operation's fields, and a creation it makes lands at its type's lowest state. */
-// canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
-// canon:4pjs1g — Mechanical writer
-// canon:ja743p — A mechanical write changes only its operation's declared fields
-export type MechanicalWriter = { readonly writer: "mechanical"; readonly operation: MechanicalOperation };
-
-/** How a write was made. */
-export type Writer = AuthoredWriter | MechanicalWriter;
-
-/** A front matter field's name, as an operation declares it may change it: lower-case words of `[a-z0-9]` joined by
- *  underscores. Made only by `declareMechanicalOperation`. */
-export type FieldName = Branded<string, "FieldName">;
-
-/** A mechanical operation: its owner, its name and the front matter fields it may change. Made only by
- *  `declareMechanicalOperation`. */
-export type MechanicalOperation = Branded<
-  { readonly owner: PackageName; readonly name: string; readonly fields: readonly FieldName[] },
-  "MechanicalOperation"
->;
-
-/** The operation's name or a field's name is not lower-case words of `[a-z0-9]` joined by underscores, or it names no
- *  field. */
-export type OperationMalformed = "operation_malformed";
-/** The package already declared an operation of that name. */
-export type OperationTaken = "operation_taken";
-
-/** Takes a package's hold, an operation's name and the fields it may change, and registers the operation, returning
- *  it; or refuses. Called at startup; an operation's fields are never changed afterwards. */
-// canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
-// canon:ja743p — A mechanical write changes only its operation's declared fields
-export const declareMechanicalOperation: (
-  hold: RecordHold,
-  name: string,
-  fields: readonly string[],
-) => Outcome<MechanicalOperation, OperationMalformed | OperationTaken> = declareMechanicalOperationImpl;
 
 /** A file as a writer gives it: inline text, with the digest the writer computed if it gives one; or a large file
  *  named by its content address and stated size. Every file is a complete document, never a diff. */
@@ -1294,93 +709,9 @@ export type Diverged = {
   readonly at: Instant;
 };
 
-/** The write names a type the package does not own, or a bundle of such a type. */
-export type TypeNotOwned = "type_not_owned";
-/** The write carries no `bundle.md`. */
-export type DocumentMissing = "document_missing";
-/** The document's front matter cannot be read: a finding the gate cannot repair; the detail carries the findings. */
-export type DocumentUnreadable = "document_unreadable";
-/** A file's given digest names other bytes than those given; the detail names the paths. */
-// canon:nh7zae — A stored digest is of the stored bytes
-export type DigestMismatch = "digest_mismatch";
-/** Two files share a path, or a path is empty, absolute, or holds an empty, `.` or `..` segment or a backslash. */
-export type PathMalformed = "path_malformed";
-/** An inline file is larger than one file may be held inline (`INLINE_MAX` bytes of UTF-8); the detail names the
- *  paths. It is given as a large file instead. */
-export type FileOversize = "file_oversize";
-
 /** The most bytes of UTF-8 one file may carry inline: half the platform's limit on one stored value, so a row holding
  *  it stays within the limit. */
 export const INLINE_MAX: number = INLINE_MAXImpl;
-/** The write names a resolved branch that is not one of this bundle's kept branches. */
-export type BranchUnknown = "branch_unknown";
-/** A revision or a migration names a base that is not a version of its bundle. */
-// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-export type BaseUnknown = "base_unknown";
-/** The new version holds no large file at the path of its captured original, as the write states it or as the version
- *  it starts from did. */
-export type CaptureUnknown = "capture_unknown";
-/** The migration names another file as the captured original, or gives that file other bytes: a migration captures
- *  nothing. */
-// canon:ws7h4n — Migrating a bundle to a new schema is an explicit, history-preserving rewrite
-export type CaptureMoved = "capture_moved";
-/** The accretive write changes or removes something already held, or names another file as the captured original. */
-// canon:m3y9mz — Accretive adds need no base check
-export type NotAccretive = "not_accretive";
-/** The mechanical write changes a field its operation does not declare, or which file is the captured original
- *  (`capture`); the detail names the fields. */
-// canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
-export type FieldsUndeclared = "fields_undeclared";
-/** A revision changes the bundle's schema stamp, or a migration names a version that is not newer than the bundle's
- *  or not one its type declares. */
-// canon:ws7h4n — Migrating a bundle to a new schema is an explicit, history-preserving rewrite
-export type StampChanged = "stamp_changed";
-/** A mechanical creation names a state other than its type's lowest. */
-// canon:ja743p — A mechanical write changes only its operation's declared fields
-export type CreationNotLowest = "creation_not_lowest";
-/** An authored revision or migration of a bundle a member has authored (any live version of it, whatever writes came
- *  after) is made by a call that is not a member's own: the context's class is not the interface's. A machine never
- *  writes an authored correction onto a member's bundle; an accretive add, which corrects nothing, is not refused
- *  so. */
-// canon:wy73wr — A wrong sentence already written stays as written; the read corrects it
-export type CorrectionUnauthored = "correction_unauthored";
-/** The id could not be allocated; the detail carries the store's code. */
-export type IdUnallocated = "id_unallocated";
-/** A replayed creation names an id already held. */
-export type IdHeld = "id_held";
-/** No team reader is registered, so the producing team cannot be read; nothing is created or revised. */
-// canon:xvg0vd — The store's recorded producing team governs
-export type TeamUnreadable = "team_unreadable";
-/** A creation was asked while the instance records no producing team, and its document states none. */
-// canon:vp9bes — A write that must name its producing team is never given a default
-export type TeamUnstated = "team_unstated";
-/** A creation asks its bundle restricted, or names what it was captured from, while the hold is on a project: a
- *  project's bundle is already seen only by the project's participants. */
-// canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
-export type RestrictionMisplaced = "restriction_misplaced";
-/** The projects a creation restricts its bundle to are not a list of at least one project's id, each a non-empty
- *  string without surrounding space, named once; or what it was captured from is not a list of ids. */
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export type RestrictionMalformed = "restriction_malformed";
-/** A creation restricts its bundle to an id its caller's sight does not hold as a project it sees: a project it does
- *  not see (a skeleton included) or an id that is no project, which a narrower sight does not tell apart. Its creator
- *  could not read it. Or it names, as what it was captured from, an id that is no team-wide bundle its caller sees. */
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export type RestrictionUnseen = "restriction_unseen";
-/** A creation by a caller who sees every project restricts its bundle to an id the project reader names as no
- *  project. */
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export type RestrictionNotProject = "restriction_not_project";
-/** No project reader is registered, so a project cannot be read: a restricted creation by a caller who sees every
- *  project, or a release, is refused. */
-export type ProjectsUnreadable = "projects_unreadable";
-/** A replayed creation is asked by a caller whose sight is not every project. */
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export type ReplayUnsighted = "replay_unsighted";
-/** A check found an error in what the write would leave; nothing was written. The detail carries every finding. */
-// canon:vnmq1y — Every change to a bundle goes through one write path
-// canon:63d8g8 — The checks run against what was written, before anything is presented or promoted
-export type ChecksFailed = "checks_failed";
 
 /** Takes a package's hold, the caller's open transaction on that package's own handle, which the record joins with its
  *  own, the call's context and a write; runs every applicable check over what the write would leave; and, in that
@@ -1591,9 +922,14 @@ export type Deleted = {
  *  history, and runs the cascade with the cause `gated_deletion` over every bundle held where the hold is that refers
  *  to it, by an edge of any kind, citations included; a dependent held in another team-wide scope or in a project's,
  *  which this commit cannot flag, is named in `unreached` where the caller may see it, and is flagged by the replay of
- *  the feed of cascades there (`replayCascade`). Returns what landed, or refuses; a refusal writes nothing. The deleted
- *  bundle's id is never allocated again. Who may make a gated deletion is not promised here: each owner admits the act by its own
- *  op. */
+ *  the feed of cascades there (`replayCascade`). Returns what landed, or refuses; a refusal writes nothing. The
+ *  deleted bundle's id is never allocated again. Who may make a gated deletion is not promised here: each owner admits
+ *  the act by its own op.
+ *
+ *  A team-wide bundle restricted to projects is deleted as any other, by a caller who sees it, and its restriction
+ *  then stands for good, since only a live bundle is released or restricted. Its history, the deletion with its reason
+ *  included, and its changes in the feed are seen as the bundle was, by nobody else; `wholeRestriction` and `focusOf`
+ *  still answer for it; and its owner may expunge its history (`expungeHistory`), after which all of this still holds. */
 // canon:y4j8sg — Gated deletion
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
 // canon:tnxf4b — The removal of cited material is never silent
@@ -1795,27 +1131,6 @@ export type Restricting = {
   readonly reason: string;
 };
 
-/** Answers whether the member whose own call it is may restrict a held bundle, given its id. It judges who and of
- *  which bundles, and the record the rest. Anything but `true` lets nobody restrict it, and so does a throw. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export type RestrictionJudge = (ctx: CallContext, bundle: Id<string>) => boolean;
-
-/** The type already has a judge of its restrictions. */
-export type RestrictionJudgeRegistered = "restriction_judge_registered";
-/** The type's bundles are held in projects' scopes, where none is restricted. */
-export type RestrictionJudgeMisplaced = "restriction_judge_misplaced";
-
-/** Takes a package's hold, one of its team-wide bundle types and the judge of who may restrict its bundles once they
- *  are held, and registers it; there is one for each type. Called at startup, before the record serves a call. A bundle
- *  of a type whose owner registers none is restricted at its creation or never. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const registerRestrictionJudge: (
-  hold: RecordHold,
-  type: ObjectTypeName,
-  judge: RestrictionJudge,
-) => Outcome<true, TypeNotOwned | RestrictionJudgeRegistered | RestrictionJudgeMisplaced> =
-  registerRestrictionJudgeImpl;
-
 /** A bundle named is restricted already. */
 export type RestrictionHeld = "restriction_held";
 /** The caller is not a member acting in its own session (its context's class is not the interface's), or is one who may
@@ -1860,104 +1175,11 @@ export const restrictBundles: (
   { readonly citedBy?: readonly Id<string>[] }
 > = restrictBundlesImpl;
 
-// ---- what is kept beside the record, and rests on what is to be restricted ----
-
-/** What a package that keeps facts drawn from documents is asked before some of them are restricted: the documents, the
- *  projects they are to be restricted to, and every project of the team, whose scopes may hold what cites a fact. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export type LimitAsked = {
-  readonly documents: readonly Id<string>[];
-  readonly within: readonly Id<string>[];
-  readonly projects: readonly Id<string>[];
-};
-
-/** Answers the ids of what of a package's own, or what cites it, rests on any of the documents by no edge to them and is
- *  seen by somebody who sees none of the projects named; or `null` when that can't be told. It judges no sight, awaits
- *  nothing, and is asked before the restriction is written. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export type RestingReader = (
-  documents: LimitAsked["documents"],
-  within: LimitAsked["within"],
-  projects: LimitAsked["projects"],
-) => readonly Id<string>[] | null;
-
-/** How something stands with whoever sees none of the projects named, once the documents are restricted to them:
- *  `apart`, it rests on none of the documents and they see it still; `loses`, they see it still, and part of what it
- *  rests on is gone for them; `goes`, it rests on one and they see it no longer; `hidden`, it rests on none and they
- *  see it already not. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export type StandsOutside = "apart" | "loses" | "goes" | "hidden";
-
-/** Takes a package's hold and what is asked, and returns how any bundle stands by its own sight: `goes` for one of the
- *  documents, `hidden` for one restricted already to none but the projects named or recorded in the scope of one of
- *  them, and `apart` for any other, one not held included. Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const documentOutside: (hold: RecordHold, asked: LimitAsked) => (bundle: Id<string>) => StandsOutside =
-  documentOutsideImpl;
-
-/** Answers, of what is asked, how whatever an id names stands with whoever sees none of the projects named: `null` where
- *  that can't be told. A package that keeps rows offers one for its own. It applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export type OutsideReader = (asked: LimitAsked) => (id: Id<string>) => StandsOutside | null;
-
-/** Takes a package's hold and the readers of how rows stand, each under the prefix of the registered row kind it answers
- *  for, and returns the reader of how anything the record can name stands: a row as its kind's reader says, and `null`
- *  where its kind was given none; anything else as `documentOutside` says. For a package whose own facts name whatever
- *  the record holds, given by the composition root. Each is begun as it is first asked, so that one may itself ask what
- *  this returns. A prefix of no registered row kind is a defect and throws when the
- *  reader is asked. Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const standsOutside: (hold: RecordHold, rows: Readonly<Record<string, OutsideReader>>) => OutsideReader =
-  standsOutsideImpl;
-
-/** Takes how each thing something is seen by stands, all of them needed to see it, and answers how it then stands
- *  itself. Something seen by none of them stands `apart`. Pure. */
-export const outsideTogether: (on: readonly StandsOutside[]) => StandsOutside = outsideTogetherImpl;
-
-/** Something a package keeps, by its id, with how each thing it rests on stands: what it is seen by, and what else it
- *  names that goes or loses. */
-export type KeptOnDocuments = { readonly id: Id<string>; readonly on: readonly StandsOutside[] };
-
-/** Takes a package's hold, what is asked and what the package keeps, and answers what rests on the documents from
- *  outside the projects named: each kept thing that rests on one of them and on something besides that stands `apart` or
- *  `loses`; and, of one that rests on nothing besides, so that it goes with them as its document does, each bundle that
- *  cites it by an edge that is not severed and is seen by somebody who sees none of those projects. What is `hidden`
- *  already counts for nothing. Edges are read in each team-wide scope and in that of each project asked, as
- *  `restrictBundles` reads them, and in the caller's open transaction where there is one. Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const restingOutside: (
-  hold: RecordHold,
-  asked: LimitAsked,
-  kept: readonly KeptOnDocuments[],
-) => readonly Id<string>[] = restingOutsideImpl;
-
 // ---- releasing a restriction ----
 
 /** A release asked for: the restricted bundle and the reason, one sentence. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type Release = { readonly bundle: Id<string>; readonly reason: string };
-
-/** Answers whether the member whose own call it is may release a bundle, given its id and every project it is
- *  restricted to, whichever of them the call sees. It judges who, and the record the rest: that the call is a member's
- *  own and sees the bundle, that it is still restricted, and the reason. Anything but `true` lets nobody release it,
- *  and so does a throw. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export type ReleaseJudge = (ctx: CallContext, bundle: Id<string>, restrictedTo: readonly Id<string>[]) => boolean;
-
-/** The type already has a judge of its releases. */
-export type ReleaseJudgeRegistered = "release_judge_registered";
-/** The type's bundles are held in projects' scopes, where none is restricted. */
-export type ReleaseJudgeMisplaced = "release_judge_misplaced";
-
-/** Takes a package's hold, one of its team-wide bundle types and the judge of who may release its restricted bundles,
- *  and registers it; there is one for each type. Called at startup, before the record serves a call. A type whose owner
- *  registers none is released by an owner of one of the bundle's projects, as the project reader reads them. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const registerReleaseJudge: (
-  hold: RecordHold,
-  type: ObjectTypeName,
-  judge: ReleaseJudge,
-) => Outcome<true, TypeNotOwned | ReleaseJudgeRegistered | ReleaseJudgeMisplaced> = registerReleaseJudgeImpl;
 
 /** The bundle is not restricted, or its restriction was already released. */
 export type ReleaseUnrestricted = "release_unrestricted";
@@ -1987,41 +1209,6 @@ export const releaseRestriction: (
 > = releaseRestrictionImpl;
 
 // ---- the cascade ----
-
-/** A gated deletion of the source. */
-export type GatedDeletion = "gated_deletion";
-/** A change in the source's status: its publisher's or the record's own word on it, a document's release for use
- *  withdrawn (a threat found in a file already cited), or a firmer identity of the source behind it. */
-// canon:vgf406 — A source's firmer identity reaches the findings on their material as a notice to re-evaluate
-export type SourceStatus = "source_status";
-/** The retraction or re-issue of something published upstream: an edition superseded or withdrawn, the team's own or
- *  another team's, included. */
-// canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
-// canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
-export type UpstreamRetraction = "upstream_retraction";
-/** An annotation on the source addressed with a substantive change. */
-export type SubstantiveAnnotation = "substantive_annotation";
-/** The source, an event, was moved in time: when the record places it changed. */
-// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
-export type DateMoved = "date_moved";
-/** A participant of the source, an event, was resolved again to a different entity. */
-// canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
-export type ParticipantCorrected = "participant_corrected";
-
-/** What sets off a cascade: the event's cause and what it happened to, a bundle or a row of a registered row kind. */
-// canon:aef3q8 — What sets off a cascade
-// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
-// canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
-export type CascadeEvent = {
-  readonly cause:
-    | GatedDeletion
-    | SourceStatus
-    | UpstreamRetraction
-    | SubstantiveAnnotation
-    | DateMoved
-    | ParticipantCorrected;
-  readonly source: Id<string>;
-};
 
 /** A bundle's re-evaluation flag: when it was set and the event that set it, and every event that reached the bundle
  *  after it while the flag stood, oldest first, each with its instant. */
@@ -2190,54 +1377,6 @@ export const flagOn: (
 
 // ---- the change feed ----
 
-/** A change's position in a scope's change feed, as the read that gave it shows it. None is given again after a purge
- *  or an expunging removes the change that held it, so a reader misses no later change. `changesAfter`'s are opaque,
- *  made under a key the scope keeps, so that no two of them tell how many changes lie between them: a reader passes one
- *  back to that read and orders nothing by them. A projector's only increase, and are read back nowhere: it keeps a
- *  place's own (`ProjectorPosition`). */
-export type FeedPosition = Branded<number, "FeedPosition">;
-
-/** What a change did to its bundle. */
-export type ChangeKind =
-  | "created"
-  | "revised"
-  | "accreted"
-  | "diverged"
-  | "state_changed"
-  | "flagged"
-  | "reevaluated"
-  | "deleted"
-  | "annotated"
-  | "annotation_addressed"
-  | "released"
-  | "restricted";
-
-/** One row of the change feed, written in the same commit as the change it reports: its position, the bundle, its type,
- *  what changed, the version, how it was written, the actor and the actor's class, the instant, and the projects the
- *  bundle's sight is restricted to as the read shows them (`null` for none, or once released), which whatever projects
- *  the row carries with it, and applies as `Creation` says of a restricted bundle's sight.
- *
- *  `version` is the version the change wrote: a creation's, a revision's, an accretive add's, a state change's, a
- *  re-evaluation's, or, for `diverged`, the kept branch's, which did not become live. A change that writes none (a
- *  flag, an annotation and its answer, a release, a restriction, a deletion) names the version live at it.
- *
- *  `writer` is how the change was made: a version's own writer, and authored for an annotation, its answer, a release,
- *  a restriction and a deletion, which are acts of their caller; `null` for a flag, which a cascade raises and no write makes. An
- *  actor's class does not tell it: a mechanical write is made in a member's session too. */
-// canon:3w8gyg — A write commits in the scope that owns the record, with an outbox row saying what changed
-export type Change = {
-  readonly position: FeedPosition;
-  readonly bundle: Id<string>;
-  readonly type: ObjectTypeName;
-  readonly change: ChangeKind;
-  readonly version: VersionKey;
-  readonly writer: Writer | null;
-  readonly by: Actor;
-  readonly class: CallerClass;
-  readonly at: Instant;
-  readonly restrictedTo: readonly Id<string>[] | null;
-};
-
 /** Takes a package's hold, a position to read after (`null` for the start), a limit and the call's context, and
  *  returns the changes in the hold's scope the context may see, in the order they committed, with the position to read
  *  the next page after (the one given, when none is returned). The sight is applied in the statement that reads the
@@ -2270,31 +1409,6 @@ export const positionShown: (hold: RecordHold, order: number) => number | null =
 export const positionRead: (hold: RecordHold, position: number) => number | null = positionReadImpl;
 
 // ---- the projector ----
-
-/** The hold of a consumer that gathers what several scopes hold into something of its own, such as find's index or the
- *  weekly seal: it reads the scopes it was opened on, whole. Each consumer the composition root names has one, held by
- *  that consumer alone, and keeps its own positions. */
-// canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
-export type Projector = Branded<object, "Projector">;
-
-/** That consumer's projector is already open. */
-export type ProjectorTaken = "projector_taken";
-
-/** Takes the record kernel, the package that is to read and the scopes it reads (the project scope standing for every
- *  project's), and returns its projector, or refuses; each package has one. Called by the composition root, at startup,
- *  once for each consumer it names, which it gives the projector. A projector reads what no caller may be shown, so the
- *  list of those named is the list of packages trusted with it. */
-// canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
-// canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
-export const openProjector: (
-  record: RecordKernel,
-  consumer: PackageName,
-  scopes: readonly Scope[],
-) => Outcome<Projector, ProjectorTaken | ScopesEmpty> = openProjectorImpl;
-
-/** Where a projector reads: a team-wide scope, or one project's. A place whose scope the projector was not opened on,
- *  or in which no package is bound to the record, is a defect and throws. */
-export type ProjectorPlace = { readonly scope: Exclude<Scope, "project"> } | { readonly project: Id<string> };
 
 /** A position in what a projector reads of one place, read back only at that place. The consumer keeps it. */
 export type ProjectorPosition = Branded<string, "ProjectorPosition">;
@@ -2387,30 +1501,6 @@ export const projectedVersion: (
 
 // ---- the audit ----
 
-/** What an audit check may ask beyond what the record holds: whether bytes exist under a content address, answering
- *  `null` when it cannot tell. Given to the record kernel's audit by the composition root. */
-export type BytesProbe = (address: Sha256Hex) => Promise<boolean | null>;
-
-/** An audit check as its owner declares it: like a gate check, but run only by the audit, and able to ask whether
- *  bytes exist, which no write asks. */
-export type AuditCheckSpec<C extends string> = Omit<CheckSpec<C>, "judge"> & {
-  readonly judge: (
-    subject: CheckSubject,
-    read: CheckReader,
-    probe: BytesProbe,
-  ) => Promise<
-    readonly { readonly code: C; readonly severity: ErrorSeverity | WarningSeverity; readonly path: string | null }[]
-  >;
-};
-
-/** Takes a package's hold and an audit check, and adds it to the catalog under the package's name, returning its
- *  identity; or refuses as `registerCheck` does. Called at startup. */
-// canon:cne6jn — What the audit finds on the record reaches members as a Noticed item
-export const registerAuditCheck: <C extends string>(
-  hold: RecordHold,
-  check: AuditCheckSpec<C>,
-) => Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty> = registerAuditCheckImpl;
-
 /** A finding of the audit: the bundle it concerns, the finding, and the projects the bundle's sight is restricted to as
  *  the audit's context is shown them (`null` for none, or once released), so that the finding reaches only those who
  *  may see the bundle. */
@@ -2440,3 +1530,67 @@ export const auditPage: (
   after: number,
   limit: number,
 ) => Promise<{ readonly findings: readonly AuditFinding[]; readonly next: number | null }> = auditPageImpl;
+
+// ---- what `kernel/passages` asks of the record ----
+
+/** One version of a document's bundle, read for a passage: the bundle, the version, its files, the one of them stated
+ *  to be the captured original (`null` when none is stated; `Promotion.capture`), and the text of one of them by its
+ *  path, read when asked: `null` for a large file, whose bytes the record does not hold, and for a path the version
+ *  does not hold. `heldFor` says why the version is not released for use, `null` where it is, as the use reader
+ *  answered when the version was read (`UseReader`). */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export type VersionRead = {
+  readonly bundle: Id<string>;
+  readonly version: VersionKey;
+  readonly files: readonly HeldFile[];
+  readonly capture: LargeFile | null;
+  readonly text: (path: string) => string | null;
+  readonly heldFor: ForeignCode | UsesUnreadable | null;
+};
+
+/** Takes a package's hold, the call's context, a document's id and one of its versions (`null` for the live one), and
+ *  returns that version, looked for and its sight applied as `readBundle` does; or `null`, alike for a document that
+ *  `readBundle` would refuse and for a version that is none of its or was never live (a kept branch). A hold on
+ *  another record is a defect and throws. Writes nothing. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:343836 — A write over a stale base is never silently applied
+export type VersionReader = (
+  hold: RecordHold,
+  ctx: CallContext,
+  document: Id<string>,
+  version: VersionKey | null,
+) => VersionRead | null;
+
+/** The reader of versions was given already. */
+export type VersionReaderTaken = "version_reader_taken";
+
+/** Takes the record kernel and returns the reader of versions; it is given once, at startup. `kernel/passages` takes
+ *  it as its passage reader is registered, and shows a version to that reader alone. It gives a file's text whatever
+ *  the file names, where `readFile` would withhold it (`FileWithheld`), and whether or not the document is in use: so
+ *  no other package has it, and no text it gives is answered to a caller. */
+// canon:vvzh0h — A guarantee the store states is enforced by something the store controls
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const openVersionReader: (record: RecordKernel) => Outcome<VersionReader, VersionReaderTaken> =
+  openVersionReaderImpl;
+
+/** Takes a package's hold, a bundle's id and projects, and answers whether the bundle's own sight lets somebody see it
+ *  who sees none of those projects: `false` for one restricted to none but them, and for one recorded in the scope of
+ *  one of them; `true` for any other, one not held included. It is the one judge of it, for `citedOutside` too.
+ *  Internal: it takes no context and applies no sight, and what it answers is told to no caller as it is. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const seenOutside: (hold: RecordHold, bundle: Id<string>, within: readonly Id<string>[]) => boolean =
+  seenOutsideImpl;
+
+/** Takes a package's hold, ids, and a restriction asked for, and returns each bundle that cites one of the ids from
+ *  outside it, once, in the order of their ids: by an edge that is not severed, and as one that is none of the bundles
+ *  to be restricted and is seen by somebody who sees none of the projects named (`seenOutside`). It is by this that
+ *  `restrictBundles` refuses with `restriction_cited`. Edges are read where the hold is, in each team-wide scope and
+ *  in that of each project the restriction lists, and in the caller's open transaction where there is one. Internal:
+ *  it takes no context, applies no sight and names bundles the caller may not see. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const citedOutside: (
+  hold: RecordHold,
+  cited: readonly Id<string>[],
+  asked: Omit<Restricting, "reason">,
+) => readonly Id<string>[] = citedOutsideImpl;

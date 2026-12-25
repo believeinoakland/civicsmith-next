@@ -66,15 +66,10 @@ export const lookOp = <A, T extends JsonValue, C extends string>(spec: Spec<A, C
 export const WHO_MAY_ACT: Weight = { rung: null, ground: "who_may_act", neverUndone: false, effectOutside: false };
 /** The act changes only the caller's own settings. */
 export const OWN_SETTINGS: Weight = { rung: null, ground: "own_settings", neverUndone: false, effectOutside: false };
-/** The act records what was observed. */
-export const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
 /** Another act of authority's, or the same one again, takes the result back. */
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 // canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
 export const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
-/** The act has no way back within the record, though it destroys nothing. */
-// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-export const TERMINAL: Weight = { rung: "terminal", neverUndone: false, effectOutside: false };
 /** The act destroys something for good. */
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 export const FOR_GOOD: Weight = { rung: "terminal", neverUndone: true, effectOutside: false };

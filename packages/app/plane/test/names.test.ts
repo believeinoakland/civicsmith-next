@@ -8,8 +8,20 @@ import { mainConfiguration, ownCivicsmith } from "../contract.ts";
 const PACKAGES = new URL("../../../", import.meta.url);
 const TIERS = ["kernel", "intake", "substrate", "slice"] as const;
 
-/** Libraries of their tier: they keep nothing, start nothing and offer no op. */
-const LIBRARIES = ["kernel/grammar", "slice/basis", "slice/case-document", "slice/case-facts", "slice/seal-format"];
+/** Libraries of their tier: they keep nothing, start nothing and offer no op. The two readers of `kernel/passages` are
+ *  registered with the record. */
+const LIBRARIES = [
+  "kernel/grammar",
+  "kernel/passages",
+  "intake/addresses",
+  "slice/basis",
+  "slice/case-document",
+  "slice/case-facts",
+  "slice/seal-format",
+];
+
+/** What packages declare to the record is opened by `kernel/record` as it is created here, and not by this package. */
+const STARTED_BY_THE_RECORD = "kernel/record-declared";
 
 const all = TIERS.flatMap((tier) =>
   readdirSync(new URL(`${tier}/`, PACKAGES)).map((name) => {
@@ -73,9 +85,10 @@ test("no two ops have one name, one that a package passes on being the same op",
   assert.deepEqual(twice, []);
 });
 
-test("every package that has code of its own is started here, or is a library that keeps nothing", () => {
+test("every package that has code of its own is started here or by the record, or is a library that keeps nothing", () => {
   const missing = all
     .filter(({ path, isBuilt, contract }) => isBuilt && !onlyPassesOn(contract) && !LIBRARIES.includes(path))
+    .filter(({ path }) => path !== STARTED_BY_THE_RECORD)
     .filter(({ path, contract }) => {
       const starts = functionsOf(contract, "start|create|bind|open");
       return !root.some((source) => starts.some((name) => calls(source, path, name)));
