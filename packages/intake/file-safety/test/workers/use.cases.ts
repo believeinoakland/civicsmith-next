@@ -32,7 +32,6 @@ import {
   id,
   MINUTE,
   PAGE,
-  really,
   refusedWith,
   START,
   TIPS,
@@ -633,7 +632,7 @@ export const Cases = casesObject({
       assert.ok(!everyRow(w).includes(document));
       const sent = w.scanner.sentTo(body).length;
       end();
-      await really(50);
+      await new Promise((resolve) => setTimeout(resolve, 0));
       if (usual === undefined) delete w.scanner.answers[method];
       await w.settle();
       assert.ok(!everyRow(w).includes(document), method);
@@ -656,7 +655,7 @@ export const Cases = casesObject({
     const document = await w.scanned("ann", "a slow file");
     assert.ok((w.alarm() ?? "") > at(w.clock.now() + MINUTE));
     end();
-    await really(50);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     assert.equal(await w.why(document), null);
     assert.equal(w.alarm(), at(w.clock.now()));
   },

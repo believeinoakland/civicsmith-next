@@ -220,7 +220,7 @@ import {
   registerRestoredReadings,
   startRestore,
 } from "../../contract.ts";
-import { pkg, testClock, value, type World } from "./support.ts";
+import { apart, pkg, testClock, value, type World } from "./support.ts";
 
 export const OPERATOR = "an operator's token of these cases only";
 export const PASSWORD = "a long enough password";
@@ -318,17 +318,20 @@ export async function whole(
   const stores = value(bindEveryScope(database, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   const ops = createOps<never, never>(clock);
-  const bound = <D extends PackageDeclaration>(declared: D) => ({
-    store: value(bindPackage(database, declared)) as PackageStore,
-    ops: value(bindOpsPackage(ops, declared)),
-  });
+  const bound = async <D extends PackageDeclaration>(declared: D) => {
+    await apart();
+    return {
+      store: value(bindPackage(database, declared)) as PackageStore,
+      ops: value(bindOpsPackage(ops, declared)),
+    };
+  };
 
   const members = value(
-    startMembers(...(Object.values(bound(MEMBERS_PACKAGE)) as [PackageStore, never]), clock, randomness),
+    startMembers(...(Object.values(await bound(MEMBERS_PACKAGE)) as [PackageStore, never]), clock, randomness),
   );
   const authority = value(
     startAuthority(
-      ...(Object.values(bound(AUTHORITY_PACKAGE)) as [PackageStore, never]),
+      ...(Object.values(await bound(AUTHORITY_PACKAGE)) as [PackageStore, never]),
       clock,
       randomness,
       members.asked,
@@ -337,7 +340,7 @@ export async function whole(
   const { root } = authority;
   const credentials = value(
     startCredentials(
-      ...(Object.values(bound(CREDENTIALS_PACKAGE)) as [PackageStore, never]),
+      ...(Object.values(await bound(CREDENTIALS_PACKAGE)) as [PackageStore, never]),
       clock,
       randomness,
       OPERATOR,
@@ -364,7 +367,7 @@ export async function whole(
     store: value(bindPackage(database, NOTES)),
     hold: value(bindRecordPackage(record, stores.project, NOTES, [typeOf("note", noteKind)])),
   };
-  const held = bound(PROVENANCE_PACKAGE);
+  const held = await bound(PROVENANCE_PACKAGE);
   const provenance = provenanceOf(
     held.store,
     value(bindRecordPackage(record, stores.corpus, PROVENANCE_PACKAGE, [])),
@@ -372,7 +375,7 @@ export async function whole(
     clock,
   );
   let alarm: number | null = null;
-  const clockwork = bound(SCHEDULER_PACKAGE);
+  const clockwork = await bound(SCHEDULER_PACKAGE);
   const scheduler = value(
     createScheduler(
       clockwork.ops,
@@ -399,7 +402,7 @@ export async function whole(
     );
   const contribute = contributeReader(members.root);
 
-  const known = bound(ENTITIES_PACKAGE);
+  const known = await bound(ENTITIES_PACKAGE);
   const entities = value(
     startEntities(
       known.store,
@@ -412,7 +415,7 @@ export async function whole(
   );
   const time = value(
     startTime({
-      ...bound(TIME_PACKAGE),
+      ...(await bound(TIME_PACKAGE)),
       dimension: dimension(TIME_PACKAGE),
       record: recordOf(TIME_PACKAGE),
       scheduler: value(bindSchedulerPackage(scheduler, TIME_PACKAGE)),
@@ -425,7 +428,7 @@ export async function whole(
   value(registerHypothesisTest(time, () => false));
   const bias = value(
     startBias({
-      ...bound(BIAS_PACKAGE),
+      ...(await bound(BIAS_PACKAGE)),
       record: recordOf(BIAS_PACKAGE, [BIAS_BUNDLE as never]),
       scheduler: value(bindSchedulerPackage(scheduler, BIAS_PACKAGE)),
       work: value(bindWorkPackage(work, BIAS_PACKAGE.name, [POLICY_STATEMENTS_WORK as never])),
@@ -441,7 +444,7 @@ export async function whole(
   );
   const guides = value(
     startGuides({
-      ...bound(GUIDES_PACKAGE),
+      ...(await bound(GUIDES_PACKAGE)),
       work: value(bindWorkPackage(work, GUIDES_PACKAGE.name, GUIDE_WORK_KINDS)),
       contribute,
       jurisdiction: () => combined,
@@ -453,7 +456,7 @@ export async function whole(
   );
   const looks = value(
     startLooks({
-      ...bound(LOOKS_PACKAGE),
+      ...(await bound(LOOKS_PACKAGE)),
       record: recordOf(LOOKS_PACKAGE),
       provenance,
       joined: (ctx, project) => {
@@ -474,7 +477,7 @@ export async function whole(
   const ownBrowser = {} as never;
   const fetching = value(
     startFetch({
-      ...bound(FETCH_PACKAGE),
+      ...(await bound(FETCH_PACKAGE)),
       contribute,
       activeMember: active,
       memberContributes: memberContributesReader(members.root),
@@ -495,7 +498,7 @@ export async function whole(
   const items = createItemCatalog();
   const signIns = value(
     startMemberSignIns({
-      ...bound(MEMBER_SIGN_INS_PACKAGE),
+      ...(await bound(MEMBER_SIGN_INS_PACKAGE)),
       scheduler: value(bindSchedulerPackage(scheduler, MEMBER_SIGN_INS_PACKAGE)),
       fetching,
       contribute,
@@ -508,7 +511,7 @@ export async function whole(
   );
   const attesting = value(
     startAttestations({
-      ...bound(ATTESTATIONS_PACKAGE),
+      ...(await bound(ATTESTATIONS_PACKAGE)),
       scheduler: value(bindSchedulerPackage(scheduler, ATTESTATIONS_PACKAGE)),
       provenance,
       fetching,
@@ -521,7 +524,7 @@ export async function whole(
   );
   const capturing = value(
     startCapture({
-      ...bound(CAPTURE_PACKAGE),
+      ...(await bound(CAPTURE_PACKAGE)),
       files: files.captured,
       derived: value(openFiles(env.FILES, name, "derived", CAPTURE_PACKAGE.name)),
       record: recordOf(CAPTURE_PACKAGE, [INFORMATION as never]),
@@ -552,7 +555,7 @@ export async function whole(
   );
   value(registerFileUse(capturing, () => ({ use: "released" })));
   value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
-  const published = bound(PUBLICATION_PACKAGE);
+  const published = await bound(PUBLICATION_PACKAGE);
   const publication = value(
     startPublication({
       ...published,
@@ -567,7 +570,7 @@ export async function whole(
   );
   const network = value(
     startNetwork({
-      ...bound(NETWORK_PACKAGE),
+      ...(await bound(NETWORK_PACKAGE)),
       record: recordOf(NETWORK_PACKAGE),
       projector: value(openProjector(record, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
       worked: { steps: () => [], drafts: () => () => [] },
@@ -582,7 +585,7 @@ export async function whole(
   );
   const door = value(
     startPublicRead({
-      ...bound(PUBLIC_READ_PACKAGE),
+      ...(await bound(PUBLIC_READ_PACKAGE)),
       scheduler: value(bindSchedulerPackage(scheduler, PUBLIC_READ_PACKAGE)),
       clock,
       items: value(bindItemPackage(items, PUBLIC_READ_PACKAGE.name, PUBLIC_READ_ITEMS)),
@@ -609,7 +612,7 @@ export async function whole(
     recordRebuild(stores, everyProjectReader(root), randomness),
   ];
   const unread = {} as never;
-  const sent = bound(EXPORT_PACKAGE);
+  const sent = await bound(EXPORT_PACKAGE);
   const exporting = value(
     startExport({
       ...sent,
@@ -626,14 +629,17 @@ export async function whole(
   );
   const restoring = value(
     startRestore({
-      ...bound(RESTORE_PACKAGE),
+      ...(await bound(RESTORE_PACKAGE)),
       restorer: value(nameRestorer(database, RESTORE_PACKAGE.name)),
       ...files,
       firstEntry: firstEntry(credentials.root, custodyReader(members.root)),
       clock,
     }),
   );
-  for (const [declared] of KEPT) value(bindPackage(database, declared));
+  for (const [declared] of KEPT) {
+    await apart();
+    value(bindPackage(database, declared));
+  }
   for (const readings of [
     ...KEPT.map(([, read]) => read),
     MEMBERS_READINGS,
@@ -714,7 +720,10 @@ export const made = async <A, T extends JsonValue, C extends string>(
   ctx: CallContext,
   op: Op<A, T, C, "authored">,
   args: unknown,
-): Promise<T> => value(await call(w.caller, ctx, op, args as A)).written;
+): Promise<T> => {
+  await apart();
+  return value(await call(w.caller, ctx, op, args as A)).written;
+};
 
 const textOf = (type: string, cites: readonly string[]): string =>
   writeDocument(

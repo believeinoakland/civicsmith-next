@@ -48,7 +48,8 @@ export async function chromium(): Promise<Chromium> {
   const [toChild, fromChild] = [child.stdio[3] as Writable, child.stdio[4] as Readable];
   const ended = new Promise<void>((resolve) => child.once("exit", () => resolve()));
   let last = 0;
-  const waiting = new Map<number, { resolve: (value: Answer) => void; reject: (error: Error) => void }>();
+  type Wait = { resolve: (value: Answer) => void; reject: (error: Error) => void; session?: string | undefined };
+  const waiting = new Map<number, Wait>();
   const listeners = new Set<(event: Event) => void>();
   let held: Buffer[] = [];
   fromChild.on("data", (chunk: Buffer) => {
@@ -64,14 +65,41 @@ export async function chromium(): Promise<Chromium> {
     }
     held.push(chunk.subarray(from));
   });
+  // Neither a browser that has ended nor a page whose process has crashed answers any more: what waits for one fails.
+  let hasEnded = false;
+  const crashed = new Set<string>();
+  const silent = (session?: string): Error | null => {
+    if (hasEnded) return new Error("the browser ended");
+    return session !== undefined && crashed.has(session) ? new Error("the page crashed") : null;
+  };
+  const giveUp = (): void => {
+    for (const [id, { reject, session }] of waiting) {
+      const why = silent(session);
+      if (why === null) continue;
+      waiting.delete(id);
+      reject(why);
+    }
+  };
   void ended.then(() => {
-    for (const { reject } of waiting.values()) reject(new Error("the browser ended"));
+    hasEnded = true;
+    giveUp();
   });
+  listeners.add(({ method, sessionId }) => {
+    if (method !== "Inspector.targetCrashed" || sessionId === undefined) return;
+    crashed.add(sessionId);
+    giveUp();
+  });
+  /** Waits for what the browser is to tell, by a number of its own. */
+  const answered = (id: number, session?: string): Promise<Answer> =>
+    new Promise((resolve, reject) => {
+      waiting.set(id, { resolve, reject, session });
+      giveUp();
+    });
   const send = (method: string, params: object = {}, session?: string): Promise<Answer> => {
     last += 1;
-    const id = last;
-    toChild.write(`${JSON.stringify({ id, method, params, ...(session && { sessionId: session }) })}\0`);
-    return new Promise((resolve, reject) => waiting.set(id, { resolve, reject }));
+    if (silent(session) === null)
+      toChild.write(`${JSON.stringify({ id: last, method, params, ...(session && { sessionId: session }) })}\0`);
+    return answered(last, session);
   };
 
   return {
@@ -86,6 +114,7 @@ export async function chromium(): Promise<Chromium> {
         if (event.sessionId !== session || event.method !== "Runtime.exceptionThrown") return;
         threw.push(JSON.stringify((event.params as { exceptionDetails: unknown }).exceptionDetails));
       });
+      await send("Inspector.enable", {}, session);
       await send("Page.enable", {}, session);
       await send("Runtime.enable", {}, session);
       const run = async <T>(expression: string): Promise<T> => {
@@ -109,16 +138,17 @@ export async function chromium(): Promise<Chromium> {
           }
         },
         async go(address) {
-          const loaded = new Promise<void>((resolve) => {
-            const listener = (event: Event): void => {
-              if (event.sessionId !== session || event.method !== "Page.loadEventFired") return;
-              listeners.delete(listener);
-              resolve();
-            };
-            listeners.add(listener);
-          });
-          await send("Page.navigate", { url: address }, session);
-          await loaded;
+          last += 1;
+          const id = last;
+          const loaded = answered(id, session);
+          const listener = (event: Event): void => {
+            if (event.sessionId !== session || event.method !== "Page.loadEventFired") return;
+            listeners.delete(listener);
+            waiting.get(id)?.resolve({});
+            waiting.delete(id);
+          };
+          listeners.add(listener);
+          await Promise.all([send("Page.navigate", { url: address }, session), loaded]);
         },
         send: (method, params) => send(method, params, session),
         async close() {
