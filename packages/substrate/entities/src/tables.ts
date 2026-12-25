@@ -4,6 +4,7 @@
 // what it withdraws, never in its place.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
+import { plainLettersJson } from "./shapes.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
@@ -30,18 +31,28 @@ export const ENTITY = table(
   created((t) => [
     sql`CREATE TABLE ${t} (id TEXT NOT NULL, kind TEXT NOT NULL, label TEXT NOT NULL, label_fold TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_kind ON ${t} (kind, id)`,
-  ]).concat({
-    step: 2,
-    // The directory reads a page of each kind in either order; without these a page reads every entity of the kind.
-    statements: (t) => [
-      sql`CREATE INDEX ${t}_by_made ON ${t} (kind, made_at, id)`,
-      sql`CREATE INDEX ${t}_by_name ON ${t} (kind, label_fold, id)`,
-    ],
-  }),
+  ])
+    .concat({
+      step: 2,
+      // The directory reads a page of each kind, newest first; without this a page reads every entity of the kind.
+      statements: (t) => [
+        sql`CREATE INDEX ${t}_by_made ON ${t} (kind, made_at, id)`,
+        sql`CREATE INDEX ${t}_by_name ON ${t} (kind, label_fold, id)`,
+      ],
+    })
+    .concat({
+      step: 3,
+      // The order by name is read from the aliases, where each label's plain form is kept.
+      statements: (t) => [sql`DROP INDEX ${t}_by_name`],
+    }),
 );
 
-/** Every alias an entity was given, in the order given, folded for comparison, and its withdrawal when withdrawn. */
+/** Every alias an entity was given, in the order given, folded for comparison, and its withdrawal when withdrawn. The
+ *  first of an entity is its label, and that row alone, withdrawn or not, holds the entity's kind and the label's plain
+ *  form, which the directory puts names in order by: it stands here and not with the entity because the columns of an
+ *  append-only table never change. It is in the name's own row, so it goes and comes back with the name. */
 // canon:me5rsg — Registry entries carry aliases and authored, justified relations
+// canon:3j471j — People
 export const ALIAS = table(
   "alias",
   "exported",
@@ -52,7 +63,18 @@ export const ALIAS = table(
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, entity TEXT NOT NULL, alias TEXT NOT NULL, fold TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_fold ON ${t} (fold, entity)`,
     sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, seq)`,
-  ]),
+  ]).concat({
+    step: 2,
+    // A label of plain letters alone is its own plain form; the letters of the others are changed one by one. The
+    // index holds whether a label is its own plain form, so that those which are come first of the names alike.
+    statements: (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN label_kind TEXT`,
+      sql`ALTER TABLE ${t} ADD COLUMN label_plain TEXT`,
+      sql`UPDATE ${t} SET label_plain = fold, label_kind = (SELECT kind FROM ${ENTITY} e WHERE e.id = entity) WHERE seq IN (SELECT min(seq) FROM ${t} GROUP BY entity)`,
+      sql`WITH RECURSIVE place (seq, fold, n) AS (SELECT seq, fold, 1 FROM ${t} WHERE label_kind IS NOT NULL AND fold GLOB '*[^ -~]*' UNION ALL SELECT seq, fold, n + 1 FROM place WHERE n < length(fold)), letter AS MATERIALIZED (SELECT key, value FROM json_each(${plainLettersJson()})), made AS (SELECT seq, group_concat(coalesce(letter.value, substr(fold, n, 1)), '' ORDER BY n) AS plain FROM place LEFT JOIN letter ON letter.key = substr(fold, n, 1) GROUP BY seq) UPDATE ${t} SET label_plain = made.plain FROM made WHERE made.seq = ${t}.seq`,
+      sql`CREATE INDEX ${t}_by_name ON ${t} (label_kind, label_plain, fold <> label_plain, fold, entity) WHERE label_kind IS NOT NULL`,
+    ],
+  }),
 );
 
 /** Every declared relation, with its author, justification and citation (as JSON, or `null`, with the bound it

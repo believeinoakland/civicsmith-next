@@ -630,12 +630,16 @@ export const subjectsNamed: Op<
 
 /** Takes the kinds to list (or `null` for all), an order, a position and a limit (at most 200), and answers a page of
  *  the entities held of those kinds, each as `readEntity` answers it: `newest`, the latest registered first, and of
- *  those registered at one instant the one whose id is last as text; or `name`, by label, folded as `entitiesByAlias`
- *  folds and compared character by character by code point, which is no alphabet's own order ("Ángel" comes after
- *  "Zoe"), and of labels that fold alike the one whose id is first as text. Pages read one after another give each
- *  entity held when the first was read exactly once; of those registered meanwhile, only those whose place is after the
- *  position. A position belongs to its order and to the kinds it was read for, however they are listed: with others it
- *  is refused, as it is once a purge of the whole record has taken its entity. */
+ *  those registered at one instant the one whose id is last as text; or `name`, by label. For that order alone a label
+ *  is folded as `entitiesByAlias` folds and its accented, dotted and pointed letters are read as the plain ones,
+ *  whatever the language ("Ángel" stands beside "Angela", "Đặng" beside "Dang", "Җәмилә" beside "Жанна"), and is
+ *  compared character by character by code point, from its first word as it was entered: nothing is guessed about which
+ *  word is a family name. Of labels that are alike so, one written in plain letters alone comes first ("Angel", then
+ *  "Ángel"), the others follow as they fold, by code point, and of those that fold alike the one whose id is first as
+ *  text comes first. Every label is answered as it was entered. Pages read one after another give each entity held when
+ *  the first was read exactly once; of those registered meanwhile, only those whose place is after the position. A
+ *  position belongs to its order and to the kinds it was read for, however they are listed: with others it is refused,
+ *  as it is once a purge of the whole record has taken its entity. */
 // canon:3j471j — People
 // canon:bhmp07 — People may be searched, sorted and ranked by held facts, and a combined measure never orders people
 export const entityDirectory: Op<
