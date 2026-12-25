@@ -75,14 +75,22 @@ export const GONE = table(
   { exportClass: "administrators_only" },
 );
 
-// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-/** The words a stranger sent with a file, and nothing else, since any of them may name somebody. The store has no class
- *  yet for a table that goes in a complete copy alone, so its rows never leave. */
+/** The words a stranger sent with a file, and nothing else, since any of them may name somebody. In a copy put back a
+ *  note has no row here until a part that holds it is opened. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const NOTE = table(
   "note",
   (t) => [sql`CREATE TABLE ${t} (arrival TEXT PRIMARY KEY, document TEXT NOT NULL, words TEXT NOT NULL)`],
-  { exportClass: "never" },
+  { exportClass: "leaves_locked" },
 );
+/** The arrivals a stranger sent a note with, each of `NOTE` among them, whose words may not be here. It is made after
+ *  that table, from which it is first filled. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const NOTED = table("noted", (t) => [
+  sql`CREATE TABLE ${t} (arrival TEXT PRIMARY KEY, document TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  sql`INSERT INTO ${t} (arrival, document) SELECT arrival, document FROM ${NOTE}`,
+]);
 // canon:fycvfs — A project's interest in material is a property of the project
 /** What captures were made for, and who asked. */
 export const PURPOSE = table(
@@ -138,6 +146,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ARRIVAL,
   GONE,
   NOTE,
+  NOTED,
   PURPOSE,
   COURSE,
   HOLDING,

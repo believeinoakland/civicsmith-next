@@ -94,6 +94,7 @@ import type {
   CorpusScope,
   ExpungeGround,
   HoldAnswer,
+  OwnerLocked,
   OwnerReadings,
   OwnerRebuild,
   PackageDeclaration,
@@ -151,6 +152,7 @@ import {
   openDocuments as openDocumentsImpl,
   passDocuments as passDocumentsImpl,
 } from "./src/holding.ts";
+import { captureLocked as captureLockedImpl } from "./src/locked.ts";
 import { CAPTURE_READINGS as CAPTURE_READINGSImpl, captureRebuild as captureRebuildImpl } from "./src/readings.ts";
 import {
   readyFile as readyFileImpl,
@@ -205,8 +207,9 @@ export { CAPTURE_LIMITS } from "@civicsmith/intake-captured-files";
  *  never exported, with no rows. The names that arrivals of a removed document had (`arrivalNamed`), and the last
  *  number given to the rows of each table that numbers them, are exported for administrators only. Every other table is
  *  exported, and none is derived. One table alone may say who a source is, and holds nothing else: the words a stranger
- *  sent with a file (`DocumentSeen.note`), any of which may name somebody. It goes in a complete copy, and in a reduced
- *  one is named with no rows; once that is put back such a note reads as `null`, and what is missing is told there. */
+ *  sent with a file (`DocumentSeen.note`), any of which may name somebody. It leaves locked (`captureLocked`). That a
+ *  stranger sent one with an arrival is kept beside it and travels in every copy, so in a copy put back a note whose
+ *  words aren't here says so (`NoteNotHere`). */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -234,6 +237,13 @@ export const captureHold: (capturing: Capturing) => CaptureHold = captureHoldImp
  *  package that puts a copy back, before the rebuilds of those two. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const captureRebuild: (capturing: Capturing) => OwnerRebuild = captureRebuildImpl;
+
+/** Takes the handle, and returns what capture offers of its table that leaves locked, for the composition root to
+ *  register with `intake/source-parts`: the words a stranger sent with each arrival of a document that the member may
+ *  see. Put back, they stand with their arrival again, for whoever sees the document here; those of an arrival that
+ *  isn't here are passed over. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const captureLocked: (capturing: Capturing) => OwnerLocked<CallContext> = captureLockedImpl;
 
 /** What capture is given at startup: its store handle; its hold on the captured files (`fileHold` of
  *  `intake/captured-files`); its holds on ops and the record; the handles of provenance and of attestations; the
@@ -749,12 +759,18 @@ export const weighDocument: Op<
   "authored"
 > = weighDocumentImpl;
 
+/** That a stranger sent a note, whose words are not here: in a team's copy put back, until a part that holds them is
+ *  opened (`captureLocked`), and after a reduced copy for good. Which of the two it will be can't be told. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+export type NoteNotHere = { readonly words: null };
+
 /** One dated note that a capture's bytes were met again: when; by which route, a source's, an upload, the doorbell, a
  *  member's own browser, an archive they were cut from, a page they were served with, a redaction that gave the same
  *  copy, a member's own hand or an imported case; and whether the bytes came or the source said
- *  they were unchanged; and the note a stranger sent with them, shown as their words, `null` for none. It names no
- *  member, no act and no archive, and doesn't give the arrival's id: whoever met that id elsewhere could tell by it
- *  which sending this was. */
+ *  they were unchanged; and the note a stranger sent with them, shown as their words, or that its words aren't here
+ *  (`NoteNotHere`), `null` for none. It names no member, no act and no archive, and doesn't give the arrival's id:
+ *  whoever met that id elsewhere could tell by it which sending this was. */
 // canon:wb1a0r — Observation
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
@@ -762,7 +778,7 @@ export const weighDocument: Op<
 export type ObservationNoted = {
   readonly at: Instant;
   readonly route: Through["route"] | Observation["route"];
-  readonly note: string | null;
+  readonly note: string | NoteNotHere | null;
   readonly confirmed: AlreadyHeld["confirmed"];
 };
 
@@ -1055,11 +1071,12 @@ export const fileCitation: (
 // ---- what a document says, for the packages of this family ----
 
 /** What capture holds of a document, as the call may see it: its id, its capture and size (`null` for a source cited
- *  and not captured, with why); the name and media type it came with; the first note a stranger sent with it; its
- *  address, and whether that was cut back; when it entered; its state; its weighing; its grade note; how its source
- *  stands; why it is out of use, `null` where it is not; the projects it is limited to that the call sees, `null` where
- *  it is open; what it was cut or made from, where the call may see that; and, for a redacted copy, what that says of
- *  itself, and its original's name where the call may see that. */
+ *  and not captured, with why); the name and media type it came with; the first note a stranger sent with it, or that
+ *  its words aren't here (`NoteNotHere`), `null` for none; its address, and whether that was cut back; when it entered;
+ *  its state; its weighing; its grade note; how its source stands; why it is out of use, `null` where it is not; the
+ *  projects it is limited to that the call sees, `null` where it is open; what it was cut or made from, where the call
+ *  may see that; and, for a redacted copy, what that says of itself, and its original's name where the call may see
+ *  that. */
 export type DocumentSeen = {
   readonly document: InformationId;
   readonly capture: Sha256Hex | null;
@@ -1067,7 +1084,7 @@ export type DocumentSeen = {
   readonly uncaptured: string | null;
   readonly name: string | null;
   readonly mediaType: string | null;
-  readonly note: string | null;
+  readonly note: string | NoteNotHere | null;
   readonly address: string | null;
   readonly addressCut: boolean;
   readonly entered: Instant;

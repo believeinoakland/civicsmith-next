@@ -368,14 +368,18 @@ export function howItStands(view: DocumentView, held: HeldDocument): View {
   return layout("sheet", ...states(view, held, known).map(row), ...(known === null ? [] : textNotes(known)));
 }
 
-/** Who sent it, in their own words, for what came in from outside. */
+/** Who sent it, in their own words, for what came in from outside; or that those aren't here. */
 // canon:a91wgz — Document
 export const senderWrote = ({ note }: HeldDocument): View | null =>
   note === null
     ? null
     : layout(
         "box",
-        quiet(said("screen.document.sender-wrote")),
-        written(note),
-        layout("small", said("screen.document.sender-words-only")),
+        ...(typeof note === "string"
+          ? [
+              quiet(said("screen.document.sender-wrote")),
+              written(note),
+              layout("small", said("screen.document.sender-words-only")),
+            ]
+          : [said("screen.document.note-stayed-behind")]),
       );

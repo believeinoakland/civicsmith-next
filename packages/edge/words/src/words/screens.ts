@@ -2929,6 +2929,9 @@ export const SCREEN_WORDS = {
   },
   "screen.document.text-noted": { en: "What else to know of its text" },
   "screen.document.text-noted-says": { en: "No words are missing for any of this." },
+  "screen.document.note-stayed-behind": {
+    en: "Whoever sent it wrote a note with it, whose words aren't here. Your team's record was put back from a copy, and they stayed behind or are in a member's part that hasn't been opened.",
+  },
   "screen.document.nothing-to-read": { en: "There are no words to show here. What stands above says why." },
   "screen.document.of-its-file": { en: "This copy's file" },
   "screen.document.only-version": { en: "This is the only copy held of this address." },

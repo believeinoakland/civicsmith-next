@@ -15,7 +15,14 @@ import {
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import { CAPTURE_PACKAGE, captureHold, INFORMATION, startCapture, waitingFiles } from "@civicsmith/intake-capture";
+import {
+  CAPTURE_PACKAGE,
+  captureHold,
+  captureLocked,
+  INFORMATION,
+  startCapture,
+  waitingFiles,
+} from "@civicsmith/intake-capture";
 import { CAPTURED_FILES_PACKAGE, fileHold, rawFiles, startCapturedFiles } from "@civicsmith/intake-captured-files";
 import { FETCH_PACKAGE, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -1075,9 +1082,16 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       locks: partLocks(randomness),
     }),
   );
-  // What a part holds is put back in this order, so that each finds what it rests on; the last rests on nothing locked.
+  // What a part holds is put back in this order, so that each finds what it rests on; the last two rest on nothing
+  // locked.
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-  for (const owner of [inboxLocked(inbox), sourcesLocked(sources), peopleLocked(people), provenanceLocked(provenance)])
+  for (const owner of [
+    inboxLocked(inbox),
+    sourcesLocked(sources),
+    peopleLocked(people),
+    captureLocked(capturing),
+    provenanceLocked(provenance),
+  ])
     kept(registerLockedOwner(parts, owner));
   const checks = kept(
     startInterestChecks({

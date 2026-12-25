@@ -17,6 +17,9 @@
 // | a letter              | the first                | another, by a second sighting, its own or of an archive it was cut from (`below.ts`), or by `markUnprotected`; and by a mark of a paid result or its taking back | a row of `course` for the first two alone |
 // | what an arrival has   | read from that document  | kept as it last was, by `forgetCaptured` of that document (`below.ts`) | `kept`, with the marks of then, `from_copy`, `public` of the arrival |
 // |  of `from_document`   |                          | the same by a purge of it, and is then as that document last stood, and lowered by a mark of a paid result whenever that was made | the same, written at the filing and as an arrival of that document, or `markUnprotected`, changes it (`changing` of `below.ts`) |
+// | a stranger's note     | none                     | here, as its arrival is filed                                  | a row of `note` and one of `noted` |
+// |                       | here                     | not here, in a team's copy put back                            | the row of `noted` alone      |
+// |                       | not here                 | here, as a part that holds it is opened (`locked.ts`)          | a row of `note`               |
 // | an arrival's address  | none                     | nothing                                                        |                               |
 // |                       | whole                    | cut back by `cutArrivals`                                      | the row anew, `address_cut` 1, `said` empty |
 // |                       | cut back                 | cut back further by `cutArrivals`                              | the same                      |

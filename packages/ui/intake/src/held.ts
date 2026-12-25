@@ -152,10 +152,12 @@ function lookedOver({ readings }: Held, document: string): View {
       // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
       held.note === null
         ? null
-        : [
-            paragraph(strong(said("screen.held.note")), called(" "), written(held.note)),
-            layout("small", said("screen.inbox.note-says")),
-          ],
+        : typeof held.note === "string"
+          ? [
+              paragraph(strong(said("screen.held.note")), called(" "), written(held.note)),
+              layout("small", said("screen.inbox.note-says")),
+            ]
+          : paragraph(said("screen.document.note-stayed-behind")),
       list([
         together(
           said("screen.held.weighed"),
