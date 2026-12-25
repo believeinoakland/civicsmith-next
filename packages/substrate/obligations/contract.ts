@@ -722,7 +722,10 @@ export const declareObligation: Op<
  *  the day of the revision too, so a person's obligation under a law `substrate/norm-binding` has since answered is a
  *  benchmark for them is refused `obligor_refused` whatever the revision changes; it can be withdrawn, or revised to
  *  name another obligor. A passage or a matter's document the version before cites already is not asked of the record
- *  again: only a new citation is. */
+ *  again: only a new citation is. Nor is an answer quoted (its status and its citation), or a due date's rule, that the
+ *  version before holds already asked of the jurisdiction's lists again: one they have dropped since is kept by a
+ *  revision, and only a new one is refused `status_unknown` or `rule_unknown`. */
+// canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 export const reviseObligation: Op<
   { readonly obligation: string; readonly changes: unknown; readonly reason: string },
   { readonly obligation: ObligationId; readonly version: number },

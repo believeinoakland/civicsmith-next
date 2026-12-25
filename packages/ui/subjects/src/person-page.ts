@@ -21,6 +21,7 @@ import type { Event } from "@civicsmith/substrate-time";
 import type { Walked } from "@civicsmith/substrate-traverse";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Looking, Source, Whom } from "./choosing.ts";
+import type { FollowsRead } from "./followed.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { Who } from "./people-rows.ts";
 
@@ -88,7 +89,7 @@ export type More = {
   readonly candidates?: Named<readonly Candidate[]>;
   readonly offices?: Offices;
   readonly officeNames?: Named<Page<Line>>;
-  readonly follows?: { readonly items: readonly Follow[]; readonly next: string | null };
+  readonly follows?: FollowsRead;
 };
 export type Reads = {
   readonly page: Bundle<Entity, More>;

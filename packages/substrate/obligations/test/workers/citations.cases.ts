@@ -165,6 +165,25 @@ export const Cases = casesObject({
       assert.equal(value(await revise(exceptions(0))).written.version, 3);
     },
 
+  // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
+  "an answer quoted and a due date's rule that the places no longer list are kept by a revision; a new one is refused":
+    async (s) => {
+      const w = await world(s);
+      const { clerk, n } = await start(w);
+      const report = captured(w);
+      const quote = (at: number) => ({ status: STATUS, cites: page(report, at) });
+      const id = await declared(w, fields(clerk, n, { reported: [quote(0), quote(1)] }));
+      const { vocabulary, deadlines, ...view } = w.fakes.jurisdiction.view;
+      assert.ok(vocabulary !== undefined && deadlines !== undefined);
+      w.fakes.jurisdiction = { ...w.fakes.jurisdiction, view };
+      const revise = (changes: unknown) => act(w, reviseObligation, { obligation: id, changes, reason: "read again" });
+      refusedWith(await revise({ reported: [quote(0), quote(2)] }), "status_unknown", "the same status, quoted anew");
+      refusedWith(await revise({ due: { basis: "rule", rule: "another", office: null } }), "rule_unknown");
+      assert.equal(value(await revise({ reported: [quote(1)] })).written.version, 2);
+      assert.equal(value(await revise({ obligee: clerk })).written.version, 3);
+      refusedWith(await revise({ reported: [quote(0), quote(1)] }), "status_unknown", "one taken back already");
+    },
+
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   // canon:9bkqg6 — The machine may propose obligations and powers from charters, codes, contracts, orders and budgets, and a proposal is never an obligation until a member adopts it
   "a proposal is refused where it is read from or cites a document not released, and asked again when it is taken up":
