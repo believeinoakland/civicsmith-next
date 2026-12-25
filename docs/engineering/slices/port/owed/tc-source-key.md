@@ -46,7 +46,7 @@ Harvest map §6 items 736 (Bob, on `qmxtm1q7x`) and 737 (how); `5871np`, `e7sb3z
 ## Must act
 
 - `intake/inbox` `takeAnswer` -> none: it may be given, third, every sender whose secret came; who doesn't, calls it as before. `intake/sources`, its one user, gives them here.
-- `intake/inbox` every other item -> none: the types are as they were, and the comments of all four packages above are in step here.
+- `intake/inbox` * -> none: all other types are as they were, and the comments of all four packages above are in step here.
 - `intake/source-parts` * -> none: comments alone, and the warning by it has its words here.
 - `intake/sources` * -> none: comments alone, and the refusal's words are in step here. What `attributionsChanged` tells besides, its users ask about as of any other.
 - `app/plane` * -> none: a comment alone.
