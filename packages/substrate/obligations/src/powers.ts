@@ -12,7 +12,7 @@ import { hypothesisFence } from "./fields.ts";
 import { fieldsOf, inForceOn, periodOf, seenHeld, useCount, usesSeen } from "./held.ts";
 import { dayOf, placeOf } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { dayBand, isCalendarDateText, memberText, pageLimit, text } from "./shapes.ts";
+import { dayBand, isCalendarDateText, memberReason, pageLimit, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
 import { OBLIGATION, USE_LINK } from "./tables.ts";
 import { textTold } from "./told.ts";
@@ -183,7 +183,7 @@ export async function linkRun(
   if (!args.ok) return args;
   const a = args.value;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(a.reason);
+  const reason = memberReason(a.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", a.reason));
   const fence = hypothesisFence(state, [a.event, reason]);
   if (fence !== null) return fence;
