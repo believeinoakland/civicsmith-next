@@ -316,6 +316,47 @@ export const Cases = casesObject({
       refusedWith(await act(u, arisingIn, { matters: [{ proceeding }], asOf }), "proceedings_unreadable");
     },
 
+  // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+  // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
+  "a duty due before what sets it running counts among a matter's once its due date has come, and not before": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [council, report] = [await entity(w, "body", "Selectboard"), captured(w)];
+    const id = await declared(
+      w,
+      fields(council, await norm(w), {
+        matter: { document: report },
+        trigger: { kind: "event", eventKind: "vote", entity: council },
+        due: { basis: "dependency", lead: 3, why: "posted three days before the vote" },
+      }),
+    );
+    const [past, next] = [
+      await event(w, "vote", "2026-03-02", [council]),
+      await event(w, "vote", "2026-03-22", [council]),
+    ];
+    await event(w, "vote", "2026-04-20", [council]);
+    const asked = (asOf: string) => ({ matters: [{ document: report as never }], asOf: asOf as never });
+    const isMet = async (asOf: string) => value(await everyDutyMet(w.obligations, w.ctx.scheduler, asked(asOf))).allMet;
+    const [before, passed] = ["2026-03-10T16:00:00Z", "2026-03-20T16:00:00Z"];
+    const read = await looked(w, occurrencesOf, { obligation: id, asOf: passed, from: null, to: null });
+    assert.deepEqual([read.to, read.occurrences.map((one) => one.trigger.ref)], ["2026-03-22", [past.id, next.id]]);
+    await wrote(w, matchOccurrence, {
+      ...{ obligation: id, occurrence: read.occurrences[0]?.key, exception: null, payment: null },
+      event: (await event(w, "publication", "2026-02-20")).id,
+      reason: "posted in time",
+    });
+    assert.deepEqual([await isMet(before), await isMet(passed)], [true, false]);
+    const { obligations } = await looked(w, arisingIn, asked(passed));
+    assert.deepEqual(
+      obligations[0]?.occurrences.map((one) => [one.trigger.ref, one.state]),
+      [
+        [past.id, "met"],
+        [next.id, "overdue"],
+      ],
+    );
+  },
+
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a matter's obligations say what could not be read of them, and are not all met where an occurrence may be left out":
     async (s) => {
