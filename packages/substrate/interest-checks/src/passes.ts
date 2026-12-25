@@ -21,26 +21,26 @@ export const BUDGET_MS = 1000;
 // canon:0c8ee4 — The clock does not move during synchronous work, only at the next await, so a Worker cannot time its own compute
 const SEGMENTS_MAX = 500;
 
-/** One segment of a unit, evaluated outside any transaction: what it writes, and where in the unit it stopped, or `null`
- *  where the unit is done. */
-export type Segment = { readonly write: (tx: Transaction) => void; readonly after: string | null };
+/** One segment of a unit, evaluated outside any transaction: what it writes, and where in the unit the next one
+ *  begins, or `null` where the unit is done. */
+export type Segment = { readonly write: (tx: Transaction) => void; readonly next: string | null };
 
 /** One periodic run: its name, the mark of what it reads as it stands now, the number of the last pass that raised
  *  anything held, and its work: as a pass begins; the keys of its units, in the order taken, asked at each firing once
  *  the pass has begun; on each unit, segment by segment, each evaluated as it is asked for, from its start or from where
- *  a firing before stopped (`after`); and as the pass ends with every unit done. */
+ *  a firing before stopped (`from`); and as the pass ends with every unit done. */
 export type PassWork = {
   readonly name: string;
   readonly mark: () => string;
   readonly raised: () => number;
   readonly begin: (tx: Transaction, pass: number) => void;
   readonly units: () => readonly string[];
-  readonly unit: (key: string, pass: number, after: string | null) => Iterable<Segment>;
+  readonly unit: (key: string, pass: number, from: string | null) => Iterable<Segment>;
   readonly end: (tx: Transaction, pass: number) => void;
 };
 
-/** The unit that a firing stopped within, and where in it. */
-type Stopped = { readonly unit: string; readonly after: string };
+/** The unit that a firing stopped within, and where in it the next begins. */
+type Stopped = { readonly unit: string; readonly from: string };
 
 /** Runs a pass from where it stopped, one segment per transaction, until every unit is done or the firing has done what
  *  it may before the next (at least one segment a firing); answers whether the pass ended. A unit whose key sorts before
@@ -70,21 +70,21 @@ export async function runPass(state: ChecksState, ctx: CallContext, began: numbe
   let done = 0;
   for (const key of [...work.units()].sort()) {
     if (key <= cursor) continue;
-    const segments = work.unit(key, pass, stopped?.unit === key ? stopped.after : null)[Symbol.iterator]();
+    const segments = work.unit(key, pass, stopped?.unit === key ? stopped.from : null)[Symbol.iterator]();
     for (let isDone = false; !isDone; ) {
       // At least one segment a firing, so a pass always moves on.
       if (done > 0 && (done >= SEGMENTS_MAX || state.nowMs() - began > BUDGET_MS)) return false;
       const { value } = segments.next();
       if (value === undefined) break;
-      const { write, after }: Segment = value;
+      const { write, next }: Segment = value;
       done += 1;
-      isDone = after === null;
-      const at = after === null ? null : JSON.stringify({ unit: key, after } satisfies Stopped);
+      isDone = next === null;
+      const at = next === null ? null : JSON.stringify({ unit: key, from: next } satisfies Stopped);
       inTransaction(state, ctx, (tx) => {
         write(tx);
         runIn(
           tx,
-          after === null
+          next === null
             ? sql`UPDATE ${RUN} SET cursor = ${key}, within = NULL WHERE name = ${work.name}`
             : sql`UPDATE ${RUN} SET within = ${at} WHERE name = ${work.name}`,
         );

@@ -47,19 +47,21 @@ import { isObject, json, keysAre, memberText, NAME_MAX, pageLimit, stringsIn, te
 import { ChecksState, runIn } from "./state.ts";
 import { CHECK_COUNT, CHECK_GATE, CHECK_RESULT, CHECK_SWITCH, CHECK_VERSION, RUN } from "./tables.ts";
 import {
-  foundFor,
+  earliest,
   holdsRole,
   type Lines,
+  type LinesRead,
+  latest,
+  linesRead,
   othersIn,
   type Saying,
   type SectorFound,
-  type SectorRead,
+  sayingsRead,
   saysTo,
   sectorHolds,
   sectorsRead,
   type Way,
-  type WayFound,
-  waysRead,
+  waySince,
 } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -413,17 +415,19 @@ function countedFor(state: ChecksState, ctx: CallContext, check: string, version
 }
 
 /** A result's key, which is its place in a page: its check, its version and the facts it cites, in the order cited, all of
- *  which whoever is shown it is told. */
-const resultKey = (check: string, version: number, inputs: readonly Input[]): string =>
-  canonicalJson({ check, version, derivation: inputs.map((input) => input.id) });
+ *  which whoever is shown it is told. Keys sort by the check, then by the first fact cited. */
+const resultKey = (check: string, version: number, derivation: readonly string[]): string =>
+  canonicalJson({ check, version, derivation });
 
-/** Whether a position from outside is of the form a page answers. */
-function isPosition(value: string): boolean {
+/** The check and the first fact that a position from outside names, or `null` where it is of no form a page answers. */
+function positionRead(value: string): { readonly check: string; readonly first: string } | null {
   try {
     const key = JSON.parse(value) as unknown;
-    return isObject(key) && keysAre(key, ["check", "version", "derivation"]);
+    if (!isObject(key) || !keysAre(key, ["check", "version", "derivation"])) return null;
+    const first: unknown = Array.isArray(key.derivation) ? key.derivation[0] : null;
+    return typeof key.check === "string" && typeof first === "string" ? { check: key.check, first } : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -435,39 +439,148 @@ const readsFor = (ctx: CallContext, project: string): boolean => seesProject(ctx
 const shownFor = (state: ChecksState, check: string, version: number, project: string): boolean =>
   gateOf(state, check, version) !== null && switchedOn(state, check, project);
 
-/** Judges, for one call, the results of versions shown to it: each as the call is told it, or `null` where it may not see
- *  every input cited or one way they were found to match, where a sector is not the one asked by the acts it sees, or
- *  where it sees other lines, before the ones cited, by which the same match holds. */
+/** The most rows that one read of what the checks noticed takes: what follows is read after it. */
+const ROWS_READ = 100;
+
+/** A place among the rows of what the checks noticed, in the order they are read in. */
+type RowPlace = readonly [check: string, first: string, version: number, second: string, way: string];
+
+/** The rows of what the checks noticed that come after the place: all of them, or those of one version of its check. */
+function* resultRows(state: ChecksState, from: RowPlace, only: number | null): Generator<Row> {
+  let place = from;
+  for (let more = true; more; ) {
+    const [check, first, version, second, way] = place;
+    const rows = state.rows(
+      only === null
+        ? sql`SELECT * FROM ${CHECK_RESULT} WHERE (check_id, first_id, version, second_id, way) > (${check}, ${first}, ${version}, ${second}, ${way}) ORDER BY check_id, first_id, version, second_id, way LIMIT ${ROWS_READ}`
+        : sql`SELECT * FROM ${CHECK_RESULT} WHERE check_id = ${check} AND version = ${only} AND (first_id, version, second_id, way) > (${first}, ${version}, ${second}, ${way}) ORDER BY check_id, first_id, version, second_id, way LIMIT ${ROWS_READ}`,
+    );
+    yield* rows;
+    const last = rows.at(-1);
+    more = last !== undefined && rows.length === ROWS_READ;
+    if (last !== undefined)
+      place = [text(last.check_id), text(last.first_id), Number(last.version), text(last.second_id), text(last.way)];
+  }
+}
+
+/** The rows one after another that share a key, together. */
+function* together(rows: Iterable<Row>, keyOf: (row: Row) => string): Generator<readonly [Row, ...Row[]]> {
+  let group: [Row, ...Row[]] | null = null;
+  for (const row of rows) {
+    if (group !== null && keyOf(group[0]) === keyOf(row)) group.push(row);
+    else {
+      if (group !== null) yield group;
+      group = [row];
+    }
+  }
+  if (group !== null) yield group;
+}
+
+/** A result as a call is told it, with its key. */
+type Told = { readonly key: string; readonly noticed: CheckNoticed };
+
+/** Judges, for one call, the rows of two records that a check's version matched: each result as the call is told it, one
+ *  for each way that it sees, by the first lines that it sees of those by which the way holds; none where it may not see
+ *  both records, or a way they were found to match, or lines by which it holds, or where a sector is not the one asked
+ *  by the acts it sees. */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function judging(state: ChecksState, ctx: CallContext): (row: Row) => CheckNoticed | null {
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function judging(state: ChecksState, ctx: CallContext): (rows: readonly [Row, ...Row[]]) => readonly Told[] {
   const now = state.now();
-  const lines = new Map<string, boolean>();
-  const seesLine = (id: string): boolean => {
-    const known = lines.get(id) ?? inputSeen(state, ctx, { owner: "line", id });
-    lines.set(id, known);
+  const known = new Map<string, boolean>();
+  const sees = (input: Input): boolean => {
+    const isSeen = known.get(input.id) ?? inputSeen(state, ctx, input);
+    known.set(input.id, isSeen);
+    return isSeen;
+  };
+  const seesLines = ({ lines }: LinesRead): boolean => lines.every((id) => sees({ owner: "line", id }));
+  const versions = new Map<string, { readonly denominator: string; readonly counted: number | null }>();
+  const versionTold = (check: string, version: number) => {
+    const key = `${check} ${version}`;
+    const [defined] = versions.has(key)
+      ? []
+      : state.rows(sql`SELECT denominator FROM ${CHECK_VERSION} WHERE check_id = ${check} AND version = ${version}`);
+    const told = versions.get(key) ?? {
+      denominator: text(defined?.denominator ?? ""),
+      counted: countedFor(state, ctx, check, version),
+    };
+    versions.set(key, told);
+    return told;
+  };
+  return (rows) => {
+    const check = text(rows[0].check_id) as CheckId;
+    const version = Number(rows[0].version);
+    const [first, second] = json<readonly [Input, Input]>(rows[0].ends);
+    if (!sees(first) || !sees(second)) return [];
+    const seen = rows.flatMap((row) => {
+      const paths = json<Way["paths"]>(row.paths);
+      const joins = json<Way["joins"]>(row.joins);
+      const [rests, says] = [json<Way["rests"]>(row.rests), json<Way["says"]>(row.says)];
+      const since = waySince(state, ctx, { raised: text(row.made_at) as Instant, rests, says, paths, joins }, now);
+      return since === null ? [] : [{ since, paths, joins }];
+    });
+    const told = new Map<string, Told>();
+    for (const { paths, joins } of seen) {
+      const [path, join] = [paths.find(seesLines), joins.find(seesLines)];
+      if (path === undefined || join === undefined) continue;
+      const derivation = [first.id, ...path.lines, second.id, ...join.lines] as Id<string>[];
+      const key = resultKey(check, version, derivation);
+      if (told.has(key)) continue;
+      // Every way that the call sees and that holds by these lines says when a run raised the result, though it be told
+      // of that way by lines before these.
+      const found = seen.flatMap((way) => {
+        const [by, joined] = [linesIn(way.paths, path.lines), linesIn(way.joins, join.lines)];
+        return by === undefined || joined === undefined ? [] : [latest([way.since, by.since, joined.since])];
+      });
+      told.set(key, {
+        key,
+        noticed: { check, version, derivation, ...versionTold(check, version), found: earliest(found) },
+      });
+    }
+    return [...told.values()];
+  };
+}
+
+/** The lines given, among those by which a way holds. */
+const linesIn = (held: readonly LinesRead[], lines: Lines): LinesRead | undefined =>
+  held.find((one) => one.lines.length === lines.length && one.lines.every((id, at) => id === lines[at]));
+
+/** What the checks shown for the project noticed, as the call is told it, in the order of the results' keys, from the
+ *  place on. */
+function* toldFor(
+  state: ChecksState,
+  ctx: CallContext,
+  project: string,
+  from: RowPlace,
+  only: number | null,
+): Generator<Told> {
+  const judge = judging(state, ctx);
+  const shown = new Map<string, boolean>();
+  const isShown = (check: string, version: number): boolean => {
+    const key = `${check} ${version}`;
+    const known = shown.get(key) ?? shownFor(state, check, version, project);
+    shown.set(key, known);
     return known;
   };
-  const versions = new Map<string, { readonly denominator: string; readonly counted: number | null }>();
-  return (row) => {
-    const check = text(row.check_id) as CheckId;
-    const version = Number(row.version);
-    const inputs = json<readonly Input[]>(row.inputs);
-    if (!inputs.every((input) => inputSeen(state, ctx, input))) return null;
-    const [rests, ways] = [json<readonly SectorRead[]>(row.rests), json<readonly Way[]>(row.ways)];
-    const found = foundFor(state, ctx, { raised: text(row.made_at) as Instant, rests, ways }, seesLine, now);
-    if (found === null) return null;
-    const key = `${check} ${version}`;
-    let told = versions.get(key);
-    if (told === undefined) {
-      const [defined] = state.rows(
-        sql`SELECT denominator FROM ${CHECK_VERSION} WHERE check_id = ${check} AND version = ${version}`,
-      );
-      told = { denominator: text(defined?.denominator ?? ""), counted: countedFor(state, ctx, check, version) };
-      versions.set(key, told);
+  const firstOf = (row: Row): string => `${text(row.check_id)} ${text(row.first_id)}`;
+  const pairs = together(
+    resultRows(state, from, only),
+    (row) => `${firstOf(row)} ${Number(row.version)} ${text(row.second_id)}`,
+  );
+  let first = "";
+  let told: Told[] = [];
+  // Keys sort by the check and the first fact, as the rows do, and beyond these by the lines that each reader is told.
+  const inOrder = (): readonly Told[] => told.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  for (const rows of pairs) {
+    if (firstOf(rows[0]) !== first) {
+      yield* inOrder();
+      told = [];
+      first = firstOf(rows[0]);
     }
-    return { check, version, derivation: inputs.map((input) => input.id as Id<string>), ...told, found };
-  };
+    if (isShown(text(rows[0].check_id), Number(rows[0].version))) told.push(...judge(rows));
+  }
+  yield* inOrder();
 }
 
 /** A page of what the checks switched on for a project noticed, in the order of the results' keys, so a position tells
@@ -483,20 +596,16 @@ export async function checkResultsRun(
   const limit = pageLimit(args.value.limit);
   if (limit === null) return refuse("arguments_malformed");
   const { after, project } = args.value;
-  if (after !== null && !isPosition(after)) return refuse("position_malformed");
+  const from = after === null ? { check: "", first: "" } : positionRead(after);
+  if (from === null) return refuse("position_malformed");
   if (!readsFor(ctx, project)) return accept({ items: [], next: null });
-  const judge = judging(state, ctx);
   const items: CheckNoticed[] = [];
   let last = "";
-  for (const row of state.rows(
-    sql`SELECT * FROM ${CHECK_RESULT} WHERE result_key > ${after ?? ""} ORDER BY result_key`,
-  )) {
-    if (!shownFor(state, text(row.check_id), Number(row.version), project)) continue;
-    const noticed = judge(row);
-    if (noticed === null) continue;
+  for (const { key, noticed } of toldFor(state, ctx, project, [from.check, from.first, 0, "", ""], null)) {
+    if (after !== null && key <= after) continue;
     if (items.length === limit) return accept({ items, next: last });
     items.push(noticed);
-    last = text(row.result_key);
+    last = key;
   }
   return accept({ items, next: null });
 }
@@ -520,18 +629,8 @@ export function checkNoticedBy(
   const limit = pageLimit(asked.limit);
   if (limit === null) return refuse("arguments_malformed");
   if (!versionsOf(state, check).some((row) => Number(row.version) === version)) return refuse("check_unknown");
-  const judge = judging(state, ctx);
-  const isShown = readsFor(ctx, project) && shownFor(state, check, version, project);
-  const rows = isShown
-    ? state.rows(
-        sql`SELECT * FROM ${CHECK_RESULT} WHERE check_id = ${check} AND version = ${version} ORDER BY result_key`,
-      )
-    : [];
-  const all = rows
-    .flatMap((row) => {
-      const noticed = judge(row);
-      return noticed === null ? [] : [{ key: text(row.result_key), noticed }];
-    })
+  const told = readsFor(ctx, project) ? toldFor(state, ctx, project, [check, "", 0, "", ""], version) : [];
+  const all = [...told]
     // The sort is stable, so those found at one instant stay in the order of their keys.
     .sort((a, b) => (a.noticed.found === b.noticed.found ? 0 : a.noticed.found > b.noticed.found ? -1 : 1));
   const from = after === null ? 0 : all.findIndex(({ key }) => key === after) + 1;
@@ -562,16 +661,39 @@ type EndFact = Input & {
 /** The most facts of one kind that one read of an entity's takes: what follows is read after it, until all is read. */
 const FACTS_READ = 500;
 
+/** The most of what was read last that is kept at hand, in lines, acts or paths, so that a firing never holds all that it
+ *  has read. */
+const AT_HAND = 10_000;
+
+/** What was read last by its keys, let go all together once it is more than `AT_HAND`, and read again when asked for. */
+class AtHand<T> {
+  readonly #kept = new Map<string, readonly T[]>();
+  #size = 0;
+
+  of(key: string, read: () => readonly T[]): readonly T[] {
+    const known = this.#kept.get(key);
+    if (known !== undefined) return known;
+    const made = read();
+    if (this.#size + made.length + 1 > AT_HAND) {
+      this.#kept.clear();
+      this.#size = 0;
+    }
+    this.#kept.set(key, made);
+    this.#size += made.length + 1;
+    return made;
+  }
+}
+
 /** What one firing reads, as the run sees it: all that is held of each entity it comes to, however much, so that what some
- *  reader may not see never leaves unread what they may. Lines and sectors, which many units come back to, are read
- *  once a firing, which waits on nothing in between, so none changes under it. */
+ *  reader may not see never leaves unread what they may. Lines and sectors, which many units come back to, are kept at
+ *  hand; a firing waits on nothing, so none changes under it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:m3nb22 — A count is a disclosure
 class Held {
   readonly state: ChecksState;
   readonly ctx: CallContext;
-  readonly #lines = new Map<string, readonly Line[]>();
-  readonly #sectors = new Map<string, SectorFound>();
+  readonly #lines = new AtHand<Line>();
+  readonly #acts = new AtHand<SectorFound["acts"][number]>();
 
   constructor(state: ChecksState, ctx: CallContext) {
     this.state = state;
@@ -580,9 +702,10 @@ class Held {
 
   /** The entity's standing lines of the kinds, in the order recorded. */
   lines(entity: string, kinds: readonly LineKind[], direction: "from" | "both"): readonly Line[] {
-    const key = `${entity} ${direction} ${kinds.join(" ")}`;
-    const known = this.#lines.get(key);
-    if (known !== undefined) return known;
+    return this.#lines.of(`${entity} ${direction} ${kinds.join(" ")}`, () => this.#linesRead(entity, kinds, direction));
+  }
+
+  #linesRead(entity: string, kinds: readonly LineKind[], direction: "from" | "both"): readonly Line[] {
     const lines: Line[] = [];
     for (let more = true; more; ) {
       const after = lines.at(-1)?.id ?? null;
@@ -593,23 +716,21 @@ class Held {
       for (const line of page.lines) lines.push(line);
       more = page.more;
     }
-    this.#lines.set(key, lines);
     return lines;
   }
 
   /** The sector asked of an entity, with the acts that set its own, the earliest first. */
   // canon:kk7x03 — Every organization carries a sector from a closed list
   sector(entity: EntityId, sector: Sector): SectorFound {
-    const key = `${entity} ${sector}`;
-    const known = this.#sectors.get(key);
-    if (known !== undefined) return known;
-    const acts = sectorsFor(this.state.organisations, this.ctx, entity).map((one) => {
-      const by = one.basis?.document ?? null;
-      return { act: `${one.at} ${one.sector} ${by}`, by, holds: one.sector === sector };
-    });
-    const found = { entity, sector, acts: acts.reverse() };
-    this.#sectors.set(key, found);
-    return found;
+    const acts = this.#acts.of(`${entity} ${sector}`, () =>
+      sectorsFor(this.state.organisations, this.ctx, entity)
+        .map((one) => {
+          const by = one.basis?.document ?? null;
+          return { act: `${one.at} ${one.sector} ${by}`, by, holds: one.sector === sector };
+        })
+        .reverse(),
+    );
+    return { entity, sector, acts };
   }
 
   /** The events that concern an entity: where one read cuts them, by the ids of each kind, which none does. */
@@ -738,15 +859,15 @@ function along(path: Path, line: Line): Path {
   return { lines: [...path.lines, line.id], needs: [...new Set([...path.needs, ...documents, ...events])] };
 }
 
-/** Adds the path to those that lead to the same place, unless whoever sees it sees one before it; answers whether it was
- *  added. Of what is kept, each reader is told by the first they see, which is the one they would be told by were
+/** Whether whoever sees the second path sees the first, which comes before it. */
+const leadsBefore = (first: Path, second: Path): boolean => first.needs.every((id) => second.needs.includes(id));
+
+/** Adds the path to those that lead to the same place, unless whoever sees it sees one before it. Of what is kept, each reader is told by the first they see, which is the one they would be told by were
  *  nothing held that they may not see. */
 // canon:m3nb22 — A count is a disclosure
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function kept(paths: Path[], path: Path): boolean {
-  if (paths.some(({ needs }) => needs.every((id) => path.needs.includes(id)))) return false;
-  paths.push(path);
-  return true;
+function kept(paths: Path[], path: Path): void {
+  if (!paths.some((before) => leadsBefore(before, path))) paths.push(path);
 }
 
 /** The paths joining two counterparties, none where nothing does: they are the same one where no kinds are named; else a
@@ -762,27 +883,46 @@ function joinOf(held: Held, a: string, b: string, join: readonly LineKind[] | nu
   return paths;
 }
 
-/** The people reached from a person through at most `hops` standing "related to" and "associate of" lines, each with
- *  the paths that lead there, the shortest first and then in the order recorded. */
-function reach(held: Held, person: string, hops: number): ReadonlyMap<string, readonly Path[]> {
-  const reached = new Map<string, Path[]>([[person, [HERE]]]);
-  let frontier = [{ one: person, path: HERE }];
-  for (let hop = 0; hop < hops; hop += 1) {
-    const next: typeof frontier = [];
-    for (const { one, path } of frontier) {
-      for (const line of held.lines(one, HOP_KINDS, "both")) {
-        const from = "entity" in line.from ? line.from.entity : null;
-        const other = from === one ? line.to.entity : from;
-        if (other === null) continue;
-        const paths = reached.get(other) ?? [];
-        reached.set(other, paths);
-        const further = along(path, line);
-        if (kept(paths, further)) next.push({ one: other, path: further });
-      }
+/** The other end of a line, from the entity given at one end. */
+const farEnd = (line: Line, entity: string): string | null => {
+  const from = "entity" in line.from ? line.from.entity : null;
+  return from === entity ? line.to.entity : from;
+};
+
+/** Whom a person reaches through at most two standing "related to" and "associate of" lines, the person among them, in
+ *  the order of their ids; and the paths that lead to one of them, the shortest first and then in the order recorded,
+ *  read for one at a time, since a person may reach very many. */
+type Reach = { readonly others: readonly string[]; readonly pathsTo: (other: string) => readonly Path[] };
+
+function reach(held: Held, person: string, hops: number): Reach {
+  // The paths of one line, by whom each leads to, with their place in the order recorded.
+  const near = new Map<string, { readonly at: number; readonly path: Path }[]>();
+  if (hops > 0)
+    for (const [at, line] of held.lines(person, HOP_KINDS, "both").entries()) {
+      const one = farEnd(line, person);
+      if (one === null || one === person) continue;
+      const steps = near.get(one) ?? [];
+      near.set(one, steps);
+      const path = along(HERE, line);
+      if (!steps.some((before) => leadsBefore(before.path, path))) steps.push({ at, path });
     }
-    frontier = next;
-  }
-  return reached;
+  const others = new Set([person, ...near.keys()]);
+  if (hops > 1)
+    for (const one of near.keys())
+      for (const line of held.lines(one, HOP_KINDS, "both")) others.add(farEnd(line, one) ?? person);
+  const pathsTo = (other: string): readonly Path[] => {
+    if (other === person) return [HERE];
+    const paths = (near.get(other) ?? []).map(({ path }) => path);
+    if (hops < 2) return paths;
+    const further = held.lines(other, HOP_KINDS, "both").flatMap((line) => {
+      const one = farEnd(line, other);
+      return one === null ? [] : (near.get(one) ?? []).map(({ at, path }) => ({ at, path: along(path, line) }));
+    });
+    // The sort is stable, so the second lines that follow one first line stay in the order recorded.
+    for (const { path } of further.sort((a, b) => a.at - b.at)) kept(paths, path);
+    return paths;
+  };
+  return { others: [...others].sort(), pathsTo };
 }
 
 /** The most one read of the people lines lead from, or of the registry, takes. */
@@ -819,11 +959,14 @@ function everyPerson(state: ChecksState, ctx: CallContext): readonly string[] {
 const unitKey = (check: InterestCheck, person: string): string =>
   `${check.id}|${String(check.version).padStart(9, "0")}|${person}`;
 
-/** A result found: the inputs it cites, the sectors read for them, and each way it was found. */
-type Found = {
-  readonly inputs: readonly Input[];
+/** A match found: its two records, the sectors read for them, what their events say, and the lines by which it holds,
+ *  those that lead to the second's holder and those that join the two counterparties. */
+type Match = {
+  readonly ends: readonly [Input, Input];
   readonly rests: readonly SectorFound[];
-  readonly ways: readonly WayFound[];
+  readonly says: readonly Saying[];
+  readonly paths: readonly Path[];
+  readonly joins: readonly Path[];
 };
 
 /** What the first or the second fact of a match was read to say of the counterparty it is joined by and, in an order, of
@@ -836,70 +979,109 @@ function sayings(fact: EndFact, counterparty: string, placed: Moment | null, isO
   ];
 }
 
-/** The most pairs of a first and a second fact that one segment of a unit goes through, but that it never stops within one
- *  first fact's. */
-const PAIRS_MAX = 500;
+/** The most that one segment of a unit goes through before another begins: the two facts and counterparties it tries, and
+ *  for a match every line or two by which it holds beyond the first. */
+const TRIED_MAX = 500;
 
-/** One segment of a check over one person: every fact of its first end; each result found from those that the segment
- *  took, by its inputs, with every way it was found, which no other segment of the unit finds; and the last fact it took,
- *  or `null` where none is left. */
-type Evaluated = {
-  readonly firsts: readonly EndFact[];
-  readonly found: readonly Found[];
-  readonly after: string | null;
-};
+/** Where in a unit the work stands, by ids in their order: whom the person reaches, the first fact and the second, and
+ *  the counterparty of each, as many of these as tell the place. */
+type Place = readonly string[];
 
-/** One check over one person, segment by segment, from the first facts whose ids come after the one given. */
-function* evaluate(held: Held, check: InterestCheck, person: string, after: string | null): Generator<Evaluated> {
-  const condition = check.condition;
-  const firsts = [...factsAt(held, person, condition.from)].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const left = after === null ? firsts : firsts.filter(({ id }) => id > after);
+/** Whether the place, with all that falls within it, comes before the other. */
+function isBefore(place: Place, other: Place): boolean {
+  const at = place.findIndex((id, i) => id !== other[i]);
+  const [here, there] = [place[at], other[at]];
+  return here !== undefined && there !== undefined && here < there;
+}
+
+/** One step of a unit: its place, how much was tried in it, and the match it found, if any. */
+type Step = { readonly place: Place; readonly tried: number; readonly match: Match | null };
+
+/** Facts in the order of their ids. */
+const inIdOrder = (facts: readonly EndFact[]): readonly EndFact[] =>
+  [...facts].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+/** The steps of one check over one person, from the place given on: the facts of one other at a time, and one match at
+ *  most in each. */
+function* steps(
+  held: Held,
+  { condition }: InterestCheck,
+  person: string,
+  firsts: readonly EndFact[],
+  from: Place,
+): Generator<Step> {
+  if (firsts.length === 0) return;
   const isOrdered = condition.order?.after === true;
-  const joins = new Map<string, readonly Path[]>();
-  const joined = (a: string, b: string): readonly Path[] => {
-    const key = `${a} ${b}`;
-    const known = joins.get(key) ?? joinOf(held, a, b, condition.join);
-    joins.set(key, known);
-    return known;
-  };
-  const line = (id: string) => ({ owner: "line" as const, id });
-  const reached = left.length === 0 ? [] : [...reach(held, person, condition.hops)];
-  const others = reached.map(([other, paths]) => ({ paths, seconds: factsAt(held, other, condition.to) }));
-  let found = new Map<string, Found>();
-  let pairs = 0;
-  for (const [at, first] of left.entries()) {
-    for (const { paths, seconds } of others) {
-      pairs += seconds.length;
+  const joining = new AtHand<Path>();
+  const { others, pathsTo } = reach(held, person, condition.hops);
+  for (const other of others) {
+    if (isBefore([other], from)) continue;
+    const seconds = inIdOrder(factsAt(held, other, condition.to));
+    if (seconds.length === 0) {
+      yield { place: [other], tried: 1, match: null };
+      continue;
+    }
+    const paths = pathsTo(other);
+    for (const first of firsts)
       for (const second of seconds) {
-        if (first.id === second.id || !ordered(first, second, condition.order)) continue;
-        for (const a of first.counterparties)
-          for (const b of second.counterparties) {
-            const says = [...sayings(first, a, first.end, isOrdered), ...sayings(second, b, second.start, isOrdered)];
-            const rests = new Map([...first.rests, ...second.rests].map((one) => [`${one.entity} ${one.sector}`, one]));
-            const joining = joined(a, b);
-            for (const [i, via] of paths.entries())
-              for (const [j, join] of joining.entries()) {
-                const inputs = [
-                  { owner: first.owner, id: first.id },
-                  ...via.lines.map(line),
-                  { owner: second.owner, id: second.id },
-                  ...join.lines.map(line),
-                ];
-                const key = canonicalJson(inputs);
-                const before = [...paths.slice(0, i), ...joining.slice(0, j)].map(({ lines }) => lines);
-                const way = { says, before, leading: via.lines.length };
-                const ways = [...(found.get(key)?.ways ?? []), way];
-                found.set(key, { inputs, rests: [...rests.values()], ways });
-              }
+        const pair = [other, first.id, second.id];
+        if (isBefore(pair, from)) continue;
+        const isMatch = first.id !== second.id && ordered(first, second, condition.order);
+        if (!isMatch || first.counterparties.length === 0 || second.counterparties.length === 0) {
+          yield { place: pair, tried: 1, match: null };
+          continue;
+        }
+        const rests = new Map([...first.rests, ...second.rests].map((one) => [`${one.entity} ${one.sector}`, one]));
+        for (const a of [...first.counterparties].sort())
+          for (const b of [...second.counterparties].sort()) {
+            const place = [...pair, a, b];
+            if (isBefore(place, from)) continue;
+            const joins = joining.of(`${a} ${b}`, () => joinOf(held, a, b, condition.join));
+            if (joins.length === 0) {
+              yield { place, tried: 1, match: null };
+              continue;
+            }
+            const match: Match = {
+              ends: [
+                { owner: first.owner, id: first.id },
+                { owner: second.owner, id: second.id },
+              ],
+              rests: [...rests.values()],
+              says: [...sayings(first, a, first.end, isOrdered), ...sayings(second, b, second.start, isOrdered)],
+              paths,
+              joins,
+            };
+            yield { place, tried: paths.length + joins.length - 1, match };
           }
       }
-    }
-    if (pairs < PAIRS_MAX || at === left.length - 1) continue;
-    yield { firsts, found: [...found.values()], after: first.id };
-    found = new Map();
-    pairs = 0;
   }
-  yield { firsts, found: [...found.values()], after: null };
+}
+
+/** One segment of a check over one person: every fact of its first end, the matches that the segment found, and the place
+ *  where the next begins, or `null` where nothing is left. */
+type Evaluated = {
+  readonly firsts: readonly EndFact[];
+  readonly found: readonly Match[];
+  readonly next: Place | null;
+};
+
+/** One check over one person, segment by segment, from the place given on. A segment may end between any two steps,
+ *  within one first fact's too, so what one writes is bounded, but that a match with every line it holds by is one row. */
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+function* evaluate(held: Held, check: InterestCheck, person: string, from: Place): Generator<Evaluated> {
+  const firsts = inIdOrder(factsAt(held, person, check.condition.from));
+  let found: Match[] = [];
+  let sum = 0;
+  for (const { place, tried, match } of steps(held, check, person, firsts, from)) {
+    if (sum >= TRIED_MAX) {
+      yield { firsts, found, next: place };
+      found = [];
+      sum = 0;
+    }
+    sum += tried;
+    if (match !== null) found.push(match);
+  }
+  yield { firsts, found, next: null };
 }
 
 /** The most facts that one row of those counting a person holds. */
@@ -911,25 +1093,43 @@ function holdFound(
   { state, ctx }: Held,
   tx: Transaction,
   check: InterestCheck,
-  found: readonly Found[],
+  found: readonly Match[],
   at: Instant,
   pass: number,
 ): void {
-  for (const { inputs, rests, ways } of found) {
-    const result = resultKey(check.id, check.version, inputs);
-    const [held] = runIn(tx, sql`SELECT rests, ways FROM ${CHECK_RESULT} WHERE result_key = ${result}`);
-    const sectors = sectorsRead(held === undefined ? [] : json(held.rests), rests, at);
-    const read = waysRead(state, ctx, held === undefined ? [] : json(held.ways), ways, at, pass);
-    const stale = read.some((way) => way.pass !== pass) ? 1 : 0;
+  const linesOf = (paths: readonly Path[]): readonly Lines[] => paths.map(({ lines }) => lines);
+  for (const { ends, rests, says, paths, joins } of found) {
+    const [first, second] = ends;
+    const way = canonicalJson(says as unknown as JsonValue);
+    const [held] = runIn(
+      tx,
+      sql`SELECT rests, says, paths, joins FROM ${CHECK_RESULT} WHERE check_id = ${check.id} AND first_id = ${first.id} AND version = ${check.version} AND second_id = ${second.id} AND way = ${way}`,
+    );
+    const heldIn = <T>(column: string): readonly T[] => (held === undefined ? [] : json<readonly T[]>(held[column]));
+    const read: Omit<Way, "raised"> = {
+      rests: sectorsRead(heldIn("rests"), rests, at),
+      says: sayingsRead(state, ctx, heldIn("says"), says, at),
+      paths: linesRead(heldIn("paths"), linesOf(paths), at),
+      joins: linesRead(heldIn("joins"), linesOf(joins), at),
+    };
     runIn(
       tx,
-      sql`INSERT INTO ${CHECK_RESULT} (result_key, check_id, version, inputs, rests, ways, made_at, pass, stale) VALUES (${result}, ${check.id}, ${check.version}, ${JSON.stringify(inputs)}, ${JSON.stringify(sectors)}, ${JSON.stringify(read)}, ${at}, ${pass}, ${stale}) ON CONFLICT (result_key) DO UPDATE SET rests = excluded.rests, ways = excluded.ways, pass = excluded.pass, stale = excluded.stale`,
+      sql`INSERT INTO ${CHECK_RESULT} (check_id, first_id, version, second_id, way, ends, rests, says, paths, joins, made_at, pass) VALUES (${check.id}, ${first.id}, ${check.version}, ${second.id}, ${way}, ${JSON.stringify(ends)}, ${JSON.stringify(read.rests)}, ${JSON.stringify(read.says)}, ${JSON.stringify(read.paths)}, ${JSON.stringify(read.joins)}, ${at}, ${pass}) ON CONFLICT (check_id, first_id, version, second_id, way) DO UPDATE SET rests = excluded.rests, says = excluded.says, paths = excluded.paths, joins = excluded.joins, pass = excluded.pass`,
     );
   }
 }
 
+/** Holds, under the pass, that a version was counted, though it be of nobody. */
+function holdVersionCounted(tx: Transaction, check: string, version: number): void {
+  runIn(
+    tx,
+    sql`INSERT INTO ${CHECK_COUNT} (check_id, version, person, part, facts, found) VALUES (${check}, ${version}, '', 0, NULL, '[]') ON CONFLICT (check_id, version, person, part) DO UPDATE SET found = excluded.found`,
+  );
+}
+
 /** Counts a person in the check's denominator by the facts given, in as many rows as they take. */
 function holdCounted(tx: Transaction, check: InterestCheck, person: string, firsts: readonly EndFact[]): void {
+  holdVersionCounted(tx, check.id, check.version);
   for (let part = 0; part * COUNT_PART < firsts.length; part += 1) {
     const facts = firsts.slice(part * COUNT_PART, (part + 1) * COUNT_PART).map(
       ({ owner, id, rests, held }): Counted => ({
@@ -968,6 +1168,7 @@ export function runChecks(state: ChecksState, ctx: CallContext, began: number): 
       const versions = Object.fromEntries(currentChecks(state).map(({ id, version }) => [id, version]));
       runIn(tx, sql`UPDATE ${RUN} SET checks = ${JSON.stringify(versions)} WHERE name = ${CONSUMER}`);
       runIn(tx, sql`UPDATE ${CHECK_COUNT} SET found = NULL`);
+      for (const [check, version] of Object.entries(versions)) holdVersionCounted(tx, check, version);
     },
     units: () => {
       const [run] = state.rows(sql`SELECT checks FROM ${RUN} WHERE name = ${CONSUMER}`);
@@ -985,24 +1186,18 @@ export function runChecks(state: ChecksState, ctx: CallContext, began: number): 
     },
     unit: function* (key, pass, from): Generator<Segment> {
       const { check, person } = byKey.get(key) as { check: InterestCheck; person: string };
-      for (const { firsts, found, after } of evaluate(held, check, person, from)) {
+      const place = from === null ? [] : json<Place>(from);
+      for (const { firsts, found, next } of evaluate(held, check, person, place)) {
         const at = state.now();
         const write = (tx: Transaction): void => {
           holdFound(held, tx, check, found, at, pass);
-          if (after === null) holdCounted(tx, check, person, firsts);
+          if (next === null) holdCounted(tx, check, person, firsts);
         };
-        yield { write, after };
+        yield { write, next: next === null ? null : JSON.stringify(next) };
       }
     },
     end: (tx, pass) => {
       runIn(tx, sql`DELETE FROM ${CHECK_RESULT} WHERE pass < ${pass}`);
-      for (const { seq, ways } of runIn(tx, sql`SELECT seq, ways FROM ${CHECK_RESULT} WHERE stale = 1`)) {
-        const found = json<readonly Way[]>(ways).filter((way) => way.pass === pass);
-        runIn(
-          tx,
-          sql`UPDATE ${CHECK_RESULT} SET ways = ${JSON.stringify(found)}, stale = 0 WHERE seq = ${Number(seq)}`,
-        );
-      }
       runIn(tx, sql`DELETE FROM ${CHECK_COUNT} WHERE found IS NULL`);
       runIn(tx, sql`UPDATE ${CHECK_COUNT} SET facts = found`);
     },

@@ -378,7 +378,54 @@ export const Cases = casesObject({
         (await noticed(w, w.ctx.bo, PROJECT_B)).map((one) => [one.derivation, one.counted]),
         [[[post, vote.id], 1]],
       );
+
+      // The other way about, all of it is one first fact's, which a firing stops within too.
+      const turned = (await gated(w, { from: to, to: from, join: null, order: null, hops: 0 })) as CheckId;
+      const shown = () =>
+        value(
+          checkNoticedBy(w.checks, w.ctx.ann, {
+            project: PROJECT_A,
+            check: turned,
+            version: 1,
+            after: null,
+            limit: 500,
+          }),
+        );
+      w.clock.advance(3_600_000);
+      w.clock.tick = 400;
+      for (let firing = 0; firing < 3; firing += 1) await fireOnce(w);
+      w.clock.tick = 0;
+      assert.deepEqual([shown().items.length, shown().next, shown().items[0]?.counted], [500, null, null]);
+      w.clock.advance(1000);
+      await fireOnce(w);
+      assert.notEqual(shown().next, null);
+      assert.equal(shown().items[0]?.counted, 1);
     },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a version that the last run counted nobody in is told as counted, whether or not it counted someone hidden": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const holds = { line: "holds", sector: null };
+    await gated(w, { from: holds, to: holds, join: null, order: DOOR.order, hops: 0 });
+    await fireOnce(w);
+    const firm = await entity(w, "institution", "Paving Co");
+    for (const name of ["Pat Lee", "Kim Ray"]) {
+      const person = await entity(w, "person", name);
+      await line(w, person, firm, { valid: days("2018-01-01", "2020-12-31") });
+      await line(w, person, firm, { valid: days("2021-06-01", null) });
+    }
+    w.clock.tick = 400;
+    await fireOnce(w);
+    w.clock.tick = 0;
+    assert.deepEqual(
+      (await noticed(w)).map((one) => one.counted),
+      [0],
+      "raised by a run that has not ended",
+    );
+  },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a result that holds only by a sector read from a document the reader may not see is withheld from them": async (

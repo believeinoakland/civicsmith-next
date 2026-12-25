@@ -9,7 +9,7 @@
 - `app/plane`, `edge/words`, `slice/restore`, `tools/world`, from the same page: the checks' part.
 - `substrate/money`: `factsOfParty` takes, where it is given, the fact to read after, and its comment names `substrate/interest-checks`' run as its reader.
 - `substrate/time`: `eventOffs` can be read whole, for a package that judges by who may see each attestation later.
-- `substrate/interest-checks`, against `w4-organisations-contracts.md`: `CheckCut` and `cut` of `checkResults` are gone, with the table `check_cut`, so the checks hold six tables. The run stopped at 500 rows of one entity, so rows that a reader may not see could leave theirs unchecked, and no reader could be told so without being told of what is hidden. It now reads whole, over as many firings as that takes.
+- `substrate/interest-checks`, against `w4-organisations-contracts.md`: `CheckCut` and `cut` of `checkResults` are gone, with the table `check_cut`, so the checks hold six tables. The run stopped at 500 rows of one entity, so rows that a reader may not see could leave theirs unchecked, and no reader could be told so without being told of what is hidden. It now reads whole, over as many firings as that takes, and a firing may stop between any two matches.
 - `substrate/interest-checks`: `found` is right where an event was canceled and held again between runs: what told each reader whether it gave its day is kept for each run.
 - Notice `nb4vpjd8x`: the position of `checkResults` is made of the check, its version and the ids cited.
 
@@ -20,7 +20,7 @@
 
 ## Owes
 
-- The canon: `b62mnn`'s text says that this package holds "where a run did not read everything". It reads whole now, so that clause goes with the next fold.
+- The canon: `b62mnn`'s text says that this package holds "where a run did not read everything". It reads whole now, so that clause goes with the next fold. The drawing, `splits/organisations.md`, no longer says it.
 - `substrate/organisations`: `OrganisationsStart.contribute` is asked by nothing now. It goes with the last unit of this family, with the line in each world that starts organisations.
 - `substrate/organisations`: notice `nqqnswfyb` (`4c80v3`): what is held of a person beside the lines goes to `substrate/people` with the family's next unit, which closes it. The checks' part is met here.
 

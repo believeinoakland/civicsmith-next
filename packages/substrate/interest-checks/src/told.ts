@@ -170,23 +170,23 @@ type Read = {
 /** Lines one after another, by which a match was found to hold. */
 export type Lines = readonly string[];
 
-/** A way a result's records were found to match: each thing its events say with since when it was read; the other lines
- *  by which the same match holds that come before the ones it cites (`before`), since whoever sees any of these is told
- *  the match by them; how many of the lines cited lead to the second record's holder, since the same lines may be read
- *  as leading there or as joining the two; and the pass that last found it. One that rests on no event says nothing. */
+/** Lines by which a match holds, with when a run first read that they do. */
+export type LinesRead = { readonly lines: Lines; readonly since: Instant };
+
+/** A way two records were found to match: when a run first raised it, the sectors read for it, and each thing its events
+ *  say with since when it was read; and the lines by which it holds, those that lead to the second record's holder
+ *  (`paths`) and those that join the two counterparties (`joins`), in the order that a reader is told it by: by the
+ *  first of each that they see. One that rests on no event says nothing. */
 export type Way = {
-  readonly says: readonly { readonly saying: Saying; readonly read: Read }[];
-  readonly before: readonly Lines[];
-  readonly leading: number;
-  readonly pass: number;
+  readonly raised: Instant;
+  readonly rests: readonly SectorRead[];
+  readonly says: readonly SayingRead[];
+  readonly paths: readonly LinesRead[];
+  readonly joins: readonly LinesRead[];
 };
 
-/** A way as one evaluation finds it. */
-export type WayFound = {
-  readonly says: readonly Saying[];
-  readonly before: readonly Lines[];
-  readonly leading: number;
-};
+/** A thing an event says, with since when the runs have read it. */
+export type SayingRead = { readonly saying: Saying; readonly read: Read };
 
 /** What a run reads of a saying now, those instants kept that it read before. */
 function readNow(state: ChecksState, ctx: CallContext, saying: Saying, before: Read | null, now: Instant): Read {
@@ -217,36 +217,20 @@ function readNow(state: ChecksState, ctx: CallContext, saying: Saying, before: R
   return { by, concerned: [...joined, { since: now, of, merged }] };
 }
 
-/** The ways held of a result with those a pass has found: each found again keeps since when it was read, and one the pass
- *  has not found, or not yet, stays until it ends. */
-export function waysRead(
+/** What a run reads now of what a way's events say, each kept with since when it was read. */
+export const sayingsRead = (
   state: ChecksState,
   ctx: CallContext,
-  held: readonly Way[],
-  found: readonly WayFound[],
+  held: readonly SayingRead[],
+  found: readonly Saying[],
   now: Instant,
-  pass: number,
-): readonly Way[] {
-  const keyOf = (says: readonly Saying[], leading: number) => canonicalJson({ says, leading } as unknown as JsonValue);
-  const ways = new Map(
-    held.map((way) => [
-      keyOf(
-        way.says.map((one) => one.saying),
-        way.leading,
-      ),
-      way,
-    ]),
-  );
-  for (const { says, before: others, leading } of found) {
-    const key = keyOf(says, leading);
-    const before = ways.get(key);
-    const read = says.map((saying, i) => ({
-      saying,
-      read: readNow(state, ctx, saying, before?.says[i]?.read ?? null, now),
-    }));
-    ways.set(key, { says: read, before: others, leading, pass });
-  }
-  return [...ways.values()];
+): readonly SayingRead[] =>
+  found.map((saying, i) => ({ saying, read: readNow(state, ctx, saying, held[i]?.read ?? null, now) }));
+
+/** The lines by which a run finds a way to hold, in its order, those kept with when it was that a run read them first. */
+export function linesRead(held: readonly LinesRead[], found: readonly Lines[], now: Instant): readonly LinesRead[] {
+  const since = new Map(held.map((one) => [one.lines.join(" "), one.since]));
+  return found.map((lines) => ({ lines, since: since.get(lines.join(" ")) ?? now }));
 }
 
 /** The sector asked of the far end of a line, and the acts that set that entity's in turn, the earliest first, each with
@@ -257,7 +241,7 @@ export type SectorFound = {
   readonly acts: readonly Omit<Act, "since">[];
 };
 
-/** The sector read of the far end of a line a result cites, each act with when a run first read it for the result. */
+/** The sector read of the far end of a line a result cites, each act with when a run first read it for the way. */
 export type SectorRead = Omit<SectorFound, "acts"> & { readonly acts: readonly Act[] };
 
 /** Whether the act that governs an entity's sector for the reader sets the one asked. */
@@ -265,7 +249,7 @@ export type SectorRead = Omit<SectorFound, "acts"> & { readonly acts: readonly A
 export const sectorHolds = ({ acts }: SectorFound, sees: (document: string) => boolean): boolean =>
   acts.findLast(({ by }) => by === null || sees(by))?.holds === true;
 
-/** The sectors read for a result with those a pass has read. */
+/** The sectors read for a way with those a pass has read. */
 export const sectorsRead = (
   held: readonly SectorRead[],
   found: readonly SectorFound[],
@@ -279,8 +263,8 @@ export const sectorsRead = (
 
 // ---- what a reader is told ----
 
-const latest = (instants: readonly Instant[]): Instant => instants.reduce((a, b) => (a > b ? a : b));
-const earliest = (instants: readonly Instant[]): Instant => instants.reduce((a, b) => (a < b ? a : b));
+export const latest = (instants: readonly Instant[]): Instant => instants.reduce((a, b) => (a > b ? a : b));
+export const earliest = (instants: readonly Instant[]): Instant => instants.reduce((a, b) => (a < b ? a : b));
 
 /** Since when the runs have read a concern by something among the attestations the call sees. Once events were merged,
  *  which of those seen states it is not known, and it is the latest that it may be, for every reader: to tell one who
@@ -298,12 +282,7 @@ function concernSince(joined: readonly Joined[], event: Event, seen: ReadonlySet
 /** When a run first read a saying by something the call sees, or `null` where the call does not see the event say it.
  *  What no run has read yet by anything the call sees is as of now. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function saidSince(
-  state: ChecksState,
-  ctx: CallContext,
-  { saying, read }: Way["says"][number],
-  now: Instant,
-): Instant | null {
+function saidSince(state: ChecksState, ctx: CallContext, { saying, read }: SayingRead, now: Instant): Instant | null {
   const event = eventOf(state.time, ctx, saying.event);
   const said = event.ok ? saidBy(state, ctx, event.value, saying) : null;
   if (!event.ok || said === null) return null;
@@ -318,32 +297,22 @@ function saidSince(
   return known.length === 0 ? now : earliest(known);
 }
 
-/** When a run first raised a result by what the call may see: the earliest of the ways the call sees whole, each as of
- *  the latest thing its events say and of the sectors read, and none before the result itself; or `null` where the call
- *  sees no way whole but by lines that others it sees come before (`Way`), or where the sector act that governs for it
- *  does not set the sector asked. */
+/** Since when the runs have found a way to match by what the call may see, whatever lines it holds by: the latest of
+ *  each thing its events say, of the sectors read and of the way itself; or `null` where the call does not see an event
+ *  say one, or where the sector act that governs for it does not set the sector asked. */
 // canon:m3nb22 — A count is a disclosure
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function foundFor(
-  state: ChecksState,
-  ctx: CallContext,
-  result: { readonly raised: Instant; readonly rests: readonly SectorRead[]; readonly ways: readonly Way[] },
-  seesLine: (line: string) => boolean,
-  now: Instant,
-): Instant | null {
-  const least = [result.raised];
-  for (const { acts } of result.rests) {
-    const since = actsSince(acts, (document) => state.sees(ctx, document));
-    if (since === null) return null;
-    least.push(since);
+export function waySince(state: ChecksState, ctx: CallContext, way: Way, now: Instant): Instant | null {
+  const since = [way.raised];
+  for (const { acts } of way.rests) {
+    const one = actsSince(acts, (document) => state.sees(ctx, document));
+    if (one === null) return null;
+    since.push(one);
   }
-  const ways: Instant[] = [];
-  let isFirst = false;
-  for (const way of result.ways) {
-    const says = way.says.map((one) => saidSince(state, ctx, one, now));
-    if (!says.every((since) => since !== null)) continue;
-    ways.push(latest([...least, ...says]));
-    isFirst ||= !way.before.some((lines) => lines.every(seesLine));
+  for (const saying of way.says) {
+    const one = saidSince(state, ctx, saying, now);
+    if (one === null) return null;
+    since.push(one);
   }
-  return isFirst ? earliest(ways) : null;
+  return latest(since);
 }
