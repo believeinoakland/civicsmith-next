@@ -8,6 +8,10 @@ Two flaw notices, for `slice/watches`, which tells a member of a change once, on
 
 - `slice/following`: on `main` it names no version, so a change that it tells is flagged once more where `slice/operations` told it too. claude/w8-following-family replaces that code and names it.
 
+## Owes
+
+- `intake/capture`: one removal that a follow and a watch each confirm still flags what cites the document twice, since a removal has no version to name (a flaw notice on `recordSourceStatus` says what mends it). `since` stays at the first call all the same.
+
 ## Must act
 
 - `intake/capture` `SourceStatus` -> `slice/watches`: goes by `since` in place of `at`, for a source gone or changed.
