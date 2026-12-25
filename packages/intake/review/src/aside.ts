@@ -87,12 +87,14 @@ export const asideActsOf: typeof C.asideActsOf = (handle, ctx, question, after, 
   }
   const from = positionRead(state, list, after);
   if (!from.ok) return from;
+  const [since = "", order = "0"] = from.value?.split(" ") ?? [];
   const most = limitOf(limit, PAGE_MAX);
   const rows = state.rows(
-    sql`SELECT * FROM ${ASIDE_ACT} WHERE document IN (SELECT value FROM json_each(${among(asked)})) AND write_order > ${Number(from.value ?? 0)} ORDER BY write_order LIMIT ${most + 1}`,
+    sql`SELECT * FROM ${ASIDE_ACT} WHERE document IN (SELECT value FROM json_each(${among(asked)})) AND (at, write_order) > (${since}, ${Number(order)}) ORDER BY at, write_order LIMIT ${most + 1}`,
   );
   const shown = rows.slice(0, most);
   const last = shown.at(-1);
-  const next = rows.length > most && last !== undefined ? positionAt(state, list, String(last.write_order)) : null;
+  const next =
+    rows.length > most && last !== undefined ? positionAt(state, list, `${last.at} ${last.write_order}`) : null;
   return accept({ items: shown.map(actOf), next });
 };

@@ -10,10 +10,11 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { FrontierSource, KnownSubject } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { DOCUMENTS_MAX } from "./declare.ts";
+import { PageFurniture } from "./furniture.ts";
 import { documentsOf, type Kept, targetOf, verdictsOf } from "./judging.ts";
 import { partsOfPage, standsMade } from "./making.ts";
 import { actRefused, add, isSeen, positionAt, positionRead, State } from "./state.ts";
-import { BESIDE, FURNITURE, LINK } from "./tables.ts";
+import { BESIDE, FURNITURE, LINK, toldAs } from "./tables.ts";
 import { accept, isWords, limitOf, refuse, textOrNull } from "./values.ts";
 
 export const registerWatchedReader: typeof C.registerWatchedReader = (handle, reader) => {
@@ -40,31 +41,10 @@ const verdictsSeen = (state: State, ctx: CallContext, document: string, written:
   verdictsOf(state, document, written).filter((one) => one.held.every((held) => isSeen(state, ctx, held)));
 const given = ({ verdict, basis, rests, at }: Kept): C.VerdictGiven => ({ verdict, basis, rests, at });
 
-/** A member's word on a link stands before the system's. */
-function furnitureOf(state: State, row: Row): C.Furniture {
-  const [said] = state.rows(
-    sql`SELECT * FROM ${FURNITURE} WHERE document = ${row.document ?? null} AND written = ${row.written ?? null} ORDER BY n DESC LIMIT 1`,
-  );
-  if (said !== undefined)
-    return {
-      furniture: said.furniture === 1,
-      basis: "member",
-      by: String(said.by_actor) as NonNullable<C.Furniture["by"]>,
-      at: String(said.at) as Instant,
-    };
-  const basis = textOrNull(row.basis) as C.Furniture["basis"];
-  return {
-    furniture: row.furniture === null ? null : row.furniture === 1,
-    basis,
-    by: null,
-    at: String(row.judged) as Instant,
-  };
-}
-
 /** One link. What it leads to is asked of the documents of its address as they are now, through the call's sight; one
  *  that leads into the page itself leads to that page. */
 // canon:6ptqqv — Whether a deferred link's target is held is decided at read time
-function linkSeen(state: State, ctx: CallContext, page: DocumentSeen, row: Row): C.PageLink {
+function linkSeen(state: State, ctx: CallContext, page: DocumentSeen, furniture: PageFurniture, row: Row): C.PageLink {
   const compared = textOrNull(row.compared);
   const partition = String(row.partition) as C.PageLink["partition"];
   const documents =
@@ -76,11 +56,11 @@ function linkSeen(state: State, ctx: CallContext, page: DocumentSeen, row: Row):
   const verdict = verdictsSeen(state, ctx, page.document, String(row.written)).at(-1) ?? null;
   return {
     index: Number(row.link),
-    written: String(row.written),
-    address: partition === "inside" ? page.address : textOrNull(row.address),
+    ...toldAs(String(row.written)),
+    address: partition === "inside" ? page.address && normalizeAddress(page.address) : compared,
     partition,
     refused: textOrNull(row.refused) as C.PageLink["refused"],
-    furniture: furnitureOf(state, row),
+    furniture: furniture.of(row),
     target: partition === "inside" ? page.document : targetOf(documents, verdict),
     verdict: verdict === null ? null : given(verdict),
   };
@@ -100,17 +80,17 @@ export async function linksRun(
   const rows = state.rows(
     sql`SELECT * FROM ${LINK} WHERE document = ${args.document} AND link > ${Number(from.value ?? -1)} ORDER BY link LIMIT ${limit + 1}`,
   );
-  const items = rows.slice(0, limit).map((row) => linkSeen(state, ctx, page.value.seen, row));
+  const furniture = new PageFurniture(state, args.document);
+  const items = rows.slice(0, limit).map((row) => linkSeen(state, ctx, page.value.seen, furniture, row));
   const last = items.at(-1);
   const next = rows.length > limit && last !== undefined ? positionAt(state, list, String(last.index)) : null;
   return accept({ items, next });
 }
 
-/** A link of a page by its place. While the page's links may not be told, it has none that is known. */
+/** A link of a page by its place. */
 function linkAt(state: State, ctx: CallContext, document: string, index: number) {
   const page = pageSeen(state, ctx, document);
-  if (!page.ok && (page.code === "document_unknown" || page.code === "not_a_page")) return refuse(page.code);
-  if (!page.ok) return refuse(page.code === "nothing_captured" ? "not_a_page" : "link_unknown");
+  if (!page.ok) return page;
   const [row] = Number.isSafeInteger(index)
     ? state.rows(sql`SELECT * FROM ${LINK} WHERE document = ${document} AND link = ${index}`)
     : [];

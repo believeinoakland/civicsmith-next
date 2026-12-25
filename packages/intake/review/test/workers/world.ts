@@ -701,7 +701,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
           acting(ctx, (tx) => {
             const at = arrived?.at ?? assert.fail("it never arrived");
             const cut = cutArrivals(captureHold(capturing), tx, ctx, hold, document, at, kept);
-            cutReviewed(reviewing, tx, cut, hold);
+            cutReviewed(reviewing, tx, ctx, cut, hold);
             return { ok: true, value: true } as const;
           }),
         ),

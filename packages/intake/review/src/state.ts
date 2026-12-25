@@ -29,7 +29,7 @@
 //      claimed            -> unmade     it can't be made, and `why`: `page_over_bound`, or `page_unreadable`, the latter
 //                                       too where three claims in a row were cut off
 //      claimed            -> due        the files didn't answer, or the page isn't read for its parts yet: from `until`,
-//                                       `tries` put back by 1
+//                                       `tries` 0, since this claim was not cut off
 //      any                -> gone       the document is expunged
 //    A claim whose document falls due meanwhile is `due` again, and what it then finishes is not marked `made`. What a
 //    reader is told rests not on the state but on `made_of` (`standsMade`): a page's copy and links hold as long as they
@@ -55,8 +55,10 @@
 //      refused            -> to_read    the document is due again, so another act may have met it
 //      any                -> gone       the document is expunged, or its address cut back (`cutReviewed`)
 //
-// 6. The links to judge anew (`judging.ts`), in `TO_JUDGE`: a page's, or those that lead to an address. A row stands from
-//    when either falls due until its last link is judged; a step judges some, and moves it on in the same transaction.
+// 6. What is to be judged anew (`judging.ts`), in `TO_JUDGE`: a page's links, those that lead to an address, or the
+//    edges that name a document (`target`), once that was limited or retired by a call that may not see every page. A
+//    row stands from when it falls due until its last is judged; a step judges some, and moves it on in the same
+//    transaction.
 //
 // A verdict on a link has no states: each is added, and the latest that the call may see governs.
 //
@@ -69,6 +71,7 @@
 //   which document is held for a link                                   `targetOf` (`judging.ts`), over `addressServings`
 //   what verdicts a link has                                            `verdictsOf` (`judging.ts`)
 //   whether a page's edge may name a document                           `mayName` (`judging.ts`)
+//   whether a link is the site's furniture                              `PageFurniture` (`furniture.ts`)
 //   where a page's references lead from                                 `placing.ts`
 //   how whole a page is                                                 `wholenessOf` of `intake/gathering`
 //   what stands in the way of a release, and what a reviewer was shown  `reviewed` (`releasing.ts`)
@@ -189,11 +192,13 @@ export const isWithin = (limits: readonly string[] | null, of: readonly string[]
 
 // ---- positions of a page ----
 
-const crossed = (secret: string, mark: string, bytes: Uint8Array): Uint8Array =>
-  bytes.map((byte, at) => {
-    const block = sha256(`${secret}\n${mark}\n${at >> 5}`);
+const crossed = (secret: string, mark: string, bytes: Uint8Array): Uint8Array => {
+  let block = "";
+  return bytes.map((byte, at) => {
+    if ((at & 31) === 0) block = sha256(`${secret}\n${mark}\n${at >> 5}`);
     return byte ^ Number.parseInt(block.slice((at & 31) * 2, (at & 31) * 2 + 2), 16);
   });
+};
 const markOf = (secret: string, list: string, plain: string): string =>
   sha256(`${secret}\n${list}\n${plain}`).slice(0, 16);
 /** An opaque position in one list: what the list goes on from, sealed, so that it tells nothing of what was passed
@@ -218,6 +223,6 @@ export function positionRead(
   if (!/^[0-9a-f]{16}(?:[0-9a-f]{2})*$/.test(position)) return refuse("position_malformed");
   const mark = position.slice(0, 16);
   const sealed = Uint8Array.from(position.slice(16).match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
-  const plain = String.fromCharCode(...crossed(state.secret(), mark, sealed));
+  const plain = new TextDecoder().decode(crossed(state.secret(), mark, sealed));
   return markOf(state.secret(), list, plain) === mark ? accept(plain) : refuse("position_malformed");
 }

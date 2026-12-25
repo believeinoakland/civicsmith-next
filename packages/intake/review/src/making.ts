@@ -86,7 +86,7 @@ type End =
   | { readonly state: "made" }
   | { readonly state: "withheld" }
   | { readonly state: "unmade"; readonly why: Unmade }
-  /** It waits for files or for another package, and this claim doesn't count. */
+  /** It waits for files or for another package. */
   | { readonly state: "due" };
 type Unmade = PageOverBound | "page_unreadable";
 
@@ -101,7 +101,7 @@ export function endClaim(state: State, claim: Claim, end: End, write: (tx: Trans
     write(tx);
     runIn(
       tx,
-      sql`UPDATE ${MAKING} SET state = ${end.state}, until = ${waits}, tries = CASE WHEN ${end.state} = 'due' THEN max(tries - 1, 0) ELSE 0 END WHERE document = ${document} AND state = 'claimed' AND until = ${until}`,
+      sql`UPDATE ${MAKING} SET state = ${end.state}, until = ${waits}, tries = 0 WHERE document = ${document} AND state = 'claimed' AND until = ${until}`,
     );
     return accept(true);
   });

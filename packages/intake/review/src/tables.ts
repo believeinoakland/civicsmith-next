@@ -1,6 +1,7 @@
 // The package's tables, for every part of it. No statement applies a call's sight, so every read does. Each table names
 // the document its rows go with in a purge. What a member said or did is only added to; what is made of a copy is
 // derived and made again.
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
@@ -62,7 +63,7 @@ export const ACCOUNT = table(
   added,
 );
 /** The words of an account and the signature over them, which any may name somebody by. They stay behind in a reduced
- *  copy, which "never" asks; a class for what goes in a complete copy alone is still to come. */
+ *  copy, which "never" asks. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export const ACCOUNT_WORDS = table(
   "account_words",
@@ -71,8 +72,24 @@ export const ACCOUNT_WORDS = table(
   ],
   { ...added, exportClass: "never" },
 );
+/** The longest a link is told as it is written. */
+const WRITTEN_MAX = 8192;
+/** How a link is written, as the tables keep it and know the link by: whole, or, of one longer than is told, its
+ *  beginning with the digest of the whole behind it, so that no two that differ are taken for one. */
+export function writtenAs(reference: string): string {
+  const letters = [...reference.replace(/\p{Cs}/gu, "\uFFFD")];
+  return letters.length <= WRITTEN_MAX
+    ? letters.join("")
+    : letters.slice(0, WRITTEN_MAX).join("") + sha256(letters.join(""));
+}
+/** The same as it is told. */
+export function toldAs(written: string): { readonly written: string; readonly writtenCut: boolean } {
+  const letters = [...written];
+  const writtenCut = letters.length > WRITTEN_MAX;
+  return { written: writtenCut ? letters.slice(0, WRITTEN_MAX).join("") : written, writtenCut };
+}
 /** A member's word on whether a link is furniture; the latest on a link governs. The system's own stays in `LINK`. A
- *  link is told by how it is written, so that the word stays its own however the page's links are read again; two that
+ *  link is told by how it is written (`writtenAs`), so that the word stays its own however the page's links are read again; two that
  *  are written alike lead alike, and share it. */
 export const FURNITURE = table(
   "furniture",
@@ -149,14 +166,14 @@ export const DERIVED_FILE = table(
   (t) => [sql`CREATE TABLE ${t} (digest TEXT PRIMARY KEY, state TEXT NOT NULL, until TEXT NOT NULL)`],
   { key: ["digest"], exportClass: "never", bundleColumn: null },
 );
-/** A page's links. `address` is `NULL` for one refused and for one inside the page, whose address is the page's; and
- *  `compared` is the address in the form two are compared in. `placed` says whether it stands in the site's furniture by
- *  its place on the page, `NULL` where that can't be told; `furniture`, `basis` and `judged` are the system's word on it.
- *  `entered` is when the page came into the record. */
+/** A page's links. `compared` is the address in the form two are compared in, `NULL` for one refused and for one inside
+ *  the page, whose address is the page's. `placed` says whether it stands in the site's furniture by its place on the
+ *  page, `NULL` where that can't be told, when the site's other pages say it (`furniture.ts`); `judged` is when the page
+ *  was read for its links. `entered` is when the page came into the record. */
 export const LINK = table(
   "link",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, link INTEGER NOT NULL, written TEXT NOT NULL, address TEXT, compared TEXT, partition TEXT NOT NULL, refused TEXT, placed INTEGER, furniture INTEGER, basis TEXT, judged TEXT NOT NULL, entered TEXT NOT NULL, PRIMARY KEY (document, link))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, link INTEGER NOT NULL, written TEXT NOT NULL, compared TEXT, partition TEXT NOT NULL, refused TEXT, placed INTEGER, judged TEXT NOT NULL, entered TEXT NOT NULL, PRIMARY KEY (document, link))`,
     sql`CREATE INDEX ${t}_by_address ON ${t} (compared, entered, document, link) WHERE compared IS NOT NULL`,
   ],
   { key: ["document", "link"], derivedFrom: [FILES] },
@@ -183,8 +200,8 @@ export const VERDICT_RESTS = table(
   ],
   { key: ["document", "n", "held"] },
 );
-/** The links that are to be judged anew: those of a page, or those that lead to an address, as `of` says and `what`
- *  names. `entered`, `document` and `link` are of the last judged. */
+/** What is to be judged anew: the links of a page, those that lead to an address, or the edges that name a document
+ *  (`target`), as `of_what` says and `what` names. `entered`, `document` and `link` are of the last judged. */
 export const TO_JUDGE = table(
   "to_judge",
   (t) => [

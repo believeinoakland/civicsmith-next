@@ -41,9 +41,9 @@ What goes through states, each with its table, and which one place answers each 
 - `state.ts`: the handle, transactions, sight, a call's right to act, sealed positions of a page. `values.ts`: outcomes, and checks of what comes from outside.
 - `seen.ts`: the whole view of a document (`heldSeen`), which every answer that shows one takes. `repeats.ts`: what repeats what, judged at each reading from the digests and the limits as they stand, and never kept. `versions.ts`: an address's versions, and which are newer.
 - `aside.ts`: set-asides and restores. `held.ts`: the list of what is still held; it reads `documentsBrought` in whole batches and passes over what is no item, a repeat or a file under its listed archive.
-- `releasing.ts`: what stands in a release's way and what a reviewer was shown (`reviewed`), which the review and the release both ask; releasing, retiring, and who did what. A page's link to a document is withdrawn before the document is retired, and comes back with the transaction if the retirement is refused.
+- `releasing.ts`: what stands in a release's way and what a reviewer was shown (`reviewed`), which the review and the release both ask; releasing, retiring, and who did what. A page's link to a document is withdrawn before the document is retired, and comes back with the transaction if the retirement is refused; that of a page the call doesn't see is withdrawn by the consumer.
 - `consumer.ts` is `capture-derive`: it reads the feed of what is due, and does some of each kind of work. `making.ts` has where the making of a document stands, a run's claim on it, and what a reader is told (`standsMade`); `derive.ts` makes one document's digests, copy and links; `placing.ts` says where a page's references lead from, and which lead nowhere that is known; `files.ts` puts and removes the derived files; `folders.ts` reads the archives' index.
-- `judging.ts` gives the verdicts on links, says which are furniture by the site's other pages, writes the edges `links_to`, and says which document is held for a link (`targetOf`). `links.ts` tells a call of them, and the log of looks of the addresses. `copies.ts` answers the page as it looked and the digests.
+- `judging.ts` gives the verdicts on links, writes the edges `links_to` and withdraws those that may stand no longer, and says which document is held for a link (`targetOf`). `furniture.ts` says which links are furniture, by the site's other pages as they are held at each reading. `links.ts` tells a call of them, and the log of looks of the addresses. `copies.ts` answers the page as it looked and the digests.
 - `fitting.ts` is what `intake/withholding` calls down: a limiting or an opening, a removal, an address cut back. `readings.ts` is the export's readings and the rebuild.
 - `suggesting.ts`, `origins.ts`, `matches.ts` (the edge `matches_posted`), `accounts.ts`.
 
@@ -54,7 +54,7 @@ What goes through states, each with its table, and which one place answers each 
 - A page's copy and links stand as long as they are made of the parts held now (`made_of`). The state of a making is told to no reader.
 - What is judged of a link is told to every reader of its page, so only documents that all of them may see are weighed. A verdict that rests on nothing is kept with the document it was given on, since it tells that one is held.
 - What members and the system say of a link is kept by how the link is written, not by its place, since the place may move as a page is read again.
-- An address resolved against the page's own is never kept once that one was cut back. A link into the page itself is kept with no address.
+- An address resolved against the page's own is never kept once that one was cut back. A link into the page itself is kept with no address. A verdict given on a document at an address cut back since goes, and a reason that is that address alone is cut with it.
 - A derived file is noted before it is put, and nobody puts one that is being removed.
 
 ## Dependencies

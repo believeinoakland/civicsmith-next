@@ -77,6 +77,7 @@ export const Cases = casesObject({
     assert.equal(codeOf(await shown(w, document)), "document_not_in_use");
     assert.equal(codeOf(await digested(w, document)), "document_not_in_use");
     assert.equal(codeOf(await links(w, document)), "document_not_in_use");
+    assert.equal(codeOf(await w.ask("bo", linkVerdicts, { document, index: 0 })), "document_not_in_use");
     await w.settle();
     w.use(document, null);
     assert.deepEqual(value(await shown(w, document)), made, "nothing of it had to be made again");
@@ -177,10 +178,20 @@ export const Cases = casesObject({
 
     // One that is cut off three times over can't be read. It is tried again once it is met again.
     const heavy = await waiting("heavy", `<p>heavy</p>${styled}`);
+    // One that only waited between those cut off breaks their row.
+    for (let i = 0; i < 2; i += 1) {
+      await w.cutOff(false);
+      w.wait(21 * MINUTE);
+    }
+    w.putting.stands = "fails";
+    await w.settle();
+    w.putting.stands = null;
+    w.wait(6 * MINUTE);
     for (let i = 0; i < 3; i += 1) {
       await w.cutOff(false);
       w.wait(21 * MINUTE);
     }
+    assert.equal(codeOf(await shown(w, heavy)), "not_derived_yet");
     await w.settle();
     assert.equal(codeOf(await shown(w, heavy)), "page_unreadable");
     assert.equal((await digested(w, heavy)).ok, true);
