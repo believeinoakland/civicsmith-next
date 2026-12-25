@@ -168,6 +168,10 @@ function signedInAt(
   return stands ? found : refuse("opening_over");
 }
 
+/** Whether unattended fetching may not run now, as while that cannot be told. */
+// canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
+export const isPaused = (state: FetchState): boolean => asked(() => state.slots.gate?.() ?? null) !== true;
+
 /** Judges an order as it stands now, sending, booking and writing nothing. */
 // canon:f5meeh — Fetching is governed by policy, never by the caller
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
@@ -184,9 +188,7 @@ export function judge(
   const mandate = directed.value;
   const covered = coverage({ mandate, order }, order.address, "asked");
   if (covered === null) return refuse(uncovered(ctx, mandate, order));
-  // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
-  if (ctx.class === "scheduler" && mandate?.finishes !== true && asked(() => state.slots.gate?.() ?? null) !== true)
-    return refuse("unattended_paused");
+  if (ctx.class === "scheduler" && mandate?.finishes !== true && isPaused(state)) return refuse("unattended_paused");
   const member = mandate?.member ?? ctx.caller;
   // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
   if (asked(() => state.activeMember(member)) !== true) return refuse("member_gone");
