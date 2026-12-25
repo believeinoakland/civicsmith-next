@@ -53,7 +53,7 @@ Otherwise than the pages have it:
 
 ## For the canon
 
-Nothing beyond "For the canon" of [`w5-sources-contracts.md`](w5-sources-contracts.md), which is folded but for what waits for `qs50tj6m6` and `q945n7yqb`.
+Nothing beyond "For the canon" of [`w5-sources-contracts.md`](w5-sources-contracts.md), which is folded but for what goes with his answer to `qs50tj6m6`.
 
 ## Must act
 

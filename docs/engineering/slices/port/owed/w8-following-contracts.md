@@ -97,7 +97,7 @@ For whoever writes the code, by piece. All are written from the papers alone.
 The first three meet in no package and may go side by side.
 
 - **Held: the log of looks.** This unit was asked to take a follow's addresses out of the rows of `slice/looks` too (`forgetLookWords`). Item 624 has since held that for a follow as for the other standing acts: it goes further than what Bob approved in item 558 (c). So the papers leave the log as it is, and say so. It waits for his answer to `qny0exanm`. If he wants it gone, `forgetReadings` calls `forgetLookWords` in its transaction, once 403 is on `main`, and nothing else here changes.
-- **Asked of Bob:** `qe65e259h` on `mwn6jz`: whether somebody is told that a project they can't see relies on a watch. Decided meanwhile: only what the reader may see counts. This departs from item 340, by which a session had left it as `main` has it. It is one rule in `slice/watches`; the question has the options and their costs.
+- **Asked of Bob, who agrees** (item [750](../../../../harvest/rulings/750.md)): `qe65e259h` on `mwn6jz`: whether somebody is told that a project they can't see relies on a watch. Decided meanwhile: only what the reader may see counts. This departs from item 340, by which a session had left it as `main` has it. It is one rule in `slice/watches`; the question has the options and their costs.
 
 ## For the canon
 

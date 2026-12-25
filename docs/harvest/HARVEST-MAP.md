@@ -1610,6 +1610,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **743** [How `intake/text`, `intake/interpretation` and `intake/acquisition` stand together](rulings/743.md). 25 December, a session, under Bob's delegation
 - **744** [A complete copy's locked pages are listed in a working table and given twice, and a part is let go only once all of it was read](rulings/744.md). 25 December, a session, under Bob's delegation
 - **745** [What was not read of a text is told wherever it is found, cited, compared or watched](rulings/745.md). 25 December, a session, under Bob's delegation
+- **746** [A figure's standing in contradiction's two contracts](rulings/746.md). 25 December, a session, under Bob's delegation
+- **747** [A member may confirm a passage of which only a part was read, for the words given](rulings/747.md). 25 December, Bob
+- **748** [The history of a page may name who limited a document it linked to](rulings/748.md). 25 December, Bob
+- **749** [The warning about missing withdrawals never ends once a copy was put back](rulings/749.md). 25 December, Bob
+- **750** [Nobody is told that a hidden project relies on a watch](rulings/750.md). 25 December, Bob
+- **751** [A question that another rests on may be deferred, and not dismissed](rulings/751.md). 25 December, Bob
+- **752** [A rejected account doesn't keep a private question shut](rulings/752.md). 25 December, Bob
 
 ### Leaning, not yet firm
 
