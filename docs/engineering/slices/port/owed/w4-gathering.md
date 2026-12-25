@@ -36,6 +36,7 @@ Written whole on `claude/w4-gathering`, by four writers one after another. Sever
 - `registerNamedRequests`: an own request covers wherever a redirect of its address leads.
 - `FileStated`: a file with no bytes may be brought (`63h1kb`: a file within its kind's limit is never refused for its size). `beginUpload` takes 0, no part is put, and `finishUpload` files it.
 - `admitImported`, `admitRegisterPart`: a name or a media type that can't be held is left out, where it was refused as an observation that can't have happened.
+- `NotCaptured`: `tried` lists the routes that brought nothing usable, so none beside `format_not_taken`: `Tried` of `intake/fetch` has no outcome for a route that served the file.
 - `CaptureEndedCode`: `brought_nothing` also for a limit of size and for what may not be fetched; an archive refused whole counts one beside `not_whole`.
 - `GATHERING_ITEMS`: an item names its document, which a screen opens by `heldDocument` of `intake/review`; this package can't name the op of one above it.
 
@@ -44,4 +45,4 @@ Written whole on `claude/w4-gathering`, by four writers one after another. Sever
 - `intake/gathering` `ArchiveWaits` -> `edge/words`: the sentence for `stopped_here` of an archive, as above. `ui/intake`, which shows why an archive waits: type-checked for the new code once it uses these four packages, which on this branch it doesn't yet.
 - `intake/gathering` `CaptureEndedCode` -> `edge/words`: the sentence for `brought_nothing`, as above.
 - `intake/gathering` `FileStated` -> `ui/intake`: a file with no bytes isn't held back, and is finished with no part put.
-- `intake/gathering` `CaptureUnfinished`, `RequestState`, `registerNamedRequests`, `admitImported`, `admitRegisterPart`, `GATHERING_ITEMS` -> none: only the comments say more; `edge/words` gives `capture_unfinished` its sentence as listed above, now for `NotCaptured.why` too.
+- `intake/gathering` `CaptureUnfinished`, `NotCaptured`, `RequestState`, `registerNamedRequests`, `admitImported`, `admitRegisterPart`, `GATHERING_ITEMS` -> none: only the comments say more; `edge/words` gives `capture_unfinished` its sentence as listed above, now for `NotCaptured.why` too.

@@ -341,7 +341,8 @@ export type FormatNotTaken = "format_not_taken";
  *  that is not taken (`null` beside `format_not_taken` for one that can't be told), and where a refused redirect led,
  *  `null` where the browser stopped it without saying, or where the page that asks for a password was served; for a
  *  source's refusal, whether it came over an unprotected connection, so that anyone on the way could have made it in
- *  the source's name, which its look says too; each route tried; and what could be done next, the lightest first.
+ *  the source's name, which its look says too; each route tried that brought nothing usable, and so none beside
+ *  `format_not_taken`, whose file was served; and what could be done next, the lightest first.
  *
  *  A page that asks for a password where another was asked for is what the source refused with: `source_refused`,
  *  `login`. It is one a redirect led to from another page, or one built in the browser that sent nothing but a shell; a
