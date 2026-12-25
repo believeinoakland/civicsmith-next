@@ -43,6 +43,8 @@ export const CAPTURE_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
         "dimension",
       ].map((kernel) => `@civicsmith/kernel-${kernel}`),
       "@civicsmith/intake-fetch",
+      "@civicsmith/intake-member-sign-ins",
+      "@civicsmith/intake-attestations",
       "@civicsmith/slice-looks",
     ].map(named),
   ),

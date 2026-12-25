@@ -13,6 +13,12 @@
       "path": "../member-sign-ins"
     },
     {
+      "path": "../../found/signatures"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
       "path": "../../kernel/grammar"
     },
     {

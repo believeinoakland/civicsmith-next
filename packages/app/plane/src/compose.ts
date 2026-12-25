@@ -680,13 +680,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startFetch({
       ...holds(FETCH_PACKAGE),
       ...common,
-      provenance,
       memberContributes: memberContributesReader(members),
       ownHosts: () => ownHosts(env, () => (publicReadMade === null ? null : claimedHost(publicReadMade))),
       locale: profiles.locale,
       browser: fleet.browser,
       ownNetwork,
-      signingKey: env.SIGNING_KEY,
       settings: { appetitePerMinute: env.FETCH_APPETITE === undefined ? undefined : Number(env.FETCH_APPETITE) },
     }),
   );

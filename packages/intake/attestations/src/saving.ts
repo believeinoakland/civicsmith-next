@@ -2,11 +2,11 @@
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, append, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ArchiveSaving } from "../contract.ts";
-import { type FetchState, runIn } from "./state.ts";
+import { type AttestationsState, runIn } from "./state.ts";
 import { SAVING, WANTED } from "./tables.ts";
 
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
-export function archiveSavingNow(state: FetchState): ArchiveSaving {
+export function archiveSavingNow(state: AttestationsState): ArchiveSaving {
   const last = state.row(sql`SELECT * FROM ${SAVING} ORDER BY turn DESC LIMIT 1`);
   return last === null
     ? { on: true, setBy: null, at: null }
@@ -15,11 +15,11 @@ export function archiveSavingNow(state: FetchState): ArchiveSaving {
 
 /** Sets it, and, turned off, ends each save owed by the setting alone, tried before or not. One ended is owed no more
  *  when the setting is turned on again. */
-export function setSaving(state: FetchState, tx: Transaction, by: Actor, on: boolean): ArchiveSaving {
+export function setSaving(state: AttestationsState, tx: Transaction, by: Actor, on: boolean): ArchiveSaving {
   const at = state.instant();
   const [last] = runIn(tx, sql`SELECT MAX(turn) AS turn FROM ${SAVING}`);
   const kept = append(tx, SAVING, { turn: Number(last?.turn ?? 0) + 1, saves: on ? 1 : 0, set_by: by, at });
-  if (!kept.ok) throw new TypeError(`fetch: the setting for archive saves was not kept (${kept.code})`);
+  if (!kept.ok) throw new TypeError(`attestations: the setting for archive saves was not kept (${kept.code})`);
   if (!on)
     runIn(
       tx,

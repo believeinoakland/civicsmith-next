@@ -1,4 +1,4 @@
-// What fetch's one op for the assistant tells a model, in English no member reads.
+// What this package's one op for the assistant tells a model, in English no member reads.
 import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
 
 export const ARCHIVE_SAVING_USE: ModelUse = {

@@ -4,18 +4,17 @@ import assert from "node:assert/strict";
 import { browserNotices, type Opening } from "@civicsmith/fleet-browser";
 import { beginCapture } from "@civicsmith/found-html-capture";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { Observation } from "@civicsmith/kernel-provenance";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  armAttestations,
+  armMemberSignIns,
   attemptsAfter,
   beginSourceSignIn,
   browserOwner,
   closeSourceSignIn,
   fetchAddress,
   fetchPart,
-  forgetDocument,
   forgetMemberSignIns,
+  forgetPlacesOf,
   forgetSavedPassword,
   giveUpTeamAccount,
   joinSourceSignIn,
@@ -42,6 +41,7 @@ import {
   bounds,
   DAY,
   HOUR,
+  id,
   MINUTE,
   named,
   PAGE,
@@ -121,30 +121,9 @@ const rowsOf = (state: DurableObjectState): readonly string[] =>
     .flatMap(({ name }) => [...state.storage.sql.exec(`SELECT * FROM "${String(name)}"`)])
     .map((row) => JSON.stringify(row));
 
-const direct = (ctx: CallContext, address = PAGE): Observation => ({
-  route: "direct",
-  locator: { locator: "address", address },
-  fetch: {
-    retrievedFrom: address,
-    onBehalfOf: ctx.caller,
-    directedBy: { directed: "none" },
-    signedInAs: "member",
-  },
-  servedBy: SITE,
-  hostAlone: true,
-  otherOrigins: [],
-});
-
-/** What a fetch of the same address says that nobody signed in for. */
-const publicly = (ctx: CallContext): Observation => {
-  const seen = direct(ctx);
-  if (seen.route !== "direct") assert.fail(seen.route);
-  return { ...seen, fetch: { ...seen.fetch, signedInAs: null } };
-};
-
 /** Runs the consumers at their own wake. */
 async function atWake(w: World): Promise<void> {
-  const wake = await armAttestations(w.fetching);
+  const wake = await armMemberSignIns(w.fetching);
   if (wake === null) assert.fail("nothing is due");
   w.clock.advance(Math.max(0, Date.parse(wake) - w.clock.now()));
   const fired = await w.fire();
@@ -700,14 +679,14 @@ export const Cases = casesObject({
       assert.deepEqual(await forget(), { destroyed: false });
       await refused(w, ann, named(PAGE, signIn), "not_remembered");
       await atWake(w);
-      assert.equal(await armAttestations(w.fetching), at(w.clock.now() + 5 * MINUTE), "it is asked for again");
+      assert.equal(await armMemberSignIns(w.fetching), at(w.clock.now() + 5 * MINUTE), "it is asked for again");
       w.team.down = null;
       const owner = value(browserOwner(w.fetching, ann));
       assert.equal(w.team.members.get(owner)?.places.size, 1);
       assert.deepEqual(await logins(w, ann), [], "it is shown no more");
       await atWake(w);
       assert.equal(w.team.members.get(owner)?.places.size, 0);
-      assert.equal(await armAttestations(w.fetching), null);
+      assert.equal(await armMemberSignIns(w.fetching), null);
       await signedInAt(w, ann);
       assert.deepEqual(await forget(), { destroyed: true });
       assert.deepEqual(await forget(), { destroyed: true }, "again, for nothing");
@@ -723,7 +702,7 @@ export const Cases = casesObject({
     w.team.down = null;
     const signIn = await signedInAt(w, ann);
     await w.fire();
-    assert.equal(await armAttestations(w.fetching), null, "nothing is left to destroy");
+    assert.equal(await armMemberSignIns(w.fetching), null, "nothing is left to destroy");
     await served(w, ann, named(PAGE, signIn));
   },
 
@@ -765,7 +744,7 @@ export const Cases = casesObject({
     const waits: number[] = [];
     for (let n = 0; n < 5; n++) {
       await atWake(w);
-      waits.push((Date.parse(String(await armAttestations(w.fetching))) - w.clock.now()) / HOUR);
+      waits.push((Date.parse(String(await armMemberSignIns(w.fetching))) - w.clock.now()) / HOUR);
     }
     assert.deepEqual(waits, [6, 12, 24, 24, 24]);
   },
@@ -809,19 +788,15 @@ export const Cases = casesObject({
   },
 
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-  "a document captured signed in takes with it what is remembered for its member at that place, and nothing else":
+  "a document that came signed in takes with it what is remembered for its member at that place, and nothing else":
     async (state) => {
       const { w, ann, bo } = await begun(state);
       for (const ctx of [ann, bo]) await signedInAt(w, ctx);
       await signedInAt(w, ann, { site: "other.example.gov" });
-      const arrival = { givenByPerson: false, place: { site: "Records.example.gov", whose: "own" } } as const;
-      const { document } = w.capture(ann, "minutes", direct(ann), "declined", undefined, arrival);
-      assert.throws(
-        () => w.capture(ann, "other", direct(ann), "declined", undefined, { givenByPerson: false, place: null }),
-        TypeError,
-        "the place is always stated",
-      );
-      w.inTx((tx) => forgetDocument(w.fetching, tx, document));
+      const document = id("DOC-2026-0001");
+      const place = { site: "Records.example.gov", whose: "own" } as const;
+      w.inTx((tx) => keepDocumentPlace(w.fetching, tx, document, { member: actor("ann"), place }));
+      w.inTx((tx) => forgetPlacesOf(w.fetching, tx, document));
       assert.deepEqual(
         (await logins(w, ann)).map(({ site }) => site),
         ["other.example.gov"],
@@ -830,9 +805,9 @@ export const Cases = casesObject({
       const [annas, bos] = [...w.team.members.values()].map(({ places }) => [...places.keys()]);
       assert.deepEqual([annas, bos], [["own other.example.gov"], [`own ${SITE}`]]);
       // Once more, for a document that goes when nothing is left of its place.
-      w.inTx((tx) => forgetDocument(w.fetching, tx, document));
+      w.inTx((tx) => forgetPlacesOf(w.fetching, tx, document));
       await w.fire();
-      assert.equal(await armAttestations(w.fetching), null);
+      assert.equal(await armMemberSignIns(w.fetching), null);
     },
 
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -843,14 +818,12 @@ export const Cases = casesObject({
       for (const ctx of [ann, bo]) await signedInAt(w, ctx);
       await signedInAt(w, ann, { site: other });
       await signedInAt(w, ann, { whose: "team" });
-      const given = { givenByPerson: false, place: { site: SITE, whose: "own" } } as const;
-      const { document: page } = w.capture(ann, "a page", direct(ann), "declined", undefined, given);
-      const none = { givenByPerson: false, place: null } as const;
-      const { document: part } = w.capture(ann, "a part", publicly(ann), "declined", undefined, none);
+      const [page, part] = [id("DOC-2026-0001"), id("DOC-2026-0002")];
+      const own = { member: actor("ann"), place: { site: SITE, whose: "own" } } as const;
       const teams = { member: actor("ann"), place: { site: "Records.Example.gov", whose: "team" } } as const;
       const held = () => rowsOf(state).filter((row) => row.includes(part) && row.includes(`"site"`));
-      const { length: before } = held();
       w.inTx((tx) => {
+        keepDocumentPlace(w.fetching, tx, page, own);
         for (let n = 0; n < 2; n++) {
           keepDocumentPlace(w.fetching, tx, page, teams);
           keepDocumentPlace(w.fetching, tx, part, { document: page });
@@ -860,8 +833,9 @@ export const Cases = casesObject({
           TypeError,
         );
       });
-      assert.equal(held().length - before, 2);
-      w.inTx((tx) => forgetDocument(w.fetching, tx, part));
+      assert.equal(held().length, 2);
+      w.inTx((tx) => forgetPlacesOf(w.fetching, tx, part));
+      assert.deepEqual(held(), []);
       assert.deepEqual(
         (await logins(w, ann)).map(({ site }) => site),
         [other],
@@ -881,7 +855,7 @@ export const Cases = casesObject({
     const owner = value(browserOwner(w.fetching, ann));
     assert.equal(value(browserOwner(w.fetching, ann)), owner, "it is drawn once");
     assert.ok(!owner.includes("ann"));
-    assert.equal(await armAttestations(w.fetching), null);
+    assert.equal(await armMemberSignIns(w.fetching), null);
     w.here.gone.add("ann");
     await atWake(w);
     assert.equal(w.team.members.has(owner), false);
@@ -897,7 +871,7 @@ export const Cases = casesObject({
     await atWake(w);
     assert.equal(w.team.members.size, 1);
     w.inTx((tx) => forgetMemberSignIns(w.fetching, tx, actor("adm")));
-    assert.equal(await armAttestations(w.fetching), null);
+    assert.equal(await armMemberSignIns(w.fetching), null);
   },
 
   "an order signed in is judged inside a transaction, and what is remembered outlives a restart": async (state) => {

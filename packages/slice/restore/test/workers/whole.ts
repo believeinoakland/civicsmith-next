@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type ProfileId } from "@civicsmith/found-jurisdictions";
-import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
+import { ATTESTATIONS_PACKAGE, ATTESTATIONS_READINGS, startAttestations } from "@civicsmith/intake-attestations";
 import {
   CAPTURE_PACKAGE,
   CAPTURE_READINGS,
@@ -471,7 +471,6 @@ export async function whole(
     startFetch({
       ...bound(FETCH_PACKAGE),
       scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
-      provenance,
       contribute,
       activeMember: active,
       memberContributes: memberContributesReader(members.root),
@@ -479,7 +478,6 @@ export async function whole(
       locale: () => null,
       ownNetwork: async () => ({ unanswered: "unreachable" }),
       browser: ownBrowser,
-      signingKey: undefined,
       settings: { appetitePerMinute: 60 },
       clock,
       randomness,
@@ -638,6 +636,7 @@ export async function whole(
     RECORD_READINGS,
     PROVENANCE_READINGS,
     FETCH_READINGS,
+    ATTESTATIONS_READINGS,
     CAPTURE_READINGS,
     ENTITIES_READINGS,
     TIME_READINGS,

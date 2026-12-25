@@ -2,6 +2,15 @@
 // choice an archive save is, the team's signed receipts, and what a cut file carries of its container.
 import assert from "node:assert/strict";
 import { NS_TEAM, timestampInstant, verifySshsig } from "@civicsmith/found-signatures";
+import {
+  type ArchiveSaveChoice,
+  archiveFolder,
+  archiveRows,
+  attemptsAfter,
+  fetchAddress,
+  reachabilityOf,
+} from "@civicsmith/intake-fetch";
+import { beginOwnBrowserFetch, OWN_BROWSER_COSTS, sourceLogins } from "@civicsmith/intake-member-sign-ins";
 import { type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cutReceiptAddress, type Observation, type Receipt } from "@civicsmith/kernel-provenance";
@@ -10,24 +19,17 @@ import { askHold, parseStoreName, purge, read, registerHoldCheck, sql } from "@c
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
-  type ArchiveSaveChoice,
+  ATTESTATIONS_PACKAGE,
   type Attestations,
-  archiveFolder,
-  archiveRows,
   archiveSaving,
   armAttestations,
-  attemptsAfter,
   attestationsOf,
-  beginOwnBrowserFetch,
+  captureAttestations,
   cutAddress,
-  FETCH_PACKAGE,
-  fetchAddress,
   forgetDocument,
   type NoArchiveSave,
-  OWN_BROWSER_COSTS,
   oweDayEndTimestamp,
   parseStatementKind,
-  reachabilityOf,
   requestArchiveSave,
   requestTimestamp,
   retryAttestations,
@@ -60,6 +62,7 @@ import {
   refusedWith,
   SIGNING_KEY,
   START,
+  signedInAt,
   TIPS,
   value,
   type World,
@@ -143,12 +146,26 @@ async function begun(state: DurableObjectState, options?: Parameters<typeof worl
   return { w, ann: await w.as("ann") };
 }
 
+/** An address that holds what a member searched for, and what is kept of it once cut back. */
+const PAID = "https://paid.example.org/results?name=jane+doe";
+const KEPT = "https://paid.example.org/results";
+
+/** Cuts back the address of an arrival at `PAID`, as the package that keeps paid marks does. */
+const cutBack = (w: World, ctx: CallContext, { document, receipt }: Held) =>
+  askHold(w.start.store, { form: "whole" }, (hold) =>
+    w.inTx((tx) => {
+      const arrivals = [{ document, at: receipt.at }];
+      value(cutReceiptAddress(w.provenance, tx, ctx, { arrivals, kept: KEPT, hold }));
+      cutAddress(w.attesting, tx, web(PAID), web(KEPT));
+    }),
+  );
+
 const standing = (w: World, ctx: CallContext, capture: Sha256Hex): Attestations =>
-  value(attestationsOf(w.fetching, ctx, capture));
+  value(attestationsOf(w.attesting, ctx, capture));
 
 /** Runs the consumer at its own wake, answering when that was. */
 async function atWake(w: World): Promise<number> {
-  const wake = await armAttestations(w.fetching);
+  const wake = await armAttestations(w.attesting);
   if (wake === null) assert.fail("nothing is wanted");
   w.clock.advance(Math.max(0, Date.parse(wake) - w.clock.now()));
   const fired = await w.fire();
@@ -237,12 +254,14 @@ export const Cases = casesObject({
         at: at(START),
       });
       assert.deepEqual([held.owed, held.coAttested], [[], true]);
-      const bytes = value(timestampToken(w.fetching, ann, capture, token));
+      // canon:a91wgz — Document
+      assert.deepEqual(value(await w.ask(await w.as("bo"), captureAttestations, { capture })), held);
+      const bytes = value(timestampToken(w.attesting, ann, capture, token));
       assert.equal(sha256(bytes), token);
       assert.equal(timestampInstant(bytes).ok, true);
-      refusedWith(timestampToken(w.fetching, ann, capture, capture), "token_unknown");
+      refusedWith(timestampToken(w.attesting, ann, capture, capture), "token_unknown");
       // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
-      assert.equal(await armAttestations(w.fetching), null);
+      assert.equal(await armAttestations(w.attesting), null);
       // Asked anonymously: an authority is sent the digest and an archive the address, with nothing of who asks.
       assert.equal(w.net.sent.length, 2);
       for (const sent of w.net.sent) {
@@ -258,12 +277,13 @@ export const Cases = casesObject({
     await atWake(w);
     w.capture(ann, "minutes", direct(ann));
     assert.deepEqual(standing(w, ann, capture).owed, []);
-    refusedWith(attestationsOf(w.fetching, ann, sha256("other")), "capture_unseen");
-    refusedWith(timestampToken(w.fetching, ann, sha256("other"), sha256("x")), "capture_unseen");
-    refusedWith(await retryAttestations(w.fetching, ann, sha256("other")), "capture_unseen");
+    refusedWith(attestationsOf(w.attesting, ann, sha256("other")), "capture_unseen");
+    refusedWith(timestampToken(w.attesting, ann, sha256("other"), sha256("x")), "capture_unseen");
+    refusedWith(await retryAttestations(w.attesting, ann, sha256("other")), "capture_unseen");
     for (const other of [sha256("other"), "nothing" as Sha256Hex]) {
       refusedWith(await w.ask(ann, requestTimestamp, { capture: other }), "capture_unseen");
       refusedWith(await w.ask(ann, requestArchiveSave, { capture: other }), "capture_unseen");
+      refusedWith(await w.ask(ann, captureAttestations, { capture: other }), "capture_unseen");
     }
   },
 
@@ -322,7 +342,7 @@ export const Cases = casesObject({
     assert.deepEqual([left.owed, left.noArchiveSave, left.coAttested], [[], null, false]);
     assert.equal(left.attempts.length, 12);
     assert.ok(left.attempts.every(({ outcome, asked }) => outcome === "failed" && asked === "at_capture"));
-    assert.equal(await armAttestations(w.fetching), null);
+    assert.equal(await armAttestations(w.attesting), null);
     // A member may ask again at any time.
     authoritiesAnswer(w.net);
     const stamp = await w.done(ann, requestTimestamp, { capture });
@@ -390,7 +410,7 @@ export const Cases = casesObject({
       // Neither is owed again, a second sighting on another day among them.
       given(w, ann, "minutes");
       assert.deepEqual(standing(w, ann, capture).owed, []);
-      assert.equal(await armAttestations(w.fetching), null);
+      assert.equal(await armAttestations(w.attesting), null);
     },
 
   "which timestamp is a day's end is told by its asking and never by its date, and neither held spares the other":
@@ -491,7 +511,7 @@ export const Cases = casesObject({
       for (let n = 0; n < 3; n++) await atWake(w);
       assert.deepEqual(standing(w, ann, capture).owed, [], "it was left");
       w.team.down = { ok: false, code: "browser-stopped" };
-      assert.deepEqual(value(await retryAttestations(w.fetching, ann, capture)).owed, ["timestamp"]);
+      assert.deepEqual(value(await retryAttestations(w.attesting, ann, capture)).owed, ["timestamp"]);
       w.team.down = null;
       authoritiesAnswer(w.net);
       await atWake(w);
@@ -518,11 +538,11 @@ export const Cases = casesObject({
       await atWake(w);
       w.clock.advance(MINUTE);
       authoritiesAnswer(w.net);
-      const retried = value(await retryAttestations(w.fetching, ann, capture));
+      const retried = value(await retryAttestations(w.attesting, ann, capture));
       assert.deepEqual(retried.owed, ["day_end_timestamp"]);
       assert.deepEqual(stamps(retried), [["later", "given", at(w.clock.now())]]);
       w.clock.advance(MINUTE);
-      assert.equal(stamps(value(await retryAttestations(w.fetching, ann, capture))).length, 1, "it is held");
+      assert.equal(stamps(value(await retryAttestations(w.attesting, ann, capture))).length, 1, "it is held");
       const own = await w.done(ann, requestTimestamp, { capture });
       assert.ok(own.outcome === "held");
       assert.deepEqual([own.asked, own.arrival], ["later", null]);
@@ -530,7 +550,7 @@ export const Cases = casesObject({
       const other = given(w, ann, "other");
       w.net.on(TSA, { status: 503 });
       await atWake(w);
-      value(await retryAttestations(w.fetching, ann, other.capture));
+      value(await retryAttestations(w.attesting, ann, other.capture));
       authoritiesAnswer(w.net);
       await atWake(w);
       assert.deepEqual(
@@ -549,7 +569,7 @@ export const Cases = casesObject({
     }).capture;
     assert.deepEqual(standing(w, ann, file).owed, [], "its container is");
     const owe = async (who: "ann" | "scheduler", capture = file) =>
-      oweDayEndTimestamp(w.fetching, await w.as(who), capture);
+      oweDayEndTimestamp(w.attesting, await w.as(who), capture);
     refusedWith(await owe("scheduler"), "not_a_session");
     refusedWith(await owe("ann", sha256("none")), "capture_unseen");
     assert.deepEqual(value(await owe("ann")), { due: at(DAY_END) });
@@ -576,7 +596,7 @@ export const Cases = casesObject({
     assert.ok(paced.outcome === "paced");
     const wait = Date.parse(paced.until) - w.clock.now();
     assert.ok(wait > 4 * MINUTE && wait <= 5 * MINUTE, `${wait}`);
-    refusedWith(await timestampMade(w.fetching, new Uint8Array(1)), "host_held");
+    refusedWith(await timestampMade(w.attesting, new Uint8Array(1)), "host_held");
     w.team.down = null;
     while (standing(w, ann, capture).owed.length > 0) await atWake(w);
     assert.equal(standing(w, ann, capture).coAttested, true);
@@ -639,7 +659,7 @@ export const Cases = casesObject({
       w.net.waits = new Promise((settle) => {
         answer = settle;
       });
-      const wake = await armAttestations(w.fetching);
+      const wake = await armAttestations(w.attesting);
       assert.ok(wake !== null);
       const first = w.fire();
       while (w.net.sent.length === 0) await new Promise((settle) => setImmediate(settle));
@@ -689,7 +709,7 @@ export const Cases = casesObject({
     const wanted = () => value(read(w.start.store, sql`SELECT document FROM ${table("wanted")}`)).length;
     const one = w.capture(ann, "one", UPLOAD);
     const run = await inFlight(() => w.fire());
-    w.inTx((tx) => forgetDocument(w.fetching, tx, one.document));
+    w.inTx((tx) => forgetDocument(w.attesting, tx, one.document));
     await run();
     assert.deepEqual([kept(), wanted()], [0, 0]);
     const two = w.capture(ann, "two", UPLOAD, null);
@@ -700,7 +720,7 @@ export const Cases = casesObject({
       w.clock.advance(HOUR);
       w.net.on(TSA, answers);
       const asked = await inFlight(() => w.ask(ann, requestTimestamp, { capture: two.capture }));
-      w.inTx((tx) => forgetDocument(w.fetching, tx, two.document));
+      w.inTx((tx) => forgetDocument(w.attesting, tx, two.document));
       refusedWith((await asked()) as object, code);
       assert.deepEqual([kept(), wanted()], [0, 0]);
     }
@@ -713,40 +733,33 @@ export const Cases = casesObject({
     value(await purge(w.store, value(parseStoreName("oakland-team")), { form: "bundle", bundle: document }));
     await w.fire();
     assert.deepEqual(w.net.sent, []);
-    assert.equal(await armAttestations(w.fetching), null);
+    assert.equal(await armAttestations(w.attesting), null);
   },
 
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-  "a copy put back gives no number of an asking or an attempt again, though the newest was purged, and a place kept goes on":
-    async (state) => {
-      const { w: old, ann } = await begun(state);
-      old.net.on(PAGE, { body: "x" });
-      value(await fetchAddress(old.fetching, ann, named(), bounds()));
-      const { next: place } = attemptsAfter(old.fetching, null, 100);
-      const [kept, purged] = ["minutes", "agenda"].map((bytes) => old.capture(ann, bytes, direct(ann)));
-      await atWake(old);
-      const numbers = (w: World) =>
-        value(read(w.start.store, sql`SELECT attestation, document FROM ${table("attestation")}`));
-      const last = Math.max(...numbers(old).map(({ attestation }) => Number(attestation)));
-      value(registerHoldCheck(old.store, async () => false));
-      const team = value(parseStoreName("oakland-team"));
-      value(await purge(old.store, team, { form: "bundle", bundle: purged?.document as Id<string> }));
-      const highest = Math.max(...numbers(old).map(({ attestation }) => Number(attestation)));
-      assert.ok(highest < last, "the newest asking was the purged document's");
+  "a copy put back gives no number of an asking again, though the newest was purged": async (state) => {
+    const { w: old, ann } = await begun(state);
+    const [kept, purged] = ["minutes", "agenda"].map((bytes) => old.capture(ann, bytes, direct(ann)));
+    await atWake(old);
+    const numbers = (w: World) =>
+      value(read(w.start.store, sql`SELECT attestation, document FROM ${table("attestation")}`));
+    const last = Math.max(...numbers(old).map(({ attestation }) => Number(attestation)));
+    value(registerHoldCheck(old.store, async () => false));
+    const team = value(parseStoreName("oakland-team"));
+    value(await purge(old.store, team, { form: "bundle", bundle: purged?.document as Id<string> }));
+    const highest = Math.max(...numbers(old).map(({ attestation }) => Number(attestation)));
+    assert.ok(highest < last, "the newest asking was the purged document's");
 
-      const copy = takeCopy(kernelStore, state, old.store, FETCH_PACKAGE.name);
-      await state.storage.deleteAll();
-      const { w, ann: again } = await begun(state);
-      putBack(kernelStore, w.store, FETCH_PACKAGE.name, copy);
-      assert.equal(standing(w, again, kept?.capture as Sha256Hex).coAttested, true);
-      const later = w.capture(again, "a letter", direct(again));
-      await atWake(w);
-      const given = numbers(w).filter(({ document }) => document === later.document);
-      assert.ok(given.length > 0 && given.every(({ attestation }) => Number(attestation) > last));
-      w.net.on(PAGE, { body: "x" });
-      value(await fetchAddress(w.fetching, again, named(), bounds()));
-      assert.ok(attemptsAfter(w.fetching, place, 100).attempts.some(({ address }) => address === PAGE));
-    },
+    const copy = takeCopy(kernelStore, state, old.store, ATTESTATIONS_PACKAGE.name);
+    await state.storage.deleteAll();
+    const { w, ann: again } = await begun(state);
+    putBack(kernelStore, w.store, ATTESTATIONS_PACKAGE.name, copy);
+    assert.equal(standing(w, again, kept?.capture as Sha256Hex).coAttested, true);
+    const later = w.capture(again, "a letter", direct(again));
+    await atWake(w);
+    const given = numbers(w).filter(({ document }) => document === later.document);
+    assert.ok(given.length > 0 && given.every(({ attestation }) => Number(attestation) > last));
+  },
 
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
   "a copy that carries no last numbers goes on after the greatest its rows hold": async (state) => {
@@ -759,13 +772,13 @@ export const Cases = casesObject({
       );
     const held = numbers(old);
     assert.ok(held.length > 0);
-    const copy = takeCopy(kernelStore, state, old.store, FETCH_PACKAGE.name);
-    const lasts = Object.keys(copy.rows).filter((name) => name.endsWith("/last_number"));
+    const copy = takeCopy(kernelStore, state, old.store, ATTESTATIONS_PACKAGE.name);
+    const lasts = Object.keys(copy.rows).filter((name) => name.endsWith("attestations/last_number"));
     assert.equal(lasts.length, 1);
     await state.storage.deleteAll();
     const { w, ann: again } = await begun(state);
     const rows = { ...copy.rows, ...Object.fromEntries(lasts.map((name) => [name, []])) };
-    putBack(kernelStore, w.store, FETCH_PACKAGE.name, { ...copy, rows });
+    putBack(kernelStore, w.store, ATTESTATIONS_PACKAGE.name, { ...copy, rows });
     w.capture(again, "a letter", direct(again));
     await atWake(w);
     const later = numbers(w).slice(held.length);
@@ -924,7 +937,7 @@ export const Cases = casesObject({
     authoritiesAnswer(w.net);
     archiveSaves(w.net);
     const bo = await w.as("bo");
-    const retry = async (capture: Sha256Hex) => value(await retryAttestations(w.fetching, bo, capture));
+    const retry = async (capture: Sha256Hex) => value(await retryAttestations(w.attesting, bo, capture));
     const first = await retry(declined);
     assert.deepEqual([first.attempts.length, first.noArchiveSave, saved(w.net)], [1, "declined", []]);
     assert.equal(first.attempts[0]?.asked, "later");
@@ -941,7 +954,7 @@ export const Cases = casesObject({
     await retry(setting);
     assert.equal(w.net.sent.length, before);
     for (const who of ["run", "scheduler", "operator"] as const)
-      refusedWith(await retryAttestations(w.fetching, await w.as(who), setting), "not_a_session");
+      refusedWith(await retryAttestations(w.attesting, await w.as(who), setting), "not_a_session");
   },
 
   // ---- the same bytes in several homes ----
@@ -971,9 +984,9 @@ export const Cases = casesObject({
     assert.equal(copy.outcome, "held");
     assert.equal(standing(w, ann, open.capture).coAttested, true);
     assert.deepEqual(standing(w, bo, open.capture), told);
-    assert.deepEqual(value(await retryAttestations(w.fetching, bo, open.capture)), told);
+    assert.deepEqual(value(await retryAttestations(w.attesting, bo, open.capture)), told);
     // Expunging one leaves what is held of the other.
-    w.inTx((tx) => forgetDocument(w.fetching, tx, limited.document));
+    w.inTx((tx) => forgetDocument(w.attesting, tx, limited.document));
     assert.deepEqual(standing(w, bo, open.capture), told);
   },
 
@@ -991,7 +1004,7 @@ export const Cases = casesObject({
     assert.deepEqual(standing(w, ann, file).owed, []);
     assert.equal(standing(w, ann, file).coAttested, false);
     // Asking again for the file asks for its containers.
-    const after = value(await retryAttestations(w.fetching, ann, file));
+    const after = value(await retryAttestations(w.attesting, ann, file));
     assert.deepEqual(after.attempts, []);
     assert.deepEqual(
       after.carried.map(({ container, attempts, coAttested }) => [container, attempts.length, coAttested]),
@@ -1032,7 +1045,7 @@ export const Cases = casesObject({
     assert.equal((await verifySshsig(receipt.signature, message, TEAM_NAMESPACE, [receipt.publicKey])).ok, true);
     const other = await verifySshsig(receipt.signature, message, "bio-ratify", [receipt.publicKey]);
     assert.equal(other.ok, false);
-    assert.deepEqual(teamKeys(w.fetching), [{ publicKey: receipt.publicKey, firstUsed: at(START) }]);
+    assert.deepEqual(teamKeys(w.attesting), [{ publicKey: receipt.publicKey, firstUsed: at(START) }]);
     assert.match(receipt.publicKey, /^ssh-ed25519 AAAA/);
   },
 
@@ -1044,12 +1057,12 @@ export const Cases = casesObject({
       const fired = await w.fire();
       assert.deepEqual([fired.threw, fired.held], [[], []]);
       assert.deepEqual(standing(w, ann, capture).owed, ["signed_receipt"], String(signingKey));
-      assert.equal(await armAttestations(w.fetching), null);
+      assert.equal(await armAttestations(w.attesting), null);
       refusedWith(
-        await signStatement(w.fetching, value(parseStatementKind("week-seal/1")), capture),
+        await signStatement(w.attesting, value(parseStatementKind("week-seal/1")), capture),
         "signing_key_missing",
       );
-      assert.deepEqual(teamKeys(w.fetching), []);
+      assert.deepEqual(teamKeys(w.attesting), []);
     }
     const { w, ann } = await begun(state, {
       signingKey: `-----BEGIN PRIVATE KEY-----\n${SIGNING_KEY}\n-----END PRIVATE KEY-----\n`,
@@ -1062,7 +1075,7 @@ export const Cases = casesObject({
   "a statement for another package says its kind and its digest": async (state) => {
     const { w } = await begun(state, { signingKey: SIGNING_KEY });
     const digest = sha256("the week");
-    const made = value(await signStatement(w.fetching, value(parseStatementKind("week-seal/1")), digest));
+    const made = value(await signStatement(w.attesting, value(parseStatementKind("week-seal/1")), digest));
     assert.equal(made.statement, `{"kind":"week-seal/1","sha256":"${digest}"}\n`);
     const message = new TextEncoder().encode(made.statement);
     assert.equal((await verifySshsig(made.signature, message, NS_TEAM, [made.publicKey])).ok, true);
@@ -1072,15 +1085,15 @@ export const Cases = casesObject({
   "bytes the team made are timestamped by their digest, and nothing is kept": async (state) => {
     const { w } = await begun(state);
     const made = new TextEncoder().encode("a sealed week");
-    const answer = value(await timestampMade(w.fetching, made));
+    const answer = value(await timestampMade(w.attesting, made));
     assert.deepEqual([answer.service, answer.states], [TSAS[0], at(START)]);
     assert.equal(digestSent(w.net.sent[0] as Sent), sha256(made));
     assert.equal(stampsAsked(w.net), 1);
     assert.deepEqual(value(read(w.start.store, sql`SELECT * FROM ${table("attestation")}`)), []);
     w.net.on(TSA, { status: 503 });
     w.clock.advance(MINUTE);
-    refusedWith(await timestampMade(w.fetching, made), "refused");
-    refusedWith(await timestampMade(w.fetching, made), "host_held", { until: at(w.clock.now() + 30_000) });
+    refusedWith(await timestampMade(w.attesting, made), "refused");
+    refusedWith(await timestampMade(w.attesting, made), "host_held", { until: at(w.clock.now() + 30_000) });
   },
 
   // ---- when a document or an address goes ----
@@ -1093,13 +1106,15 @@ export const Cases = casesObject({
     await atWake(w);
     const three = w.capture(ann, "three", direct(ann, `${PAGE}/3`), "declined");
     const held = () =>
-      FETCH_PACKAGE.tables.flatMap((declared) => value(read(w.start.store, sql`SELECT * FROM ${declared}`)));
+      w.reached.flatMap(([{ tables }, store]) =>
+        tables.flatMap((declared) => value(read(store, sql`SELECT * FROM ${declared}`))),
+      );
     for (const { document } of [one, three]) {
-      w.inTx((tx) => forgetDocument(w.fetching, tx, document));
+      w.inTx((tx) => forgetDocument(w.attesting, tx, document));
       assert.ok(!held().some((row) => row.document === document));
     }
     assert.equal(standing(w, ann, two.capture).coAttested, true);
-    assert.equal(teamKeys(w.fetching).length, 1);
+    assert.equal(teamKeys(w.attesting).length, 1);
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
@@ -1137,10 +1152,12 @@ export const Cases = casesObject({
     const { capture } = w.capture(ann, "result", direct(ann, paid));
     await atWake(w);
     assert.equal(standing(w, ann, capture).coAttested, true);
-    w.inTx((tx) => cutAddress(w.fetching, tx, web(respelled), web("https://paid.example.org/results")));
+    w.inTx((tx) => cutAddress(w.attesting, tx, web(respelled), web("https://paid.example.org/results")));
     const rows = JSON.stringify(
-      FETCH_PACKAGE.tables.map((declared) =>
-        value(read(w.start.store, sql`SELECT * FROM ${declared}`)).map((row) => ({ ...row, token: null })),
+      w.reached.flatMap(([{ tables }, store]) =>
+        tables.map((declared) =>
+          value(read(store, sql`SELECT * FROM ${declared}`)).map((row) => ({ ...row, token: null })),
+        ),
       ),
     );
     // What only begins as it does is another address, and stays.
@@ -1163,60 +1180,156 @@ export const Cases = casesObject({
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-  "an address cut back is dropped in whichever scheme it was kept": async (state) => {
-    const { w, ann } = await begun(state);
-    const kept = "http://paid.example.com/s";
-    const open = `${kept}?q=jane+doe`;
-    for (const cut of [open, open.replace("http:", "https:")]) {
-      w.net.on(open, { body: "x" });
-      value(await fetchAddress(w.fetching, ann, named(open), bounds()));
-      value(await w.ask(ann, beginOwnBrowserFetch, { address: web(open), costsShown: OWN_BROWSER_COSTS }));
-      w.inTx((tx) => cutAddress(w.fetching, tx, web(cut), web(kept)));
-      const rows = FETCH_PACKAGE.tables.flatMap((one) => value(read(w.start.store, sql`SELECT * FROM ${one}`)));
-      assert.ok(!JSON.stringify(rows.map((row) => ({ ...row, token: null }))).includes("jane"));
-      assert.equal(reachabilityOf(w.fetching, web(open)), null);
-      w.clock.advance(HOUR);
-    }
-  },
-
-  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "a result whose address was cut back is never saved at what is left of it": async (state) => {
     const { w, ann } = await begun(state);
     value(registerHoldCheck(w.store, async () => false));
-    const paid = "https://paid.example.org/results?name=jane+doe";
-    const kept = "https://paid.example.org/results";
-    const cutBack = ({ document, receipt }: Held) =>
-      askHold(w.start.store, { form: "whole" }, (hold) =>
-        w.inTx((tx) => {
-          const arrivals = [{ document, at: receipt.at }];
-          value(cutReceiptAddress(w.provenance, tx, ann, { arrivals, kept, hold }));
-          cutAddress(w.fetching, tx, web(paid), web(kept));
-        }),
-      );
     const told = ({ capture }: Held) => {
       const { owed, noArchiveSave } = standing(w, ann, capture);
       return [owed.includes("archive_save"), noArchiveSave];
     };
     // A copy an archive had made goes with the address, and is not asked for again.
-    const archived = w.capture(ann, "saved", direct(ann, paid), "ask");
+    const archived = w.capture(ann, "saved", direct(ann, PAID), "ask");
     await atWake(w);
-    assert.deepEqual([told(archived), saved(w.net)], [[false, null], [paid]]);
+    assert.deepEqual([told(archived), saved(w.net)], [[false, null], [PAID]]);
     // One still owed when the address is cut is dropped at the next run.
-    const owed = w.capture(ann, "owed", direct(ann, paid), "ask");
-    await cutBack(archived);
-    await cutBack(owed);
+    const owed = w.capture(ann, "owed", direct(ann, PAID), "ask");
+    await cutBack(w, ann, archived);
+    await cutBack(w, ann, owed);
     await atWake(w);
     for (const held of [archived, owed]) {
       assert.deepEqual(told(held), [false, "address_cut"]);
       refusedWith(await save(w, "ann", held.capture), "not_archivable");
-      value(await retryAttestations(w.fetching, ann, held.capture));
+      value(await retryAttestations(w.attesting, ann, held.capture));
     }
-    assert.deepEqual(saved(w.net), [paid]);
+    assert.deepEqual(saved(w.net), [PAID]);
     // One fetched signed in as well could have had none, cut or not.
-    const signedIn = w.capture(ann, "signed in", direct(ann, paid, "member"), "ask");
-    await cutBack(signedIn);
+    const signedIn = w.capture(ann, "signed in", direct(ann, PAID, "member"), "ask");
+    await cutBack(w, ann, signedIn);
     assert.deepEqual(told(signedIn), [false, "signed_in"]);
   },
+
+  // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+  "a save whose copy went with an address cut back is owed for another arrival's address": async (state) => {
+    const { w, ann } = await begun(state);
+    value(registerHoldCheck(w.store, async () => false));
+    const open = (n: number) => direct(ann, `https://open.example.org/${n}`);
+    const told = (capture: Sha256Hex) => {
+      const { owed, noArchiveSave, coAttested } = standing(w, ann, capture);
+      return [owed.includes("archive_save"), noArchiveSave, coAttested];
+    };
+    // The copy had spared the address of an arrival that came before the cut.
+    const before = w.capture(ann, "before", direct(ann, PAID), "ask");
+    await atWake(w);
+    w.clock.advance(MINUTE);
+    w.capture(ann, "before", open(1), "ask");
+    assert.equal(await armAttestations(w.attesting), null);
+    assert.deepEqual(saved(w.net), [PAID]);
+    await cutBack(w, ann, before);
+    assert.deepEqual(told(before.capture), [true, null, false]);
+    await atWake(w);
+    assert.deepEqual(told(before.capture), [false, null, true]);
+    // An address whose own act declined is never saved for another's sake, till a member asks for it.
+    const declining = w.capture(ann, "declining", direct(ann, PAID), "ask");
+    await atWake(w);
+    w.clock.advance(MINUTE);
+    w.capture(ann, "declining", open(4), "declined");
+    await cutBack(w, ann, declining);
+    assert.deepEqual(told(declining.capture), [false, "declined", false]);
+    await atWake(w);
+    value(await retryAttestations(w.attesting, ann, declining.capture));
+    assert.deepEqual(told(declining.capture), [false, "declined", false]);
+    assert.deepEqual(saved(w.net).slice(2), [PAID]);
+    value(await save(w, "ann", declining.capture));
+    assert.deepEqual(told(declining.capture), [false, null, true]);
+    // Nor in the place of one that asked and still waits.
+    const waiting = w.capture(ann, "waiting", open(5), "ask");
+    w.clock.advance(MINUTE);
+    w.capture(ann, "waiting", open(6), "declined");
+    await atWake(w);
+    assert.deepEqual(told(waiting.capture), [false, null, true]);
+    const openly = (n: number) => `https://open.example.org/${n}`;
+    const first = [PAID, openly(1), PAID, openly(4), openly(5)];
+    assert.deepEqual(saved(w.net), first);
+    // One that comes after it is owed what its own act asks, and no more.
+    for (const [n, choice, after] of [
+      [2, "ask", [false, null, true]],
+      [3, "declined", [false, "declined", false]],
+    ] as const) {
+      w.clock.advance(MINUTE);
+      const { capture, ...held } = w.capture(ann, `after ${n}`, direct(ann, PAID), "ask");
+      await atWake(w);
+      await cutBack(w, ann, { capture, ...held });
+      assert.deepEqual(told(capture), [false, "address_cut", false]);
+      await atWake(w);
+      w.clock.advance(MINUTE);
+      w.capture(ann, `after ${n}`, open(n), choice);
+      if (choice === "ask") await atWake(w);
+      assert.deepEqual(told(capture), after);
+    }
+    assert.deepEqual(saved(w.net), [...first, PAID, "https://open.example.org/2", PAID]);
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a copy an archive names after its address was cut back is not kept, and an address left at another home is asked for":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      value(registerHoldCheck(w.store, async () => false));
+      const open = "https://open.example.org/doc";
+      w.capture(ann, "elsewhere", direct(ann, open), "declined", TIPS);
+      for (const [bytes, asked, copies] of [
+        ["result", [PAID], 0],
+        ["elsewhere", [PAID, PAID, open], 1],
+      ] as const) {
+        w.clock.advance(MINUTE);
+        const held = w.capture(ann, bytes, direct(ann, PAID), "declined");
+        const before = w.net.sent.length;
+        let answer = () => {};
+        w.net.waits = new Promise((settle) => {
+          answer = settle;
+        });
+        const asking = save(w, "ann", held.capture);
+        while (w.net.sent.length === before) await new Promise((settle) => setImmediate(settle));
+        await cutBack(w, ann, held);
+        w.net.waits = null;
+        answer();
+        if (copies === 0) refusedWith(await asking, "not_archivable");
+        else {
+          value(await asking);
+          await atWake(w);
+        }
+        assert.deepEqual(saved(w.net), asked);
+        const { attempts } = standing(w, ann, held.capture);
+        assert.equal(attempts.filter(({ kind }) => kind === "archive_save").length, copies);
+      }
+    },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "a document captured signed in takes with it what is remembered for its member at that place, and nothing else":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const other = "other.example.gov";
+      for (const site of ["records.example.gov", other]) await signedInAt(w, ann, site);
+      const { document } = w.capture(ann, "minutes", direct(ann, PAGE, "member"), "declined");
+      assert.throws(
+        () =>
+          w.capture(ann, "other", direct(ann, PAGE, "member"), "declined", undefined, {
+            givenByPerson: false,
+            place: null,
+          }),
+        TypeError,
+        "the place is always stated",
+      );
+      w.inTx((tx) => forgetDocument(w.attesting, tx, document));
+      assert.deepEqual(
+        value(await w.ask(ann, sourceLogins, {})).map(({ site }) => site),
+        [other],
+      );
+      await atWake(w);
+      assert.deepEqual(
+        [...w.team.members.values()].map(({ places }) => [...places.keys()]),
+        [[`own ${other}`]],
+      );
+    },
 });
 
 /** Asks again for what is not held while a run is asking for it, whose answers then come. */
@@ -1225,11 +1338,11 @@ async function retryAttestationsWhile(w: World, ctx: CallContext, capture: Sha25
   assert.equal(value(claimed).written.outcome, "paced");
   answer();
   w.net.waits = null;
-  return retryAttestations(w.fetching, ctx, capture);
+  return retryAttestations(w.attesting, ctx, capture);
 }
 
 const table = (name: string) => {
-  const found = FETCH_PACKAGE.tables.find((declared) => String(declared.name) === name);
+  const found = ATTESTATIONS_PACKAGE.tables.find((declared) => String(declared.name) === name);
   if (found === undefined) throw new Error(`no table ${name}`);
   return found;
 };
