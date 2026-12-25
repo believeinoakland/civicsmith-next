@@ -65,7 +65,7 @@ export const CASE_DRAFTS_PACKAGE: PackageDeclaration<ProjectScope> = Object.free
 
 // ---- the ops ----
 
-/** The kinds of object an act names: a draft, a grant, and an item of the inbox, which is `intake/sources`' own name. */
+/** The kinds of object an act names: a draft, a grant, and an item of the inbox, which is `intake/inbox`' own name. */
 export const DRAFT_TARGET = "case_draft";
 export const GRANT_TARGET = "review_grant";
 export const ITEM_TARGET = "inbox_item";
