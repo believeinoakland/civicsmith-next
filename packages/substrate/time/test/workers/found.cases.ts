@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   askForDate,
+  attest,
   datedFactsFor,
   type Event,
   holdEvent,
@@ -71,21 +72,26 @@ export const Cases = casesObject({
 
   // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
   // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
-  "a date and an event are found, and proposed, only in a captured document, never in a finding or an event": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const cited = finding(w, [document(w)]);
-    const doc = document(w);
-    const event = await wrote(w, holdEventFound, found(doc, asRead(doc)));
-    for (const id of [cited, event.id]) {
-      const { method: _, ...proposed } = asRead(id);
-      refusedWith(await act(w, askForDate, asRead(id)), "passage_unknown");
-      refusedWith(await act(w, holdEventFound, found(id, asRead(id))), "passage_unknown");
-      const proposal = { request: null, proposal: { datedFact: proposed } };
-      refusedWith(await act(w, proposeToTime, proposal, w.ctx.assistant), "passage_unknown");
-    }
-  },
+  "a date and an event are found, drawn, proposed and attested only in a captured document, never in a finding or an event":
+    async (s) => {
+      const w = await world(s);
+      const cited = finding(w, [document(w)]);
+      const doc = document(w);
+      const event = await wrote(w, holdEventFound, found(doc, asRead(doc)));
+      const [date] = await factsOf(w, doc);
+      assert.ok(date !== undefined);
+      const drawn = { document: cited, requestedBy: finding(w, [cited]), facts: [{ ...asRead(cited), grade: null }] };
+      refusedWith(await act(w, recordDatedFacts, drawn), "passage_unknown");
+      for (const id of [cited, event.id]) {
+        const attestation = { datedFact: date.id, passage: onPage(id, 1) };
+        refusedWith(await act(w, attest, { event: event.id, attestation }), "passage_unknown");
+        const { method: _, ...proposed } = asRead(id);
+        refusedWith(await act(w, askForDate, asRead(id)), "passage_unknown");
+        refusedWith(await act(w, holdEventFound, found(id, asRead(id))), "passage_unknown");
+        const proposal = { request: null, proposal: { datedFact: proposed } };
+        refusedWith(await act(w, proposeToTime, proposal, w.ctx.assistant), "passage_unknown");
+      }
+    },
 
   // canon:ez06sk — Dated fact
   "a date of undetermined grade takes the first letter a reading gives, with how it was read, as does what rests on it":

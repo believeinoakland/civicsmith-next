@@ -654,7 +654,9 @@ export const Cases = casesObject({
     );
   },
 
-  "attesting refuses an unknown event, a member's absence, a passage unseen or of an event, and a hypothesis": async (s) => {
+  "attesting refuses an unknown event, a member's absence, a passage unseen or of an event, and a hypothesis": async (
+    s,
+  ) => {
     const w = await world(s);
     const held = await event(w);
     const hidden = document(w, true);

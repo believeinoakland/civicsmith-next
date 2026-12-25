@@ -607,6 +607,7 @@ function bundle(
               ? [{ held: "large", path: "capture.bin", sha256: sha256(crypto.randomUUID()), bytes: 1000 } as const]
               : []),
           ],
+          ...(type === "document" ? { capture: "capture.bin" } : {}),
           resolves: [],
         });
         if (!landed.ok) return { ok: false as const, code: landed.code };

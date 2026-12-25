@@ -716,6 +716,7 @@ async function letter(w: Whole, ctx: CallContext, words: string, cites: readonly
           { held: "inline", path: "bundle.md", text: textOf("document", cites), sha256: null },
           { held: "large", path: "capture.bin", sha256: digest, bytes: bytes.length },
         ],
+        capture: "capture.bin",
         resolves: [],
       }),
     ) as Promoted;

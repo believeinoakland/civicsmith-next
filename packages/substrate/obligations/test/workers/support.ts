@@ -765,6 +765,7 @@ export function captured(w: World, restricted = false, cites: readonly string[] 
             { held: "inline", path: "bundle.md", text: documentText("document", cites), sha256: null },
             { held: "large", path: "capture.bin", sha256: digest, bytes: 1000 },
           ],
+          capture: "capture.bin",
           resolves: [],
         });
         if (!promoted.ok) return promoted;

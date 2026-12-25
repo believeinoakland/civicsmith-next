@@ -115,13 +115,6 @@ export class TimeState {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
   }
 
-  /** Whether the record holds the id as a bundle and the call may see it: a passage never lies in a row, such as an
-   *  event, whose own attestation citing it could never be read. */
-  seesBundle(ctx: CallContext, id: string): boolean {
-    const held = heldAndVisible(this.record, ctx, id as Id<string>);
-    return held.ok && held.value.held === "bundle";
-  }
-
   /** Whether the id is a captured document the call may see: a bundle whose live version states a captured original,
    *  which an event, a finding and a member's own words never do. */
   // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests

@@ -217,7 +217,7 @@ export function givenAttestation(
     if (id === null || (value.passage !== null && at === null)) return "arguments_malformed";
     const fact = datedFactSeen(state, ctx, id, tx);
     if (typeof fact === "string") return fact;
-    if (at !== null && !state.seesBundle(ctx, at.document)) return "passage_unknown";
+    if (at !== null && !state.captured(ctx, at.document)) return "passage_unknown";
     return {
       form: "dated_fact",
       datedFact: id as DatedFactId,

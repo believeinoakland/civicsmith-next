@@ -177,7 +177,7 @@ export async function recordDatedFactsRun(
   const list = boundedList(args.value.facts);
   if (document === null || request === null || list === null) return refuse("arguments_malformed");
   const unasked = () => {
-    if (!state.sees(ctx, document)) return refuse("passage_unknown");
+    if (!state.captured(ctx, document)) return refuse("passage_unknown");
     return requests(state, ctx, request, document) ? null : refuse("document_not_requested");
   };
   const refused = unasked();
