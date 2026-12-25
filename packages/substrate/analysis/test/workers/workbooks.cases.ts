@@ -168,6 +168,9 @@ export const Cases = casesObject({
       [calc.engine, calc.kind, calc.recipe, calc.results.value],
       ["workbook", null, null, { undetermined: { undetermined: true, why: "input_undetermined" } }],
     );
+    // Nobody was asked over which period its formulas combine figures, so nothing is said of it.
+    // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+    assert.equal(calc.terms.figures, null);
     const book = await looked(w, readWorkbook, { calculation: id });
     assert.equal(book.capture, calc.workbook);
     assert.deepEqual(book.lint.map((one) => [one.kind, one.cell]).sort(), [

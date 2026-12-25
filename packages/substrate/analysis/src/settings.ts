@@ -13,6 +13,7 @@ import {
 import { recognize } from "@civicsmith/found-id-spaces";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { MoneyFactId } from "@civicsmith/substrate-money";
 import type { ComputedRow, EvaluationSettings } from "../contract.ts";
 import { must } from "./outcome.ts";
 import { isObject, json, text } from "./shapes.ts";
@@ -24,15 +25,29 @@ import { COMPUTED_ROW } from "./tables.ts";
  *  otherwise later (`null` for no threshold); the documents that norm's text is in, by which a calculation measured
  *  against it is seen (absent where it was made before they were kept); for a target's reading, what the answer whether
  *  it binds the body rests on, by which it is seen too; for a table answered, its digest, since the results hold its
- *  count of rows alone (absent for any other answer, and where it was made before it was kept); and the fields of each
- *  input whose rows are kept, by its name. */
+ *  count of rows alone (absent for any other answer, and where it was made before it was kept); how its figures were
+ *  judged (absent for one made before they were); and the fields of each input whose rows are kept, by its name. */
 export type EvaluationRead = {
   readonly settings: EvaluationSettings;
   readonly threshold: Figure | null;
   readonly normText?: readonly string[];
   readonly binding?: Rests;
   readonly answered?: string;
+  readonly judged?: FiguresJudged;
   readonly fields: Readonly<Record<string, readonly TableField[]>>;
+};
+
+/** How the figures of a calculation were judged, as whoever made it could read them: the inputs left out whole; those
+ *  that another input is a state of (`states`); by an input's name, the money facts it counted or left out that it
+ *  doesn't name (`beside`), and the digest of what is told of its figures: which count, which don't and why, and of what
+ *  standing each is (`told`); and the documents that say how settled they are (`saidIn`), by which, with `beside`, the
+ *  calculation is seen. */
+export type FiguresJudged = {
+  readonly out: readonly string[];
+  readonly states: readonly string[];
+  readonly beside: Readonly<Record<string, readonly MoneyFactId[]>>;
+  readonly told: Readonly<Record<string, string>>;
+  readonly saidIn: readonly string[];
 };
 
 /** An input whose rows are kept as computed over. */
