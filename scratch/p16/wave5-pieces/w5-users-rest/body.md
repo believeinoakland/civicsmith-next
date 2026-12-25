@@ -11,7 +11,7 @@ The second job for the users of wave 5's families (harvest map §6 items 525, 52
 
 **How it was checked**
 
-`pnpm check` passed for the six changed packages. It passed again after the merges with `main` for `slice/restore` and `steps`, and for `slice/import` and `inquiry` after the last, which brought them the starter of capture. `pnpm typecheck` passed for the whole repository, since the merges had conflicts, all in worlds and manifests. No case was added, dropped or weakened.
+`pnpm check` passed for the six changed packages. It passed again after the merges with `main` for `slice/restore` (after pull request 589 too) and `steps`, and for `slice/import` and `inquiry` after the one that brought them the starter of capture. `pnpm typecheck` passed for the whole repository, since the merges had conflicts, all in worlds and manifests. No case was added, dropped or weakened.
 
 **Contract changes:** none. `canon merged --dry-run` raises no contract notice.
 
@@ -23,13 +23,15 @@ The second job for the users of wave 5's families (harvest map §6 items 525, 52
 
 **Questions for Bob:** none. **Known faults made here:** none.
 
+**Notices closed by this pull request:** `n1bc99k70`, `n1hbr96jd`, `n22yrzka4`, `n24vm741b`, `n3xqxv69f`, `n42n1j5md`, `n4acj2vw7`, `nam8r827f`, `nax9q3kzw`, `ncg6vvzym`, `ngd6tt6k4`, `nk9pq344h`, `npgf1fzwv`, `nsckvykqf`, `nvp5mpfkx`, `nvvngxaj3`, `nyghqrerj`, `nzmr4h61a`, on `slice/inquiry`. The fold of inquiry's papers (item 640) moved which package implements each entry. They ask nothing of the code as it is; the package's key list is written anew here.
+
 **Open notices this branch doesn't touch** (item 533). It changes worlds, one list and one import, and each of these asks for something else:
 
 - `slice/import`: `npf3wx2xw`, `nwyam7e8z`, `nz2svs4qt`: items 556 and 606; wave 9's.
 - `slice/inquiry`: `nwzbapbnm`, `nwn652cc4`, `nmrthqe10`, `n0x4kyta4`, `nsebscrpg`, `nh6bnf90p`, `nc31fb0qs`, `nb2csc3hn`, `nv84d3xgn`, `nhcsqv9qm`, `n67v3w6ae`, `ne3wdazfm`, `ne355a6s9`, `n967ph92p`, `nnc7r9c5w`: wave 8's.
 - `slice/steps`: `nddaazns5`: item 556, on what an export carries.
 - `slice/network`: `nhpxr1xvy`, `nhznt452y`: items 556, 559 and 606, on its contract and code.
-- `slice/restore`: `n049b2t3n`, `neqnpx95g`, `nrm72yf4t`, `n6c5b8h02`, `n23gykytp`, `n4spg3m3e`: item 556, and two flaws of its own (a test reset under load, and a notice no screen shows).
+- `slice/restore`: `n049b2t3n`, `neqnpx95g`, `nrm72yf4t`, `n6c5b8h02`, `n4spg3m3e`: item 556, and a flaw of its own (a notice no screen shows).
 - `ui/published`: `n91sf3k3j`, `naqx7sfjv`: met by claude/w5-removed-shown.
 - `intake/capture`: `nee07ts06`, `n9n5sk9q0`, `n37hemscx`: a package these only use; its own job.
 - `kernel/provenance`: `nc81j0dzq`, `nzc2vycb5`: a package these only use; its own job.
@@ -47,7 +49,7 @@ The second job for the users of wave 5's families (harvest map §6 items 525, 52
 - `slice/content`: `nc9mbjwqb`: a package these only use; its own job.
 - `slice/looks`: `njkw330j4`: a package these only use; its own job.
 - `substrate/money`: `nppthsxwd`: a package these only use; its own job.
-- `substrate/norms`: `nq7rqpe67`, `njvk2213z`: a package these only use; its own job.
+- `intake/fetch`: `nbcbp264x`, `n72edy8ab`: what a render's load and a mandate's comment say; `intake/gathering`'s landing raised them.
 - `substrate/obligations`: `nsara9n7a`: a package these only use; its own job.
 - `kernel/record-declared`: `n2jkf3f68`: a package these only use; its own job.
 - `intake/sources`: `n4hm1vaqs`: its landing.

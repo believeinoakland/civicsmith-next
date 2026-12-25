@@ -1,9 +1,4 @@
-# w5-users-rest: not begun (25 December 2026, 07:45 UTC)
-
-Nothing is written: no worktree, no branch, no push. The task says to write nothing while claude/w5-users-docket isn't on origin/main.
-
-- claude/w5-users-docket (c3f734fe1): pushed, checked, no pull request; it waits itself (its left.md) for the three below.
-- To land, this unit also needs claude/w4-capture-users-slices, claude/w4-capture-users-rest and claude/w4-organisations: none had a pull request.
-  claude/w4-norms-users merged as #558.
-- Left: all of (a) to (d). w5-users-docket's left.md says it already put `docket: publication` in slice/restore's test world
-  (one line, a stopgap that this unit replaces) and passed `anyFindingWithheld` on through slice/public-docket.
+# w5-users-rest: done, pull request 590 open (25 December 2026). Left: ci and the merge, which the workflow does. Unit's page: docs/engineering/slices/port/owed/w5-users-rest.md. On a conflict in a test world: keep startSourcesFamily with capture's own handles.
+Waits for pull request 589 (claude/sf-tests): it changes packages/slice/restore/test/workers/whole.ts too, and conflicts. Once it is merged: merge origin/main, resolve that file (keep both), pnpm check packages/slice/restore, push.
+589 makes `bound` of whole.ts async, and startPublishedFamily asks `holds` without awaiting: bind first, `const inDocket = await bound(PUBLIC_DOCKET_PACKAGE); const published = await bound(PUBLICATION_PACKAGE);`, and give `of === PUBLICATION_PACKAGE ? published : inDocket` in `holds`.
+589 is merged and resolved; 590 is ready. 592 (claude/w4-capture-users-rest, opened after it) changes slice/restore's and slice/steps' worlds too: whichever merges second resolves. 18 fold notices on slice/inquiry closed by 590.

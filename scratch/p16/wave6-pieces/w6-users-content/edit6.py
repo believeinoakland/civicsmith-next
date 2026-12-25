@@ -1,6 +1,6 @@
 import re
 R='/home/user/w6-users-content/packages/slice/'
-for f in ['registers/test/workers/support.ts','standing/test/workers/support.ts','steps/test/workers/world.ts','case-drafts/test/workers/world.ts','docket/test/workers/world.ts','find/test/workers/support.ts']:
+for f in ['import/test/workers/world.ts']:
     s=open(R+f).read(); did=[]
     for pat,new in [(r'startContent\(\{|: ContentStart = \{',['text: acquiring','acquiring']),(r'startInquiry\(\{|: InquiryStart = \{',['text: acquiring','interpreting: acquiring']),(r'startContradiction\(\{|: ContradictionStart = \{',['text: acquiring','interpreting: acquiring'])]:
         ms=list(re.finditer(pat,s))

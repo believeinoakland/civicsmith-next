@@ -1,1 +1,1 @@
-Built, not landed. Notices raised: nfbztdag1, n1stn6078, nrphkxtmn. Left: pnpm check of the four folders ($S/check.log), commit, merge main, PR, notices --below, package-keys --check.
+Landed as pull request 589, not merged. Nothing left but ci and the merge; it meets negpjgnty and n23gykytp.

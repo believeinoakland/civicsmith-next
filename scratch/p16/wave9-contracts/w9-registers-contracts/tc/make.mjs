@@ -1,0 +1,6 @@
+import fs from "node:fs"; const W="/home/user/w9-registers-contracts"; const P=W+"/docs/engineering/slices/splits/contracts/"; const paths={};
+for(const t of fs.readdirSync(W+"/packages")) for(const p of fs.existsSync(W+"/packages/"+t)&&fs.statSync(W+"/packages/"+t).isDirectory()?fs.readdirSync(W+"/packages/"+t):[]) if(fs.existsSync(`${W}/packages/${t}/${p}/contract.ts`)) paths[`@civicsmith/${t}-${p}`]=[`${W}/packages/${t}/${p}/contract.ts`];
+const landed=new Set((process.argv[2]??"").split(",")); const used=[];
+for(const f of fs.readdirSync(P)){const n=f.replace(".ts",""); if(landed.has(n)) continue; paths["@civicsmith/"+n]=[P+f]; used.push(n);} 
+const base=JSON.parse(fs.readFileSync(W+"/tsconfig.base.json","utf8").replace(/^\s*\/\/.*$/gm,"")); 
+fs.writeFileSync("/tmp/claude-0/s/952222146101/scratchpad/wave9-contracts/w9-registers-contracts/tc/tsconfig.json",JSON.stringify({compilerOptions:{...base.compilerOptions,composite:false,incremental:false,declaration:false,emitDeclarationOnly:false,noEmit:true,paths,typeRoots:[W+"/node_modules/@types"],skipLibCheck:true,allowImportingTsExtensions:true},files:["found-register-files","slice-registers","slice-register-imports"].map(n=>P+n+".ts")},null,1)); console.log(used.join(" "));

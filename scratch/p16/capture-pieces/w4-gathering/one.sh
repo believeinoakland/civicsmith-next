@@ -1,0 +1,1 @@
+cd /home/user/w4-gathering/packages/intake/gathering; NODE_NO_WARNINGS=1 node --test --test-name-pattern="$2" --test-reporter=spec test/$1.test.ts 2>&1 | grep -vE "durableObj|remote:" | cut -c1-250 | head -70

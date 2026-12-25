@@ -1,8 +1,10 @@
-# w4-withholding: account (parts 1 and 2; pushed at 18cadf935)
+# w4-withholding: account (whole; pushed at 8ef801231)
 
 **Done.** `intake/withholding` is written whole: every item bound, `src/later.ts` gone. Part 1: start, tables, expunging, feeds, consumer, cut of a paid address. Part 2: limiting, opening, handing on, who may open, the list and what opening tells, resting readers, flagged places, copies made here or brought, approval, `giveWayToCopy`, `WITHHOLDING_ITEMS`, `WITHHOLDING_READINGS`.
 
-**Not done.** `pnpm check packages/intake/withholding` hasn't been run. `forgetReviewed` and `cutReviewed` of `intake/review` (dcd2cb7e2) don't join the transaction they are given, so on this branch every expunging and every cut throws `table_unreachable`. I raised a flaw notice on `forgetReviewed` (package hcfqvy) and left review untouched. With a two-line mend applied and not committed (`review-join.patch` beside this file), all 29 cases of the five files passed, each file run alone; `test/shapes.test.ts`, types and biome pass as committed. I didn't run the check over the patch, since the shared cache would have kept that pass.
+**Last step.** Merged origin/claude/w4-review (bc45d1d54), whose expunging and cutting now join the caller's transaction; `cutReviewed` is given `ctx` after `tx` (src/cutting.ts), as review's page asks, so its "Must act" row for this package is met. Merged origin/claude/w4-gathering (1a3ba0148) too; nothing newer stood on w4-capture. `pnpm check packages/intake/withholding` passes whole (41 tasks, 0 failed), once after each of the two merges, since each changed code beneath; biome passes; the key list is up to date. The row on intake/review is off the page. Nothing is left to do here. The whole package has had no blind check yet. origin/main was not merged in, as the run's rule says.
+
+**For whoever lands it.** 18cadf935 is one commit made of several, a merge of gathering among them, so it held gathering's files at c3a77ce09 without its history, and later merges conflicted there. I compared: every file that c3a77ce09 changed was the same here. I recorded it as merged (`git merge -s ours`, no file changed), and the newer gathering then merged cleanly; its package here is what its branch has. No history was rewritten.
 
 **Contract changes.** One comment: `BytesHeldCode` names the value that comes with each code, `on` (owed by every package that raises items). Must act: none. New dependencies: `intake/addresses`; for the tests, `found/signatures`.
 
