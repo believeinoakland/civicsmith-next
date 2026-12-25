@@ -6675,6 +6675,9 @@ importers:
 
   packages/slice/restore:
     dependencies:
+      '@civicsmith/intake-source-parts':
+        specifier: workspace:*
+        version: link:../../intake/source-parts
       '@civicsmith/kernel-credentials':
         specifier: workspace:*
         version: link:../../kernel/credentials
@@ -6700,6 +6703,9 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
+      '@civicsmith/found-part-locks':
+        specifier: workspace:*
+        version: link:../../found/part-locks
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
@@ -8802,9 +8808,18 @@ importers:
         specifier: workspace:*
         version: link:../../slice/restore
     devDependencies:
+      '@civicsmith/found-part-locks':
+        specifier: workspace:*
+        version: link:../../found/part-locks
+      '@civicsmith/intake-source-parts':
+        specifier: workspace:*
+        version: link:../../intake/source-parts
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

@@ -2,6 +2,13 @@
 // kind of row an export follows, and export and restore started as the composition root would; an export taken from it
 // through export's ops, kept as plain texts and bytes a case may change; and whoever gives one back.
 import assert from "node:assert/strict";
+import { partLocks } from "@civicsmith/found-part-locks";
+import {
+  SOURCE_PARTS_ITEMS,
+  SOURCE_PARTS_PACKAGE,
+  SOURCE_PARTS_READINGS,
+  startSourceParts,
+} from "@civicsmith/intake-source-parts";
 import type { FirstEntry } from "@civicsmith/kernel-credentials";
 import {
   canonicalJson,
@@ -33,6 +40,7 @@ import {
   registerSightProducer,
   type SessionId,
 } from "@civicsmith/kernel-ops";
+import { bindSchedulerPackage, createScheduler, SCHEDULER_PACKAGE } from "@civicsmith/kernel-scheduler";
 import {
   bindPackage,
   type Clock,
@@ -257,6 +265,8 @@ const filesOf = (bucket: unknown, name: string, kind: ExportedFiles) =>
 
 export type Options = {
   readonly clock?: TestClock;
+  /** The clock restore alone is given, where it is not the copy's. */
+  readonly restoresBy?: Clock;
   readonly tables?: readonly TableDeclaration[];
   /** What the package of rows states of them, `null` for nothing. */
   readonly readings?: OwnerReadings | null;
@@ -349,6 +359,31 @@ export async function world(
       clock,
     }),
   );
+  // Its alarm is never set: no complete copy is asked for, which alone gives the parts work.
+  const scheduler = value(
+    createScheduler(
+      value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
+      "scheduler",
+      clock,
+      { get: async () => null, set: async () => {}, remove: async () => {} },
+      value(bindPackage(database, SCHEDULER_PACKAGE)),
+      10_000,
+    ),
+  );
+  const parts = value(
+    startSourceParts({
+      store: value(bindPackage(database, SOURCE_PARTS_PACKAGE)),
+      ops: value(bindOpsPackage(ops, SOURCE_PARTS_PACKAGE)),
+      scheduler: value(bindSchedulerPackage(scheduler, SOURCE_PARTS_PACKAGE)),
+      items: value(bindItemPackage(catalog, SOURCE_PARTS_PACKAGE.name, SOURCE_PARTS_ITEMS)),
+      away: unread,
+      activeMember: () => true,
+      activeMembers: () => [],
+      locks: partLocks(randomness),
+      clock,
+      randomness,
+    }),
+  );
   const restoring = value(
     startRestore({
       store: value(bindPackage(database, RESTORE_PACKAGE)),
@@ -357,11 +392,12 @@ export async function world(
       items: value(bindItemPackage(catalog, RESTORE_PACKAGE.name, RESTORE_ITEMS)),
       ...files,
       firstEntry: options.firstEntry ?? NOBODY,
-      clock,
+      sourceParts: parts,
+      clock: options.restoresBy ?? clock,
     }),
   );
   const own = options.readings === undefined ? PROBE_READINGS : options.readings;
-  for (const readings of [EXPORT_READINGS, RESTORE_READINGS, ...(own === null ? [] : [own])]) {
+  for (const readings of [SOURCE_PARTS_READINGS, EXPORT_READINGS, RESTORE_READINGS, ...(own === null ? [] : [own])]) {
     value(registerOwnerReadings(exporting, readings));
     value(registerRestoredReadings(restoring, readings));
   }
@@ -374,7 +410,7 @@ export async function world(
       scope: "head",
       tables: [],
       idKinds: [],
-      dependsOn: [EXPORT_PACKAGE.name, RESTORE_PACKAGE.name],
+      dependsOn: [SOURCE_PARTS_PACKAGE.name, EXPORT_PACKAGE.name, RESTORE_PACKAGE.name],
     }),
   );
   const ctx = {

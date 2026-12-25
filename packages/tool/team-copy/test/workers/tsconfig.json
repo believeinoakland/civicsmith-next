@@ -11,7 +11,16 @@
       "path": "../.."
     },
     {
+      "path": "../../../../found/part-locks"
+    },
+    {
+      "path": "../../../../intake/source-parts"
+    },
+    {
       "path": "../../../../kernel/notice"
+    },
+    {
+      "path": "../../../../kernel/scheduler"
     },
     {
       "path": "../../../../../tools/workers-test/test/workers"
