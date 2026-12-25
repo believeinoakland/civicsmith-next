@@ -6,7 +6,7 @@
     ".": "./contract.ts"
   },
   "scripts": {
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b test test/workers",
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
@@ -24,6 +24,8 @@
     "@civicsmith/kernel-store": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/intake-member-sign-ins": "workspace:*",
+    "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",

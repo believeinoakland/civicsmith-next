@@ -1,4 +1,131 @@
-// The package's tables.
-import type { TableDeclaration } from "@civicsmith/kernel-store";
+// The package's tables. What they mean together, and which one answers what, is in the head of `state.ts`. No statement
+// applies a call's sight, so every read does. Each names the document its rows go with in a purge and an expunging.
+import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { must } from "./values.ts";
 
-export const TABLES: readonly TableDeclaration[] = Object.freeze([]);
+type Creating = Parameters<Parameters<typeof declareTable>[0]["migrations"][number]["statements"]>[0];
+const table = (
+  name: string,
+  create: (table: Creating) => readonly Statement[],
+  more: Partial<Parameters<typeof declareTable>[0]> = {},
+): TableDeclaration =>
+  must(
+    declareTable({
+      name,
+      mode: "mutable",
+      key: [],
+      purge: "clear",
+      exportClass: "exported",
+      bundleColumn: "document",
+      migrations: [{ step: 1, statements: create }],
+      ...more,
+    }),
+    `the table ${name}`,
+  );
+
+/** Every document: its file and size, `null` for a source cited, with why it couldn't be captured; who brought it in,
+ *  as the register of its homes has it; since when it has been out of use, as last told here, `null` while it is in use;
+ *  how its source stands; its content's hash; and whether a part of its page came over an unprotected connection. */
+export const DOCUMENT = table("document", (t) => [
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL UNIQUE, capture TEXT, bytes INTEGER, uncaptured TEXT, brought_by TEXT, out_since TEXT, source_status TEXT, source_at TEXT, content_of TEXT, content_digest TEXT, part_unprotected INTEGER NOT NULL DEFAULT 0)`,
+  sql`CREATE INDEX ${t}_by_capture ON ${t} (capture) WHERE capture IS NOT NULL`,
+]);
+
+/** Every arrival of a document that is held, in the order they came. An arrival that is cut back is written anew under
+ *  its own `n`, so that no longer address stays in the row.
+ *
+ *  - `at` is its instant, no two of one document's the same, and `receipt_at` that of the receipt that states it: its
+ *    own (`own_receipt`), or the one that stated the same before. They are one instant but where two came in one
+ *    millisecond.
+ *  - `caller` made the call; `by_actor` is the member behind it (`Arrived.by`).
+ *  - `address` is as it was captured, and `normal` the form it is compared in, `null` for one that is no version of what
+ *    the address serves. `served_at` is when the source served it, or an archive took it.
+ *  - `letter` and `letter_by` are what a member or another team's edition put on it. Of one that has its letter from a
+ *    document (`from_document`) they are that document's as it was at the filing, with `lowered` and `unprotected`; they
+ *    are read once that one is held no more, and its forgetting writes them anew. So it is with `from_copy`.
+ *  - `page_at` is which arrival of its page a part came with. `said` is a digest of all that its receipt states.
+ *  - `public` says that it was fetched, or is said to have been published; `given` that a person gave it. */
+export const ARRIVAL = table(
+  "arrival",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, arrival TEXT NOT NULL UNIQUE, document TEXT NOT NULL, at TEXT NOT NULL, own_receipt INTEGER NOT NULL, receipt_at TEXT, came TEXT NOT NULL, route TEXT NOT NULL, confirmed TEXT NOT NULL, caller TEXT NOT NULL, by_actor TEXT, asked TEXT, name TEXT, media_type TEXT, address TEXT, normal TEXT, address_cut INTEGER NOT NULL DEFAULT 0, served_by TEXT, served_at TEXT, directed TEXT, signed_in INTEGER, from_document TEXT, from_copy INTEGER, page_at TEXT, letter TEXT, letter_by TEXT, lowered INTEGER NOT NULL DEFAULT 0, unprotected INTEGER NOT NULL, fetched INTEGER NOT NULL, public INTEGER NOT NULL, given INTEGER NOT NULL, said TEXT NOT NULL, transport TEXT, copy_said TEXT, UNIQUE (document, at))`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
+    sql`CREATE INDEX ${t}_by_address ON ${t} (normal) WHERE normal IS NOT NULL`,
+    sql`CREATE INDEX ${t}_by_source ON ${t} (from_document) WHERE from_document IS NOT NULL`,
+  ],
+  { key: ["arrival"] },
+);
+/** The names that arrivals of a document removed had. */
+export const GONE = table(
+  "gone_arrival",
+  (t) => [sql`CREATE TABLE ${t} (arrival TEXT PRIMARY KEY, document TEXT NOT NULL)`],
+  { exportClass: "administrators_only" },
+);
+
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+/** The words a stranger sent with a file, and nothing else, since any of them may name somebody. The store has no class
+ *  yet for a table that goes in a complete copy alone, so its rows never leave. */
+export const NOTE = table(
+  "note",
+  (t) => [sql`CREATE TABLE ${t} (arrival TEXT PRIMARY KEY, document TEXT NOT NULL, words TEXT NOT NULL)`],
+  { exportClass: "never" },
+);
+// canon:fycvfs — A project's interest in material is a property of the project
+/** What captures were made for, and who asked. */
+export const PURPOSE = table(
+  "purpose",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, question TEXT, project TEXT, asker TEXT, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    sql`CREATE INDEX ${t}_by_question ON ${t} (question) WHERE question IS NOT NULL`,
+    sql`CREATE INDEX ${t}_by_project ON ${t} (project) WHERE project IS NOT NULL`,
+  ],
+  { exportClass: "never" },
+);
+
+/** What was done to a document's standing, in order. `did` is `captured`, with its first letter and the weighing it came
+ *  with, whose `by_actor` is whoever gave that; `weighed`; `graded`, with the letter it then had and `because`;
+ *  `released`; or `retired`. When and by whom it was captured is its first arrival's to say. */
+export const COURSE = table("course", (t) => [
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, did TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT, reason TEXT, letter TEXT, because TEXT, classification TEXT, criticality TEXT)`,
+  sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
+]);
+/** Who holds a document, in order: the last row is who does now. The first, with no reason, is as it was filed. */
+export const HOLDING = table("holding", (t) => [
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, holder TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, reason TEXT)`,
+  sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
+  sql`CREATE INDEX ${t}_by_holder ON ${t} (holder) WHERE holder IS NOT NULL`,
+]);
+/** The documents from which a document's bytes came once more though no arrival says so. */
+export const UNTOLD = table("untold", (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY (document, source))`,
+]);
+
+/** The two feeds, each with a document once, at its last change. */
+export const CHANGED = table("changed", (t) => [
+  sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, position INTEGER NOT NULL UNIQUE)`,
+]);
+export const DUE = table("due", (t) => [
+  sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, position INTEGER NOT NULL UNIQUE)`,
+]);
+/** The last number given to the rows of each table that numbers them. No purge clears it, so that none is given twice
+ *  and a feed's reader misses nothing. */
+export const LAST = table(
+  "last_number",
+  (t) => [sql`CREATE TABLE ${t} (list TEXT PRIMARY KEY, last INTEGER NOT NULL)`],
+  { exportClass: "administrators_only", purge: "exempt", bundleColumn: null },
+);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  DOCUMENT,
+  ARRIVAL,
+  GONE,
+  NOTE,
+  PURPOSE,
+  COURSE,
+  HOLDING,
+  UNTOLD,
+  CHANGED,
+  DUE,
+  LAST,
+]);

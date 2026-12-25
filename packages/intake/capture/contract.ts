@@ -103,17 +103,63 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
+import { askedUnchanged as askedUnchangedImpl } from "./src/asking.ts";
+import { documentCourse as documentCourseImpl, documentsBrought as documentsBroughtImpl } from "./src/brought.ts";
+import { fileCitation as fileCitationImpl } from "./src/citing.ts";
 import {
   ARRIVAL_ID as ARRIVAL_IDImpl,
   CAPTURE_PACKAGE as CAPTURE_PACKAGEImpl,
   CAPTURE_PAGE_MAX as CAPTURE_PAGE_MAXImpl,
   FETCHED_CEILING as FETCHED_CEILINGImpl,
   INFORMATION_ID as INFORMATION_IDImpl,
+  INFORMATION as INFORMATIONImpl,
+  observationsOf as observationsOfImpl,
   REASON_MAX as REASON_MAXImpl,
   RECEIVED_CEILING as RECEIVED_CEILINGImpl,
   WORDS_MAX as WORDS_MAXImpl,
+  weighDocument as weighDocumentImpl,
 } from "./src/declare.ts";
+import {
+  documentFacts as documentFactsImpl,
+  documentsSeen as documentsSeenImpl,
+  outOfUseSince as outOfUseSinceImpl,
+  recordSourceStatus as recordSourceStatusImpl,
+  stateContentHash as stateContentHashImpl,
+  useJudged as useJudgedImpl,
+} from "./src/facts.ts";
+import {
+  documentsDue as documentsDueImpl,
+  factsChanged as factsChangedImpl,
+  filesArrived as filesArrivedImpl,
+  markChanged as markChangedImpl,
+  markDue as markDueImpl,
+  markUnprotected as markUnprotectedImpl,
+} from "./src/feeds.ts";
+import {
+  fileDocument as fileDocumentImpl,
+  fileUnchanged as fileUnchangedImpl,
+  judgeFiling as judgeFilingImpl,
+} from "./src/filing.ts";
+import { gradeOf as gradeOfImpl } from "./src/grade.ts";
 import { later } from "./src/later.ts";
+import {
+  readyFile as readyFileImpl,
+  registerFollowsFiling as registerFollowsFilingImpl,
+  waitingReady as waitingReadyImpl,
+} from "./src/ready.ts";
+import { registerPaidReader as registerPaidReaderImpl, startCapture as startCaptureImpl } from "./src/start.ts";
+import { captureHold as captureHoldImpl } from "./src/state.ts";
+import { waitingFiles as waitingFilesImpl } from "./src/waiting.ts";
+import {
+  addressServings as addressServingsImpl,
+  arrivalNamed as arrivalNamedImpl,
+  arrivalsOf as arrivalsOfImpl,
+  arrivalsUntold as arrivalsUntoldImpl,
+  broughtByMember as broughtByMemberImpl,
+  documentsAt as documentsAtImpl,
+  madeFrom as madeFromImpl,
+  transportOf as transportOfImpl,
+} from "./src/ways.ts";
 
 // ---- passed on from `intake/captured-files` ----
 
@@ -159,7 +205,7 @@ export type Capturing = Branded<object, "Capturing">;
 export type CaptureHold = Branded<object, "CaptureHold">;
 /** Takes the handle, and returns the hold. The composition root gives it to `intake/gathering`, `intake/review` and
  *  `intake/withholding`, and to no other. */
-export const captureHold: (capturing: Capturing) => CaptureHold = later("captureHold");
+export const captureHold: (capturing: Capturing) => CaptureHold = captureHoldImpl;
 
 /** Takes the handle, and returns what capture does over its own tables once a team's copy is put back, after
  *  `capturedFilesRebuild` of `intake/captured-files`: every document is marked due (`documentsDue`), by which what is
@@ -203,7 +249,7 @@ export const startCapture: (
   Capturing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startCapture");
+> = startCaptureImpl;
 
 /** Takes the hold, one of the three packages and what arms the alarm for that one's consumers, and registers it; each
  *  package has one, and a second replaces none: it throws. */
@@ -234,7 +280,7 @@ export type InformationId = Id<"INFO">;
 // canon:91feyk — Capture
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export const INFORMATION: BundleType & { readonly name: ObjectTypeName; readonly kind: IdKind<"INFO"> } =
-  later("INFORMATION");
+  INFORMATIONImpl;
 
 /** Where a document stands. `collected`: held, vouched for by nobody. `verified`: released by a member. `retired`:
  *  kept and no longer cited. It moves in that order alone, each move a member's act. */
@@ -391,7 +437,7 @@ export const gradeOf: (
   capturing: Capturing,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<GradeNote, DocumentUnknown> = later("gradeOf");
+) => Outcome<GradeNote, DocumentUnknown> = gradeOfImpl;
 
 // ---- how a capture came out ----
 
@@ -582,7 +628,7 @@ export type WaitingFiles = {
 /** Takes the handle, and returns the files that wait. The composition root gives them to `intake/sources` and to no
  *  other. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
-export const waitingFiles: (capturing: Capturing) => WaitingFiles = later("waitingFiles");
+export const waitingFiles: (capturing: Capturing) => WaitingFiles = waitingFilesImpl;
 
 // ---- what the record holds of a document ----
 
@@ -626,7 +672,7 @@ export type DocumentFacts = {
 export const documentFacts: (
   capturing: Capturing,
   documents: readonly Id<string>[],
-) => readonly (DocumentFacts | null)[] = later("documentFacts");
+) => readonly (DocumentFacts | null)[] = documentFactsImpl;
 
 /** Takes the handle, the call's context and a document, and returns the instant from which it has been out of use with
  *  no break since: when it came in, for one that never was in use; else when that was first told here (`useJudged`);
@@ -637,7 +683,7 @@ export const outOfUseSince: (
   capturing: Capturing,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<Instant | null, DocumentUnknown> = later("outOfUseSince");
+) => Outcome<Instant | null, DocumentUnknown> = outOfUseSinceImpl;
 
 /** Takes the handle and an address, and returns every document an arrival here gives that address, by whatever route it
  *  came, the last served first, as `heldAt` of `intake/review` has them; one whose address was cut back is at none. For
@@ -645,7 +691,7 @@ export const outOfUseSince: (
  *  reach (`intake/acquisition`). Internal: it applies no sight, and what it tells is shown to nobody by itself. */
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export const documentsAt: (capturing: Capturing, address: string) => readonly InformationId[] = later("documentsAt");
+export const documentsAt: (capturing: Capturing, address: string) => readonly InformationId[] = documentsAtImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents of which
  *  something changed by no write to their bundle: a name or an address cut back, a new word on how the source stands, a
@@ -660,15 +706,14 @@ export const factsChanged: (
 ) => {
   readonly changed: readonly { readonly position: CaptureFeedPosition; readonly document: InformationId }[];
   readonly next: CaptureFeedPosition | null;
-} = later("factsChanged");
+} = factsChangedImpl;
 
 /** Takes the handle, an address and an instant, and returns whether a document held at that address came by a member's
  *  own act made since: naming the address, there and then or for later, or bringing in a file they say is from there.
  *  An act is dated when it was asked (`DocumentFiling.asked`), so what was asked for before and captured since is none;
  *  nor is anything an assistant's run, a sweep, a watch, a named request or something followed brought in. Internal: it
  *  applies no sight. */
-export const broughtByMember: (capturing: Capturing, address: string, since: Instant) => boolean =
-  later("broughtByMember");
+export const broughtByMember: (capturing: Capturing, address: string, since: Instant) => boolean = broughtByMemberImpl;
 
 /** Takes a document's classification and criticality and why, and gives it that weighing, keeping every one before
  *  it. Admitted to a session of a member who holds contribute. */
@@ -679,7 +724,7 @@ export const weighDocument: Op<
   { readonly document: InformationId; readonly weighing: WeighingHeld },
   ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | WordsMalformed,
   "authored"
-> = later("weighDocument");
+> = weighDocumentImpl;
 
 /** One dated note that a capture's bytes were met again: when; by which route, a source's, an upload, the doorbell, a
  *  member's own browser, an archive they were cut from, a page they were served with, a redaction that gave the same
@@ -709,7 +754,7 @@ export const observationsOf: Op<
   CapturePage<ObservationNoted>,
   ArgumentsMalformed | DocumentUnknown | PositionMalformed,
   "look"
-> = later("observationsOf");
+> = observationsOfImpl;
 
 /** What was observed as a capture was fetched, kept whole so that a standard web archive file could be written of it
  *  later: the route; the headers sent, with whether a member's browser was presented and never what it said; each
@@ -737,7 +782,7 @@ export const transportOf: (
   capturing: Capturing,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<readonly Transport[], DocumentUnknown> = later("transportOf");
+) => Outcome<readonly Transport[], DocumentUnknown> = transportOfImpl;
 
 // ---- a page's parts, and the page as it looked ----
 
@@ -763,7 +808,7 @@ export const stateContentHash: (
   ctx: CallContext,
   document: Id<string>,
   hash: ContentHash,
-) => Outcome<true, DocumentUnknown | DocumentNotInUse> = later("stateContentHash");
+) => Outcome<true, DocumentUnknown | DocumentNotInUse> = stateContentHashImpl;
 
 // ---- what a member says of a document ----
 
@@ -822,11 +867,11 @@ export const readyFile: (
   hold: CaptureHold,
   file: FileKept,
   told: JsonValue,
-) => Promise<Outcome<FileReady, FilesUnavailable>> = later("readyFile");
+) => Promise<Outcome<FileReady, FilesUnavailable>> = readyFileImpl;
 /** Takes the hold and a digest, and answers the file that waits outside the record under it (`waitingFiles`) as ready
  *  without being read, since a pull is one transaction with the inbox's; `null` where none waits. */
 // canon:t9mq2k — Pulling admits a knock's material as a held capture and commits the member to nothing more
-export const waitingReady: (hold: CaptureHold, capture: Sha256Hex) => FileReady | null = later("waitingReady");
+export const waitingReady: (hold: CaptureHold, capture: Sha256Hex) => FileReady | null = waitingReadyImpl;
 /** What is stated of a file as it is filed: the name and the media type it came with; a stranger's note; what was
  *  observed of its arrival, as `kernel/provenance` takes it, by which it is known how it came; what was observed of the
  *  fetch, `null` for what was not fetched; what kind of evidence it is; the letter a member put on it, or another
@@ -879,7 +924,7 @@ export const judgeFiling: (
   hold: CaptureHold,
   ctx: CallContext,
   filing: DocumentFiling,
-) => Outcome<true, FilingRefused> = later("judgeFiling");
+) => Outcome<true, FilingRefused> = judgeFilingImpl;
 /** Takes the hold, the caller's open transaction, the call's context, a file ready and what is stated of it, and files
  *  it: as a new document, or as a second sighting where `AlreadyHeld` allows one; or refuses. It is the one act by
  *  which a file becomes a document, whichever route brought it: an address, a file a member brings, the inbox, an
@@ -910,7 +955,7 @@ export const fileDocument: (
   ctx: CallContext,
   file: FileReady,
   filing: DocumentFiling,
-) => Outcome<Captured | AlreadyHeld, FilingRefused | HeldOpenly> = later("fileDocument");
+) => Outcome<Captured | AlreadyHeld, FilingRefused | HeldOpenly> = fileDocumentImpl;
 /** What was filed, as the slot's filler is told: the document; the arrival; its file, which is the one held where the
  *  source served none; whether it was a second sighting, by which what the document lacked may come; and how the file
  *  came: `read` by `FollowsFiling.ready`, `waited` outside the record and not read yet, or `unchanged`, as its source
@@ -944,7 +989,7 @@ export type FollowsFilingRegistered = "follows_filing_registered";
 export const registerFollowsFiling: (
   hold: CaptureHold,
   follows: FollowsFiling,
-) => Outcome<true, FollowsFilingRegistered> = later("registerFollowsFiling");
+) => Outcome<true, FollowsFilingRegistered> = registerFollowsFilingImpl;
 /** Takes the hold, the call's context, an address and what an act says of an archive save, and answers the newest
  *  document the address may be asked by whether it has changed, with what its source gave for that; `null` where it is
  *  to be asked for whole: none is held openly that was fetched there with such validators and whose address stands
@@ -957,7 +1002,7 @@ export const askedUnchanged: (
   ctx: CallContext,
   address: string,
   archiveSave: ArchiveSaveChoice,
-) => { readonly document: InformationId; readonly unlessChanged: Validators } | null = later("askedUnchanged");
+) => { readonly document: InformationId; readonly unlessChanged: Validators } | null = askedUnchangedImpl;
 /** Takes the hold, the open transaction, the call's context, the document an address was asked by (`askedUnchanged`),
  *  and what is stated of a fetch to which the source answered that nothing changed, and records that as a second
  *  sighting, as `fileDocument` does, the slot's call included; or refuses where the document is held no more, or its
@@ -968,7 +1013,7 @@ export const fileUnchanged: (
   ctx: CallContext,
   document: Id<string>,
   filing: DocumentFiling,
-) => Outcome<AlreadyHeld, DocumentUnknown> = later("fileUnchanged");
+) => Outcome<AlreadyHeld, DocumentUnknown> = fileUnchangedImpl;
 /** Takes the hold, the open transaction, the call's context, a source that cannot be captured, by its address or a
  *  description, why, a weighing and what it is for, and files it as a document that holds no bytes, at grade C; or
  *  refuses. It is as `fileDocument` where a throw is concerned; nothing follows it. */
@@ -982,7 +1027,7 @@ export const fileCitation: (
   weighing: Weighing,
   purpose: Purpose,
 ) => Outcome<{ readonly document: InformationId; readonly grade: GradeNote }, WordsMalformed | PurposeUnknown> =
-  later("fileCitation");
+  fileCitationImpl;
 
 // ---- what a document says, for the packages of this family ----
 
@@ -1020,7 +1065,7 @@ export const documentsSeen: (
   hold: CaptureHold,
   ctx: CallContext,
   documents: readonly Id<string>[],
-) => readonly (DocumentSeen | null)[] = later("documentsSeen");
+) => readonly (DocumentSeen | null)[] = documentsSeenImpl;
 /** One thing that was done to a document and bears on its standing: when, by whom, and what. `captured` is its first
  *  arrival, with for whom where that differs and the letter it then had; `graded`, that its letter became another,
  *  since a second sighting earned a better one, whose bringer isn't named (`ObservationNoted`), or a part of its page
@@ -1044,7 +1089,7 @@ export const documentCourse: (
   hold: CaptureHold,
   ctx: CallContext,
   document: Id<string>,
-) => readonly DocumentCourse[] | null = later("documentCourse");
+) => readonly DocumentCourse[] | null = documentCourseImpl;
 /** Who captured a document, for whom where that differs, and what for: each entry with who asked, told only as
  *  `Purpose` is, and absent whole where the call may see neither half or it was for nothing. */
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
@@ -1065,7 +1110,7 @@ export const documentsBrought: (
   state: InformationState | null,
   after: string | null,
   limit: number,
-) => Outcome<CapturePage<DocumentBrought>, PurposeUnknown | PositionMalformed> = later("documentsBrought");
+) => Outcome<CapturePage<DocumentBrought>, PurposeUnknown | PositionMalformed> = documentsBroughtImpl;
 /** One arrival of a document at an address: the document and its capture; the address as captured, and whether it was
  *  cut back; when the source served it, or an archive took the copy, or, of what no source served here, when it came
  *  in; and whether the publisher served it, an archive did, or a member says that it was published there; what directed
@@ -1087,7 +1132,7 @@ export type AddressServed = {
 export const addressServings: (
   hold: CaptureHold,
   of: { readonly address: string } | { readonly document: Id<string> },
-) => readonly AddressServed[] = later("addressServings");
+) => readonly AddressServed[] = addressServingsImpl;
 /** Takes the hold, a position to read after (`null` for the start) and a limit, and returns the documents for which
  *  what is made of them is to be made, or judged, anew, each at its last such change: its files' use was judged
  *  (`useJudged`), a second sighting of it came, it was limited or opened, more of its page came (`markDue`), or a
@@ -1099,18 +1144,17 @@ export const documentsDue: (
 ) => {
   readonly due: readonly { readonly position: CaptureFeedPosition; readonly document: InformationId }[];
   readonly next: CaptureFeedPosition | null;
-} = later("documentsDue");
+} = documentsDueImpl;
 /** Takes the hold, the open transaction and a document, and marks it due (`documentsDue`). */
-export const markDue: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void = later("markDue");
+export const markDue: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void = markDueImpl;
 /** Takes the hold, the open transaction and a document of which another package of the family keeps something that
  *  changed, as that it was set aside, and tells it in `factsChanged`. */
 // canon:g38qjw — The change feed is emitted from the first version
-export const markChanged: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void = later("markChanged");
+export const markChanged: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void = markChangedImpl;
 /** Takes the hold, the open transaction and a page's document, a part of which came over an unprotected connection, and
  *  keeps that with it: its letter is then C, and `GradeNote.unprotected` says so. */
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export const markUnprotected: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void =
-  later("markUnprotected");
+export const markUnprotected: (hold: CaptureHold, tx: Transaction, document: Id<string>) => void = markUnprotectedImpl;
 
 // ---- moving, limiting and removing a document, for the packages of this family ----
 
@@ -1289,7 +1333,7 @@ export type Arrived = {
  *  among them (`arrivalsUntold`). Internal: it applies no sight. */
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[] = later("arrivalsOf");
+export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[] = arrivalsOfImpl;
 
 /** Takes the handle and a document, and returns the documents from which its bytes came once more though no arrival of
  *  it says so, each once and in no order: an archive that was limited to projects, a file of which the team held openly
@@ -1304,7 +1348,7 @@ export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonl
 // canon:d5fzkw — Source and disclosure
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const arrivalsUntold: (capturing: Capturing, document: Id<string>) => readonly InformationId[] =
-  later("arrivalsUntold");
+  arrivalsUntoldImpl;
 
 /** Takes the handle and a document, expunged since or not, and returns the documents held that were cut or made from
  *  it, each with how: a page's part, an archive's file, a redacted copy, or the part kept of a register's file. It is
@@ -1318,7 +1362,7 @@ export const madeFrom: (
 ) => readonly {
   readonly document: InformationId;
   readonly as: Extract<Arrived["came"], "with_page" | "unpacked" | "redacted" | "register_part">;
-}[] = later("madeFrom");
+}[] = madeFromImpl;
 
 /** What an arrival's name stands for: the document it was an arrival of; and the arrival, as `arrivalsOf` answers it,
  *  or `null` once that document was expunged. When it came, how, by whom, its note and its address went with the
@@ -1340,7 +1384,7 @@ export type ArrivalNamed = { readonly document: InformationId; readonly arrived:
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:d5fzkw — Source and disclosure
-export const arrivalNamed: (capturing: Capturing, arrival: Id<string>) => ArrivalNamed | null = later("arrivalNamed");
+export const arrivalNamed: (capturing: Capturing, arrival: Id<string>) => ArrivalNamed | null = arrivalNamedImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the files taken in since,
  *  in order, as `filesTaken` of `intake/captured-files` answers them, with the position to read on from: each once its
@@ -1355,14 +1399,14 @@ export const filesArrived: (
   capturing: Capturing,
   after: CaptureFeedPosition | null,
   limit: number,
-) => { readonly files: readonly FileArrived[]; readonly next: CaptureFeedPosition | null } = later("filesArrived");
+) => { readonly files: readonly FileArrived[]; readonly next: CaptureFeedPosition | null } = filesArrivedImpl;
 
 /** Takes the handle and documents whose files' use was judged anew, and sees that what waits on it is made, or
  *  withheld, at the consumer's next run. It keeps when a document went out of use (`outOfUseSince`) and no answer:
  *  whether one is in use is asked of the record at each use. */
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-export const useJudged: (capturing: Capturing, documents: readonly Id<string>[]) => void = later("useJudged");
+export const useJudged: (capturing: Capturing, documents: readonly Id<string>[]) => void = useJudgedImpl;
 
 /** Takes the handle, the open transaction of the package that looks for changes, which it joins, its call's context,
  *  a document and how its source now stands, and records that beside the document's own state; and, where it changed
@@ -1378,7 +1422,7 @@ export const recordSourceStatus: (
   ctx: CallContext,
   document: Id<string>,
   status: SourceStatus["status"],
-) => Outcome<{ readonly flagged: readonly Id<string>[] }, DocumentUnknown> = later("recordSourceStatus");
+) => Outcome<{ readonly flagged: readonly Id<string>[] }, DocumentUnknown> = recordSourceStatusImpl;
 
 /** Answers whether one arrival of a document, by the member who brought it and its instant, was a result of a paid or
  *  account-gated service, as that member marked it, or `null` when that cannot be told, which lowers that arrival too.
@@ -1399,4 +1443,4 @@ export type PaidReaderRegistered = "paid_reader_registered";
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
 export const registerPaidReader: (capturing: Capturing, reader: PaidReader) => Outcome<true, PaidReaderRegistered> =
-  later("registerPaidReader");
+  registerPaidReaderImpl;
