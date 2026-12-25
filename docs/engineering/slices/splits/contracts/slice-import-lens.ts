@@ -185,7 +185,7 @@ export type ApplicationId = Branded<string, "ApplicationId">;
  *  | From | By | To |
  *  |---|---|---|
  *  | none | `applyOwnStatement` | applied, and bears while its statement is in force on this side |
- *  | applied | `takeOffStatement` | taken off, and in no answer |
+ *  | applied | `takeOffStatement` | taken off: weighed and listed no longer, and found by its id |
  *  | applied, taken off | `expungeAppliedWords` | as it was, its words answering that they were expunged |
  *  | any | the edition is expunged | gone with it | */
 // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
@@ -289,7 +289,8 @@ export declare const applyOwnStatement: Op<
   "authored"
 >;
 
-/** No application in force has the id, or it is of a project the call may not see; the two answer alike. */
+/** No application has the id, or it is of a project the call may not see; the two answer alike. To `takeOffStatement`
+ *  one taken off already is none either; `expungeAppliedWords` still finds it. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type ApplicationUnknown = "application_unknown";
 /** Takes an application and a reason, and takes it off, whether or not its statement is still in force. Whoever might
@@ -302,12 +303,12 @@ export declare const takeOffStatement: Op<
   "authored"
 >;
 
-/** Takes an application, the ground and a reason, and removes for good why it was made, and why it was taken off,
- *  leaving that this was done, by whom, when and on what ground. The application itself stays as it is, and bears as it
- *  did (`AppliedHere`); the case's history tells nothing of it. A litigation hold is asked of the project whose
- *  application it is, or, of one of the team's, of any in the team: while one covers it the confidential ground waits,
- *  and the other three go on. Any contributing member who sees the application may. Rung: terminal; it can never be
- *  undone. */
+/** Takes an application, one taken off too, by the id it was answered with, the ground and a reason, and removes for
+ *  good why it was made, and why it was taken off, leaving that this was done, by whom, when and on what ground. The
+ *  application itself stays as it is, and bears as it did (`AppliedHere`); the case's history tells nothing of it. A
+ *  litigation hold is asked of the project whose application it is, or, of one of the team's, of any in the team: while
+ *  one covers it the confidential ground waits, and the other three go on. Any contributing member may, of one of the
+ *  team's; of a project's, one who sees the project. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

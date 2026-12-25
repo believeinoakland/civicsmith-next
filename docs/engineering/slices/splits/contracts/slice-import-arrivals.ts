@@ -40,7 +40,6 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { Provenance } from "@civicsmith/kernel-provenance";
-import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -59,6 +58,7 @@ import type {
 import type { ImportHold, NothingThere, TextMalformed } from "@civicsmith/slice-import";
 import type {
   BringInto,
+  DeletedThere,
   EditionRefused,
   EditionUnplaced,
   EntryKey,
@@ -114,16 +114,15 @@ export type DocketWatchId = Id<"DWATCH">;
 /** This package's handle, given by the composition root to the packages that depend on it. */
 export type ImportArrivals = Branded<object, "ImportArrivals">;
 
-/** What it is given at startup: its store handle; its holds on ops, the record, the scheduler and the catalog of items,
- *  bound with `IMPORT_ITEMS`; the handles of fetch, review (a document the team holds), file safety, provenance and
- *  standing acts (how the pause of unattended fetching stands); both handles of `slice/import-keeping`, and the hold of
+/** What it is given at startup: its store handle; its holds on ops, the scheduler and the catalog of items, bound with
+ *  `IMPORT_ITEMS`; the handles of fetch, review (a document the team holds), file safety, provenance and standing acts
+ *  (how the pause of unattended fetching stands); both handles of `slice/import-keeping`, and the hold of
  *  `slice/import`; the readers of the contribute capability, of active members and of the lawful demands this team's
  *  jurisdiction profiles list; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ImportArrivalsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
-  readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
   readonly items: ItemHold;
   readonly fetching: Fetching;
@@ -206,7 +205,8 @@ export type BringingFor =
 
 /** The address named no page that a team's Civicsmith serves. */
 export type NotAPublicPage = "not_a_public_page";
-/** The publisher's copy has no such case, or no such edition. */
+/** The publisher's copy has no such case, or no such edition. An edition it published and then deleted is told as that
+ *  (`DeletedThere`). */
 export type NotPublishedThere = "not_published_there";
 /** A member's files are more than one bringing in takes (`IMPORT_LIMITS.files` of `slice/import-keeping`). It never
  *  ends one from an address. As a refusal it tells the `bound` as a fact. */
@@ -233,6 +233,11 @@ export type BringingFailure =
    *  there. A copy somebody holds already can still be brought in from its files. */
   // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
   | WithheldThere
+  /** Its publisher deleted the edition, whole, by a court's order that names it: it was published, and its number,
+   *  fingerprint and docket entry stand there still. */
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  // canon:tnxf4b — The removal of cited material is never silent
+  | DeletedThere
   | EditionUnplaced
   | FileOverLimit
   | FilesOverLimit
@@ -504,6 +509,7 @@ export type EntryFault =
  *  | From | By | To |
  *  |---|---|---|
  *  | none | a reading of the docket | verified, refused or withheld, as it is judged |
+ *  | none | a reading, its listed reason expunged before | expunged, where it is verified |
  *  | refused, withheld | a later reading | any of the three, judged again |
  *  | verified | a later reading | verified, with the text first read; another text of its number is refused |
  *  | verified | a later entry that takes it back | the same, `takenBack` |
@@ -638,13 +644,14 @@ export declare const docketSeen: Op<
 // ---- removing what may not be held ----
 
 /** Takes an imported case, one entry of its publisher's docket by its number, the ground and a reason, and removes what
- *  that entry says for good, and what every move drawn from it says (`PublisherMove` of `slice/import`), leaving that
- *  it was done, by whom, when and on what ground. That the entry came, its number, day, kind, fingerprint and key stay,
- *  and so does what the publisher did by it: an acceptance it raised stays raised, and an edition it withdrew stays
- *  withdrawn. The words are not kept again when the docket is next read. Where nothing is held of the entry, or it was
- *  refused or withheld, there is nothing to remove. No hold is asked of a project, since an imported case belongs to
- *  none: while any stands in the team the confidential ground waits, and the other three go on. Any member who holds
- *  contribute may. Rung: terminal; it can never be undone. */
+ *  that entry says for good, what every move drawn from it says (`PublisherMove` of `slice/import`), and the reason the
+ *  publisher's pages list for it, though the entry itself was never read, leaving that it was done, by whom, when and
+ *  on what ground. That the entry came, where it did, its number, day, kind, fingerprint and key stay, and so does what
+ *  the publisher did by it: an acceptance it raised stays raised, and an edition it withdrew stays withdrawn. The words
+ *  are not kept again when the docket or a page is next read, and an entry first read after this is kept as expunged.
+ *  Where neither what it says nor a reason listed for it is held, there is nothing to remove. No hold is asked of a
+ *  project, since an imported case belongs to none: while any stands in the team the confidential ground waits, and the
+ *  other three go on. Any member who holds contribute may. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -697,8 +704,9 @@ export declare const entriesExpungedUnderHold: (
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export declare const importsStandingBehind: (arrivals: ImportArrivals) => PauseReader;
 
-/** Takes the handle, and wakes the alarm for what is due here, answering when. The edge calls it after an act that
- *  began or went on with a bringing in, so that it starts at once. */
+/** Takes the handle, and wakes the alarm for what is due here and for what `slice/import-keeping` owes
+ *  (`armImportsHeld`), answering when. The edge calls it after an act that began or went on with a bringing in, so that
+ *  it starts at once. */
 export declare const armImports: (arrivals: ImportArrivals) => Promise<Instant | null>;
 
 // ---- what members are told ----

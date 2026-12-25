@@ -4,8 +4,8 @@
 // withdraw that acceptance after its publisher moved, flag an issue on it, and have removed what may not be held.
 //
 // The editions themselves, their files, their check and what their publisher did are kept by `slice/import-keeping`,
-// beneath, which no other package but the three of this family is given; what it declares is passed on here, for
-// everybody else. How a case is brought in, the watch of a publisher's docket and every item members are told are
+// beneath, which no other package but the three of this family is given; what everybody else uses of it is passed on
+// here. How a case is brought in, the watch of a publisher's docket and every item members are told are
 // `slice/import-arrivals`'; an edition set against this team's own bar and lens, and a project's own redoing of the
 // work, `slice/import-lens`'. What a finding accepted is worth to a question is `slice/question-reading`'s.
 //
@@ -36,11 +36,11 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { RecordHold } from "@civicsmith/kernel-record";
-import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
   ExpungeGround,
+  FilesUnavailable,
   GroundIncomplete,
   HoldAnswer,
   HoldInPlace,
@@ -55,6 +55,7 @@ import type {
 import type { CreditLevel, FrozenStrength } from "@civicsmith/slice-basis";
 import type { CaseDocument, FindingRole } from "@civicsmith/slice-case-document";
 import type { AcceptedWork } from "@civicsmith/slice-case-facts";
+import type { Manifest } from "@civicsmith/slice-case-judging";
 import type {
   Caveat,
   CheckInHand,
@@ -77,6 +78,7 @@ import type {
   ImportsHeldWriter,
   ImportUnknown,
   MarkCounts,
+  MaterialTaken,
   NotYetChecked,
   PositionMalformed,
   PublisherMove,
@@ -84,6 +86,7 @@ import type {
   PublisherShown,
   PublisherStanding,
   RegistrationRefused,
+  TextLost,
   Words,
 } from "@civicsmith/slice-import-keeping";
 import type { AcceptedFindingReader, QuestionReading } from "@civicsmith/slice-question-reading";
@@ -98,6 +101,7 @@ export type {
   CheckInHand,
   CheckItem,
   CheckList,
+  DeletedThere,
   EditionExpunged,
   EditionGone,
   EditionNotHeld,
@@ -122,9 +126,12 @@ export type {
   ImportPage,
   ImportUnknown,
   KeysUncompared,
+  ListedReason,
   MarkCounts,
+  MaterialTaken,
   NotCome,
   NotYetChecked,
+  OnlyListed,
   PartLacking,
   PositionMalformed,
   PublisherMove,
@@ -146,10 +153,8 @@ export {
   IMPORTED_EDITION_ID,
   importedCalculations,
   importedCheck,
-  importedDocument,
   importedGaps,
   importedMaterials,
-  importsResting,
 } from "@civicsmith/slice-import-keeping";
 
 // ---- binding ----
@@ -172,16 +177,15 @@ export type Importing = Branded<object, "Importing">;
  *  below. The composition root gives it to those two and to no other. */
 export type ImportHold = Branded<object, "ImportHold">;
 
-/** What import is given at startup: its store handle; its holds on ops, the record and the scheduler; what is held, to
- *  be read and written; the handles of capture (whether a document filed is held yet) and question reading; the readers
- *  of the contribute capability and of the lawful demands this team's jurisdiction profiles list; the clock and the
- *  randomness. */
+/** What import is given at startup: its store handle; its holds on ops and on the record, of which it asks whether the
+ *  call sees a document (`editionsOfDocument`); what is held, to be read and written; the handles of capture (whether a
+ *  document filed is held yet) and question reading; the readers of the contribute capability and of the lawful demands
+ *  this team's jurisdiction profiles list; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ImportStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly record: RecordHold;
-  readonly scheduler: SchedulerHold;
   readonly held: ImportsHeld;
   readonly writing: ImportsHeldWriter;
   readonly capturing: Capturing;
@@ -197,10 +201,11 @@ export type ImportStart = {
  *  and returns the handle and the hold, or refuses. Called once by the composition root, at startup, which then starts
  *  `slice/import-arrivals` and `slice/import-lens`; each fills its slot.
  *
- *  **As it is told,** in the same commit, it writes the case's history and the feed (`importChangesAfter`), and has an
- *  act that judges the edition read it again (`EditionSeen`). As a check ends it suspends the acceptances of what did
- *  not recreate, and brings back those it had suspended of what recreated again. Of a document gone while a litigation
- *  hold stood it tells the package that keeps the holds.
+ *  **As it is told,** in the same commit, it has an act that judges an edition reached read it again (`EditionSeen`),
+ *  and writes the case's history and the feed (`importChangesAfter`), but where the publisher's pages alone read
+ *  otherwise (`publisher_read` of `ImportsHeldChange`), which is no act of anybody's. As a check ends it suspends the
+ *  acceptances of what did not recreate, and brings back those it had suspended of what recreated again. Of a document
+ *  gone while a litigation hold stood it tells the package that keeps the holds.
  *
  *  Every op that looks admits a member's session and the assistant, which may read what is imported and says whose it
  *  is; every authored op, a session of a member who holds contribute; and no machine. No other class of caller is
@@ -252,7 +257,8 @@ export declare const registerCaseWatched: (hold: ImportHold, watched: CaseWatche
 
 /** What the act judges has changed since the member read it (`EditionSeen`): a file was added, the check came out
  *  otherwise, somebody accepted something, a flag the member may see was raised or cleared, or the publisher's docket
- *  brought something. Nothing is written: they read it again. A flag they may not see never causes it. */
+ *  or pages brought something, how the key of one of its entries stands and what it took from the edition among it.
+ *  Nothing is written: they read it again. A flag they may not see never causes it. */
 // canon:343836 — A write over a stale base is never silently applied
 export type EditionMoved = "edition_moved";
 /** A text is blank or longer than its bound (`IMPORT_LIMITS`). It is never cut. Facts tell which text (`field`) and, of
@@ -374,8 +380,9 @@ export declare const importedEdition: Op<
  *  the case's and of what lies beneath it, which an acceptance must state, with the first of them, twenty at most
  *  (`importedGaps` reads all); its latest acceptance, withdrawn or not, or `null` where it was never accepted; the
  *  flags on it that the call may see, open and cleared; and, of the documents it or one beneath it rests on, those its
- *  publisher took from the edition since (`TakenFromEdition`), by their fingerprints. Its mark, its strength and its
- *  acceptance change in nothing by that: the check is of the copy held here, which loses nothing by it. */
+ *  publisher took from the edition since (`TakenFromEdition`), each by its fingerprint and by what shows it
+ *  (`MaterialTaken`). Its mark, its strength and its acceptance change in nothing by that: the check is of the copy
+ *  held here, which loses nothing by it. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
@@ -394,7 +401,7 @@ export type ImportedFinding = {
   readonly gaps: { readonly all: number; readonly first: readonly Gap[] };
   readonly acceptance: Acceptance | null;
   readonly flags: readonly Flag[];
-  readonly taken: readonly Sha256Hex[];
+  readonly taken: readonly MaterialTaken[];
 };
 
 /** Takes an edition, a position (or `null`) and a limit, and answers its findings and those they rest on, in the case's
@@ -419,6 +426,20 @@ export declare const fileMaterials: Op<
   "authored"
 >;
 
+/** Takes the handle, the call's context and an edition, and returns its case document and manifest, for the edge, which
+ *  draws the case from the facts by the format's own page and never from bytes another team wrote. */
+// canon:hps4gm — No case file is "import-only": it always carries the complete edition
+// canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
+export declare const importedDocument: (
+  importing: Importing,
+  ctx: CallContext,
+  at: ImportedRef,
+) => Promise<
+  Outcome<
+    { readonly document: CaseDocument; readonly manifest: Manifest },
+    EditionRefused | TextLost | FilesUnavailable
+  >
+>;
 /** An edition that a document this team holds came with, or is held as part of: the team it names, by its slug and the
  *  name its case's newest edition here was published under, which nobody signed; the edition; and who has accepted a
  *  finding of it that stands accepted, the first first. */
@@ -534,8 +555,8 @@ export type AcceptanceGiven = {
  *  recreated, in full or in part, and whose gaps are all stated, and answers which were left and why. A case not shown
  *  to be the team's it names is accepted only by a member who states that. It accepts this edition alone: a later one
  *  is another team's until somebody accepts it. An edition its publisher has withdrawn or deleted, or took a document
- *  from, can be accepted, by a member who has read that: `seen` is of what they were shown (`PublisherStanding`), so
- *  they are told before the act, and not again. Rung: reasoned. */
+ *  from, as an entry verified here or its page alone says, can be accepted, by a member who has read that: `seen` is of
+ *  what they were shown (`PublisherStanding`), so they are told before the act, and not again. Rung: reasoned. */
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
 // canon:f5vcfd — Accepting another team's case
@@ -757,7 +778,7 @@ export type ExpungedPlace =
   | { readonly at: "flag"; readonly flag: string }
   | { readonly at: "publisher_says" };
 
-/** Nothing is held at the place named, or it is of a project, or is a flag, that the call may not see. */
+/** Nothing is held at the place named, or it is a flag that the call may not see. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type NothingThere = "nothing_there";
 /** Takes an imported case and its edition, `null` for what its publisher says of itself; what goes; the ground and a
@@ -844,7 +865,8 @@ export declare const acceptedFindings: (importing: Importing) => AcceptedFinding
  *  finding names. `openIssues` is every flag open on the edition as a whole or on the finding that the call may see:
  *  none is left out for whoever sees the work that rests on the finding, so a case discloses each. `raised` is what
  *  stands raised on the acceptance, and `taken` what its publisher took from the edition of what the finding rests on,
- *  kept since or not. What the member said they checked is not here: it stays inside the team. */
+ *  kept since or not, each with whether a verified entry shows that or only the publisher's page lists it. What the
+ *  member said they checked is not here: it stays inside the team. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
@@ -866,7 +888,7 @@ export type AcceptedWorkFacts = Omit<
   };
   readonly openIssues: readonly { readonly flag: FlagId; readonly issue: Words }[];
   readonly raised: readonly PublisherMove[];
-  readonly taken: readonly Sha256Hex[];
+  readonly taken: readonly MaterialTaken[];
   readonly says: PublisherSays | null;
 };
 /** Takes the handle, the call's context and what a leg names, and returns what a case or an action resting on it says
