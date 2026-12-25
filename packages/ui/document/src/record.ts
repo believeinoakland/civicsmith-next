@@ -219,7 +219,7 @@ const accountRow = (account: Reads["accounts"][number], index: number): RowParts
   mark: withIcon("signed"),
   words: said({ key: "screen.document.signed-account", values: { member: account.by } }),
   beneath: [moment(account.at), identifier(shortened(account.key))],
-  says: written(account.words),
+  says: account.words === null ? said("screen.document.account-stayed-behind") : written(account.words),
 });
 
 /** How whole a page is: what is held of its parts and what is not, and how its opening ended. */
