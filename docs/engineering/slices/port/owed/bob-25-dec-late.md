@@ -1,6 +1,6 @@
-# bob-25-dec-late: what Bob's answers of 25 December, 17:34 to 18:15 UTC, ask of code and papers
+# bob-25-dec-late: what Bob's answers of 25 December, 17:34 to 18:22 UTC, ask of code and papers
 
-Items [753](../../../../harvest/rulings/753.md) to [764](../../../../harvest/rulings/764.md). All are folded in the canon but the cut of `intake/file-safety`. "Paper" is `docs/engineering/slices/splits/contracts/`; a paper named as changed is changed with this page. Code is as it stood on `main` at 6526ee28a. **No question named here is open any more, but `qz33zdg6k`:** prompts must not call the others open.
+Items [753](../../../../harvest/rulings/753.md) to [766](../../../../harvest/rulings/766.md). All are folded in the canon but the cut of `intake/file-safety`. "Paper" is `docs/engineering/slices/splits/contracts/`; a paper named as changed is changed with this page. Code is as it stood on `main` at 6526ee28a. **No question named here is open any more, but `qz33zdg6k`:** prompts must not call the others open.
 
 | Question, item | Asks | Where, and in which unit | By when |
 |---|---|---|---|
@@ -16,6 +16,7 @@ Items [753](../../../../harvest/rulings/753.md) to [764](../../../../harvest/rul
 | `qrk9qxynb`, 761 (h) | nothing: the paper has it | `slice/case-signing` | with its code |
 | `qy191a3bt`, 762 (a): file safety in three | contracts, then two moves | `claude/fs-contracts` has begun; `ORDER.md`, "Beside wave 5" | no wave waits |
 | `qm1wzm2jx`, 762 (b); `qngg4eeww`, `q0qa8n273`, `q05mpyjet`, `qczjnxtbn`, `qk0f223vx`, 763 | nothing: the papers have it | `slice/determinations`, `slice/success-records`, `slice/escalation`; **none of the three waits for these answers any more** | with their code |
+| `q5w09mp0n`, 765: who may send a letter; `q4s27xpmw`, `qg9pw6yc9`, `qpsm5fvwj`, `qwvjn97v8`, `q8gesdqj9`, 766 | nothing: the papers have it | `slice/filings`, `slice/counsel-packets`, `slice/plans`, `slice/plan-replies`, `slice/escalation`; none waits for these any more | with their code |
 | `qz33zdg6k`, 764, **open** | comments, changed on paper | `slice/contradiction`, `slice/contradiction-acts` | he may still change it; the code is written as decided meanwhile |
 
 ## Owed by others
@@ -77,4 +78,4 @@ What a member "left visible, with a reason" is no longer possible, in a case or 
 
 ## For the canon
 
-Folded: `cq5v1vj7c`, `cq4tf30nt`, `cdp33psnj`, `ckz8tv9n2`, `cnazrrmr5`, `c6x28kffm`, `cs9yke0q2`, `ca9d50ss7`, `c0ab0cdy6`, `cffcsr0q2`, `c9p4xg57d`. The titles of `vkn739` and `e2accy` changed. A line that cites one is brought into step when its package is next opened, and never for that alone.
+Folded: `cq5v1vj7c`, `cq4tf30nt`, `cdp33psnj`, `ckz8tv9n2`, `cnazrrmr5`, `c6x28kffm`, `cs9yke0q2`, `ca9d50ss7`, `c0ab0cdy6`, `cffcsr0q2`, `c9p4xg57d`, `cvaxr09sn`, `cqbbze6r5`, `c9zsa6wm5`, `caqg8g03w`. The titles of `vkn739` and `e2accy` changed. A line that cites one is brought into step when its package is next opened, and never for that alone.

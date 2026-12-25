@@ -29,10 +29,10 @@ What stays everywhere: the older words, reasons, proposals, pauses, declinings a
 
 No code. The paper of `slice/determinations` has it as recommended, and what waits is one part of it.
 
-- `slice/determinations` (paper): the rule "how a determination stands" (`slice-determinations.ts:49-60`) and `norm_moved` of `Unsettled` (`:688-697`) hold for an act found **noncompliant**. For one found compliant they wait for `qngg4eeww`, and so does "though it was put back" (`:51-54`).
+- `slice/determinations` (paper): the rule "how a determination stands" (`slice-determinations.ts:49-60`) and `norm_moved` of `Unsettled` (`:688-697`) hold for an act found **noncompliant**. For one found compliant they hold too, and so does "though it was put back" (`:51-54`): `qngg4eeww` is answered "As recommended." (item 763 (a)).
 - `slice/determinations` (`packages/slice/determinations/contract.ts`): the code on `main` is a contract alone and says none of it; it is replaced by the paper.
-- `port/owed/six-determinations-contracts.md:93`, `:106`: `q6nvarze9` is answered as the paper has it, so its "If he decides otherwise" holds for `qngg4eeww` alone.
-- The title of `e2accy` is unchanged, so no line that cites it moves. It changes once, with the answer to `qngg4eeww`.
+- `port/owed/six-determinations-contracts.md:93`, `:106`: `q6nvarze9` is answered as the paper has it, and so is `qngg4eeww`.
+- The title of `e2accy` changed with the answer to `qngg4eeww` (`c0ab0cdy6`). A line that cites it is brought into step when its package is next opened.
 
 ## When a plan's phase starts (718, `ztvdcy`)
 
