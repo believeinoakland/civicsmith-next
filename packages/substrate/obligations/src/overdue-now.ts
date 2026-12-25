@@ -2,19 +2,26 @@
 // call's own sight, and none is taken from what was recorded. The instances of each obligation's trigger are gone
 // through backward, a stretch of days at a time, and only until those found are sure to come before all that is left, or
 // the call has gone through as many as one call takes, and its page then ends where it has got to.
-import { bounds, due as civilDue, type Lead } from "@civicsmith/found-civil-time";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { type DueDate, dueDate } from "@civicsmith/substrate-calendar";
+import type { DueDate } from "@civicsmith/substrate-calendar";
 import type * as C from "../contract.ts";
 import type { InForceRead, ObligationFields, ObligationId, OverdueOccurrence, SourceUnread } from "../contract.ts";
 import { fieldsOf, type Held, inForceOn, periodOf, seenHeld } from "./held.ts";
 import {
-  askOf,
+  countedOn,
+  lastAhead,
+  lastDayBy,
+  MARGIN_DAYS,
+  momentOn,
+  passedAt,
+  type Text,
+  textChangesOn,
+} from "./how-far.ts";
+import {
   dayOf,
   deriveOccurrence,
-  dueValue,
   governingMatch,
   instantOf,
   isKey,
@@ -24,12 +31,11 @@ import {
   windowStart,
 } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
-import { addDays, canonical, isCalendarDateText, isObject, pageLimit, secondOf, text } from "./shapes.ts";
+import { addDays, canonical, pageLimit, secondOf, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
 import { benchmarkedFor } from "./transitions.ts";
 
-const DAY_MS = 86_400_000;
 /** The first stretch of days gone through at once, and the longest: each is twice the one before where that held
  *  few, and half of it where that held more than a call goes through. */
 const STRETCH_DAYS = 31;
@@ -39,17 +45,8 @@ const STRETCH_FEW = 100;
  *  one more, so that many obligations with nothing to derive end a page too. */
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 const LOOK_MAX = 200;
-/** How far ahead of the day a trigger is looked for whose due date comes before it, in days: two years. */
-const AHEAD_DAYS = 731;
-/** How many days a due date counted from a day alone may lie off one counted from an event of that day: by its hour, by
- *  a time that starts only on the next open day, or by offices that close on other days. */
-const MARGIN_DAYS = 14;
 /** How many days further on a due date is looked for that bounds the earlier ones, where none is counted from a day. */
 const FURTHER_DAYS = [0, 30, 120, 360];
-
-/** The days whose triggers one text of a rule counts: those before `before`, or from `from` on. A later trigger is never
- *  due earlier among them, though it may be under the text that follows. */
-type Text = { readonly from: string | null; readonly before: string | null };
 
 /** An obligation's trigger as it is gone through, over the days that one text of its rule counts: the days still to look
  *  in, how many at the next step, and the latest moment at which an occurrence still to be found may have come overdue. */
@@ -66,70 +63,6 @@ type Walk = {
   left: number;
 };
 
-/** The moment from which an occurrence with the due date stands overdue: the end of the date, or of the latest day it
- *  may fall on; `null` where it is none that passes. */
-// canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
-function passedAt(due: DueDate): number | null {
-  const value = dueValue(due);
-  if (value === null) return null;
-  let last = Number.NEGATIVE_INFINITY;
-  for (const one of typeof value === "object" && "candidates" in value ? value.candidates : [value]) {
-    const span = bounds(one);
-    if ("refused" in span || span.latest === null) return null;
-    last = Math.max(last, Date.parse(span.latest));
-  }
-  return last;
-}
-
-/** What a due date counted from the day comes to: the moment it passes, `null` where that is not to be told of a day
- *  alone; and, where it can't be counted for a reason that is not the day's own, that reason. */
-type Counted = { readonly passed: number | null; readonly why: string | null };
-
-const NOT_COUNTED: Counted = { passed: null, why: null };
-
-/** What is counted from the day as a day; or from its noon, where a rule counts hours and a day gives it none. */
-function countedOn(state: ObligationsState, ctx: CallContext, fields: ObligationFields, day: string): Counted {
-  const { due } = fields;
-  const zone = state.zone();
-  let counted = NOT_COUNTED;
-  for (const when of [
-    { value: day, precision: "day", zone },
-    { value: `${day}T12:00`, precision: "minute", zone },
-  ] as const) {
-    let answer: DueDate;
-    // Calendar counts a lead before an event it holds alone, so here civil time counts it back from the day.
-    if (due.basis === "dependency")
-      answer = civilDue({ ...due, lead: due.lead as Lead, precedes: when, jurisdiction: state.jurisdiction() });
-    else {
-      const ask = askOf(fields, { kind: "date", ref: day, when, label: null });
-      if (ask === null) return NOT_COUNTED;
-      const read = dueDate(state.calendar, ctx, ask);
-      if (!read.ok) return { passed: null, why: read.code };
-      answer = read.value;
-    }
-    const isOfDay =
-      "undetermined" in answer && (answer.code === "anchor_undetermined" || answer.code === "rule_not_applicable");
-    const why = "undetermined" in answer && !isOfDay ? canonical([answer.code, answer.why]) : null;
-    counted = { passed: passedAt(answer), why };
-    if (!("undetermined" in answer && answer.code === "anchor_undetermined")) return counted;
-  }
-  return counted;
-}
-
-/** The moment at which what a trigger on the day starts comes overdue, or `null` where that is not to be told of a day
- *  alone, or the day is so near the other text's that it may be counted by that. A later trigger's is never earlier. */
-function passedOn(
-  state: ObligationsState,
-  ctx: CallContext,
-  fields: ObligationFields,
-  { from, before }: Text,
-  day: string,
-): number | null {
-  if (before !== null && day >= addDays(before, -MARGIN_DAYS)) return null;
-  if (from !== null && day <= addDays(from, MARGIN_DAYS)) return null;
-  return countedOn(state, ctx, fields, day).passed;
-}
-
 /** The latest moment at which anything started on the day or before it, and counted by the text, comes overdue. */
 function latestBy(
   state: ObligationsState,
@@ -140,57 +73,20 @@ function latestBy(
 ): number {
   const after = addDays(day, MARGIN_DAYS);
   for (const further of FURTHER_DAYS) {
-    const passed = passedOn(state, ctx, fields, text, addDays(after, further));
+    const passed = momentOn(state, ctx, fields, text, addDays(after, further));
     if (passed !== null) return passed;
   }
   // What must come before an event is due before it.
   return fields.due.basis === "dependency" ? Date.parse(`${after}T00:00:00Z`) : Number.POSITIVE_INFINITY;
 }
 
-/** The latest day, of those from the first to the last, on which something started may have come overdue by the moment;
- *  `null` where there is none. */
-function lastDayBy(
-  state: ObligationsState,
-  ctx: CallContext,
-  fields: ObligationFields,
-  text: Text,
-  first: string,
-  last: string,
-  until: number,
-): string | null {
-  const mayHave = (day: string): boolean => {
-    const passed = passedOn(state, ctx, fields, text, addDays(day, -MARGIN_DAYS));
-    return passed === null || passed <= until;
-  };
-  if (!mayHave(first)) return null;
-  let [low, high] = [0, Math.round((Date.parse(last) - Date.parse(first)) / DAY_MS)];
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    if (mayHave(addDays(first, middle))) low = middle;
-    else high = middle - 1;
-  }
-  return addDays(first, low);
-}
-
-/** The day from which the text of the rule the due date is counted by reads otherwise, or `null` where none is held. A
- *  time that starts from that day on is counted by the later text, which may end one sooner than an earlier one. */
-// canon:9d0fng — Where a source leaves an extension's start open, both readings are counted and the due date is uncertain
-function textChangesOn(state: ObligationsState, { due }: ObligationFields): string | null {
-  if (!("rule" in due)) return null;
-  const { deadlines } = state.jurisdiction().view;
-  const rule = (Array.isArray(deadlines) ? deadlines : []).find((one) => isObject(one) && one.rule === due.rule);
-  if (!isObject(rule) || !isObject(rule.amended)) return null;
-  return isCalendarDateText(rule.amended.from) ? rule.amended.from : null;
-}
-
 /** Where the walks through an obligation's trigger begin, for what came overdue by the moment: one, or one for each text
- *  of its rule. A due date counted from the trigger may come before it, so days ahead are looked in too. There is none
- *  where no due date can be counted, for the same reason on the first day and the last. */
+ *  of its rule. There is none where no due date can be counted, for the same reason on the first day and the last. */
 function walksOf(state: ObligationsState, ctx: CallContext, held: Held, asOf: Instant, until: number): readonly Walk[] {
   const fields = fieldsOf(held);
   const today = dayOf(state, asOf);
   const from = windowStart(state, held, today);
-  const ahead = timedFromTrigger(fields.due) ? addDays(today, AHEAD_DAYS) : today;
+  const ahead = lastAhead(state, fields, today);
   const changes = textChangesOn(state, fields);
   const texts: readonly Text[] =
     changes === null
@@ -211,7 +107,7 @@ function walksOf(state: ObligationsState, ctx: CallContext, held: Held, asOf: In
     if (first > last) return [];
     const { why } = countedOn(state, ctx, fields, first);
     if (why !== null && why === countedOn(state, ctx, fields, last).why) return [];
-    const to = lastDayBy(state, ctx, fields, one, first, last, until);
+    const to = lastDayBy(state, ctx, fields, one, { first, last }, until);
     if (to === null) return [];
     const left = latestBy(state, ctx, fields, one, to);
     return [{ ...shared, text: one, from: first, to, days: STRETCH_DAYS, left }];
@@ -241,8 +137,7 @@ async function step(
     ctx,
     id,
     fields,
-    first,
-    last,
+    { from: first, to: last },
     "concerning",
     !timedFromTrigger(fields.due),
   );

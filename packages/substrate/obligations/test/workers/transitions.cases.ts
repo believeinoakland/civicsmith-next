@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { factsDue } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
-import { setStatus } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   liveDeadlines,
@@ -49,6 +49,7 @@ import {
   looked,
   norm,
   payment,
+  RULE,
   refusedWith,
   value,
   type World,
@@ -70,6 +71,21 @@ async function twoDuties(w: World) {
     }),
   );
   return { clerk, n, early, late };
+}
+
+/** A notice due three days before each vote of the selectboard, and its vote of 22 March. */
+async function noticeOfVote(w: World) {
+  const council = await entity(w, "body", "Selectboard");
+  const vote = await event(w, "vote", "2026-03-22", [council]);
+  const id = await declared(
+    w,
+    fields(council, await norm(w), {
+      source: { kind: "dependency", why: "the notice must precede the vote" },
+      trigger: { kind: "event", eventKind: "vote", entity: council },
+      due: { basis: "dependency", lead: 3, why: "posted three days before the vote" },
+    }),
+  );
+  return { id, vote };
 }
 
 const all = async (w: World, over: Record<string, unknown> = {}, ctx = w.ctx.ann) =>
@@ -355,6 +371,110 @@ export const Cases = casesObject({
       const { items } = value(overdueNoticed(w.obligations, w.ctx.ann, null, 500));
       assert.ok(items.some((one) => one.occurrence === latest[0]));
     },
+
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+  "a notice due three days before a vote is a live deadline before it, and told overdue as its day passes, once":
+    async (s) => {
+      const w = await world(s);
+      at(w, "2026-03-10T16:00:00Z");
+      const { id, vote } = await noticeOfVote(w);
+      await fireOnce(w);
+      const live = () => value(liveDeadlines(w.obligations)(w.ctx.ann)).map((one) => one.ask);
+      assert.deepEqual(live(), [
+        { basis: "dependency", precedes: vote.id, lead: 3, why: "posted three days before the vote" },
+      ]);
+      const told = () => value(overdueNoticed(w.obligations, w.ctx.ann, null, 500)).items;
+      assert.deepEqual(told(), []);
+      at(w, "2026-03-20T16:00:00Z");
+      await firePass(w);
+      assert.deepEqual(
+        told().map((one) => [one.obligation, one.cause, one.asOf, one.derivation.dueDate?.value]),
+        [[id, "due_passed", "2026-03-20T16:00:00Z", "2026-03-19"]],
+      );
+      at(w, "2026-03-23T16:00:00Z");
+      await firePass(w);
+      assert.equal(told().length, 1, "the vote's own day tells nothing more");
+    },
+
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
+  "a duty due on a day stated before its vote, or years ahead of it, is a live deadline and told as that day passes":
+    async (s) => {
+      const w = await world(s);
+      at(w, "2026-03-10T16:00:00Z");
+      const [council, board, n] = [
+        await entity(w, "body", "Selectboard"),
+        await entity(w, "body", "Board"),
+        await norm(w),
+      ];
+      await event(w, "vote", "2026-03-25", [council]);
+      await event(w, "vote", "2028-10-01", [board]);
+      const duty = (entity: string, due: unknown) =>
+        declared(w, fields(council, n, { trigger: { kind: "event", eventKind: "vote", entity }, due }));
+      const stated = await duty(council, { basis: "window", date: day("2026-03-19") });
+      const long = await duty(board, { basis: "dependency", lead: 900, why: "the works must be done by the vote" });
+      await firePass(w);
+      assert.equal(value(liveDeadlines(w.obligations)(w.ctx.ann)).length, 2);
+      const told = () => value(overdueNoticed(w.obligations, w.ctx.ann, null, 500)).items.map((one) => one.obligation);
+      at(w, "2026-03-20T16:00:00Z");
+      await firePass(w);
+      assert.deepEqual(told(), [stated]);
+      at(w, "2026-04-20T16:00:00Z");
+      await firePass(w);
+      assert.deepEqual(told(), [stated, long]);
+    },
+
+  // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
+  "an occurrence recorded overdue before its vote is recorded anew once its rule counts on from the vote": async (
+    s,
+  ) => {
+    const w = await world(s);
+    at(w, "2026-03-20T16:00:00Z");
+    const { id } = await noticeOfVote(w);
+    await firePass(w);
+    await wrote(w, reviseObligation, {
+      obligation: id,
+      changes: { due: { basis: "rule", rule: RULE, office: null } },
+      reason: "The duty is to answer the vote.",
+    });
+    at(w, "2026-03-21T16:00:00Z");
+    await firePass(w);
+    assert.deepEqual(
+      (await all(w, { obligation: id })).map((one) => [one.state, one.cause]),
+      [
+        ["overdue", "first_derived"],
+        ["pending", "source_changed"],
+      ],
+    );
+  },
+
+  // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  "a vote moved once its notice was recorded: the notice is told overdue by the vote's new day alone": async (s) => {
+    const w = await world(s);
+    at(w, "2026-03-10T16:00:00Z");
+    const { id, vote } = await noticeOfVote(w);
+    await fireOnce(w);
+    const moved = await wrote(w, attest, {
+      event: vote.id,
+      attestation: { testimony: { basis: "The new agenda says so.", date: "2026-04-20" } },
+    });
+    const attestation = moved.attestations.find((one) => !one.governs)?.id;
+    await wrote(w, chooseGoverning, { event: vote.id, attestation, reason: "The later agenda." });
+    const states = async () =>
+      (await all(w, { obligation: id })).map((one) => [one.state, one.derivation.dueDate?.value]);
+    at(w, "2026-03-23T16:00:00Z");
+    await firePass(w);
+    assert.deepEqual(await states(), [["pending", "2026-03-19"]]);
+    assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.ann, null, 500)).items, []);
+    at(w, "2026-04-18T16:00:00Z");
+    await firePass(w);
+    assert.deepEqual(await states(), [
+      ["pending", "2026-03-19"],
+      ["overdue", "2026-04-17"],
+    ]);
+  },
 
   // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
   "the live deadlines are the recorded occurrences left pending, overdue or undetermined, with what each is counted from":

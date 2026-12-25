@@ -40,6 +40,10 @@ export function query(reach: Reach, statement: Statement): readonly Row[] {
   return outcome.value;
 }
 
+/** Which edges mechanical writes alone had made when notes of the bundle were last cut: the number of the version live
+ *  then, and their places among its edges. */
+export type MachineEdges = { readonly version: number; readonly places: readonly number[] };
+
 /** A bundle's live row. */
 export type BundleRow = {
   readonly id: Id<string>;
@@ -53,6 +57,7 @@ export type BundleRow = {
   readonly team: string | null;
   readonly memberAuthored: boolean;
   readonly openAnnotations: number;
+  readonly machineEdges: MachineEdges | null;
   readonly flagAt: Instant | null;
   readonly flagCause: string | null;
   readonly flagSource: string | null;
@@ -73,6 +78,7 @@ function bundleOf(row: Row): BundleRow {
     team: text(row.team),
     memberAuthored: Number(row.member_authored) === 1,
     openAnnotations: Number(row.open_annotations),
+    machineEdges: JSON.parse(text(row.machine_edges) ?? "null") as MachineEdges | null,
     flagAt: text(row.flag_at) as Instant | null,
     flagCause: text(row.flag_cause),
     flagSource: text(row.flag_source),
@@ -136,11 +142,12 @@ function versionOf(row: Row, writerOf: WriterReader): VersionRow {
   };
 }
 
-/** Every version of the bundle, oldest first. */
+/** Every version of the bundle, oldest first: by the number each was given when it was written, since a version cut
+ *  (`cutEdgeNotes`) is a row added later. */
 export function versionRows(reach: Reach, bundle: string, writerOf: WriterReader): readonly VersionRow[] {
   return query(
     reach,
-    sql`SELECT * FROM ${VERSIONS} WHERE bundle = ${bundle} AND project IS ${reach.project} ORDER BY write_order`,
+    sql`SELECT * FROM ${VERSIONS} WHERE bundle = ${bundle} AND project IS ${reach.project} ORDER BY seq`,
   ).map((row) => versionOf(row, writerOf));
 }
 
