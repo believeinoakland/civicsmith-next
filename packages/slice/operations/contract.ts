@@ -980,8 +980,13 @@ export type InvestigationSource = { readonly document: Id<string> } & (
  *  A document named that the caller may not see keeps the watch that stands for it, and gets none where none does; it is
  *  answered `document_unknown` either way, as one not held is, and nothing is refused on its account. One limited to
  *  other projects than this has no watch to keep, whoever calls (`DocumentLimited`). One named no longer has its watch
- *  stopped, seen or not. Of a watch so kept nothing more is said than of any: `watches`, its looks and its items show it
- *  to whoever may see the document it is judged against, and `newsAfter` goes on telling what it finds.
+ *  stopped, seen or not.
+ *
+ *  What is answered for a document they may not see says nothing of the watch it keeps, which goes on as any does:
+ *  `watches`, its looks and its items show it to whoever may see the document it is judged against, and `newsAfter` tells
+ *  what it finds. A project has one watch of an address, so where that watch is judged against another document there,
+ *  which the caller does see, they see it go on, and can tell from it that something they may not see is still named at
+ *  that address.
  *
  *  With `null`, it keeps what the member's browser presents (`intake/fetch`'s `keepBrowser`), without which their watches
  *  don't run (`browser_unread`). That cannot be done inside a transaction, so whoever gives one does it before.
