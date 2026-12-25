@@ -63,8 +63,9 @@ export const Cases = casesObject({
     const document = await w.fetched("ann", MINUTES, TEXT);
     const ctx = await w.as("cy");
     const stood = w.transact((tx) => watchInvestigation(w.operating, tx, ctx, DUES, [document]));
-    assert.ok(stood.ok && stood.value[0] !== undefined && "watch" in stood.value[0]);
-    const { watch } = stood.value[0];
+    const [made] = stood.ok ? stood.value : [];
+    assert.ok(made !== undefined && "watch" in made && made.watch !== null);
+    const { watch } = made;
     await w.wake();
     await w.settle();
     assert.deepEqual(await looks(w, "ann", watch), []);

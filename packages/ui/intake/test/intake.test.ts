@@ -606,16 +606,21 @@ test("an unscheduled address is listed with why, and each look says what it can'
   }).keys;
   for (const key of ["screen.watched.is-paused", "screen.watched.rendered", "screen.watched.held-back"])
     assert.ok(one.includes(key), key);
+  const came = { outcome: "already_held", document: "INFO-1", capture: "d", confirmed: "same_bytes", grade: GRADE };
   const added = drawn(add, {
     memory: {
-      came: { outcome: "already_held", document: "INFO-1", capture: "d", confirmed: "same_bytes", grade: GRADE },
-      watch: "WATCH-1",
+      came,
+      watch: { id: "WATCH-1" },
       looked: { looks: [{ ...look, route: "archive" }], paused: "pause_unread" },
     },
   }).keys;
   for (const key of ["screen.watched.by-archive", "screen.watched.rendered", codeWord("operations", "pause_unread")])
     assert.ok(added.includes(key), key);
   assert.ok(!added.includes("screen.watched.is-paused"), "a pause that can't be read is not said to stand");
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  const unseen = drawn(add, { memory: { came, watch: { id: null } } });
+  assert.ok(unseen.keys.includes("screen.add.watched") && !unseen.keys.includes("screen.add.set-how-often"));
+  assert.ok(!unseen.acts.includes(OPS.watchDocument.name) && !unseen.acts.includes(OPS.checkNow.name));
 });
 
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed

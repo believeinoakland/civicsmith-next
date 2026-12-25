@@ -441,7 +441,7 @@ test("the programs' words are in the list, and each asks only for what its contr
   const asked = (of: Readonly<Record<string, string>>): Set<string> =>
     new Set(Object.values(of).flatMap(placeholdersOf));
   for (const name of asked(TEAM_COPY_WORDS))
-    assert.ok(["what", "count", "code", "fingerprint", "ends", "at", "password"].includes(name), name);
+    assert.ok(["what", "count", "code", "fingerprint", "ends", "at", "key", "password"].includes(name), name);
   for (const name of asked(BROWSER_TOOL_WORDS)) assert.ok(["team", "origin", "size"].includes(name), name);
   const feed = ["team", "slug", "case"];
   const more: Readonly<Record<string, readonly string[]>> = {

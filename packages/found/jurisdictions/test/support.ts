@@ -170,6 +170,7 @@ export function walkFacts(p: any, fn: any) {
 
   if (p.records_help) fn(p.records_help, "records_help");
   each(p.forums, "forums");
+  for (const s of ["limits", "words"]) each((p.public_registers || {})[s], `public_registers.${s}`);
 }
 
 walkFacts.at = (p: any, path: any) =>
@@ -220,6 +221,7 @@ export const sections = Object.freeze([
   "forums",
   "address_form",
   "localities",
+  "public_registers",
 ]);
 export const idSpaces = contract.idSpaces;
 export const vocabularyKeys = Object.freeze([
