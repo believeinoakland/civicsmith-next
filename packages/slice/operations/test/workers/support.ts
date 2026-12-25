@@ -639,6 +639,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     startFileSafety({
       store: bound(FILE_SAFETY_PACKAGE),
       capturing,
+      withholding,
       raw: rawFiles,
       derived: value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name)),
       keyOf: (files, digest) =>
@@ -667,6 +668,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const acquisition: AcquisitionStart = {
     store: bound(ACQUISITION_PACKAGE),
     capturing,
+    reviewing,
+    withholding,
     safety,
     looks,
     pdf: null,

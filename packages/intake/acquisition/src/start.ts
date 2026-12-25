@@ -57,13 +57,13 @@ export function startAcquisition(start: AcquisitionStart): Outcome<Acquiring, St
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
 function register(state: AcquisitionState, acquiring: Acquiring): Detail | null {
-  const { capturing, scheduler, items, record } = state.given;
+  const { withholding, scheduler, items, record } = state.given;
   const each: readonly (readonly [string, () => Registered])[] = [
     ["kernel-record", () => registerRowKind(record, D.PART_ASK_ID, (id, ctx) => resolvesAsk(state, id, ctx))],
     [
-      "intake-capture",
+      "intake-withholding",
       () =>
-        registerDocumentForgetter(capturing, PACKAGE_NAME, (tx, document, ground, by, hold) => {
+        registerDocumentForgetter(withholding, PACKAGE_NAME, (tx, document, ground, by, hold) => {
           const forgotten = forgetText(acquiring, tx, document, ground, by, hold);
           if (!forgotten.ok) throw new TypeError(`acquisition: a document was not forgotten (${forgotten.code})`);
         }),

@@ -32,7 +32,7 @@ export function sees(state: AcquisitionState, ctx: CallContext, document: string
 
 /** What the record holds of a document, where the call may see it. */
 export const heldOf = (state: AcquisitionState, ctx: CallContext, document: string): HeldDocument | null =>
-  isDocument(document) ? (heldDocuments(state.given.capturing, ctx, [document])[0] ?? null) : null;
+  isDocument(document) ? (heldDocuments(state.given.reviewing, ctx, [document])[0] ?? null) : null;
 
 /** How a document's own file stands for use now, whoever asks; `null` where it has none or may not be seen. */
 export function usedNow(state: AcquisitionState, ctx: CallContext, document: Id<string>): FileUse | null {

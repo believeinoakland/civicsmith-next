@@ -255,7 +255,7 @@ export async function newerCopiesOf(
   const { piece, holder } = seen;
   if (holder.is === "observation") return accept({ historyRead: true, newer: [], more: false });
   if (isHeld(holder)) return refuse("document_not_in_use");
-  const later = newerDocuments(state.given.capturing)(piece.document);
+  const later = newerDocuments(state.given.reviewing)(piece.document);
   if (later === null) return accept({ historyRead: false, newer: [], more: false });
   const newer: NewerCopies["newer"][number][] = [];
   for (const document of later) {

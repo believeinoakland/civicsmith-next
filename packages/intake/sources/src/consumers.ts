@@ -44,7 +44,7 @@ const gonePlace = (state: SourcesState): CaptureFeedPosition | null =>
 /** The first instant at which there is something to clear, in milliseconds, or `null`. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 function clearsAt(state: SourcesState, now: number): number | null {
-  if (documentsGone(state.given.capturing, gonePlace(state), 1).gone.length > 0) return now;
+  if (documentsGone(state.given.withholding, gonePlace(state), 1).gone.length > 0) return now;
   const first = state.row(
     sql`SELECT (SELECT min(clears_ms) FROM ${ITEM} WHERE clears_ms IS NOT NULL) AS clears, (SELECT min(ends_ms) FROM ${COUNTED}) AS counted, (SELECT min(until_ms) FROM ${PUTTING}) AS putting, (SELECT min(drop_due) FROM ${FILE}) AS dropped`,
   );
@@ -63,7 +63,7 @@ function clearsAt(state: SourcesState, now: number): number | null {
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 function followGone(state: SourcesState): boolean {
-  const { gone } = documentsGone(state.given.capturing, gonePlace(state), BATCH);
+  const { gone } = documentsGone(state.given.withholding, gonePlace(state), BATCH);
   for (const { position, document, ground, by, at, remains } of gone)
     state.write(null, (tx) => {
       for (const row of runIn(tx, sql`SELECT item FROM ${ITEM} WHERE document = ${document} AND expunged IS NULL`)) {

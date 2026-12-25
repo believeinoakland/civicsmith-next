@@ -4,7 +4,6 @@
 import assert from "node:assert/strict";
 import type { OfferedToolId } from "@civicsmith/fleet-file-scanner";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   beginUpload,
@@ -16,7 +15,7 @@ import {
 } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
-import { CAPTURE_ITEMS, heldInConfidence } from "@civicsmith/intake-withholding";
+import { heldInConfidence } from "@civicsmith/intake-withholding";
 import {
   AUTHORITY_PACKAGE,
   registerConfidentialReader,
@@ -110,6 +109,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
   addSecurityTool,
   captureReader,
@@ -162,7 +162,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
   scope: "corpus",
   tables: [],
   idKinds: [],
-  dependsOn: [FILE_SAFETY_PACKAGE.name, CAPTURE_PACKAGE.name, FETCH_PACKAGE.name],
+  dependsOn: [FILE_SAFETY_PACKAGE.name, ...CAPTURE_FAMILY.map(({ name }) => name), FETCH_PACKAGE.name],
 };
 const TIES: PackageDeclaration<"corpus"> = {
   name: pkg("substrate-ties"),
@@ -259,7 +259,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     signIns: bound(MEMBER_SIGN_INS_PACKAGE),
     attesting: bound(ATTESTATIONS_PACKAGE),
     looks: bound(LOOKS_PACKAGE),
-    capture: bound(CAPTURE_PACKAGE),
     safety: bound(FILE_SAFETY_PACKAGE),
     above: bound(ABOVE),
     scheduler: bound(SCHEDULER_PACKAGE),
@@ -275,7 +274,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     signIns: holdOf(MEMBER_SIGN_INS_PACKAGE),
     attesting: holdOf(ATTESTATIONS_PACKAGE),
     looks: holdOf(LOOKS_PACKAGE),
-    capture: holdOf(CAPTURE_PACKAGE),
     safety: holdOf(FILE_SAFETY_PACKAGE),
     above: holdOf(ABOVE),
     scheduler: holdOf(SCHEDULER_PACKAGE),
@@ -334,7 +332,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     value(bindRecordPackage(record, scopes.corpus, declaration, types));
   const provenanceHold = recordHold(PROVENANCE_PACKAGE);
   const looksHold = recordHold(LOOKS_PACKAGE);
-  const captureHold = recordHold(CAPTURE_PACKAGE, [INFORMATION]);
   const safetyHold = recordHold(FILE_SAFETY_PACKAGE);
   const linksTo = value(registerEdgeKind(recordHold(TIES), "links_to", "the source of one links to the other"));
   const provenance = value(startProvenance(stores.provenance, provenanceHold, holds.provenance, clock));
@@ -427,47 +424,45 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const bucket = timeless(env.FILES);
   const filesOf = filesName(state, options.newFiles);
   const captured = value(openFiles(bucket, filesOf, "captured"));
-  const capturing = value(
-    startCapture({
-      store: stores.capture,
-      files: captured,
-      derived: value(openFiles(bucket, filesOf, "derived", CAPTURE_PACKAGE.name)),
-      ops: holds.capture,
-      record: captureHold,
-      scheduler: schedulerOf(CAPTURE_PACKAGE),
-      items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
-      provenance,
-      fetching,
-      attesting,
-      signIns,
-      looks,
-      linksTo,
-      contribute,
-      activeMember,
-      joined: (project, member) => {
-        const { projects = [] } = SIGHTS[member] ?? {};
-        return projects !== "all" && projects.includes(project) && activeMember(member);
-      },
-      owners,
-      everyProject: () => [...here.projects.keys()] as unknown as readonly never[],
-      systemOf: () => null,
-      systemKnown: () => true,
-      demandKnown: () => true,
-      redactor: null,
-      forgetters: [FILE_SAFETY_PACKAGE.name],
-      resting: [],
-      clock,
-      randomness,
-    }),
-  );
-  value(registerConfidentialReader(members.root, heldInConfidence(capturing)));
-  value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
+  const { capturing, reviewing, withholding, rawFiles } = startCaptureFamily({
+    holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
+    recordOf: (of, types) => recordHold(of, types),
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, kinds)),
+    derivedOf: (of) => value(openFiles(bucket, filesOf, "derived", of.name)),
+    captured,
+    provenance,
+    fetching,
+    attesting,
+    signIns,
+    looks,
+    linksTo,
+    contribute,
+    activeMember,
+    joined: (project, member) => {
+      const { projects = [] } = SIGHTS[member] ?? {};
+      return projects !== "all" && projects.includes(project) && activeMember(member);
+    },
+    owners,
+    everyProject: () => [...here.projects.keys()] as unknown as readonly never[],
+    systemOf: () => null,
+    systemKnown: () => true,
+    demandKnown: () => true,
+    redactor: null,
+    largeArchives: null,
+    forgetters: [FILE_SAFETY_PACKAGE.name],
+    resting: [],
+    clock,
+    randomness,
+  });
+  value(registerConfidentialReader(members.root, heldInConfidence(withholding)));
+  value(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
 
   const derived = value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name));
   const start: FileSafetyStart = {
     store: stores.safety,
     capturing,
-    raw: rawFiles(capturing),
+    withholding,
+    raw: rawFiles,
     derived,
     keyOf: (files, digest) =>
       files === "derived" ? fileKey(filesOf, files, digest, FILE_SAFETY_PACKAGE.name) : fileKey(filesOf, files, digest),
@@ -633,6 +628,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     start,
     safety,
     capturing,
+    reviewing,
     captured,
     scheduler,
     derived,

@@ -74,6 +74,8 @@ import type {
   WordsMalformed,
 } from "@civicsmith/intake-capture";
 import type { AsData, FileSafety, HeldWhy, HoldRelease, NextTry } from "@civicsmith/intake-file-safety";
+import type { Reviewing } from "@civicsmith/intake-review";
+import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -252,16 +254,19 @@ export type Acquiring = Branded<object, "Acquiring">;
 // canon:rzcxsc — With no jurisdiction profile set, a copy recognizes local documents through every profile it holds
 export type ViewReader = () => View;
 
-/** What acquisition is given at startup: its store handle; the handles of capture, file safety and the log of looks;
- *  the clients of the PDF worker and the OCR worker, each `null` where the team's copy has none; this program's build,
- *  `null` where its deployment states none; its holds on ops, the record, the scheduler, the work kernel and the
- *  catalog of items; the readers of the active profiles, of the contribute capability and of a member's place in a
- *  project; the clock and the randomness. It reaches entities, ties and time through ops alone. */
+/** What acquisition is given at startup: its store handle; the handles of capture, review (the documents held),
+ *  withholding (by which it forgets a document expunged), file safety and the log of looks; the clients of the PDF
+ *  worker and the OCR worker, each `null` where the team's copy has none; this program's build, `null` where its
+ *  deployment states none; its holds on ops, the record, the scheduler, the work kernel and the catalog of items; the
+ *  readers of the active profiles, of the contribute capability and of a member's place in a project; the clock and the
+ *  randomness. It reaches entities, ties and time through ops alone. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export type AcquisitionStart = {
   readonly store: PackageStore;
   readonly capturing: Capturing;
+  readonly reviewing: Reviewing;
+  readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
   readonly looks: Looks;
   readonly pdf: PdfWorker | null;
@@ -284,7 +289,7 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what acquisition is given; registers its consumers, the row kind of `PART_ASK_ID` and the producers of
  *  `ACQUISITION_ITEMS`; gives the log of looks its frontier's channels `held` at the content and meaning levels and
- *  `mention` at the meaning level, and its reader of what could be read better at the content level; gives capture
+ *  `mention` at the meaning level, and its reader of what could be read better at the content level; gives withholding
  *  `forgetText`, for what it must forget of a document that is removed (`registerDocumentForgetter`); provides every
  *  op below; and returns the handle, or refuses. Called once by the composition root, at startup, which then fills
  *  the slots below. While no text index or no reading listener is registered, no document is read, and each that
@@ -1074,7 +1079,7 @@ export const linesOf: Op<
 
 /** One thing a document holds beside its text. `table`: a word-processing table, with its grid. `image`: a picture of
  *  the file, by its hash and part, or painted on a page. `name`: a workbook's defined name or table, and its range.
- *  `link`: a link the document makes, never followed; a web page's are capture's (`linksOf`). `envelope`: a tracked
+ *  `link`: a link the document makes, never followed; a web page's are review's (`linksOf`). `envelope`: a tracked
  *  change, a comment, a hidden slide, which one the deck's order leaves out is too, a hidden shape, or a slide's notes,
  *  with its author and date as the file states them; or a workbook's hidden sheet, rows or columns, whose cells are
  *  read as any others and said to be hidden. `active`: a part that could act if the file were opened, found and never
@@ -2429,7 +2434,7 @@ export const readingsAfter: (
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground, the member and what the litigation hold's check answered of the document, and removes all that is held here of it, leaving a tombstone for each table: its text and
  *  that text's place in the index, its readings past and present, what they name, proposals and stated readings with
- *  their quotes, and what was interpreted. It is given to capture's `registerDocumentForgetter`, where a refusal is
+ *  their quotes, and what was interpreted. It is given to withholding's `registerDocumentForgetter`, where a refusal is
  *  thrown, so that nothing is removed. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
