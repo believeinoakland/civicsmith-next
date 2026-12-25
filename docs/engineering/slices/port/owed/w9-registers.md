@@ -16,6 +16,7 @@ The second of the three pieces of the registers; it lands with the others in the
 - `slice/registers`, `d5kpaf`: a removed row's mark holds by every key and set of columns its register's rows were known and kept by (`RowRemovedAlready`), those kept no longer too, as long as the file has them.
 - `slice/registers`, `p5p0rd`: a reading that asks again after a stop goes on at once (`keepRows`), and what a stop left put by goes by itself.
 - `slice/registers`, `2tmbhk`: a kept file of a register that a member named, whose files have no address, is filed under the digest of the file it came from, not the address the member gave.
+- `slice/registers`, `nae866m3v`: as a reading finds a row gone or not found, `intake/capture` is told only of the files of rows that moved then, never again of those told before.
 - `slice/register-list`: the comment of `forgetStatedWords` says that the hold's check is asked of the whole store.
 
 ## Owed by others

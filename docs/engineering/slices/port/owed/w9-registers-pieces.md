@@ -4,7 +4,7 @@ The two are their packages' contracts now, with every item bound to `later` of `
 
 ## Changed from the papers
 
-Taken out, since nothing removes a whole import (item [716](../../../../harvest/rulings/716.md); `qbvwmqbbs` still stands open, and Bob's answer governs):
+Taken out, since nothing removes a whole import (item [716](../../../../harvest/rulings/716.md); Bob agreed for a register's import on 25 December 2026, on `qbvwmqbbs`, "As recommended.", item 799 (c)):
 
 - `slice/register-imports`: `import` of `RegisterWordsItem`; what `expungeRegisterWords` and `NothingToExpunge` said of one, and the refusal `not_joined`; the row "expunged" at `RegisterImport`, which says now that an import is stopped and what stays; what `ImportReading` said of a reading that goes with its import. `registerWordsExpungedUnderHold` has no `project` and no `over`: a register is of no project, and any hold in the team covers it.
 - `slice/registers`: what `FileOrder` and `RowStanding` said of an expunged import. `AskedOfFile` never answers `null`, since a reading is never lost; where it throws, a file speaks only of the rows something was written of (`registerImportsSeen`).
@@ -21,7 +21,7 @@ Said otherwise, for whoever writes the code:
 
 Looked up on `main` and in `slice/register-list`, and as the papers have them: `CivilPeriod`, `comparePeriods` and `compare`; `FigureStanding`; every item of `found/register-files`; `admitRegisterPart`; `madeFrom`, `Arrived.from`, `transportOf`, `recordSourceStatus`; `giveWayToCopy` and the forgetters; `StandingActs` and `fetchingPause`; `newRequestId`; the log of looks; `RefusalFact`; `RowPlaces`; and `InterestSource`, `registerInterestSource` and `InterestTurns` of `slice/follow-readings` on claude/w8-follow-pieces.
 
-A case left: where the better file is one that only a hidden project's reading found as it was, a member who sees it is asked for the reason before the lesser one comes in, but if none is given the file says `none_needed` to them as to everybody. To say otherwise would need an answer for each call, and tell nothing that the list of files doesn't show them.
+The case left here, of a better file that only a hidden project's reading knows, is settled (item [777](../../../../harvest/rulings/777.md), `9pvqmf`): whoever is told of that file reads that no reason was given yet, and everybody else that none is needed (`WhyLesser`; [`w9-registers.md`](w9-registers.md)).
 
 ## Owed by others
 
