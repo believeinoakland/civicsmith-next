@@ -825,14 +825,14 @@ export const Cases = casesObject({
     const post = await line(w, pat, firm, { valid: days("2018-01-01", "2020-12-31") });
     const vote = await voted(w, xan, await event(w, "vote", "2021-06-01", [firm]));
     const related = { kind: "related_to", capacity: null, valid: days(null, null) };
-    // Each but the last rests on a document of its own that Bo may not see: 23 by 22 ways to go, past the 500 of a row.
+    // Each but the last rests on a document of its own that Bo may not see: 60 and 50 lines, past the 100 of a row.
     const lines = async (from: string, to: string, count: number) => {
       const made: string[] = [];
       for (let i = 1; i < count; i += 1)
         made.push(await line(w, from, to, { ...related, basis: { passage: onPage(document(w, true)) } }));
       return [...made, await line(w, from, to, related)];
     };
-    const [ones, twos] = [await lines(pat, kim, 23), await lines(kim, xan, 22)];
+    const [ones, twos] = [await lines(pat, kim, 60), await lines(kim, xan, 50)];
     await gated(w, {
       from: { line: "holds", sector: null },
       to: { eventRole: "voted" },

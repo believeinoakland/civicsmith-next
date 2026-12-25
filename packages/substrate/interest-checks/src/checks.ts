@@ -49,10 +49,12 @@ import { CHECK_COUNT, CHECK_GATE, CHECK_RESULT, CHECK_SWITCH, CHECK_VERSION, RUN
 import {
   earliest,
   holdsRole,
-  type Lines,
-  type LinesRead,
+  type Leg,
+  type LegRead,
   latest,
-  linesRead,
+  legsRead,
+  linesSince,
+  linesTold,
   othersIn,
   type Saying,
   type SectorFound,
@@ -505,7 +507,7 @@ function judging(state: ChecksState, ctx: CallContext): (rows: readonly [Row, ..
     known.set(input.id, isSeen);
     return isSeen;
   };
-  const seesLines = ({ lines }: LinesRead): boolean => lines.every((id) => sees({ owner: "line", id }));
+  const seesLine = (id: string): boolean => sees({ owner: "line", id });
   const versions = new Map<string, { readonly denominator: string; readonly counted: number | null }>();
   const versionTold = (check: string, version: number) => {
     const key = `${check} ${version}`;
@@ -537,16 +539,16 @@ function judging(state: ChecksState, ctx: CallContext): (rows: readonly [Row, ..
     });
     const told = new Map<string, Told>();
     for (const { paths, joins } of seen) {
-      const [path, join] = [paths.find(seesLines), joins.find(seesLines)];
-      if (path === undefined || join === undefined) continue;
-      const derivation = [first.id, ...path.lines, second.id, ...join.lines] as Id<string>[];
+      const [path, join] = [linesTold(paths, seesLine), linesTold(joins, seesLine)];
+      if (path === null || join === null) continue;
+      const derivation = [first.id, ...path, second.id, ...join] as Id<string>[];
       const key = resultKey(check, version, derivation);
       if (told.has(key)) continue;
       // Every way that the call sees and that holds by these lines says when a run raised the result, though it be told
       // of that way by lines before these.
       const found = seen.flatMap((way) => {
-        const [by, joined] = [linesIn(way.paths, path.lines), linesIn(way.joins, join.lines)];
-        return by === undefined || joined === undefined ? [] : [latest([way.since, by.since, joined.since])];
+        const [by, joined] = [linesSince(way.paths, path), linesSince(way.joins, join)];
+        return by === null || joined === null ? [] : [latest([way.since, by, joined])];
       });
       told.set(key, {
         key,
@@ -556,10 +558,6 @@ function judging(state: ChecksState, ctx: CallContext): (rows: readonly [Row, ..
     return [...told.values()];
   };
 }
-
-/** The lines given, among those by which a way holds. */
-const linesIn = (held: readonly LinesRead[], lines: Lines): LinesRead | undefined =>
-  held.find((one) => one.lines.length === lines.length && one.lines.every((id, at) => id === lines[at]));
 
 /** What the checks shown for the project noticed, as the call is told it, in the order of the results' keys, from the
  *  place on. */
@@ -676,7 +674,7 @@ type EndFact = Input & {
 /** The most facts of one kind that one read of an entity's takes: what follows is read after it, until all is read. */
 const FACTS_READ = 500;
 
-/** The most of what was read last that is kept at hand, in lines, acts or paths, so that a firing never holds all that it
+/** The most of what was read last that is kept at hand, in lines or acts, so that a firing never holds all that it
  *  has read. */
 const AT_HAND = 10_000;
 
@@ -860,50 +858,36 @@ function ordered(first: EndFact, second: EndFact, order: CheckCondition["order"]
   return "max" in gap && gap.max <= order.withinDays;
 }
 
-/** Lines one after another that lead from one entity to another, with what a reader must see to see them all: the
- *  documents they rest on and the events that bound them. */
-type Path = { readonly lines: Lines; readonly needs: readonly string[] };
+/** Where the two are one, so no line is needed. */
+const HERE: Leg = { line: null, step: 0, via: null };
 
-const HERE: Path = { lines: [], needs: [] };
+/** A line that leads to an entity or from it, by which two of them meet. */
+type Half = { readonly line: string; readonly via: string };
 
-/** The path with one more line. */
-function along(path: Path, line: Line): Path {
-  const { from, to } = line.valid.valid;
-  const events = [from, to].flatMap((bound: unknown) => (isObject(bound) ? [text(bound.event)] : []));
-  const documents = "passage" in line.basis ? [line.basis.passage.document as string] : [];
-  return { lines: [...path.lines, line.id], needs: [...new Set([...path.needs, ...documents, ...events])] };
+/** The legs that lead from one entity to another: the lines that do by themselves, then the firsts that some second
+ *  meets, then the seconds, each in the order given. */
+function legsOf(whole: readonly string[], firsts: readonly Half[], seconds: readonly Half[]): readonly Leg[] {
+  const met = new Set(seconds.map(({ via }) => via));
+  return [
+    ...whole.map((line): Leg => ({ line, step: 0, via: null })),
+    ...firsts.filter(({ via }) => met.has(via)).map((half): Leg => ({ ...half, step: 1 })),
+    ...seconds.map((half): Leg => ({ ...half, step: 2 })),
+  ];
 }
 
-/** The paths that lead to one place, in the order added, but for those that nobody sees who doesn't see one before. Of
- *  what is kept, each reader is told by the first they see, which is the one they would be told by were nothing held that
- *  they may not see. */
-// canon:m3nb22 — A count is a disclosure
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-class Paths {
-  readonly kept: Path[] = [];
-  /** What each path kept needs, as one text. A path is looked up by every choice of its own needs, which are six at most
-   *  (a document and two events for each of two lines), and never beside each path kept: they may be very many. */
-  readonly #needs = new Set<string>();
-
-  add(path: Path): void {
-    const choices = [...path.needs].sort().reduce((some, id) => [...some, ...some.map((one) => `${one} ${id}`)], [""]);
-    if (choices.some((one) => this.#needs.has(one))) return;
-    this.#needs.add(choices.at(-1) as string);
-    this.kept.push(path);
-  }
-}
-
-/** The paths joining two counterparties, none where nothing does: they are the same one where no kinds are named; else a
+/** The legs joining two counterparties, none where nothing does: they are the same one where no kinds are named; else a
  *  standing line of the kinds from the first (or the body it is a post in or part of) to the second. */
-function joinOf(held: Held, a: string, b: string, join: readonly LineKind[] | null): readonly Path[] {
+function joinOf(held: Held, a: string, b: string, join: readonly LineKind[] | null): readonly Leg[] {
   if (join === null) return a === b ? [HERE] : [];
-  const starts = [{ start: a, path: HERE }];
-  for (const line of held.lines(a, ["post_in", "part_of"], "from"))
-    starts.push({ start: line.to.entity, path: along(HERE, line) });
-  const paths = new Paths();
-  for (const { start, path } of starts)
-    for (const line of held.lines(start, join, "from")) if (line.to.entity === b) paths.add(along(path, line));
-  return paths.kept;
+  const toSecond = (start: string): readonly string[] =>
+    held.lines(start, join, "from").flatMap((line) => (line.to.entity === b ? [line.id] : []));
+  const bodies = held
+    .lines(a, ["post_in", "part_of"], "from")
+    .map((line): Half => ({ line: line.id, via: line.to.entity }));
+  const seconds = [...new Set(bodies.map(({ via }) => via))].flatMap((via) =>
+    toSecond(via).map((line): Half => ({ line, via })),
+  );
+  return legsOf(toSecond(a), bodies, seconds);
 }
 
 /** The other end of a line, from the entity given at one end. */
@@ -913,42 +897,38 @@ const farEnd = (line: Line, entity: string): string | null => {
 };
 
 /** Whom a person reaches through at most two standing "related to" and "associate of" lines, the person among them, in
- *  the order of their ids; and the paths that lead to one of them, the shortest first and then in the order recorded,
- *  read for one at a time, since a person may reach very many. */
-type Reach = { readonly others: readonly string[]; readonly pathsTo: (other: string) => readonly Path[] };
+ *  the order of their ids; and the legs that lead to one of them, in the order recorded, read for one at a time, since a
+ *  person may reach very many. */
+type Reach = { readonly others: readonly string[]; readonly pathsTo: (other: string) => readonly Leg[] };
 
 function reach(held: Held, person: string, hops: number): Reach {
-  // The paths of one line, by whom each leads to, and the place of each in the order recorded.
-  const near = new Map<string, Paths>();
-  const places = new Map<Path, number>();
+  // The person's own lines, by whom each leads to, with the place of each in the order recorded.
+  const near = new Map<string, (Half & { readonly at: number })[]>();
   if (hops > 0)
     for (const [at, line] of held.lines(person, HOP_KINDS, "both").entries()) {
-      const one = farEnd(line, person);
-      if (one === null || one === person) continue;
-      const steps = near.get(one) ?? new Paths();
-      near.set(one, steps);
-      const path = along(HERE, line);
-      places.set(path, at);
-      steps.add(path);
+      const via = farEnd(line, person);
+      if (via === null || via === person) continue;
+      const known = near.get(via) ?? [];
+      near.set(via, known);
+      known.push({ line: line.id, via, at });
     }
   const others = new Set([person, ...near.keys()]);
   if (hops > 1)
     for (const one of near.keys())
       for (const line of held.lines(one, HOP_KINDS, "both")) others.add(farEnd(line, one) ?? person);
-  const pathsTo = (other: string): readonly Path[] => {
+  const pathsTo = (other: string): readonly Leg[] => {
     if (other === person) return [HERE];
-    const direct = near.get(other)?.kept ?? [];
-    if (hops < 2) return direct;
-    const further = held.lines(other, HOP_KINDS, "both").flatMap((line) => {
-      const one = farEnd(line, other);
-      const firsts = one === null ? [] : (near.get(one)?.kept ?? []);
-      return firsts.map((path) => ({ at: places.get(path) ?? 0, path: along(path, line) }));
+    const whole = (near.get(other) ?? []).map(({ line }) => line);
+    if (hops < 2) return legsOf(whole, [], []);
+    const seconds = held.lines(other, HOP_KINDS, "both").flatMap((line): readonly Half[] => {
+      const via = farEnd(line, other);
+      return via !== null && near.has(via) ? [{ line: line.id, via }] : [];
     });
-    // The sort is stable, so the second lines that follow one first line stay in the order recorded.
-    const paths = new Paths();
-    for (const path of direct) paths.add(path);
-    for (const { path } of further.sort((a, b) => a.at - b.at)) paths.add(path);
-    return paths.kept;
+    const firsts = [...new Set(seconds.map(({ via }) => via))]
+      .flatMap((via) => near.get(via) ?? [])
+      .sort((a, b) => a.at - b.at)
+      .map(({ line, via }): Half => ({ line, via }));
+    return legsOf(whole, firsts, seconds);
   };
   return { others: [...others].sort(), pathsTo };
 }
@@ -993,8 +973,8 @@ type Match = {
   readonly ends: readonly [Input, Input];
   readonly rests: readonly SectorFound[];
   readonly says: readonly Saying[];
-  readonly paths: readonly Path[];
-  readonly joins: readonly Path[];
+  readonly paths: readonly Leg[];
+  readonly joins: readonly Leg[];
 };
 
 /** What the first or the second fact of a match was read to say of the counterparty it is joined by and, in an order, of
@@ -1008,7 +988,7 @@ function sayings(fact: EndFact, counterparty: string, placed: Moment | null, isO
 }
 
 /** The most that one segment of a unit goes through before another begins: the two facts and counterparties it tries, and
- *  for a match every line or two by which it holds beyond the first. */
+ *  for a match every line by which it holds beyond the first. */
 const TRIED_MAX = 500;
 
 /** Where in a unit the work stands, by ids in their order: whom the person reaches, the first fact and the second, and
@@ -1040,7 +1020,7 @@ function* steps(
 ): Generator<Step> {
   if (firsts.length === 0) return;
   const isOrdered = condition.order?.after === true;
-  const joining = new AtHand<Path>();
+  const joining = new AtHand<Leg>();
   const { others, pathsTo } = reach(held, person, condition.hops);
   for (const other of others) {
     if (isBefore([other], from)) continue;
@@ -1115,9 +1095,9 @@ function* evaluate(held: Held, check: InterestCheck, person: string, from: Place
 /** The most facts that one row of those counting a person holds. */
 const COUNT_PART = 500;
 
-/** The most lines, or two one after another, that one row of a match holds of those that lead to the second's holder, and
- *  of those that join the counterparties. */
-const LINES_PART = 500;
+/** The most lines that one row of a match holds of those that lead to the second's holder, and of those that join the
+ *  counterparties. */
+const LINES_PART = 100;
 
 /** What a unit's segment writes: each match it found, held once, in as many rows as its lines take, stamped with the
  *  pass, with since when each thing it rests on was read. */
@@ -1129,7 +1109,6 @@ function holdFound(
   at: Instant,
   pass: number,
 ): void {
-  const linesOf = (paths: readonly Path[]): readonly Lines[] => paths.map(({ lines }) => lines);
   for (const { ends, rests, says, paths, joins } of found) {
     const [first, second] = ends;
     const way = canonicalJson(says as unknown as JsonValue);
@@ -1140,12 +1119,12 @@ function holdFound(
     const read: Omit<Way, "raised"> = {
       rests: sectorsRead(heldIn(held, "rests"), rests, at),
       says: sayingsRead(state, ctx, heldIn(held, "says"), says, at),
-      paths: linesRead(heldIn(held, "paths"), linesOf(paths), at),
-      joins: linesRead(heldIn(held, "joins"), linesOf(joins), at),
+      paths: legsRead(heldIn(held, "paths"), paths, at),
+      joins: legsRead(heldIn(held, "joins"), joins, at),
     };
     const parts = Math.ceil(Math.max(read.paths.length, read.joins.length) / LINES_PART);
     for (let part = 0; part < parts; part += 1) {
-      const linesOfPart = (all: readonly LinesRead[]) =>
+      const linesOfPart = (all: readonly LegRead[]) =>
         JSON.stringify(all.slice(part * LINES_PART, (part + 1) * LINES_PART));
       const [both, rest, said] = part === 0 ? [ends, read.rests, read.says] : [[], [], []];
       runIn(

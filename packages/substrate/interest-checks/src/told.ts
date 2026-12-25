@@ -170,19 +170,25 @@ type Read = {
 /** Lines one after another, by which a match was found to hold. */
 export type Lines = readonly string[];
 
-/** Lines by which a match holds, with when a run first read that they do. */
-export type LinesRead = { readonly lines: Lines; readonly since: Instant };
+/** One line among those that lead from one entity to another, as a run finds it: by itself (`step` 0; `line` is `null`
+ *  where the two are one and no line is needed), or as the first or the second of two, by the entity where the two meet
+ *  (`via`). Every first with every second that meets it there leads the whole way, and those pairs are never made or
+ *  held: they would grow with the product of the two. */
+export type Leg = { readonly line: string | null; readonly step: 0 | 1 | 2; readonly via: string | null };
+
+/** A leg as held, with the entity it meets the other at in turn, since a merge may give it another. */
+export type LegRead = Omit<Leg, "via"> & { readonly via: readonly Turn[] };
 
 /** A way two records were found to match: when a run first raised it, the sectors read for it, and each thing its events
  *  say with since when it was read; and the lines by which it holds, those that lead to the second record's holder
- *  (`paths`) and those that join the two counterparties (`joins`), in the order that a reader is told it by: by the
- *  first of each that they see. One that rests on no event says nothing. */
+ *  (`paths`) and those that join the two counterparties (`joins`), each step's in the order recorded. One that rests on
+ *  no event says nothing. */
 export type Way = {
   readonly raised: Instant;
   readonly rests: readonly SectorRead[];
   readonly says: readonly SayingRead[];
-  readonly paths: readonly LinesRead[];
-  readonly joins: readonly LinesRead[];
+  readonly paths: readonly LegRead[];
+  readonly joins: readonly LegRead[];
 };
 
 /** A thing an event says, with since when the runs have read it. */
@@ -227,10 +233,52 @@ export const sayingsRead = (
 ): readonly SayingRead[] =>
   found.map((saying, i) => ({ saying, read: readNow(state, ctx, saying, held[i]?.read ?? null, now) }));
 
-/** The lines by which a run finds a way to hold, in its order, those kept with when it was that a run read them first. */
-export function linesRead(held: readonly LinesRead[], found: readonly Lines[], now: Instant): readonly LinesRead[] {
-  const since = new Map(held.map((one) => [one.lines.join(" "), one.since]));
-  return found.map((lines) => ({ lines, since: since.get(lines.join(" ")) ?? now }));
+/** The legs by which a run finds a way to hold, in its order, each with since when the runs have read it so. */
+export function legsRead(held: readonly LegRead[], found: readonly Leg[], now: Instant): readonly LegRead[] {
+  const before = new Map(held.map(({ line, step, via }) => [`${step} ${line}`, via]));
+  return found.map(({ line, step, via }) => ({
+    line,
+    step,
+    via: turnsRead(before.get(`${step} ${line}`) ?? [], via, now),
+  }));
+}
+
+/** The first lines of the legs that a reader sees whole: one that leads by itself, else the first of two that a second
+ *  they see meets, with the first such second; or `null` where they see none. */
+// canon:m3nb22 — A count is a disclosure
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function linesTold(legs: readonly LegRead[], sees: (line: string) => boolean): Lines | null {
+  const seen = (leg: LegRead): boolean => leg.line === null || sees(leg.line);
+  const whole = legs.find((leg) => leg.step === 0 && seen(leg));
+  if (whole !== undefined) return whole.line === null ? [] : [whole.line];
+  const seconds = new Map<string | null, string>();
+  for (const leg of legs) {
+    const via = leg.via.at(-1)?.by ?? null;
+    if (leg.step === 2 && leg.line !== null && !seconds.has(via) && seen(leg)) seconds.set(via, leg.line);
+  }
+  for (const leg of legs) {
+    const second = leg.step === 1 ? seconds.get(leg.via.at(-1)?.by ?? null) : undefined;
+    if (second !== undefined && leg.line !== null && seen(leg)) return [leg.line, second];
+  }
+  return null;
+}
+
+/** Since when the runs have read the lines to lead the whole way, or `null` where the last did not: for two, the
+ *  first run, back from the last, since which they have met at one entity. */
+export function linesSince(legs: readonly LegRead[], lines: Lines): Instant | null {
+  const viaOf = (step: Leg["step"], line: string | null): readonly Turn[] =>
+    legs.find((leg) => leg.step === step && leg.line === line)?.via ?? [];
+  const [one = null, two] = lines;
+  if (two === undefined) return viaOf(0, one)[0]?.since ?? null;
+  const [first, second] = [viaOf(1, one), viaOf(2, two)];
+  const metAt = (turns: readonly Turn[], run: Instant) => turns.findLast((turn) => turn.since <= run)?.by;
+  let since: Instant | null = null;
+  for (const run of [...new Set([...first, ...second].map((turn) => turn.since))].sort().reverse()) {
+    const via = metAt(first, run);
+    if (via === undefined || via !== metAt(second, run)) break;
+    since = run;
+  }
+  return since;
 }
 
 /** The sector asked of the far end of a line, and the acts that set that entity's in turn, the earliest first, each with
