@@ -232,6 +232,41 @@ test("what a machine read, and what the file carries beside its text, is labeled
   assert.equal(copies.filter((key) => key === "screen.document.machine-read").length, 1);
 });
 
+// canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+test("a passage says that it was read in part, or by nobody, and what limits its use, beside a translation and a picture too", () => {
+  const [inPart, limit] = ["screen.document.more-stands-here", "screen.document.use-limit"];
+  const nobody = codeWord("content", "not_read");
+  const useLimit = { limit: "fec", law: "11 CFR 104.15", words: "Not for soliciting." };
+  const stretch = { from: 0, to: 4, part: "body", says: "document", hidden: false, machineRead: true };
+  const given = { words: "Read", digest: "d", whole: true, stretches: [stretch] };
+  const shown = (text: object, over: object = {}, memory: object = {}) => {
+    const piece = { ...PIECE, readInPart: true, useLimit, ...over };
+    const { acts, keys } = drawn(document, {
+      memory: { open: { is: "piece", address: "A1" }, ...memory },
+      readings: {
+        document: holding({ mediaType: "image/png" }),
+        pieces: yes({ given: page(piece), each: [yes([{ marks: [], more: false }])] }),
+        piece: yes({ ...piece, text, attestations: [], releases: [] }),
+        typings: yes(page()),
+        photo: yes({ checked: "unchecked", marks: [], copy: { is: "unmarked" } }),
+      },
+    });
+    const times = (key: string) => keys.filter((one) => one === key).length;
+    return { inPart: times(inPart), nobody: times(nobody), limit: times(limit), attests: acts.includes("attest_text") };
+  };
+  // The limit stands with the passage and with the photo, and once more with the passage's translation.
+  assert.deepEqual(shown(given), { inPart: 1, nobody: 0, limit: 2, attests: true });
+  assert.equal(shown(given, {}, { translated: { text: "Leído", of: "d", useLimit } }).limit, 3);
+  assert.deepEqual(shown({ words: null, why: "not_read" }), { inPart: 0, nobody: 1, limit: 2, attests: false });
+  assert.deepEqual(shown(given, { readInPart: false, useLimit: null }), {
+    inPart: 0,
+    nobody: 0,
+    limit: 0,
+    attests: true,
+  });
+});
+
 // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
 // canon:315838 — Type a transcription of a part, and have a second member attest it
 test("a document whose reading was refused whole can be read again and typed", () => {

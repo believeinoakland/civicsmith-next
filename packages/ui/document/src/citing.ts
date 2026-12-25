@@ -3,6 +3,7 @@
 // its text matches the page, reads it in another language, or says that it contradicts a passage of another document.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { WordsAbsent } from "@civicsmith/slice-content";
 import {
   act,
   called,
@@ -160,7 +161,14 @@ const saidOf = ({ part, says, hidden, machineRead }: Omit<Words["stretches"][num
   return all.every((one) => one === null) ? null : line(...all);
 };
 
-/** What goes with a passage's words wherever they are shown: that more may stand at its place than was read; that some
+/** The limit on how what stands in a document may be used, by the law or the terms it comes from; `null` for none. */
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+export const limitSaid = (limit: Marked["useLimit"]): View | null =>
+  limit === null
+    ? null
+    : together(said("screen.document.use-limit"), space, called(limit.law), space, written(limit.words));
+
+/** What goes with a passage wherever it stands: that more may stand at its place than was read; that some of its words
  *  may stand outside it; and the limit on how they may be used; `null` for none of these. */
 export const goesWith = ({ readInPart, wordsWider, useLimit }: Marked): View | null =>
   !readInPart && !wordsWider && useLimit === null
@@ -169,15 +177,28 @@ export const goesWith = ({ readInPart, wordsWider, useLimit }: Marked): View | n
         // canon:8ghvb1 — Undetermined is a first-class answer
         readInPart ? said("screen.document.more-stands-here") : null,
         wordsWider ? said("screen.document.words-wider") : null,
-        useLimit === null
-          ? null
-          : together(said("screen.document.use-limit"), space, called(useLimit.law), space, written(useLimit.words)),
+        limitSaid(useLimit),
       );
+/** Whether it is known that nobody read what stands at a passage's place, which says all there is to say of how far it
+ *  was read. */
+const isUnread = (text: PieceRead["text"] | null): boolean => text?.words === null && text.why === "not_read";
 
-/** The words of a passage, each stretch of them under what is said of it. */
+/** Why a passage stands without its words: undetermined where nobody read what stands there, and a fact otherwise. */
+// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
+export const wordsMissing = (why: WordsAbsent): View => {
+  const says = said(codeWord("content", why));
+  return why === "not_read" ? undetermined(says) : layout("small", says);
+};
+/** The words of a passage, each stretch of them under what is said of it, or why they aren't there. */
 function wordsShown(piece: PieceRead): View {
   const { text } = piece;
-  if (text.words === null) return undetermined(said(codeWord("content", text.why)));
+  if (text.words === null) {
+    const beside = isUnread(text) ? limitSaid(piece.useLimit) : goesWith(piece);
+    return together(
+      wordsMissing(text.why),
+      beside === null ? null : layout("small", beside),
+    );
+  }
   const { words } = text;
   const beside = goesWith(piece);
   return together(
@@ -219,8 +240,11 @@ export const passageField = (given: {
 }): View =>
   state(given.read, ({ given: { items, next }, each }) => {
     const { name, label, turned, turn } = given;
-    const noted = items.flatMap((piece) => {
-      const beside = goesWith(piece);
+    const noted = items.flatMap((piece, at) => {
+      const read = each[at];
+      const beside = isUnread(read?.is === "read" ? read.value.text : null)
+        ? sentences(said(codeWord("content", "not_read")), limitSaid(piece.useLimit))
+        : goesWith(piece);
       return beside === null ? [] : [sentences(placeOf(piece.place), beside)];
     });
     return items.length === 0 && turned.length === 0
@@ -263,6 +287,7 @@ function inAnotherLanguage(view: DocumentView, piece: PieceRead): View | null {
   const { document, address } = piece;
   if (!offers(OPS.translateContent)) return null;
   const { translated } = memory;
+  const limited = translated === null ? null : limitSaid(translated.useLimit);
   return fold(
     `translate-${address}`,
     "screen.document.translate",
@@ -290,6 +315,7 @@ function inAnotherLanguage(view: DocumentView, piece: PieceRead): View | null {
         : madeBy(
             { by: "machine", facts: said("screen.document.translated-says") },
             paragraph(written(translated.text)),
+            limited === null ? null : layout("small", limited),
           ),
     ),
   );

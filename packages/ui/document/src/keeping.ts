@@ -36,7 +36,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { quoteOf } from "./citing.ts";
+import { limitSaid, quoteOf } from "./citing.ts";
 import { WHOLE_DOCUMENT } from "./mending.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -644,6 +644,10 @@ function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument
   const { photo: read } = readings;
   if (!(mediaType?.startsWith("image/") ?? false) && read.is !== "read") return together();
   if (read.is === "refused" && read.refusal.code === "not_a_photo") return together();
+  // The picture comes as bytes alone. Its document's limit is told with each passage marked in it, and by nothing else;
+  // and a register's rows, which alone bring one, are never taken from a photo.
+  const { pieces } = readings;
+  const limited = limitSaid((pieces.is === "read" ? pieces.value.given.items[0]?.useLimit : null) ?? null);
   return fold(
     "photo",
     "screen.document.photo",
@@ -652,6 +656,7 @@ function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument
         "stack",
         layout("note", said("screen.document.photo-says")),
         picture(fileAddress("picture", { document, place: WHOLE_DOCUMENT }), "screen.document.photo-picture"),
+        limited === null ? null : layout("small", limited),
         paragraph(
           said(codeWord("renditions", checked)),
           space,

@@ -142,9 +142,10 @@ function pieceRow(view: DocumentView, piece: Piece, marks: readonly Mark[], more
   const { memory, remember } = view;
   const { address, place, madeBy, stale, current, typed, heldFrom, standing, hidden, part, machineRead } = piece;
   const opened = memory.open?.is === "piece" && memory.open.address === address;
+  const beside = goesWith(piece);
   const says: ViewPart[] = [
     // Opened, its words say it themselves.
-    opened ? pieceOpened(view) : goesWith(piece),
+    opened ? pieceOpened(view) : beside === null ? null : layout("small", beside),
     ...marks.map((mark) => paragraph(markShown(mark))),
     more ? said("screen.document.more-marks") : null,
   ].filter((one) => one !== null);
