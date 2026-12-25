@@ -17,7 +17,9 @@
 //   | `ended`                 | a run's or an act's request comes to the first of    | a run takes it up from `refused`       |
 //   |                         | `captured`, `refused`, `expired`, `withdrawn`        |                                        |
 //   At the third of either count it reads `refused`; at the first, where it was asked signed in. A request brings in what
-//   is to come of the page it names while it is none of `refused`, `expired` and `withdrawn`.
+//   is to come of the page it names while it is none of `refused`, `expired` and `withdrawn`, and its address wasn't cut
+//   back. Whatever of them needs a sign-in, or another member to take it over, for the parts of its page comes to
+//   `captured` once none is to come, or the document or its address is gone.
 //
 // A PAGE (`page`, `plan`).
 //   | from       | to           | as                                          | counted, in `begun`                         |
@@ -29,18 +31,28 @@
 //   | `unread`   | `unreadable` | nothing can read it, or the third reading   |                                             |
 //   |            |              | was cut off                                 |                                             |
 //   | `unreadable`| `read`      | it came again, and could be read            |                                             |
-//   In a copy put back a page that is `read` has no plan: it is as one not read until its plan is made again.
+//   The row in `begun` is the reading call's claim: `until` is when it ends by itself, or, where the team's files could
+//   not be reached and nothing is counted, when they are asked again. In a copy put back a page that is `read` has no
+//   plan: it is as one not read until its plan is made again, by a reading of the same kind that changes no part. There
+//   a page, `unread` ones too, is read only once `documentsDue` has told of its document and that is in use.
 //
 // A PART (`part`).
 //   | from       | to           | as                                                                                       |
 //   | (none)     | to come      | its page, or a stylesheet that names it, was read; neither `capture` nor `why`           |
 //   | (none)     | held, lacking| the page came with it as it was rendered, or it is never asked for                       |
 //   | to come    | held         | the source gave it, or an earlier copy stood in: `capture`                               |
-//   | to come    | lacking      | the source refused or failed, a bound was reached, or its third taking up was cut off:   |
-//   |            |              | `why`; and `deferred`, as the last request that brings it in ends                        |
-//   Counted in `begun` as `part:<n>`, one more as each is taken up; put back as anything is answered to it. One to come
-//   that no request brings in is told as lacking, `deferred`, and not settled: a request that meets its page brings it
-//   in. Held and lacking are for good.
+//   | to come    | lacking      | `why`: the source refused or failed, or a bound was reached; `capture_stopped` or        |
+//   |            |              | `browser_stopped`, as its third taking up was cut off or stopped; `address_cut_back`, as |
+//   |            |              | its address was, or its page's; and `deferred`, as the last request that brings it in    |
+//   |            |              | ends, or no act stands any more behind any that does                                     |
+//   Counted in `begun` as `part:<n>`, one more as each is taken up; put back as anything is answered to it, a wait for a
+//   host or the browser too. One to come that no request brings in is told as lacking, `deferred`, and not settled: a
+//   request that meets its page brings it in. Held and lacking are for good.
+//   One call at a time is at a page: its claim is `parts` in `begun`, `until` when that ends by itself, and it counts
+//   the calls that were cut off before they came to a part, none again as one does; at the fourth all that is to come
+//   reads `capture_stopped`. `wait` says until when the page waits, for whoever brings its parts in unasked. `visit`
+//   counts how often its page, asked for again for a new leave, failed: it waits an hour, then a day, and at the third
+//   all that is to come reads `fetch_failed`.
 //
 // AN UPLOAD (`upload`).
 //   | from       | to           | as                                                                                       |

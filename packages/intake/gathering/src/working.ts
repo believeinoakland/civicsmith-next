@@ -119,7 +119,12 @@ function pageLeft(state: State, tx: Transaction, r: Request, left: Left | null):
 }
 /** Brings in the parts of a page that a call has just filed signed in, and answers the filing as the page then is. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-async function withParts<F extends Captured | AlreadyHeld>(state: State, call: Call, filed: F, request: string): Promise<F> {
+async function withParts<F extends Captured | AlreadyHeld>(
+  state: State,
+  call: Call,
+  filed: F,
+  request: string,
+): Promise<F> {
   const r = requestOf(state.rows, request);
   if (call.signIn === null || r?.state !== "needs_login" || r.document === null) return filed;
   const left = await bringParts(state, call, r);
@@ -132,7 +137,12 @@ async function withParts<F extends Captured | AlreadyHeld>(state: State, call: C
 }
 
 /** The codes by which a sign-in ended while it was used: what is left goes on once its member signs in anew. */
-export const SIGNED_OUT: readonly OrderCode[] = ["opening_over", "not_remembered", "secret_other", "login_not_directed"];
+export const SIGNED_OUT: readonly OrderCode[] = [
+  "opening_over",
+  "not_remembered",
+  "secret_other",
+  "login_not_directed",
+];
 
 /** Writes what an attempt came to that filed nothing. */
 export function settle(state: State, tx: Transaction, ctx: CallContext, r: Request, tried: Attempted): void {

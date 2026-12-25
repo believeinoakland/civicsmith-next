@@ -43,7 +43,7 @@ const PAUSED = must(
     id: "gathering-2",
     says: ["asker_left"],
     class: "to_do",
-    resolves: [takeOverCaptureRequest as unknown as AnyOp],
+    resolves: [takeOverCaptureRequest],
   }),
   "the kind of item for a paused request",
 );
@@ -143,7 +143,7 @@ export const producers = (state: State): readonly ItemProducerSpec[] => [
       if (said === null) return null;
       const subject = subjectOf(state, r);
       const isTheirs = r.state !== "captured" && !r.isCut;
-      const again: ItemAct<AnyOp> = { op: retryCaptureRequest as unknown as AnyOp, on: on(r) };
+      const again: ItemAct<AnyOp> = { op: retryCaptureRequest, on: on(r) };
       return {
         kind: ENDED,
         key: r.request,
