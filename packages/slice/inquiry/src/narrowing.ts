@@ -315,7 +315,7 @@ export async function adoptRun(
   const isOwn = document === leg.target.document;
   const isNewer = isOwn
     ? piece !== null && piece.stale && !piece.current
-    : (newerDocuments(state.given.capturing)(leg.target.document) ?? []).includes(document) &&
+    : (newerDocuments(state.given.reviewing)(leg.target.document) ?? []).includes(document) &&
       new Eyes(state, ctx).held(document);
   if (!isNewer) return refuse("not_a_newer_copy");
   const target = await placeOf(state, ctx, first.value, document, args.place, args.limited);
