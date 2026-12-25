@@ -332,6 +332,7 @@ export async function world(
       time: unread,
       money: unread,
       organisations: unread,
+      people: unread,
       clock,
     }),
   );

@@ -1,7 +1,7 @@
 // What the parts of the Standard share: what it reads and remembers, and how a rule's kinds and issuers are told.
 
 import type { WordKey } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { UnitShown } from "@civicsmith/intake-text";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { SearchAnswer } from "@civicsmith/slice-find";

@@ -20,6 +20,7 @@ import * as binding from "@civicsmith/substrate-norm-binding";
 import * as norms from "@civicsmith/substrate-norms";
 import * as obligations from "@civicsmith/substrate-obligations";
 import * as organisations from "@civicsmith/substrate-organisations";
+import * as personActs from "@civicsmith/substrate-people";
 import * as policies from "@civicsmith/substrate-policies";
 import * as standards from "@civicsmith/substrate-standards";
 import * as ties from "@civicsmith/substrate-ties";
@@ -191,6 +192,7 @@ test("each op is asked for by its own name", () => {
     ...traverse,
     ...entities,
     ...organisations,
+    ...personActs,
     ...text,
     ...content,
     ...authority,
@@ -935,16 +937,17 @@ test("a due date says its rule, what was counted and why the day moved, and wher
 
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 test("a day that a body states and the team's own are neither of them said to be set by the law", () => {
-  const due = (basisKind: string) => ({
+  const due = (basisKind: string, statedBy: string) => ({
     due: day("2026-10-30"),
     basisKind,
     lawSet: false,
-    trace: { basisKind, date: day("2026-10-30"), runtime: TRACE.runtime },
+    statedBy,
+    trace: { basisKind, statedBy, date: day("2026-10-30"), runtime: TRACE.runtime },
   });
   const occurrence = {
     key: "OCC-1",
     trigger: { kind: "date", ref: "2026-10-30", when: day("2026-10-30"), label: null },
-    due: due("commitment"),
+    due: due("commitment", "body"),
     state: "overdue",
     reason: null,
     met: null,
@@ -973,12 +976,12 @@ test("a day that a body states and the team's own are neither of them said to be
       occurrences: yes(none),
     },
   });
-  assert.ok(held.includes("screen.due-date.set-by-commitment") && held.includes("obligations.overdue"));
+  assert.ok(held.includes("civil-time.body") && held.includes("obligations.overdue"));
   // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
   for (const part of ["Lease ordinance", "section 4", "City roster", "page 7"]) assert.ok(text.includes(part), part);
   assert.ok(held.includes("dimension.meaning") && held.includes("screen.subject.overdue-asks"));
-  const own = drawn(dueDate, { readings: { ...FACTS, worked: yes(due("window")) } }).keys;
-  assert.ok(own.includes("screen.due-date.set-by-window"));
+  const own = drawn(dueDate, { readings: { ...FACTS, worked: yes(due("window", "team")) } }).keys;
+  assert.ok(own.includes("civil-time.team"));
   assert.ok(![...held, ...own].includes("screen.due-date.set-by-law"));
 });
 
@@ -1060,7 +1063,7 @@ test("each form of a proceeding can be drawn with the others' ways to open", () 
 
 // canon:ss9p66 — Proceeding
 test("a duty still to fall due has its day, and what beside it could not be read is said", () => {
-  const due = { due: day("2027-03-15"), basisKind: "commitment", lawSet: false, trace: {} };
+  const due = { due: day("2027-03-15"), basisKind: "commitment", lawSet: false, statedBy: "body", trace: {} };
   const duty = { obligation: "DUT-1", obligor: "ENT-2", modality: "duty", occurrences: [], unread: [] };
   const orders = (ahead: Reading<never>) =>
     matter(registered, {}, { orders: yes({ given: { obligations: [duty] }, more: { "ahead DUT-1": ahead } }) });

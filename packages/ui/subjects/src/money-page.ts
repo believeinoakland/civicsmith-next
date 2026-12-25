@@ -1,6 +1,6 @@
 // What the parts of the Money trail share: what it reads and remembers, and what is told of one figure.
 
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
 import type {

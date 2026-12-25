@@ -17,6 +17,9 @@
       "path": "../../intake/capture"
     },
     {
+      "path": "../../intake/review"
+    },
+    {
       "path": "../../intake/text"
     },
     {
@@ -33,6 +36,9 @@
     },
     {
       "path": "../../slice/find"
+    },
+    {
+      "path": "../../slice/follow-readings"
     },
     {
       "path": "../../slice/following"
@@ -72,6 +78,9 @@
     },
     {
       "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/people"
     },
     {
       "path": "../../substrate/policies"

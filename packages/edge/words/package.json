@@ -45,6 +45,7 @@
     "@civicsmith/intake-addresses": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
+    "@civicsmith/intake-captured-files": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
@@ -154,6 +155,7 @@
     "@civicsmith/slice-plans": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
+    "@civicsmith/substrate-people": "workspace:*",
     "@types/node": "^22",
     "typescript": "7.1.2"
   }

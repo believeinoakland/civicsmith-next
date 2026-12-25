@@ -24,6 +24,7 @@ type Met = Codes<
   | At<CivilTime.StatedTrace, "basisKind">
   | At<CivilTime.DependencyTrace, "basisKind">
   | CivilTime.BasisKind
+  | CivilTime.StatedBy
   | At<CivilTime.Validity, "valid.precision">
   | At<CivilTime.Lead, "count">
   | At<CivilTime.Instance, "precision">
@@ -41,6 +42,11 @@ export const civilTime = vocabulary<Met>()({
   commitment: "Set by a commitment",
   window: "Set by a period of time",
   dependency: "Set by something that has to come first",
+  law: "A law or an order states this day.",
+  report: "A report recommends this day. It is no deadline the law sets.",
+  contract: "A contract states this day. It is no deadline the law sets.",
+  body: "The body stated this day itself. It is no deadline the law sets.",
+  team: "Your team set this day itself. It is no deadline the law sets.",
   date_invalid: "the date can't be read",
   zone_invalid: "the time zone is unknown",
   edtf_unsupported: "the date is written in a form Civicsmith can't count with",

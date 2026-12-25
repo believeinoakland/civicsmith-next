@@ -2,7 +2,8 @@
 // record; a table read in; and the spot-check that sets a count beside what members saw.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { AddressVersion, CapturePage } from "@civicsmith/intake-capture";
+import type { CapturePage } from "@civicsmith/intake-capture";
+import type { AddressVersion } from "@civicsmith/intake-review";
 import type { Calculation, Workbook } from "@civicsmith/substrate-analysis";
 import type { Table } from "@civicsmith/substrate-datasets";
 import {

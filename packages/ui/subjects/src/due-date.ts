@@ -5,7 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { DueAsk } from "@civicsmith/substrate-calendar";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import type { NormRead } from "@civicsmith/substrate-norms";
+import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { Obligation, Occurrence, Occurrences } from "@civicsmith/substrate-obligations";
 import type { Event } from "@civicsmith/substrate-time";
 import {
@@ -133,7 +133,7 @@ const askBeside = (obligation: string, now: () => number): Ask<NonNullable<Reads
 /** The passages a duty's source and its stated date are cited by. */
 const citedBy = ({ fields: { source, due } }: Obligation): readonly CitedPassage[] => [
   ...("cites" in source ? [source.cites].flat() : []),
-  ...(due.basis === "commitment" ? [due.cites] : []),
+  ...("cites" in due ? [due.cites] : []),
 ];
 const askDuty = (obligation: string, now: () => number): Ask<Named<Obligation>> =>
   named(look(OPS.readObligation, { obligation, at: utcDay(now()) }), (duty) => {
@@ -223,9 +223,7 @@ function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>): Vi
               trigger.when === null ? null : together(called(", "), dayTold(trigger.when)),
             ),
           ],
-          ...(basis.basis === "commitment"
-            ? [["screen.due-date.stated-in", passageNamed(names, basis.cites)] as const]
-            : []),
+          ...("cites" in basis ? [["screen.due-date.stated-in", passageNamed(names, basis.cites)] as const] : []),
           ["screen.due-date.looked-in", said(codeWord("dimension", derivation.level))],
         ]),
         workedOut(due),
@@ -429,11 +427,7 @@ function working(view: DueView, event: string | null): View {
         ? null
         : state(worked, (told) =>
             together(
-              strong(
-                "due" in told
-                  ? together(said("screen.due-date.due"), gapless, dueInLine(told))
-                  : basisSaid(told.basisKind),
-              ),
+              strong("due" in told ? together(said("screen.due-date.due"), gapless, dueInLine(told)) : basisSaid(told)),
               workedOut(
                 told,
                 memory.cited === null
