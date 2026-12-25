@@ -15,10 +15,12 @@ import type { AiState } from "./state.ts";
 import { ACCOUNT, LISTED, LOAN, ORDER_RULE } from "./tables.ts";
 import { type KeyWay, PAID_USES } from "./words.ts";
 
-/** What a provider was last said to be doing, and the instant from which it is tried again. */
+/** What a provider was said to be doing: since when, when that was last said, and the instant from which it is tried
+ *  again. An account holds one of each state, since each ends in its own way and none ends another. */
 export type HealthHeld = {
   readonly state: "at_provider_limit" | "no_credit" | "down";
   readonly since: Instant;
+  readonly noted: Instant;
   readonly until: Instant | null;
   readonly over: number;
 };
@@ -59,7 +61,7 @@ export type Account = {
   readonly ais: readonly Catalog.AiId[] | null;
   readonly warning: { readonly version: string; readonly by: Actor; readonly at: Instant } | null;
   readonly stop: C.AccountStop | null;
-  readonly health: HealthHeld | null;
+  readonly health: readonly HealthHeld[];
   readonly tested: { readonly at: Instant; readonly worked: boolean } | null;
   readonly removed: Instant | null;
   readonly removedWith: string | null;
@@ -119,7 +121,7 @@ function accountOf(state: AiState, row: Row): Account {
     ais: jsonOrNull(row.ais),
     warning: jsonOrNull(row.warning),
     stop: jsonOrNull(row.stop),
-    health: jsonOrNull(row.health),
+    health: jsonOrNull(row.health) ?? [],
     tested: jsonOrNull(row.tested),
     removed: textOrNull(row.removed_at),
     removedWith: textOrNull(row.removed_with),
@@ -370,10 +372,16 @@ export function isWarningAccepted(catalog: Catalog.CatalogNow, held: Account): b
   return warning === null || warning.version === held.warning?.version;
 }
 
+/** Of several troubles at once, which is told: the one that waiting for the provider ends last. */
+const TOLD_FIRST: readonly HealthHeld["state"][] = ["no_credit", "at_provider_limit", "down"];
+
 /** How an account's provider stands at an instant: what was said of it holds only until it is tried again. */
 export function healthOf(held: Account, now: number): C.AccountHealth {
-  if (held.health === null || held.health.over <= now) return { state: "answering" };
-  const { state, since, until } = held.health;
+  const [told] = held.health
+    .filter(({ over }) => over > now)
+    .sort((a, b) => TOLD_FIRST.indexOf(a.state) - TOLD_FIRST.indexOf(b.state));
+  if (told === undefined) return { state: "answering" };
+  const { state, since, until } = told;
   return state === "at_provider_limit" ? { state, since, until } : { state, since };
 }
 

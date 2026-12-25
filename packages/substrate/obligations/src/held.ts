@@ -21,7 +21,7 @@ import type {
   PassageUndetermined,
   Withdrawal,
 } from "../contract.ts";
-import { judgeMatter, obligorBinding, passagesCited } from "./fields.ts";
+import { judgeMatter, normsBeside, obligorBinding, passagesCited } from "./fields.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
 import { OBLIGATION, PROPOSAL, USE_LINK, VERSION } from "./tables.ts";
@@ -57,17 +57,16 @@ function versionsOf(state: ObligationsState, id: string): readonly ObligationVer
 }
 
 /** Whether the call may see what one version's fields rest on: its source (a norm or a court's source, a clause, the
- *  report's passage, practice's passages), the norms it commits to, delegates by or reviews, every passage it cites,
- *  the money facts its performance cites, and its matter. A public document a hidden project captured is held
- *  team-wide and seen by all; only what rests on confidential material or a project's own thinking is withheld. */
+ *  report's passage, practice's passages), the norms named beside it, every passage it cites, the money facts its
+ *  performance cites, and its matter. A public document a hidden project captured is held team-wide and seen by all;
+ *  only what rests on confidential material or a project's own thinking is withheld. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
 function restsOnSeen(state: ObligationsState, ctx: CallContext, fields: ObligationFields): boolean {
   const s = fields.source;
   if ((s.kind === "norm" || s.kind === "court") && !normOf(state.norms, ctx, s.norm).ok) return false;
   if (s.kind === "clause" && !clauseAt(state.contracts, ctx, s.clause).ok) return false;
-  for (const norm of [fields.commitsTo, fields.reviews, fields.delegation?.norm ?? null])
-    if (norm !== null && !normOf(state.norms, ctx, norm).ok) return false;
+  for (const norm of normsBeside(fields)) if (!normOf(state.norms, ctx, norm).ok) return false;
   for (const cited of passagesCited(fields)) if (!state.sees(ctx, cited.document)) return false;
   for (const fact of fields.performance.moneyFacts) if (!factOf(state.money, ctx, fact).ok) return false;
   if (fields.matter !== null && judgeMatter(state, ctx, fields.matter) !== null) return false;

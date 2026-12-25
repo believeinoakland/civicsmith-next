@@ -1,8 +1,5 @@
 // Readers of values from outside: each takes an unknown value and returns it as its type, or `undefined` where it is
 // not one. Pure: nothing here reads storage or the clock.
-import { isCalendarDate } from "@civicsmith/found-civil-time";
-import type { Day } from "@civicsmith/slice-ai-catalog";
-
 export type Read<T> = (value: unknown) => T | undefined;
 type Loose = { readonly [key: string]: unknown };
 
@@ -80,8 +77,6 @@ export const either =
     }
     return undefined;
   };
-
-export const day: Read<Day> = (value) => (isCalendarDate(value) ? (value as Day) : undefined);
 
 /** Maps every name of a closed list to what `of` gives it. */
 export const byName = <N extends string, T>(names: readonly N[], of: (name: N) => T): { readonly [K in N]: T } =>

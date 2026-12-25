@@ -10,9 +10,6 @@
       "path": "../../kernel/members"
     },
     {
-      "path": "../../fleet/agent"
-    },
-    {
       "path": "../../fleet/keyholder"
     },
     {
@@ -25,12 +22,6 @@
       "path": "../../found/calc"
     },
     {
-      "path": "../../found/civil-time"
-    },
-    {
-      "path": "../../found/jurisdictions"
-    },
-    {
       "path": "../../kernel/authority"
     },
     {
@@ -38,9 +29,6 @@
     },
     {
       "path": "../../kernel/grammar"
-    },
-    {
-      "path": "../../kernel/instance"
     },
     {
       "path": "../../kernel/ops"

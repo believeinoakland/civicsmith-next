@@ -42,6 +42,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
+
 import { fenceOf as fenceOfImpl } from "./src/address.ts";
 import {
   archiveFolder as archiveFolderImpl,
@@ -219,7 +220,7 @@ export type Fetching = Branded<object, "Fetching">;
  *  Called once by the composition root, at startup. */
 export const startFetch: (start: FetchStart) => Outcome<Fetching, OpNotOwned | OpNameTaken> = startFetchImpl;
 
-// ---- addresses ----
+// ---- the fence round a page ----
 
 /** Takes fetch's handle and returns the fence `found/html-capture` asks of each part a page names: whether the address
  *  is public and none of the team's own hosts. While those hosts cannot be read it passes none. */
@@ -228,22 +229,35 @@ export const fenceOf: (fetching: Fetching) => Fence = fenceOfImpl;
 
 // ---- whose act a fetch is, and what directed it ----
 
+/** What a fetch is for: `read`, where what comes is only read, and nothing of it becomes evidence; or `capture`, where
+ *  it may enter the record. An act may let an address be read that nobody may capture under it. */
+export type FetchPurpose = "read" | "capture";
+
 /** What an act that directs fetches authorizes, as the package that keeps it answers now: the member it is done for;
  *  whether it names that address, asked of the address itself and again of each address a redirect leads to; whether it
  *  only finishes what a member asked for in their own session, which a pause of unattended fetching does not stop (so
  *  it is `true` of another team's case being brought in, and `false` of a watch on its docket, both of the kind
- *  `import`); and
- *  whether that member directed the run to use their sign-in at that place. An address an assistant's run asks for is
- *  covered only where the run's owner found it word for word in what the system fetched during the run, or in a document
- *  of the record that the run read and that is not confidential.
+ *  `import`); and whether that member directed the run to use their sign-in at that place. An address an assistant's
+ *  run asks for is covered only where the run's owner found it word for word in what the system fetched during the run,
+ *  or in a document of the record that the run read and that is not confidential; or, to be read and never captured,
+ *  where the run's member showed it that very address. One that the assistant composed could carry the record's contents
+ *  out, for a page read as for one captured.
+ *
+ *  `covers` is told how the address was reached and what the fetch is for. One that a redirect leads to is judged by a
+ *  request or a sweep as any other. A run covers it while it is open, since the source named it and not the assistant,
+ *  in an answer fetched during the run, unless only a confidential document shows it.
  *
  *  `covers` is asked of an address in both its schemes, and either answer will do, since which of the two a site offers
- *  says nothing of what the act named. Where the fetch is signed in, an address a redirect leads to is given without its
- *  query, which may hold the session's own key, unless it is the very address asked for.
+ *  says nothing of what the act named. Where the fetch is signed in, an address a redirect leads to is given without
+ *  its query, which may hold the session's own key, unless it is the very address asked for.
  *
- *  `variedFrom` is asked of a run alone, about an address it does not cover, in both schemes too: it answers the address
- *  so found that this one was made from, within the few such tries a run has, else `null`. Fetch compares the two
- *  itself (`addressVaried`) and refuses the address where more than a date or a short number was changed.
+ *  `variedFrom` is asked of a run alone, about an address it does not cover, in both schemes too: it answers the
+ *  address so found that this one was made from, within the few such tries a run has, else `null`. Fetch compares the
+ *  two itself (`addressVaried`) and refuses the address where more than a date or a short number was changed.
+ *
+ *  `whyNot` is asked of a run alone, in that run's own call and about the order's own address, in both schemes too,
+ *  where neither lets the fetch be made: it answers why, or `null` where that would tell the caller what they may not
+ *  see.
  *
  *  `directsLogin` is asked of a run alone, at every order it is given for and before its member's page opens the place
  *  for it. It answers `true` only where the run's own member, in a session of theirs that is live at this instant, told
@@ -258,8 +272,9 @@ export const fenceOf: (fetching: Fetching) => Fence = fenceOfImpl;
 // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
 export type Mandate = {
   readonly member: Actor;
-  readonly covers: (address: PublicAddress, reached: "asked" | "by_redirect") => boolean;
+  readonly covers: (address: PublicAddress, reached: "asked" | "by_redirect", purpose: FetchPurpose) => boolean;
   readonly variedFrom?: (address: PublicAddress, reached: "asked" | "by_redirect") => PublicAddress | null;
+  readonly whyNot?: (address: PublicAddress, purpose: FetchPurpose) => NotCoveredWhy | null;
   readonly finishes: boolean;
   readonly directsLogin: (place: SourcePlace) => boolean;
 };
@@ -328,13 +343,15 @@ export type SignIn =
 /** What is to be fetched, and by what right. With no directing act, the address is one the member named in this very
  *  call. A fetch is signed in only in a member's own call, under no act or under a request of that same member's; or in
  *  the assistant's, under its own run, at the place its member directed it to use (`Mandate.directsLogin`), and then
- *  only where that place states no charge. An address signed in to is fetched over https alone. */
+ *  only where that place states no charge. An address signed in to is fetched over https alone. `purpose` is `capture`
+ *  where it is left out; whoever says `read` captures nothing of what comes. */
 // canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export type Order = {
   readonly address: PublicAddress;
   readonly directedBy: DirectingAct | DirectedByNone;
   readonly signIn: SignIn | null;
+  readonly purpose?: FetchPurpose;
 };
 
 /** The call may direct no such fetch: a stranger's or the operator's; an assistant's, save under the act that is its
@@ -343,59 +360,85 @@ export type Order = {
  *  or is opened by what is the other class's to open it by. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export type FetchNotCallers = "fetch_not_callers";
+
 /** No act of that id, in force and seen by the call, directs a fetch; the cases are not told apart. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 export type ActNotInForce = "act_not_in_force";
-/** The act does not name that address; or it is a run's, made from an address it found by changing more than a date or a
- *  short number. */
+
+/** The act does not name that address; or it is a run's, made from an address it found by changing more than a date or
+ *  a short number. A reason the caller may be told is answered in its place (`NotCoveredWhy`). */
 // canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
 export type AddressNotCovered = "address_not_covered";
+
+/** Why a run does not cover an address, where its owner lets the caller be told (`Mandate.whyNot`). */
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+export type NotCoveredWhy =
+  /** Its member alone showed it the address: it may read it, and only they capture it. */
+  | "address_undirected"
+  /** A confidential document alone holds it, so asking there could tell its owner who has it: a member decides. */
+  | "address_in_confidence"
+  /** It was made from one the run found, and the run has tried as many such as it may. */
+  | "varied_spent";
+
 /** Unattended fetching is paused, or whether it is cannot be told. */
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
 export type UnattendedPaused = "unattended_paused";
+
 /** The member the fetch is for is not an active member, or that cannot be told. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export type MemberGone = "member_gone";
+
 /** The member's browser has never been read, so there is nothing true to present as. It is read at the next of their
  *  acts that `keepBrowser` names. */
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
 export type BrowserUnread = "browser_unread";
+
 /** The address, or one a redirect leads to, is one of the team's own hosts, or those cannot be read. */
 export type OwnHost = "own_host";
+
 /** The account is the team's, and the caller, or the member the assistant's run is for, does not hold contribute. */
 export type LoginAbsent = "login_absent";
+
 /** The place is another host's, and what is remembered there is an answer to the browser's own sign-in box or a key,
  *  which goes to its one host alone. A sign-in made on a page is never refused so: the source's own cookies say where
  *  they are sent. */
 export type LoginOtherHost = "login_other_host";
+
 /** Nothing is remembered at the place for the member, or it is to be forgotten: they sign in there first. */
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
 export type NotRemembered = "not_remembered";
+
 /** What is remembered was sealed with another secret of the member's: their Civicsmith password was changed, or set
  *  anew, since. `mendSourceSignIns` of `intake/member-sign-ins`, with the earlier one, mends it; without it the member
  *  forgets the place and signs in again. */
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
 export type SecretOther = "secret_other";
+
 /** The opening ended, or is not of this run, this member and this place: the assistant asks the member's page for
  *  another. A member's own opening may end so too, where the place is forgotten while it is used. */
 export type OpeningOver = "opening_over";
+
 /** The source charges, and the member was not shown the charge the place states. */
 // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export type ChargeUnshown = "charge_unshown";
+
 /** The fetch is the assistant's, and its member has not directed it to use that sign-in, or their session has ended.
  *  The assistant may ask them. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export type LoginNotDirected = "login_not_directed";
+
 /** The fetch is the assistant's, and the place states a charge: only its member makes this one, in a call of their own,
  *  with the charge shown to them. The assistant may offer them the step. */
 // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export type ChargeMembersAct = "charge_members_act";
 
-/** Why a fetch is not made at all: nothing was sent, but where an opening ended while it was used. */
+/** Why a fetch is not made at all, or, where an opening ended or a sign-in was forgotten while it was used, no further:
+ *  the answer's `source` says whether anything was asked by then (`SaysAsked`). */
 export type OrderCode =
   | FetchNotCallers
   | ActNotInForce
   | AddressNotCovered
+  | NotCoveredWhy
   | UnattendedPaused
   | MemberGone
   | BrowserUnread
@@ -480,8 +523,9 @@ export const signInOversight: (fetching: Fetching) => Oversight = signInOversigh
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
 export type BrowserDown = "browser_down";
-/** As much is under way in the team's browser as it does at once. No source was asked; `until` says when to ask
- *  again. */
+
+/** As much is under way in the team's browser as it does at once. This request was not sent, though one before it in the
+ *  same fetch may have been (`SaysAsked`); `until` says when to ask again. */
 export type BrowserFull = "browser_full";
 
 /** What is wrong with the browser. `absent` and `not_installed` last until somebody sets it up; `other_build` until the
@@ -513,6 +557,7 @@ export type BrowserRefusal =
 // canon:spy7an — Any other outcome is not a capacity signal and changes nothing in the governor
 // canon:h5w9ba — Cool-off
 export type CoolingOff = "cooling_off";
+
 /** The team's own allowance for the host is spent until the instant given. */
 // canon:kaesh3 — Appetite
 export type AllowanceSpent = "allowance_spent";
@@ -608,14 +653,36 @@ export interface Body {
   stop(): Promise<void>;
 }
 
+// ---- whether the source was asked ----
+
+/** Whether the source was asked anything in this call, by any route, redirect or scheme, whatever the call then came
+ *  to. `yes`: a host answered, or took the request and gave no answer. `perhaps`: a request was let go, and it can't be
+ *  told whether it arrived. `no`: none was let go to the source; `archive` then says whether a web archive was, or may
+ *  have been, asked in its place, which is not the source unless the order's own address is the archive's. `host` and
+ *  `at` are of the first request known to have been asked, else of the first that may have been: the host's name alone,
+ *  never an address, and when it was let go. It is noted as each request goes, and never read from a refusal's code. A
+ *  call that gives no answer, cut off or thrown, says nothing: its caller takes it as `perhaps`, but for a rendering of
+ *  a page that an archive served in the source's place, which asks that archive alone (`renderPage`). */
+// canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export type SourceAsked =
+  | { readonly asked: "yes" | "perhaps"; readonly host: string; readonly at: Instant }
+  | { readonly asked: "no"; readonly archive: boolean };
+
+/** What every answer of a fetch, a visit's opening, a part or a rendering says beside what it brought or why it brought
+ *  nothing. A body still to be read changes nothing of it: whoever served one was asked already. */
+export type SaysAsked = { readonly source: SourceAsked };
+
 // ---- a fetch ----
 
 /** Served by the publisher at the document's own address, or where its redirects ended. */
 // canon:6hst3j — The team captures directly from the publisher wherever it can; a web archive is a backup
 export type FromPublisher = { readonly route: "publisher" };
+
 /** Served by the publisher through another public route to the same record, such as its open-data interface. */
 // canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
 export type FromOtherRoute = { readonly route: "other_route"; readonly address: PublicAddress };
+
 /** Served by Google Drive: the OpenDocument export it made of the document as it was asked, or, for a file it did not
  *  convert, the file as uploaded (`format` `null`). */
 // canon:s8x8sk — A Google Drive link keeps the link as the address, and the capture is the OpenDocument export with its hop recorded
@@ -625,6 +692,7 @@ export type FromDrive = {
   readonly address: PublicAddress;
   readonly format: "odt" | "ods" | "odp" | null;
 };
+
 /** Served by a web archive: which one, the address it says it copied and when, the status it recorded, and its digest
  *  as its own claim. Everything here is the archive's statement, with nothing signed. The bytes are asked for as the
  *  archive took them in, without what it adds to show them. An address that is itself an archived copy's is answered so
@@ -670,25 +738,32 @@ export type Unchanged = { readonly answer: "unchanged"; readonly observed: Obser
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:q547cn — A refused or cooling host is answered to the caller at once, with how long to wait
 export type HostHeld = "host_held";
+
 /** The source refused, or holds nothing there. */
 // canon:jdn93k — A refusal by a source is recorded as a refusal
 export type SourceRefused = "source_refused";
+
 /** The source did not answer, or not with a document. */
 export type SourceFailed = "source_failed";
+
 /** A redirect, or a rendered page's own move, led where the fetch does not go: to an address that is not public, by its
  *  text or by what its host's name leads to; to http, signed in; to one of the team's own hosts; to one the directing
  *  act does not cover; or on past ten redirects. The target is given, as `Observed` keeps addresses, and was not asked;
  *  it is `null` where a page signed in to led to http, which the browser stops without saying where. */
 // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
 export type RedirectRefused = "redirect_refused";
+
 /** The address is a Drive folder, or of a form on Drive not known here. */
 export type DriveNotADocument = "drive_not_a_document";
+
 /** Drive answered with its own page in place of the document. */
 // canon:dy96k0 — A Drive shell, the page and not the export, is refused by name
 export type DriveShell = "drive_shell";
+
 /** The platform allows this invocation no further request over the main program's own network, which only a service of
  *  the team's own is asked over; the same request may be made in a later one. */
 export type RequestsSpent = "requests_spent";
+
 /** The source asks the member to sign in again: it no longer knows the browser kept for them, or led the document to a
  *  page that asks for a password. Nothing was filled in and no other sign-in tried. */
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
@@ -825,7 +900,7 @@ export const fetchAddress: (
   ctx: CallContext,
   order: Order,
   bounds: FetchBounds,
-) => Promise<Accepted<Served | Unchanged> | (FetchRefusal & Explained)> = fetchAddressImpl;
+) => Promise<(Accepted<Served | Unchanged> | (FetchRefusal & Explained)) & SaysAsked> = fetchAddressImpl;
 
 /** Takes fetch's handle, the call's context and an order, and judges the order now as `fetchAddress` would in this same
  *  call, answering `true` or the refusal, so that a fetch asked for later can be refused as it is asked for. It asks
@@ -863,9 +938,9 @@ export type VisitOver = "visit_over";
 
 /** Takes fetch's handle, the call's context, the order a page was fetched under and a visit it was given, over or not,
  *  judges the order again, books one admission of the page's host and waits its gap, and returns a visit for taking up
- *  parts still to come, asking the host nothing. The visit given says which serving of the page the parts are of, since
- *  those of an archived page come from its archive. It is known for thirty days; after that, or where it is another
- *  page's or member's, the page is fetched again. */
+ *  parts still to come, asking the host nothing, so its `source` always says `no`. The visit given says which serving
+ *  of the page the parts are of, since those of an archived page come from its archive. It is known for thirty days;
+ *  after that, or where it is another page's or member's, the page is fetched again. */
 // canon:y0zxhv — How a fetch is admitted
 // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 export const openVisit: (
@@ -873,7 +948,7 @@ export const openVisit: (
   ctx: CallContext,
   order: Order,
   served: Visit,
-) => Promise<Accepted<Visit> | FetchRefusal | Refused<VisitOver>> = openVisitImpl;
+) => Promise<(Accepted<Visit> | FetchRefusal | Refused<VisitOver>) & SaysAsked> = openVisitImpl;
 
 /** The plan has no part left to fetch in this invocation. */
 export type NoPartLeft = "no_part_left";
@@ -916,7 +991,8 @@ export const fetchPart: (
   visit: Visit,
   plan: CapturePlan,
   bounds: Pick<FetchBounds, "mostBytes" | "answerWithinMs">,
-) => Promise<Accepted<PartServed> | FetchRefusal | Refused<VisitOver | NoPartLeft | AddressCode>> = fetchPartImpl;
+) => Promise<(Accepted<PartServed> | FetchRefusal | Refused<VisitOver | NoPartLeft | AddressCode>) & SaysAsked> =
+  fetchPartImpl;
 
 // ---- a page as a visitor saw it ----
 
@@ -996,7 +1072,7 @@ export const renderPage: (
   order: Order,
   visit: Visit,
   take: (load: RenderLoad) => Promise<void>,
-) => Promise<Accepted<Rendered> | FetchRefusal | Refused<VisitOver | RenderEmpty>> = renderPageImpl;
+) => Promise<(Accepted<Rendered> | FetchRefusal | Refused<VisitOver | RenderEmpty>) & SaysAsked> = renderPageImpl;
 
 // ---- reachability ----
 
@@ -1059,7 +1135,9 @@ export type AttemptPosition = Branded<number, "AttemptPosition">;
 /** One route asked for a document: its position; the document's address; the route, so that a copy got another way
  *  counts as a look; how it came out; why, where it brought nothing; where a redirect led, whether it was followed or
  *  refused, as `Observed` keeps addresses; and the instant. One made signed in leaves none, nor does a page's part or
- *  its rendering. */
+ *  its rendering. It names no member, project or act, and stands for everyone who asks there; so what is expunged of
+ *  one of them, an import's words or a request among it, leaves it, and only `cutFetchedAddress` takes an address out,
+ *  from everyone who asks there. */
 // canon:0904w6 — A fetch from an alternative source counts as a re-fetch for monitoring
 // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
 // canon:jdn93k — A refusal by a source is recorded as a refusal

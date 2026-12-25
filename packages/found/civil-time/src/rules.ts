@@ -8,6 +8,7 @@ import type {
   Due,
   DueAnswer,
   DueQuery,
+  DueSetBy,
   ExtensionTrace,
   FactOf,
   Jurisdiction,
@@ -25,7 +26,7 @@ import type {
   Skipped,
   SpanAnswer,
   SpanUnit,
-  StatedTrace,
+  StatedBy,
   TimeRule,
   TolledSpan,
   Undetermined,
@@ -707,22 +708,52 @@ function countRule(q: RuleQuery): RuleAnswer | RuleUndetermined | SpanRefusal {
 // No jurisdiction: every local fact is absent, so only a calendar count without a roll is answered.
 const noJurisdiction: Jurisdiction = { view: {} as Jurisdiction["view"], conflicts: [] };
 
-/** A due date with its basis kind; law sets only a rule's. */
+/** What sets a stated date, by whose it is. */
+// canon:f1g411 — Every due date carries its basis kind from the start
+// canon:fgdedr — Only a rule may be called a deadline the law sets
+const STATED = {
+  law: { basisKind: "rule", lawSet: true, statedBy: "law" },
+  report: { basisKind: "commitment", lawSet: false, statedBy: "report" },
+  contract: { basisKind: "commitment", lawSet: false, statedBy: "contract" },
+  body: { basisKind: "commitment", lawSet: false, statedBy: "body" },
+  team: { basisKind: "window", lawSet: false, statedBy: "team" },
+} as const satisfies Readonly<Record<StatedBy, DueSetBy>>;
+/** What sets a date that is counted. */
+const COUNTED = {
+  rule: { basisKind: "rule", lawSet: true },
+  dependency: { basisKind: "dependency", lawSet: false },
+} as const satisfies Readonly<Record<string, DueSetBy>>;
+
+/** What sets a due date, by its basis kind and whose day it is where one is stated. */
+export function setBy(
+  asked:
+    | { readonly basis: "rule"; readonly statedBy?: "law" }
+    | { readonly basis: "commitment"; readonly statedBy?: "report" | "contract" }
+    | { readonly basis: "window" | "dependency" },
+): DueSetBy {
+  switch (asked.basis) {
+    case "rule":
+      return asked.statedBy === undefined ? COUNTED.rule : STATED[asked.statedBy];
+    case "commitment":
+      return STATED[asked.statedBy ?? "body"];
+    case "window":
+      return STATED.team;
+    case "dependency":
+      return COUNTED.dependency;
+  }
+}
+
+/** A due date with what sets it: a rule counted, a date stated, or a lead counted back from an event. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 export function due(q: DueQuery): DueAnswer {
-  if (q.basis === "rule") {
-    return { ...evaluateRule(q), basisKind: "rule", lawSet: true };
-  }
-  if (q.basis === "commitment" || q.basis === "window") {
+  if ("rule" in q) return { ...evaluateRule(q), ...COUNTED.rule };
+  if (q.basis !== "dependency") {
+    const set = "statedBy" in q ? STATED[q.statedBy] : q.basis === "commitment" ? STATED.body : STATED.team;
     const s = spanOf(newZones(), q.date);
-    if (isRefusal(s)) return { ...s, basisKind: q.basis, lawSet: false };
-    const trace: StatedTrace = {
-      basisKind: q.basis,
-      date: q.date,
-      ...(q.basis === "commitment" ? { citation: q.citation } : {}),
-      runtime: runtimeVersions(),
-    };
-    return { due: s.dt, basisKind: q.basis, lawSet: false, trace };
+    if (isRefusal(s)) return { ...s, ...set };
+    const { basisKind, statedBy } = set;
+    const citation = q.basis === "window" ? {} : { citation: q.citation };
+    return { due: s.dt, ...set, trace: { basisKind, statedBy, date: q.date, ...citation, runtime: runtimeVersions() } };
   }
   // A dependency is the date of the event it precedes, less its lead counted as a rule counts, so it moves with it.
   const l = typeof q.lead === "number" ? { amount: q.lead, count: "calendar" as const } : q.lead;
@@ -746,9 +777,9 @@ export function due(q: DueQuery): DueAnswer {
     factOf: q.factOf ?? null,
     tolled: q.tolled ?? [],
   });
-  if (isNo(r)) return { ...r, basisKind: "dependency", lawSet: false };
+  if (isNo(r)) return { ...r, ...COUNTED.dependency };
   const trace: DependencyTrace = { ...r.trace, basisKind: "dependency", precedes: q.precedes, why: q.why };
-  return { due: r.due, basisKind: "dependency", lawSet: false, trace };
+  return { due: r.due, ...COUNTED.dependency, trace };
 }
 
 // ---- Overdue ----

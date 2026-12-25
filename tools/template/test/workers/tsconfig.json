@@ -12,6 +12,9 @@
       "path": "../../../workers-test/test/workers"
     },
     {
+      "path": "../../../world-capture"
+    },
+    {
       "path": "../../../world-norms"
     },
     {
