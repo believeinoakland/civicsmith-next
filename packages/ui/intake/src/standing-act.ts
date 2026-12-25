@@ -31,7 +31,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { pageKept, savedToo } from "./address.ts";
-import { addressList, failingTold, foundWords, lookRow, pausedNow, turnOf } from "./found.ts";
+import { addressList, failingTold, foundWords, lookRow, turnOf } from "./found.ts";
 import { OPS } from "./ops.ts";
 import { documentAt, orNull, projectNamed, type Standings, turning } from "./parts.ts";
 import type { Watching } from "./watched.ts";
@@ -414,9 +414,8 @@ export function sweepShown(view: Watching, sweep: Sweep, standings: Standings): 
       "screen.watched.runs",
       state(
         readings.runs,
-        ({ items, next, paused }) =>
+        ({ items, next }) =>
           together(
-            pausedNow(paused),
             layout("sheet", ...items.map(runRow)),
             turning("runs", memory.turnedLooks, next, (turnedLooks) => remember({ turnedLooks })),
           ),

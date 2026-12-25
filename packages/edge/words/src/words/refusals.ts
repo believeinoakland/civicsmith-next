@@ -2021,7 +2021,7 @@ export const REFUSALS = {
     "This is already so, or has moved past the point where that can be done.",
     "Open it to see where it stands.",
   ],
-  act_unknown: ["There is no such request or watch that you can see.", "Go back to the list."],
+  act_unknown: ["There is no such watched address, request or sweep that you can see.", "Go back to the list."],
   address_closed: [
     "A document at this address was removed from the record, and nobody has asked for the address since.",
     "If your team still needs it, capture the page yourself first.",

@@ -5,11 +5,12 @@ import { looksUnder } from "@civicsmith/slice-looks";
 import { plantRequest, watchDocument } from "@civicsmith/slice-operations";
 import { pauseFetching } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { checkStanding, dueSlate, ratifySweep } from "../../contract.ts";
+import { checkStanding, dueSlate, ratifySweep, readSweep } from "../../contract.ts";
 import { draft, inForce, now, runs } from "./acts.ts";
 import {
   type CallerName,
   DAY,
+  HUSH,
   id,
   linksPage,
   request,
@@ -28,7 +29,8 @@ const ops = (one: { readonly options: readonly { readonly op: { readonly name: s
   one?.options.map(({ op }) => String(op.name));
 const faults = async (w: World, of: "request" | "sweep", fields: unknown) =>
   (await w.done("run", checkStanding, { of, fields })).map(({ field, at, fault }) => [field, at, fault]);
-const slate = async (w: World, who: CallerName = "ann") => await w.done(who, dueSlate, { after: null, limit: 50 });
+const slate = async (w: World, who: CallerName = "ann", project: string | null = null) =>
+  await w.done(who, dueSlate, { project, after: null, limit: 50 });
 
 export const Cases = casesObject({
   // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
@@ -54,6 +56,17 @@ export const Cases = casesObject({
       assert.deepEqual(await items(w, "bo", "look_owed"), []);
       assert.deepEqual((await w.items("run")).length, 0);
     },
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a sweep is read by its id as the list has it, one unseen answering as one not held": async (state, env) => {
+    const w = await world(state, env);
+    const { sweep } = await inForce(w);
+    const { sweep: hidden } = await draft(w, "sam", {}, HUSH);
+    await w.settle();
+    const listed = await now(w, sweep);
+    for (const who of ["ann", "run"] as const) assert.deepEqual(await w.done(who, readSweep, { sweep }), listed);
+    for (const other of [hidden, `${sweep.slice(0, -4)}aaaa`, "x"])
+      assert.deepEqual(await w.ask("ann", readSweep, { sweep: other }), { ok: false, code: "act_unknown" });
+  },
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
   "the log shows a look of a run only to who may see its sweep": async (state, env) => {
@@ -68,35 +81,39 @@ export const Cases = casesObject({
   },
   // canon:t39epn — Due slate
   // canon:4ser98 — Unattended fetching can be paused, and the due slate exported to run by hand
-  "while paused what is due of every kind is listed, with all it takes to do it by hand, to who may see it": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const document = await w.fetched("ann", MINUTES, TEXT);
-    const paused = await w.done("ada", pauseFetching, { reason: "The bill." });
-    const asked = { document, project: null, page: "as_served", archiveSave: "declined", until: null } as const;
-    const { watch } = (await w.done("ann", watchDocument, asked)).watch;
-    w.clock.advance(1);
-    const { request: planted } = await w.done("ann", plantRequest, { fields: request(), project: TIPS });
-    w.clock.advance(1);
-    const { sweep } = await inForce(w);
-    const due = await slate(w);
-    assert.deepEqual(due.paused, paused);
-    assert.deepEqual(
-      due.items.map(({ due: _, ...one }) => one),
-      [
-        { of: "watch", act: watch, project: null, address: MINUTES, against: document },
-        { of: "request", act: planted, project: TIPS, fields: request() },
-        { of: "sweep", act: sweep, project: TIPS, fields: sweepFields() },
-      ],
-    );
-    assert.deepEqual(
-      (await slate(w, "sam")).items.map(({ act }) => act),
-      [watch],
-    );
-    assert.equal(await w.refused("ann", dueSlate, { after: "x", limit: 1 }), "position_malformed");
-  },
+  "while paused what is due of every kind is listed, for the team or one project, with all it takes to do it by hand, to who may see it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("ann", MINUTES, TEXT);
+      const paused = await w.done("ada", pauseFetching, { reason: "The bill." });
+      const asked = { document, project: null, page: "as_served", archiveSave: "declined", until: null } as const;
+      const { watch } = (await w.done("ann", watchDocument, asked)).watch;
+      w.clock.advance(1);
+      const { request: planted } = await w.done("ann", plantRequest, { fields: request(), project: TIPS });
+      w.clock.advance(1);
+      const { sweep } = await inForce(w);
+      const due = await slate(w);
+      assert.deepEqual(due.paused, paused);
+      assert.deepEqual(
+        due.items.map(({ due: _, ...one }) => one),
+        [
+          { of: "watch", act: watch, project: null, address: MINUTES, against: document },
+          { of: "request", act: planted, project: TIPS, fields: request() },
+          { of: "sweep", act: sweep, project: TIPS, fields: sweepFields() },
+        ],
+      );
+      assert.deepEqual(
+        (await slate(w, "sam")).items.map(({ act }) => act),
+        [watch],
+      );
+      assert.deepEqual(
+        (await slate(w, "ann", TIPS)).items.map(({ act }) => act),
+        [planted, sweep],
+      );
+      const page = { after: null, limit: 1 };
+      assert.equal(await w.refused("ann", dueSlate, { project: HUSH, ...page }), "project_unknown");
+      assert.equal(await w.refused("ann", dueSlate, { project: null, ...page, after: "x" }), "position_malformed");
+    },
   // canon:tc3xdf — Every field of a request or sweep has a bounded grammar, and a field a member reads is shown only as quoted data
   // canon:1080ds — A sweep's term is one bounded line, a literal or a safe regular expression, matched in linear time
   // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts

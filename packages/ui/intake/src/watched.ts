@@ -27,6 +27,7 @@ import {
   moment,
   type Phrase,
   paragraph,
+  type Reading,
   row,
   type Screen,
   type ScreenView,
@@ -73,9 +74,14 @@ type Reads = {
   /** The project the screen was opened from. */
   readonly project: ProjectStanding;
   readonly saving: ArchiveSaving;
+  /** The one act that the address names, of whichever kind it is, with its looks or its runs. */
+  readonly watch: WithProjects<Watch>;
+  readonly request: WithProjects<NamedRequest>;
+  readonly sweep: WithProjects<Sweep>;
   readonly looks: OperationsPage<Look>;
   readonly runs: OperationsPage<SweepRun>;
 };
+type OfProject = { readonly project: string | null };
 type Which = "all" | "running" | "due" | "not_running" | "flagged";
 type Memory = {
   readonly recorded: number;
@@ -95,7 +101,7 @@ type Memory = {
 export type Watching = ScreenView<Reads, Memory>;
 
 const PAGE = 25;
-/** The most that one page of a list holds: by it one act is looked for among them all, and what is due is listed. */
+/** The most that one page of what is due lists, since a copy or a file holds a page of it. */
 const MOST = 200;
 const space = called(" ");
 const of = ({ memory }: Watching, name: string): string => `${name}-${memory.recorded}`;
@@ -251,13 +257,10 @@ function everyWatched({ readings, memory, remember }: Watching): View {
 }
 
 const dueNamed = (one: DueAct): View => (one.of === "watch" ? identifier(one.address) : written(one.fields.title));
-/** What is due, as rows; and as lines of text, for a member who does the looking by hand. The slate is the whole team's,
- *  so what is due for the project the screen was opened from is told apart here, a page at a time. */
+/** What is due, for the team or for the project the screen was opened from, as rows; and as lines of text, for a member
+ *  who does the looking by hand. */
 // canon:t39epn — Due slate
-function isDue({ address, readings, memory, remember }: Watching): View {
-  const project = projectOf(address.subject);
-  const ours = (all: readonly DueAct[]): readonly DueAct[] =>
-    project === null ? all : all.filter((one) => one.project === project);
+function isDue({ readings, memory, remember }: Watching): View {
   const listed = (items: readonly DueAct[], standings: Standings): View =>
     items.length === 0
       ? empty("screen.watched.due-none-on-page")
@@ -291,12 +294,12 @@ function isDue({ address, readings, memory, remember }: Watching): View {
         readings.due,
         ({ items, next, standings }) =>
           together(
-            listed(ours(items), standings),
+            listed(items, standings),
             next === null && memory.turnedDue.length === 0 ? null : layout("note", said("screen.watched.due-on-page")),
             turning("due", memory.turnedDue, next, (turnedDue) => remember({ turnedDue })),
           ),
         {
-          none: ({ items, next }) => ours(items).length === 0 && next === null && memory.turnedDue.length === 0,
+          none: ({ items }) => items.length === 0 && memory.turnedDue.length === 0,
           empty: empty("screen.watched.due-none"),
         },
       ),
@@ -594,41 +597,28 @@ function defining(view: Watching): View {
 
 // ---- one of them ----
 
-/** The act of an id among those read, which its own address names. */
+/** Which kind of act an id is of, by its prefix; one that is of none reads as a watch, and no watch is found by it. */
+const kindOf = (id: string): "request" | "sweep" | "watch" =>
+  id.startsWith("NREQ-") ? "request" : id.startsWith("SWEEP-") ? "sweep" : "watch";
+/** That fetching is paused, as the act's looks or runs tell it. Where they can't be read, their own part says so. */
+// canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
+const pausedIn = (reading: Reading<Pick<OperationsPage<unknown>, "paused">>): View | null =>
+  reading.is === "read" ? pausedNow(reading.value.paused) : null;
+
+/** The act that the screen's address names. */
 function oneOf(view: Watching, id: string): View {
-  const { readings, memory, remember } = view;
-  const missing = (next: string | null, turned: Turned, turn: (to: Turned) => void): View =>
-    together(
-      layout("note", said(next === null ? "screen.watched.not-found" : "screen.watched.not-here")),
-      turning("find", turned, next, turn),
-    );
-  if (id.startsWith("NREQ-"))
-    return state(readings.requests, ({ items, next, paused, standings }) => {
-      const one = items.find(({ request }) => request === id);
-      return one === undefined
-        ? missing(next, memory.turnedRequests, (turnedRequests) => remember({ turnedRequests }))
-        : together(pausedNow(paused), requestShown(view, one, standings));
-    });
-  if (id.startsWith("SWEEP-"))
-    return state(readings.sweeps, ({ items, next, standings }) => {
-      const one = items.find(({ sweep }) => sweep === id);
-      return one === undefined
-        ? missing(next, memory.turnedSweeps, (turnedSweeps) => remember({ turnedSweeps }))
-        : sweepShown(view, one, standings);
-    });
-  return state(readings.watches, ({ items, next, paused, standings }) => {
-    const one = items.find(({ watch }) => watch === id);
-    return one === undefined
-      ? missing(next, memory.turnedWatches, (turnedWatches) => remember({ turnedWatches }))
-      : together(pausedNow(paused), watchShown(view, one, standings));
-  });
+  const { readings } = view;
+  switch (kindOf(id)) {
+    case "request":
+      return state(readings.request, (one) =>
+        together(pausedIn(readings.looks), requestShown(view, one, one.standings)),
+      );
+    case "sweep":
+      return state(readings.sweep, (one) => together(pausedIn(readings.runs), sweepShown(view, one, one.standings)));
+    case "watch":
+      return state(readings.watch, (one) => together(pausedIn(readings.looks), watchShown(view, one, one.standings)));
+  }
 }
-const kindOf = (id: string): Phrase =>
-  id.startsWith("NREQ-")
-    ? "screen.watched.one-request"
-    : id.startsWith("SWEEP-")
-      ? "screen.watched.one-sweep"
-      : "screen.watched.one-watch";
 
 // ---- the screen ----
 
@@ -657,41 +647,36 @@ export const watched: Screen<Reads, Memory> = {
   asks: ({ subject }, memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
     const listing = subject === null || isProject(subject);
     const project = projectOf(subject);
-    const limit = listing ? PAGE : MOST;
-    /** The projects of what is shown: of one act's page, that act's alone. */
-    const shown =
-      <T extends { readonly project: string | null }>(idOf: (one: T) => string) =>
-      ({ items }: { readonly items: readonly T[] }): readonly (string | null)[] =>
-        items.filter((one) => listing || idOf(one) === subject).map((one) => one.project);
-    const watches = withProjects(
-      look(OPS.watches, {
-        which: listing ? memory.which : "all",
-        project,
-        address: null,
-        document: null,
-        after: pageAt(memory.turnedWatches),
-        limit,
-      }),
-      shown<Watch>(({ watch }) => watch),
-    );
-    const requests = withProjects(
-      look(OPS.namedRequests, { which: "all", project, after: pageAt(memory.turnedRequests), limit }),
-      shown<NamedRequest>(({ request }) => request),
-    );
-    const sweeps = withProjects(
-      look(OPS.sweeps, { which: "all", project, after: pageAt(memory.turnedSweeps), limit }),
-      shown<Sweep>(({ sweep }) => sweep),
-    );
+    const projects = ({ items }: { readonly items: readonly OfProject[] }) => items.map((one) => one.project);
+    const itsProject = ({ project: of }: OfProject) => [of];
     const saving = look(OPS.archiveSaving, {});
-    const looks = { act: subject ?? "", after: pageAt(memory.turnedLooks), limit: PAGE };
     const asked: { [K in keyof Reads]?: Ask<Reads[K]> } = listing
       ? {
-          watches,
-          requests,
-          sweeps,
-          due: withProjects(look(OPS.dueSlate, { after: pageAt(memory.turnedDue), limit: MOST }), ({ items }) =>
-            items.map((one) => one.project).filter((one) => project === null || one === project),
+          watches: withProjects(
+            look(OPS.watches, {
+              which: memory.which,
+              project,
+              address: null,
+              document: null,
+              after: pageAt(memory.turnedWatches),
+              limit: PAGE,
+            }),
+            projects,
           ),
+          requests: withProjects(
+            look(OPS.namedRequests, {
+              which: "all",
+              project,
+              after: pageAt(memory.turnedRequests),
+              limit: PAGE,
+            }),
+            projects,
+          ),
+          sweeps: withProjects(
+            look(OPS.sweeps, { which: "all", project, after: pageAt(memory.turnedSweeps), limit: PAGE }),
+            projects,
+          ),
+          due: withProjects(look(OPS.dueSlate, { project, after: pageAt(memory.turnedDue), limit: MOST }), projects),
           pauses: look(OPS.fetchingPauses, { after: null, limit: PAGE }),
           follows: withProjects(
             look(OPS.follows, {
@@ -702,14 +687,24 @@ export const watched: Screen<Reads, Memory> = {
               after: pageAt(memory.turnedFollows),
               limit: PAGE,
             }),
-            ({ items }) => items.map((one) => one.project),
+            projects,
           ),
           ...(project !== null && { project: standingOf(project) }),
           saving,
         }
-      : subject.startsWith("SWEEP-")
-        ? { sweeps, saving, runs: look(OPS.sweepRuns, { sweep: looks.act, after: looks.after, limit: PAGE }) }
-        : { ...(subject.startsWith("NREQ-") ? { requests } : { watches }), saving, looks: look(OPS.looksFor, looks) };
+      : kindOf(subject) === "sweep"
+        ? {
+            sweep: withProjects(look(OPS.readSweep, { sweep: subject }), itsProject),
+            saving,
+            runs: look(OPS.sweepRuns, { sweep: subject, after: pageAt(memory.turnedLooks), limit: PAGE }),
+          }
+        : {
+            ...(kindOf(subject) === "request"
+              ? { request: withProjects(look(OPS.readNamedRequest, { request: subject }), itsProject) }
+              : { watch: withProjects(look(OPS.readWatch, { watch: subject }), itsProject) }),
+            saving,
+            looks: look(OPS.looksFor, { act: subject, after: pageAt(memory.turnedLooks), limit: PAGE }),
+          };
     return asked as { readonly [K in keyof Reads]: Ask<Reads[K]> };
   },
   draw: (view) => {
@@ -722,7 +717,7 @@ export const watched: Screen<Reads, Memory> = {
         layout("top", link(screenAddress(AT.watched), said("screen.watched.see-all"))),
         heading(
           "screen.watched.purpose",
-          { thing: said(kindOf(subject)), card: [said("screen.watched.card")] },
+          { thing: said(`screen.watched.one-${kindOf(subject)}`), card: [said("screen.watched.card")] },
           said("screen.watched.one-lede"),
         ),
         oneOf(view, subject),
