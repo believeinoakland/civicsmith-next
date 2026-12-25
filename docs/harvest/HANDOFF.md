@@ -4,7 +4,7 @@ As of 25 December 2026, 22:55 UTC, by Port #19 (`session_01RAN5emo7ZpmN9Vde1ZVC1
 
 ## Where the work stands
 
-**Every package whose contract passes 100 KB is split before the first installation** (528, 529), in 14 waves: [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). Every contract of the waves, and of the six packages beside them, is on `main`, on paper or in code. What is left is code. `main` holds every pull request up to 790 but 788, and the two held ones, 407 and 410.
+**Every package whose contract passes 100 KB is split before the first installation** (528, 529), in 14 waves: [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). Every contract of the waves, and of the six packages beside them, is on `main`, on paper or in code. What is left is code. `main` holds every pull request up to 790, and 792, but 788 and the two held ones, 407 and 410.
 
 **Waves 1 to 7 are complete. Of the 38 pieces of waves 8 to 14, 5 are on `main`, 7 more are written on branches, 1 is being written, and 25 aren't begun.**
 
@@ -88,7 +88,7 @@ None waits for an answer of Bob's.
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. **Next free item: 808,** given out by the discussion session, which numbers the decisions in merged pull requests' descriptions |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. **Next free item: 812,** given out by the discussion session, which numbers the decisions in merged pull requests' descriptions |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/`, which the units still to come read |
 | Flaws | [`faults-now.md`](../engineering/slices/port/faults-now.md), as held against `main` at 790; `canon notices` says which are open now |
 | What every slice contract keeps; how a package is built; how units are run | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
