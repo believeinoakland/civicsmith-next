@@ -4775,9 +4775,6 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
-      '@civicsmith/substrate-norm-binding':
-        specifier: workspace:*
-        version: link:../../substrate/norm-binding
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
@@ -7278,18 +7275,33 @@ importers:
 
   packages/substrate/norm-binding:
     dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
+      '@civicsmith/substrate-contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../entities
@@ -7300,6 +7312,27 @@ importers:
         specifier: workspace:*
         version: link:../time
     devDependencies:
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -7345,9 +7378,6 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
-      '@civicsmith/substrate-contracts':
-        specifier: workspace:*
-        version: link:../contracts
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../entities

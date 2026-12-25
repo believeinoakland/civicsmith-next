@@ -1,6 +1,6 @@
-// The kind-blind reads of norms: one norm with its portions, forces and whom it binds, each passage's standing and
+// The kind-blind reads of norms: one norm with its portions and forces, each passage's standing and
 // whether a newer capture holds it; the reads for the layers; a page of norms by filters and in force on a date; an
-// instrument's versions; and the sight every read applies, a restricted policy absent to whoever may not see it.
+// instrument's versions; whether a norm is a measure; and the sight every read applies, a restricted policy absent to whoever may not see it.
 import assert from "node:assert/strict";
 import { findIn, neighbours, recordedAtIn } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -9,7 +9,9 @@ import { promote, readFile } from "@civicsmith/kernel-record";
 import { append, read, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  declareNorm,
   forcesOf,
+  isMeasure,
   NORM_BUNDLE,
   NORMS_PACKAGE,
   type NormId,
@@ -17,7 +19,6 @@ import {
   normsIn,
   normsOfKinds,
   portionOf,
-  readNorm,
   recordForce,
   relationsOf,
   roleKinds,
@@ -30,12 +31,14 @@ import {
   act,
   actor,
   captured,
+  declaration,
   inUse,
   norm,
   on,
   PROJECT_A,
   page,
   portion,
+  readOf,
   refusedWith,
   released,
   UNSTATED,
@@ -95,21 +98,21 @@ export const Cases = casesObject({
       const w = await world(s);
       const doc = captured(w);
       const n = await norm(w, {}, doc);
-      const before = value(await act(w, readNorm, { norm: n.id })).norm.passages;
+      const before = (await readOf(w, n.id)).norm.passages;
       const read = { passage: whole(doc), standing: "captured" };
       assert.deepEqual(before, [{ ...read, newerCapture: "none", newerCaptureHolds: null }]);
       w.recaptures.set(doc, null);
-      const unread = value(await act(w, readNorm, { norm: n.id })).norm.passages;
+      const unread = (await readOf(w, n.id)).norm.passages;
       assert.deepEqual(unread, [{ ...read, newerCapture: "unread", newerCaptureHolds: null }]);
       recapture(w, doc);
       w.passages.holds = false;
-      const after = value(await act(w, readNorm, { norm: n.id })).norm;
+      const after = (await readOf(w, n.id)).norm;
       assert.deepEqual(after.passages, [{ ...read, newerCapture: "held", newerCaptureHolds: false }]);
       assert.deepEqual(after.held, n.held);
       w.passages.holds = true;
-      assert.equal(value(await act(w, readNorm, { norm: n.id })).norm.passages[0]?.newerCaptureHolds, true);
+      assert.equal((await readOf(w, n.id)).norm.passages[0]?.newerCaptureHolds, true);
       w.passages.holds = null;
-      const untold = value(await act(w, readNorm, { norm: n.id })).norm.passages;
+      const untold = (await readOf(w, n.id)).norm.passages;
       assert.deepEqual(untold, [{ ...read, newerCapture: "held", newerCaptureHolds: null }]);
       const synchronous = value(normOf(w.norms, w.ctx.ann, n.id)).passages;
       assert.deepEqual(synchronous, [{ ...read, newerCapture: "unread", newerCaptureHolds: null }]);
@@ -123,31 +126,14 @@ export const Cases = casesObject({
     const doc = captured(w);
     const n = await norm(w, {}, doc);
     inUse(w, doc, false);
-    const none = value(await act(w, readNorm, { norm: n.id })).norm.passages[0];
+    const none = (await readOf(w, n.id)).norm.passages[0];
     assert.deepEqual([none?.newerCapture, none?.newerCaptureHolds], ["none", null]);
     recapture(w, doc);
     for (const holds of [true, false]) {
       w.passages.holds = holds;
-      const read = value(await act(w, readNorm, { norm: n.id })).norm.passages[0];
+      const read = (await readOf(w, n.id)).norm.passages[0];
       assert.deepEqual([read?.newerCapture, read?.newerCaptureHolds], ["held", holds]);
     }
-  },
-
-  // canon:qczjb6 — What members read of a norm
-  "readNorm answers the norm with its portions, forces and whom it binds; the assistant reads it too": async (s) => {
-    const w = await world(s);
-    const n = await norm(w);
-    await portion(w, n, "1");
-    const read = value(await act(w, readNorm, { norm: n.id }, w.ctx.assistant));
-    assert.equal(read.norm.id, n.id);
-    assert.deepEqual(
-      read.portions.map((one) => one.path),
-      ["1"],
-    );
-    assert.deepEqual(read.forces, []);
-    assert.deepEqual(read.whom, { adoptions: [], impositions: [], benchmarks: [], commitments: { unread: true } });
-    refusedWith(await act(w, readNorm, { norm: "STD-2026-9999" }), "norm_unknown");
-    refusedWith(await act(w, readNorm, { id: n.id }), "arguments_malformed");
   },
 
   "normOf and portionOf answer for the layers, refusing what is not held or not seen": async (s) => {
@@ -293,7 +279,7 @@ export const Cases = casesObject({
       const old = replayed(w, first.id, "STD-2025-0412-code-of-ordinances");
       const later = await norm(w, { citation: "P.E.B.L. § 13" }, doc);
 
-      assert.equal(value(await act(w, readNorm, { norm: old })).norm.id, old);
+      assert.equal((await readOf(w, old)).norm.id, old);
       assert.equal(value(normOf(w.norms, w.ctx.ann, old)).citation, first.citation);
       assert.deepEqual(
         value(await act(w, versionsOf, { instrument: "key" in first.instrument ? first.instrument.key : "" })).map(
@@ -353,7 +339,7 @@ export const Cases = casesObject({
 
       const next = await norm(w, { supersedes: old }, doc);
       assert.equal(next.supersedes, old);
-      refusedWith(await act(w, readNorm, { norm: "STD-2025-0412-another-code" }), "norm_unknown");
+      refusedWith(normOf(w.norms, w.ctx.ann, "STD-2025-0412-another-code" as never), "norm_unknown");
     },
 
   "versionsOf answers an instrument's versions the viewer may see, oldest declared first": async (s) => {
@@ -386,8 +372,8 @@ export const Cases = casesObject({
       { kind: "policy", citation: "HSO 4/21", supersedes: open.id, restrictedTo: [PROJECT_A] },
       hidden,
     );
-    assert.equal(value(await act(w, readNorm, { norm: open.id })).norm.supersededBy, fenced.id);
-    assert.equal(value(await act(w, readNorm, { norm: open.id }, w.ctx.bo)).norm.supersededBy, null);
+    assert.equal((await readOf(w, open.id)).norm.supersededBy, fenced.id);
+    assert.equal((await readOf(w, open.id, w.ctx.bo)).norm.supersededBy, null);
     const listed = (ctx = w.ctx.ann) =>
       act(
         w,
@@ -411,11 +397,11 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = captured(w);
     const room = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } }, doc);
-    assert.deepEqual(value(await act(w, readNorm, { norm: room.id }, w.ctx.bo)).norm.held, room.held);
-    const toAssistant = value(await act(w, readNorm, { norm: room.id }, w.ctx.assistant)).norm;
+    assert.deepEqual((await readOf(w, room.id, w.ctx.bo)).norm.held, room.held);
+    const toAssistant = (await readOf(w, room.id, w.ctx.assistant)).norm;
     assert.deepEqual([toAssistant.held, toAssistant.passages], [{ state: "text", text: [] }, []]);
     const free = await norm(w, { kind: "standard", citation: "MHS 102", detail: { access: "free" } }, doc);
-    assert.deepEqual(value(await act(w, readNorm, { norm: free.id }, w.ctx.assistant)).norm.held, free.held);
+    assert.deepEqual((await readOf(w, free.id, w.ctx.assistant)).norm.held, free.held);
   },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -431,7 +417,7 @@ export const Cases = casesObject({
     const args = { norm: law.id, path: "1", force: "requires", cites: whole(doc), detail: null, reason: "Shall." };
     const force = await wrote(w, recordForce, args);
     await wrote(w, withdrawFact, { fact: force.id, reason: "Misread." });
-    const read = value(await act(w, readNorm, { norm: law.id })).forces;
+    const read = (await readOf(w, law.id)).forces;
     assert.equal(read.length, 1);
     for (const ctx of [w.ctx.ann, w.ctx.away, w.ctx.assistant])
       assert.deepEqual(value(forcesOf(w.norms, ctx, law.id)), read);
@@ -439,5 +425,25 @@ export const Cases = casesObject({
     const fenced = await norm(w, { kind: "policy", citation: "Policy 9", restrictedTo: [PROJECT_A] }, hidden);
     assert.deepEqual(value(forcesOf(w.norms, w.ctx.away, fenced.id)), []);
     refusedWith(forcesOf(w.norms, w.ctx.bo, fenced.id), "norm_unknown");
+  },
+
+  // canon:3by4rc — Measure
+  // canon:rp75ea — A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a norm is a measure only when its text is held and the viewer may read it": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+    const n = await norm(w, {}, doc);
+    assert.deepEqual(value(isMeasure(w.norms, w.ctx.bo, n.id)), { measure: true });
+    const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: whole(doc) } }));
+    assert.deepEqual(value(isMeasure(w.norms, w.ctx.ann, cited.id)), { measure: false, why: "text_not_held" });
+    const fenced = await released(w, whole(hidden));
+    assert.deepEqual(value(isMeasure(w.norms, w.ctx.ann, fenced.id)), { measure: true });
+    assert.deepEqual(value(isMeasure(w.norms, w.ctx.bo, fenced.id)), { measure: false, why: "text_unread" });
+    const room = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } }, doc);
+    assert.deepEqual(value(isMeasure(w.norms, w.ctx.bo, room.id)), { measure: true });
+    assert.deepEqual(value(isMeasure(w.norms, w.ctx.assistant, room.id)), { measure: false, why: "text_unread" });
+    refusedWith(isMeasure(w.norms, w.ctx.ann, "STD-2026-9999" as never), "norm_unknown");
   },
 });

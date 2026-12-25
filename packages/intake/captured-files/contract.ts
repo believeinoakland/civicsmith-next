@@ -108,7 +108,8 @@ export type FilesUnstartable = "files_unstartable";
  *  anything names it as held (`filesArrived` of `intake/capture`), and one that is not its digest's bytes is put again
  *  from the parts it came in, which are kept until it is: whoever reads one page of it later has no such check to make.
  *  Where the parts no longer make that digest either, the file is given as not sound (`FileArrived.sound`), so that its
- *  document says what is wrong with it and not that it waits. `capture-clear` removes the files that nothing names any
+ *  document says what is wrong with it and not that it waits. So is a file held read back, where it may be altered
+ *  (`registerFileUse`), once its bytes come again in parts. `capture-clear` removes the files that nothing names any
  *  longer: at its next run one whose last name was let go, as by an expunging, a purge or an abandoned upload; but a
  *  day after it was last kept one that nothing ever named, or that was kept again since it was last named, for whoever
  *  kept it may be about to name it.
@@ -151,8 +152,8 @@ export type SizedKind = "pdf" | "text" | "sheet" | "image" | "archive" | "other"
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 export type OverLimit = `over_limit_${SizedKind}`;
 
-/** The team's files could not be reached, or the same bytes were just being cleared. Nothing was kept, and the act may
- *  be made again. */
+/** The team's files could not be reached, or the same bytes were just being cleared or put again. Nothing was kept, and
+ *  the act may be made again. */
 export type FilesUnavailable = "files_unavailable";
 
 /** The largest file of each kind that is taken in, in bytes, from `found/runtime-limits`: a file is judged by the
@@ -189,8 +190,9 @@ export type DigestMismatch = "digest_mismatch";
  *  registers it; there is one. The record asks it only of a document's own capture; the four packages of the keeping
  *  rule ask it (`whyOutOfUse`), at each use, of a page's parts and of a redacted copy that waits (`PagePart.heldFrom`
  *  of `intake/gathering`, `Redaction.heldFrom` of `intake/withholding`, `companionOf` of `intake/review`,
- *  `approveRedaction` of `intake/withholding`). Until it is registered, and where it throws, each of those is out of
- *  use (`uses_unreadable`). */
+ *  `approveRedaction` of `intake/withholding`); and this package asks it, as the same bytes come again, whether they
+ *  are held as altered, by its code `file_altered` (`KeptFiles`). Until it is registered, and where it throws, each of
+ *  those is out of use (`uses_unreadable`). */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export const registerFileUse: (keeping: FileKeeping, reader: UseReader) => Outcome<true, UseReaderRegistered> =
@@ -199,8 +201,9 @@ export const registerFileUse: (keeping: FileKeeping, reader: UseReader) => Outco
 /** One file the record took in: the position; when, from which it is said to be waiting; its digest and size; what it
  *  is: a document's capture, a part of a page, or a redacted copy that waits; the document it belongs to; the name and
  *  media type it came with; whether the system fetched it; and whether what is held is that digest's bytes, which is
- *  false only where the parts it came in no longer make them (`startCapturedFiles`): `intake/file-safety` then holds it
- *  as altered, and never as waiting. A file cut from an archive is a document's capture. */
+ *  false only where they were found not to be and no parts make them (`startCapturedFiles`): `intake/file-safety` then
+ *  holds it as altered, and never as waiting, until it is given again as sound. A file cut from an archive is a
+ *  document's capture. */
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
@@ -221,9 +224,10 @@ export type FileArrived = {
 /** Takes the hold, a position to read after (`null` for the start) and a limit, and returns the files taken in since,
  *  in order, each once its whole is held under its digest and, where it was put in parts, was read back and found to be
  *  that digest's bytes, or to be so no longer (`FileArrived.sound`), with the position to read on from. One given as
- *  not sound is put again from the next arrival of the same bytes, and is then given again. In a team's copy put back
- *  every file held is given again. No position is given twice, there either. By the keeping rule: it is what
- *  `filesArrived` of `intake/capture` answers whoever judges files or waits for them. */
+ *  not sound, or altered since and held so (`registerFileUse`), is put again from the next arrival of the same bytes,
+ *  and is then given again, to be judged anew. In a team's copy put back every file held is given again. No position is
+ *  given twice, there either. By the keeping rule: it is what `filesArrived` of `intake/capture` answers whoever judges
+ *  files or waits for them. */
 // canon:57kkxv — An upload is one capture under the digest of the whole file
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 export const filesTaken: (
@@ -277,7 +281,9 @@ export type FileBegun = Branded<string, "FileBegun">;
  *
  *  Keeping a file is no filing: until something names it (`nameFile`) it is no document's and is cleared a day after it
  *  was last kept, so one that is to wait longer is named. The same bytes kept again are kept once, and have that day
- *  anew, though whatever named them lets them go meanwhile. */
+ *  anew, though whatever named them lets them go meanwhile; but a file held as altered is put again from them
+ *  (`filesTaken`). Until it is, a read answers the old bytes, or that the files are unavailable. That holds of each read
+ *  by itself: it may be put again between two of them, so what is put together of several is held to the digest. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 // canon:57kkxv — An upload is one capture under the digest of the whole file

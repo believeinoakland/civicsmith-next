@@ -1,5 +1,5 @@
 // The core's state, which its handle is: what it was given at startup, the layers' registrations, the names
-// `kernel/dimension` gave the relationship kinds, and the commitments slot. It holds nothing read from storage, so
+// `kernel/dimension` gave the relationship kinds, and what stands beside norms. It holds nothing read from storage, so
 // nothing outlives a request; registration closes at `openNorms`, the slot at the first call served.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
@@ -45,7 +45,7 @@ export class NormsState {
   /** The kinds `kernel/dimension` named at `openNorms`, by their names. */
   readonly kindInfo = new Map<RelationshipKindName, KindInfo>();
   opened = false;
-  commitments: C.CommitmentsReader | null = null;
+  beside: C.BesideNorms | null = null;
   #served = false;
 
   constructor(given: C.NormsStart) {
@@ -152,12 +152,6 @@ export class NormsState {
  *  records. */
 // canon:4dtcrr — Only a member declares a norm, and nothing a machine writes is a norm
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
-
-/** Whether the call may fully see the project: it participates in it, or sees every project. */
-export function fullySees(ctx: CallContext, project: string): boolean {
-  const projects = ctx.sight.projects;
-  return projects === "all" || projects.includes(project as Id<string>);
-}
 
 /** Rows a statement run in a transaction answers; a statement the store refuses is a defect here. */
 export function runIn(tx: Transaction, statement: Statement): readonly Row[] {
