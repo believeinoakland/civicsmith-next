@@ -21,14 +21,14 @@ export const ACTS = {
     seen: false,
     reason: null,
     gives: ["words", "drafted"],
-    meets: ["person_unacknowledged"],
+    meets: ["person_unacknowledged", "in_published_case"],
   },
   takeUpForTeam: {
     did: "taken_up",
     seen: true,
     reason: "asked",
     gives: ["words", "drafted", "limitedTo"],
-    meets: ["person_unacknowledged", "not_the_asker", "rests_on_limited"],
+    meets: ["person_unacknowledged", "in_published_case", "not_the_asker", "rests_on_limited"],
   },
   rewordQuestion: {
     did: "reworded",
@@ -67,6 +67,8 @@ export const ACTS = {
   },
   setWait: { did: "wait_set", seen: false, reason: null, gives: ["waits"], meets: ["question_divided"] },
   answerWait: { did: "wait_answered", seen: false, reason: null, gives: ["waits"], meets: [] },
+  // The new day that an answer gives, written after the answer itself.
+  waitAgain: { did: "wait_set", seen: false, reason: null, gives: ["waits"], meets: [] },
 } as const satisfies Readonly<Record<string, Asks>>;
 export type ActName = keyof typeof ACTS;
 /** What a member can meet by an act, as the writing refuses it. */

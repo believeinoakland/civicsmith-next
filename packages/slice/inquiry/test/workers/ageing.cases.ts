@@ -2,9 +2,15 @@ import assert from "node:assert/strict";
 import { DAY } from "@civicsmith/clock";
 import { actsHeld, type QuestionId } from "@civicsmith/slice-question-keeping";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { registerWorkOrder, SURFACED_WAITS_DAYS, takeUpQuestion, tieSubjects } from "../../contract.ts";
+import {
+  receiveDrawings,
+  registerWorkOrder,
+  SURFACED_WAITS_DAYS,
+  takeUpQuestion,
+  tieSubjects,
+} from "../../contract.ts";
 import { surfaced } from "./support.ts";
-import { value, world } from "./world.ts";
+import { aiIn, QUIET, TIPS, value, world } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:hn6nna — A machine-surfaced question nobody acts on is deferred with its reason, and never vanishes
@@ -29,6 +35,32 @@ export const Cases = casesObject({
       await w.done("bo", takeUpQuestion, { question: left, words: null, acknowledged: [] });
       await w.pass(2 * SURFACED_WAITS_DAYS * DAY);
       assert.equal((await w.read("bo", left)).state, "open");
+    },
+
+  // canon:hn6nna — A machine-surfaced question nobody acts on is deferred with its reason, and never vanishes
+  // canon:m3nb22 — A count is a disclosure
+  "one isn't deferred while a project draws on it that its readers may learn of, nor for 30 days after, and any other project changes nothing":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [open, hidden] = [await surfaced(w), await surfaced(w, undefined, "Who signed the lease?")];
+      const own = await surfaced(w, aiIn(QUIET), "Who owns the pier?");
+      const tell = async (project: typeof TIPS, question: QuestionId, order: number, draws: boolean) => {
+        const drawing = { draws, stands: null, concluded: null };
+        const change = { message: `${question} ${order}`, project, question, order, drawing };
+        value(receiveDrawings(w.inquiries, await w.as({ scheduler: true }), [change]));
+        await w.firing();
+      };
+      await tell(TIPS, open, 1, true);
+      await tell(QUIET, hidden, 1, true);
+      await tell(QUIET, own, 1, true);
+      const states = async () => Promise.all([open, hidden, own].map(async (one) => (await w.read("ann", one)).state));
+      await w.pass((SURFACED_WAITS_DAYS + 1) * DAY);
+      assert.deepEqual(await states(), ["surfaced", "deferred", "surfaced"]);
+      await tell(TIPS, open, 2, false);
+      await w.pass((SURFACED_WAITS_DAYS - 1) * DAY);
+      assert.deepEqual(await states(), ["surfaced", "deferred", "surfaced"]);
+      await w.pass(2 * DAY);
+      assert.deepEqual(await states(), ["deferred", "deferred", "surfaced"]);
     },
 
   // canon:z7fmf4 — A published finding cannot be set down

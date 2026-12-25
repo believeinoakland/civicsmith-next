@@ -150,6 +150,25 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", takeUpQuestion, { ...take, question: await asked(w, "ann") }), "not_surfaced");
   },
 
+  // canon:ddfese — A finding in a published case is reopened before it is divided or regrouped, and is never set down
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "a finding of a published case that nobody had asked is taken up as it stands, and refused other words": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const open = await surfaced(w);
+    const quiet = await surfaced(w, aiIn(QUIET));
+    for (const question of [open, quiet]) await w.publish(question);
+    const take = { question: open, words: "Who voted?", acknowledged: [] };
+    const { seen } = await w.read("ann", quiet);
+    const forTeam = { ...take, question: quiet, seen, reason: "For all" };
+    assert.equal(await w.refused("ann", takeUpQuestion, take), "in_published_case");
+    assert.equal(await w.refused("ann", takeUpForTeam, forTeam), "in_published_case");
+    await w.done("ann", takeUpQuestion, { ...take, words: null });
+    await w.done("ann", takeUpForTeam, { ...forTeam, words: null });
+  },
+
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not
   // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
   "one raised over a hidden project is seen there alone, until a member opens it by an act that says it is for good":
@@ -228,6 +247,7 @@ export const Cases = casesObject({
     assert.deepEqual(await subjects(), both);
     const acts = actsHeld(w.held, question, null, 10).length;
     await w.done("bo", tieSubjects, { ...TIE, question, tie: [{ entity: pier }], untie: [{ document: lease }] });
+    await w.done("bo", tieSubjects, { ...TIE, question, tie: [{ entity: port }], untie: [{ entity: port }] });
     assert.deepEqual([await subjects(), actsHeld(w.held, question, null, 10).length], [both, acts]);
 
     // A question of the team's is tied to nothing that some of the team can't see.
@@ -256,8 +276,9 @@ export const Cases = casesObject({
       await w.refused("ann", takeUpQuestion, { question, words: null, acknowledged: [] }),
       await w.refused("ann", makeTeamQuestion, { question, seen, reason: "For all" }),
       await w.refused("ann", tieSubjects, { ...TIE, question, tie: [{ entity: "ENT-2026-aaaaaaaaaaaaaaaa" }] }),
+      await w.refused("ann", tieSubjects, { ...TIE, question }),
     ];
-    assert.deepEqual(codes, ["question_earlier", "question_earlier", "question_earlier"]);
+    assert.deepEqual(new Set(codes), new Set(["question_earlier"]));
     assert.deepEqual(await w.read("ann", question), before);
   },
 });

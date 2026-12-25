@@ -11,7 +11,7 @@
 //   nowhere            it doesn't                         stopped          none           no
 //   draws              another version or conclusion      draws            as it was      yes
 //   draws              the same again                     draws            as it was      no
-//   draws              it draws on it no more             stopped          none           yes
+//   draws              it draws on it no more             stopped          now            yes
 //   any                a number no higher than its last   as it was        as it was      no
 //
 //   Whether every project has told what it makes of questions, in a copy put back:
@@ -22,10 +22,14 @@
 //
 //   What nobody has acted on, of what the machine surfaced:
 //   waiting       a member acts on it                      waiting, 30 days from then
+//   waiting       a project all its readers may learn of   waiting, and never over while it draws; 30 days from when
+//                   comes to draw on it                      it draws no more
+//   waiting       drawings are untold                      waiting, and never over until they are told
 //   waiting       30 days with no member's act on it       deferred, or passed over where the writing refuses it
 //   passed over   nothing: it stands as it stood
 //
-//   Where a wait stands is worked out from its day, its last look and the clock (`standsAt` of `waits.ts`).
+//   Where a wait stands is worked out from its day, its last look, which of the two came last, and the clock
+//   (`standsAt` of `waits.ts`).
 //   A reminder is asked for, moved to another day or taken back by its member, and is nothing once its wait has ended.
 //
 // Which one place answers each fact:
@@ -36,7 +40,8 @@
 //   whether an act may be made on a question            `writeHeld` of `slice/question-keeping`; here only what is
 //                                                       this package's own: taking up, opening, drawing and the days
 //   that the machine surfaced one, for nobody yet       `isUnasked` of `asking.ts`
-//   since when nobody has acted on one                  its history, by `waitingSince` of `ageing.ts`
+//   since when nobody has acted on one                  its history and the table `drawing`, by `overAt` of `ageing.ts`
+//   whether a wait's day was given after its last look  its question's history, by `waits.ts`
 //   which project a run is over                         `projectOfRun` of `asking.ts`
 //   which projects draw on a question                   the table `drawing`
 //   the last position the feed of drawings gave         the table `last`
@@ -124,7 +129,7 @@ export function projectRefused(
 
 /** Whether a question is in an earlier form. Its keeper alone knows, and says so of a writing: this one would change
  *  nothing, and is undone with the refusal it is asked for. */
-const isEarlier = (state: State, tx: Transaction, ctx: CallContext, question: HeldQuestion): boolean => {
+export const isEarlier = (state: State, tx: Transaction, ctx: CallContext, question: HeldQuestion): boolean => {
   const asked = writeHeld(
     state.given.writing,
     tx,
