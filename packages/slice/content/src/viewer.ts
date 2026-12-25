@@ -138,7 +138,7 @@ export class Viewer {
   }
 
   #document(document: Id<string>): Holder | null {
-    const [held] = heldDocuments(this.state.given.capturing, this.ctx, [document]);
+    const [held] = heldDocuments(this.state.given.reviewing, this.ctx, [document]);
     if (held === undefined || held === null) return null;
     return {
       is: "document",

@@ -1365,8 +1365,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/organisations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
-    between_packages: ["SignatoriesUnread"],
+    between_packages: ["ExpungedDespiteHold", "SignatoriesUnread"],
     shape: ["proceedingLinks"],
+  },
+  "substrate/people": {
+    starting: ["RegistrationRefused", "SlotClosed"],
   },
   "substrate/policies": {
     starting: ["RegistrationRefused", "SlotClosed"],

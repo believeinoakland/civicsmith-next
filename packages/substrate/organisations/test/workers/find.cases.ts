@@ -10,28 +10,17 @@ import {
   recordedAtIn,
 } from "@civicsmith/kernel-dimension";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible } from "@civicsmith/kernel-record";
 import { attest, chooseGoverning } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  claimIdentity,
   declareTie,
-  expunge,
-  IDENTITY_CLAIM_TYPE,
-  identityOf,
   LINE_TYPE,
   ORGANISATIONS_FIND_FIELDS,
   ORGANISATIONS_LOOK_MAX,
-  PERSON_FACT_TYPE,
   readLine,
-  recordPersonFact,
-  withdrawIdentityClaim,
   withdrawLine,
-  withdrawPersonFact,
 } from "../../contract.ts";
 import {
-  act,
-  dated,
   days,
   document,
   entity,
@@ -73,77 +62,62 @@ const counted = (w: World, ask: Partial<CountAsk> = {}, ctx: CallContext = w.ctx
   return value(countIn(w.reader, ctx, ORGANISATIONS, whole));
 };
 
-/** Pat and Kim, an office Pat held on a document's word, a claim that the two are one, and a fact of Pat's; each read
- *  from the document given and recorded a second after the one before. */
+/** Pat and Kim, an office, and two lines, recorded a second apart: that Pat held it, read from the document given; and
+ *  that Kim did, on Ann's word. */
 async function held(w: World, doc: string) {
   const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
   const office = await entity(w, "office", "Town Clerk");
   w.clock.advance(1000);
   const post = await line(w, pat, office, { basis: { passage: onPage(doc) }, title: "Acting Town Clerk" });
   w.clock.advance(1000);
-  const claim = await wrote(w, claimIdentity, {
-    a: pat,
-    b: kim,
-    kind: "same_as",
-    basis: { name: { a: onPage(doc), b: onPage(doc, 2), directory: false } },
-    grade: "C",
-    note: "The clerk signs both ways.",
+  const said = await line(w, kim, office, {
+    capacity: "elected",
+    valid: days(null, "2018-12-31"),
+    basis: { testimony: { author: "ann", statement: "I saw the clerk sworn in." } },
   });
   w.clock.advance(1000);
-  const { fact } = await wrote(w, recordPersonFact, {
-    person: pat,
-    kind: "locality",
-    value: "Harbor Town",
-    valid: days("2019-01-01", null),
-    cites: onPage(doc, 3),
-  });
-  w.clock.advance(1000);
-  return { pat, kim, office, post, claim: claim.id as string, fact: fact as string };
+  return { pat, kim, office, post, said };
 }
 
 export const Cases = casesObject({
   // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
-  "organisations declares its three kinds of record to a search, and each found shows what it is, cites and rests on":
-    async (s) => {
-      const w = await world(s);
-      const entry = dimensions(w.reader).find((one) => one.owner === ORGANISATIONS);
-      assert.deepEqual(entry?.recordTypes, [LINE_TYPE, IDENTITY_CLAIM_TYPE, PERSON_FACT_TYPE]);
-      assert.deepEqual(entry?.find?.fields, ORGANISATIONS_FIND_FIELDS);
-      const doc = document(w);
-      const h = await held(w, doc);
-      const items = found(w, {});
-      assert.deepEqual(
-        items.map((one) => [one.record, one.type]),
-        [
-          [h.post, "line"],
-          [h.claim, "identity_claim"],
-          [h.fact, "person_fact"],
-        ],
-      );
-      const read = await looked(w, readLine, { line: h.post });
-      assert.deepEqual(items[0], {
-        record: h.post,
-        type: "line",
-        shown: [
-          { part: "line_kind", value: "holds" },
-          { part: "from", value: h.pat },
-          { part: "to", value: h.office },
-          { part: "capacity", value: "employee" },
-          { part: "title", value: "Acting Town Clerk" },
-          { part: "machine_written", value: false },
-          { part: "recorded", value: read.at },
-        ],
-        concerns: [h.pat, h.office],
-        cites: [onPage(doc)],
-        grounds: { basis: { cites: [doc] }, grade: read.assertion, ends: read.ends },
-        valid: read.valid,
-        undeterminedAt: false,
-        undetermined: [],
-      });
-      assert.deepEqual(items[1]?.cites, [onPage(doc), onPage(doc, 2)]);
-      assert.deepEqual(items[1]?.concerns, [h.pat, h.kim]);
-      assert.deepEqual(items[2]?.grounds, { basis: { cites: [doc] }, grade: { scale: "capture", letter: "C" } });
-    },
+  "organisations declares its lines to a search, and each found shows what it is, cites and rests on": async (s) => {
+    const w = await world(s);
+    const entry = dimensions(w.reader).find((one) => one.owner === ORGANISATIONS);
+    assert.deepEqual(entry?.recordTypes, [LINE_TYPE]);
+    assert.deepEqual(entry?.find?.fields, ORGANISATIONS_FIND_FIELDS);
+    const doc = document(w);
+    const h = await held(w, doc);
+    const items = found(w, {});
+    assert.deepEqual(
+      items.map((one) => [one.record, one.type]),
+      [
+        [h.post, "line"],
+        [h.said, "line"],
+      ],
+    );
+    const read = await looked(w, readLine, { line: h.post });
+    assert.deepEqual(items[0], {
+      record: h.post,
+      type: "line",
+      shown: [
+        { part: "line_kind", value: "holds" },
+        { part: "from", value: h.pat },
+        { part: "to", value: h.office },
+        { part: "capacity", value: "employee" },
+        { part: "title", value: "Acting Town Clerk" },
+        { part: "machine_written", value: false },
+        { part: "recorded", value: read.at },
+      ],
+      concerns: [h.pat, h.office],
+      cites: [onPage(doc)],
+      grounds: { basis: { cites: [doc] }, grade: read.assertion, ends: read.ends },
+      valid: read.valid,
+      undeterminedAt: false,
+      undetermined: [],
+    });
+    assert.deepEqual([items[1]?.cites, items[1]?.grounds.basis], [[], { cites: [] }]);
+  },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
@@ -151,27 +125,19 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const h = await held(w, document(w));
-      const said = await line(w, h.kim, h.office, {
-        capacity: "elected",
-        valid: days(null, "2018-12-31"),
-        basis: { testimony: { author: "ann", statement: "I saw the clerk sworn in." } },
-      });
       const cases: readonly (readonly [string, Partial<FindAsk>, readonly string[], readonly string[]])[] = [
-        ["a kind of line", { fields: [is("line_kind", "holds")] }, [h.post, said], []],
-        ["a capacity", { fields: [is("capacity", "elected")] }, [said], []],
-        ["a kind of claim", { fields: [is("claim_kind", "same_as")] }, [h.claim], []],
-        ["a kind of fact", { fields: [is("fact_kind", "locality")] }, [h.fact], []],
-        ["whom it is from", { fields: [is("from", h.pat)] }, [h.post, h.claim, h.fact], []],
-        ["whom it is to", { fields: [is("to", h.kim)] }, [h.claim], []],
-        ["a grade", { fields: [is("grade", "C")] }, [h.post, h.claim, h.fact], []],
-        ["testimony's grade", { fields: [is("grade", "D")] }, [said], []],
-        ["one type", { types: [PERSON_FACT_TYPE] }, [h.fact], []],
-        ["a word in a title, a note and a statement", { terms: term("clerk") }, [h.post, said, h.claim], []],
+        ["a kind of line", { fields: [is("line_kind", "holds")] }, [h.post, h.said], []],
+        ["a capacity", { fields: [is("capacity", "elected")] }, [h.said], []],
+        ["whom it is from", { fields: [is("from", h.pat)] }, [h.post], []],
+        ["whom it is to", { fields: [is("to", h.office)] }, [h.post, h.said], []],
+        ["a grade", { fields: [is("grade", "C")] }, [h.post], []],
+        ["testimony's grade", { fields: [is("grade", "D")] }, [h.said], []],
+        ["one type", { types: [LINE_TYPE] }, [h.post, h.said], []],
+        ["a word in a title and a statement", { terms: term("clerk") }, [h.post, h.said], []],
         ["words of a title", { fields: [{ field: "title", is: "matching", match: term("acting") }] }, [h.post], []],
-        ["an entity", { entities: [h.kim as never] }, [said, h.claim], []],
-        ["days a post was held", { on: { from: "2025-12-31", to: "2026-06-01" } }, [h.post], [h.claim, h.fact]],
-        ["days before any start", { on: { from: "2018-01-01", to: "2018-06-01" } }, [], [said, h.claim]],
-        ["days after an unstated start", { on: { from: "2019-01-01", to: "2019-01-01" } }, [], [h.claim, h.fact]],
+        ["an entity", { entities: [h.kim as never] }, [h.said], []],
+        ["days a post was held", { on: { from: "2025-12-31", to: "2026-06-01" } }, [h.post], []],
+        ["days before an unstated start", { on: { from: "2018-01-01", to: "2018-06-01" } }, [], [h.said]],
       ];
       for (const [what, ask, matched, undetermined] of cases) {
         const sure = (one: FindItem) => !one.undeterminedAt && one.undetermined.length === 0;
@@ -228,13 +194,13 @@ export const Cases = casesObject({
       return [walked, counted(w, {}, w.ctx.bo)];
     };
     const before = bo();
-    assert.deepEqual(before, [[h.post, h.claim, h.fact], { n: 3, undetermined: 0, bounded: false }]);
-    await held(w, document(w, true));
+    assert.deepEqual(before, [[h.post, h.said], { n: 2, undetermined: 0, bounded: false }]);
+    await line(w, h.pat, h.office, { basis: { passage: onPage(document(w, true)) } });
     const appointed = await hiddenEvent(w, "appointment", "2020-01-01");
     const valid = { valid: { from: { event: appointed.id, edge: "start" }, to: null, precision: "day", zone: ZONE } };
     const bounded = await line(w, h.pat, h.office, { valid });
     assert.deepEqual(bo(), before);
-    assert.equal(counted(w).n, 7);
+    assert.equal(counted(w).n, 4);
     assert.ok(ids(found(w, {})).includes(bounded));
     for (const after of ["{", '["x","y"]', "[null,7]"])
       refusedWith(
@@ -249,53 +215,47 @@ export const Cases = casesObject({
     const doc = document(w);
     const h = await held(w, doc);
     await wrote(w, withdrawLine, { line: h.post, reason: "Misread." });
-    await wrote(w, withdrawIdentityClaim, { claim: h.claim, reason: "Misread." });
-    await wrote(w, withdrawPersonFact, { fact: h.fact, reason: "Misread." });
-    assert.deepEqual([found(w, {}), counted(w).n], [[], 0]);
+    assert.deepEqual([ids(found(w, {})), counted(w).n], [[h.said], 1]);
     const at = { document: doc as never, extents: [{ kind: "document", ref: "all" }] as never, limit: 10 };
     assert.deepEqual(value(recordedAtIn(w.reader, w.ctx.ann, ORGANISATIONS, at)), { items: [], bounded: false });
   },
 
-  "what is recorded at a passage names each record that cites it or a part of it, and who recorded it": async (s) => {
+  "what is recorded at a passage names each line that cites it or a part of it, and who recorded it": async (s) => {
     const w = await world(s);
     const [doc, hidden] = [document(w), document(w, true)];
     const h = await held(w, doc);
-    await held(w, hidden);
+    const second = await line(w, h.kim, h.office, { basis: { passage: onPage(doc, 2) } });
+    await line(w, h.kim, h.office, { basis: { passage: onPage(hidden) } });
     const at = (document: string, extents: readonly unknown[], limit = 10, ctx: CallContext = w.ctx.ann) =>
       value(recordedAtIn(w.reader, ctx, ORGANISATIONS, { document, extents, limit } as never));
-    const item = (record: string, type: string, n: number) => ({
+    const item = (record: string, n: number) => ({
       record,
-      type,
+      type: "line",
       extent: onPage(doc, n).extent,
       recordedBy: "ann",
     });
     const whole = { kind: "document", ref: "the whole document" };
-    const all = [
-      item(h.post, "line", 1),
-      item(h.claim, "identity_claim", 1),
-      item(h.claim, "identity_claim", 2),
-      item(h.fact, "person_fact", 3),
-    ];
+    const all = [item(h.post, 1), item(second, 2)];
     assert.deepEqual(at(doc, [whole]), { items: all, bounded: false });
-    assert.deepEqual(at(doc, [onPage(doc, 2).extent, onPage(doc, 3).extent]), { items: all.slice(2), bounded: false });
-    assert.deepEqual(at(doc, [whole], 2), { items: all.slice(0, 2), bounded: true });
-    assert.equal(at(hidden, [whole]).items.length, 4);
+    assert.deepEqual(at(doc, [onPage(doc, 2).extent, onPage(doc, 3).extent]), { items: all.slice(1), bounded: false });
+    assert.deepEqual(at(doc, [whole], 1), { items: all.slice(0, 1), bounded: true });
+    assert.equal(at(hidden, [whole]).items.length, 1);
     assert.deepEqual(at(hidden, [whole], 10, w.ctx.bo), { items: [], bounded: false });
   },
 
   // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
-  "an order by a field runs across the three kinds and pages without a repeat": async (s) => {
+  "an order by a field pages without a repeat": async (s) => {
     const w = await world(s);
     const h = await held(w, document(w));
     const walk = (field: string, descending: boolean) => {
-      const first = page(w, { order: { field, descending }, limit: 2 });
-      const rest = page(w, { order: { field, descending }, limit: 2, after: first.next });
+      const first = page(w, { order: { field, descending }, limit: 1 });
+      const rest = page(w, { order: { field, descending }, limit: 1, after: first.next });
       assert.equal(rest.next, null);
       return [...ids(first.items), ...ids(rest.items)];
     };
-    assert.deepEqual(walk("recorded", true), [h.fact, h.claim, h.post]);
-    assert.deepEqual(walk("fact_kind", false), [h.fact, ...[h.claim, h.post].sort()]);
-    assert.deepEqual(walk("grade", true), [h.claim, h.post, h.fact].sort(), "one grade, so in the order of their ids");
+    assert.deepEqual(walk("recorded", true), [h.said, h.post]);
+    assert.deepEqual(walk("capacity", false), [h.said, h.post], "elected before employee");
+    assert.deepEqual(walk("line_kind", true), [h.post, h.said].sort(), "one kind, so in the order of their ids");
   },
 
   // canon:13fwm1 — The tally is bounded and publishes its bound
@@ -326,15 +286,14 @@ export const Cases = casesObject({
         `WITH RECURSIVE k(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM k WHERE i < ${n}) INSERT INTO "${table?.name}" (id, ${columns}) SELECT '${prefix}' || printf('%05d', i), ${columns} FROM k, "${table?.name}" WHERE id = '${of}'`,
       );
     copies(tie, "LIN-0000-a", 300);
-    copies(h.post, "LIN-0000-b", ORGANISATIONS_LOOK_MAX - 3);
+    copies(h.post, "LIN-0000-b", ORGANISATIONS_LOOK_MAX - 2);
     assert.deepEqual(counted(w), { n: ORGANISATIONS_LOOK_MAX, undetermined: 0, bounded: false });
     copies(h.post, "LIN-0000-c", 1);
     assert.deepEqual(counted(w), { n: ORGANISATIONS_LOOK_MAX, undetermined: 0, bounded: true });
-    const ask = { types: [PERSON_FACT_TYPE] };
-    const cut = page(w, ask);
+    const cut = page(w, { terms: term("unheard") });
     assert.deepEqual([cut.items, cut.scanned], [[], "bounded"]);
-    const on = page(w, { ...ask, after: cut.next });
-    assert.deepEqual([ids(on.items), on.next, on.scanned], [[h.fact], null, "whole"]);
+    const on = page(w, { after: cut.next });
+    assert.deepEqual([ids(on.items), on.next, on.scanned], [[h.said], null, "whole"]);
   },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -367,42 +326,4 @@ export const Cases = casesObject({
       assert.deepEqual(found(w, {})[0]?.valid, { valid: { from: null, to: null, precision: "day", zone: ZONE } });
       assert.equal((await looked(w, readLine, { line: moved })).valid.valid.to, "2021-01-01");
     },
-
-  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "a claim corroborated by lines the caller may not see is not found, counted, named at its passage or read": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const [early, late, hidden] = [document(w), document(w), document(w, true)];
-    await dated(w, early, "2015-03-01");
-    await dated(w, late, "2016-03-01");
-    const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
-    const office = await entity(w, "office", "Town Clerk");
-    const basis = { passage: onPage(hidden) };
-    const a = await line(w, pat, office, { basis, valid: days("2014-01-01", "2015-12-31") });
-    const b = await line(w, kim, office, { basis, valid: days("2016-01-01", "2017-12-31") });
-    const { id } = await wrote(w, claimIdentity, {
-      a: pat,
-      b: kim,
-      kind: "same_as",
-      basis: { corroborated: { a: onPage(early), b: onPage(late), fact: { a, b } } },
-      grade: "B",
-      note: "One clerk.",
-    });
-    const at = { document: early as never, extents: [{ kind: "document", ref: "all" }] as never, limit: 10 };
-    const seen = async (ctx: CallContext) => [
-      ids(found(w, { types: [IDENTITY_CLAIM_TYPE] }, ctx)),
-      counted(w, {}, ctx).n,
-      value(recordedAtIn(w.reader, ctx, ORGANISATIONS, at)).items.length,
-      (await looked(w, identityOf, { person: pat }, ctx)).claims.length,
-    ];
-    assert.deepEqual(await seen(w.ctx.ann), [[id], 3, 1, 1]);
-    assert.deepEqual(await seen(w.ctx.bo), [[], 0, 0, 0]);
-    refusedWith(await act(w, withdrawIdentityClaim, { claim: id, reason: "x" }, w.ctx.bo), "claim_unknown");
-    const expunging = { item: { claim: id }, ground: { ground: "court_order", order: "x" } };
-    refusedWith(await act(w, expunge, expunging, w.ctx.bo), "claim_unknown");
-    assert.equal(heldAndVisible(w.docs.hold, w.ctx.bo, id as never).ok, false);
-    assert.equal(heldAndVisible(w.docs.hold, w.ctx.ann, id as never).ok, true);
-  },
 });

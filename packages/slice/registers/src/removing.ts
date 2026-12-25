@@ -194,13 +194,13 @@ export async function removeRow(
       bytes = size;
     });
     const given = await giveWayToCopy(
-      state.given.capturing,
+      state.given.withholding,
       ctx,
       { document: segment.document, ground, reason, removed: EMPTIED },
       text,
       (open, copy) => {
         const tx = state.join(open);
-        const [held = null] = heldDocuments(state.given.capturing, ctx, [copy]);
+        const [held = null] = heldDocuments(state.given.reviewing, ctx, [copy]);
         runIn(
           tx,
           sql`UPDATE ${SEGMENT} SET document = ${copy}, capture = ${String(held?.capture)}, state = 'filed', changes = 'again', bytes = ${bytes}, blank = ${blank} WHERE seg = ${segment.seg}`,

@@ -275,7 +275,7 @@ export const Cases = casesObject({
     assert.deepEqual(again, {
       ok: false,
       code: "registration_refused",
-      package: "intake/sources",
+      package: "intake/inbox",
       packageCode: "inbox_kind_taken",
     });
   },

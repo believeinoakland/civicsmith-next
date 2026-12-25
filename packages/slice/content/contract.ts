@@ -46,8 +46,9 @@ import type {
   WordsMalformed,
 } from "@civicsmith/intake-capture";
 import type { AsData, FileSafety, HoldRelease } from "@civicsmith/intake-file-safety";
+import type { Reviewing } from "@civicsmith/intake-review";
 import type { ChainShown, ReadingUnderWay, TextWaiting } from "@civicsmith/intake-text";
-import type { RemovalPlace } from "@civicsmith/intake-withholding";
+import type { RemovalPlace, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ArgumentsMalformed,
@@ -194,15 +195,18 @@ export const CONTENT_READINGS: OwnerReadings = CONTENT_READINGSImpl;
 export type Contents = Branded<object, "Contents">;
 
 /** What content is given at startup: its store handle; its own space of the files the system derives (`kernel/store`'s
- *  `derived`), where the copies are kept; the handles of capture, file safety, acquisition, provenance and ties; its holds on ops, on the
- *  record, bound with `OBSERVATION`, and on the scheduler; the readers of the contribute capability, of a member's
- *  place in a project, of active members and of a project's owners; the team's jurisdiction, in whose zone a member's
- *  dates are read; whether an active profile lists a kind of lawful demand; the clock and the randomness. */
+ *  `derived`), where the copies are kept; the handles of capture, review (the documents held, and which are newer),
+ *  withholding (by which it forgets a document expunged), file safety, acquisition, provenance and ties; its holds on
+ *  ops, on the record, bound with `OBSERVATION`, and on the scheduler; the readers of the contribute capability, of a
+ *  member's place in a project, of active members and of a project's owners; the team's jurisdiction, in whose zone a
+ *  member's dates are read; whether an active profile lists a kind of lawful demand; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ContentStart = {
   readonly store: PackageStore;
   readonly derived: FileStore;
   readonly capturing: Capturing;
+  readonly reviewing: Reviewing;
+  readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
   readonly acquiring: Acquiring;
   readonly provenance: Provenance;
@@ -226,11 +230,11 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what content is given; gives acquisition its reading listener (`registerReadingListener`), so that in the
  *  transaction that changes a document's reading every piece whose text rested on the earlier chain is marked stale;
- *  gives capture `forgetContent` (`registerDocumentForgetter`); registers with the record who may open an observation
- *  to the team; registers its consumer; provides every op below; and returns the handle, or refuses. Called once by the
+ *  gives withholding `forgetContent` (`registerDocumentForgetter`); registers with the record who may open an
+ *  observation to the team; registers its consumer; provides every op below; and returns the handle, or refuses. Called once by the
  *  composition root, at startup, which then gives `passageReader` to `kernel/passages` and `memberAccounts` to
- *  `substrate/policies`, and fills the slots below. Capture is given this package's name among those that must forget a
- *  document (`CaptureStart.forgetters`).
+ *  `substrate/policies`, and fills the slots below. Withholding is given this package's name among those that must
+ *  forget a document (`WithholdingStart.forgetters`).
  *
  *  A new reading marks a piece stale, and the attestations of its text with it, only where its own chain is another
  *  now, so a reading that gave the same chain marks none, and one that gave none, having failed, marks none either;
@@ -1141,7 +1145,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes an observation, a ground and a reason, and removes it: its words, with where, when and how its author knew it,
  *  its history in the record, and every piece made of it, leaving that it was done, on what ground, by whom and when.
  *  What cites it is flagged first, as a gated deletion flags it. The reason is kept for good, so it never holds what
- *  was removed; past published editions stay. The litigation hold is asked as for a document (`intake/capture`'s
+ *  was removed; past published editions stay. The litigation hold is asked as for a document (`intake/withholding`'s
  *  `expungeDocument`): under one, or where it cannot be asked, the confidential ground is refused and the other three
  *  proceed, recording it. Admitted to a session of a member who holds contribute and may see the observation, its
  *  author or not. Rung: terminal; it can never be undone. */
@@ -1886,7 +1890,7 @@ export const passageReader: (contents: Contents) => PassageReader = passageReade
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground, the member and what the litigation hold's check answered, and removes all that is held here of it, leaving a tombstone for each table: its pieces with
  *  their words, typings, attestations with what was compared, marks, and the record of its copies, whose files the
- *  consumer then removes. It is given to capture's `registerDocumentForgetter`, where a refusal is thrown, so that
+ *  consumer then removes. It is given to withholding's `registerDocumentForgetter`, where a refusal is thrown, so that
  *  nothing is removed. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

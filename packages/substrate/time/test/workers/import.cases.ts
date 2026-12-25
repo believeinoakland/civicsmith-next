@@ -12,11 +12,22 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { correctParticipant, importSourceRows, readEvent, setStatus, setWhere, TIME_PACKAGE } from "../../contract.ts";
+import {
+  attest,
+  chooseGoverning,
+  correctParticipant,
+  importSourceRows,
+  readEvent,
+  setStatus,
+  setWhere,
+  TIME_PACKAGE,
+} from "../../contract.ts";
 import { EVENT, PARTICIPANT } from "../../src/tables.ts";
 import {
   act,
   actor,
+  datedFact,
+  document,
   entity,
   finding,
   flagged,
@@ -153,6 +164,34 @@ export const Cases = casesObject({
     assert.equal(value(await act(w, readEvent, { event: moving })).when?.value, "2026-12-09");
     assert.equal(value(await act(w, readEvent, { event: staying })).when?.value, "2026-12-15");
   },
+
+  // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a row's moved date flags what rests on the event, though a limited document governs it for whoever sees that":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      w.follows.bodies.add(council);
+      const read = (date: string) =>
+        wrote(w, importSourceRows, {
+          body: council,
+          from: "2026-12-01",
+          to: "2026-12-31",
+          rows: [row("E-1", date)],
+        });
+      const [id = ""] = (await read("2026-12-08")).written;
+      const secret = await datedFact(w, document(w, true), "2026-12-01");
+      const { attestations } = await wrote(w, attest, {
+        event: id,
+        attestation: { datedFact: secret.id, passage: null },
+      });
+      await wrote(w, chooseGoverning, { event: id, attestation: attestations.at(-1)?.id, reason: "It is signed." });
+      const citer = finding(w, [id]);
+      const { moved, cascade } = await read("2026-12-09");
+      assert.deepEqual([moved, cascade.flagged], [[id], [citer]]);
+      const day = async (ctx = w.ctx.ann) => value(await act(w, readEvent, { event: id }, ctx)).when?.value;
+      assert.deepEqual([await day(), await day(w.ctx.bo)], ["2026-12-01", "2026-12-09"]);
+    },
 
   "importing refuses an unknown body, a period not of days, malformed rows, and a body or period not followed": async (
     s,
@@ -465,11 +504,8 @@ export const Cases = casesObject({
     async (s) => {
       const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
       const opened = () => value(openStore(s.storage, value(parseStoreName("harbor-team")), testClock(), randomness));
-      const [first, events] = [PARTICIPANT, EVENT].map((one) =>
-        value(declareTable({ ...one, migrations: one.migrations.slice(0, 1) } as never)),
-      );
-      assert.ok(first !== undefined && events !== undefined);
-      const tables = TIME_PACKAGE.tables.map((one) => (one === PARTICIPANT ? first : one === EVENT ? events : one));
+      const first = value(declareTable({ ...PARTICIPANT, migrations: PARTICIPANT.migrations.slice(0, 1) } as never));
+      const tables = TIME_PACKAGE.tables.map((one) => (one === PARTICIPANT ? first : one));
       const before = value(bindPackage(opened(), { ...TIME_PACKAGE, tables }));
       value(
         transact(
@@ -486,7 +522,7 @@ export const Cases = casesObject({
             value(
               run(
                 tx,
-                sql`INSERT INTO ${events} (id, kind, absorbed_into, author, made_at) VALUES (${"EVT-0"}, ${"vote"}, ${"EVT-1"}, ${"ann"}, ${at})`,
+                sql`INSERT INTO ${EVENT} (id, kind, absorbed_into, author, made_at) VALUES (${"EVT-0"}, ${"vote"}, ${"EVT-1"}, ${"ann"}, ${at})`,
               ),
             );
             return { ok: true as const, value: null };

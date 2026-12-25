@@ -50,9 +50,9 @@ export function bindInbox(
     bytesMax: SUBMISSION_BYTES_MAX,
     seen: (ctx: CallContext) => isSession(ctx),
   };
-  const claimed = bindInboxKind(state.given.sources, { ...spec, name: CLAIMED, discardable: false });
+  const claimed = bindInboxKind(state.given.inbox, { ...spec, name: CLAIMED, discardable: false });
   if (!claimed.ok) return claimed;
-  const unclaimed = bindInboxKind(state.given.sources, { ...spec, name: UNCLAIMED, discardable: true });
+  const unclaimed = bindInboxKind(state.given.inbox, { ...spec, name: UNCLAIMED, discardable: true });
   return unclaimed.ok ? accept({ claimed: claimed.value, unclaimed: unclaimed.value }) : unclaimed;
 }
 const holdOf = (state: DocketState, as: C.SenderClaims): InboxHold =>

@@ -11,9 +11,7 @@ import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
 import type { LineReader, PositionReader } from "@civicsmith/substrate-money";
 import { EVENTS_CONCERNING_MAX, eventsConcerning } from "@civicsmith/substrate-time";
 import type {
-  BindingReader,
   Capacity,
-  ClaimKind,
   HolderAt,
   HypothesisTest,
   Line,
@@ -26,7 +24,6 @@ import type {
   SignatoriesUnread,
   SlotClosed,
   SourceNameTaken,
-  SourceReader,
   TieAttestation,
 } from "../contract.ts";
 import { standingLine } from "./line-acts.ts";
@@ -42,13 +39,6 @@ function fillOnce(state: State, filled: boolean, fill: () => void): Outcome<true
   if (state.served || filled) return refuse("slot_closed");
   fill();
   return accept(true);
-}
-
-export function registerBindingReader(organisations: Organisations, reader: BindingReader): Outcome<true, SlotClosed> {
-  const state = OrgState.of(organisations);
-  return fillOnce(state, state.slots.bindings !== null, () => {
-    state.slots.bindings = reader;
-  });
 }
 
 export function registerRosterSource(
@@ -67,13 +57,6 @@ export function registerHypothesisTest(organisations: Organisations, test: Hypot
   const state = OrgState.of(organisations);
   return fillOnce(state, state.slots.hypothesis !== null, () => {
     state.slots.hypothesis = test;
-  });
-}
-
-export function registerSourceReader(organisations: Organisations, reader: SourceReader): Outcome<true, SlotClosed> {
-  const state = OrgState.of(organisations);
-  return fillOnce(state, state.slots.sources !== null, () => {
-    state.slots.sources = reader;
   });
 }
 
@@ -131,13 +114,11 @@ export function partyReader(organisations: Organisations): PartyReader {
 export function lineKinds(organisations: Organisations): {
   readonly lines: Readonly<Record<Exclude<LineKind, "holds">, RelationshipKindName>>;
   readonly holds: Readonly<Record<Capacity, RelationshipKindName>>;
-  readonly identity: Readonly<Record<ClaimKind, RelationshipKindName>>;
 } {
   const names = OrgState.of(organisations).kindNames();
   return {
     lines: Object.fromEntries(names.lines) as Record<Exclude<LineKind, "holds">, RelationshipKindName>,
     holds: Object.fromEntries(names.holds) as Record<Capacity, RelationshipKindName>,
-    identity: Object.fromEntries(names.identity) as Record<ClaimKind, RelationshipKindName>,
   };
 }
 

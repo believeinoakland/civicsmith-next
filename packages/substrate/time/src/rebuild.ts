@@ -18,11 +18,11 @@ import { ATTESTATION, DATED_FACT, WHEN } from "./tables.ts";
 /** The rebuild's phase: before the overdue scan, which reads the whens. */
 const PHASE = 40;
 
-/** The events whose held when rests on a governing attestation whose dated fact is no longer held. */
+/** The events whose held when keeps a day given by an attestation whose dated fact is no longer held. */
 export function staleByPurge(state: TimeState): readonly EventId[] {
   return state
     .rows(
-      sql`SELECT w.event FROM ${WHEN} w JOIN ${ATTESTATION} a ON a.id = w.governing LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.form = 'dated_fact' AND f.id IS NULL ORDER BY w.event`,
+      sql`SELECT DISTINCT w.event FROM ${ATTESTATION} a JOIN ${WHEN} w ON w.event = a.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.form = 'dated_fact' AND f.id IS NULL AND (a.id = w.governing OR instr(w.days, a.id) > 0) ORDER BY w.event`,
     )
     .map((row) => text(row.event) as EventId);
 }

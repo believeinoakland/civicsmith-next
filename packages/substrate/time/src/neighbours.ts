@@ -128,6 +128,7 @@ export function neighboursOf(
     if (!wanted(name) || cites === null) continue;
     add(name, relationship(text(row.id), text(row.entity), text(row.event), name, json<Grade>(row.grade), cites, at));
   }
+  const stated = new Set<string>();
   if (wanted(names.concerns))
     for (const row of state.rows(
       sql`SELECT c.event, c.target, a.form, a.passage, f.document AS fact_document FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node})`,
@@ -136,10 +137,14 @@ export function neighboursOf(
       // A concern keeps the sight of the attestation stating it, as a participation does.
       // canon:p80hn5 — A fact from a public document follows that document's visibility
       if (!eventSeen(state, ctx, event) || citesOf(state, ctx, row) === null) continue;
+      // Stated by several attestations, it is one relationship.
+      const id = `${event}>${text(row.target)}`;
+      if (stated.has(id)) continue;
+      stated.add(id);
       add(
         names.concerns,
         relationship(
-          `${event}>${text(row.target)}`,
+          id,
           event,
           text(row.target),
           names.concerns,

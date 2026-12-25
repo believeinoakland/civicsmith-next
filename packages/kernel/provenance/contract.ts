@@ -392,7 +392,8 @@ export type Unpacked = {
  *  instant of its receipt, since the same page may have been fetched more than once; the part's own address; the
  *  address it was fetched from; the host or archive that served it and when; and, for an arrival an archive served,
  *  when the archive took the part (`null` for any other). The rest of the fetch, by what directed and signed in as
- *  whom, is that arrival's: provenance reads it from its receipt, and the capturing component states none of it. The
+ *  whom, is that arrival's: provenance reads it from its receipt, and the capturing component states none of it. Where a
+ *  run made the page's address from one it had found, the part's receipt names the run and not that address. The
  *  part's receipt is absent, as an unpacked file's is, to a caller from whom the page's document is kept away. */
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
@@ -527,7 +528,8 @@ export type ContentAuthority = Determined | Undetermined;
  *  assigned at capture. `addressCut` says that the address the capture came at was cut back since (`cutReceiptAddress`):
  *  its locators and `retrievedFrom` then state the shorter one, which says where it came from and names no one document.
  *  A file cut from a container has its container's `fetched`, `fetch` and `source`, and a page's
- *  part its page's fetch. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy, or a file
+ *  part its page's fetch, but for the address the part itself was fetched from, and without the one from which a run
+ *  made the page's. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy, or a file
  *  of another team's case that was given as files. In a
  *  team's copy put back, a receipt recorded before says that its giver, its custody notes and the words of a member's
  *  attestation were not carried, and all else as it did. Every
@@ -697,13 +699,14 @@ export const isCutBack: (address: string, kept: string) => boolean = isCutBackIm
  *  in each receipt of a file cut from it that was built from this arrival's receipt, at any depth, one cut back by itself
  *  before included, unless what that one was left is shorter still: in the locators of its hops, where a file's inner
  *  path still follows it, where an address that names no host stands whole as an origin's name, and as the address actually fetched, whatever that was, since where the longer
- *  led may hold the same words. What says from which address a run made the longer one goes too, since the two differ
- *  by a date or a number alone. All else a receipt states stays, its number too; or refuses, writing nothing. Every
+ *  led may hold the same words. What says from which address a run made the receipt's own goes too, since the two
+ *  differ by a date or a number alone. All else a receipt states stays, its number too; or refuses, writing nothing. Every
  *  other receipt keeps its address, another arrival of the same document or of the same bytes included: which arrivals
  *  a mark reaches is the caller's to say. One given that has no receipt, or whose receipt states no address, is passed
  *  over, and a second cut may cut further. A file whose container is gone is given itself. The address a page's part
- *  came at is its own arrival's, never its page's. Where the shorter address is the receipt's own already, only what it
- *  was fetched from is cut, and it stays at its address.
+ *  came at is its own arrival's, never its page's. Where the shorter address is the receipt's own already, it stays at
+ *  its address, and only what it was fetched from is cut and what says from which address a run made it taken out: so
+ *  is an arrival given whose own address keeps its words, but was made from the one cut back.
  *
  *  The longer address is destroyed as an expunging on the confidential ground destroys, so while a hold stands, or it
  *  cannot be told whether one does, it is refused; and it is made through the store's `expunge`, so a tombstone of that

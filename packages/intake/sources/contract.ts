@@ -27,8 +27,14 @@ import type {
   WaitingFiles,
   WordsMalformed,
 } from "@civicsmith/intake-capture";
-import type { ArrivalMalformed, FileNotWaiting, FileStated } from "@civicsmith/intake-gathering";
-import type { AddressKept, AddressNotCut, DemandKindUnlisted, KnownDemand } from "@civicsmith/intake-withholding";
+import type { ArrivalMalformed, FileNotWaiting, FileStated, Gathering } from "@civicsmith/intake-gathering";
+import type {
+  AddressKept,
+  AddressNotCut,
+  DemandKindUnlisted,
+  KnownDemand,
+  WithholdingActs,
+} from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -159,9 +165,10 @@ export type WaitingForgetter = (tx: Transaction, item: Id<string>) => void;
 /** What sources is given at startup: its store handle; the files that wait, which no other package is given; what
  *  removes the safe view made of one, called wherever an item is pulled, cleared or expunged; its holds on ops, the
  *  record, the scheduler and the catalog of what is put before members, bound with `SOURCES_ITEMS`; the handles of
- *  provenance and of capture; the key knockers' secrets are digested under, a binding of this team's alone, kept the
- *  same across restarts and shared with nothing else; the readers of the contribute capability, of active members and of
- *  a project's owners, whom `SOURCES_ITEMS` may be addressed to; whether an active jurisdiction profile lists a kind of
+ *  provenance, of capture, of gathering (by which an item is pulled) and of withholding (the address of a paid result,
+ *  and the documents gone); the key knockers' secrets are digested under, a binding of this team's alone, kept the same
+ *  across restarts and shared with nothing else; the readers of the contribute capability, of active members and of a
+ *  project's owners, whom `SOURCES_ITEMS` may be addressed to; whether an active jurisdiction profile lists a kind of
  *  lawful demand; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
@@ -175,6 +182,8 @@ export type SourcesStart = {
   readonly items: ItemHold;
   readonly provenance: Provenance;
   readonly capturing: Capturing;
+  readonly gathering: Gathering;
+  readonly withholding: WithholdingActs;
   readonly secretKey: unknown;
   readonly contribute: ContributeReader;
   readonly activeMember: ActiveMember;
@@ -195,7 +204,7 @@ export type SecretKeyMalformed = "secret_key_malformed";
  *
  *  `sources-clear` clears what was discarded (`DISCARDS_KEPT_DAYS`), each batch inside `kernel/store`'s `askHold` of
  *  the whole store and only where that answers that no hold stands, so that while one does, or none can be asked about,
- *  nothing discarded is cleared; takes from an item whose document is gone (`intake/capture`'s `documentsGone`)
+ *  nothing discarded is cleared; takes from an item whose document is gone (`intake/withholding`'s `documentsGone`)
  *  everything its sender gave, and removes all that was said to show that document genuine; drops the fingerprints of
  *  senders that no bound still counts; and drops each waiting file that no item holds. Two items may hold the same bytes, so a file is dropped only when the last of them has let
  *  it go. A file is named in this package's own rows before it is put, so one put for an item that was then refused, or
@@ -453,7 +462,8 @@ export const receiveItem: (
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type PullStated = Pick<FileStated, "evidence" | "letter" | "weighing" | "purpose" | "limitedTo">;
 
-/** Why the file of an item can't be made a document: a code of the inbox's, or of `intake/capture`'s `admitPulled`. */
+/** Why the file of an item can't be made a document: a code of the inbox's, or of `intake/gathering`'s
+ *  `admitPulled`. */
 export type FileItemCode =
   | NotASession
   | CapabilityMissing
@@ -1596,7 +1606,7 @@ export const SERVICE_MAX: 200 = SERVICE_MAXImpl;
 export type ArrivalUnknown = "arrival_unknown";
 /** A mark that one arrival of a document is a result of a paid or account-gated service: when it arrived; who captured
  *  it, whose mark it is; the service; and when it was marked. The address kept of it is the document's
- *  (`intake/capture`'s `HeldDocument`). */
+ *  (`intake/review`'s `HeldDocument`). */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type PaidMark = {
   readonly arrived: Instant;
@@ -1612,7 +1622,7 @@ export type PaidMark = {
  *  The latest mark governs, and none is removed.
  *
  *  In the same commit the address is cut back to where its path ends, or to the one given, in every place that kept it
- *  for them or for whoever was signed in, with what was observed of those fetches (`intake/capture`'s
+ *  for them or for whoever was signed in, with what was observed of those fetches (`intake/withholding`'s
  *  `cutPaidAddress`), and where a member gave it here as evidence, a citation, a reason or what shows a document
  *  genuine, and wrote nothing more (`attributionsChanged` names the documents this changes the attribution of). It
  *  stays whole only where another captured it as a public page. The screen shows the member the path that stays, before
@@ -1779,8 +1789,8 @@ export type FileHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
  *  on the other three grounds it says the ground and when, and nothing else of the other. Where several were removed,
  *  what remains has one item still, which tells of the first removed on the gravest ground, and not that there were
  *  others. It offers `expungeItem`, or
- *  capture's `expungeDocument`; it leaves by the general "resolve", and by itself once what remained is gone. A knock
- *  raises no item, and nothing here is ever told of who a source is. */
+ *  withholding's `expungeDocument`; it leaves by the general "resolve", and by itself once what remained is gone. A
+ *  knock raises no item, and nothing here is ever told of who a source is. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers

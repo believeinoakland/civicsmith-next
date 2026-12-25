@@ -6,27 +6,19 @@ import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  type Candidate,
   careerOf,
-  claimIdentity,
   declareTie,
   type HolderAt,
   holderAt,
-  type IdentityCluster,
-  identityOf,
   importSourceLines,
   type Line,
   linesOf,
-  type PersonAt,
   type ProceedingParties,
   partiesOf,
-  personAt,
   proceedingLinks,
   readLine,
-  recordPersonFact,
   type Staffing,
   type Structure,
-  samePersonCandidates,
   staffingAt,
   structureAt,
 } from "../../contract.ts";
@@ -103,8 +95,6 @@ export const Cases = casesObject({
         ctx,
       );
       assert.equal(career.items.length, sees ? 2 : 0, label);
-      const person = await looked<unknown, PersonAt, string>(w, personAt, { person: pat, at }, ctx);
-      assert.equal(person.lines.length, sees ? 2 : 0, label);
       const parties = await looked<unknown, ProceedingParties, string>(w, partiesOf, { proceeding: suit, at }, ctx);
       assert.equal(parties.parties.length, sees ? 1 : 0, label);
       const links = await looked<unknown, { links: readonly JsonValue[] }, string>(
@@ -125,39 +115,6 @@ export const Cases = casesObject({
       );
       assert.equal(read.items.length, sees ? 1 : 0, label);
     }
-  },
-
-  // canon:p80hn5 — A fact from a public document follows that document's visibility
-  // canon:96be7r — A possible match is explained field by field, never with a probability
-  "a candidate's posts and an identity cluster read only what the caller may see": async (s) => {
-    const w = await world(s);
-    const hidden = document(w, true);
-    const pat = await entity(w, "person", "Pat Lee");
-    const other = await entity(w, "person", "Pat Lee");
-    const clerk = await entity(w, "office", "Town Clerk");
-    await line(w, pat, clerk, from(hidden));
-    await line(w, other, clerk);
-    const candidates = async (ctx: World["ctx"]["ann"]) =>
-      await looked<unknown, readonly Candidate[], string>(w, samePersonCandidates, { person: pat, limit: 5 }, ctx);
-    const [forAnn] = await candidates(w.ctx.ann);
-    const [forBo] = await candidates(w.ctx.bo);
-    assert.equal(forAnn?.earns.letter, "B", "a shared name and post");
-    assert.equal(forBo?.earns.letter, "C", "the post rests on a document Bo may not see");
-    assert.equal(forBo?.fields.find((one) => one.field === "posts")?.here, "");
-    await wrote(w, claimIdentity, {
-      a: pat,
-      b: other,
-      kind: "same_as",
-      basis: { name: { a: onPage(hidden, 1), b: onPage(hidden, 2), directory: false } },
-      grade: "C",
-      note: "Same name.",
-    });
-    const cluster = async (ctx: World["ctx"]["ann"]) =>
-      await looked<unknown, IdentityCluster, string>(w, identityOf, { person: pat }, ctx);
-    const ann = await cluster(w.ctx.ann);
-    const bo = await cluster(w.ctx.bo);
-    assert.deepEqual("records" in ann ? ann.records : null, [pat, other].sort());
-    assert.deepEqual(bo, { person: pat, records: [pat], claims: [] });
   },
 
   // canon:az72de — An appointment or a departure is an event, and may bound a "holds" line
@@ -244,13 +201,10 @@ export const Cases = casesObject({
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:ttfbje — A member's ties are seen by that member and by administrators
-  "the record resolves a line, claim or person fact only within the call's sight, and a declared tie to no one": async (
-    s,
-  ) => {
+  "the record resolves a line only within the call's sight, and a declared tie to no one": async (s) => {
     const w = await world(s);
     const hidden = document(w, true);
     const pat = await entity(w, "person", "Pat Lee");
-    const other = await entity(w, "person", "Patricia Lee");
     const clerk = await entity(w, "office", "Town Clerk");
     const open = await line(w, pat, clerk);
     const secret = await line(w, pat, clerk, from(hidden));
@@ -263,28 +217,8 @@ export const Cases = casesObject({
         attribution: "team",
       })
     ).line;
-    const claim = (
-      await wrote(w, claimIdentity, {
-        a: pat,
-        b: other,
-        kind: "same_as",
-        basis: { name: { a: onPage(hidden, 1), b: onPage(hidden, 2), directory: false } },
-        grade: "C",
-        note: "Same name.",
-      })
-    ).id;
-    const { fact } = await wrote(w, recordPersonFact, {
-      person: pat,
-      kind: "locality",
-      value: "Harbor",
-      valid: days(null, null),
-      cites: onPage(hidden),
-    });
     assert.equal(resolves(w, w.ctx.bo, open), true);
-    for (const id of [secret, claim, fact]) {
-      assert.equal(resolves(w, w.ctx.ann, id), true, id);
-      assert.equal(resolves(w, w.ctx.bo, id), false, id);
-    }
+    assert.deepEqual([resolves(w, w.ctx.ann, secret), resolves(w, w.ctx.bo, secret)], [true, false]);
     assert.equal(resolves(w, w.ctx.ann, tie), false, "not even its own member cites a declared tie");
     assert.equal(resolves(w, w.ctx.admin, tie), false);
   },

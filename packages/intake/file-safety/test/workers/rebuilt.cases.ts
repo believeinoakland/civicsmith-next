@@ -18,10 +18,10 @@ const BY = "@civicsmith/slice-restore";
 /** What a member reads of a page in use, but for when it was made. */
 async function pageRead(w: World, document: Id<string>) {
   const ann = await w.as("ann");
-  const looked = value(await companionOf(w.capturing, ann, document));
+  const looked = value(await companionOf(w.reviewing, ann, document));
   return {
     looked: { ...looked, made: null },
-    digests: value(digestsOf(w.capturing, ann, document)),
+    digests: value(digestsOf(w.reviewing, ann, document)),
     parts: (await w.done("ann", partsOf, { document, after: null, limit: 50 })).items,
     links: (await w.done("ann", linksOf, { document, after: null, limit: 50 })).items.map(({ written, partition }) => [
       written,

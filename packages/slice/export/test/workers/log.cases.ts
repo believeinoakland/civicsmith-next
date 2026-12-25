@@ -15,6 +15,7 @@ export const Cases = casesObject({
       const [begun] = await read();
       assert.deepEqual(begun, {
         export: holder.export,
+        kind: "reduced",
         began: "2026-12-22T09:30:00.000Z",
         ends: "2027-01-05T09:30:00.000Z",
         by: "operator",

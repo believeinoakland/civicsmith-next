@@ -30,6 +30,9 @@
     },
     {
       "path": "../../../member-sign-ins"
+    },
+    {
+      "path": "../../../../../tools/world-capture"
     }
   ]
 }

@@ -10,6 +10,7 @@ import { fileOf, publish } from "./editions.ts";
 import {
   DAY,
   DUES,
+  deletionOrdered,
   MINUTES,
   OFFICE,
   published,
@@ -118,7 +119,7 @@ export const Cases = casesObject({
       const placed = await enter(w, asked);
       assert.equal(placed.state, "placed");
       for (const { case: of } of [one, two]) assert.equal(editionAt(w, of).document.shown, "in_part");
-      const { says } = value(docketEntryAt(w.publication, one.case, placed.entry));
+      const { says } = value(docketEntryAt(w.publicDocket, one.case, placed.entry));
       assert.ok("entry" in says && says.entry.body.kind === "court_order");
       const { captured } = says.entry.body;
       assert.deepEqual(captured, {
@@ -160,7 +161,7 @@ export const Cases = casesObject({
     assert.equal(placed.entry, 1);
   },
 
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
   "an edition with unlawful material is deleted whole; its owner is told first what goes and what stays, and others after":
@@ -299,7 +300,7 @@ export const Cases = casesObject({
     },
 
   // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   "nothing an order withholds, nor a file being destroyed, is said or carried again by a new entry": async (
     state,
     env,
@@ -333,7 +334,7 @@ export const Cases = casesObject({
       ordering(of, document, { order: { effect: "unseal", order: entry, parts: null }, says: "It ended." }),
     );
     assert.equal(await w.refused("bo", C.prepareEntry, again), "accepted");
-    for (const on of [of, other.case]) await remove(w, deletion(on));
+    for (const on of [of, other.case]) await remove(w, deletion(on, { ground: await deletionOrdered(w, on) }));
     assert.equal(await w.refused("bo", C.prepareEntry, again), "file_being_destroyed");
     await w.settle();
     assert.equal(await w.refused("bo", C.prepareEntry, again), "accepted", "once it is gone it is carried anew");
@@ -362,7 +363,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", C.prepareEntry, again), "entry_final");
   },
 
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
   "the copy an entry carries is deleted for cause, and the entry stays whole but for it": async (state, env) => {
     const w = await world(state, env);
@@ -380,11 +381,11 @@ export const Cases = casesObject({
     const { told, placed } = await remove(w, asked);
     assert.deepEqual([told.whole, told.goes, told.stays, told.held], [null, 1, [], [document]]);
     assert.equal(told.underHold, true, "neither ground waits for a hold");
-    const { says: said } = value(docketEntryAt(w.publication, of, placed.entry));
+    const { says: said } = value(docketEntryAt(w.publicDocket, of, placed.entry));
     assert.ok("entry" in said);
     const { kind, reason } = said.entry.body as { readonly kind: string; readonly reason: string };
     assert.deepEqual([kind, reason], ["copy_deletion", asked.reason]);
-    const { says, copyDeleted } = value(docketEntryAt(w.publication, of, 1));
+    const { says, copyDeleted } = value(docketEntryAt(w.publicDocket, of, 1));
     assert.ok("entry" in says && copyDeleted?.by === placed.entry);
     const place = { docket: { case: of, entry: 1 }, as: "captured_copy" };
     const deletedBy = { case: of, entry: placed.entry };

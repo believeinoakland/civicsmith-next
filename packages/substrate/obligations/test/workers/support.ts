@@ -133,7 +133,6 @@ import {
   setSector,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
-import { registerBindingReader } from "@civicsmith/substrate-people";
 import {
   type DatedFactId,
   type Event,
@@ -148,7 +147,6 @@ import {
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import {
-  bindingReader,
   commitmentsReader,
   declareObligation,
   liveDeadlines,
@@ -618,7 +616,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     dimension: () => value(bindDimensionPackage(createDimensions(), OBLIGATIONS_PACKAGE)),
   };
   options.before?.(obligations, start, fresh);
-  value(registerBindingReader(organisations, bindingReader(obligations)));
   value(registerCommitmentsReader(bindings, commitmentsReader(obligations)));
   value(registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)));
   await startScheduler(scheduler);

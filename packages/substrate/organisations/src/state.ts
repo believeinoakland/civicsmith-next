@@ -20,24 +20,19 @@ import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entitie
 import type { Money, PositionReader } from "@civicsmith/substrate-money";
 import type { Time } from "@civicsmith/substrate-time";
 import type {
-  BindingReader,
   Capacity,
-  ClaimKind,
   CoverReader,
   HypothesisTest,
   LineKind,
   OrganisationsStart,
   ProjectConcernsReader,
   RosterSource,
-  SourceReader,
 } from "../contract.ts";
 
 /** What higher packages registered at startup. */
 export type Slots = {
-  bindings: BindingReader | null;
   rosters: Map<string, RosterSource>;
   hypothesis: HypothesisTest | null;
-  sources: SourceReader | null;
   projects: ProjectConcernsReader | null;
   position: PositionReader | null;
 };
@@ -46,7 +41,6 @@ export type Slots = {
 export type KindNames = {
   readonly lines: ReadonlyMap<Exclude<LineKind, "holds">, RelationshipKindName>;
   readonly holds: ReadonlyMap<Capacity, RelationshipKindName>;
-  readonly identity: ReadonlyMap<ClaimKind, RelationshipKindName>;
 };
 
 export class OrgState {
@@ -66,10 +60,8 @@ export class OrgState {
   /** Whether organisations has served a call: from then on no slot is filled. */
   served = false;
   readonly slots: Slots = {
-    bindings: null,
     rosters: new Map(),
     hypothesis: null,
-    sources: null,
     projects: null,
     position: null,
   };
