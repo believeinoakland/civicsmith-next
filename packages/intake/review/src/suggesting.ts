@@ -2,9 +2,9 @@
 import { documentsBrought, type InformationId, WORDS_MAX } from "@civicsmith/intake-capture";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { factsOf, isSeen, isSession, runIn, State } from "./state.ts";
+import { addressIn, factsOf, isSeen, isSession, runIn, State } from "./state.ts";
 import { ANSWERED, SUGGESTION, UNWANTED } from "./tables.ts";
 import { accept, isWords, refuse } from "./values.ts";
 
@@ -15,6 +15,18 @@ const suggestionOf = (row: Row): C.HeldSuggestion => ({
   reason: String(row.reason),
   at: String(row.at) as C.HeldSuggestion["at"],
 });
+const namedBy = (row: Row): readonly string[] => JSON.parse(String(row.connects)) as string[];
+/** Whether what is named is all named by some suggestions of the same pair. */
+const isNamed = (names: readonly string[], by: readonly Row[]): boolean => {
+  const named = new Set(by.flatMap(namedBy));
+  return names.every((one) => named.has(one));
+};
+/** The suggestions of a pair, the latest that ended first among those that did. */
+const ofPair = (tx: Transaction, question: string, document: string): readonly Row[] =>
+  runIn(
+    tx,
+    sql`SELECT * FROM ${SUGGESTION} WHERE question = ${question} AND document = ${document} ORDER BY coalesce(ended, 0) DESC, n DESC`,
+  );
 /** Whether the call may be told of a question, which `intake/capture` answers as it does of what a capture was for. */
 const isQuestionSeen = (state: State, ctx: CallContext, question: string): boolean =>
   documentsBrought(state.given.captureHold, ctx, { question }, null, null, 1).ok;
@@ -33,22 +45,21 @@ export async function suggestRun(state: State, ctx: CallContext, args: Asked) {
     if (factsOf(state, [document])[0]?.state !== "collected") return refuse("not_collected");
     if (!isQuestionSeen(state, ctx, question)) return refuse("purpose_unknown");
     const connects = [...new Set(args.connects.map((one) => one.trim()))];
-    if (![reason, ...connects].every((words) => isWords(words, WORDS_MAX))) return refuse("words_malformed");
-    const before = runIn(
-      tx,
-      sql`SELECT * FROM ${SUGGESTION} WHERE question = ${question} AND document = ${document} ORDER BY n DESC`,
-    );
-    const standing = before.find((one) => one.state === "standing");
-    if (standing !== undefined) return accept(suggestionOf(standing));
-    const named = new Set(before.flatMap((one) => JSON.parse(String(one.connects)) as string[]));
-    const [latest] = before;
-    if (latest !== undefined && connects.every((one) => named.has(one)))
+    const isKept = (words: string) => isWords(words, WORDS_MAX) && addressIn(state, ctx, document, words) !== "cut";
+    if (![reason, ...connects].every(isKept)) return refuse("words_malformed");
+    const before = ofPair(tx, question, document);
+    const run = ctx.run?.id ?? ctx.caller;
+    const own = before.find((one) => one.state === "standing" && one.run === run);
+    if (own !== undefined) return accept(suggestionOf(own));
+    const ended = before.filter((one) => one.state !== "standing");
+    const [latest] = ended;
+    if (latest !== undefined && isNamed(connects, ended))
       return latest.state === "taken" ? accept(suggestionOf(latest)) : refuse("suggestion_dismissed");
     const drawn = new Uint8Array(32);
     state.given.randomness.fill(drawn);
     const [made] = runIn(
       tx,
-      sql`INSERT INTO ${SUGGESTION} (suggestion, document, question, reason, connects, at, state) VALUES (${sha256(drawn).slice(0, 32)}, ${document}, ${question}, ${reason}, ${JSON.stringify(connects)}, ${state.instant()}, 'standing') RETURNING *`,
+      sql`INSERT INTO ${SUGGESTION} (suggestion, document, question, reason, connects, at, state, run) VALUES (${sha256(drawn).slice(0, 32)}, ${document}, ${question}, ${reason}, ${JSON.stringify(connects)}, ${state.instant()}, 'standing', ${run}) RETURNING *`,
     );
     if (made === undefined) throw new TypeError("review: a suggestion was not kept");
     return accept(suggestionOf(made));
@@ -62,6 +73,9 @@ export async function suggestionsRun(state: State, ctx: CallContext, args: { rea
   if (unwanted !== undefined) return accept([]);
   const standing = state
     .rows(sql`SELECT * FROM ${SUGGESTION} WHERE question = ${args.question} AND state = 'standing' ORDER BY n`)
+    .filter(
+      (row, at, all) => !all.slice(0, at).some((one) => one.document === row.document && isNamed(namedBy(row), [one])),
+    )
     .map(suggestionOf);
   // One whose document a member has released since suggests nothing that is still held.
   const facts = factsOf(
@@ -89,7 +103,19 @@ export async function answerRun(
     )
       return refuse("suggestion_unknown");
     const how = args.taken ? "taken" : "dismissed";
-    runIn(tx, sql`UPDATE ${SUGGESTION} SET state = ${how} WHERE suggestion = ${args.suggestion}`);
+    // Another run's that names nothing beyond what members have answered is nothing new to them, and ends with this
+    // one: before it, so that this is the latest that ended.
+    const pair = ofPair(tx, String(row.question), String(row.document));
+    const others = pair.filter((one) => one.state === "standing" && one.suggestion !== row.suggestion);
+    const answered = [row, ...pair.filter((one) => one.state !== "standing")];
+    let ended = Math.max(...pair.map((one) => Number(one.ended ?? 0)));
+    for (const one of [...others.filter((other) => isNamed(namedBy(other), answered)), row]) {
+      ended += 1;
+      runIn(
+        tx,
+        sql`UPDATE ${SUGGESTION} SET state = ${how}, ended = ${ended} WHERE suggestion = ${one.suggestion ?? null}`,
+      );
+    }
     runIn(
       tx,
       sql`INSERT INTO ${ANSWERED} (how, many) VALUES (${how}, 1) ON CONFLICT (how) DO UPDATE SET many = many + 1`,

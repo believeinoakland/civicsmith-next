@@ -4,6 +4,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type BundleView,
   changeState,
+  cutEdgeNotes,
   type Edge,
   type GivenFile,
   type MechanicalOperation,
@@ -122,6 +123,13 @@ export const withdrawLinks: typeof C.withdrawLinks = (hold, open, ctx, kind, to)
   const state = Hold.of(hold);
   const withdrawn = { kind, to, operation: state.linking };
   must(withdrawEdges(state.given.record, state.join(open), ctx, withdrawn), "the withdrawal of links to a document");
+};
+
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const cutEdgeWords: typeof C.cutEdgeWords = (hold, open, ctx, kind, document, shorter, answer) => {
+  const state = Hold.of(hold);
+  const cut = { kind, bundle: document, shorter, hold: answer };
+  must(cutEdgeNotes(state.given.record, state.join(open), ctx, cut), "the cut of an edge's words");
 };
 
 // canon:xaka4d — The references of every document are held as edges between documents

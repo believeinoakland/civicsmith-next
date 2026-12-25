@@ -2,7 +2,7 @@
 // its text, and what the document holds beside it. Every function joins the transaction of the piece, so that a piece
 // lands whole or not at all, and one landed twice is one.
 import { type StructurePiece, type Unit, type Unread, unitKinds } from "@civicsmith/found-formats";
-import type { Note, PdfLink } from "@civicsmith/found-formats-pdf";
+import type { Note } from "@civicsmith/found-formats-pdf";
 import type { DocumentFacts, Extent, ImageExtent, Rect } from "@civicsmith/found-passages";
 import {
   type OcrLine,
@@ -10,6 +10,7 @@ import {
   type PageRecord,
   picturePages,
   type ReadingPiece,
+  type StructureRead,
   unreadStands,
 } from "@civicsmith/found-reading";
 import type { AsData } from "@civicsmith/intake-file-safety";
@@ -266,7 +267,7 @@ const plainly = (place: Extent | null): AsData<Extent> | null => place as AsData
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
 function besideOf({
   lists,
-}: Pick<StructurePiece, "lists">): readonly (readonly [BesideItem["of"], readonly BesideItem[]])[] {
+}: Pick<StructureRead, "lists">): readonly (readonly [BesideItem["of"], readonly BesideItem[]])[] {
   return [
     ["table", (lists.tables ?? []).map(({ place, rows, columns }) => ({ of: "table", place, rows, columns }))],
     [
@@ -326,41 +327,11 @@ function besideOf({
   ];
 }
 
-const linkOf = (link: PdfLink): BesideItem => {
-  const { source } = link;
-  const from: Extent | null =
-    source === null
-      ? null
-      : {
-          kind: "pdf-page",
-          ref: `page ${source.page + 1}`,
-          page: source.page,
-          ...(source.rect === null ? {} : { rect: source.rect, space: "user" as const }),
-        };
-  const made = { of: "link", from: plainly(from), partition: link.partition } as const;
-  switch (link.partition) {
-    case "anchor":
-      return {
-        ...made,
-        target: link.target.dest,
-        to: plainly({ kind: "pdf-page", ref: `page ${link.target.page + 1}`, page: link.target.page }),
-        why: null,
-      };
-    case "intra":
-      return { ...made, target: link.target.name, to: null, why: null };
-    case "undetermined":
-      return { ...made, target: link.target.dest ?? link.target.name ?? null, to: null, why: link.target.why };
-    default:
-      return { ...made, target: link.target.url, to: null, why: null };
-  }
-};
-
 // ---- a piece ----
 
-/** What comes with a piece beside what the ladder gives: the links of the pages read, and whether the file an engine's
- *  page was cut from was held to its digest. */
+/** What comes with a piece beside what the ladder gives: whether the file an engine's page was cut from was held to its
+ *  digest. */
 export interface WithPiece {
-  readonly links: readonly PdfLink[];
   readonly digestChecked: boolean | null;
 }
 
@@ -435,7 +406,7 @@ export function landPiece(
   document: Id<string>,
   reading: ReadingId,
   piece: ReadingPiece,
-  { links, digestChecked }: WithPiece,
+  { digestChecked }: WithPiece,
 ): void {
   const records = new Map(piece.pages.map((record) => [record.page, record]));
   if (records.size > 0) {
@@ -502,7 +473,6 @@ export function landPiece(
         notReadable: false,
       });
   }
-  keepBeside(tx, document, reading, "link", links.map(linkOf));
   keepBeside(tx, document, reading, "unread", piece.unread);
   noteLosses(tx, document, reading, [...(piece.first?.notes ?? []), ...piece.notes]);
   const { structure } = piece;

@@ -28,6 +28,7 @@ import type {
 } from "../contract.ts";
 import { standingLine } from "./line-acts.ts";
 import { linesAt } from "./lines.ts";
+import { lastOf } from "./office-acts.ts";
 import { seededOfficeFor } from "./offices.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { OrgState, type OrgState as State } from "./state.ts";
@@ -141,6 +142,9 @@ export function overlapKinds(organisations: Organisations): readonly Relationshi
 export function seededOffice(organisations: Organisations, ctx: CallContext, office: EntityId): SeededOffice | null {
   return seededOfficeFor(OrgState.of(organisations).serve(), ctx, office);
 }
+
+export const officeReadAs = (organisations: Organisations, office: EntityId): EntityId =>
+  lastOf(OrgState.of(organisations).serve(), office);
 
 export function holderOf(
   organisations: Organisations,

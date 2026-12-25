@@ -14,6 +14,7 @@ import type * as Inbox from "@civicsmith/intake-inbox";
 import type * as Interpretation from "@civicsmith/intake-interpretation";
 import type * as MemberSignIns from "@civicsmith/intake-member-sign-ins";
 import type * as Review from "@civicsmith/intake-review";
+import type * as SourceParts from "@civicsmith/intake-source-parts";
 import type * as Sources from "@civicsmith/intake-sources";
 import type * as Text from "@civicsmith/intake-text";
 import type * as Withholding from "@civicsmith/intake-withholding";
@@ -97,6 +98,7 @@ type OfOps =
   | RefusedBy<typeof Interpretation>
   | RefusedBy<typeof MemberSignIns>
   | RefusedBy<typeof Review>
+  | RefusedBy<typeof SourceParts>
   | RefusedBy<typeof Sources>
   | RefusedBy<typeof Text>
   | RefusedBy<typeof Withholding>
@@ -661,6 +663,22 @@ export const REFUSALS = {
   consent_missing: [
     "A hostile claim can be confirmed only while the source agrees to it, and there is no such agreement now.",
     "Ask the source, and record what they say.",
+  ],
+  copy_not_asked: [
+    "No complete copy of your team's record that you can choose a passphrase for is being taken.",
+    "Look in your queue for a copy that is.",
+  ],
+  choosing_ended: [
+    "Passphrases for this copy can't be chosen any more.",
+    "Your queue tells you if something you can see stayed out of it.",
+  ],
+  part_lock_malformed: [
+    "What your browser made of your passphrase can't be used.",
+    "Load this page again, and choose the passphrase once more.",
+  ],
+  part_not_opened: [
+    "This passphrase opens no part of that copy that is yours.",
+    "Type it again exactly as you chose it for this copy. If it is lost, nobody can open your part or give you another passphrase.",
   ],
   consent_unknown: ["The source's history holds no such agreement that you can see.", "Open the source's history."],
   detail_withheld: [

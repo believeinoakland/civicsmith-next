@@ -983,6 +983,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     preparing: value(bindPackage(store, PREPARING)),
     inquiries,
     bias,
+    inbox,
     sources,
     publicDocket,
     publication,

@@ -139,6 +139,22 @@ test("language: a primary language subtag with its basis; language words: known 
 });
 
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+test("a heading's words of contacts: each says which it is, and a language given none of them is no error", () => {
+  const words = (language_words?: object) =>
+    validate(minimal({ language: { value: "es", basis: "TEST" }, ...(language_words && { language_words }) }));
+  const word = (re: string, value?: string) => [{ pattern: { re }, ...(value && { value }), basis: "TEST" }];
+  assert.deepEqual(words(), { ok: true, errors: [] });
+  assert.deepEqual(words({ address_heading_words: word("calle", "street") }), { ok: true, errors: [] });
+  for (const [kind, value] of [
+    ["address_heading_words", undefined],
+    ["phone_heading_words", "street"],
+    ["address_part_heading_words", "country"],
+    ["other_address_heading_words", "word"],
+  ] as const)
+    assert.ok(hasError(words({ [kind]: word("x", value) }), "value_invalid", `language_words.${kind}[0].value`), kind);
+});
+
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 test("the shared English list: every kind, every pattern compiles, every value is one its kind carries, each word its basis", () => {
   const w = ok(languageWords(viewOf(minimal({ language: { value: "en", basis: "TEST" } }))));

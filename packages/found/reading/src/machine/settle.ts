@@ -7,6 +7,7 @@ import type {
   FinishedReading,
   OcrLine,
   PageRecord,
+  PageStood,
   PageUnread,
   ReadingProvenance,
   StatedWhy,
@@ -16,6 +17,7 @@ import { completenessOf, unreadStands } from "../rules/completeness.ts";
 import { provenanceOf } from "../rules/provenance.ts";
 import { givesOwnText } from "../rules/tiers.ts";
 import { chainOf, countersOf, mainProducer, pagesProgress, recordOf, tierOf, wordsOf } from "./account.ts";
+import { nextBeside, restDue } from "./beside.ts";
 import { classifiableOf, type Digested, type Reading, type StoredFacts, type StoredPiece } from "./state.ts";
 
 // ---- a piece ----
@@ -25,6 +27,7 @@ interface Read {
   readonly units: readonly Unit[];
   readonly pages?: readonly PageRecord[];
   readonly kept?: readonly number[];
+  readonly stood?: readonly PageStood[];
   readonly lines?: readonly OcrLine[];
   readonly unread?: readonly Unread[];
   readonly notes?: readonly Note[];
@@ -68,7 +71,9 @@ const digestOf = async (given: Classifiable | null): Promise<Digested> =>
 
 /** The reading with this piece waiting to be stored. The state is given as it stands with the piece read. */
 export async function landed(reading: Reading, read: Read): Promise<Reading> {
-  const { units, pages = [], lines = [], unread = [], notes = [], structure = null } = read;
+  const { units, pages = [], stood = [], lines = [], unread = [], notes = [] } = read;
+  const { structure, beside } =
+    read.structure === undefined ? nextBeside(reading) : { structure: read.structure, beside: reading.beside };
   const classify =
     reading.digested === null && holdsText(read)
       ? { scope: pages.length > 0 ? pagesScope(reading, pages) : (read.scope ?? null) }
@@ -84,6 +89,7 @@ export async function landed(reading: Reading, read: Read): Promise<Reading> {
       units,
       pages,
       kept,
+      stood,
       lines,
       chain: chainOf(reading),
       unread,
@@ -96,6 +102,7 @@ export async function landed(reading: Reading, read: Read): Promise<Reading> {
     },
     n: reading.n + 1,
     first: null,
+    beside,
     digested: classify === null ? reading.digested : await digestOf(classifiableOf(units, pages, classify.scope)),
   };
 }
@@ -207,7 +214,7 @@ export async function finished(reading: Reading, cut: FinishedReading["cut"] = n
 
 /** The reading at the next step there is to ask: a piece waiting, what is left to read, or the end. */
 export function settled(reading: Reading): Reading | Promise<Reading> {
-  if (reading.landing !== null) return reading;
+  if (reading.landing !== null || restDue(reading) !== null) return reading;
   const { at } = reading;
   const textRead = at.at === "piece" && at.started && at.cursor === null;
   if (textRead && at.beside !== null)

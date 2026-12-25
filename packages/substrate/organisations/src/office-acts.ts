@@ -23,11 +23,16 @@ const latestAct = (state: OrgState, office: string): Row | undefined =>
 /** The office an office is corrected to, or `null`. */
 const correctedTo = (act: Row | undefined): EntityId | null => textOrNull(act?.corrected_to) as EntityId | null;
 
-/** The last office that corrections lead to from one corrected to. No correction ends at an office itself corrected, so
- *  they never lead back. */
-function lastOf(state: OrgState, office: EntityId | null): EntityId | null {
+/** The last office that corrections lead to from an office, itself where it is not corrected. No act makes corrections
+ *  lead back to an office they passed; were they to, this ends at the last one before that. */
+export function lastOf(state: OrgState, office: EntityId): EntityId {
+  const passed = new Set<EntityId>();
   let last = office;
-  for (let next = office; next !== null; next = correctedTo(latestAct(state, next))) last = next;
+  for (let next: EntityId | null = office; next !== null && !passed.has(next); ) {
+    passed.add(next);
+    last = next;
+    next = correctedTo(latestAct(state, next));
+  }
   return last;
 }
 
@@ -41,7 +46,7 @@ function stateOf(state: OrgState, ctx: CallContext, office: EntityId): OfficeSta
     seeded: seededOfficeFor(state, ctx, office),
     latest:
       act === undefined ? null : { correctedTo: to, by: text(act.author) as Actor, at: text(act.made_at) as Instant },
-    readAs: lastOf(state, to),
+    readAs: to === null ? null : lastOf(state, to),
   };
 }
 

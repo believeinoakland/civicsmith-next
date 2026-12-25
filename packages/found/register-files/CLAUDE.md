@@ -48,11 +48,11 @@ Nothing is kept. Each fact has one place that answers it:
 - **Which list of JSON:** the text of the lists that may be the one is held, then read again from there; of an element too long for a record only its place is held. An object alone that holds an empty list lists nothing.
 - **A line's last comma** (`closed`) holds where it stands on nine lines for each without it; on three at least, where the headings don't end in one.
 - **A sheet** is read whole in one stretch, since a workbook can't be read from a place in it. A row with a cell that can't be told (a formula never computed) is `cells_differ`, as no blank stands for it.
-- **Headings' words** (`src/headings.ts`) are English's and stand here, as no profile holds any.
+- **Headings' words** are the view's language's, in the kinds ending in `_heading_words`; `src/headings.ts` holds the rules alone.
 
 ## Dependencies
 
 - `@civicsmith/found-formats`: a sheet's cells, and a workbook's first sheet.
 - `@civicsmith/found-formats-container`: the type of a fingerprint, and the CRC-32 over a place's text.
-- `@civicsmith/found-jurisdictions`: `contactFinder`, `localityReader`, and the view.
+- `@civicsmith/found-jurisdictions`: `contactFinder`, `localityReader`, `languageWords`, and the view.
 - `@civicsmith/found-runtime-limits`: a spreadsheet's limit.

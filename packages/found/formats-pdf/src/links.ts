@@ -25,6 +25,10 @@ export interface LinkReading {
   named: ReadonlyMap<string, Obj> | null;
 }
 
+/** Notes that links of the file may be missing which no link tells of. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const noteLinksUnread = (doc: PdfDoc): void => doc.noteOnce("links-unread", false);
+
 export const linkReading = (sl: Slicer | null): LinkReading => ({ sl, digests: new Map(), named: null });
 
 /** `http` and `https` are addresses the record may hold elsewhere, and so is a reference with no scheme; any other
@@ -177,7 +181,7 @@ const destNameOf = (doc: PdfDoc, dest: Obj | undefined): string | null => {
 };
 
 // Every pair of a name tree, in order. A node is entered once: a kid named twice, or a node that names itself, is not
-// walked again.
+// walked again. `onLost` is told where a part of the tree could not be reached.
 async function nameTreePairs(
   doc: PdfDoc,
   nodeIn: Obj | undefined,
@@ -185,6 +189,7 @@ async function nameTreePairs(
   depth = 0,
   acc: [string | null, Obj][] = [],
   seen: Set<number> = new Set(),
+  onLost: () => void = () => {},
 ): Promise<[string | null, Obj][]> {
   if (isRef(nodeIn)) {
     if (seen.has(nodeIn.n)) return acc;
@@ -192,7 +197,10 @@ async function nameTreePairs(
   }
   const node = doc.resolve(nodeIn);
   const map = node !== null && typeof node === "object" && node.t === "dict" ? node.map : null;
-  if (!map || depth > getBound("tree_depth")) return acc;
+  if (!map || depth > getBound("tree_depth")) {
+    if (map || doc.isLost(nodeIn, node)) onLost();
+    return acc;
+  }
   const names = doc.resolve(map.Names);
   if (isArr(names)) {
     for (let i = 0; i + 1 < names.items.length; i += 2) {
@@ -200,38 +208,57 @@ async function nameTreePairs(
       const key = doc.resolve(names.items[i]);
       acc.push([isStr(key) ? key.v : null, names.items[i + 1] ?? null]);
     }
-  }
+  } else if (doc.isLost(map.Names, names)) onLost();
   const kids = doc.resolve(map.Kids);
   if (isArr(kids))
     for (const kid of kids.items) {
       if (sl) await sl.add(1);
-      await nameTreePairs(doc, kid, sl, depth + 1, acc, seen);
+      await nameTreePairs(doc, kid, sl, depth + 1, acc, seen, onLost);
     }
+  else if (doc.isLost(map.Kids, kids)) onLost();
   return acc;
 }
 
-/** A page's link and file-attachment annotations, in its own order. */
+/** A page's link and file-attachment annotations, in its own order; `onLost` is told where one, or all of them, could not
+ *  be reached. */
 async function* linkAnnotations(
   doc: PdfDoc,
   pageIdx: number,
   sl: Slicer | null,
+  onLost: () => void = () => {},
 ): AsyncGenerator<{ subtype: string; map: PdfDictMap }> {
-  const annots = doc.resolve(doc.pageDict(pageIdx)?.Annots);
-  if (!isArr(annots)) return;
+  const page = doc.pageDict(pageIdx);
+  const annots = doc.resolve(page?.Annots);
+  if (!isArr(annots)) {
+    if (!page || doc.isLost(page.Annots, annots)) onLost();
+    return;
+  }
   for (const annotRef of annots.items) {
     if (sl) await sl.add(1);
     const map = doc.dictOf(annotRef);
-    const subtype = map?.Subtype;
-    if (!map || subtype === null || typeof subtype !== "object" || subtype.t !== "name") continue;
-    if (subtype.v === "Link" || subtype.v === "FileAttachment") yield { subtype: subtype.v, map };
+    if (!map) {
+      if (doc.isLost(annotRef, doc.resolve(annotRef))) onLost();
+      continue;
+    }
+    const subtype = nameOfIn(doc, map.Subtype);
+    if (subtype === null && doc.isLost(map.Subtype, doc.resolve(map.Subtype))) onLost();
+    if (subtype === "Link" || subtype === "FileAttachment") yield { subtype, map };
   }
 }
 
-/** How many links a page makes. */
-export async function linkCount(doc: PdfDoc, pageIdx: number, sl: Slicer | null): Promise<number> {
-  let n = 0;
-  for await (const _ of linkAnnotations(doc, pageIdx, sl)) n++;
-  return n;
+/** How many links a page makes, and whether it may make more that could not be reached. */
+export async function linkCount(
+  doc: PdfDoc,
+  pageIdx: number,
+  sl: Slicer | null,
+): Promise<{ readonly linked: number; readonly isShort: boolean }> {
+  let linked = 0;
+  let isShort = false;
+  const onLost = (): void => {
+    isShort = true;
+  };
+  for await (const _ of linkAnnotations(doc, pageIdx, sl, onLost)) linked++;
+  return { linked, isShort };
 }
 
 /** The links a page makes. */
@@ -278,10 +305,13 @@ export async function pageLinks(doc: PdfDoc, pageIdx: number, using: LinkReading
 /** A file the catalog attaches to the document as a whole: its name there, and its specification. */
 export type AttachedFile = readonly [string | null, Obj];
 
-/** The files the catalog attaches to the document as a whole. */
+/** The files the catalog attaches to the document as a whole. Where they, or some, could not be looked for, it notes so. */
 export async function attachedFiles(doc: PdfDoc, sl: Slicer | null): Promise<readonly AttachedFile[]> {
+  const onLost = (): void => noteLinksUnread(doc);
   const names = doc.root ? doc.dictOf(doc.root.Names) : null;
-  return names ? nameTreePairs(doc, names.EmbeddedFiles, sl) : [];
+  if (names) return nameTreePairs(doc, names.EmbeddedFiles, sl, 0, [], new Set(), onLost);
+  if (!doc.root || doc.isLost(doc.root.Names, doc.resolve(doc.root.Names))) onLost();
+  return [];
 }
 
 /** The links of those files, which have no element (their source is null, stated rather than invented). */
@@ -294,12 +324,15 @@ export async function fileLinks(doc: PdfDoc, files: readonly AttachedFile[], usi
   return links;
 }
 
-/** Every link of the document: each page's, then the files attached to the whole. */
+/** Every link of the document: each page's, then the files attached to the whole. It notes where some may be missing. */
 export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
   const using = linkReading(null);
   const links: RawLink[] = [];
-  for (let pageIdx = 0; pageIdx < doc.pageCount; pageIdx++)
-    for (const l of await pageLinks(doc, pageIdx, using)) links.push(l);
+  for (let pageIdx = 0; pageIdx < doc.pageCount; pageIdx++) {
+    const { linked, isShort } = await linkCount(doc, pageIdx, null);
+    if (isShort) noteLinksUnread(doc);
+    if (linked > 0) for (const l of await pageLinks(doc, pageIdx, using)) links.push(l);
+  }
   for (const l of await fileLinks(doc, await attachedFiles(doc, null), using)) links.push(l);
   return links;
 }

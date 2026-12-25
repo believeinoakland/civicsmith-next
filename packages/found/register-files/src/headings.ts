@@ -1,56 +1,63 @@
-// What a column's heading says of contacts. The profiles hold no words for it, so the words are here: English's, as the
-// headings of the registers are written. Cells are looked at one by one all the same, whatever their heading says.
+// What a column's heading says of contacts, by the words of the view's language. Cells are looked at one by one all the
+// same, whatever their heading says.
 
-import type { View } from "@civicsmith/found-jurisdictions";
+import { type LanguageWord, languageWords, type View } from "@civicsmith/found-jurisdictions";
 
-const PHONE = /phone(?!me|tic)|^(?:tel|fax|facsimile|mobile)$/;
-const PHONE_WHOLE = /^(?:cell|cell (?:no|num|number)|contact (?:no|num|number))$/;
-const ADDRESS = /^(?:address(?:es)?|addr|adr|addresse?e?line)$/;
-/** The parts of an address that say which house or door it is. */
-const PART_OF_ADDRESS = /^(?:(?:house|building) (?:no|num|number)|(?:apt|apartment|suite)(?: (?:no|num|number))?)$/;
-const STREET = "street";
-/** What beside "address" makes it another kind of address. */
-const OTHER_KIND = new Set("email web website internet ip mac url electronic".split(" "));
-/** What after "address" says which part or fact of one the column holds, and no street: the parts by their kind. */
-const KINDS: Readonly<Record<string, string>> = {
-  town: "city town",
-  region: "state region province county country",
-  postal: "zip zipcode postal postcode",
-  fact: "type kind district neighborhood latitude longitude lat lon lng date updated",
-};
-const OTHER_PART = new Map(
-  Object.entries(KINDS).flatMap(([kind, words]) => words.split(" ").map((one) => [one, kind])),
-);
-/** Words by which a column holds the street and what follows them. */
-const JOINING = new Set("and with incl including plus".split(" "));
-/** What may stand after "street" in the heading of a street itself. */
-const OF_STREET = new Set("address name number no num line".split(" "));
+/** A word of a heading, where it stands, and what parts it from the one before. */
+type Part = { readonly word: string; readonly from: number; readonly to: number; readonly after: string };
 
-/** A word of a heading, and what parts it from the one before. */
-type Part = { readonly word: string; readonly after: string };
+/** Words of a heading that stand together, from the one at `at` to the one before `end`, in the forms a pattern is
+ *  matched against: as the heading has them, and with one blank between them. */
+type Run = { readonly at: number; readonly end: number; readonly forms: readonly string[] };
 
-/** A heading's words, in small letters, however they are parted: by blanks, marks, digits or capitals. */
-function partsOf(heading: string): readonly Part[] {
-  const written = heading
-    .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")
-    .toLowerCase()
-    .replace(/\be-mail/g, "email");
+/** A pattern as it is matched, against the whole of a text. A letter and its mark are one character in it, as in the
+ *  heading, however the profile writes them. */
+const wholly = ({ pattern }: LanguageWord): RegExp => new RegExp(`^(?:${pattern.re.normalize("NFC")})$`, pattern.flags);
+
+/** A heading's words, however they are parted: by blanks, marks, digits or capitals, which `written` has as blanks. */
+function partsOf(written: string): readonly Part[] {
   let end = 0;
-  return Array.from(written.matchAll(/\p{L}+/gu), ({ 0: word, index }) => {
-    const after = written.slice(end, index);
-    end = index + word.length;
-    return { word, after };
+  return Array.from(written.matchAll(/\p{L}[\p{L}\p{M}]*/gu), ({ 0: word, index: from }) => {
+    const after = written.slice(end, from);
+    end = from + word.length;
+    return { word, from, to: end, after };
   });
 }
 
-/** Whether what follows "address" or "street" leaves the street in the column: it names no other part, or names it beside
- *  the street, as "address, city" and "address city state zip" do and "address city" doesn't. */
-function keepsStreet(after: readonly Part[]): boolean {
-  const first = after.findIndex(({ word }) => OTHER_PART.has(word));
+/** Every run of a heading's words, the shortest first. */
+function runsOf(written: string, parts: readonly Part[]): readonly Run[] {
+  return parts.flatMap((_, more) =>
+    parts.slice(more).map((last, at) => {
+      const words = parts.slice(at, at + more + 1);
+      const forms = new Set([written.slice(words[0]?.from, last.to), words.map(({ word }) => word).join(" ")]);
+      return { at, end: at + more + 1, forms: [...forms] };
+    }),
+  );
+}
+
+/** Where one of a language's words stands among the runs: in as few words as its pattern fits, so that one which takes
+ *  whatever comes before "address" doesn't take the words before it too. */
+function standsIn(runs: readonly Run[], word: LanguageWord): readonly Run[] {
+  const pattern = wholly(word);
+  const found: Run[] = [];
+  for (const run of runs)
+    if (run.forms.some((form) => pattern.test(form)) && !found.some((one) => run.at <= one.at && one.end <= run.end))
+      found.push(run);
+  return found;
+}
+
+/** What tells of the words after "address" or "street" whether they leave the street in the column: they name no other
+ *  part, or name it beside the street, as "address, city" and "address city state zip" do and "address city" doesn't. */
+function keepsStreet(
+  after: readonly Part[],
+  partOf: ReadonlyMap<Part, LanguageWord["value"]>,
+  joining: ReadonlyMap<Part, unknown>,
+): boolean {
+  const first = after.findIndex((one) => partOf.has(one));
   if (first < 0) return true;
-  if (after.slice(0, first + 1).some((one, at) => /[,;/&+]/.test(one.after) || (at < first && JOINING.has(one.word))))
+  if (after.slice(0, first + 1).some((one, at) => /[,;/&+]/.test(one.after) || (at < first && joining.has(one))))
     return true;
-  const kinds = new Set(after.map(({ word }) => OTHER_PART.get(word)).filter((kind) => kind !== undefined));
+  const kinds = new Set(after.filter((one) => partOf.has(one)).map((one) => partOf.get(one)));
   return kinds.size > 1 && !kinds.has("fact");
 }
 
@@ -63,7 +70,7 @@ function rosterReads(view: View, heading: string): boolean {
     const pattern = isRecord(one) && one["role"] === "address" ? one["pattern"] : null;
     if (!isRecord(pattern) || typeof pattern["re"] !== "string") return false;
     const flags = pattern["flags"];
-    return new RegExp(pattern["re"], typeof flags === "string" ? flags : "").test(heading);
+    return new RegExp(pattern["re"].normalize("NFC"), typeof flags === "string" ? flags : "").test(heading);
   });
 }
 
@@ -72,20 +79,56 @@ export const isRecord = (value: unknown): value is Readonly<Record<string, unkno
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export function headingReads(view: View, heading: string): "address" | "phone" | null {
-  const written = heading.trim();
-  if (written === "") return null;
+  const given = heading.normalize("NFC").trim();
+  if (given === "") return null;
+  const byRoster = () => (rosterReads(view, given) ? "address" : null);
+  const held = languageWords(view);
+  if (!held.ok) return byRoster();
+  const {
+    address_heading_words: ofAddress,
+    phone_heading_words: ofPhone,
+    address_part_heading_words: ofPart,
+    other_address_heading_words: ofOther,
+  } = held.words.words;
+
+  const written = given.replace(/(\p{Ll}\p{M}*)(\p{Lu})/gu, "$1 $2").toLowerCase();
   const parts = partsOf(written);
-  const words = parts.map(({ word }) => word);
-  if (words.some((word) => PHONE.test(word)) || PHONE_WHOLE.test(words.join(" "))) return "phone";
-  const at = words.findIndex((word) => ADDRESS.test(word) || word.endsWith("address"));
-  if (at >= 0) {
-    if (words.some((word) => OTHER_KIND.has(word)) || /^(?:email|web|ip)address$/.test(words[at] ?? "")) return null;
-    return keepsStreet(parts.slice(at + 1)) ? "address" : null;
+  const runs = runsOf(written, parts);
+  const valued = (list: readonly LanguageWord[], value: string) => list.filter((one) => one.value === value);
+  const find = (list: readonly LanguageWord[]) => list.flatMap((one) => standsIn(runs, one));
+  const isWhole = (list: readonly LanguageWord[]) =>
+    valued(list, "whole").some((one) => runs.at(-1)?.forms.some((form) => wholly(one).test(form)));
+  if (find(valued(ofPhone, "word")).length > 0 || isWhole(ofPhone)) return "phone";
+
+  // Each word from a place on that a list's words take, with the value it has there: the longest that takes it says.
+  const takenFrom = (start: number, list: readonly LanguageWord[]) => {
+    const taken = new Map<Part, LanguageWord["value"]>();
+    const stands = list.flatMap((one) => standsIn(runs, one).map((run) => ({ ...run, value: one.value })));
+    for (const { at, end, value } of stands.toSorted((a, b) => b.end - b.at - (a.end - a.at)))
+      if (at >= start) for (const part of parts.slice(at, end)) if (!taken.has(part)) taken.set(part, value);
+    return taken;
+  };
+  const keeps = (start: number, after: readonly Part[]) =>
+    keepsStreet(after, takenFrom(start, ofPart), takenFrom(start, valued(ofAddress, "joining")));
+  // The first that stands in the heading, and of those that begin together the longest.
+  const firstOf = (value: string) => find(valued(ofAddress, value)).toSorted((a, b) => a.at - b.at || b.end - a.end)[0];
+
+  const address = firstOf("address");
+  if (address !== undefined) {
+    // One of another kind that is an address itself, as "webaddress", says nothing of an address before it.
+    const addresses = valued(ofAddress, "address").map(wholly);
+    const isOther = find(ofOther).some(
+      ({ at, forms }) => at <= address.at || !forms.some((form) => addresses.some((one) => one.test(form))),
+    );
+    return !isOther && keeps(address.end, parts.slice(address.end)) ? "address" : null;
   }
-  const street = words.indexOf(STREET);
-  const ofStreet = parts.slice(street + 1).filter(({ word }) => !OF_STREET.has(word));
-  const isWithParts = ofStreet.every(({ word }) => OTHER_PART.has(word) || JOINING.has(word)) && keepsStreet(ofStreet);
-  if (street >= 0 && isWithParts) return "address";
-  if (PART_OF_ADDRESS.test(words.join(" "))) return "address";
-  return rosterReads(view, written) ? "address" : null;
+
+  const street = firstOf("street");
+  if (street !== undefined) {
+    const beside = takenFrom(street.end, valued(ofAddress, "beside_street"));
+    const after = parts.slice(street.end).filter((one) => !beside.has(one));
+    const known = takenFrom(street.end, [...ofPart, ...valued(ofAddress, "joining")]);
+    if (after.every((one) => known.has(one)) && keeps(street.end, after)) return "address";
+  }
+  return isWhole(ofAddress) ? "address" : byRoster();
 }

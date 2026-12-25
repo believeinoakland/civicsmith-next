@@ -12,14 +12,17 @@
 // engine, asked for by a step; what a document's text means, which the recognizers read.
 
 import type {
+  ActivePart,
   Detection,
   DocumentFormat,
   DocumentHead,
+  DocumentLink,
   DocumentRefusal,
   DocumentTotals,
   FormatKey,
   PieceBudget,
   StructureCursor,
+  StructureEnd,
   StructurePiece,
   Unit,
   UnitsCursor,
@@ -28,8 +31,18 @@ import type {
   UnreadFormat,
 } from "@civicsmith/found-formats";
 import type { Sha256Hex, Source } from "@civicsmith/found-formats-container";
-import type { Marker, NotAPdf, Note, PdfRangeReading, PdfUnreadable, Producer } from "@civicsmith/found-formats-pdf";
-import type { DocumentFacts, Rect } from "@civicsmith/found-passages";
+import type {
+  ActiveItem,
+  LinkWhy,
+  Marker,
+  NotAPdf,
+  Note,
+  PdfRangeReading,
+  PdfUnreadable,
+  Producer,
+  UnreadPart,
+} from "@civicsmith/found-formats-pdf";
+import type { DocumentFacts, Extent, Rect } from "@civicsmith/found-passages";
 import type { SuppliedText } from "@civicsmith/found-recognisers";
 import type {
   Anchor,
@@ -143,15 +156,23 @@ export const unreadStands: { readonly [W in PageUnread]: "owed" | "settled" } = 
 /**
  * One page as the reading holds it, without its text: who produced the text, each producer in chain order where a page
  * number kept beside its transcription has two; its characters and glyphs; a digest of its text (`null` for a page of
- * no text); what tier 1 or tier 2 could not decode on it; why it is
+ * no text); who this reading asked for it and who answered, in order, whether or not they gave text (`triedBy`, `null`
+ * where nobody was reached); what tier 1 or tier 2 could not decode on it; why it is
  * unread, or, of a page that has text, what it shows beside that (`null` for a page read, and for one with nothing on
  * it); the code its reader or worker refused or failed with; the regions of it that are pictures (`null` where they could not be listed), and how many stand unread beside
  * its text, each at its mark's rectangle (none of a page marked `images-undetermined`, of which nothing tells whether
  * it shows one); and the share of its words the OCR engine rated as read, where it rated any. A page under four-fifths is
  * partly legible, and says so. `noPdfWorker` is there, and true, where the page has undecoded text the PDF worker would
  * have been asked for and none is installed: it is owed to a later reading, whether or not it has other text.
+ *
+ * `triedBy` says nothing of who made the text: it names this program where it read the page in the file; the PDF worker
+ * where it answered for the page, whatever tier's text was kept; and the engine or the model asked for its picture, of
+ * a refusal of the page as the worker's answer names it. One that failed, was not reached, was not believed, or refused
+ * the file whole has answered for no page. A page that a reading of some pages alone read names only who that reading
+ * asked.
  */
 // canon:7kjcr1 — Reading provenance
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
 // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
 export interface PageRecord {
   readonly page: number;
@@ -159,6 +180,7 @@ export interface PageRecord {
   readonly chars: number;
   readonly glyphs: number;
   readonly textSha256: Sha256Hex | null;
+  readonly triedBy: readonly PageProducer[] | null;
   readonly marks: readonly Marker[];
   readonly unread: PageUnread | null;
   readonly refusal: string | null;
@@ -168,6 +190,17 @@ export interface PageRecord {
   readonly partlyLegible: boolean;
   // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
   readonly noPdfWorker?: true;
+}
+
+/** A page this reading asked an engine or a model for in vain, whose earlier reading stands: why it gave nothing now, by
+ *  the codes a page has, which are said of a model as of the OCR worker; the code of a refusal or a failure; and who was
+ *  asked and answered, as `PageRecord` says it. */
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+export interface PageStood {
+  readonly page: number;
+  readonly unread: PageUnread;
+  readonly refusal: string | null;
+  readonly triedBy: readonly PageProducer[] | null;
 }
 
 // ---- what a reading begins with ----
@@ -230,8 +263,8 @@ export interface ReadingInput {
 
 declare const stateBrand: unique symbol;
 /** A reading in progress. It holds where the reading stands, the running counts, a digest and the producers of each
- *  page read, and the parts of the chain; of text only what the pending step still needs, and the page number beside
- *  each picture still to be read. Changed by no one but
+ *  page read, and the parts of the chain; of text only what the pending step still needs, the page number beside
+ *  each picture still to be read, and what a PDF says of itself (`DocumentProperties`). Changed by no one but
  *  `answerStep`, which gives a new one. */
 export interface ReadingState {
   readonly [stateBrand]: true;
@@ -268,7 +301,8 @@ export const beginReading: (input: ReadingInput) => { readonly ok: true; readonl
 
 /** The state as plain data, to be stored between steps and read back with `readState`. It grows with
  *  the pages read, by a digest and a few numbers each, and never with their text: the text in it is at most one
- *  piece's, and, once a piece is landed, only the page numbers beside pictures still to be read. A piece's text and a
+ *  piece's, what stands beside the text in that piece included, and, once a piece is landed, only the page numbers
+ *  beside pictures still to be read and what a PDF says of itself. A piece's text and a
  *  long document's pages together may pass what one value of a database holds, so a caller stores it in parts. */
 export const stateJson: (state: ReadingState) => unknown = stateJsonImpl;
 
@@ -425,7 +459,10 @@ export interface PieceAnswer {
   readonly piece: UnitsPiece;
 }
 
-/** A range of a PDF's pages as `readPdfRange` or an opened PDF's `range` gives it. */
+/** A range of a PDF's pages as `readPdfRange` or an opened PDF's `range` gives it. A caller that reads a page from a
+ *  file of its own (`pageSource` of `found/formats-pdf`) gives `active` as `null` and no link that no page holds, since
+ *  such a file tells nothing of the document whole. Pages whose text is landed are asked for again where they, or the
+ *  document whole, hold more links and active parts than one piece gives, and only the rest of those is taken. */
 export interface PagesAnswer {
   readonly ok: true;
   readonly range: PdfRangeReading;
@@ -465,11 +502,14 @@ export interface OcrWorkerAnswer {
   readonly measuredBy: string;
 }
 
-/** The OCR worker answered for a page and gave no text: asked again, it would answer the same. */
+/** The OCR worker answered for a page and gave no text: asked again, it would answer the same. `build` and `engine` as its
+ *  answer names them, `engine` `null` where it names none. */
 export interface OcrWorkerRefused {
   readonly ok: false;
   readonly refused: "not-legible" | "nothing-read" | "page-refused";
   readonly code: string;
+  readonly build: string | null;
+  readonly engine: { readonly name: string; readonly version: string } | null;
   readonly legibility: { readonly words: number; readonly read: number } | null;
 }
 
@@ -588,20 +628,74 @@ export interface FirstFacts {
   readonly notes: readonly Note[];
 }
 
-/** A piece of what a document holds beside its text, as `found/formats` gives it: the next items of its lists, and, with
- *  the last, its facts and properties. */
-export type StructureRead = Omit<StructurePiece, "next">;
+/** A link a document makes, never followed, as `found/formats` gives it. A PDF's is made from the rectangle of its page,
+ *  a file attached to the whole document from no place (`null`). Its `anchor` is named as the document names the place,
+ *  or, of a place with no name, by the page as an address writes it (`page=3`); its `intra` by the file's name there,
+ *  `part` too, empty where it has none; and one that cannot be resolved says why in the PDF reader's own code, `target`
+ *  being the place, the file or the action it names, where it names one. */
+// canon:2c79mb — Every link is put in one of four partitions
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+export type ReadLink =
+  | DocumentLink
+  | {
+      readonly from: Extent | null;
+      readonly partition: "undetermined";
+      readonly why: LinkWhy;
+      readonly target: string | null;
+    };
+
+/** A place a document can act from when opened, found and never run, as `found/formats` gives it. A PDF's is told by the
+ *  PDF reader's own kinds; `part` is the number of the object that holds it and the key it stands at (`12/OpenAction`),
+ *  and empty for what was not examined. That a file is encrypted is no such place: what that kept from being examined is
+ *  told as `unread`. */
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+export type ReadActive =
+  | ActivePart
+  | {
+      readonly kind: Exclude<ActiveItem["kind"], "embedded-file" | "encryption" | "unread">;
+      readonly part: string;
+    }
+  | { readonly kind: "unread"; readonly part: string; readonly code: UnreadPart };
+
+/** A piece of what a document holds beside its text, in the lists of `found/formats`: their next items, and, with the
+ *  last, its `end`: its facts and properties, and in `unestablished` the lists that say nothing of the document whole.
+ *
+ *  Of a PDF, the pieces give its links, the files attached to it among them, and its active parts, each once and
+ *  however many they are; what is left of those of some pages when these can't be read again is in `unread`, for its
+ *  `misses`. Its properties are what it says of itself, `creator` being its author.
+ *  Always in `unestablished` are its tables, named places and envelope, which nobody looks for, and its images, which
+ *  stand on its pages' records; `links` too, though those of other pages are given, where a page was not opened by this
+ *  program, as every page of an encrypted file, where the PDF reader notes that some may be missing (`links-unread`, or
+ *  a note by which text may be), or where nobody looked for files attached to the whole; and `active` where nobody
+ *  looked through the whole for those, or not to its end. Nobody does where the first page could not be read, or was read from
+ *  a file of its own. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+// canon:8ghvb1 — Undetermined is a first-class answer
+export interface StructureRead {
+  readonly ok: true;
+  readonly lists: Omit<StructurePiece["lists"], "links" | "active"> & {
+    readonly links: readonly ReadLink[];
+    readonly active: readonly ReadActive[];
+  };
+  readonly end:
+    | (Omit<StructureEnd, "unestablished"> & {
+        readonly unestablished: readonly (StructureEnd["unestablished"][number] | "named" | "envelope")[];
+      })
+    | null;
+}
 
 /**
  * One piece to store: its number, from zero, which makes storing it twice one storing; its units; the pages it speaks
  * for (none for a document without pages), whose earlier units it takes the place of; `kept`, the pages of the held
- * reading whose stored units stand, a reading of some pages alone naming the pages it leaves with its first piece; the
- * lines an OCR engine read on those pages, each with the rectangle of the image
+ * reading whose stored units stand, a reading of some pages alone naming the pages it leaves with its first piece;
+ * `stood`, those of them asked for now in vain; the lines an OCR engine read on those pages, each with the rectangle of the image
  * it came from; the document's chain through this piece; what its readers could not read; what a PDF's reader noted in
  * a range after the first, whose notes are among the document's facts (one about the document whole is noted again with
  * each range); a piece of what the document holds beside its text, or its reader's refusal of the rest of it, `null`
- * where this piece has none: they come in order, the first with the document's first piece and the last with its `end`,
- * and a document's reading that ends with neither an `end` nor a refusal was cut short (`cut`); the counts and progress so
+ * where this piece has none: they come in order, the last with its `end`, a PDF's with the pages they are read with and
+ * its `end` once every page was reached, before any picture is read; a document's reading that ends with neither an
+ * `end` nor a refusal was cut short (`cut`), but for a picture file's and one of some pages alone, which have neither;
+ * the counts and progress so
  * far, `read` of `total` in pages or bytes; with the first piece, the document's facts, save in a reading of some pages
  * alone, whose document's facts stand; and, with the first piece that holds text, what a recognizer reads, since a
  * scan's first text comes only with its first page read.
@@ -614,6 +708,7 @@ export interface ReadingPiece {
   readonly units: readonly Unit[];
   readonly pages: readonly PageRecord[];
   readonly kept: readonly number[];
+  readonly stood: readonly PageStood[];
   readonly lines: readonly OcrLine[];
   readonly chain: Chain | null;
   readonly unread: readonly Unread[];
@@ -792,8 +887,8 @@ export interface PictureGiven {
 
 /** One such picture read: its words and the lines they stand in, a chain of its own, whose cap is undetermined, who
  *  read it, and whether under four-fifths of its words were legible; or why it gave none, by the codes a page has, with
- *  the worker's own code for a refusal or a failure, and who read it: `null` for a refusal or a failure, since neither
- *  names an engine. */
+ *  the worker's own code for a refusal or a failure, and who read it, for a refusal as the worker's answer names itself:
+ *  `null` for a failure, by which nobody answered. */
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
 export type PictureRead =
   | {
