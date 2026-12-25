@@ -4,7 +4,13 @@ import { gradeRank, type RelationshipId } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, transact } from "@civicsmith/kernel-store";
-import type { Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import {
+  type DocumentId,
+  type EntityId,
+  type Page,
+  type PositionMalformed,
+  referencesIn,
+} from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
   Connection,
@@ -138,8 +144,9 @@ const byStrength = (a: Connection, b: Connection): number =>
 const positionOf = (connection: Connection): string => `${gradeRank(connection.grade)}:${connection.id}`;
 
 /** A page of the node's connections, strongest first and then by id: those held with it at an end or through it, and
- *  a document's links. The page says it is truncated when a derived connection on it runs through an entity whose
- *  derivation, as the call's sight reaches it, was cut or is incomplete. */
+ *  a document's links. Every page says whether the list is truncated: whether the derivation through the entity asked,
+ *  one a connection runs through or one the document resolves to was, as the call's sight reaches it, cut or is
+ *  incomplete. */
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 export async function connectionsOfRun(
   state: TiesState,
@@ -163,13 +170,14 @@ export async function connectionsOfRun(
         });
   const items = rest.slice(0, args.limit);
   const last = items[items.length - 1];
-  const cut = new Map<string, boolean>();
-  const truncated = items.some((connection) => {
-    if (connection.kind !== "mentioned_together" || connection.through === null) return false;
-    const known = cut.get(connection.through) ?? derivationCut(state, ctx, connection.through);
-    cut.set(connection.through, known);
-    return known;
-  });
+  // A document left out of every pair through an entity has no connection to show for it, so its resolutions are asked.
+  // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+  const through = new Set([
+    args.of as EntityId,
+    ...all.flatMap((one) => (one.kind === "mentioned_together" && one.through !== null ? [one.through] : [])),
+    ...referencesIn(state.entities, ctx, args.of as DocumentId).flatMap((one) => ("entity" in one ? [one.entity] : [])),
+  ]);
+  const truncated = [...through].some((entity) => derivationCut(state, ctx, entity));
   return accept({
     items,
     next: rest.length > args.limit && last !== undefined ? positionOf(last) : null,
