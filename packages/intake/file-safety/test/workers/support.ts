@@ -2,6 +2,7 @@
 // and started as the composition root starts them; callers known by name; a scanner that answers as a case has it; and
 // file safety started over them.
 import assert from "node:assert/strict";
+import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { OfferedToolId } from "@civicsmith/fleet-file-scanner";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
@@ -130,10 +131,9 @@ import {
 import { teamBrowser } from "./browser.ts";
 import { internet } from "./internet.ts";
 import { fakeScanner } from "./scanner.ts";
-import { keepTime, START, timeless } from "./time.ts";
 
+export * from "@civicsmith/clock";
 export * from "./scanner.ts";
-export * from "./time.ts";
 export type { CasesEnv };
 
 export function value<T>(
