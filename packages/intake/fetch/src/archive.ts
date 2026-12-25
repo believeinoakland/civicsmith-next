@@ -1,5 +1,6 @@
 // What web archives hold of an address: their index, read once for each time and kept, and the copies fetched from it.
 import type { Presenting } from "@civicsmith/fleet-browser";
+import { readPublicAddress } from "@civicsmith/intake-addresses";
 import type { Accepted, Id, Instant, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -15,7 +16,7 @@ import type {
   OrderCode,
   PublicAddress,
 } from "../contract.ts";
-import { heldOwn, hostOf, readPublicAddress, withoutLogins } from "./address.ts";
+import { heldOwn, hostOf, withoutLogins } from "./address.ts";
 import { keyOf } from "./attempts.ts";
 import { type Arriving, type BodyEnd, dropBody, whole } from "./body.ts";
 import { keepBrowserOf } from "./browsers.ts";

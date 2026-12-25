@@ -2,6 +2,7 @@
 // emptied, so a key left behind by an act cut short is always found.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { wake } from "./access.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -29,8 +30,8 @@ export async function newPlace(state: AiState, by: Actor): Promise<C.KeyPlace> {
 export async function keyForm(
   state: AiState,
   by: Actor,
-  plan: C.ListedPlan,
-): Promise<Outcome<{ readonly place: C.KeyPlace; readonly give: C.SecretForm }, C.KeyStoreUnavailable>> {
+  plan: Catalog.ListedPlan,
+): Promise<Outcome<{ readonly place: C.KeyPlace; readonly give: Catalog.SecretForm }, C.KeyStoreUnavailable>> {
   const form = state.given.reach.keys?.form ?? null;
   if (form === null) return refuse("key_store_unavailable");
   const place = await newPlace(state, by);

@@ -2,20 +2,23 @@
 
 import type { Figure, Undetermined } from "@civicsmith/found-calc";
 import type { JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
+import {
+  type AcceptedWork,
+  type CaseCalculation,
+  type CaseLeg,
+  type ChainFinding,
+  type CitedEdition,
+  type Material,
+  officeTexts,
+} from "@civicsmith/slice-case-facts";
 import type {
-  AcceptedWork,
-  CaseCalculation,
   CaseDetermination,
   CaseDocument,
-  CaseLeg,
   CaseOutcome,
-  ChainFinding,
   Cite,
-  CitedEdition,
   DeterminedOn,
   Evidence,
   JudgedRef,
-  Material,
   SentenceEvidence,
 } from "../contract.ts";
 import {
@@ -129,19 +132,6 @@ const acceptedTexts = (say: Say, accepted: AcceptedWork): readonly string[] => [
   ...accepted.openIssues,
   ...editionTexts(say, accepted),
 ];
-
-/** What a finding against an office says in each of its parts, the office's name among them. */
-export function officeTexts(against: ChainFinding["againstOffice"]): readonly string[] {
-  if (against === null) return [];
-  const { office, criteria, condition, cause, effect, recommendation } = against;
-  return [
-    office,
-    ...[criteria, condition, cause, effect].flatMap((part) =>
-      part === null || part === "not_established" ? [] : [part.says],
-    ),
-    ...(recommendation === null ? [] : [recommendation]),
-  ];
-}
 
 /** One finding a determination rests on, with all that is stated of it. */
 function determinedOnTexts(

@@ -47,6 +47,8 @@ export type FrameState = {
   readonly path: readonly PathStep[];
   readonly title: Content | null;
   readonly band: Band | null;
+  /** What stands at the foot of a published page, beside the credit. */
+  readonly foot: Content | null;
   readonly openItems: number | null;
   readonly test: boolean;
   readonly placeAddress: (place: Place) => string | null;
@@ -563,8 +565,13 @@ function outside(at: FrameState): Content {
             at.team === null ? [] : [name === null ? sayIt("screen.shell.civicsmith") : text(name)],
           ),
         ]),
-        element("main", { class: "mk-pubmain", "data-screen": at.screen, tabindex: "-1" }, [at.body], { key: "main" }),
-        element("footer", { class: "cs-pubfoot" }, [credit(at)]),
+        element("main", { class: "mk-pubmain", "data-screen": at.screen, tabindex: "-1" }, [crumbs(at), at.body], {
+          key: "main",
+        }),
+        element("footer", { class: "cs-pubfoot" }, [
+          element("span", {}, at.foot === null ? [] : [at.foot]),
+          credit(at),
+        ]),
       ],
       { key: at.frame },
     );

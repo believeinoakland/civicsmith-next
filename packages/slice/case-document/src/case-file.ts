@@ -10,6 +10,7 @@ import {
   type Sha256Hex,
   sha256,
 } from "@civicsmith/kernel-grammar";
+import { isFindingKey } from "@civicsmith/slice-case-facts";
 import type {
   CaseDocument,
   CaseFileEntry,
@@ -21,7 +22,7 @@ import type {
   ManifestFile,
   ManifestMalformed,
 } from "../contract.ts";
-import { caseFormat, caseId, isFindingKey, teamSlug } from "./document-shape.ts";
+import { caseFormat, caseId, teamSlug } from "./document-shape.ts";
 import { withheldDigests } from "./facts.ts";
 import { writeFinding } from "./finding.ts";
 import { CASE_LIMITS, formatOf, parseJson, pastBound } from "./format.ts";

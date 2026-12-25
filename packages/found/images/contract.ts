@@ -478,7 +478,7 @@ export type UprightRows = (rows: Uint8Array, size: { readonly width: number; rea
 
 /**
  * The pixels `picturePixels` gives of a picture file at its own size, never reduced, handed over some rows at a time,
- * so that a photo too large to be held is still read whole, as for `slice/case-document`'s `startPixelsDigest`. A JPEG
+ * so that a photo too large to be held is still read whole, as for `slice/case-facts`' `startPixelsDigest`. A JPEG
  * that its EXIF orientation turns is decoded once for each part of it that is held. It answers the picture's size, or
  * refuses, by the pixels and rows ceilings and never the frame's; a refusal may follow rows already given, which are
  * then to be dropped.

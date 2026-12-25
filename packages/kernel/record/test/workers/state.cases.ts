@@ -30,6 +30,7 @@ import {
   value,
   type World,
   world,
+  writeNote,
 } from "./support.ts";
 
 const NOTE = "note" as ObjectTypeName;
@@ -140,6 +141,37 @@ export const Cases = casesObject({
     refusedWith(refused, "checks_failed");
     assert.deepEqual(!refused.ok && refused.findings?.map((finding) => finding.code), ["transition_unauthored"]);
   },
+
+  // canon:97q32s — A member authors every transition that binds
+  // canon:p8n46s — Verifying a captured item is a named member's act
+  // canon:q7cwva — A promotion's instant is the real time of the write
+  "only a member creates a bundle past a binding transition, or adds one to a history, under their own name and instant":
+    async (s) => {
+      const w = await world(s);
+      const said = (to: string): Fields => ({
+        current_state: to,
+        prior_state: "draft",
+        state_history: [{ at: "1999-01-01T00:00:00Z", from: "draft", to, by: "bo", reason: "It was checked." }],
+      });
+      const entered = [
+        { at: "1999-01-01T00:00:00Z", from: "draft", to: "verified", by: "bo", reason: "It was checked." },
+        { at: "1999-01-01T00:00:00Z", from: "verified", to: "draft", by: "bo", reason: "It was undone." },
+      ];
+      const back: Fields = { prior_state: "verified", state_history: entered };
+      const codes = (outcome: ReturnType<typeof revise>) => !outcome.ok && outcome.findings?.map(({ code }) => code);
+      const draft = create(w, {}, w.ctx.assistant);
+      for (const refused of [
+        writeNote(w, { ctx: w.ctx.assistant, fields: said("verified") }),
+        writeNote(w, { ctx: w.ctx.assistant, fields: back }),
+        revise(w, draft.bundle, draft.version, back, w.ctx.assistant),
+      ]) {
+        assert.deepEqual(codes(refused), ["transition_unauthored"]);
+      }
+      assert.ok(writeNote(w, { ctx: w.ctx.assistant, fields: said("retired") }).ok, "one that does not bind is open");
+      const verified = create(w, said("verified"));
+      const [entry] = value(bundleHistory(w.notes, w.ctx.ann, verified.bundle, 0, 1)).states;
+      assert.deepEqual([entry?.by, entry?.at], ["ann", "2026-12-21T09:30:00Z"]);
+    },
 
   // canon:mht3h3 — State history is append-only, each entry with its reason
   "a reason is one sentence: not empty and on one line": async (s) => {

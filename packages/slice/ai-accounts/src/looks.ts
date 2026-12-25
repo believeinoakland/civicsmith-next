@@ -1,26 +1,25 @@
-// The looks: a member's own page, an owner's AI, what is kept away, the catalog, the changes, and what was used.
+// The looks: a member's own page, an owner's AI, the changes, and what was used.
 import type { NotASession, PositionCode, ProjectId } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accountToSet, shown } from "./access.ts";
 import { type Account, lineOf, openedTo, orderOf, ownersList, removedAccounts } from "./account.ts";
 import { chosenNow } from "./acts.ts";
 import { catalogNow } from "./catalog.ts";
-import { checksFor, checksOf, teamChecks } from "./checks.ts";
 import { barred, benchOf, decide, ready, type Work } from "./choose.ts";
 import { type Days, daysApart, daysFor } from "./days.ts";
-import { allowedAt, reasonsAnywhere, termsFor } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, maySet, ownersNow, placeIn, sameOwner, TEAM } from "./owners.ts";
 import { myBudgets, sequenceFor } from "./ranking.ts";
-import { changesOf, keptAway, setting } from "./settings.ts";
+import { changesOf, setting } from "./settings.ts";
 import { byName } from "./shapes.ts";
 import type { AiState } from "./state.ts";
 import { AI_CALL, TOLD } from "./tables.ts";
 import { totalsOf } from "./totals.ts";
-import { ASKED_PARTS, PARTS } from "./words.ts";
+import { ASKED_PARTS } from "./words.ts";
 
 type Answer<T, Code extends string> = Promise<Outcome<T, Code>>;
 type Placed = NotASession | PositionCode;
@@ -37,48 +36,6 @@ async function notPlaced(state: AiState, ctx: CallContext, project: ProjectId | 
   return place.ok ? null : place.code;
 }
 
-// canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why
-export async function keptFromAi(
-  state: AiState,
-  ctx: CallContext,
-  { project }: { readonly project: ProjectId | null },
-): Answer<C.KeptAway, Placed> {
-  const no = await notPlaced(state, ctx, project);
-  return no === null ? accept(keptAway(state, project === null ? TEAM : { kind: "project", project })) : refuse(no);
-}
-
-// canon:a77h97 — AI providers
-// canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
-export async function aiCatalog(state: AiState, ctx: CallContext, { project }: { readonly project: ProjectId | null }) {
-  const no = await notPlaced(state, ctx, project);
-  if (no !== null) return refuse(no);
-  const catalog = await catalogNow(state);
-  const terms = termsFor(state, project, ctx.caller);
-  return accept({
-    list: catalog.listState,
-    providers: [
-      ...(catalog.list?.providers ?? []),
-      ...catalog.own.map(({ ai }) => ({
-        provider: ai.recipient.provider,
-        name: { und: ai.host },
-        page: ai.address,
-      })),
-    ],
-    plans: catalog.plans,
-    teamChecks: teamChecks(state),
-    entries: catalog.views.map((view) => ({
-      ai: view.entry,
-      notOffered: byName(PARTS, (part) => reasonsAnywhere(catalog, view, part, terms)),
-    })),
-  });
-}
-
-// canon:npzxaq — Results other teams sent
-export async function aiResults(state: AiState, ctx: CallContext): Answer<readonly C.SharedResult[], NotASession> {
-  if (!isSession(ctx)) return refuse("not_a_session");
-  return accept((await catalogNow(state)).list?.results ?? []);
-}
-
 // canon:62q7rj — Your AI
 export async function myAi(state: AiState, ctx: CallContext, { project }: { readonly project: ProjectId | null }) {
   const no = await notPlaced(state, ctx, project);
@@ -86,7 +43,7 @@ export async function myAi(state: AiState, ctx: CallContext, { project }: { read
   const member = ctx.caller;
   const own: C.AccountOwner = { kind: "member", member };
   const waited = await ready(state, ctx, { project, member });
-  const bench = benchOf(state, waited.days, { project, answers: member });
+  const bench = benchOf(state, waited.days);
   const { catalog } = bench;
   const serving = byName(ASKED_PARTS, (part): C.ServedBy => {
     // An act of its own, so no step before it is taken for the payer so far.
@@ -112,12 +69,12 @@ export async function myAi(state: AiState, ctx: CallContext, { project }: { read
     canAdd: openedTo(state, own)
       .filter((held) => !order.accounts.includes(held.account))
       .map((held) => lineOf(catalog, held)),
-    checks: checksFor(state, project, member),
+    checks: catalog.checksFor(project, member),
     suggestions: setting(state, own, "suggestions")?.value === true,
     told: state
       .rows(sql`SELECT provider, host FROM ${TOLD} WHERE member = ${member} ORDER BY told_at, provider, host`)
-      .map((row) => ({ provider: row.provider as C.AiProviderId, host: row.host as C.AiProviderId })),
-    keptAway: keptAway(state, TEAM),
+      .map((row) => ({ provider: row.provider as Catalog.AiProviderId, host: row.host as Catalog.AiProviderId })),
+    keptAway: catalog.keptAway(TEAM),
   });
 }
 
@@ -130,7 +87,7 @@ const inOrder = (state: AiState, owner: C.AccountOwner): readonly Account[] =>
 export async function ownersAi(
   state: AiState,
   ctx: CallContext,
-  { of }: { readonly of: Exclude<C.OwnerGiven, { readonly kind: "own" }> },
+  { of }: { readonly of: Exclude<Catalog.OwnerGiven, { readonly kind: "own" }> },
 ): Answer<C.OwnersAi, Placed> {
   const project = of.kind === "project" ? of.project : null;
   const no = await notPlaced(state, ctx, project);
@@ -154,12 +111,12 @@ export async function ownersAi(
           .filter((one) => sameOwner(one.owner, of))
           .map(({ name, provider }) => ({ name, provider }))
       : null,
-    allowed: allowedAt(state, project),
-    checks: checksOf(state, of),
-    keptAway: keptAway(state, of),
+    allowed: catalog.allowed(project),
+    checks: catalog.checksOf(of),
+    keptAway: catalog.keptAway(of),
     sharesCounts: project === null ? setting(state, TEAM, "counts")?.value === true : null,
     // Re-testing is on until an administrator switches it off.
-    retests: project === null ? setting(state, TEAM, "retests")?.value !== false : null,
+    retests: project === null ? catalog.retestsOffSince === null : null,
     assistantChosen: project === null ? chosenNow(state) : null,
   });
 }
@@ -168,8 +125,12 @@ export async function ownersAi(
 export async function aiChanges(
   state: AiState,
   ctx: CallContext,
-  { of, after, limit }: { readonly of: C.OwnerGiven; readonly after: C.ChangesAfter | null; readonly limit: number },
-): Answer<{ readonly changes: readonly C.AiChange[]; readonly next: C.ChangesAfter | null }, C.OwnerCode> {
+  {
+    of,
+    after,
+    limit,
+  }: { readonly of: Catalog.OwnerGiven; readonly after: C.ChangesAfter | null; readonly limit: number },
+): Answer<{ readonly changes: readonly C.AiChange[]; readonly next: C.ChangesAfter | null }, Catalog.OwnerCode> {
   const may = await maySet(state, ctx, of);
   return may.ok ? changesOf(state, may.value, after, Math.min(limit, CHANGES_MAX)) : may;
 }
@@ -186,8 +147,8 @@ export async function aiUse(
   ctx: CallContext,
   args: {
     readonly of: { readonly kind: "mine" } | { readonly kind: "account"; readonly account: C.AiAccountId };
-    readonly from: C.Day;
-    readonly to: C.Day;
+    readonly from: Catalog.Day;
+    readonly to: Catalog.Day;
   },
 ): Answer<readonly C.UseLine[], C.AccountCode | C.SpanMalformed> {
   const { of, from, to } = args;
@@ -207,8 +168,8 @@ function linesOf(
   days: Days,
   account: string | null,
   member: Actor | null,
-  from: C.Day,
-  to: C.Day,
+  from: Catalog.Day,
+  to: Catalog.Day,
 ): readonly C.UseLine[] {
   const { begins, ends } = days.between(from, to);
   // The two reads differ only in the index each goes by.
@@ -222,8 +183,8 @@ function linesOf(
           sql`SELECT ms / ${QUARTER} AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
             WHERE member = ${member} AND ms >= ${begins} AND ms < ${ends} GROUP BY quarter, account, member, use, ai, cost, currency ORDER BY quarter, account, member, use, ai`,
         );
-  const placed = new Map<number, C.Day>();
-  const dayOf = (row: Row): C.Day => {
+  const placed = new Map<number, Catalog.Day>();
+  const dayOf = (row: Row): Catalog.Day => {
     const quarter = Number(row.quarter);
     const day = placed.get(quarter) ?? days.of(quarter * QUARTER);
     placed.set(quarter, day);
@@ -235,7 +196,7 @@ function linesOf(
       account: row.account as C.AiAccountId,
       member: (row.member ?? null) as Actor | null,
       use: row.use as C.AiUse,
-      ai: row.ai as C.AiId,
+      ai: row.ai as Catalog.AiId,
       totals,
     }),
   );

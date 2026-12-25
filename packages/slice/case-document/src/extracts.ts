@@ -1,16 +1,13 @@
-// A public register's rows, which travel as extracts in the place of the file they stand in: which one a passage is of,
-// and whether what is quoted is its cells.
+// A public register's rows, which travel as extracts in the place of the file they stand in: whether what is quoted of one
+// is its cells, and whether an extract is as it must be.
 
-import type { CaseDocument, CitedPassage, Material, RegisterExtract } from "../contract.ts";
+import type { Material, RegisterExtract } from "@civicsmith/slice-case-facts";
+import type { CaseDocument } from "../contract.ts";
 import { plain } from "./stated.ts";
 import { onlySeen } from "./visible.ts";
 
 export const rowsOf = ({ travels }: Material): readonly RegisterExtract[] =>
   travels.as === "register_extract" ? travels.rows : [];
-
-/** The row a passage is of, or `null` where its document travels otherwise or has none of that place. */
-export const rowQuoted = (material: Material | undefined, { address }: CitedPassage): RegisterExtract | null =>
-  (material === undefined ? [] : rowsOf(material)).find((row) => row.address === address) ?? null;
 
 /** What a reader of tables puts between two cells, or a heading and its cell. `plain` makes every dash a hyphen. */
 const MARK = /[\s|,;:="'-]/u;

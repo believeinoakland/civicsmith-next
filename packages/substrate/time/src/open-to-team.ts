@@ -19,7 +19,6 @@ export class OpenToTeam extends TimeState {
       scheduler: from.scheduler,
       work: from.work,
       entities: from.entities,
-      traverse: from.traverse,
       jurisdiction: () => from.jurisdiction(),
       clock: { now: () => from.nowMs() },
     });

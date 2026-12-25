@@ -14,6 +14,7 @@
     "@civicsmith/found-html-capture": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
+    "@civicsmith/intake-addresses": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-members": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",

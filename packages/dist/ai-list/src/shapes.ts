@@ -28,7 +28,7 @@ export function readAs<T>(read: Reader<T>, value: unknown): Outcome<T, Arguments
   }
 }
 
-/** The longest id, name or code kept, as `slice/ai-accounts` reads them. */
+/** The longest id, name or code kept, as `slice/ai-catalog` reads them. */
 const ID_MAX = 200;
 
 export const isObject = (value: unknown): value is Loose =>
@@ -71,7 +71,7 @@ export const orNull =
   (value, at) =>
     value === null ? null : read(value, at);
 
-/** The most entries one list holds, as `slice/ai-accounts` reads them. */
+/** The most entries one list holds, as `slice/ai-catalog` reads them. */
 export const ENTRIES_MAX = 5000;
 
 export const list =
