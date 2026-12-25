@@ -17,9 +17,6 @@
       "path": "../../../../found/jurisdictions"
     },
     {
-      "path": "../../../../found/signatures"
-    },
-    {
       "path": "../../../../intake/attestations"
     },
     {
@@ -36,9 +33,6 @@
     },
     {
       "path": "../../../../kernel/provenance"
-    },
-    {
-      "path": "../../../../slice/case-document"
     },
     {
       "path": "../../../../slice/looks"
@@ -68,7 +62,13 @@
       "path": "../../../../../tools/world-norms"
     },
     {
-      "path": "../../../case-facts"
+      "path": "../../../../../tools/world-analysis"
+    },
+    {
+      "path": "../../../../../tools/world-published"
+    },
+    {
+      "path": "../../../../../tools/world-sources"
     }
   ]
 }

@@ -186,14 +186,10 @@ import {
   publicReadRebuild,
   startPublicRead,
 } from "@civicsmith/slice-public-read";
-import {
-  PUBLICATION_PACKAGE,
-  PUBLICATION_READINGS,
-  publicationRebuild,
-  startPublication,
-} from "@civicsmith/slice-publication";
+import { PUBLICATION_PACKAGE } from "@civicsmith/slice-publication";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
+import { DATASETS_PACKAGE, DATASETS_READINGS } from "@civicsmith/substrate-datasets";
 import { createEntity, ENTITIES_PACKAGE, ENTITIES_READINGS, startEntities } from "@civicsmith/substrate-entities";
 import { INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS } from "@civicsmith/substrate-interest-checks";
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
@@ -202,6 +198,7 @@ import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substra
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS } from "@civicsmith/substrate-organisations";
+import { PATTERNS_PACKAGE, PATTERNS_READINGS } from "@civicsmith/substrate-patterns";
 import { TIES_PACKAGE, TIES_READINGS } from "@civicsmith/substrate-ties";
 import {
   holdEvent,
@@ -212,6 +209,7 @@ import {
   TIME_WORK_KIND,
   timeRebuild,
 } from "@civicsmith/substrate-time";
+import { PUBLISHED_FAMILY_READINGS, publishedFamilyRebuilds, startPublishedFamily } from "@civicsmith/world-published";
 import {
   RESTORE_PACKAGE,
   RESTORE_READINGS,
@@ -236,6 +234,8 @@ const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [AI_USE_PACKAGE, AI_USE_READINGS],
   [FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS],
   [ANALYSIS_PACKAGE, ANALYSIS_READINGS],
+  [DATASETS_PACKAGE, DATASETS_READINGS],
+  [PATTERNS_PACKAGE, PATTERNS_READINGS],
   [CONTRACTS_PACKAGE, CONTRACTS_READINGS],
   [INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS],
   [JUDGMENTS_PACKAGE, JUDGMENTS_READINGS],
@@ -551,18 +551,19 @@ export async function whole(
   value(registerFileUse(capturing, () => ({ use: "released" })));
   value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
   const published = bound(PUBLICATION_PACKAGE);
-  const publication = value(
-    startPublication({
-      ...published,
-      record: recordOf(PUBLICATION_PACKAGE),
-      scheduler: value(bindSchedulerPackage(scheduler, PUBLICATION_PACKAGE)),
-      files: files.published,
-      clock,
-      team: () => TEAM,
-      displayName: () => null,
-      projects: (project) => ownersOf(project),
+  const family = startPublishedFamily({
+    holds: (of) => ({
+      ...(of === PUBLICATION_PACKAGE ? published : bound(of)),
+      scheduler: value(bindSchedulerPackage(scheduler, of)),
     }),
-  );
+    recordOf: (of) => recordOf(of),
+    files: files.published,
+    clock,
+    team: () => TEAM,
+    displayName: () => null,
+    projects: (project) => ownersOf(project),
+  });
+  const { docket, publication } = family;
   const network = value(
     startNetwork({
       ...bound(NETWORK_PACKAGE),
@@ -585,7 +586,7 @@ export async function whole(
       clock,
       items: value(bindItemPackage(items, PUBLIC_READ_PACKAGE.name, PUBLIC_READ_ITEMS)),
       publication,
-      docket: publication,
+      docket,
       network,
       team: () => TEAM,
       keys: { owners: () => [], revoked: () => false },
@@ -598,7 +599,7 @@ export async function whole(
   const rebuilds: readonly OwnerRebuild[] = [
     publicReadRebuild(door),
     NETWORK_REBUILD,
-    publicationRebuild(publication),
+    ...publishedFamilyRebuilds(family),
     captureRebuild(capturing),
     looksRebuild(looks),
     guidesRebuild(guides),
@@ -647,7 +648,7 @@ export async function whole(
     BIAS_READINGS,
     GUIDES_READINGS,
     LOOKS_READINGS,
-    PUBLICATION_READINGS,
+    ...PUBLISHED_FAMILY_READINGS,
     NETWORK_READINGS,
     PUBLIC_READ_READINGS,
     EXPORT_READINGS,

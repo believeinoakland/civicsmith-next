@@ -135,6 +135,15 @@
     },
     {
       "path": "../../../../substrate/time"
+    },
+    {
+      "path": "../../../../substrate/datasets"
+    },
+    {
+      "path": "../../../../substrate/patterns"
+    },
+    {
+      "path": "../../../../../tools/world-published"
     }
   ]
 }

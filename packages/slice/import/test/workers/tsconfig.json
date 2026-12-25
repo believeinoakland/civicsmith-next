@@ -41,16 +41,10 @@
       "path": "../../../../intake/file-safety"
     },
     {
-      "path": "../../../../intake/inbox"
-    },
-    {
       "path": "../../../../intake/interpretation"
     },
     {
       "path": "../../../../intake/member-sign-ins"
-    },
-    {
-      "path": "../../../../intake/sources"
     },
     {
       "path": "../../../../intake/text"
@@ -119,9 +113,6 @@
       "path": "../../../../slice/publication"
     },
     {
-      "path": "../../../../substrate/analysis"
-    },
-    {
       "path": "../../../../substrate/calendar"
     },
     {
@@ -168,6 +159,15 @@
     },
     {
       "path": "../../../sweeps"
+    },
+    {
+      "path": "../../../../../tools/world-analysis"
+    },
+    {
+      "path": "../../../../../tools/world-published"
+    },
+    {
+      "path": "../../../../../tools/world-sources"
     }
   ]
 }
