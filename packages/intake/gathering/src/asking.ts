@@ -228,9 +228,10 @@ export async function requestRun(
   if (run === null) return refuse("run_missing");
   const address = addressOf(given);
   if (!address.ok) return address;
-  const [held] = requestsOf(state.rows(sql`SELECT * FROM ${REQUEST} WHERE run = ${run} ORDER BY n DESC`)).filter((r) =>
-    isSame(r.address, address.value),
-  );
+  // One whose address was cut back was of another page than the shorter address names.
+  const [held] = requestsOf(
+    state.rows(sql`SELECT * FROM ${REQUEST} WHERE run = ${run} AND address_cut = 0 ORDER BY n DESC`),
+  ).filter((r) => isSame(r.address, address.value));
   const asked: Asked = {
     ...NO_ACT,
     address: address.value,

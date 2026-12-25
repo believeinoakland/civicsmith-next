@@ -99,7 +99,8 @@ export async function takeIn(
     if (!next.ok) {
       const held = next.code === "body_too_large" ? null : kept();
       if (held === null) await drop();
-      if (next.code === "browser_down") return { came: browserDown(state, next.fault, held, []) };
+      if (next.code === "browser_down")
+        return { came: browserDown(state, next.fault, held, triedBy(source, next.code)) };
       if (next.code === "body_interrupted") {
         // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
         const tried = triedBy(source, "source_failed");

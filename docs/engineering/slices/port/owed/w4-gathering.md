@@ -31,12 +31,12 @@ Written whole on `claude/w4-gathering`, by four writers one after another. Sever
 ## The contract, changed after the first check
 
 - `CaptureUnfinished`: a call that is still at a request answers it once another call ended that request (withdrawn, or forgotten with its act). The comment said that no act answers it, but `CaptureOutcome` has no other word for it.
-- `RequestState`: the ways that were missing. `waiting` to `captured` or `needs_login` where the document is in already; `paused` to `refused` where an act is over and brought nothing in; and to `captured` from each open state once nothing of the page is to come, or its document is removed or its address cut back. And our own stops count in a row, as `CaptureStopped` of `intake/capture` has it.
+- `RequestState`: the ways that were missing. `waiting` to `captured` or `needs_login` where the document is in already; `paused` to `refused` where an act is over and brought nothing in; and to `captured` from each open state once nothing of the page is to come, or its document is removed or its address cut back. And our own stops count in a row, as `CaptureStopped` of `intake/capture` has it. `expired`: a run's file that came whole is filed first, by the call at it as the day ends or by a turn it has by then, and else runs out with its day.
 - `ArchiveWaits`: `stopped_here`, one code more. An archive at which our own calls were cut off, or whose bytes can't be reached, was told for days as one whose turn hasn't come, and one whose last file is passed over as waiting for nothing (`k2b07q`: the member is told that it waits and why).
 - `registerNamedRequests`: an own request covers wherever a redirect of its address leads.
 - `FileStated`: a file with no bytes may be brought (`63h1kb`: a file within its kind's limit is never refused for its size). `beginUpload` takes 0, no part is put, and `finishUpload` files it.
 - `admitImported`, `admitRegisterPart`: a name or a media type that can't be held is left out, where it was refused as an observation that can't have happened.
-- `NotCaptured`: `tried` lists the routes that brought nothing usable, so none beside `format_not_taken`: `Tried` of `intake/fetch` has no outcome for a route that served the file.
+- `NotCaptured`: `tried` lists the routes that brought nothing usable, so none that served what came, beside `format_not_taken`, `application_shell` of a page that shows no more, or a stop of our own at the file: `Tried` of `intake/fetch` has no outcome for such a route.
 - `CaptureEndedCode`: `brought_nothing` also for a limit of size and for what may not be fetched; an archive refused whole counts one beside `not_whole`.
 - `GATHERING_ITEMS`: an item names its document, which a screen opens by `heldDocument` of `intake/review`; this package can't name the op of one above it.
 

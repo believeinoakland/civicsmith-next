@@ -176,6 +176,21 @@ export const Cases = casesObject({
     w.stands.browser = null;
     const look = await w.looked("cy", held);
     assert.deepEqual([look?.governed, look?.condition], [true, "cooling_off"]);
+    // Once the browser is what it waits for, our pacing holds it back no more, whoever has it then.
+    const later = await ask(w, held);
+    await w.settle();
+    const { until } = await now(w, later);
+    w.stands.browser = "browser-absent";
+    await w.pass(Date.parse(until ?? "") - Date.parse(w.now()));
+    assert.equal((await now(w, later)).browser, "browser_down");
+    w.active.delete("ann");
+    await w.settle();
+    await w.done("bo", takeOverCaptureRequest, { request: later.request });
+    w.active.add("ann");
+    w.stands.browser = null;
+    await w.settle();
+    const waited = await w.looked("cy", held);
+    assert.deepEqual([waited?.governed, waited?.condition], [false, "capture_unfinished"]);
     // What a page still lacks is given up with the last request that brought it in.
     w.pages.set(PAGE, page);
     const filed = await w.done("ann", captureAddress, asking(PAGE));
@@ -359,6 +374,60 @@ export const Cases = casesObject({
     await w.done("assistant", requestCapture, await signedIn(PLAN));
     await w.settle();
     assert.equal((await now(w, asked, "assistant")).state, "captured");
+  },
+
+  // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
+  // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+  "a run's file that came whole and can't be filed runs out with its day, and doesn't stand in for a login": async (
+    state,
+    env,
+  ) => {
+    // A file of more than one part is read as its whole is made of them.
+    const files: { read: (() => Promise<unknown>) | null } = { read: null };
+    const FILES = new Proxy(env.FILES, {
+      get: (target, name) => {
+        const own = Reflect.get(target, name);
+        return async (...args: unknown[]) => {
+          if (name === "get") await files.read?.();
+          return own.apply(target, args);
+        };
+      },
+    });
+    const w = await world(state, { ...env, FILES });
+    await w.done("ann", captureAddress, asking("https://city.example.org/before"));
+    await w.signIn("city.example.org");
+    const large = (words: string) => {
+      const body = new Uint8Array(9 * 1024 * 1024).fill(32);
+      body.set(bytesOf(`%PDF-1.7\n${words}`));
+      return { ...pdf, body };
+    };
+    w.pages.set(PLAN, large("a plan"));
+    const asked = await w.done("assistant", requestCapture, requesting(PLAN));
+    files.read = () => Promise.reject(new Error("the files are out of reach"));
+    await w.settle();
+    await w.pass(HOUR);
+    assert.equal((await now(w, asked, "assistant")).state, "waiting");
+    await w.pass(23 * HOUR);
+    assert.equal((await now(w, asked, "assistant")).state, "expired");
+    assert.equal(w.sent.filter(({ address }) => address === PLAN).length, 1);
+    // Another is asked for signed in while the system files it, and the opening ends once the source was asked.
+    const other = "https://city.example.org/other.pdf";
+    w.pages.set(other, large("another"));
+    const { request } = await w.done("assistant", requestCapture, requesting(other));
+    await w.settle();
+    assert.equal((await now(w, { request }, "assistant")).state, "waiting");
+    w.pages.set(other, { ...pdf, stands: "opening-over" });
+    const left: CaptureRequest[] = [];
+    files.read = async () => {
+      files.read = null;
+      const opening = (await w.openForRun("city.example.org")) as never;
+      left.push(await w.done("assistant", requestCapture, requesting(other, { place: login.place, opening })));
+    };
+    await w.pass(HOUR);
+    assert.deepEqual(
+      left.map((one) => [one.request, one.state]),
+      [[request, "needs_login"]],
+    );
   },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
