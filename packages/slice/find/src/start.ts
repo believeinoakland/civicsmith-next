@@ -66,9 +66,9 @@ export function startFind(
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
 function register(state: FindState, finding: Finding): Detail | null {
-  const { acquiring, scheduler, withholding } = state.given;
+  const { scheduler, text, withholding } = state.given;
   const each: readonly (readonly [string, () => Registered])[] = [
-    ["intake-acquisition", () => registerTextIndex(acquiring, textIndex(state))],
+    ["intake-text", () => registerTextIndex(text, textIndex(state))],
     [
       "intake-withholding",
       () =>

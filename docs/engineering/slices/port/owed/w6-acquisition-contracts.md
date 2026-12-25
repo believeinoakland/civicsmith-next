@@ -106,7 +106,7 @@ For whoever writes the code. Each piece is written from its paper alone.
 2. *Users.* `slice/content`, `contradiction`, `inquiry`, with their worlds, `tools/world` and `app/plane`.
 3. *Users.* `slice/find`, `following`, `operations`, with their worlds, the world of `slice/registers`, and `app/plane`.
 4. *Worlds alone.* `slice/docket`, `import`, `case-drafts`, `steps`, `standing`.
-5. **The landing,** one pull request, since the old package goes whole and none of its items can be passed on from below: `intake/text`, `intake/interpretation`, `intake/acquisition`, `app/plane`, `edge/words`, with the starter in `tools/world-acquisition` and the list in `slice/restore`'s test. 405's one test of `slice/content` goes with job 2 where it holds on `main`, and else with this.
+5. **The landing,** one pull request, since the old package goes whole and none of its items can be passed on from below: `intake/text`, `intake/interpretation`, `intake/acquisition`, `app/plane`, `edge/words`, with the starter in `tools/world-acquisition` and the list in `slice/restore`'s test; and in `slice/find`, where `contract.ts` and `src/tally.ts` import `NothingReads`, which moves to `intake/text` that day. 405's one test of `slice/content` goes with job 2 where it holds on `main`, and else with this.
 6. *After it,* one job: what is marked "after" above, in `slice/find`, `content`, `contradiction`, `operations`, and the cost in `ui/document`.
 
 ORDER.md's one job for users, after the family, isn't enough: the handles are one type under three names on `main`, and part on the day.

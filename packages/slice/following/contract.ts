@@ -10,7 +10,6 @@
 // answers a call that may not see one as though it had never been made. What a reading finds of the source itself is
 // evidence and the team's; whose reading found it is not told.
 
-import type { Acquiring } from "@civicsmith/intake-acquisition";
 import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
 import type {
   AddressCode,
@@ -25,6 +24,7 @@ import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type { Gathering, PageAs } from "@civicsmith/intake-gathering";
 import type { ViewReader } from "@civicsmith/intake-interpretation";
 import type { Reviewing, WatchedReader } from "@civicsmith/intake-review";
+import type { TextKeeping } from "@civicsmith/intake-text";
 import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
@@ -261,8 +261,8 @@ export const followingRebuild: (following: Following) => OwnerRebuild = followin
 /** What following is given at startup: its store handle; its holds on ops, the record (with `FOLLOW_BUNDLE`), the
  *  scheduler, work (with `FOLLOW_WORK`) and the catalog of items (with `FOLLOWING_ITEMS`); the handles of fetch,
  *  capture, gathering (what it asks for, and what became of it), review (the documents held, and the newer ones of an
- *  address), withholding (by which it forgets a document expunged), file safety, acquisition, provenance, the log of
- *  looks, operations, entities, time, calendar, the norms
+ *  address), withholding (by which it forgets a document expunged), file safety, the text of documents, provenance, the
+ *  log of looks, operations, entities, time, calendar, the norms
  *  core and obligations; the reader of the active profiles' view, and of the zone the team's days are read in (`null` while it has
  *  stated none, when they are read in UTC); the readers of the contribute capability, of a caller's position in a
  *  project, of whether a member who makes no call has joined one, of a project's owners and of whether it is active, of
@@ -282,7 +282,7 @@ export type FollowingStart = {
   readonly reviewing: Reviewing;
   readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
-  readonly acquiring: Acquiring;
+  readonly text: TextKeeping;
   readonly provenance: Provenance;
   readonly looks: Looks;
   readonly operating: Operating;
@@ -963,7 +963,7 @@ export type FollowReading = {
  *  own record only the number, date and status of its enactment count, since the rest moves with its normal business;
  *  and a page that does no more than list records is always `routine`.
  *
- *  **A policy, and a page with no rows read here**: as `intake/acquisition`'s `compareCaptures` judges.
+ *  **A policy, and a page with no rows read here**: as `intake/interpretation`'s `compareCaptures` judges.
  *
  *  A judgment never says what a change means, and does not by itself raise an item: which do, each kind of item
  *  says. */
@@ -1150,8 +1150,8 @@ export type VersionsUnknown = "versions_unknown";
 /** Takes a follow of a register, a register's answer, a dataset or a policy portal's listing, two documents its looks
  *  brought or met at one address, the earlier first, a position (or `null`) and a limit, and answers what differs row
  *  by row, with the counts over all of them, worked out now and kept nowhere. It says what each version reads and
- *  nothing of what that means. Two versions of any other thing followed are compared by `intake/acquisition`'s
- *  `compareCaptures`. Admitted to a member's session and to the assistant. */
+ *  nothing of what that means. Two versions of any other thing followed are compared by
+ *  `intake/interpretation`'s `compareCaptures`. Admitted to a member's session and to the assistant. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
 // canon:v4vvtc — What is followed, and how each is read
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings

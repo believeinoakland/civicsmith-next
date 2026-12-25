@@ -784,6 +784,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     reviewing,
     withholding,
     provenance,
+    text: acquiring,
+    interpreting: acquiring,
     acquiring,
     contents,
     entities,
