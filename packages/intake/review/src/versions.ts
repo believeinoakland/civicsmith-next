@@ -1,5 +1,6 @@
 // The versions of an address: what the record holds of it, and which are newer than one. Both are read from the arrivals
 // that `addressServings` answers.
+import { normalizeAddress } from "@civicsmith/found-html-capture";
 import {
   type AddressServed,
   addressServings,
@@ -22,7 +23,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import { DOCUMENTS_MAX } from "./declare.ts";
 import { Repeats, renditionsOf } from "./repeats.ts";
-import { factsOf, isSeen, isWithin, positionAt, positionRead, State } from "./state.ts";
+import { type Facts, factsOf, isSeen, isWithin, positionAt, positionRead, State } from "./state.ts";
 import { accept, limitOf, must } from "./values.ts";
 
 type At = { readonly address: string } | { readonly capture: string };
@@ -171,15 +172,16 @@ export const versionsServed: typeof C.versionsServed = (handle, ctx, document) =
   const since = servings.slice(start);
   // canon:m3nb22 — A count is a disclosure
   const seen = [...new Set(since.map((one) => one.document))].filter((one) => isSeen(state, ctx, one));
-  const entered = new Map(factsOf(state, seen).map((one, at) => [seen[at], one?.entered]));
+  const facts = new Map(factsOf(state, seen).map((one, at) => [seen[at], one]));
   const repeats = new Repeats(state);
   const archived = new Set<InformationId>();
   const served: C.VersionServed[] = [];
   let before: Instant | null = null;
   since.forEach((one, at) => {
-    const came = entered.get(one.document);
-    if (came === undefined) return;
-    if (at > 0 && (one.by === "stated" || (one.by === "archive" && !cameByArchive(state, one.document, came)))) return;
+    const held = facts.get(one.document) ?? null;
+    if (held === null) return;
+    const came = held.entered;
+    if (at > 0 && (one.by === "stated" || (one.by === "archive" && !cameByArchive(state, one, held)))) return;
     if (one.by === "archive") {
       if (archived.has(one.document)) return;
       archived.add(one.document);
@@ -195,13 +197,17 @@ export const versionsServed: typeof C.versionsServed = (handle, ctx, document) =
 
 const later = (a: Instant, b: Instant): Instant => (compareInstants(a, b) < 0 ? b : a);
 
-/** Whether an archive's copy is what brought a document in, so that its entry tells when that copy came: the document was
- *  fetched, and no publisher had served it anywhere by then. */
-function cameByArchive(state: State, document: InformationId, entered: Instant): boolean {
+/** Whether an archive's copy at this address is what brought its document in, so that the entry tells when that copy came:
+ *  the document was fetched, this is the first address it came at, and no publisher had served it anywhere by then. The
+ *  first address is that of the facts only while none of its addresses was cut back. */
+function cameByArchive(state: State, copy: AddressServed, { address, entered }: NonNullable<Facts>): boolean {
+  const { document } = copy;
   return (
+    address !== null &&
+    normalizeAddress(copy.address) === normalizeAddress(address) &&
     arrivalsOf(state.given.capturing, document)[0]?.came === "fetched" &&
     !addressServings(state.given.captureHold, { document }).some(
-      (one) => one.by === "publisher" && one.at !== null && compareInstants(one.at, entered) <= 0,
+      (one) => one.cut || (one.by === "publisher" && one.at !== null && compareInstants(one.at, entered) <= 0),
     )
   );
 }

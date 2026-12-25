@@ -118,19 +118,30 @@ export const Cases = casesObject({
       const between = new Date(Date.parse(first) + 30_000).toUTCString();
       const [b] = await met("the second");
       const [, third] = await met("the first");
-      const copy = `https://web.archive.org/web/20261222000000/${AGENDA}`;
-      const headers = { "memento-datetime": between, link: `<${AGENDA}>; rel="original"` };
-      const body = bytesOf("%PDF-1.7\nbetween\n%%EOF");
-      for (const at of [copy, copy.replace("000000/", "000000id_/")])
-        w.pages.set(at, { type: "application/pdf", body, headers });
-      const c = await w.fetchedAs("ann", copy);
+      const archived = async (address: string, words: string) => {
+        const copy = `https://web.archive.org/web/20261222000000/${address}`;
+        const headers = { "memento-datetime": between, link: `<${address}>; rel="original"` };
+        const body = bytesOf(`%PDF-1.7\n${words}\n%%EOF`);
+        for (const at of [copy, copy.replace("000000/", "000000id_/")])
+          w.pages.set(at, { type: "application/pdf", body, headers });
+        return w.fetchedAs("ann", copy);
+      };
+      const c = await archived(AGENDA, "between");
       const late = w.now();
       const entry = (document: Id<string>, at: string) => ({ document, repeats: null, at });
       const told = [entry(a, first), entry(c, late), entry(b, late), entry(a, third)];
       assert.deepEqual(versionsServed(w.reviewing, await w.as("bo"), a), told);
       const [again, last] = await met("between");
       assert.equal(again, c);
-      assert.deepEqual(versionsServed(w.reviewing, await w.as("bo"), a), [...told, entry(c, last)]);
+      const turns = [...told, entry(c, last)];
+      assert.deepEqual(versionsServed(w.reviewing, await w.as("bo"), a), turns);
+      // An archive's copy brought this one in at another address, so its entry doesn't tell when the copy came here.
+      const d = await archived(`${AGENDA}/copy`, "elsewhere");
+      const there = w.now();
+      await w.pass(MINUTE);
+      assert.equal(await archived(AGENDA, "elsewhere"), d);
+      assert.deepEqual(versionsServed(w.reviewing, await w.as("bo"), a), turns);
+      assert.deepEqual(versionsServed(w.reviewing, await w.as("bo"), d), [entry(d, there)]);
     },
 
   // canon:0khz0t — Duplicate detection and change comparison use the stable digest, not the raw hash
