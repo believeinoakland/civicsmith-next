@@ -67,8 +67,10 @@ const notWithdrawn = (state: NormsState, id: unknown) =>
 /** A temporal relation's end of a version: the band of last days it may leave the version in force (`first` the
  *  earliest, `last` the latest, `null` where the band is open), or the event with no date it rests on. */
 type RelationEnd =
-  | { readonly id: string; readonly first: string; readonly last: string | null }
+  | { readonly id: string; readonly first: string | null; readonly last: string | null }
   | { readonly id: string; readonly undated: EventId };
+
+const dayBefore = (day: string | null): string | null => (day === null ? null : addDays(day, -1));
 
 /** The adopted temporal relations acting on the version (on the whole, or on the portion asked) the call may see, by
  *  `relationSeen`: each with the band of last days it leaves the version in force, read from its effective date or
@@ -90,26 +92,23 @@ function relationEnds(state: NormsState, ctx: Asker, norm: string, path: string 
       out.push({ id, first: last, last });
     } else if (effective?.event !== undefined) {
       const days = eventDays(state, ctx, effective.event);
-      if (days?.earliest == null) out.push({ id, undated: effective.event });
-      else
-        out.push({
-          id,
-          first: addDays(days.earliest, -1),
-          last: days.latest === null ? null : addDays(days.latest, -1),
-        });
+      if (days === null || (days.earliest === null && days.latest === null)) out.push({ id, undated: effective.event });
+      else out.push({ id, first: dayBefore(days.earliest), last: dayBefore(days.latest) });
     }
   }
   return out;
 }
 
 /** What ends a version, or a portion of it: its period's end as read, the relations that end it, and over both the band
- *  of last days they may leave it in force (`first` the earliest, `last` the latest, `null` where none is known), with
- *  the relation that gives the latest, `null` where the period's end does. */
+ *  of last days they may leave it in force (`first` the earliest, `last` the latest, `null` where none is known), whether
+ *  one of them is a band with no earliest day, so that it may have ended on any day before (`open`), and the relation
+ *  that gives the latest, `null` where the period's end does. */
 type Ending = {
   readonly stated: Read;
   readonly relations: readonly RelationEnd[];
   readonly first: string | null;
   readonly last: string | null;
+  readonly open: boolean;
   readonly boundBy: string | null;
 };
 
@@ -120,6 +119,7 @@ function endingOf(state: NormsState, ctx: Asker, row: Row, path: string | null):
   const relations = relationEnds(state, ctx, text(row.id), path);
   let last: string | null = "days" in stated ? stated.days.latest : null;
   let first: string | null = "days" in stated ? stated.days.earliest : null;
+  let open = "days" in stated && first === null;
   let boundBy: string | null = null;
   for (const one of relations)
     if ("first" in one) {
@@ -127,9 +127,10 @@ function endingOf(state: NormsState, ctx: Asker, row: Row, path: string | null):
         last = one.last;
         boundBy = one.id;
       }
-      if (first === null || one.first < first) first = one.first;
+      if (one.first === null) open = true;
+      else if (first === null || one.first < first) first = one.first;
     }
-  return { stated, relations, first, last, boundBy };
+  return { stated, relations, first, last, open, boundBy };
 }
 
 /** Whether the latest day on which what ends a version may leave it in force is before the date. */
@@ -239,6 +240,8 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, path: string |
   if (answer === null && undatedEnd !== undefined && "undated" in undatedEnd)
     answer = decided("undetermined", { eventUndated: undatedEnd.undated }, null);
   if (answer === null && "undated" in end) answer = decided("undetermined", { eventUndated: end.undated }, null);
+  if (answer === null && (ending.open || (first !== null && date > first)))
+    answer = decided("undetermined", { boundNotStated: "end" }, null);
   if (answer === null && first === null) {
     const known = knownThrough(state, ctx, row);
     answer =
@@ -246,8 +249,6 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, path: string |
         ? decided("in_force", { knownThrough: known.id as C.FactId }, id)
         : decided("undetermined", { boundNotStated: "end" }, null);
   }
-  if (answer === null && first !== null && date > first)
-    answer = decided("undetermined", { boundNotStated: "end" }, null);
   if (answer === null) answer = decided("in_force", { covered: period }, id);
   // A codifier's copy speaks only through its current-through date.
   const past = pastThrough(state, ctx, row, date);
