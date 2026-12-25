@@ -572,7 +572,7 @@ export async function whole(
     guidesRebuild(guides),
     biasRebuild(bias),
     timeRebuild(time),
-    recordRebuild(stores, everyProjectReader(root)),
+    recordRebuild(stores, everyProjectReader(root), randomness),
   ];
   const unread = {} as never;
   const sent = bound(EXPORT_PACKAGE);
