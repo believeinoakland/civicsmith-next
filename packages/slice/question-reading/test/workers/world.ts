@@ -83,6 +83,7 @@ import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar"
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
+  factsOutside,
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
   registerLineReader,
@@ -105,7 +106,14 @@ import {
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
 import { POLICIES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
-import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
+import {
+  linksTo,
+  registerTextReader,
+  registerHypothesisTest as registerTiesHypothesisTest,
+  startTies,
+  THEME_PLACEMENT_WORK,
+  TIES_PACKAGE,
+} from "@civicsmith/substrate-ties";
 import {
   eventsOutside,
   registerHypothesisTest as registerTimeHypothesisTest,
@@ -696,6 +704,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   });
   const never = () => false;
   value(registerTimeHypothesisTest(time, never));
+  value(registerTiesHypothesisTest(ties, never));
   const money = value(
     startMoney({
       store: bound(MONEY_PACKAGE),
@@ -863,6 +872,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const everyProject = () => PROJECTS as unknown as readonly never[];
   const stands: OutsideReader = standsOutside(aboveRecord, {
     EVT: (asked) => eventsOutside(time, asked),
+    MNY: (asked) => factsOutside(money, wholeNow, asked),
     DUT: dutiesOutside(obligations, wholeNow),
     CALC: calculationsOutside(analysis, hidden, (asked) => stands(asked)),
   });

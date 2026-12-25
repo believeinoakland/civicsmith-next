@@ -27,7 +27,14 @@ import {
   QUESTION_KEEPING_PACKAGE,
   writeHeld,
 } from "@civicsmith/slice-question-keeping";
-import { citableStill, judgeLeg, type LegShown, type LegToJudge, legRead, registerAcceptedFindings } from "../../contract.ts";
+import {
+  citableStill,
+  judgeLeg,
+  type LegShown,
+  type LegToJudge,
+  legRead,
+  registerAcceptedFindings,
+} from "../../contract.ts";
 import { at, bytesOf, type CallerName, value } from "./callers.ts";
 import type { World } from "./world.ts";
 
@@ -130,28 +137,56 @@ export function using(w: World) {
 
   const held = async (question: string, who: CallerName = "ann"): Promise<HeldQuestion> =>
     value(heldQuestion(w.held, await w.as(who), question));
+  const opening = (over: Partial<HeldOpening> & Pick<HeldOpening, "words">): HeldOpening => ({
+    drafted: null,
+    about: [],
+    requirement: null,
+    acknowledged: [],
+    project: null,
+    legs: [],
+    surfaced: null,
+    opened: null,
+    dividedFrom: null,
+    ...over,
+  });
+  async function opened(who: CallerName, over: Parameters<typeof opening>[0]): Promise<HeldQuestion> {
+    const ctx = await w.as(who);
+    return value(
+      transact(w.keepingStore, { producedBy: BY, actor: ctx.caller }, (tx) =>
+        openHeld(w.writing, tx, ctx, opening(over)),
+      ),
+    ).question;
+  }
   /** Asks a question, in a project or none. */
-  async function asked(
+  const asked = (
     words: string,
     about: HeldOpening["about"] = [],
     project: Id<string> | null = null,
-  ): Promise<HeldQuestion> {
+  ): Promise<HeldQuestion> => opened("ann", { words, about, project });
+  /** A question the machine raises over the team's record, as nobody has asked it. */
+  const surfaced = (words: string, about: HeldOpening["about"]): Promise<HeldQuestion> =>
+    opened("team", { words, about, surfaced: { instances: [], why: "Two papers disagree." } });
+  /** Divides a question into parts, each with the leg of its place, and answers them. */
+  async function divided(question: string, words: readonly string[]): Promise<readonly HeldQuestion["id"][]> {
+    clock.advance(1000);
     const ctx = await w.as("ann");
-    const opening: HeldOpening = {
-      words,
-      drafted: null,
-      about,
-      requirement: null,
-      acknowledged: [],
-      project,
-      legs: [],
-      surfaced: null,
-      opened: null,
-      dividedFrom: null,
-    };
+    const parent = value(heldQuestion(w.held, ctx, question));
     return value(
-      transact(w.keepingStore, { producedBy: BY, actor: ctx.caller }, (tx) => openHeld(w.writing, tx, ctx, opening)),
-    ).question;
+      transact(w.keepingStore, { producedBy: BY, actor: ctx.caller }, (tx) => {
+        const taken = words.map((_, place) => parent.live.legs.slice(place, place + 1));
+        const parts = words.map((one, place) => {
+          const part = opening({ words: one, dividedFrom: parent, legs: taken[place] ?? [] });
+          return value(openHeld(w.writing, tx, ctx, part)).question.id;
+        });
+        const dividedInto = parts.map((part, place) => ({
+          question: part,
+          legs: (taken[place] ?? []).map((leg) => leg.leg),
+        }));
+        const act = { did: "divided", said: { reason: "They are two." }, acknowledged: [] } as const;
+        const done = writeHeld(w.writing, tx, ctx, parent, { state: "divided", dividedInto }, act);
+        return done.ok ? { ok: true as const, value: parts } : done;
+      }),
+    );
   }
   async function write(question: string, next: HeldNext, act: Partial<HeldAct> & Pick<HeldAct, "did">) {
     clock.advance(1000);
@@ -294,5 +329,25 @@ export function using(w: World) {
     await write(question, { state: "concluded", conclusion }, { did: "concluded" });
     return await held(question);
   }
-  return { ask, done, settle, pass, read, limit, held, asked, write, judged, cites, cited, shown, accepting, worth, group, conclude };
+  return {
+    ask,
+    done,
+    settle,
+    pass,
+    read,
+    limit,
+    held,
+    asked,
+    surfaced,
+    divided,
+    write,
+    judged,
+    cites,
+    cited,
+    shown,
+    accepting,
+    worth,
+    group,
+    conclude,
+  };
 }

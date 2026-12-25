@@ -144,7 +144,8 @@ export const Cases = casesObject({
     assert.deepEqual(await t.listed("bo"), [third.id, second.id, first.id]);
     assert.deepEqual(await t.listed("bo", { states: ["deferred", "dismissed"] }), [second.id]);
     assert.deepEqual(await t.listed("bo", { about: { entity } }), [third.id, first.id]);
-    const page = (who: CallerName, after: string | null) => t.done(who, questions, { ...ALL, limit: 1, after } as never);
+    const page = (who: CallerName, after: string | null) =>
+      t.done(who, questions, { ...ALL, limit: 1, after } as never);
     const start = await page("bo", null);
     const next = await page("bo", start.next);
     assert.deepEqual([start.items[0]?.question, next.items[0]?.question], [third.id, second.id]);
@@ -278,12 +279,18 @@ export const Cases = casesObject({
       { did: "leg_withdrawn", said: { on: { leg: leg.leg, target: leg.target, stood: leg.stood } } },
     );
     const now = await resting("bo");
-    assert.deepEqual(now.filter((one) => one[1] === null), [[id, null, leg.leg, false]]);
+    assert.deepEqual(
+      now.filter((one) => one[1] === null),
+      [[id, null, leg.leg, false]],
+    );
     const page = value(basesHeld(t.w.reading, await t.w.as("bo"), id, null, 1));
     assert.deepEqual([page.items[0]?.version, page.items[0]?.legs], [null, []]);
     const rest = value(basesHeld(t.w.reading, await t.w.as("bo"), id, page.next, 1));
     const [first] = rest.items;
-    assert.deepEqual([first?.version, first?.claim, first?.legs.length, rest.next], ["First", "Acme signed it.", 1, null]);
+    assert.deepEqual(
+      [first?.version, first?.claim, first?.legs.length, rest.next],
+      ["First", "Acme signed it.", 1, null],
+    );
     const stray = basesHeld(t.w.reading, await t.w.as("bo"), id, "no position", 1);
     assert.ok(!stray.ok && stray.code === "position_malformed");
   },
@@ -297,20 +304,23 @@ export const Cases = casesObject({
       const document = await t.read(LEASE);
       const open = await t.asked("Who signed the lease?", [{ document }]);
       const mine = await t.asked("Did they lie to me?", [{ document }], MINE);
+      // What the machine alone tied to it rests on nothing until a member asks the question.
+      const raised = await t.surfaced("Do these papers agree?", [{ document }]);
       const resting = restingReader(t.w.reading);
       assert.deepEqual(resting([document], [MINE], PROJECTS), [open.id]);
       assert.deepEqual(new Set(resting([document], [TIPS], PROJECTS)), new Set([open.id, mine.id]));
+      await t.write(raised.id, { state: "open" }, { did: "taken_up" });
+      assert.ok(resting([document], [MINE], PROJECTS)?.includes(raised.id));
       const [ann, bo] = [await t.w.as("ann"), await t.w.as("bo")];
       const words = purposeWordsReader(t.w.reading);
       assert.deepEqual(words(ann, { question: mine.id, project: null }), ["Did they lie to me?"]);
       assert.equal(words(bo, { question: mine.id, project: null }), null);
       assert.equal(words(ann, { question: null, project: TIPS }), null);
       const check = questionCheck(t.w.reading);
-      assert.deepEqual([await check(bo, open.id), await check(ann, mine.id), await check(bo, idOf("INQ-9"))], [
-        true,
-        false,
-        false,
-      ]);
+      assert.deepEqual(
+        [await check(bo, open.id), await check(ann, mine.id), await check(bo, idOf("INQ-9"))],
+        [true, false, false],
+      );
       const twice = registerAcceptedFindings(t.w.reading, () => null);
       assert.ok(!twice.ok && twice.code === "accepted_findings_registered");
     },
@@ -318,41 +328,39 @@ export const Cases = casesObject({
   // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
   // canon:cqpe2q — A cascade flags every direct dependent
   // canon:343836 — A write over a stale base is never silently applied
-  "a flag says what came under it and through which leg, and ends by the re-evaluation of whoever saw all of it": async (
-    state,
-    env,
-  ) => {
-    const t = await begin(state, env);
-    const beneath = await t.asked("Was it signed?");
-    const above = await t.asked("Is the lease good?");
-    const leg = await t.cited(above.id, t.cites({ kind: "inquiry", inquiry: beneath.id }));
-    const flag = async (who: CallerName = "ann") => value(flagOf(t.w.reading, await t.w.as(who), above.id));
-    assert.equal(await flag(), null);
-    const reword = (words: string) => t.write(beneath.id, { words }, { did: "reworded" });
-    await reword("Was it signed at all?");
-    const first = await flag();
-    assert.deepEqual(
-      first?.events.map((one) => [one.source, one.edition, one.seen, one.through]),
-      [[beneath.id, null, true, [{ version: null, leg: leg.leg, role: "supports", live: true }]]],
-    );
-    const settle = async (who: CallerName, stamp: string) => {
-      const ctx = await t.w.as(who);
-      const by = { producedBy: { component: QUESTION_READING_PACKAGE.name, version: "1.0.0" }, actor: ctx.caller };
-      const done = transact(t.w.keepingStore, by, (tx) =>
-        settleFlag(t.w.reading, tx, ctx, above.id, stamp, "REEV-1"),
+  "a flag says what came under it and through which leg, and ends by the re-evaluation of whoever saw all of it":
+    async (state, env) => {
+      const t = await begin(state, env);
+      const beneath = await t.asked("Was it signed?");
+      const above = await t.asked("Is the lease good?");
+      const leg = await t.cited(above.id, t.cites({ kind: "inquiry", inquiry: beneath.id }));
+      const flag = async (who: CallerName = "ann") => value(flagOf(t.w.reading, await t.w.as(who), above.id));
+      assert.equal(await flag(), null);
+      const reword = (words: string) => t.write(beneath.id, { words }, { did: "reworded" });
+      await reword("Was it signed at all?");
+      const first = await flag();
+      assert.deepEqual(
+        first?.events.map((one) => [one.source, one.edition, one.seen, one.through]),
+        [[beneath.id, null, true, [{ version: null, leg: leg.leg, role: "supports", live: true }]]],
       );
-      return done.ok ? "settled" : done.code;
-    };
-    await reword("Was it ever signed?");
-    const second = await flag();
-    assert.equal(second?.events.length, 2);
-    assert.equal(await settle("ann", String(first?.stamp)), "flag_moved");
-    assert.equal(await settle("run", String(second?.stamp)), "not_a_session");
-    assert.equal(await settle("away", String(second?.stamp)), "not_a_session");
-    assert.equal(await settle("ann", String(second?.stamp)), "settled");
-    assert.equal(await flag(), null);
-    assert.equal(await settle("ann", String(second?.stamp)), "flag_moved");
-  },
+      const settle = async (who: CallerName, stamp: string) => {
+        const ctx = await t.w.as(who);
+        const by = { producedBy: { component: QUESTION_READING_PACKAGE.name, version: "1.0.0" }, actor: ctx.caller };
+        const done = transact(t.w.keepingStore, by, (tx) =>
+          settleFlag(t.w.reading, tx, ctx, above.id, stamp, "REEV-1"),
+        );
+        return done.ok ? "settled" : done.code;
+      };
+      await reword("Was it ever signed?");
+      const second = await flag();
+      assert.equal(second?.events.length, 2);
+      assert.equal(await settle("ann", String(first?.stamp)), "flag_moved");
+      assert.equal(await settle("run", String(second?.stamp)), "not_a_session");
+      assert.equal(await settle("away", String(second?.stamp)), "not_a_session");
+      assert.equal(await settle("ann", String(second?.stamp)), "settled");
+      assert.equal(await flag(), null);
+      assert.equal(await settle("ann", String(second?.stamp)), "flag_moved");
+    },
 
   // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
   // canon:xndp3h — Strength is derived, never stated
@@ -391,8 +399,9 @@ export const Cases = casesObject({
       assert.deepEqual([...of(open.items), ...of(more.items)], [mine.id, empty.id, top.id, middle.id, beneath.id]);
 
       const seenBy = async (who: CallerName) =>
-        (await t.found(who, [], {})).items.find((one) => one.record === beneath.id)?.shown.find((one) => one.part === "legs")
-          ?.value;
+        (await t.found(who, [], {})).items
+          .find((one) => one.record === beneath.id)
+          ?.shown.find((one) => one.part === "legs")?.value;
       assert.deepEqual([await seenBy("ann"), await seenBy("bo")], [2, 1]);
     },
 
@@ -417,7 +426,10 @@ export const Cases = casesObject({
     assert.deepEqual(await recorded("bo", 0), []);
     assert.equal((await recorded("ann", 1)).length, 2);
     const { items } = await t.found("bo", [], { documents: [document] });
-    assert.deepEqual(items.map((one) => [one.record, one.cites.map((each) => each.document)]), [[id, [document]]]);
+    assert.deepEqual(
+      items.map((one) => [one.record, one.cites.map((each) => each.document)]),
+      [[id, [document]]],
+    );
     const joined = async (node: string, inquiry: Id<string> | null, who: CallerName = "bo") => {
       const ask = { node: idOf(node), kinds: null, at: null, after: null, limit: 10, inquiry };
       const page = value(neighbours(t.w.dimensions, await t.w.as(who), QUESTION_READING_PACKAGE.name, ask));
@@ -430,10 +442,7 @@ export const Cases = casesObject({
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-  "every question is owed its letters again once a copy is put back": async (
-    state,
-    env,
-  ) => {
+  "every question is owed its letters again once a copy is put back": async (state, env) => {
     const t = await begin(state, env);
     const ids = [(await t.asked("Was it signed?")).id, (await t.asked("Is the lease good?")).id];
     await t.settle();

@@ -185,7 +185,8 @@ export type QuestionReading = Branded<object, "QuestionReading">;
  *  the randomness; and the scheduler's own context, admitted by the composition root once the whole Durable Object is
  *  started. That context sees the whole record, so that the letters of one question are the same whoever reads it;
  *  nothing is written under it but those kept for a search, and what is read under it is shown to nobody who may not
- *  see it. Ties and organisations are reached through ops alone. */
+ *  see it. Connections and a body's lines are read through the registry of dimensions, since the ops of ties and
+ *  organisations refuse that context. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type QuestionReadingStart = {
   readonly store: PackageStore;
@@ -924,7 +925,7 @@ export type QuestionListed = {
  *  where there is none or the caller may not learn of it; the requirement it asks about, `null` likewise; the mark of a
  *  machine's draft on its words; its live basis; whether anyone has said how its legs belong together, and who did
  *  last; its own conclusion; why it was set aside, `null` once expunged, by whom and when, `by` being `null` where the
- *  system deferred it; the questions it was divided into; its waits; the documents captured for it that somebody set
+ *  system deferred it, whose reason is the code `NobodyActed` of `slice/inquiry`; the questions it was divided into; its waits; the documents captured for it that somebody set
  *  aside, whose asker may restore them; the editions it is published in; the hunches it holds; and those that were
  *  cleared, newest first. A hunch on what the caller may not see is in neither list. */
 // canon:vcecev — Question

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import type { GradeLetter, Id } from "@civicsmith/kernel-grammar";
-import { compositionDigest, DEPTH_BOUND, type FrozenStrength, type LegTarget } from "@civicsmith/slice-basis";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { DEPTH_BOUND, type LegTarget } from "@civicsmith/slice-basis";
 import { attestText, contentNamed, recordObservation } from "@civicsmith/slice-content";
 import { receiveDrawings } from "@civicsmith/slice-inquiry";
-import type { HeldLeg, HeldQuestion, HeldVersion } from "@civicsmith/slice-question-keeping";
+import type { HeldLeg, HeldVersion } from "@civicsmith/slice-question-keeping";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { declareNorm } from "@civicsmith/substrate-norms";
@@ -14,13 +14,11 @@ import {
   chainOf,
   conclusionRead,
   drawingsOf,
-  type LegToJudge,
   registerSuggestedVersions,
   type StrengthShown,
   strengthOf,
   whatIf,
 } from "../../contract.ts";
-import { State } from "../../src/state.ts";
 import { at, type CallerName, DUES, MINE, TIPS, value } from "./callers.ts";
 import { para, using } from "./support.ts";
 import { world } from "./world.ts";
