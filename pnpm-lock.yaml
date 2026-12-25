@@ -1978,6 +1978,9 @@ importers:
       '@civicsmith/found-html-capture':
         specifier: workspace:*
         version: link:../../found/html-capture
+      '@civicsmith/found-recognisers':
+        specifier: workspace:*
+        version: link:../../found/recognisers
       '@civicsmith/found-runtime-limits':
         specifier: workspace:*
         version: link:../../found/runtime-limits
@@ -2024,6 +2027,12 @@ importers:
         specifier: workspace:*
         version: link:../../slice/looks
     devDependencies:
+      '@civicsmith/fleet-browser':
+        specifier: workspace:*
+        version: link:../../fleet/browser
+      '@civicsmith/intake-attestations':
+        specifier: workspace:*
+        version: link:../attestations
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

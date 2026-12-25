@@ -6,7 +6,7 @@
     ".": "./contract.ts"
   },
   "scripts": {
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b test test/workers",
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
@@ -14,6 +14,7 @@
     "@civicsmith/found-formats": "workspace:*",
     "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-html-capture": "workspace:*",
+    "@civicsmith/found-recognisers": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-captured-files": "workspace:*",
@@ -31,6 +32,8 @@
     "@civicsmith/slice-looks": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/fleet-browser": "workspace:*",
+    "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",

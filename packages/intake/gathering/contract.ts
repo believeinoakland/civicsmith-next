@@ -132,12 +132,44 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { ApplicationShell, Looks, UnderAct } from "@civicsmith/slice-looks";
+import { captureUnder as captureUnderImpl, forgetRequestsUnder as forgetRequestsUnderImpl } from "./src/asking.ts";
 import {
+  admitImported as admitImportedImpl,
+  admitPulled as admitPulledImpl,
+  admitRegisterPart as admitRegisterPartImpl,
+} from "./src/brought.ts";
+import {
+  abandonUpload as abandonUploadImpl,
+  archiveEntries as archiveEntriesImpl,
+  askForCapture as askForCaptureImpl,
+  beginUpload as beginUploadImpl,
   CAPTURE_REQUEST_ID as CAPTURE_REQUEST_IDImpl,
+  captureAddress as captureAddressImpl,
+  captureRequests as captureRequestsImpl,
+  finishUpload as finishUploadImpl,
   GATHERING_PACKAGE as GATHERING_PACKAGEImpl,
+  openUploads as openUploadsImpl,
+  putUploadPart as putUploadPartImpl,
+  recordUncaptured as recordUncapturedImpl,
+  requestCapture as requestCaptureImpl,
+  retryCaptureRequest as retryCaptureRequestImpl,
+  takeOverCaptureRequest as takeOverCaptureRequestImpl,
   UPLOAD_PART_BYTES as UPLOAD_PART_BYTESImpl,
+  withdrawCaptureRequest as withdrawCaptureRequestImpl,
 } from "./src/declare.ts";
+import { filesInArchive as filesInArchiveImpl } from "./src/entries.ts";
 import { later } from "./src/later.ts";
+import {
+  registerNamedRequests as registerNamedRequestsImpl,
+  registerRunReader as registerRunReaderImpl,
+  startGathering as startGatheringImpl,
+} from "./src/start.ts";
+import {
+  requestsEnded as requestsEndedImpl,
+  requestsToPause as requestsToPauseImpl,
+  requestsUnder as requestsUnderImpl,
+} from "./src/told.ts";
+import { spendUpload as spendUploadImpl, uploadReady as uploadReadyImpl } from "./src/uploads.ts";
 
 export type { BrowserStopped, CaptureStopped } from "@civicsmith/intake-capture";
 
@@ -253,7 +285,7 @@ export const startGathering: (
   Gathering,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startGathering");
+> = startGatheringImpl;
 
 // ---- how a capture came out ----
 
@@ -422,7 +454,7 @@ export const captureAddress: Op<
   CaptureOutcome,
   ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | PurposeUnknown | OrderCode,
   "authored"
-> = later("captureAddress");
+> = captureAddressImpl;
 
 /** What another package's act asks captured: the address; the act that directs it, whose owner answers fetch what it
  *  covers; the authority the look is recorded under; how a page is captured; the weighing, `null` where no member gave
@@ -461,7 +493,7 @@ export const captureUnder: (
   gathering: Gathering,
   ctx: CallContext,
   order: StandingOrder,
-) => Promise<Outcome<CaptureOutcome, AddressCode | OrderCode>> = later("captureUnder");
+) => Promise<Outcome<CaptureOutcome, AddressCode | OrderCode>> = captureUnderImpl;
 
 // ---- requests to capture ----
 
@@ -575,7 +607,7 @@ export const askForCapture: Op<
   CaptureRequest,
   ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | PurposeUnknown | OrderCode,
   "authored"
-> = later("askForCapture");
+> = askForCaptureImpl;
 
 /** The assistant's credential is for no run. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
@@ -606,7 +638,7 @@ export const requestCapture: Op<
   CaptureRequest,
   ArgumentsMalformed | RunMissing | AddressCode | OrderCode,
   "propose"
-> = later("requestCapture");
+> = requestCaptureImpl;
 
 /** Takes which requests to read, a position (or `null`) and a limit, and answers requests, newest first. `open`:
  *  those waiting, being worked, needing a login, paused, or captured with something outstanding. A member reads their
@@ -621,7 +653,7 @@ export const captureRequests: Op<
   CapturePage<CaptureRequest>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = later("captureRequests");
+> = captureRequestsImpl;
 
 /** The request is not one this act fits as it stands. */
 export type RequestStanding = "request_standing";
@@ -639,7 +671,7 @@ export const retryCaptureRequest: Op<
   CaptureRequest,
   ArgumentsMalformed | NotASession | CapabilityMissing | RequestUnknown | RequestStanding | OrderCode,
   "authored"
-> = later("retryCaptureRequest");
+> = retryCaptureRequestImpl;
 
 /** Takes a request of the member's own, or of a run that works for them, and stops what it has not done. What it
  *  captured stays as it is, and says what is missing; parts that another request of the page brings in still come.
@@ -654,7 +686,7 @@ export const withdrawCaptureRequest: Op<
   CaptureRequest,
   ArgumentsMalformed | NotASession | RequestUnknown | RequestStanding,
   "authored"
-> = later("withdrawCaptureRequest");
+> = withdrawCaptureRequestImpl;
 
 /** Takes a request paused because its member left, and takes it over: from then on it is the caller's own, presents
  *  as them, and goes on. The record keeps who asked first; and where nothing came in yet, what was tried last for the
@@ -666,7 +698,7 @@ export const takeOverCaptureRequest: Op<
   CaptureRequest,
   ArgumentsMalformed | NotASession | CapabilityMissing | RequestUnknown | RequestStanding | OrderCode,
   "authored"
-> = later("takeOverCaptureRequest");
+> = takeOverCaptureRequestImpl;
 
 /** The readers of the named requests another package keeps, which direct fetches as an act of the same kind as this
  *  package's: what one authorizes, as `intake/fetch` asks it, and whether the call may see it. */
@@ -689,7 +721,7 @@ export type NamedRequestsRegistered = "named_requests_registered";
 export const registerNamedRequests: (
   gathering: Gathering,
   readers: NamedRequestReaders,
-) => Outcome<true, NamedRequestsRegistered> = later("registerNamedRequests");
+) => Outcome<true, NamedRequestsRegistered> = registerNamedRequestsImpl;
 
 /** Answers the member a run works for, where the call may see that run, and `null` otherwise, which withholds it. Read
  *  at each use. */
@@ -704,7 +736,7 @@ export type RunReaderRegistered = "run_reader_registered";
  *  it is registered, no member sees a run's request. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const registerRunReader: (gathering: Gathering, reader: RunReader) => Outcome<true, RunReaderRegistered> =
-  later("registerRunReader");
+  registerRunReaderImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the requests of runs and
  *  of other packages' acts that ended (captured, refused, expired or withdrawn), each once (`RequestState`), in the
@@ -734,7 +766,7 @@ export const requestsEnded: (
     readonly refusal: CaptureRequest["refusal"];
   }[];
   readonly next: CaptureFeedPosition | null;
-} = later("requestsEnded");
+} = requestsEndedImpl;
 
 /** Takes the handle, an act, a position (or `null`) and a limit, and returns the requests its orders made, newest
  *  first, for the package that keeps the act, which shows them only to those who may see it. None is stopped here:
@@ -747,7 +779,7 @@ export const requestsUnder: (
   act: DirectingAct,
   after: string | null,
   limit: number,
-) => Outcome<CapturePage<CaptureRequest>, PositionMalformed> = later("requestsUnder");
+) => Outcome<CapturePage<CaptureRequest>, PositionMalformed> = requestsUnderImpl;
 
 /** Takes the handle, the call's context, a member, a position (or `null`) and a limit, and returns that member's
  *  requests that would pause if they left the team now, as `captureRequests` would tell the call of them once paused,
@@ -760,7 +792,7 @@ export const requestsToPause: (
   member: Actor,
   after: string | null,
   limit: number,
-) => Outcome<CapturePage<CaptureRequest>, PositionMalformed> = later("requestsToPause");
+) => Outcome<CapturePage<CaptureRequest>, PositionMalformed> = requestsToPauseImpl;
 
 /** Takes the handle, the open transaction of the package that expunges the words of an act, which it joins, that act,
  *  the ground, the member whose act it is and what the litigation hold's check answered of that act, and removes every
@@ -785,7 +817,7 @@ export const forgetRequestsUnder: (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
-) => Outcome<number, GroundIncomplete | HoldInPlace | HoldUnknown> = later("forgetRequestsUnder");
+) => Outcome<number, GroundIncomplete | HoldInPlace | HoldUnknown> = forgetRequestsUnderImpl;
 
 // ---- a file a member brings ----
 
@@ -897,7 +929,7 @@ export const beginUpload: Op<
   | HandOverAbsent
   | LimitRefused,
   "authored"
-> = later("beginUpload");
+> = beginUploadImpl;
 
 /** No upload of the caller's own is open under that id, or what had come of it is held no more; its bytes are not said
  *  to be wrong, and it is begun again. */
@@ -916,7 +948,7 @@ export const putUploadPart: Op<
   UploadOpen,
   ArgumentsMalformed | NotASession | UploadUnknown | PartMalformed | OverLimit | FilesUnavailable,
   "authored"
-> = later("putUploadPart");
+> = putUploadPartImpl;
 
 /** Not every part has come. */
 export type UploadIncomplete = "upload_incomplete";
@@ -948,7 +980,7 @@ export const finishUpload: Op<
   | HeldOpenly
   | FilesUnavailable,
   "authored"
-> = later("finishUpload");
+> = finishUploadImpl;
 
 /** Takes nothing, and answers the caller's own uploads in progress. Admitted to a member's session. */
 export const openUploads: Op<
@@ -956,7 +988,7 @@ export const openUploads: Op<
   readonly UploadOpen[],
   ArgumentsMalformed | NotASession,
   "look"
-> = later("openUploads");
+> = openUploadsImpl;
 
 /** Takes an upload of the caller's own and drops it with its parts. Admitted to a member's session. */
 export const abandonUpload: Op<
@@ -964,7 +996,7 @@ export const abandonUpload: Op<
   { readonly dropped: true },
   ArgumentsMalformed | NotASession | UploadUnknown,
   "authored"
-> = later("abandonUpload");
+> = abandonUploadImpl;
 
 /** Takes the handle, the context of a member's own call and an upload of theirs whose parts have all come, and answers
  *  the file they make, kept and not filed; or refuses. It is for `intake/withholding`, for a redacted copy that a
@@ -975,7 +1007,7 @@ export const uploadReady: (
   ctx: CallContext,
   upload: string,
 ) => Promise<Outcome<FileKept, UploadUnknown | UploadIncomplete | DigestMismatch | OverLimit | FilesUnavailable>> =
-  later("uploadReady");
+  uploadReadyImpl;
 /** Takes the handle, the open transaction that names the upload's file, which it joins, the context of that member's
  *  call and the upload, and ends it, letting the file go here; or refuses one that is open no more. A throw or a
  *  refusal by the caller leaves the upload as it was. */
@@ -984,7 +1016,7 @@ export const spendUpload: (
   tx: Transaction,
   ctx: CallContext,
   upload: string,
-) => Outcome<true, UploadUnknown> = later("spendUpload");
+) => Outcome<true, UploadUnknown> = spendUploadImpl;
 
 /** Takes an address, or a description where there is none, why the source cannot be captured, a weighing and what it
  *  is for, and records the source as a document that holds no bytes, at grade C: a citation, which is never
@@ -1001,7 +1033,7 @@ export const recordUncaptured: Op<
   { readonly document: InformationId; readonly grade: GradeNote },
   ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | WordsMalformed | PurposeUnknown,
   "authored"
-> = later("recordUncaptured");
+> = recordUncapturedImpl;
 
 // ---- material another package brings ----
 
@@ -1052,7 +1084,7 @@ export const admitPulled: (
   | OverLimit
   | LimitRefused
   | HeldOpenly
-> = later("admitPulled");
+> = admitPulledImpl;
 
 /** Takes the handle, the context of a member's call or of the scheduler's, what provenance is to record of another
  *  team's edition, a file of it as its bytes arrive, its name, its media type, the capture letter the edition states
@@ -1080,7 +1112,7 @@ export const admitImported: (
     NotASession | CapabilityMissing | MemberGone | AssistantCapture | ArrivalMalformed | OverLimit | FilesUnavailable,
     { readonly bytes?: number }
   >
-> = later("admitImported");
+> = admitImportedImpl;
 
 /** Takes the handle, the scheduler's context or a member's own, what provenance is to record of a part of a public
  *  register's file, the part itself as delimited text in UTF-8 as its bytes arrive, its name, and the member whose
@@ -1104,7 +1136,7 @@ export const admitRegisterPart: (
     MemberGone | DocumentUnknown | ObservationMalformed | OverLimit | FilesUnavailable,
     { readonly bytes?: number }
   >
-> = later("admitRegisterPart");
+> = admitRegisterPartImpl;
 
 // ---- a page's parts, and the page as it looked ----
 
@@ -1264,7 +1296,7 @@ export const archiveEntries: Op<
   ArchiveListed,
   ArgumentsMalformed | DocumentUnknown | NotAnArchive | PositionMalformed,
   "look"
-> = later("archiveEntries");
+> = archiveEntriesImpl;
 
 /** Takes the handle, an archive's document, a position (or `null`) and a limit, and returns its files as
  *  `archiveEntries` answers them in every state, for no caller: so that a package which reads on by itself sees how an
@@ -1276,7 +1308,7 @@ export const filesInArchive: (
   document: Id<string>,
   after: string | null,
   limit: number,
-) => Outcome<ArchiveListed, NotAnArchive | PositionMalformed> = later("filesInArchive");
+) => Outcome<ArchiveListed, NotAnArchive | PositionMalformed> = filesInArchiveImpl;
 
 // ---- a document removed, and an address cut back ----
 

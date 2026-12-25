@@ -37,8 +37,32 @@ A change keeps these:
 
 ## How it is built
 
-Its code is being written from its contract. Until an item is, the contract binds it to `later("<item>")` of `src/later.ts`, which throws when it is called. `src/declare.ts` has the declaration and the values that the contract states in full; `src/tables.ts` the tables.
+Its code is being written from its contract. Until an item is, the contract binds it to `later("<item>")` of `src/later.ts`, which throws when it is called.
+
+**The states of a request, a page, a part, an upload, an archive and an entry, and the one place that answers each fact, are the tables in the head of `src/state.ts`.** Change them first, then the code.
+
+- `tables.ts` has the tables of every part; `state.ts` the handle, transactions, numbers never given twice, work counted as begun, and who may act; `declare.ts` the declaration and the ops with their parsers.
+- `slot.ts` is what follows a filing: whoever files a file tells it of the file by `Told`. `pages.ts` reads a page for its parts, writes them, and alone says how whole a page is (`wholeness`); `archives.ts` says whether a file is an archive that is opened, hears whether its bytes are sound, and removes it.
+- `unpack.ts` opens the archives and cuts their files; `listing.ts` lists one, here or by the archive worker, and says what stopped it; `entries.ts` answers how one stands.
+- `requests.ts` has a request as a value, and `come`, which alone changes its state. `asking.ts` is its asker's acts; `working.ts` a call's claim on it, what an attempt's end is written as, and what the consumer does of requests; `attempt.ts` one attempt: the fetch, what a page proves to be, its rendering; `body.ts` a file taken in as it comes; `nothing.ts` why nothing came; `filed.ts` the filing; `looked.ts` the log of looks; `told.ts` who is told what of requests, and what an own request authorizes as an act.
+- `filing.ts` files one kept file in the transaction of what brought it (`fileKept`); every route here goes through it but a pull, whose transaction is the inbox's.
+- `arrivals.ts` turns what a member states into a filing; `uploads.ts` has an upload from its first part to its end; `brought.ts` what other packages bring.
+- `readers.ts` answers fetch, provenance and the log of looks for an act of the kind `request`; `consumers.ts` has the two consumers, each a list of kinds of work that say themselves when they are due; `start.ts` registers it all.
+
+## Rules for a change
+
+- A page's parts are settled once for every request that met it: nothing overwrites a row of `part` that has a `capture` or a `why`.
+- A count of work begun is written in a transaction of its own before the work, and taken back as it ends.
+- After every wait an act judges again, inside its transaction, by the rows as they are.
+- An archive is opened only once `intake/captured-files` gave its file as sound: nothing in a TAR would show that a byte of it changed.
+- A call that was cut off says nothing of the archive or the file it was at: that is taken up more seldom, and never refused for it.
+- The name of a compressed file that states none is worked out at each reading. One that may come from the archive's address is written nowhere, since the cutting back of that address wouldn't find it.
+- A file is named (`nameFile`) in the transaction that writes the row resting on it, and let go in the one that removes it.
+- What an attempt came to is written only while the row is that call's still (`mine`): it may have been withdrawn, or its claim may have ended.
+- A request's own count of stops is written as it goes to `working`, and taken back by the call that ends.
+- A member's sign-in is used in that member's call alone: whatever a signed-in call leaves undone waits as `needs_login`, but for a file a run's call brought whole, which the system files.
+- A look that isn't its member's own call's is owed in the row, and given to the log by the consumer in their name.
 
 ## Dependencies
 
-`intake/capture` and `intake/captured-files`, beneath it; `intake/fetch` (asking an address); `intake/member-sign-ins` (hand-overs from a member's browser, and the place a document came from); `slice/looks` (the log of looks); `fleet/archive-worker` (an archive too large for the main program); `found/formats`, `formats-container`, `html-capture`, `runtime-limits`; `kernel/store`, `ops`, `record`, `provenance`, `scheduler`, `notice` (`GATHERING_ITEMS`), `authority`, `dimension` (the letters), `grammar`. No third-party dependency.
+`intake/capture` and `intake/captured-files`, beneath it; `intake/fetch` (asking an address); `intake/member-sign-ins` (hand-overs from a member's browser, and the place a document came from); `slice/looks` (the log of looks); `fleet/archive-worker` (an archive too large for the main program); `found/formats` and `formats-container` (what an archive is, a page's text), `html-capture` (a page's parts), `recognisers` (an application's shell), `runtime-limits`; `kernel/store`, `ops`, `record`, `provenance`, `scheduler`, `notice` (`GATHERING_ITEMS`), `authority`, `dimension` (the letters), `grammar`. No third-party dependency. Its tests run in workerd over the real packages beneath it; `test/workers/world.ts` is their world.
