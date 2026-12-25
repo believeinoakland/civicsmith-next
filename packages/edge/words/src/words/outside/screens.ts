@@ -1272,6 +1272,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.review-outside.missing-more": { en: "Something else is missing that can't be told here." },
   "screen.review-outside.missing-none": { en: "Nothing that would keep it from being published." },
   "screen.review-outside.missing-untold": { en: "because not all of it could be checked, so more may be missing" },
+  "screen.review-outside.moved": {
+    en: "Findings have changed since the evidence below was put together, so what you read of them may be out of date.",
+  },
   "screen.review-outside.no-link": {
     en: "This page opens only by the link you were given. Open that link again, or ask whoever sent it for a new one.",
   },

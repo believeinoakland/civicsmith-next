@@ -38,7 +38,7 @@
 //
 // | Of | Is shown | Is not |
 // |---|---|---|
-// | the draft's words | what a case states of itself and what it leaves out, with its title, area, related work and whom it is addressed to, and what it says of a thing it discloses, though that stands within the evidence, as they now stand | a telephone number or a street address in them, told by its form, unless a member wrote it among the draft's `offices` (`DraftWords`): `COVER_MARK` stands in its place. A text that a court order withholds wherever it is the whole of a field (`barsOver` of `slice/public-docket`), and a sentence that cites what may not be shown now, a finding that rests on such a thing or an entry so withheld included, or of which that can't be told (`DraftComposer.mayShow`): `COVER_MARK` stands for the whole of it |
+// | the draft's words | what a case states of itself and what it leaves out, with its title, area, related work and whom it is addressed to, and what it says of a thing it discloses, though that stands within the evidence, as they now stand | a telephone number or a street address in them, told by its form, unless a member wrote it among the draft's `offices` (`DraftWords`): `COVER_MARK` stands in its place. A text that a court order withholds wherever it is the whole of a field (`barsOver` of `slice/public-docket`), and a sentence that cites what may not be shown now, a finding that rests on such a thing, an entry so withheld, and the edition before once it was deleted or is withheld whole included, or of which that can't be told (`DraftComposer.mayShow`): `COVER_MARK` stands for the whole of it |
 // | the evidence | what the member who last changed or drew the draft could see, and of that what a published case might state | all of it, once any of it may be shown so no longer (`DraftComposer.stands`): a document removed, taken out of use, limited to other projects or named by a court order; words it quotes covered since, read otherwise since, or found since to have been read only in part; a source who withdrew |
 // | a finding that member could not see | its role | anything else of it |
 // | names | the persons the case names; members as the case would credit them; a source as the public may be told of them; to the reader, their own | a source who may not be named, who is said to be withheld; and who wrote or drew the copy, made the link, reads, comments or acknowledged |
@@ -1078,9 +1078,9 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
  *  - `sees` takes a context, a project and cites, and answers for each whether that caller may see what it names,
  *    `false` for one that names nothing. Questions, levels, exclusions and the edition before are judged by
  *    `slice/case-drafts` and never asked.
- *  - `mayShow` takes a project and cites of any kind but an exclusion, which this package judges, and answers for each
- *    whether what it names, and what that rests on, may be shown now to a reader outside: a finding or a leg by all it
- *    rests on, and the edition before unless it was deleted or is withheld whole. What was removed, destroyed or taken
+ *  - `mayShow` takes a project and cites of any kind but an exclusion and the edition before, which this package judges,
+ *    and answers for each whether what it names, and what that rests on, may be shown now to a reader outside: a finding
+ *    or a leg by all it rests on. What was removed, destroyed or taken
  *    out of use, limited to projects this one is not among, named by a court order, or is of a source who withdrew, may
  *    not. So a sentence that may repeat it is covered. It asks no caller and waits for nothing. `false` where it cannot
  *    tell, and so is a throw. */
@@ -1104,8 +1104,8 @@ export type ComposerRegistered = "composer_registered";
 
 /** Takes the handle and the composer, and registers it; there is one. Called by the composition root at startup. Until
  *  it is, a copy shows its words with no evidence, what is missing is undetermined, a reader outside is shown no
- *  sentence that cites anything but an exclusion, since nobody can tell whether it may be shown, and most cites are
- *  refused (`CiteUnknown` of `slice/case-drafts`). */
+ *  sentence that cites anything but an exclusion or the edition before, since nobody can tell whether it may be shown,
+ *  and most cites are refused (`CiteUnknown` of `slice/case-drafts`). */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 export const registerDraftComposer: (
   copies: ReviewCopies,

@@ -140,6 +140,22 @@ export const Cases = casesObject({
       assert.equal((await w.shown(draft)).title, "Another");
     },
 
+  "the keeper is asked what a member sees and which comments stand before an act writes anything": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const draft = await w.start({ title: "The lease" });
+    w.copies.comments.add(`${draft} comment-1`);
+    const cites = [{ to: "material", document: "INFO-1", capture: null }];
+    const parts = await w.puts(draft, { title: "Another", account: [says("So.", { cites })], comments: ["comment-1"] });
+    const stood: unknown[] = [];
+    w.copies.asking = () => stood.push(w.held(draft).parts.title.words);
+    await w.done("bo", C.writeDraft, { project: TIPS, draft, parts });
+    assert.ok(stood.length >= 2 && stood.every((title) => title === "The lease"), JSON.stringify(stood));
+    assert.equal(w.held(draft).parts.title.words, "Another");
+  },
+
   "until there is a keeper of copies no draft is begun or read, and there is one": async (state, env) => {
     const w = await world(state, env, { keeper: false });
     const list = { project: TIPS, after: null, limit: 10 };
@@ -177,6 +193,19 @@ export const Cases = casesObject({
     assert.equal(await reached("ann", TIPS, { draft }), "draft_unknown");
     assert.equal(C.draftHeld(w.caseDrafts, MINE, draft), null);
   },
+
+  // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
+  "a draft named for an edition, set aside and then published from is published for good, and set aside no more":
+    async (state, env) => {
+      const w = await world(state, env);
+      const as = { case: newCase(w), edition: 1 };
+      const draft = await w.start({ title: "The lease" });
+      value(await w.name(draft, as));
+      await w.done("ann", C.setDraftAside, { project: TIPS, draft });
+      await published(w, as.case);
+      assert.deepEqual([w.held(draft).stands.as, w.held(draft).aside], ["published", false]);
+      assert.equal(await w.refused("bo", C.takeUpDraft, { project: TIPS, draft }), "draft_not_aside");
+    },
 
   // canon:vsvryq — A review copy's date is the date of its last change of any kind
   // canon:8rgn3f — A review copy's author does not move with its date
@@ -220,15 +249,15 @@ export const Cases = casesObject({
     assert.equal(await before(draft), null);
     await seal(w, of, [{ part: "field", edition: 1, at: "title" }]);
     const taken = await before(draft);
-    assert.deepEqual(
-      [taken?.by.map(({ is }) => is), taken?.conclusions, taken?.next],
-      [["ordered"], "unchanged", null],
-    );
+    assert.ok(taken !== null && "by" in taken);
+    assert.deepEqual([taken.by.map(({ is }) => is), taken.conclusions, taken.next], [["ordered"], "unchanged", null]);
     assert.equal(await before(first), null);
     const { case: gone } = await published(w, undefined, "The dues");
     const after = await w.start({ case: gone });
     await deleteEdition(w, gone);
-    assert.equal(await before(after), null);
+    const whole = await before(after);
+    assert.ok(whole !== null && "deleted" in whole);
+    assert.deepEqual([whole.deleted.ground, whole.deleted.reason], ["court_order", "A judge ordered it deleted."]);
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

@@ -202,6 +202,63 @@ export const Cases = casesObject({
     assert.equal(w.composing.asked.at(-1)?.draft.comments.length, 0);
   },
 
+  // canon:fef1ad — The outside reviewer
+  "words written as something is expunged beside them are drawn for whoever wrote them, and never for who expunged":
+    async (state, env) => {
+      const w = await world(state, env);
+      const expunged = (draft: string) =>
+        state.storage.sql
+          .exec("SELECT 1 FROM project__slice_review_copies__expunging WHERE draft = ?", draft)
+          .toArray();
+      let after = 0;
+      for (let turns = 0; turns < 8; turns += 1) {
+        const draft = await w.start({ title: "The lease" });
+        const { comment } = await w.done("dee", C.commentOnDraft, {
+          project: TIPS,
+          draft,
+          on: null,
+          text: "Vera Holt.",
+        });
+        const parts = await w.puts(draft, { title: "The harbor lease" });
+        let isLast = false;
+        w.composing.asking = (what, by) => {
+          if (what === "compose" && by === "bo") isLast = expunged(draft).length === 1;
+        };
+        const write = async () => {
+          for (let turn = 0; turn < turns; turn += 1) await Promise.resolve();
+          return w.done("bo", C.writeDraft, { project: TIPS, draft, parts });
+        };
+        await Promise.all([w.done("dee", C.expungeFromDraft, expunging(draft, [{ at: "comment", comment }])), write()]);
+        if (!isLast) continue;
+        after += 1;
+        const { lastChange } = await w.shown(draft);
+        assert.deepEqual([lastChange.what, lastChange.by], ["words", { member: "bo" }], `${turns} turns`);
+      }
+      assert.ok(after > 0, "no words were written after an expunging");
+    },
+
+  "what a member may see is asked before an expunging takes anything": async (state, env) => {
+    const w = await world(state, env);
+    const { draft, comment } = await said(w);
+    const cites = [{ to: "material", document: "INFO-1", capture: null }];
+    const sentences = [says("It was leased.", { as: "fact", cites })];
+    const proposal = { project: TIPS, draft, is: "account", framing: "in_time", sentences };
+    const made = await w.done("run", C.proposeDrafting, { request: null, proposal } as never);
+    const held = () =>
+      state.storage.sql.exec("SELECT 1 FROM project__slice_review_copies__said WHERE said = ?", comment).toArray();
+    const stood: number[] = [];
+    w.composing.asking = (what) => {
+      if (what === "sees") stood.push(held().length);
+    };
+    const places = [
+      { at: "comment", comment },
+      { at: "proposal", proposal: made.proposal },
+    ];
+    await w.done("bo", C.expungeFromDraft, expunging(draft, places));
+    assert.ok(stood.length > 0 && stood.every((one) => one === 1), JSON.stringify(stood));
+    assert.equal(held().length, 0);
+  },
+
   "a purge of one project leaves no draft of it, and every other project's": async (state, env) => {
     const w = await world(state, env);
     const { draft, link } = await said(w);

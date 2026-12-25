@@ -131,9 +131,9 @@ export const expungeRun: RunOf<typeof C.expungeFromDraft> = async (state, ctx, a
     }),
   );
   if (!done.ok) return done;
-  await draw(shelf, ctx, draft.draft);
+  await draw(shelf, ctx, draft.draft, done.value.count);
   const stillInInbox: InboxId[] = [];
-  for (const item of new Set(done.value)) {
+  for (const item of new Set(done.value.items)) {
     const read = await call(state.given.ops, ctx, inboxItem, { item });
     if (read.ok && read.value.words !== null) stillInInbox.push(read.value.item);
   }
@@ -143,7 +143,7 @@ export const expungeRun: RunOf<typeof C.expungeFromDraft> = async (state, ctx, a
 type Why = { readonly ground: ExpungeGround; readonly reason: string; readonly hold: HoldAnswer };
 
 /** Clears what stands at each place, here and in the draft's own words, and answers the inbox items that may still hold
- *  the same. */
+ *  the same, with the count of what was taken away as this commit leaves it. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -154,7 +154,7 @@ function expungeIn(
   places: readonly C.ExpungedPlace[],
   { ground, reason, hold }: Why,
 ): Outcome<
-  readonly string[],
+  { readonly items: readonly string[]; readonly count: number },
   NothingThere | ChangedFirst | "ground_incomplete" | "hold_in_place" | "hold_unknown",
   Told
 > {
@@ -170,17 +170,8 @@ function expungeIn(
     if (found.length === 0) return refuse("nothing_there", tells(placeTold(at)));
     for (const one of found) going.set(keyOf(one.key), one);
   }
-  const at = shelf.state.instant();
-  for (const { key, mark } of going.values()) {
-    const gone = expunge(tx, SAID, key, ground, ctx.caller, hold);
-    if (!gone.ok) {
-      if (gone.code === "ground_incomplete" || gone.code === "hold_in_place" || gone.code === "hold_unknown")
-        return refuse(gone.code);
-      throw new TypeError(`review-copies: an expunging was refused (${gone.code})`);
-    }
-    mark(tx, { ground, by: ctx.caller, at });
-  }
   const { project } = shelf;
+  // First of all that is written, since it asks the composer what the member may see.
   if (words.length > 0) {
     const asked = words.map(({ place }) => place);
     const out = takeOutWords(drafts, tx, ctx, project, draft.draft, asked, { ground, hold });
@@ -193,6 +184,16 @@ function expungeIn(
         ),
       );
   }
+  const at = shelf.state.instant();
+  for (const { key, mark } of going.values()) {
+    const gone = expunge(tx, SAID, key, ground, ctx.caller, hold);
+    if (!gone.ok) {
+      if (gone.code === "ground_incomplete" || gone.code === "hold_in_place" || gone.code === "hold_unknown")
+        return refuse(gone.code);
+      throw new TypeError(`review-copies: an expunging was refused (${gone.code})`);
+    }
+    mark(tx, { ground, by: ctx.caller, at });
+  }
   const [last] = runIn(tx, sql`SELECT max(position) AS position FROM ${EXPUNGING} WHERE project = ${project}`);
   const position = Math.max(Number(last?.position ?? 0) + 1, shelf.state.now());
   const found = hold.stands === false ? "none" : hold.stands === null ? "unknown" : "in_place";
@@ -203,8 +204,8 @@ function expungeIn(
   // Where a part went, the copy is dated by that.
   if (!places.some((one) => one.at === "part"))
     copyJoined(drafts, tx, project, draft.draft, { what: "evidence", by: ctx.caller, over: null });
-  takeAway(tx, shelf, draft.draft);
-  return accept([...going.values()].flatMap(({ item }) => (item === null ? [] : [item])));
+  const count = takeAway(tx, shelf, draft.draft);
+  return accept({ items: [...going.values()].flatMap(({ item }) => (item === null ? [] : [item])), count });
 }
 
 export const draftsExpungedUnderHold: typeof C.draftsExpungedUnderHold = (copies, project, after, limit) => {

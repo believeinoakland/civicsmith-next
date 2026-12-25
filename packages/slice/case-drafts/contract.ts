@@ -107,7 +107,7 @@ import type {
 } from "@civicsmith/slice-case-document";
 import type { SearchLevel } from "@civicsmith/slice-case-facts";
 import type { Inquiries } from "@civicsmith/slice-inquiry";
-import type { CaseUnknown, EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
+import type { CaseUnknown, EditionRef, EditionUnknown, Stamp } from "@civicsmith/slice-public-docket";
 import type { Publication, RemovedFrom } from "@civicsmith/slice-publication";
 import {
   askForDrafting as askForDraftingImpl,
@@ -743,16 +743,20 @@ export const drafts: Op<
 /** Takes a draft, and answers it as it is written: what a list shows, and every part, each finding, cite and disclosure
  *  the caller may not see said to be unseen in its place; and whether words written over now are kept (`keptVersions`),
  *  so that whoever writes knows it. `before` is, of a draft that would be a next edition, what was taken since from the
- *  edition before it, by a court order or as its document was destroyed, and why, or `null` where nothing was: the
- *  draft builds on that edition's conclusions, which weren't changed by it, though what the edition still carries may
- *  support them no longer. The words are the project's and are given whole. Admitted to a member who has joined the
+ *  edition before it, by a court order or as its document was destroyed, and why; where that edition was deleted whole,
+ *  the stamp that says so, and why; or `null` where nothing was: the draft builds on that edition's conclusions, which
+ *  weren't changed by it, though what the edition still carries may support them no longer. The words are the project's and are given whole. Admitted to a member who has joined the
  *  project, and to the assistant in a run over it. */
 // canon:k291yh — Joined participants can list a project's drafts, under the same fence as reading one
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 export const readDraft: Op<
   { readonly project: string; readonly draft: string },
-  DraftListed & { readonly parts: DraftParts; readonly keepsVersions: boolean; readonly before: RemovedFrom | null },
+  DraftListed & {
+    readonly parts: DraftParts;
+    readonly keepsVersions: boolean;
+    readonly before: RemovedFrom | { readonly deleted: Extract<Stamp, { readonly is: "deleted" }> } | null;
+  },
   ArgumentsMalformed | DraftUnknown,
   "look"
 > = readDraftImpl;

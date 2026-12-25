@@ -99,7 +99,19 @@ export const startRun: RunOf<typeof C.startDraft> = async (state, ctx, args) => 
 
 // ---- writing ----
 
-type Written = { readonly stamps: C.DraftWritten["stamps"] };
+type Made = {
+  readonly part: C.DraftPart;
+  readonly was: C.PartShown<C.DraftPart>;
+  readonly now: C.PartShown<C.DraftPart>;
+};
+/** Parts of a draft judged, and not yet written: each that changes, with how the draft stands before and after. */
+type Judged = {
+  readonly before: C.DraftParts;
+  readonly after: C.DraftParts;
+  readonly changes: readonly Made[];
+  readonly isReworded: boolean;
+  readonly stamps: C.DraftWritten["stamps"];
+};
 export type Put = {
   readonly part: C.DraftPart;
   readonly words: C.DraftWordsAsked[C.DraftPart];
@@ -109,14 +121,14 @@ export type Put = {
   readonly isTaken?: true;
 };
 
-/** Writes parts of a draft, all or none, in the open transaction of an act on it, and takes the evidence away. */
+/** Judges parts of a draft that an act is to write, all or none. It runs before the act's transaction, since the keeper
+ *  of copies is asked what the member may see and which comments stand. */
 // canon:343836 — A write over a stale base is never silently applied
-export function writeParts(
-  tx: Transaction,
+export function judgeParts(
   ctx: CallContext,
   { shelf, draft }: Reached,
   puts: readonly Put[],
-): Outcome<Written, C.DraftMoved | PartRefused, Told> {
+): Outcome<Judged, C.DraftMoved | PartRefused, Told> {
   const parts = partsOf(shelf, draft.id);
   const moved = puts.filter(({ part, over }) => parts[part].stamp !== over);
   if (moved.length > 0) return refuse("draft_moved", tells(...moved.map(({ part }) => partTold(part))));
@@ -137,7 +149,7 @@ export function writeParts(
   };
   let now = parts;
   let isReworded = false;
-  let isChanged = false;
+  const changes: Made[] = [];
   for (const { part, words, began, isTaken = false } of puts) {
     const judged = judgePart(against, part, words, exclusions?.value ?? null);
     if (!judged.ok) return judged;
@@ -145,20 +157,27 @@ export function writeParts(
     const made = rewritten(shelf, ctx.caller, part, was, judged.value, began, isTaken);
     now = { ...now, [part]: made.now };
     isReworded ||= made.isReworded;
-    isChanged ||= made.isChanged;
-    if (!made.isChanged) continue;
-    keep(tx, shelf, draft.id, ctx.caller, { [part]: was });
-    putPart(tx, shelf, draft.id, part, made.now);
+    if (made.isChanged) changes.push({ part, was, now: made.now });
   }
   // The size would count what the member may not see.
   if (isPastDocument(now)) return refuse("too_many", tells(boundTold(CASE_LIMITS.documentBytes)));
-  if (now.account !== parts.account) closeFlags(tx, shelf, draft.id, parts.account, now.account);
+  const stamps = puts.map(({ part }) => ({ part, stamp: now[part].stamp }));
+  return accept({ before: parts, after: now, changes, isReworded, stamps });
+}
+
+/** Writes parts judged, in the open transaction of an act on their draft, and takes the evidence away. */
+export function writeParts(tx: Transaction, ctx: CallContext, { shelf, draft }: Reached, judged: Judged): void {
+  const { before, after, changes, isReworded } = judged;
+  for (const { part, was, now } of changes) {
+    keep(tx, shelf, draft.id, ctx.caller, { [part]: was });
+    putPart(tx, shelf, draft.id, part, now);
+  }
+  if (after.account !== before.account) closeFlags(tx, shelf, draft.id, before.account, after.account);
   // canon:8rgn3f — A review copy's author does not move with its date
   if (isReworded)
     runIn(tx, sql`UPDATE ${DRAFT} SET author = ${ctx.caller} WHERE project = ${shelf.project} AND draft = ${draft.id}`);
-  touch(tx, shelf, draft.id, isChanged ? "words" : "evidence", ctx.caller);
+  touch(tx, shelf, draft.id, changes.length > 0 ? "words" : "evidence", ctx.caller);
   shelf.state.keeper.takeAway(tx, placeOf(shelf, draft));
-  return accept({ stamps: puts.map(({ part }) => ({ part, stamp: now[part].stamp })) });
 }
 /** Whether a draft's own words are already longer than a whole case document may be. */
 const isPastDocument = (parts: C.DraftParts): boolean =>
@@ -177,9 +196,14 @@ export const writeRun: RunOf<typeof C.writeDraft> = async (state, ctx, args) => 
   // canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
   const never = args.parts.find(({ part, began }) => began !== null && !isDraftable(part));
   if (never !== undefined) return refuse("never_drafted", tells(partTold(never.part)));
-  const done = shelf.transact(ctx.caller, (tx) => writeParts(tx, ctx, first.value, args.parts as readonly Put[]));
-  if (!done.ok) return done;
-  return accept({ draft: draft.id, stamps: done.value.stamps, drawn: await evidenceOf(shelf, ctx, draft.id, "draw") });
+  const judged = judgeParts(ctx, first.value, args.parts as readonly Put[]);
+  if (!judged.ok) return judged;
+  shelf.write(ctx.caller, (tx) => writeParts(tx, ctx, first.value, judged.value));
+  return accept({
+    draft: draft.id,
+    stamps: judged.value.stamps,
+    drawn: await evidenceOf(shelf, ctx, draft.id, "draw"),
+  });
 };
 
 // ---- moving, setting aside ----

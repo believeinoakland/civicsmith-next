@@ -1,7 +1,7 @@
 // What `slice/case-drafts` asks of a draft's copy, by its one slot.
 import { sql } from "@civicsmith/kernel-store";
 import type { CopyKeeper } from "@civicsmith/slice-case-drafts";
-import { draw, standingEvidence, takeAway } from "./drawing.ts";
+import { draw, standingEvidence, takeAway, takenAway } from "./drawing.ts";
 import { endLinks, liveLinks, saidBy } from "./links.ts";
 import type { CopiesState } from "./state.ts";
 import { COMMENT, SAID } from "./tables.ts";
@@ -15,7 +15,10 @@ export const keeperOf = (state: CopiesState): CopyKeeper => ({
   },
   evidence: async (ctx, of, what) => {
     const shelf = state.shelf(of.project);
-    return what === "draw" ? draw(shelf, ctx, of.draft) : standingEvidence(shelf, of).drawn.drawn;
+    // It is asked in the same turn as the act's commit, so the count is still the one that left.
+    return what === "draw"
+      ? draw(shelf, ctx, of.draft, takenAway(shelf, of.draft))
+      : standingEvidence(shelf, of).drawn.drawn;
   },
   links: (of, through) => {
     const shelf = state.shelf(of.project);

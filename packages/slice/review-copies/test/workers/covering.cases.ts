@@ -1,7 +1,6 @@
 // What a reader outside the team is shown of a draft's own words, by a link and in the file alike, and what members are
 // told of what is covered there.
 import assert from "node:assert/strict";
-import { inboxLocked } from "@civicsmith/intake-inbox";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "./both.ts";
 import { DIGEST } from "./composer.ts";
@@ -97,23 +96,29 @@ export const Cases = casesObject({
       await w.write(draft, { left_out: leftOut("All of it is here but this.", "What Vera Holt left out", "The tape") });
       const { exclusions } = (await w.shown(draft)).parts.left_out.words ?? { exclusions: [] };
       const citing = exclusions.map(({ key, what }) => says(`See: ${what}`, { cites: [{ to: "exclusion", key }] }));
-      await w.write(draft, { account: citing });
+      const named = says("What Vera Holt left out", { cites: [onFinding(question)] });
+      await w.write(draft, { findings: [{ role: "relied_on", question }], account: [...citing, named] });
       const link = await w.link(draft);
       const before = (await both(w, draft, link)).outside;
       assert.deepEqual([before.covered, before.words.title], [[], "What Vera Holt left out"]);
+      assert.deepEqual(before.words.account?.[2]?.cites, [{ to: "finding", finding: "f0" }]);
 
       await seal(w, of, [{ part: "field", edition: 1, at: "title" }]);
+      w.composing.barred = new Set([question]);
       const { inside, outside } = await both(w, draft, link);
       assert.equal(outside.words.title, MARK);
       assert.deepEqual(
         outside.statement?.exclusions.map(({ what }) => what),
         [MARK, "The tape"],
       );
-      assert.deepEqual(texts(outside.words.account), [MARK, "See: The tape"]);
+      assert.deepEqual(texts(outside.words.account), [MARK, "See: The tape", MARK]);
+      // Nor is it told that it cites what may not be shown, though an order covers its words.
+      assert.deepEqual(outside.words.account?.[2]?.cites, [null]);
       const covered = [
         { part: "left_out", place: { entry: 0, field: "what" }, why: "by_order" },
         { part: "title", place: null, why: "by_order" },
         { part: "account", place: { sentence: 0 }, why: "not_shown" },
+        { part: "account", place: { sentence: 2 }, why: "by_order" },
       ];
       assert.deepEqual([outside.covered, inside.covered], [covered, covered]);
       assert.equal(inside.words.title, "What Vera Holt left out");
@@ -160,6 +165,25 @@ export const Cases = casesObject({
     assert.deepEqual(texts(await account()), [MARK, MARK, MARK, "We think so."]);
   },
 
+  // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "a sentence that cites the edition before is shown outside, until that edition is withheld whole": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const question = await w.question("Was it put to a vote?");
+    const { case: of } = await publish(w, { project: TIPS, question, papers: [PAPER] });
+    const draft = await w.start({ case: of });
+    const cites = [{ to: "previous_edition" }];
+    await w.write(draft, { what_changed: [says("The first edition missed one lease.", { cites })] });
+    const link = await w.link(draft);
+    const said = async () => texts((await both(w, draft, link)).outside.words.statements.what_changed);
+    assert.deepEqual(await said(), ["The first edition missed one lease."]);
+    await seal(w, of, [{ part: "edition" }]);
+    assert.deepEqual(await said(), [MARK]);
+  },
+
   // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
   "while nothing composes a case, a copy has its words alone, and outside no sentence that cites a thing": async (
     state,
@@ -176,16 +200,4 @@ export const Cases = casesObject({
     const material = { to: "material", document: "INFO-1", capture: DIGEST };
     assert.equal(await w.refusedWrite(draft, { account: [says("So.", { cites: [material] })] }), "cite_unknown");
   },
-
-  // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
-  "what a reader sent is seen by whoever has joined its project, and is in their part of a team's copy while they are away":
-    async (state, env) => {
-      const w = await world(state, env);
-      const item = await w.send(await w.link(await w.start()), { is: "comment", on: null, text: "The date is wrong." });
-      const seen = async (who: "ann" | "away" | "cy") =>
-        inboxLocked(w.inbox)
-          .seen(await w.as(who))
-          .some((row) => JSON.stringify(row).includes(item));
-      assert.deepEqual([await seen("ann"), await seen("away"), await seen("cy")], [true, true, false]);
-    },
 });

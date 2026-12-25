@@ -90,6 +90,8 @@ type Kept = Omit<C.Composed, "rests"> & { readonly rests: JsonValue };
 
 const drawnRow = (shelf: Shelf, draft: string): Row | null =>
   shelf.row(sql`SELECT * FROM ${DRAWN} WHERE project = ${shelf.project} AND draft = ${draft}`);
+/** How often the evidence of a draft's copy was taken away. */
+export const takenAway = (shelf: Shelf, draft: string): number => Number(drawnRow(shelf, draft)?.epoch ?? 0);
 
 /** Removes what evidence a draft's copy holds: its words, and the findings it states. */
 function clear(tx: Transaction, shelf: Shelf, draft: string): void {
@@ -98,14 +100,16 @@ function clear(tx: Transaction, shelf: Shelf, draft: string): void {
 }
 
 /** Takes the evidence of a draft's copy away, in the commit of the act that changes what it was held to, and overtakes
- *  every drawing under way. The row by which that is told is made with the first act on the draft. */
+ *  every drawing under way. The row by which that is told is made with the first act on the draft. Answers how often
+ *  that was done, by which the act's own drawing is told from another's. */
 // canon:fef1ad — The outside reviewer
-export function takeAway(tx: Transaction, shelf: Shelf, draft: string): void {
+export function takeAway(tx: Transaction, shelf: Shelf, draft: string): number {
   clear(tx, shelf, draft);
-  runIn(
+  const [row] = runIn(
     tx,
-    sql`INSERT INTO ${DRAWN} (project, draft, state, epoch, at) VALUES (${shelf.project}, ${draft}, 'none', 1, ${shelf.state.instant()}) ON CONFLICT (project, draft) DO UPDATE SET state = excluded.state, epoch = epoch + 1, at = excluded.at, again = NULL`,
+    sql`INSERT INTO ${DRAWN} (project, draft, state, epoch, at) VALUES (${shelf.project}, ${draft}, 'none', 1, ${shelf.state.instant()}) ON CONFLICT (project, draft) DO UPDATE SET state = excluded.state, epoch = epoch + 1, at = excluded.at, again = NULL RETURNING epoch`,
   );
+  return Number(row?.epoch);
 }
 
 /** Clears evidence that may no longer be shown, which the copy then says. */
@@ -134,21 +138,22 @@ const editionKey = (stands: DraftStands): string =>
   stands.as === "new_case" || stands.edition === 1 ? "first" : `${stands.case} ${stands.edition}`;
 
 /** Composes the evidence of a draft for a member and keeps it, unless the evidence was taken away meanwhile; answers
- *  whether it stands. It is called once the act's own commit, which took away what stood, is made. */
+ *  whether it stands. It is called once the act's own commit, which took away what stood, is made; `count` is what that
+ *  commit left (`takeAway`), so that an act committed between the two has overtaken this one too. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export async function draw(shelf: Shelf, ctx: CallContext, id: C.DraftWhole["draft"]): Promise<boolean> {
+export async function draw(shelf: Shelf, ctx: CallContext, id: C.DraftWhole["draft"], count: number): Promise<boolean> {
   const { composer, given } = shelf.state;
   const held = draftHeld(given.drafts, shelf.project, id);
   const had = drawnRow(shelf, id);
-  if (composer === null || held === null || had === null) return false;
+  if (composer === null || held === null || had?.epoch !== count) return false;
   const began = positionsNow(shelf, had);
   const made = await composed(composer, ctx, wholeOf(shelf, held));
   const text = made === null || made === "too_large" ? null : keyOf(made);
   const isTooLarge = made === "too_large" || (text !== null && isPast(made));
   return shelf.write(ctx.caller, (tx) => {
-    if (drawnRow(shelf, id)?.epoch !== had.epoch) return false;
+    if (drawnRow(shelf, id)?.epoch !== count) return false;
     const state = isTooLarge ? "too_large" : text === null ? "none" : "drawn";
     clear(tx, shelf, id);
     runIn(
@@ -192,11 +197,11 @@ export const drawRun: RunOf<typeof C.drawCopy> = async (state, ctx, args) => {
   if (!reached.ok) return reached;
   const { shelf, draft } = reached.value;
   const { draft: id } = draft;
-  shelf.write(ctx.caller, (tx) => {
-    takeAway(tx, shelf, id);
+  const count = shelf.write(ctx.caller, (tx) => {
     copyJoined(state.given.drafts, tx, shelf.project, id, { what: "evidence", by: ctx.caller, over: null });
+    return takeAway(tx, shelf, id);
   });
-  return accept({ draft: id, drawn: await draw(shelf, ctx, id) });
+  return accept({ draft: id, drawn: await draw(shelf, ctx, id, count) });
 };
 
 // ---- reading what was drawn ----

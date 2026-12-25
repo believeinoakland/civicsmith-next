@@ -26,6 +26,8 @@ export const copiesOf = () => ({
   /** The drafts whose copy holds evidence, and how often each had it taken away. */
   drawn: new Set<string>(),
   taken: new Map<string, number>(),
+  /** Called as it is asked what a member sees, and which comments stand. */
+  asking: null as (() => void) | null,
   /** What throws when it is asked. */
   fails: null as Asked | null,
   /** What a drawing waits for before it is kept. */
@@ -77,8 +79,13 @@ export function keeperOf(copies: Copies, drafts: CaseDrafts, store: ProjectScope
       for (const one of live) one.ended = how;
       return live.length;
     },
-    comments: ({ draft }, asked) => asked.map((one) => copies.comments.has(`${draft} ${one}`)),
-    sees: (_ctx, _project, cites) =>
-      cites.map((cite) => copies.canTell && ![...copies.hidden].some((id) => idIn(cite).includes(id))),
+    comments: ({ draft }, asked) => {
+      copies.asking?.();
+      return asked.map((one) => copies.comments.has(`${draft} ${one}`));
+    },
+    sees: (_ctx, _project, cites) => {
+      copies.asking?.();
+      return cites.map((cite) => copies.canTell && ![...copies.hidden].some((id) => idIn(cite).includes(id)));
+    },
   };
 }

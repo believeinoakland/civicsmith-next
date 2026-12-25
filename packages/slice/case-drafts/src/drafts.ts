@@ -60,14 +60,16 @@ function standsAt(shelf: Shelf, row: Row): C.DraftStands {
 }
 
 export function draftOf(shelf: Shelf, row: Row): Draft {
+  const stands = standsAt(shelf, row);
   return {
     id: String(row.draft) as C.CaseDraftId,
     caseId: textOrNull<Id<"CASE">>(row.case_id),
     startedBy: String(row.started_by) as Actor,
     startedAt: String(row.started_at) as Instant,
     author: String(row.author) as Actor,
-    isAside: Number(row.aside) === 1,
-    stands: standsAt(shelf, row),
+    // A draft named for an edition and set aside since may still be the one it is published from, which ends that.
+    isAside: Number(row.aside) === 1 && stands.as !== "published",
+    stands,
     changed: Number(row.changed) as C.DraftChange,
     last: {
       what: String(row.changed_what) as C.LastChange["what"],

@@ -21,6 +21,8 @@ export type Composing = {
   ends?: "not_composed" | "composed_too_large" | "throws";
   /** What a composition waits for before it answers. */
   wait: Promise<void> | null;
+  /** Called as it is asked to compose, or what a member sees, with who asks. */
+  asking?: (what: "compose" | "sees", by: string) => void;
   readonly asked: { readonly by: string; readonly draft: DraftWhole }[];
 };
 
@@ -103,6 +105,7 @@ const isAmong = (ids: ReadonlySet<string>, cite: DraftCite): boolean => [...ids]
 export const composerOf = (composing: Composing): DraftComposer => ({
   compose: async (ctx: CallContext, draft) => {
     composing.asked.push({ by: ctx.caller, draft });
+    composing.asking?.("compose", ctx.caller);
     const { ends, wait } = composing;
     const made = madeOf(composing, draft);
     if (wait !== null) await wait;
@@ -113,10 +116,14 @@ export const composerOf = (composing: Composing): DraftComposer => ({
     if (composing.stands === "throws") throw new Error("it can't be told");
     return composing.stands;
   },
-  sees: (_ctx, _project, cites) => cites.map((cite) => !isAmong(composing.hidden, cite)),
+  sees: (ctx, _project, cites) => {
+    composing.asking?.("sees", ctx.caller);
+    return cites.map((cite) => !isAmong(composing.hidden, cite));
+  },
   mayShow: (_project, cites) => {
     const { barred } = composing;
     if (barred === "throws") throw new Error("it can't be told");
-    return cites.map((cite) => !isAmong(barred, cite));
+    // An exclusion and the edition before are never asked of a composer, which could tell neither.
+    return cites.map((cite) => cite.to !== "exclusion" && cite.to !== "previous_edition" && !isAmong(barred, cite));
   },
 });

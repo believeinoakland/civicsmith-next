@@ -180,6 +180,29 @@ export const Cases = casesObject({
     assert.ok(words.some(([part, held]) => part === "scope" && held?.includes("It covers one lease.")));
   },
 
+  "a version kept as its draft left one case, and written over under a hold on another, stays until neither holds it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const question = await w.question("Was it put to a vote?");
+      const { case: to } = await publish(w, { project: TIPS, question, papers: [id("INFO-2026-aaaaaaaaaaaaaaaa")] });
+      const from = newCase(w);
+      const draft = await w.start({ title: "The lease" });
+      value(await w.name(draft, { case: from, edition: 1 }));
+      const held = new Set<string>([from, to]);
+      w.here.holdOn = (_, of) => of !== null && held.has(of);
+      const move = { project: TIPS, draft, case: to, from: { as: "new_case" } } as const;
+      await w.done("ann", C.setDraftCase, move);
+      await w.write(draft, { title: "The harbor lease" });
+      assert.deepEqual(await titles(w, draft), ["The lease"]);
+      held.delete(from);
+      C.draftHoldReleased(w.caseDrafts, TIPS);
+      assert.deepEqual(await titles(w, draft), ["The lease"]);
+      held.delete(to);
+      assert.deepEqual(await titles(w, draft), []);
+      C.draftHoldReleased(w.caseDrafts, TIPS);
+      assert.deepEqual(holding(state, '"The lease'), []);
+    },
+
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "an expunging that goes on under a hold reaches the versions kept, by themselves or with their part": async (

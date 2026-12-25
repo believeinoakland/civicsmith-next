@@ -187,7 +187,11 @@ function missingFrom({
   evidence,
 }: CopyForReader["copy"]): View {
   const undrawn = evidence?.undrawn ?? [];
-  const all = drawn.drawn && [unshown, absent, removed, covered, undrawn].every((one) => one.length === 0);
+  const moved = drawn.drawn ? drawn.moved : [];
+  const numbers = (told(evidence?.facts.findings ?? []) ?? []).flatMap((one, at) =>
+    moved.includes((told(one) as { readonly key: string } | null)?.key ?? "") ? [at + 1] : [],
+  );
+  const all = drawn.drawn && [moved, unshown, absent, removed, covered, undrawn].every((one) => one.length === 0);
   return section(
     "screen.review-outside.missing",
     together(
@@ -205,6 +209,15 @@ function missingFrom({
             said("screen.review-outside.evidence-none"),
             called(" "),
             said(codeWord("review-copies", drawn.why)),
+          ),
+      // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+      moved.length === 0
+        ? null
+        : together(
+            layout("note", said("screen.review-outside.moved")),
+            numbers.length === 0
+              ? null
+              : list(numbers.map((n) => said({ key: "screen.published.finding", values: { n } }))),
           ),
       ...unshown.map((one) => layout("note", said(codeWord("review-copies", one)))),
       absent.length === 0

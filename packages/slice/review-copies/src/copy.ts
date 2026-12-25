@@ -126,7 +126,7 @@ export function copyOf(shelf: Shelf, draft: DraftHeld, to: ShownTo): C.ReviewCop
   const shown = (part: SpokenPart): readonly C.CopySentence[] =>
     sentencesIn(parts, part).map(({ text, as, framedBy, cites }, sentence) => {
       // Which place of the evidence it cites would tell what may not be shown.
-      const isCiteTold = !isOutside || cover.whole(part, { sentence }) !== "not_shown";
+      const isCiteTold = !isOutside || cover.areCitesTold(part, sentence);
       return {
         text: say(part, { sentence }, text),
         as,

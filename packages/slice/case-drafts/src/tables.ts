@@ -41,12 +41,13 @@ export const PART_WORDS = table("part_words", ["owner", "piece"], "exported", (t
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, owner TEXT NOT NULL, piece INTEGER NOT NULL, words TEXT NOT NULL, PRIMARY KEY (project, owner, piece))`,
 ]);
 
-/** Each version of a part kept while a litigation hold covers the case: which it was, by the stamp it had; of which case
- *  the hold was asked (`NULL` for one with no id yet); who wrote it and when; the mark of a machine's draft; and when and
- *  by whose act it was kept. */
+/** Each version of a part kept while a litigation hold covers the case: which it was, by the stamp it had; of which cases
+ *  a hold was asked, each once, as a list in JSON (`null` in it for one with no id yet), since a draft may be moved under
+ *  one hold and written over under another; who wrote it and when; the mark of a machine's draft; and when and by whose
+ *  act it was first kept. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export const KEPT = table("kept_version", ["version"], "exported", (t) => [
-  sql`CREATE TABLE ${t} (project TEXT NOT NULL, version TEXT NOT NULL, n INTEGER NOT NULL, draft TEXT NOT NULL, part TEXT NOT NULL, of_case TEXT, written_by TEXT, written_at TEXT, began TEXT, kept_at TEXT NOT NULL, kept_by TEXT NOT NULL, PRIMARY KEY (project, version))`,
+  sql`CREATE TABLE ${t} (project TEXT NOT NULL, version TEXT NOT NULL, n INTEGER NOT NULL, draft TEXT NOT NULL, part TEXT NOT NULL, of_cases TEXT NOT NULL, written_by TEXT, written_at TEXT, began TEXT, kept_at TEXT NOT NULL, kept_by TEXT NOT NULL, PRIMARY KEY (project, version))`,
   sql`CREATE INDEX ${t}_by_draft ON ${t} (project, draft, n)`,
 ]);
 export const KEPT_WORDS = table("kept_words", ["owner", "piece"], "exported", (t) => [

@@ -887,6 +887,18 @@ test("a review copy is opened by what stands after its address's # alone, and le
   for (const key of ["left-out-removed", "absent", "undrawn"])
     assert.ok(less.includes(`screen.review-outside.${key}`), key);
   for (const key of ["left-out-none", "missing-none"]) assert.ok(!less.includes(`screen.review-outside.${key}`), key);
+  // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+  const [finding] = evidence.findings as unknown as readonly { readonly key: string }[];
+  const changed = { ...copy.copy, missing: gone.missing, evidence: { ...copy.copy.evidence, undrawn: [] } };
+  for (const moved of [[], [finding?.key]]) {
+    const one = { ...copy, copy: { ...changed, drawn: { ...changed.drawn, moved } } };
+    const part = drawn(reviewCopy, { address: { secret }, readings: { copy: yes(one) } }).keys;
+    const [said, none] = [
+      part.includes("screen.review-outside.moved"),
+      part.includes("screen.review-outside.missing-none"),
+    ];
+    assert.deepEqual([said, none], moved.length === 0 ? [false, true] : [true, false]);
+  }
   // canon:n55d14 — Who may acknowledge the statement
   // What is covered is told, and nobody can say that they read a statement of which a sentence or an entry is covered whole.
   for (const [why, sent] of [

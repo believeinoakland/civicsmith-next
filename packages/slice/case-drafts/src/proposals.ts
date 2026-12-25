@@ -6,7 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { askForWork, judgeUptake, newProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { DRAFTING_WORK } from "./declare.ts";
-import { type Put, writeParts } from "./drafting.ts";
+import { judgeParts, type Put, writeParts } from "./drafting.ts";
 import { type Draft, entered, isSession, reach, WRITES } from "./drafts.ts";
 import { evidenceOf } from "./evidence.ts";
 import { citesIn, type Held, heldAfter, heldProposal, moveDecided, nextPlace, placeOf } from "./held-proposals.ts";
@@ -160,19 +160,19 @@ export const takeUpRun: RunOf<typeof C.takeUpDrafting> = async (state, ctx, args
     began: markOf(held, proposed, content, taken.uptake === "own_words"),
     isTaken: true,
   };
-  const done = shelf.transact(ctx.caller, (tx) => {
-    const wrote = writeParts(tx, ctx, reached.value, [put]);
-    if (wrote.ok) moveDecided(tx, shelf, held.id, ctx.caller, taken.uptake, null);
-    return wrote;
-  });
-  if (done.ok) {
+  const judged = judgeParts(ctx, reached.value, [put]);
+  if (judged.ok) {
+    shelf.write(ctx.caller, (tx) => {
+      writeParts(tx, ctx, reached.value, judged.value);
+      moveDecided(tx, shelf, held.id, ctx.caller, taken.uptake, null);
+    });
     const { id } = reached.value.draft;
-    return accept({ draft: id, stamps: done.value.stamps, drawn: await evidenceOf(shelf, ctx, id, "draw") });
+    return accept({ draft: id, stamps: judged.value.stamps, drawn: await evidenceOf(shelf, ctx, id, "draw") });
   }
-  const { code } = done;
+  const { code } = judged;
   if (code === "keep_unknown" || code === "question_unknown" || code === "entry_unknown" || code === "comment_unknown")
     throw new TypeError(`case-drafts: sentences were refused as another part is (${code})`);
-  return { ...done, code };
+  return { ...judged, code };
 };
 
 const isOfSame = (content: C.Drafting, proposed: Words): content is Words =>
