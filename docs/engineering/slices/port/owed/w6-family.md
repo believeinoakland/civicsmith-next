@@ -40,5 +40,10 @@
 - `intake/acquisition` * -> none: the items that went stand in the two packages beneath; `ui/document` says that nobody knows how many pages a document refused whole has (`RereadCost`); and whoever starts the three is in step.
 - `intake/review` `linksOf` -> none: it admits one more class, the scheduler, and tells nobody else anything new.
 - `slice/registers` `rowPlaces` -> none: `holds` is true from the filing of a kept file on, as `registerRegisterFiles` asks; until the registers' own row is there `size` is `null`, which says already that nothing of it is cited yet.
-- `slice/registers` *, `slice/projects` *, `slice/content` `ContentWords`, `intake/withholding` `registerDocumentForgetter`, `intake/capture` `documentsAt`, `substrate/ties` `registerTextReader` -> none: comments alone, each naming the package that now has the item it points to.
+- `slice/registers` * -> none: comments alone, naming the package that now has the item they point to.
+- `slice/projects` * -> none: comments alone, naming the package that now has the item they point to.
+- `slice/content` `ContentWords` -> none: comments alone, naming the package that now has the item they point to.
+- `intake/withholding` `registerDocumentForgetter` -> none: comments alone, naming the package that now has the item they point to.
+- `intake/capture` `documentsAt` -> none: comments alone, naming the package that now has the item they point to.
+- `substrate/ties` `registerTextReader` -> none: comments alone, naming the package that now has the item they point to.
 - `slice/find` * -> none: a type is imported from the package that has it.
