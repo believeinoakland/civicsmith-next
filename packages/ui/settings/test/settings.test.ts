@@ -822,6 +822,7 @@ type Offered = {
   readonly label?: string;
   readonly args: (given: object) => object;
   readonly first: (args: object, given: object, send: (op: object, args: object) => Promise<object>) => Promise<object>;
+  readonly then: (answer: object) => void;
 };
 function offered(view: unknown, op: { readonly name: string }, label?: string): Offered | null {
   if (typeof view !== "object" || view === null) return null;
@@ -842,6 +843,8 @@ const STANDS = {
   named: { office: "ENT-2", seeded: null, latest: null, readAs: null },
   confirmed: { office: "ENT-3", seeded: null, latest: { ...SPOKEN, correctedTo: null }, readAs: null },
   corrected: { office: "ENT-4", seeded: null, latest: { ...SPOKEN, correctedTo: "ENT-1" }, readAs: "ENT-1" },
+  /** Corrected to one that was itself corrected later. */
+  correctedOn: { office: "ENT-5", seeded: null, latest: { ...SPOKEN, correctedTo: "ENT-4" }, readAs: "ENT-1" },
 };
 const HELD_PLACES = yes([{ profile: "oak", name: "Oakland", covers: [], language: "en", test: false }]);
 const RIGHT = [{ id: "ENT-1", label: "City Clerk", kind: "office" }];
@@ -859,7 +862,8 @@ test("an office says how it stands to every member, and only an administrator is
     [STANDS.seeded, "screen.places.office-filled", 1, true],
     [STANDS.named, "screen.places.office-named", 1, true],
     [STANDS.confirmed, "screen.places.office-confirmed", 0, true],
-    [STANDS.corrected, "screen.places.office-really", 1, false],
+    [STANDS.corrected, "screen.places.office-corrected", 1, false],
+    [STANDS.correctedOn, "screen.places.office-corrected-to", 1, false],
   ] as const) {
     const [member, administrator] = [shown(MEMBER, stand), shown(ADMINISTRATOR, stand)];
     for (const { says } of [member, administrator]) assert.equal(says(key), 1, key);
@@ -871,6 +875,32 @@ test("an office says how it stands to every member, and only an administrator is
   }
   assert.ok(shown(MEMBER, STANDS.seeded).text.includes("Oakland"));
   assert.ok(shown(MEMBER, STANDS.corrected).text.includes("City Clerk"));
+});
+
+// canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
+test("a place the team follows that is held no longer is shown, and an administrator can untick it", () => {
+  for (const me of [MEMBER, ADMINISTRATOR]) {
+    const { says } = drawn(places, { me, readings: { held: HELD_PLACES, chosen: yes({ profiles: ["oak", "elm"] }) } });
+    assert.equal(says("screen.places.place-gone"), 1);
+  }
+});
+
+// canon:8a58kc — Places and offices
+test("confirming an office of the list leaves what waits to be confirmed alone, but for that office itself", () => {
+  const remembers = (pending: string) => {
+    const remembered: object[] = [];
+    const items = [{ id: STANDS.named.office, label: "An office", kind: "office" }];
+    const { view } = drawn(places, {
+      me: ADMINISTRATOR,
+      memory: { pending: { office: pending, name: "Harbor Master" } },
+      readings: { offices: yes({ given: { items, next: null }, each: [each([STANDS.named])] }) },
+      remember: (some) => remembered.push(some),
+    });
+    offered(view, OPS.confirmOffices)?.then({});
+    return Object.assign({}, ...remembered);
+  };
+  assert.deepEqual(remembers("ENT-9"), {});
+  assert.deepEqual(remembers(STANDS.named.office), { pending: null });
 });
 
 // canon:8a58kc — Places and offices

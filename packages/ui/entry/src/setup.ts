@@ -494,7 +494,10 @@ function choosePlaces(view: Setup): View {
   return state(read(view, "profiles"), ({ profiles }) =>
     state(read(view, "held"), (held) => {
       const chosen = profiles as readonly string[];
-      const named = (id: string): View => called(held.find(({ profile }) => profile === id)?.name ?? id);
+      const named = (id: string): View => {
+        const place = held.find(({ profile }) => profile === id);
+        return place === undefined ? said("screen.places.place-gone") : called(place.name);
+      };
       const open = held.filter(({ profile, test }) => !test && !chosen.includes(profile));
       return together(
         ...chosen.map((id) =>

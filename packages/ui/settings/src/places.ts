@@ -49,19 +49,26 @@ const PLACE_NAME = 200;
 const coverage = ({ name, covers }: Answer<"heldPlaces">[number]): View =>
   together(called(name), covers.length === 0 ? null : quiet(called(` · ${covers.join(", ")}`)));
 
-/** The places Civicsmith holds, those the team follows ticked, saved whole in the order they were chosen. The field's name
- *  turns on what is chosen, so that it begins again from the record once that changes. */
+/** The places Civicsmith holds, those the team follows ticked, saved whole in the order they were chosen. One it follows
+ *  that is held no longer stands among them, since nothing can be saved until it is unticked. The field's name turns on
+ *  what is chosen, so that it begins again from the record once that changes. */
 // canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
 function choosing(held: Answer<"heldPlaces">, { profiles }: Answer<"profiles">): View {
   const chosen = profiles as readonly string[];
   const name = `places-${chosen.join("-")}`;
   const offered = held.filter(({ profile, test }) => !test || chosen.includes(profile));
+  const gone = chosen.filter((id) => !held.some(({ profile }) => profile === id));
   return together(
     field({
       name,
       label: "screen.places.places",
       help: "screen.places.places-help",
-      takes: { any: offered.map((one) => ({ value: one.profile, words: coverage(one) })) },
+      takes: {
+        any: [
+          ...offered.map((one) => ({ value: one.profile as string, words: coverage(one) })),
+          ...gone.map((id) => ({ value: id, words: said("screen.places.place-gone") })),
+        ],
+      },
       choices: "plain",
       held: chosen,
     }),
@@ -133,7 +140,7 @@ const following = ({ readings }: Places, administers: boolean): View =>
                   return row({
                     key: id,
                     mark: withIcon("group"),
-                    words: place === undefined ? called(id) : coverage(place),
+                    words: place === undefined ? said("screen.places.place-gone") : coverage(place),
                   });
                 }),
               ),

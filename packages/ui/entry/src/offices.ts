@@ -41,10 +41,18 @@ type Stands = { readonly given: readonly OfficeState[]; readonly each: readonly 
 /** Who held an office on a day, and what they are called. */
 type Holding = { readonly given: HolderAt; readonly each: readonly Reading<Labels>[] };
 
+/** Every office held, page after page: of each page how its offices stand, and the page after it. */
+type Through = {
+  readonly given: Page<Entity>;
+  readonly each: readonly Reading<readonly OfficeState[] | Through>[];
+};
+
 export type OfficeReads = {
   /** A page of the offices held. */
   readonly offices?: { readonly given: Page<Entity>; readonly each: readonly Reading<Stands>[] };
   readonly holding?: Holding;
+  /** All of them, by which the part is done or not, whatever page is turned to. */
+  readonly through?: Through;
 };
 export type OfficeMemory = {
   /** The positions turned to in the list, the last being the page before them; none for its first page. */
@@ -64,6 +72,8 @@ type Offices = Pick<
 
 export const OFFICE_MEMORY: OfficeMemory = { turned: [], asked: null, filled: null, added: [], pending: null };
 const PAGE = 25;
+/** The most that one read takes. */
+const MOST = 200;
 
 const awaited = <T>(reading: Reading<T | undefined> | undefined): Reading<T> =>
   (reading ?? { is: "waiting" }) as Reading<T>;
@@ -71,6 +81,15 @@ const space: View = called(" ");
 /** Several facts in one line, a dot between them. */
 const line = (...parts: readonly ViewPart[]): View =>
   together(...parts.filter((one) => one !== null).map((one, index) => (index === 0 ? one : [called(" · "), one])));
+
+const through = (after: string | null): Ask<Through> =>
+  each(
+    look(OPS.entityDirectory, { kinds: ["office"], order: "name", after, limit: MOST }),
+    ({ items, next }): readonly Ask<readonly OfficeState[] | Through>[] => [
+      ...(items.length === 0 ? [] : [look(OPS.officesAsHeld, { offices: items.map(({ id }) => id) })]),
+      ...(next === null ? [] : [through(next)]),
+    ],
+  );
 
 export const officeAsks = ({
   turned,
@@ -83,11 +102,14 @@ export const officeAsks = ({
         ? []
         : [
             each(look(OPS.officesAsHeld, { offices: items.map(({ id }) => id) }), (stands) => {
-              const right = stands.flatMap(({ readAs }) => (readAs === null ? [] : [readAs]));
+              const right = stands.flatMap(({ latest, readAs }) =>
+                [latest?.correctedTo, readAs].filter((id) => id != null),
+              );
               return right.length === 0 ? [] : [look(OPS.labelsOf, { ids: [...new Set(right)] })];
             }),
           ],
   ),
+  through: through(null),
   ...(asked !== null && {
     holding: each(
       look(OPS.holderAt, { office: asked.office, at: { value: asked.day, precision: "day", zone: asked.zone } }),
@@ -122,6 +144,22 @@ function standing({ seeded, latest, readAs }: OfficeState, labels: Reading<Label
         : said(held.is === "read" ? "screen.places.office-from-gone" : "screen.places.office-from-unread");
   if (latest === null) return line(from);
   const values = { member: latest.by };
+  const to = latest.correctedTo;
+  // The office they named was corrected in its turn: they are held to what they said, not to where it leads now.
+  if (readAs !== null && to !== null && to !== readAs)
+    return line(
+      from,
+      together(said("screen.places.office-really"), space, byName(readAs, labels)),
+      together(
+        said({ key: "screen.places.office-corrected-to", values }),
+        space,
+        byName(to, labels),
+        called(", "),
+        moment(latest.at),
+        called(", "),
+        said("screen.places.office-corrected-too"),
+      ),
+    );
   const says =
     readAs === null
       ? said({ key: "screen.places.office-confirmed", values })
@@ -205,7 +243,8 @@ function confirming({ memory, remember }: Offices, { given: { items, next } }: L
           key: `page-${turned.length}`,
           label: "screen.setup.offices-confirm",
           args: () => ({ offices: waiting }),
-          then: () => remember({ pending: pending !== null && waiting.includes(pending.office) ? null : pending }),
+          // Of any other office nothing is remembered: another act may have changed what waits since this one was drawn.
+          then: () => (pending !== null && waiting.includes(pending.office) ? remember({ pending: null }) : undefined),
         }),
   );
 }
@@ -252,11 +291,16 @@ function officesHeld(view: Offices): View {
   );
 }
 
-/** Done once offices are held and an administrator has spoken for each that is shown, by what the record says. */
+const allSpokenFor = (reading: Through["each"][number]): boolean =>
+  reading.is === "read" &&
+  ("each" in reading.value
+    ? reading.value.each.every(allSpokenFor)
+    : reading.value.every(({ latest }) => latest !== null));
+
+/** Done once offices are held and an administrator has spoken for every one of them, by what the record says. */
 export function officesStand({ readings }: Offices): PartState {
-  const listed = awaited(readings.offices);
-  const stands = listed.is === "read" ? listed.value.each[0] : undefined;
-  return stands?.is === "read" && stands.value.given.every(({ latest }) => latest !== null) ? "done" : "optional";
+  const all = awaited(readings.through);
+  return all.is === "read" && all.value.given.items.length > 0 && allSpokenFor(all) ? "done" : "optional";
 }
 
 // ---- entering them ----

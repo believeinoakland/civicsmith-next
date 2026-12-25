@@ -92,7 +92,9 @@ const listed = (page: Ask<Page>): Ask<Listed> =>
       ? []
       : [
           each(look(OPS.officesAsHeld, { offices: items.map(({ id }) => id) }), (stands) => {
-            const right = stands.flatMap(({ readAs }) => (readAs === null ? [] : [readAs]));
+            const right = stands.flatMap(({ latest, readAs }) =>
+              [latest?.correctedTo, readAs].filter((id) => id != null),
+            );
             return right.length === 0 ? [] : [look(OPS.labelsOf, { ids: [...new Set(right)] })];
           }),
         ],
@@ -164,6 +166,21 @@ function cameFrom({ seeded, latest }: Stand, held: Reading<Answer<"heldPlaces">>
 function spokenFor({ latest, readAs }: Stand, labels: Reading<Labels> | undefined): View | null {
   if (latest === null) return null;
   const values = { member: latest.by };
+  const to = latest.correctedTo;
+  // The office they named was corrected in its turn: they are held to what they said, not to where it leads now.
+  if (readAs !== null && to !== null && to !== readAs)
+    return line(
+      together(said("screen.places.office-really"), space, byName(readAs, labels)),
+      together(
+        said({ key: "screen.places.office-corrected-to", values }),
+        space,
+        byName(to, labels),
+        called(", "),
+        moment(latest.at),
+        called(", "),
+        said("screen.places.office-corrected-too"),
+      ),
+    );
   const says =
     readAs === null
       ? said({ key: "screen.places.office-confirmed", values })
@@ -177,10 +194,10 @@ function spokenFor({ latest, readAs }: Stand, labels: Reading<Labels> | undefine
   return together(says, called(", "), moment(latest.at));
 }
 
-/** One registered here is no longer to be confirmed by the next press, once something was said of it in the list. */
-const spoken = ({ pending }: OfficeMemory, office: string): Pick<OfficeMemory, "pending"> => ({
-  pending: pending?.office === office ? null : pending,
-});
+/** One registered here is no longer to be confirmed by the next press, once something was said of it in the list. Of any
+ *  other office nothing is remembered: another act may have changed what waits since this one was drawn. */
+const spoken = ({ pending }: OfficeMemory, office: string): Partial<OfficeMemory> =>
+  pending?.office === office ? { pending: null } : {};
 
 /** Saying which office it really is, chosen among those held: neither itself nor one that is really another. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
@@ -226,7 +243,12 @@ function correcting({ memory, readings, remember }: Offices, { id }: Office): Vi
                           takes: {
                             one: open.map(({ one, stand }) => ({
                               value: one.id,
-                              words: line(called(one.label), cameFrom(stand, readings.held)),
+                              words: line(
+                                called(one.label),
+                                cameFrom(stand, readings.held),
+                                spokenFor(stand, undefined),
+                                together(said("screen.places.office-since"), space, moment(one.registered)),
+                              ),
                             })),
                           },
                           choices: "plain",

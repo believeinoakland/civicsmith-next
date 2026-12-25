@@ -352,6 +352,18 @@ test("confirming the list confirms the offices shown that wait for it, and none 
   assert.equal(list(UNREAD).confirm, null);
 });
 
+// canon:4wkwsy — Open “The officials you deal with”: check the offices and who holds them, then confirm the list
+test("the officials are done only once every office held is spoken for, on whatever page it stands", () => {
+  const page = (stand: { readonly office: string }, ...after: readonly Reading<never>[]) =>
+    yes({ given: { items: [{ id: stand.office }], next: null }, each: [yes([stand]), ...after] });
+  const parts = (through: Reading<never>) =>
+    drawn(setup, { me: FOUNDER, readings: { through } }).keys.filter((key) => key === "screen.shell.part-done").length;
+  const done = (through: Reading<never>) => parts(through) > parts(UNREAD);
+  assert.ok(done(page(STANDS.confirmed, page(STANDS.corrected))));
+  assert.ok(!done(page(STANDS.confirmed, page(STANDS.named))));
+  assert.ok(!done(page(STANDS.confirmed, UNREAD)));
+});
+
 // canon:f02fb3 — Set up your team's Civicsmith
 test("one press adds an office and confirms it, and where only confirming is left the same press sends nothing else", async () => {
   const pressed = async (pending: object | null) => {

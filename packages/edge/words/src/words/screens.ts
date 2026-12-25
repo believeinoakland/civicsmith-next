@@ -4201,6 +4201,8 @@ export const SCREEN_WORDS = {
     en: "This one is then offered to nobody any more, and whoever meets it is shown the right one. What names it already stays as it was written. You can take this back by confirming it.",
   },
   "screen.places.office-corrected": { en: "as the administrator {member} said" },
+  "screen.places.office-corrected-to": { en: "The administrator {member} said that it is" },
+  "screen.places.office-corrected-too": { en: "and that one was corrected too" },
   "screen.places.office-filled": { en: "Filled in by Civicsmith from the rules of" },
   "screen.places.office-find": { en: "An office, by its name" },
   "screen.places.office-from-gone": { en: "Filled in by Civicsmith from the rules of a place it no longer holds" },
@@ -4224,6 +4226,7 @@ export const SCREEN_WORDS = {
   },
   "screen.places.office-right-more": { en: "There are more than are listed here. Enter more of its name." },
   "screen.places.office-right-needed": { en: "Choose the right office first." },
+  "screen.places.office-since": { en: "in your team's record since" },
   "screen.places.office-takes-back": { en: "Confirming this office takes that back." },
   "screen.places.offices": { en: "Offices and seats" },
   "screen.places.offices-all": { en: "Show all offices" },
@@ -4237,6 +4240,7 @@ export const SCREEN_WORDS = {
   "screen.places.offices-untold": {
     en: "Where these offices came from, and whether each is confirmed, isn't known just now:",
   },
+  "screen.places.place-gone": { en: "A place whose rules Civicsmith no longer holds" },
   "screen.places.places": { en: "Places" },
   "screen.places.places-help": {
     en: "Each brings its deadlines, holidays, offices and records laws, with their sources. With none, everything else works, and you enter due dates and offices yourself. A change holds from now on: what your team recorded stays as it was.",

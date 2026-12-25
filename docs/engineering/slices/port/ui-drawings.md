@@ -39,7 +39,7 @@ Each screen is made to its drawing in the approved design (harvest map §6 item 
 
 ## `ui/entry`
 
-- Setup, "The officials you deal with": the list stands beneath what enters it, a page at a time, and is there whether or not the team's place is held, where the drawing has either the list or a way to add an office. Where an office came from stands under its name, not in a tag at the right, where the press that asks who holds it stands. "Confirm these offices" is "Confirm the list" (`4wkwsy`), with how many it confirms said before it. The way to Places and offices, where an office is corrected, is added.
+- Setup, "The officials you deal with": the list stands beneath what enters it, a page at a time, and is there whether or not the team's place is held, where the drawing has either the list or a way to add an office. Where an office came from stands under its name, not in a tag at the right, where the press that asks who holds it stands. "Confirm these offices" is "Confirm the list" (`4wkwsy`), with how many it confirms said before it. The part is done once every office held is confirmed or corrected, on whatever page it stands. The way to Places and offices, where an office is corrected, is added.
 
 ## `ui/find`
 
