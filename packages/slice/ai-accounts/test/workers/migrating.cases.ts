@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { declareSecretPurpose, keepSecret } from "@civicsmith/kernel-credentials";
 import { bindPackage, declareTable, openStore, parseStoreName, run, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { AI_ACCOUNTS_PACKAGE, myAi } from "../../contract.ts";
+import { AI_ACCOUNTS_PACKAGE } from "../../contract.ts";
 import { KEYS, PASS, SEAT } from "./lists.ts";
 import { actor, DAY, HOUR, PLANTED, value, world } from "./support.ts";
 
@@ -65,7 +65,7 @@ export const Cases = casesObject({
       );
 
       const w = await world(state);
-      const { accounts: held, order } = await w.look(w.fay, myAi, { project: null });
+      const { accounts: held, order } = await w.mine(w.fay);
       assert.deepEqual(held.map((one) => [one.account, one.way, one.connection, one.place, one.keyDue]).sort(), [
         ["AIACCT-due", "key_at_gateway", "awaited", null, "key-2"],
         ["AIACCT-gave-key", "key", "held", "key-3", null],

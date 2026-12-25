@@ -68,6 +68,9 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/gathering"
+    },
+    {
       "path": "../../intake/inbox"
     },
     {
@@ -132,6 +135,9 @@
     },
     {
       "path": "../../slice/ai-catalog"
+    },
+    {
+      "path": "../../slice/ai-use"
     },
     {
       "path": "../../slice/bias"

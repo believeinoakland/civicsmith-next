@@ -27,7 +27,7 @@ export const STANDING_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   dependsOn: Object.freeze(
     [
       ...["authority", "credentials", "grammar", "notice", "ops", "scheduler", "store"].map((name) => `kernel-${name}`),
-      "intake-capture",
+      "intake-withholding",
       ...["bias", "find", "following"].map((name) => `slice-${name}`),
     ].map((name) => named(`@civicsmith/${name}`)),
   ),

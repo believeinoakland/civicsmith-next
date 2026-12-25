@@ -51,9 +51,9 @@ export function startStanding(start: StandingStart): Outcome<Standing, Registrat
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
 function register(state: StandingState): Detail | null {
-  const { capturing, items, scheduler } = state.given;
+  const { withholding, items, scheduler } = state.given;
   const each: readonly (readonly [string, () => Registered])[] = [
-    ["intake-capture", () => registerDocumentForgetter(capturing, PACKAGE_NAME, forgetterOf(state))],
+    ["intake-withholding", () => registerDocumentForgetter(withholding, PACKAGE_NAME, forgetterOf(state))],
     ...consumersOf(state).map((one) => ["kernel-scheduler", () => registerConsumer(scheduler, one)] as const),
     ...producersOf(state).map((one) => ["kernel-notice", () => registerItemProducer(items, one)] as const),
   ];
