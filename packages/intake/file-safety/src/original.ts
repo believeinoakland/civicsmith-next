@@ -143,8 +143,9 @@ export async function openOriginal(
   const { why } = judged(state, still.value);
   if (why !== null) return refuse("file_not_in_use", { why });
   if (!size.ok) return size;
+  const mayHave = (): boolean => ownSession(state, ctx) && askedFile(state, ctx, asked).ok;
   return accept({
-    bytes: inPieces(row.bytes, async (offset, length) => {
+    bytes: inPieces(row.bytes, mayHave, async (offset, length) => {
       const got = await raw.read(row.file, offset, length);
       if (!got.ok) throw new Error(`file safety: an original could not be read (${got.code})`);
       return got.value;

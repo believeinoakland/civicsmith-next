@@ -1,0 +1,114 @@
+{
+ "reason": "Harvest map §6 item 770 (b) (Bob, 25 December 2026, \"As recommended.\" on qfs76g4mf): substrate/obligations is cut in two now that something has to be added there (notice nrh3zb8ea), with substrate/obligation-forms beneath it.",
+ "source": "docs/engineering/slices/splits/obligations.md",
+ "ops": [
+  {
+   "op": "add",
+   "ref": "f",
+   "parent": "prhh8k",
+   "kind": "package",
+   "title": "`substrate/obligation-forms`: what an obligation says, and how one that comes due is told",
+   "why": "Together with `substrate/obligations` it passes the size that a contract is held to.",
+   "body": "An obligation's fields and their reading, the words of an occurrence, its key, and what its due date is counted from. It keeps nothing, and never says that an obligation is held, seen or in force: that is `substrate/obligations`', which stands above it and passes its items on.",
+   "note": "Item 770 (b), Bob, \"As recommended.\" on qfs76g4mf; docs/engineering/slices/splits/obligations.md: the new package beneath substrate/obligations."
+  },
+  {
+   "op": "source",
+   "key": "@f",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 770"
+  },
+  {
+   "op": "source",
+   "key": "@f",
+   "document": "docs/engineering/slices/splits/obligations.md",
+   "locator": ""
+  },
+  {
+   "op": "edit",
+   "key": "k7jj2s",
+   "body": "One dimension package for obligations, prohibitions and powers: who owes what, to whom, by when, under which authority. The obligation is held once, and every other dimension attaches to it. Its sources include a court's order, measured practice and a dependency as well as a law, so it may rest on any of the four norms or on none. It reads the norms core for an obligation's authority and `substrate/norm-binding` for whom it binds, organizations for its obligor and obligee, the calendar for its due date and money for what is owed, each through what those packages publish, and reads none of their tables. `substrate/people` asks it through a registered read, so the two packages do not import each other. A contract's clause is one of the six kinds of source an obligation has; an obligation under a contract cites the contract through the contract's entity. What an obligation says, and the words in which one that comes due is told, stand beneath it in `substrate/obligation-forms`, whose items it passes on.",
+   "note": "Item 770 (b), Bob, \"As recommended.\" on qfs76g4mf; docs/engineering/slices/splits/obligations.md: its forms stand in a package beneath it."
+  },
+  {
+   "op": "source",
+   "key": "k7jj2s",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 770"
+  },
+  {
+   "op": "source",
+   "key": "k7jj2s",
+   "document": "docs/engineering/slices/splits/obligations.md",
+   "locator": ""
+  },
+  {
+   "op": "edit",
+   "key": "q74d9r",
+   "body": "The substrate is built in levels: 0 `entities`, `traverse`; 1 `ties`, `time`, `contracts`; 2 `calendar`; 3 `money`, `norms`; 4 `money-sums`, `obligation-forms`, `organisations`, `norm-binding`, `law`, `policies`; 5 `people`, `interest-checks`, `standards`, `obligations`, `judgments`; 6 `datasets`; 7 `analysis`; 8 `patterns`. A package depends only on packages of lower levels. Where a lower package needs a higher one's answer, its contract declares a registered read, the higher package fills it once at startup, and registration closes at the first call served. So the package of people asks obligations what binds a person; money asks organizations whether a line is visible and datasets how a table is bound; organizations take rosters from datasets, and obligations occurrence evidence from analysis; obligations registers with the package of binding the read of commitments made under contracts, and that package with the norms core what a search asks of it; and the composition root registers with the calendar the norms core's read of what was in force. No substrate package imports a slice: what a slice knows is pushed down through an op or read through a reader the slice registers with the kernel, and reads keyed by a document belong to their callers. No substrate table is exposed: every reader above uses typed reads, and a person's page is assembled in a slice from organizations' and people's typed reads.",
+   "note": "Item 770 (b), Bob, \"As recommended.\" on qfs76g4mf; docs/engineering/slices/splits/obligations.md: the new package rests on money and norms (level 3) and on contracts, time, calendar and entities, and obligations (level 5) rests on it, so it stands at level 4."
+  },
+  {
+   "op": "source",
+   "key": "q74d9r",
+   "document": "docs/engineering/slices/splits/obligations.md",
+   "locator": ""
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "75wxfn",
+   "note": "Item 770 (b), Bob, \"As recommended.\" on qfs76g4mf; docs/engineering/slices/splits/obligations.md: a form that goes to it cites this; substrate/obligations goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "0kgfp0",
+   "note": "Item 770 (b), Bob, \"As recommended.\" on qfs76g4mf; docs/engineering/slices/splits/obligations.md: a form that goes to it cites this; substrate/obligations goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "h6gqt9",
+   "note": "Item 770 (b), Bob, \"As recommended.\" on qfs76g4mf; docs/engineering/slices/splits/obligations.md: a form that goes to it cites this; substrate/obligations goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "cenxbq",
+   "note": "Item 770 (b), Bob, \"As recommended.\" on qfs76g4mf; docs/engineering/slices/splits/obligations.md: a form that goes to it cites this; substrate/obligations goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "j6qqy8",
+   "note": "Item 770 (b), Bob, \"As recommended.\" on qfs76g4mf; docs/engineering/slices/splits/obligations.md: a form that goes to it cites this; substrate/obligations goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "cd5rbn",
+   "note": "Item 770 (b), Bob, \"As recommended.\" on qfs76g4mf; docs/engineering/slices/splits/obligations.md: a form that goes to it cites this; substrate/obligations goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "gbzqr2",
+   "note": "Item 770 (b), Bob, \"As recommended.\" on qfs76g4mf; docs/engineering/slices/splits/obligations.md: a form that goes to it cites this; substrate/obligations goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "tkkqcg",
+   "note": "Item 770 (b), Bob, \"As recommended.\" on qfs76g4mf; docs/engineering/slices/splits/obligations.md: a form that goes to it cites this; substrate/obligations goes on implementing it too."
+  }
+ ]
+}

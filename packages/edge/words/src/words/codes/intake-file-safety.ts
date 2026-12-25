@@ -22,8 +22,6 @@ type Met = Codes<
   | FileSafety.OpeningWarning
   | FileSafety.FileNotInUse
   | FileSafety.ScanNotFresh
-  | At<FileSafety.ViewShown, "view">
-  | At<FileSafety.ViewShown, "why">
   | At<FileSafety.SafeCopy, "copy">
   | At<FileSafety.SecurityTool, "state">
   | FileSafety.FindingKind
@@ -114,15 +112,6 @@ export const fileSafety = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     macros_off: "Macros must be switched off before you open it.",
     file_not_in_use: "This file is being held back.",
     scan_not_fresh: "It has not been checked within the last week, and can't be checked now.",
-    pages: "Pages",
-    picture: "Picture",
-    cells: "Cells",
-    text: "Text",
-    not_begun: "Not begun",
-    none: "None",
-    not_drawable: "It can't be drawn.",
-    not_drawn: "It could not be drawn.",
-    kind_not_shown: "Files of this kind have no safe view.",
     made: "Made",
     kept_back: "Made, and held back",
     not_made: "Not made",
@@ -185,18 +174,6 @@ export const fileSafetyThreatReason = vocabulary<Codes<FileSafety.ThreatReason>>
   archive_link: "because the archive holds a link to another file",
   archive_file_high: "because a file in the archive is risky to open",
 });
-
-export const fileSafetyNoView = vocabulary<
-  Codes<FileSafety.NoView>,
-  Record<never, never>,
-  { "file-safety": readonly ["scanner_absent", "file_altered", "kind_not_shown", "not_drawable", "not_drawn"] }
->()(
-  {
-    encrypted: "It is locked with a password.",
-    too_large: "It is too large.",
-  },
-  { "file-safety": ["scanner_absent", "file_altered", "kind_not_shown", "not_drawable", "not_drawn"] },
-);
 
 export const fileSafetySafeCopyWhy = vocabulary<
   Codes<At<FileSafety.SafeCopy, "why">>,

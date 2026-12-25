@@ -1,5 +1,5 @@
-// File safety's state, which its handle is: what it was given at startup, the slot another package fills, and the work
-// that outlasted its wait. It holds nothing read from storage, so nothing outlives a request.
+// File safety's state, which its handle is: what it was given at startup, and the work that outlasted its wait. It
+// holds nothing read from storage, so nothing outlives a request.
 import type { FileScanner } from "@civicsmith/fleet-file-scanner";
 import { type Instant, type Outcome, parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -13,11 +13,11 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { FileSafety, FileSafetyStart, WaitingFileReader } from "../contract.ts";
+import type { FileSafety, FileSafetyStart } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
 import { timer } from "./platform.ts";
-import { COUNT, DERIVED, MARK } from "./tables.ts";
+import { COUNT, MARK } from "./tables.ts";
 import { at, HOUR } from "./values.ts";
 
 /** What this package counts of itself, by the names a log tool is sent it under. */
@@ -37,7 +37,6 @@ export type Waited<T> = { readonly late: false; readonly value: T } | { readonly
 
 export class SafetyState {
   readonly given: FileSafetyStart;
-  readonly slots: { waiting: WaitingFileReader | null } = { waiting: null };
   /** The work that outlasted its wait, by what it is on. It is kept so that it isn't lost, and is joined by whoever
    *  asks for the same meanwhile; should the object end, its claim in storage expires and it is done again. */
   readonly #going = new Map<string, Promise<unknown>>();
@@ -156,18 +155,6 @@ export function count(state: SafetyState, tx: Transaction, kind: OwnFigure, by =
     sql`INSERT INTO ${COUNT} (hour, kind, figure) VALUES (${hour}, ${kind}, ${by}) ON CONFLICT (hour, kind) DO UPDATE SET figure = figure + ${by}`,
   );
   runIn(tx, sql`DELETE FROM ${COUNT} WHERE hour < ${hour - FIGURES_KEPT_MS}`);
-}
-
-/** Says, before a derived file is put, that it is: so that one nothing comes to name is found and removed. */
-// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export function putting(state: SafetyState, digest: Sha256Hex): void {
-  const from = state.now() + HOUR;
-  state.write(null, (tx) =>
-    runIn(
-      tx,
-      sql`INSERT INTO ${DERIVED} (digest, loose_from) VALUES (${digest}, ${from}) ON CONFLICT (digest) DO UPDATE SET loose_from = ${from}`,
-    ),
-  );
 }
 
 export const digestOf = (value: unknown): Sha256Hex => must(parseSha256(value), "a digest file safety keeps");

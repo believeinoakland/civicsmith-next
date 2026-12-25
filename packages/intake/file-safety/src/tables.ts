@@ -1,5 +1,5 @@
 // File safety's tables, in the corpus scope: the files taken in and when each is next scanned, whether their stored
-// bytes are still theirs, their verdict notes and holds, the views and copies made, the deeper checks, the team's tools and their use, and the hourly counts. No table
+// bytes are still theirs, their verdict notes and holds, the copies made, the deeper checks, the team's tools and their use, and the hourly counts. No table
 // holds a member beside a file, but for those whose words released a hold.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
@@ -14,7 +14,12 @@ type Kept = {
 };
 
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
-const table = (name: string, kept: Kept, statements: Migration["statements"]): TableDeclaration =>
+const table = (
+  name: string,
+  kept: Kept,
+  statements: Migration["statements"],
+  later: readonly Migration[] = [],
+): TableDeclaration =>
   must(
     declareTable({
       name,
@@ -24,7 +29,7 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
       exportClass: kept.exportClass ?? "never",
       derivedFrom: [],
       bundleColumn: kept.ofDocument === true ? "document" : null,
-      migrations: [{ step: 1, statements }],
+      migrations: [{ step: 1, statements }, ...later],
     }),
     `the table ${name}`,
   );
@@ -104,15 +109,6 @@ export const ADDRESS = table("address", { key: ["document", "address", "tool"], 
   sql`CREATE TABLE ${t} (document TEXT NOT NULL, address TEXT NOT NULL, tool TEXT NOT NULL, says TEXT NOT NULL, PRIMARY KEY (document, address, tool))`,
 ]);
 
-/** The view asked for of a file of a document, or of one that waits with an inbox item. It says neither who asked nor
- *  when. */
-// canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
-export const VIEW = table("view", { key: ["subject"], ofDocument: true }, (t) => [
-  sql`CREATE TABLE ${t} (view_no INTEGER PRIMARY KEY AUTOINCREMENT, subject TEXT NOT NULL UNIQUE, document TEXT, item TEXT, file TEXT NOT NULL, bytes INTEGER NOT NULL, media_type TEXT, state TEXT NOT NULL, due INTEGER, claim TEXT, tries INTEGER NOT NULL DEFAULT 0, failed TEXT, why TEXT, cause TEXT, shown TEXT, digest TEXT, size INTEGER)`,
-  sql`CREATE INDEX ${t}_by_due ON ${t} (due) WHERE due IS NOT NULL`,
-  sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
-]);
-
 /** The deeper checks: the tools given by whoever asked, each with whether it is an outside company's; what each part
  *  said so far; the tools passed over. */
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
@@ -129,18 +125,23 @@ export const SUBMITTED = table("submitted", { key: ["submitted_no"], ofDocument:
   sql`CREATE INDEX ${t}_by_due ON ${t} (due)`,
 ]);
 
-/** The safe copy asked for of each file: the tools given; and once made, what it is and when it was last found clean. */
+/** The safe copy asked for of each file: the tools given; the file of its bytes, from before that is put; and once made,
+ *  what it is and when it was last found clean. */
 export const COPY = table("copy", { key: ["document", "file"], ofDocument: true }, (t) => [
   sql`CREATE TABLE ${t} (copy_no INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, file TEXT NOT NULL, state TEXT NOT NULL, since TEXT NOT NULL, was_open INTEGER NOT NULL, tools TEXT NOT NULL, due INTEGER, claim TEXT, tries INTEGER NOT NULL DEFAULT 0, tool TEXT, digest TEXT, size INTEGER, media_type TEXT, removed TEXT, removed_in_all INTEGER, made TEXT, clean_at INTEGER, note TEXT, why TEXT, UNIQUE (document, file))`,
   sql`CREATE INDEX ${t}_by_due ON ${t} (due) WHERE due IS NOT NULL`,
   sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
 ]);
 
-/** Every derived file put and not yet removed, and from when one that nothing names may be removed. A purge leaves it,
- *  so that the bytes a purge orphans are still found. */
-export const DERIVED = table("derived_file", { key: ["digest"], stays: true }, (t) => [
-  sql`CREATE TABLE ${t} (digest TEXT PRIMARY KEY, loose_from INTEGER NOT NULL)`,
-]);
+/** Every derived file put and not yet removed, from when one that nothing names may be removed, and until when one being
+ *  put may still arrive, so that one removed meanwhile is removed again (`derived.ts`). A purge leaves it, so that the
+ *  bytes a purge orphans are still found. */
+export const DERIVED = table(
+  "derived_file",
+  { key: ["digest"], stays: true },
+  (t) => [sql`CREATE TABLE ${t} (digest TEXT PRIMARY KEY, loose_from INTEGER NOT NULL)`],
+  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN put_until INTEGER NOT NULL DEFAULT 0`] }],
+);
 
 /** The team's outside tools, never with a secret: `secrets` names those kept sealed. `seen` is the digest of the
  *  handling statement its administrator was shown; `troubles` how often it came to be in trouble. */
@@ -185,7 +186,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHANGE,
   TELL,
   ADDRESS,
-  VIEW,
   DEEPER,
   SUBMITTED,
   COPY,
