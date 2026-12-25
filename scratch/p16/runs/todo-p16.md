@@ -285,3 +285,5 @@ Written after 670 merged. It replaces every older line above on what waits for w
 - CORRECTION: 687 has NOT merged (my watcher's last command hid the failure): ci fails in slice/import's tests; mend-w5-removed-shown running, then merged.sh 687 with n2vk7fsz0,n3vg8j359,npjqhxfv2,njxj772mg,n91sf3k3j,njctvzff1,nw7mkjnss,ncgp2ecx8. 684 and 686 are merged.
 - 687 really merged (checked).
 - Bob, 25 December 2026, about 14:45 UTC, typed to Port #16: "Save and refresh". So Port #16 starts Port #17 itself, at depth 11, by his word, once the handoff (claude/p16-records-6) is on main.
+- w5-source-parts finished (f0d472666), landing (land-w5-source-parts.js) ahead of 688.
+- 14:42 UTC: Port #17 STARTED by Bob's word: session_01RAN5eo6uRf2uHgmdezUQLw, depth 11. fd-formats merged as 690. Port #16 lands 688, w5-source-parts, w6-acquisition until 18:00 UTC and starts nothing.
