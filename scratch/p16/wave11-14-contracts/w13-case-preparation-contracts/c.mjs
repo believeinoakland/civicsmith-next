@@ -21,22 +21,17 @@ const arms=vc.slice(vc.indexOf("export type VoidCause ="))
 if(arms.includes('"ended"'))throw new Error("VoidCause");
 const q=(s,a,b)=>{if(s.split(a).length!==2)throw new Error("VoidCause "+a);return s.replace(a,()=>b);};
 let moved=arms;
-moved=q(moved,"/** A finding it pins is at another version, or concluded by the project no longer. */","/** A finding it pins is at another version, or its strength reads otherwise, or the project concludes it no longer. */");
-moved=q(moved,"what the case says of how one it withholds\n   *  knows.","who knows one it withholds, how that one knows, or what shows their document genuine.");
+moved=q(moved,"/** A finding it pins is at another version, or concluded by the project no longer. */","/** A finding it pins is at another version, or its strength reads otherwise, or the project concludes it no\n   *  longer. */");
+moved=q(moved,"or what the case says of how one it\n   *  withholds knows.","or who knows one the\n   *  case withholds, how that one knows, or what shows their document genuine.");
 moved=q(moved,'| "bar_changed"\n','/** The project declared another bar. */\n  | "bar_changed"\n');
 moved=q(moved,"outcome was carried to the case, withdrawn, or came to hold or not to. */","outcome was carried to the case, withdrawn, or came to hold or not to. One that waits for a held case to be\n   *  published changes nothing of a case that leaves it out, until it waits no more. */");
-const row=(name,wants,voids,told,asOf,last)=>`  readonly ${name}: {
-    readonly wants: readonly [${wants.map(x=>`"${x}"`).join(", ")}];
-    readonly voids: readonly [${voids.map(x=>`"${x}"`).join(", ")}];
-    readonly told: readonly [${told.map(x=>`"${x}"`).join(", ")}];
-    readonly asOf: "${asOf}";
-    readonly last: ${last};
-  };`;
+const u=x=>x.length?x.map(y=>`"${y}"`).join(" | "):"never";
+const row=(name,wants,voids,told,asOf,last)=>`  readonly ${name}: CheckedLine<${u(wants)}, ${u(voids)}, ${u(told)}, "${asOf}", ${last}>;`;
 const R=[
 ["counsel_matter",[],["counsel_matter"],["now"],"now",true],
 ["finding_moved",[],["finding_moved","bar_changed"],["stances","questions"],"now",true],
 ["contradiction_undisclosed",["conflict_acknowledged"],["conflict_moved"],["conflicts","acknowledged"],"now",true],
-["material_not_in_use",[],["material_removed"],["file_use","removals"],"now",true],
+["material_not_in_use",[],["material_removed"],["file_use","removals","questions"],"now",true],
 ["source_not_consented",[],["source_lapsed"],["sources","now"],"now",true],
 ["withheld_source_misstated",["knows_source","genuine_stated"],["source_lapsed"],["sources","evidence"],"now",true],
 ["self_attested_misstated",[],["check_fails"],["acknowledged"],"prepared",true],
@@ -48,10 +43,10 @@ const R=[
 ["home_details_unchecked",["home_details_check","cover"],["copy_lapsed"],["evidence"],"now",true],
 ["home_detail_told",[],["check_fails"],["pinned"],"now",false],
 ["unpublished_reference",[],["check_fails"],["published"],"now",true],
-["independence_misstated",[],["check_fails"],["questions","sources"],"now",false],
+["independence_misstated",[],["check_fails"],["questions","sources","pinned"],"now",false],
 ["edition_misstated",[],["edition_overtaken","order_moved"],["published"],"now",true],
-["tie_undisclosed",[],["check_fails"],["now"],"now",true],
-["standard_misstated",[],["standard_changed"],["now"],"now",true],
+["tie_undisclosed",[],["check_fails"],["pinned"],"now",true],
+["standard_misstated",[],["standard_changed"],["norms"],"now",true],
 ["stake_misstated",[],["stake_changed"],["now"],"now",true],
 ["extract_misstated",[],["register_changed"],["rows"],"now",true],
 ["calculation_misstated",[],["calculation_changed"],["pinned"],"now",true],
@@ -77,7 +72,7 @@ export const comments={
 export const sections=[
 {name:"starting",items:["RegistrationRefused","CASE_CHECKS_PACKAGE","CASE_CHECKS_READINGS","Checking","CaseChecksStart","startCaseChecks","caseChecksRebuild"]},
 {name:"what an owner acknowledges",items:["NotAskedAgain","Acknowledged","acknowledgeForCase"]},
-{name:"the checks",items:["FaultPlace","CaseFault","ConflictStated","Wanted","CaseWant","MovedCause","MoveTold","CheckRow","CheckTable","EachOnce","CHECKED","WANTED_AS","UNREAD_AS","CHECK_VOIDS","OnlyAReader","Waiting","CaseNotice","FindingWeighed","DocumentShown","ConcernsShown"]},
+{name:"the checks",items:["FaultPlace","CaseFault","ConflictStated","Wanted","CaseWant","MovedCause","MoveTold","CheckedLine","CheckTable","EachOnce","CHECKED","WANTED_AS","UNREAD_AS","CHECK_VOIDS","OnlyAReader","Waiting","CaseNotice","FindingWeighed","DocumentShown","ConcernsShown"]},
 {name:"composing it",items:["CasePins","CaseAsked","CaseComposed","composeCase"]},
 {name:"judging it",items:["CaseKept","CaseJudged","judgeCase","MovedMark","CaseMoved","whatMoved","judgeCaseNow","seenOfCase"]},
 {name:"once it is published",items:["caseWasPublished","tellOutcomes"]},
@@ -105,8 +100,8 @@ CHECK_VOIDS:{why:"read from the one table; C9 (b) (`nq3g8n7s6`): `finding_moved`
  codeAll:`export declare const CHECK_VOIDS: { readonly [C in RecordCheck]: (typeof CHECKED)[C]["voids"] };`},
 CaseNotice:{why:"who said a document is genuine, for the owner alone (`OWED.md`); an edition from which something was taken (item 606); a side read in part (`w9-contradiction-contracts`); what was expunged of a publisher (`OWED.md`)",
  codeRep:[
- ["  /** A document was fetched signed in, so it may","  /** What shows a withheld source's document genuine, and the member who said so, whom the case never names: whether it\n   *  is independent of the source and of the team is the owner's to judge. */\n  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it\n  | {\n      readonly notice: \"shown_genuine_by\";\n      readonly document: Id<string>;\n      readonly shown: ShownGenuine;\n      readonly by: Actor;\n    }\n  /** Something was taken for cause from the last edition of this case, which stands: a document destroyed, or something\n   *  a court order withholds; by which entries. This edition is judged by its own documents (`not_publishable`). */\n  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions\n  | { readonly notice: \"taken_from_the_last\"; readonly at: EditionRef; readonly by: RemovedFrom[\"by\"] }\n  /** A document was fetched signed in, so it may"],
- ["whether the other side is one the owner may not see; and who acknowledged it.","whether the other side is one the owner may not see; whether more stands in a side they may see than was read, or\n   *  may; and who acknowledged it."],
+ ["  /** A document was fetched signed in, so it may","  /** What shows a withheld source's document genuine, and the member who said so, whom the case never names: whether it\n   *  is independent of the source and of the team is the owner's to judge. */\n  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it\n  | {\n      readonly notice: \"shown_genuine_by\";\n      readonly document: Id<string>;\n      readonly shown: ShownGenuine;\n      readonly by: Actor;\n    }\n  /** Something was taken for cause from the last edition of this case, which stands: a document destroyed, or something\n   *  a court order withholds; by which entries. This edition is judged by its own documents (`not_publishable`). */\n  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions\n  | { readonly notice: \"taken_from_the_last\"; readonly at: EditionRef; readonly by: AsData<RemovedFrom[\"by\"]> }\n  /** A document was fetched signed in, so it may"],
+ ["whether the other side is one the owner may not see; and who acknowledged it.","whether the other side is one the owner may not see; whether more stands, or may, in a side they\n   *  may see than was read; and who acknowledged it."],
  ["      readonly unseen: boolean;\n      readonly acknowledged: Acknowledged;","      readonly unseen: boolean;\n      readonly readInPart: boolean;\n      readonly acknowledged: Acknowledged;"],
  ["and how many issues flagged on it are\n   *  open, each of which the case states.","how many issues flagged on it are\n   *  open, and whether its publisher's identity or declared stake was expunged here, each of which the case states."],
  ["      readonly openIssues: number;","      readonly openIssues: number;\n      readonly publisherRemoved: boolean;"],
@@ -133,7 +128,7 @@ export declare const CASE_CHECKS_PACKAGE: PackageDeclaration<ProjectScope>;`},
 CASE_CHECKS_READINGS:{why:"each piece has its own",text:`/** What the rows of this package name, for an export: no file. */
 // canon:j69h1r — x
 export declare const CASE_CHECKS_READINGS: OwnerReadings;`},
-Checking:{why:"its handle; `Preparing` stays with `slice/case-preparation`",text:`/** The handle of this package, given by the composition root to \`slice/case-preparation\`, and to the two packages that fill its slots. */
+Checking:{why:"its handle; `Preparing` stays with `slice/case-preparation`",text:`/** The handle of this package, given by the composition root to \`slice/case-preparation\`, to the two packages that fill its slots, and to whoever reads a feed here. */
 export type Checking = Branded<object, "Checking">;`},
 CaseChecksStart:{why:"its start; C1: `docketSigning` for `registerLateDisclosures`, `docket` for `orderOver` and `unlawfulOver`, the stances' handle, `copies` for the composer's slot",text:`/** What this package is given at startup: its store handle, which names no project yet; its hold on ops; the handle of \`slice/case-evidence\`; those of the packages a case is composed from and judged by; authority's readers; the team's slug; the team's jurisdiction, by whose calendar and zone the days of the world are read (a period of a calculation, an event's day, a meeting's); the kinds of lawful demand; the clock and the randomness. An instant that would tell of an unnamed source is never read in that zone (\`momentOf\` of \`slice/case-evidence\`). */
 // canon:kr2j97 — x
@@ -167,12 +162,14 @@ export type CaseChecksStart = {
   readonly money: Money;
   readonly analysis: Analysis;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly standards: Standards;
   readonly obligations: Obligations;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly counselMatter: CounselMatterReader;
   readonly ownMatter: OwnMatterReader;
+  readonly owners: ProjectReader;
   readonly stake: StakeReader;
   readonly team: TeamReader;
   readonly jurisdiction: () => Jurisdiction;
@@ -202,9 +199,9 @@ MovedCause:{from:"VoidCause",why:"divided: what moved is told here, `replaced`, 
 // canon:19f91f — x
 ${moved}`},
 MoveTold:{why:"one table of checks, each with the feed or position that tells it (BUILDERS.md, rule 13)",text:`/** What tells that something a check covers moved.
- *  - By a feed, one undone included: \`stances\` (\`projectChangedAfter\` of \`slice/project-stances\`), \`questions\` (\`questionsChangedAfter\` of \`slice/inquiry\`), \`conflicts\` (\`contradictionsChangedAfter\` of \`slice/contradiction\`), \`imports\` (\`importChangesAfter\` of \`slice/import\`), \`sources\` (\`attributionsChanged\` of \`intake/sources\`), \`file_use\` (\`useChangesAfter\` of \`intake/file-safety\`), \`removals\` (\`documentsGone\` of \`intake/withholding\` and \`observationsChangedAfter\` of \`slice/content\`), \`rows\` (\`rowsMovedAfter\` of \`slice/registers\`), \`lens\` (\`lensMovedAfter\` of \`slice/bias\`), \`published\` (\`movesAfter\` of \`slice/publication\`), \`evidence\` (\`evidenceMovedAfter\` of \`slice/case-evidence\`), \`outward_acts\` and \`determinations\` (the slots below), and \`acknowledged\` (what owners acknowledged here).
- *  - \`pinned\`: by the act or the copy the case was composed from, compared with the one that stands, so that one undone is seen too.
- *  - \`now\`: by how the thing stands at a look, since its owner tells of no change. One made and undone between two looks goes unseen. */
+ *  - By a feed, one undone included: \`stances\` (\`projectChangedAfter\` of \`slice/project-stances\`), \`questions\` (\`questionsChangedAfter\` of \`slice/inquiry\`), \`conflicts\` (\`contradictionsChangedAfter\` of \`slice/contradiction\`), \`imports\` (\`importChangesAfter\` of \`slice/import\`), \`sources\` (\`attributionsChanged\` of \`intake/sources\`), \`file_use\` (\`useChangesAfter\` of \`intake/file-safety\`), \`removals\` (\`documentsGone\` of \`intake/withholding\` and \`observationsChangedAfter\` of \`slice/content\`), \`rows\` (\`rowsMovedAfter\` of \`slice/registers\`), \`norms\` (\`normsChangedAfter\` of \`substrate/norms\` and \`bindingsChangedAfter\` of \`substrate/norm-binding\`), \`lens\` (\`lensMovedAfter\` of \`slice/bias\`), \`published\` (\`movesAfter\` of \`slice/publication\`), \`evidence\` (\`evidenceMovedAfter\` of \`slice/case-evidence\`), \`outward_acts\` and \`determinations\` (the slots below), and \`acknowledged\` (what owners acknowledged here).
+ *  - \`pinned\`: by the act, the copy or the mark its owner gives of how a thing stands, compared with the one the case was composed from, so that one undone is seen too: a photo's marks and a document's copy, a calculation with its checks, whether what it was given still reads the same, a tie disclosed to the project, and which legs share an origin.
+ *  - \`now\`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no change: a stake, the counsel mark, whether whoever prepared the case is an owner still, a withdrawal that waits. One made and undone between two looks goes unseen. */
 // canon:4v8k5m — x
 export type MoveTold =
   | "stances"
@@ -215,6 +212,7 @@ export type MoveTold =
   | "file_use"
   | "removals"
   | "rows"
+  | "norms"
   | "lens"
   | "published"
   | "evidence"
@@ -223,22 +221,24 @@ export type MoveTold =
   | "acknowledged"
   | "pinned"
   | "now";`},
-CheckRow:{why:"the same",text:`/** One check's line in the table: what is wanted where it would fail for want of something; what a prepared case is void by once it fails; what tells of that; whether it is judged as things stand or as they stood when the case was prepared; and whether the last look asks it too, which waits for nothing. */
-export type CheckRow = {
-  readonly wants: readonly Wanted["want"][];
-  readonly voids: readonly MovedCause[];
-  readonly told: readonly MoveTold[];
-  readonly asOf: "now" | "prepared";
-  readonly last: boolean;
+CheckedLine:{why:"the same",text:`/** One check's line in the table: \`wants\`, what is wanted where it would fail for want of something; \`voids\`, what a prepared case is void by once it fails; \`told\`, what tells of that; \`asOf\`, whether it is judged as things stand or as they stood when the case was prepared; and \`last\`, whether the last look asks it too, which waits for nothing. */
+export type CheckedLine<W, V, T, A, L> = {
+  readonly wants: readonly W[];
+  readonly voids: readonly V[];
+  readonly told: readonly T[];
+  readonly asOf: A;
+  readonly last: L;
 };`},
-CheckTable:{why:"the same: each check of the record has a row",text:`type CheckTable = Readonly<Record<RecordCheck | "not_publishable", CheckRow>> &
+CheckTable:{why:"the same: each check of the record has a row",text:`type CheckRow = CheckedLine<Wanted["want"], MovedCause, MoveTold, "now" | "prepared", boolean>;
+type CheckTable = Readonly<Record<RecordCheck | "not_publishable", CheckRow>> &
   Readonly<Partial<Record<DocumentCheck, CheckRow>>>;`},
 EachOnce:{why:"the same: a cause or a want without a check doesn't compile",text:`/** The table itself, where every cause and every want but an unreadable part stands in some row; else nothing. */
-type EachOnce<T extends CheckTable> = [
-  | Exclude<MovedCause, T[keyof T & keyof CheckTable]["voids"][number]>
-  | Exclude<Wanted["want"], "readable" | T[keyof T & keyof CheckTable]["wants"][number]>,
-] extends [never]
-  ? T
+type EachOnce<T extends CheckTable> = {
+  [C in keyof T]: T[C] extends CheckedLine<infer W, infer V, unknown, unknown, unknown> ? W | V : never;
+}[keyof T] extends infer Met
+  ? [Exclude<MovedCause | Exclude<Wanted["want"], "readable">, Met>] extends [never]
+    ? T
+    : never
   : never;`},
 CHECKED:{why:"one table of checks: a check with no cause, or a cause with no check, doesn't compile",text:`/** The one table of the checks. Every function that judges a case goes by it, and a check, a cause or a want that lacks in it does not compile. A row with no cause is judged of the moment and the words the case was prepared with. What was lacking to confirm a document is judged as of then too: something that came since makes no case untrue. */
 // canon:k69p2v — x
@@ -246,7 +246,7 @@ CHECKED:{why:"one table of checks: a check with no cause, or a cause with no che
 export declare const CHECKED: EachOnce<{
 ${R.map(x=>row(...x)).join("\n")}
 }>;`},
-CasePins:{why:"ORDER.md, \"Contract first\": `composeCase` with its pins, which come of composing and are written by nobody by hand",text:`/** What a case rests on, as it was composed: of each cause in \`CHECKED\`, the feed's position, the act or how the thing stood; every id it reaches; each side its findings hold, by which a conflict is known to bear on it; who prepared it; and \`EvidencePins\` of \`slice/case-evidence\`. It is given with the case and kept by \`slice/case-preparation\`, which reads nothing in it. It holds no words, no name and no source. */
+CasePins:{why:"ORDER.md, \"Contract first\": `composeCase` with its pins, which come of composing and are written by nobody by hand",text:`/** What a case rests on, as it was composed: of each cause in \`CHECKED\`, the feed's position, the act or how the thing stood; every id it reaches; each side its findings hold, by which a conflict is known to bear on it; and who prepared it. It is given with the case and kept by \`slice/case-preparation\`, which reads nothing in it; what the case rests on of its evidence stands beside it (\`EvidencePins\` of \`slice/case-evidence\`). It holds no words, no name and no source. */
 // canon:4v8k5m — x
 export type CasePins = Branded<JsonValue, "CasePins">;`},
 CaseAsked:{why:"`composeCase`",text:`/** What a case is composed from: the draft whole; how far the rest of the project's thinking would be opened; the case and edition it is to be, \`null\` while a new case has no id; the work under which the owner attested their ties (\`attestTies\` of \`substrate/organisations\`), \`null\` for not yet; and the instant it is prepared. */
@@ -266,12 +266,13 @@ export type CaseComposed = Pick<Composed, "evidence" | "cites" | "absent"> & {
   readonly files: readonly FileBehind[];
   readonly notes: readonly { readonly calculation: Id<"CALC">; readonly by: Actor }[];
   readonly pins: CasePins;
+  readonly evidencePins: readonly EvidencePins[];
 };`},
 composeCase:{why:"ORDER.md, \"Contract first\": the document, its text, and what each part rested on",text:`/** Takes the handle, the context of a member's session and what a case is composed from, and composes it, or refuses. It reads every feed's position first, then what the case reaches (\`reachOf\` of \`slice/case-evidence\`), its material (\`materialOf\`) and its credits (\`creditOf\`), and the rest from its owners, and states each part from what it was answered. It writes nothing, draws no id and asks no outside service.
  *
  *  It is judged in that member's sight: of a finding they may not see in full it states nothing and wants \`in_your_sight\`. It waits for the project's stances, the chains, the copies, other teams' work, conflicts, a register's rows and what was determined; and asks last what each source may be shown for. While a new case has no id, or the owner has not attested, the text is composed as though it had one and they had, and says so to nobody but by \`asked\`.
  *
- *  A register's row is stated by \`extractOf\` of \`slice/registers\`. The address its file was served from is stated as \`null\` where the record no longer tells it, the document it was read from having been cut back or expunged, and never where the record still does; \`extract_misstated\` judges by the same. An instant is stated through \`momentOf\`. A bias statement's subject is stated by its name. */
+ *  A register's row is stated by \`extractOf\` of \`slice/registers\`. The address its file was served from is stated as \`null\` where the record no longer tells it, the document it was read from having been cut back or expunged, and never where the record still does; \`extract_misstated\` judges by the same. An instant is stated through \`momentOf\`. What is opened of the project's thinking comes from \`thinkingOf\` of \`slice/project-stances\`, which is given what the case withholds by the record's own digests, never the sealed ones. A bias statement's subject is stated by its name. */
 // canon:1xppq4 — x
 // canon:py1hj7 — x
 // canon:8wzbyj — x
@@ -289,6 +290,7 @@ export type CaseKept = {
   readonly as: EditionRef;
   readonly opens: OpenedTo;
   readonly pins: CasePins;
+  readonly evidencePins: readonly EvidencePins[];
   readonly at: Instant;
 };`},
 CaseJudged:{why:"what one judging answers, for the op that shows it, the act that refuses by it and a copy",text:`/** A case judged: whether it may be published as it stands, but for the owner's word on their ties; every fault, those of the document in the order \`CHECKS\` lists them and then those of the record; everything wanted; everything the owner is shown; each document; the project's bar, \`null\` for none, and each finding against it; and whom it concerns. */
@@ -304,7 +306,7 @@ export type CaseJudged = {
 };`},
 judgeCase:{why:"the drawing: `judge(composed, as of when)`; its name is free where `judge` is `kernel/record`'s",text:`/** Takes the handle, the context of the member who prepares or prepared a case, in their session, and the case, composed just now or kept, and runs every check of \`CHECKED\` and of the document over it, answering all of it and not the first fault. One composed is judged over what it was composed from; one kept is read anew, by the findings and versions it pins, whatever its draft says by now, and each check as of now or as of when it was prepared, as the table has it.
  *
- *  It asks the published record what it would refuse (\`foreseeEdition\` of \`slice/publication\`) and gives each as \`not_publishable\`; but for a new case that it has no id yet. What a case reaches and doesn't state, the archive or file behind a document, it asks of \`orderOver\` and \`unlawfulOver\` of \`slice/public-docket\`. A check that throws, or whose thing can't be read, is that check's fault or want, never passed over. It writes nothing and waits; \`slice/case-preparation\` therefore asks \`judgeCaseNow\` in the turn that writes. */
+ *  It asks the published record what it would refuse (\`foreseeEdition\` of \`slice/publication\`) and gives each as \`not_publishable\`; but for a new case that it has no id yet. What a case reaches and doesn't state, the archive or file behind a document, it asks of \`orderOver\` and \`unlawfulOver\` of \`slice/public-docket\`. A check that throws, or whose thing can't be read, is that check's fault or want, never passed over. Of a case composed that something wanted leaves without a document, it judges the parts that could be stated. It writes nothing and waits; \`slice/case-preparation\` therefore asks \`judgeCaseNow\` in the turn that writes. */
 // canon:k69p2v — x
 // canon:t404bk — x
 // canon:8ghvb1 — x
@@ -324,24 +326,23 @@ export type CaseMoved = {
   readonly untold: boolean;
   readonly mark: MovedMark;
 };`},
-whatMoved:{why:"the drawing: the causes, known here alone; C3, C4",text:`/** Takes the handle, a project, what a prepared case rests on and how far it was dealt with before (\`null\` for as it was prepared), and returns at once, asking no caller and waiting for nothing, what moved since. It alone knows how a change bears on a case.
+whatMoved:{why:"the drawing: the causes, known here alone; C3, C4",text:`/** Takes the handle, a prepared case and how far it was dealt with before (\`null\` for as it was prepared), and returns at once, asking no caller and waiting for nothing, what moved since. It alone knows how a change bears on a case. Of the evidence it asks \`evidenceStill\` of \`slice/case-evidence\`, with no context, beside the feeds.
  *
  *  An entry of a feed that names something the case states is a cause, without comparing whether it reads the same again. Three don't say so much:
  *  - *Who gave a document may be told otherwise* (\`sources\`): a cause where the case shows or withholds its source; of any other document it is \`untold\`.
  *  - *A conflict changed:* a cause where the case states it, or where it is a duty not resolved or held irreconcilable and one of its sides is one that a finding of the case holds; \`untold\` where a side stands in a document that a leg cites, at another place, so that only \`conflictsToDisclose\` tells whether it bears. One that only a run over a hidden project has judged is in no feed, and signing refuses no case for it.
  *  - *A determination* that waits for a held case to be published is no change (\`DeterminationsForCases\`).
  *
- *  What is \`untold\` is settled by \`judgeCase\` in the preparer's own session: once that finds the case whole, the mark given with this answer is taken as dealt with. Where the text was prepared for a form or a method this program no longer writes, that is \`check_fails\`. Internal: it applies no sight. */
+ *  What is \`untold\` is settled by \`judgeCase\` in the preparer's own session: once that finds the case whole, the mark of an answer given before it began is taken as dealt with. Where the text was prepared for a form or a method this program no longer writes, that is \`check_fails\`. Internal: it applies no sight. */
 // canon:4v8k5m — x
 // canon:e2accy — x
 // canon:8ghvb1 — x
 export declare const whatMoved: (
   checking: Checking,
-  project: Id<string>,
-  pins: CasePins,
+  of: CaseKept,
   after: MovedMark | null,
 ) => CaseMoved;`},
-judgeCaseNow:{why:"the drawing: `judgeNow(composed)`, which waits for nothing; the middle of the chain of calls that ends a signing",text:`/** Takes the handle, the context of the member who prepares or prepared a case, in their session, the case and how far it was dealt with before, and answers at once, waiting for nothing: every fault of the checks that the last look asks (\`CheckRow.last\`), and what moved. It is asked in the transaction that records a case, and last of all in the turn in which one becomes public.
+judgeCaseNow:{why:"the drawing: `judgeNow(composed)`, which waits for nothing; the middle of the chain of calls that ends a signing",text:`/** Takes the handle, the context of the member who prepares or prepared a case, in their session, the case and how far it was dealt with before, and answers at once, waiting for nothing: every fault of the checks that the last look asks (\`CheckedLine.last\`), and what moved. It is asked in the transaction that records a case, and last of all in the turn in which one becomes public.
  *
  *  It asks the published record (\`foreseeEdition\`), \`orderOver\` and \`unlawfulOver\` of what stands behind a document, \`whatMoved\`, what stands otherwise now of what no feed tells, and, last, \`evidenceStill\` of \`slice/case-evidence\`: one chain of calls in one turn, answered from the record and never from what was kept (rule: withheld first, consent last). A withdrawal is told by its check alone, and never at which document. */
 // canon:jp8djv — x

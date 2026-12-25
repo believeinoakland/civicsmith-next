@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/952222146101/scratchpad/wave11-14-contracts/w14-action-contracts; node --no-warnings run.mjs 2>&1 | grep -v UNDICI | grep -v trace-warn; node --no-warnings tc.mjs w13 && cp package.json tc/ && cd tc && ./node_modules/.bin/tsc -p tsconfig.json > ../tc.out 2>&1; grep -E '(slice-(action|litig)[^(]*|use)\.ts\(' ../tc.out; echo tc done

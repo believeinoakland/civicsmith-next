@@ -1,7 +1,7 @@
 import {S,N,H,from,build,setPiece,cite} from "./lib.mjs";
 export function K(){setPiece("K");
 from("@civicsmith/intake-withholding","RestingReader");from("@civicsmith/kernel-store","HoldAnswer","OwnerRebuild","GroundIncomplete");
-from("@civicsmith/slice-project-stances","OpenedReader");from("@civicsmith/kernel-ops","OffendingItems");from("@civicsmith/slice-aspirations","PursuitSource");
+from("@civicsmith/slice-project-stances","ProjectStances");from("@civicsmith/kernel-ops","OffendingItems");from("@civicsmith/slice-aspirations","PursuitSource");
 const HA={code:["actions: Actions","held: HeldActions"]};const HAR={code:["(actions: Actions)","(held: HeldActions)"]};
 const head=`
 The contract of \`slice/action-keeping\`: a team's actions as they are held, and the one way to write them. What an action says, to whom and on what basis; how it stands; every letter that went out and came back; what the team promised; and its history. This package keeps them, says who sees each and what follows from what is held, and answers the packages beneath that ask what the team sent.
@@ -10,12 +10,12 @@ It decides nothing and asks no member for anything: its ops only read. What an a
 
 An action made in a project is seen by those who may see that project's thinking; one made in none, by every member. To any other call it answers exactly as one that does not exist, with its entries, and it is left out of every list, count and refusal. A member invited to the project who has not joined sees its actions in the short form of \`projectActions\` alone. Whoever sees an action and may not see something it names is told that something is withheld, and not what or how many.
 
-Rule: who sees an action. \`sightOf\` is the one judge, and every other item that takes a context answers by it.
+Rule: who sees an action. \`sightOf\` is the one judge, and every other item that takes a context answers by it. How a caller reads a project's thinking, and how far a published case opened it, is told by \`gate\` of \`slice/project-stances\`, which it asks and judges no further.
 
 | The call | It answers | What that opens |
 |---|---|---|
-| may see the project's thinking, or the action is of no project | \`sees\` | every look; and an act, if the member may make it |
-| is a member's session let in by a published case (\`registerOpened\`) | \`opened\` | looks alone, what would tell of a source being withheld; no act of this or any package above |
+| takes part in the project or sees it in full, or the action is of no project | \`sees\` | every look; and an act, if the member may make it |
+| is let in by a published case alone | \`opened\` | looks alone, never of a counsel matter's nor a member's own reminders, and what would tell of a source (\`tellsOfSource\`) is withheld, and said to be; no act of this or any package above, a litigation hold's placing and release among them |
 | anything else, or that can't be told | \`null\` | nothing: \`action_unknown\` |
 
 Rule: how an action stands. Its state is worked out from what was recorded, in the order it was recorded, and written in the commit that changes it. No other package works it out.
@@ -41,7 +41,7 @@ S("ACTION_PACKAGE",{rename:"ACTION_KEEPING_PACKAGE"},["What action declares","Wh
 S("ACTION_READINGS",{rename:"ACTION_KEEPING_READINGS"},"its own name"),
 S("ACTION_ID"),S("ActionId"),S("ENTRY_ID"),S("EntryId"),S("ActionState"),S("ACTION_TYPES"),
 S("ACTION_TEAM_TEXTS",["An entry, a promise, a stake, a reporter's name and the words of a hold are read on their pages alone.","An entry, a promise, a stake and a reporter's name are read on their pages alone."],"holds have a package of their own"),
-N("HeldActions",[],"The hold by which held actions are read, and through which what fills this package's slot is registered. `slice/action`'s handle is one, so that whoever is given that reads by it.",'export type HeldActions = Branded<object, "HeldActions">;'),
+N("HeldActions",[],"The hold by which held actions are read. `slice/action`'s handle is one, so that whoever is given that reads by it.",'export type HeldActions = Branded<object, "HeldActions">;'),
 N("HeldActionsWriter",[],"The hold by which held actions are written. `slice/action` alone is given it.",'export type HeldActionsWriter = Branded<object, "HeldActionsWriter">;'),
 N("ActionKeepingStart",["kr2j97"],"What this package is given at startup: its store handle; its holds on ops and on the record, bound with `ACTION_TYPES`; the handles by which it says how what an action names stands; authority's readers; the active profiles read as one; the context of the scheduler's own calls, which sees every project, for what is so and is shown to nobody; the clock and the randomness.",`export type ActionKeepingStart = {
   readonly store: PackageStore;
@@ -51,7 +51,7 @@ N("ActionKeepingStart",["kr2j97"],"What this package is given at startup: its st
   readonly steps: Steps;
   readonly entities: Entities;
   readonly organisations: Organisations;
-  readonly position: PositionReader;
+  readonly stances: ProjectStances;
   readonly joined: JoinedReader;
   readonly owners: ProjectReader;
   readonly activeMember: ActiveMemberReader;
@@ -158,7 +158,7 @@ S("SentStage"),S("ReceivedStage"),S("ReplyOutcome"),S("DecidedAsked"),S("FeeQuot
 S("EntryShown",["`next` is the dated entry it carries. ",""],["`stands` is `false` for one taken back.","Its dates are `slice/action-dates`', which name it. `stands` is `false` for one taken back, and it is then pressure no more."],{code:["  readonly next: ClockId | null;\n",""]},"`next` goes: a date names its letter"),
 S("correspondence"),S("ResponseShown"),S("responsesOf"));
 p(H("reading an action"),
-N("sightOf",["hcfewr","yw3b6b"],"Takes the hold, the call's context and an action's or an entry's id from outside, and returns how the call sees it (rule: who sees an action): `sees`, `opened`, or `null` for one it may not see and one that isn't held, alike. Whoever lets a member act on an action, or on what concerns it, asks for `sees`.",`export declare const sightOf: (held: HeldActions, ctx: CallContext, id: unknown) => "sees" | "opened" | null;`),
+N("sightOf",["hcfewr","98qhc1","yw3b6b"],"Takes the hold, the call's context and an action's or an entry's id from outside, and returns how the call sees it (rule: who sees an action): `sees`, `opened`, or `null` for one it may not see and one that isn't held, alike. Whoever lets a member act on an action, or on what concerns it, asks for `sees`.",`export declare const sightOf: (held: HeldActions, ctx: CallContext, id: unknown) => "sees" | "opened" | null;`),
 S("actionOf",{code:["actions: Actions","held: HeldActions"]},{code:["Outcome<ActionShown,","Outcome<ActionHeld,"]},["returns the action, or refuses.","returns the action without its dates and holds, or refuses."],["so that it may be asked within a transaction.","so that it may be asked within a transaction, and sees what that has written."],"C8: at once"),
 N("entryOf",["yw3b6b"],"Takes the hold, the call's context and an entry's id from outside, and returns the entry as `correspondence` shows it, one taken back too, or refuses. It answers at once.","export declare const entryOf: (held: HeldActions, ctx: CallContext, id: unknown) => Outcome<EntryShown, EntryUnknown>;"),
 N("entriesOf",["yw3b6b"],"Takes the hold, the call's context and an action, and returns its whole correspondence in the order things happened, those taken back with it, or refuses. It answers at once, so that one can ask within a transaction that no reply came; and what was sent and stands is read off it.",`export declare const entriesOf: (
@@ -378,8 +378,6 @@ N("ExpungedInAction",["5qbxm3"],"Words of an action expunged while a litigation 
   readonly hold: "in_place" | "unknown";
 };`),
 S("actionsExpungedUnderHold",HA,{code:["ReturnType<RemovedUnderHoldSource>","{ readonly removed: readonly ExpungedInAction[]; readonly next: string | null }"]},["returns this package's own expungings that went on under a hold, as `RemovedUnderHoldSource` gives another's.","returns the acts that expunged words here while a hold stood over the action, or could not be asked, in order, each once however many words it took, in the shape `registerRemovedUnderHold` of `slice/litigation-holds` takes; and `next`, the position to read after: the one given where nothing followed."],"C3, C4; written out, since the holds stand above"));
-p(H("the slot a higher package fills"),S("SlotFilled"),
-S("registerOpened",{code:["actions: Actions","held: HeldActions"]},["every op here that looks admits any member's session to its actions, but for a counsel matter's and a member's own reminders;","every op that looks, here and in the packages above, admits any member's session to its actions (`sightOf` answers `opened`), but for a counsel matter's and a member's own reminders;"],["No act is opened by it.","No act is opened by it, a litigation hold's placing and release among them. Where the reader answers `null` the project is read as closed."],"C6"));
 p(H("readers the root hands on"),
 S("noneExistsReader",HAR),S("requestsPursued",HAR,["the requests made by projects that pursue an aspiration.","the requests made by projects that pursue an aspiration, those of one instant never parted."],["`slice/understanding`","`slice/aspirations`"],"w11: as PursuitSource now promises"),
 S("ownActsReader",HAR),S("actionTimeline",HAR),

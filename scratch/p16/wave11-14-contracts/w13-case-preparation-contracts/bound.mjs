@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs";import {execFileSync} from "node:child_process";
 const R="/home/user/w13-case-preparation-contracts";
-for(const f of ["slice-project-stances","slice-project-journal","slice-projects"]){let t=readFileSync(`${R}/docs/engineering/slices/splits/contracts/${f}.ts`,"utf8");
+for(const f of ["slice-case-evidence","slice-case-checks","slice-case-preparation"]){let t=readFileSync(`${R}/docs/engineering/slices/splits/contracts/${f}.ts`,"utf8");
  const {parts}=await import("./lib.mjs");const {chunks}=await import("./items.mjs");
  const v=[];for(const c of chunks(t)){const m=/^export declare const (\w+): /m.exec(c.text);if(!m)continue;v.push(m[1]);const b=c.text.replace("export declare const","export const").replace(/;\s*$/,` = ${m[1]}Impl;`);t=t.replace(c.text,()=>b);}
  // one import a source file, about ten values each

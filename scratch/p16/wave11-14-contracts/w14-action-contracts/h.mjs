@@ -1,7 +1,7 @@
 import {S,N,H,from,build,setPiece} from "./lib.mjs";import {PASS_T} from "./a.mjs";
 export function Hh(){setPiece("H");
-const ACT="@civicsmith/slice-action";for(const n of [...PASS_T,"ActRefused","HeldAsAsked","DocumentUnknown","TextMalformed","DayMalformed","PressureAsked","DemandKindUnlisted","Actions"])from(ACT,n);
-from("@civicsmith/kernel-store","OwnerRebuild","GroundIncomplete");from("@civicsmith/intake-withholding","RestingReader");from("@civicsmith/slice-project-stances","DemandKindReader");from("@civicsmith/kernel-ops","OffendingItems");
+const ACT="@civicsmith/slice-action";for(const n of [...PASS_T,"ActRefused","HeldAsAsked","DocumentUnknown","TextMalformed","DayMalformed","PressureAsked","DemandKindUnlisted","Actions","SlotFilled"])from(ACT,n);
+from("@civicsmith/slice-case-preparation","Preparing");from("@civicsmith/kernel-store","OwnerRebuild","GroundIncomplete");from("@civicsmith/intake-withholding","RestingReader");from("@civicsmith/slice-project-stances","DemandKindReader","ProjectStances");from("@civicsmith/kernel-ops","OffendingItems");
 const LH={code:["actions: Actions","holds: LitigationHolds"]},LHR={code:["(actions: Actions)","(holds: LitigationHolds)"]};
 const head=`
 The contract of \`slice/litigation-holds\`: the holds that keep what a dispute may reach from being removed, and the pressure that prompts them. Any member who can see an action, an entry of it, a case or a project may place a hold on it, with a reason, and release it the same way. Here too stands pressure that came outside any action, and here all pressure is listed, wherever it came; and whoever placed a hold is told when something it covered was removed all the same.
@@ -26,7 +26,8 @@ Rule: what a hold reaches. One judge answers whether a hold reaches a thing, who
 | pressure recorded outside any action | the project it was recorded for | named |
 | | a case of that project; or anything, where it prompted that hold | kept |
 | a hold's own words, its notices among them | itself, while it stands | named |
-| a case, by its id | itself | named |
+| a case, by its id alone | itself | named |
+| | any other hold, since the id doesn't tell its project | untold |
 | any other bundle, a draft, a prepared text, a determination or a policy among them, and an action, a document or a filing besides | each project \`kernel/record\` says it belongs to (\`focusOf\`) | named |
 | | a case of such a project | kept |
 | a bundle that belongs to no project and is none of the above; pressure recorded for the whole team | every hold | kept |
@@ -63,7 +64,7 @@ N("LITIGATION_HOLDS_READINGS",["j69h1r"],"What its rows name, for an export.","e
 S("PRESSURE_ID"),S("PressureId"),S("HOLD_ID"),S("LitigationHoldId"),
 N("LitigationHolds",[],"This package's handle, given by the composition root to the packages that depend on it.",'export type LitigationHolds = Branded<object, "LitigationHolds">;'),
 S("CaseReader"),
-N("LitigationHoldsStart",["kr2j97"],"What this package is given at startup: its store handle; its holds on ops, the record, the scheduler and items, bound with `LITIGATION_HOLDS_ITEMS`; its hold on questions it opens; the handles of actions, the docket and the drafts of cases; the reader of cases; authority's readers; the kinds of lawful demand; the team's jurisdiction, in whose zone the day of an act is read; the context of the scheduler's own calls, which sees every project, for what is so and is shown to nobody; the clock and the randomness.",`export type LitigationHoldsStart = {
+N("LitigationHoldsStart",["kr2j97"],"What this package is given at startup: its store handle; its holds on ops, the record, the scheduler and items, bound with `LITIGATION_HOLDS_ITEMS`; its hold on questions it opens; the handles of actions, the docket, the drafts of cases and the cases prepared; the reader of cases; authority's readers; the kinds of lawful demand; the team's jurisdiction, in whose zone the day of an act is read; the context of the scheduler's own calls, which sees every project, for what is so and is shown to nobody; the clock and the randomness.",`export type LitigationHoldsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly record: RecordHold;
@@ -73,9 +74,10 @@ N("LitigationHoldsStart",["kr2j97"],"What this package is given at startup: its 
   readonly actions: Actions;
   readonly docket: Docket;
   readonly caseDrafts: CaseDrafts;
+  readonly preparing: Preparing;
   readonly cases: CaseReader;
   readonly contribute: ContributeReader;
-  readonly position: PositionReader;
+  readonly stances: ProjectStances;
   readonly owners: ProjectReader;
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
@@ -86,7 +88,7 @@ N("LitigationHoldsStart",["kr2j97"],"What this package is given at startup: its 
   readonly randomness: Randomness;
 };`),
 N("LitigationHoldsConsumer",["5qbxm3","p5p0rd","rmtktn","6vd4ys","n8zqgv","aqe6nw"],"What this package registers with the scheduler: `action-holds`. It reads what was expunged under a hold, from each source registered, and keeps what is owed of telling it; and finishes what a stop left of a release. It takes a bounded batch a firing, writes what it found before it moves its position, doubles nothing on a second run, and wants no wake with nothing to do. It makes no request to an outside host and asks no AI.",'export type LitigationHoldsConsumer = "action-holds";'),
-N("startLitigationHolds",["zvg7vw","6yerxn"],"Takes what this package is given; registers with the record its two kinds of row; gives `slice/case-drafts` its reader of holds (`registerDraftHolds`), which is `publicationHeld`; registers its consumer and its producers of items; provides every op below; and returns the handle, or refuses. Called once by the composition root, at startup.\n\nEvery op that looks admits a member's session and the assistant. Recording and marking pressure, opening a question of it and expunging admit the session of a member who holds contribute and, in a project, has joined it. Placing and releasing a hold, saying that none is needed and recording a notice admit the session of any member who may see what is held as `sees` has it (rule: who sees an action, `slice/action-keeping`), or the project's own thinking, or the case: never one let in only by a published case to a project's thinking.",`export declare const startLitigationHolds: (
+N("startLitigationHolds",["zvg7vw","6yerxn"],"Takes what this package is given; registers with the record its two kinds of row; gives `slice/case-drafts` and `slice/case-preparation` their reader of holds (`registerDraftHolds`, `registerPreparationHolds`), which is `publicationHeld`; registers its consumer and its producers of items; provides every op below; and returns the handle, or refuses. Called once by the composition root, at startup.\n\nEvery op that looks admits a member's session and the assistant. Recording and marking pressure, opening a question of it and expunging admit the session of a member who holds contribute and, in a project, has joined it. Placing and releasing a hold, saying that none is needed and recording a notice admit the session of any member who may see what is held as `sees` has it (rule: who sees an action, `slice/action-keeping`), or who takes part in the project held or sees it in full (`gate` of `slice/project-stances`), or who sees the case: never one let in only by a published case to a project's thinking.",`export declare const startLitigationHolds: (
   start: LitigationHoldsStart,
 ) => Outcome<
   LitigationHolds,
@@ -96,7 +98,7 @@ N("startLitigationHolds",["zvg7vw","6yerxn"],"Takes what this package is given; 
 N("litigationHoldsRebuild",["j69h1r"],"Takes the handle, and returns what this package does over its own rows once a team's copy is put back: each source's feed is read from where it ends then, so that nothing old is told again. Every hold stands as it stood. What was owed of telling at the moment of the copy is lost, and the act itself still says that a hold stood.","export declare const litigationHoldsRebuild: (holds: LitigationHolds) => OwnerRebuild;"));
 p(H("pressure"),
 S("recordPressure"),
-S("PressureUnknown",{doc:"No such pressure is recorded that the call may see, or what is named is marked as none."},"what is marked as none is no pressure"),
+S("PressureUnknown",{doc:"No such pressure is recorded that the call may see; or, of an entry or a filing, no mark of pressure stands on it."},"a mark taken off, or on what was taken back, is no pressure"),
 S("markPressure",{rename:"markRecordedPressure"},{doc:"Takes pressure recorded outside any action, and the kind of pressure it is with a note, or `null` that it is none after all, and marks it, in place of any mark before, which stays in the history. What came stays evidence as it was; it is listed as pressure no more while it is said to be none, and may be marked again. A hold it prompted stands. Rung: reversible."},{code:["readonly on: { readonly entry: string } | { readonly pressure: string };\n    readonly pressure: PressureAsked | null;","readonly recorded: string;\n    readonly pressure: PressureAsked | null;"]},{code:["ActRefused | EntryUnknown | PressureUnknown","ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | TextMalformed | PressureUnknown"]},"its own words alone"),
 N("askFromPressure",["756rbf","q7x94s"],"Takes pressure recorded outside any action, the words of a question, and the persons in no public role the member means to name, and opens it as a question of the same project, or of none, linked to the pressure, in one commit. Rung: reversible.",`export declare const askFromPressure: Op<
   { readonly pressure: string; readonly asks: Wording; readonly acknowledged: readonly string[] },
@@ -110,7 +112,7 @@ N("askFromPressure",["756rbf","q7x94s"],"Takes pressure recorded outside any act
   | PersonUnacknowledged,
   "authored"
 >;`),
-S("PressureAt"),S("PressureListed",["on what a member did about a litigation hold","on what a member did about a litigation hold"].length?["what a member did about a litigation hold: one stands, it was released, a member said that none is needed, or nobody has said.","how it stands (rule: how a legal threat stands): a hold it prompted stands, it was released, a member said that none is needed, or nobody has said; `null` for pressure of another kind."]:"","T7"),
+S("PressureAt"),S("PressureListed",["what a member did about a litigation hold: one stands, it was released, a member said that none is needed, or nobody has said.","how it stands (rule: how a legal threat stands): a hold it prompted stands, it was released, a member said that none is needed, or nobody has said; `null` for pressure of another kind."],"T7"),
 S("pressures",["newest first.","newest first. What stands on an entry or a filing taken back is pressure no more."],"H5"),
 N("pressureSeen",["756rbf","yw3b6b"],"Takes the handle, the call's context and where pressure came, and returns it as `pressures` lists it, or refuses. It answers at once, so that it may be asked within a transaction.",`export declare const pressureSeen: (
   holds: LitigationHolds,
@@ -123,7 +125,7 @@ S("placeHold",{doc:"Takes what to hold, why, and what prompted it or `null`, and
 S("LitigationHoldUnknown"),S("HoldReleased"),
 S("KeptByHold",{doc:"A kind of thing a hold keeps: actions with their correspondence; documents; determinations with what follows from them; what the project's own scope holds, its cases among it; policies; anything else limited to the project; what prompted it, with its document; the notices recorded as sent about it; or what belongs to no project, which every hold in the team keeps."},{code:['"actions" | "documents" | "determinations" | "project_work" | "policies" | "other"','"actions" | "documents" | "determinations" | "project_work" | "policies" | "other" | "prompting" | "notices" | "no_project"']},{cite:"zvg7vw"},{cite:"5qbxm3"},"598 (a), C15"),
 S("beforeReleasing",["whether discarded items in the inbox could be cleared, no other hold the call may see standing.","whether discarded items in the inbox could be cleared, no other hold the call may see standing. Then what belongs to no project is freed too (`no_project`). What prompted it, and the notices about it, are freed unless another hold reaches them."],{cite:"zvg7vw"},"598 (a), C15"),
-S("releaseHold",{rename:"releaseLitigationHold"},["Any member who may see what it is on may.","Any member who may see what it is on may, but not one let in only to look (`sightOf`)."],["(`slice/case-drafts`' `draftHoldReleased`).","(`draftHoldReleased` of `slice/case-drafts`), each asked anew whether another hold covers it; `action-holds` finishes what a stop left. What was removed while it stood is still told to whoever placed it. It asks for the member's password."],"C6, T6; `intake/file-safety` has an op of the name; item 462: versions go for good"),
+S("releaseHold",{rename:"releaseLitigationHold"},["Any member who may see what it is on may.","Any member who may see what it is on may, but not one let in only to look (`sightOf`)."],["(`slice/case-drafts`' `draftHoldReleased`).","(`draftHoldReleased` of `slice/case-drafts`), and so do the texts of cases void or ended (`preparationHoldReleased` of `slice/case-preparation`), each asked anew whether another hold covers it; `action-holds` finishes what a stop left. What was removed while it stood is still told to whoever placed it. It asks for the member's password."],"C6, T6; `intake/file-safety` has an op of the name; item 462: versions go for good"),
 S("NoHoldToDecline"),S("sayNoHoldNeeded",["A hold may still be placed later.","A hold may still be placed later. Where both are done at once the hold stands."],"§4"),
 S("litigationHolds",["Takes something a hold may be on or `null` for everything,","Takes something a hold may be on, for the holds on it, on what it belongs to and on an entry of it, or `null` for everything,"],["so that they know whom to ask when a purge is refused, and nothing of what or why;","each once, whatever `on` names, so that they know whom to ask when a purge is refused, and nothing of what, why or how many holds;"],"C15, H2"),
 S("recordHoldNotice",["The member sends it,","The hold covers it from then on, with its document. The member sends it,"],{cite:"zvg7vw"},"598 (a)"));
@@ -147,7 +149,7 @@ N("publishingHeld",["rab5ae","rtryvj","zvg7vw"],"Takes the handle, and returns w
 }) => boolean | null;`),
 N("holdsResting",["72kdx3"],"Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some projects (`registerRestingReader`): the pressure recorded outside any action, and the holds by a notice recorded as sent, seen by somebody outside those projects, that name one of the documents.","export declare const holdsResting: (holds: LitigationHolds) => RestingReader;"));
 p(H("what was removed under a hold"),
-S("RemovedUnderHold",["or could not be asked.","or could not be asked: what the hold was asked of (`over`), as the act gave it to `kernel/store`, by which its placers are found as `holdCheck` finds them, and `null` for the whole store, or where its package doesn't say, when every hold that stood is one of them; the project it was done in, `null` for none or where that isn't said, by which nobody's hold is found; the ground; by whom and when."],{code:["  readonly project: Id<string> | null;","  readonly over: Id<string> | null;\n  readonly project: Id<string> | null;"]},"C3"),
+S("RemovedUnderHold",["or could not be asked.","or could not be asked: what the hold was asked of (`over`), as the act gave it to `kernel/store`, by which its placers are found as `holdCheck` finds them, and `null` for the whole store, or where its package doesn't say, when every hold that stood is one of them; the project it was done in, `null` for none or where that isn't said, by which nobody's hold is found; the ground; by whom, `null` where its package doesn't say, as of a member who removed words of their own; and when. An act whose member isn't said is told of without one."],{code:["  readonly by: Actor;","  readonly by: Actor | null;"]},{code:["  readonly project: Id<string> | null;","  readonly over: Id<string> | null;\n  readonly project: Id<string> | null;"]},"C3"),
 S("RemovedUnderHoldSource",["in order.","in order; and `next`, the position to read after: the one given where nothing followed, and `null` only where the start was given and nothing is there, so that the end is never read as the start."],"C4"),
 S("registerRemovedUnderHold",LH));
 p(H("removing what may not be held"),

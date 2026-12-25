@@ -1,0 +1,4 @@
+import {parse} from "./parse.mjs";import fs from "node:fs";const P="/home/user/w14-action-contracts/docs/engineering/slices/splits/contracts/";
+const k=parse(P+"slice-action-keeping.ts");const only=new Set(["ACTION_KEEPING_PACKAGE","ACTION_KEEPING_READINGS","HeldActions","HeldActionsWriter","ActionKeepingStart","startActionKeeping","actionKeepingRebuild","AsWritten","BasisKept","ActionSays","ActionOpening","openAction","EntryKept","ActionWrite","ActionField","writeAction","expungeHeldWords"]);
+const extra=k.filter(i=>only.has(i.name)).reduce((s,i)=>s+i.text.length+2,0);const t=fs.readFileSync(P+"slice-action-keeping.ts","utf8");const head=t.indexOf("// ---- binding");const a=fs.readFileSync(P+"slice-action.ts","utf8");const pass=[...a.matchAll(/^export (type )?\{[\s\S]*?\} from .*$/gm)].reduce((s,m)=>s+m[0].length,0);
+console.log({extra,head,pass,uncut:t.length+a.length-extra-pass-3000});

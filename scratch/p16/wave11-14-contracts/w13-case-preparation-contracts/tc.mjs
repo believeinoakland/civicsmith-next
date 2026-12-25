@@ -7,5 +7,5 @@ const P=R+"/docs/engineering/slices/splits/contracts";
 const take=(d,f)=>{let t=readFileSync(d+"/"+f,"utf8");writeFileSync(T+"/papers/"+f,t);paths["@civicsmith/"+f.replace(/\.ts$/,"")]=[T+"/papers/"+f];};
 for(const f of readdirSync(P))take(P,f);
 const W=process.argv[2];for(const f of readdirSync(W))take(W,f);
-writeFileSync(T+"/tsconfig.json",JSON.stringify({extends:R+"/tsconfig.base.json",compilerOptions:{noEmit:true,composite:false,incremental:false,emitDeclarationOnly:false,allowImportingTsExtensions:true,paths,types:[],typeRoots:[],rootDir:"/"},files:["slice-project-stances.ts","slice-project-journal.ts","slice-projects.ts"].map(f=>T+"/papers/"+f).concat(existsSync(T+"/../use.ts")?[T+"/../use.ts"]:[])}));
+writeFileSync(T+"/tsconfig.json",JSON.stringify({extends:R+"/tsconfig.base.json",compilerOptions:{noEmit:true,composite:false,incremental:false,emitDeclarationOnly:false,allowImportingTsExtensions:true,paths,types:[],typeRoots:[],rootDir:"/"},files:["slice-case-evidence.ts","slice-case-checks.ts","slice-case-preparation.ts"].map(f=>T+"/papers/"+f).concat(existsSync(T+"/../use.ts")?[T+"/../use.ts"]:[])}));
 symlinkSync(R+"/node_modules",T+"/node_modules");
