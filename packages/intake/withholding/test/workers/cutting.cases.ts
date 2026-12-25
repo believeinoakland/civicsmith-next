@@ -183,6 +183,34 @@ export const Cases = casesObject({
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "words given with one document that are another's address are cut with that one, but where it stands whole elsewhere":
+    async (state, env) => {
+      const w = await world(state, env);
+      const paid = await w.fetched("ann", SEARCH, "what was found");
+      const listed = await w.fetched("bo", "https://records.example.com/list", "a list");
+      const held = await w.bring("bo", "in hand", { limitedTo: [TIPS] });
+      await w.done("bo", setAsideDocuments, {
+        documents: [held],
+        reason: "records.example.com/people/search?name=J Doe&page=2",
+      });
+      await w.done("bo", setAsideDocuments, { documents: [listed], reason: `See ${SEARCH}` });
+      // The reason of a match is found by its two documents alone, so an address that is neither's own is refused.
+      const match = { held, posted: listed, reason: SEARCH };
+      assert.equal(await w.refused("bo", corroborateCopy, match), "words_malformed");
+      assert.equal(
+        await w.refused("bo", corroborateCopy, { ...match, reason: "elsewhere.example.com/x" }),
+        "words_malformed",
+      );
+      const theirs = await w.fetched("bo", SEARCH, "what was found later");
+      assert.equal(value(await cut(w, "ann", paid)).wholeElsewhere, true);
+      assert.ok(w.asideReasons().includes("records.example.com/people/search?name=J Doe&page=2"));
+      value(await cut(w, "bo", theirs));
+      assert.deepEqual(w.asideReasons().sort(), [PATH, `See ${SEARCH}`].sort());
+      // What is left of an address cut back is its document's own still.
+      await w.done("bo", corroborateCopy, { ...match, posted: paid, reason: PATH });
+    },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "a reason that no cut reaches is never the document's own address, a space typed in it included": async (
     state,
     env,

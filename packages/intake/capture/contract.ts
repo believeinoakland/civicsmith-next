@@ -1161,16 +1161,16 @@ export const addressServings: (
 /** Takes the hold, the call's context, a document and words given with it, and answers `whole` where they are an address
  *  it came at that stands whole, and nothing more, a space typed in it included; else `cut` where they are an address
  *  alone that goes on past one cut back, which no later cut would reach, or can't be told from one, as words with a
- *  space in what goes on that don't close as a sentence; else `whole` where another document that the call may see
- *  stands at them in any spelling, which a cut of this one never reaches; else `null`, as for a document or an arrival
- *  that the call may not see. */
+ *  space in what goes on that don't close as a sentence; else `whole` where they are what is left of one cut back; else
+ *  `elsewhere` where another document that the call may see stands at them in any spelling; else `null`, as for a
+ *  document or an arrival that the call may not see. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const addressSaid: (
   hold: CaptureHold,
   ctx: CallContext,
   document: Id<string>,
   words: string,
-) => "whole" | "cut" | null = addressSaidImpl;
+) => "whole" | "cut" | "elsewhere" | null = addressSaidImpl;
 /** Takes the hold, a position to read after (`null` for the start) and a limit, and returns the documents for which
  *  what is made of them is to be made, or judged, anew, each at its last such change: its files' use was judged
  *  (`useJudged`), a second sighting of it came, it was limited or opened, more of its page came (`markDue`), or a

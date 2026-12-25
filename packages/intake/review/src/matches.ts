@@ -13,7 +13,7 @@ import type { CorroboratingEdge } from "@civicsmith/kernel-provenance";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
 import { actRefused, addressIn, factsOf, isSeen, State } from "./state.ts";
-import { accept, isLine, isWords, refuse } from "./values.ts";
+import { accept, isLine, isReason, isWords, refuse } from "./values.ts";
 
 export const MATCHES = {
   name: "matches_posted",
@@ -84,8 +84,12 @@ export async function corroborateRun(
       });
     // The record keeps the words of an edge as one line.
     const line = args.reason.trim().replace(/\s*[\r\n\u0085\u2028\u2029]\s*/g, " ");
-    const isPast = [held, posted].some((document) => addressIn(state, ctx, document, line) === "cut");
-    if (!isWords(args.reason, WORDS_MAX) || !isLine(line, WORDS_MAX) || isPast) return refuse("words_malformed");
+    // A cut finds a match by its documents alone, so it reaches their own addresses and no other.
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    const said = [held, posted].map((document) => addressIn(state, ctx, document, line));
+    const isCut = !said.includes("cut") && said.includes("whole");
+    const isKept = isCut ? isLine(line, WORDS_MAX) : isReason(line, WORDS_MAX) && said.every((one) => one === null);
+    if (!isWords(args.reason, WORDS_MAX) || !isKept) return refuse("words_malformed");
     setDocumentEdge(state.given.captureHold, tx, ctx, held, state.matches, posted, true, line);
     return accept({ held, posted });
   });

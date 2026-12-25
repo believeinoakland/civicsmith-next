@@ -9,11 +9,12 @@
 - `kernel/provenance`: `isSameAddress` sets aside spaces typed in the words, so the reason of a match, and all else that is cut by it, is cut back however the address was spaced.
 - `intake/review`, `intake/withholding`: once an address was cut back, words given anew with the document that are what was cut off it, or can't be told from it, are refused, a match's reason among them, since no later cut would reach them. That is so of a space in the path too, as the path itself may have been cut. Words that begin with the longer address and go on after a space are taken where they close as a sentence does, and refused where they don't; any that begin with other words are taken.
 - `kernel/record`: the flaw `n07n6945f`. `cutEdgeNotes` cuts by a bundle that the caller doesn't see, so a match in a document cut that its cutter doesn't see is cut too.
+- `intake/review`: the flaw `nt62v39rm`. Words that members gave with any document are cut where they are the address cut back and nothing more, unless another's public capture keeps it whole, when only those given with a document cut are. A match is found by its two documents alone, so an address that is neither's own is refused as its reason. For that, `addressSaid` answers `elsewhere` for another document's address.
+- `intake/withholding`: `cutOwn` finds the reasons it keeps also where a space was typed in the address's host, or where the address holds a login.
 
 ## Owed by others
 
 - `kernel/record` `changeState` and the other items that keep a member's reason: nothing cuts what they keep (flaw `n0bhe129h`, which stays open for what is left of it). Two spellings are still taken as sentences there: an address with a space in its *path*, where no document that the member sees stands at it and it goes on past no address of this document that was cut back (in `slice/registers`, which has no document to ask of, always); and one with a space in it whose last word closes with a full stop ("?q=Acme Inc."), after a cut too, a match's reason among them. The notice says that no package calls the last three items it names; `slice/inquiry` calls one, `recordReevaluation`, for its own questions, and never for a captured document.
-- `intake/review` `cutReviewed`: a reason given with one document that is another document's address stays when that other's address is cut (flaw `nt62v39rm`, found while this was mended; as it was on `main` for all but the reason of a match, which `main` refused where it began with an address).
 
 ## Must act
 

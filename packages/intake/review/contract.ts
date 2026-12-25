@@ -1052,7 +1052,9 @@ export type NotPosted = "not_posted";
 /** Takes a document held in hand, the posted copy the member compared it with and what they compared, and records,
  *  as their own act, that the posted copy matches what they hold: an edge from the first to the second, which keeps
  *  their words as one line, a break in them as a space. It is corroboration, and never co-attestation. Refused where
- *  either document is held out of use; the items name which. Admitted to a session of a member who holds contribute. */
+ *  either document is held out of use; the items name which; and where what they compared is an address and nothing
+ *  more that is neither document's own, since a cut reaches those alone (`cutReviewed`). Admitted to a session of a
+ *  member who holds contribute. */
 // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
 // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
 export const corroborateCopy: Op<
@@ -1154,9 +1156,10 @@ export const forgetReviewed: (
 /** Takes the handle, the open transaction, which it joins, the context of the member's own call, an address cut back as
  *  `cutArrivals` of `intake/capture` answered it, and what the litigation hold's check answered of the whole store, and
  *  drops the addresses that a web archive lists beside the longer one from each document cut there
- *  (`adjacentFrontier`). Where a reason or other words kept here of such a document are the longer address and nothing
- *  more, the shorter takes its place: in the reason of a match too (`corroborateCopy`), whoever made it and
- *  whichever side of it the document stands on, seen by the call or not. A match's reason
+ *  (`adjacentFrontier`). Where a reason or other words kept here, given with whatever document, are the longer address
+ *  and nothing more, the shorter takes its place, but where another's public capture keeps the longer whole, in those
+ *  given with a document cut alone: in the reason of a match too (`corroborateCopy`), whoever made it and
+ *  whichever side of it a document cut stands on, seen by the call or not. A match's reason
  *  that is no longer than the shorter address, as one written without its scheme may be, keeps its own spelling as far
  *  as that address goes. No link leads to such a document from then on, as `PageLink` says, and a verdict
  *  given on it for a link to the longer address goes. So does one given on any document for a link of a page cut back

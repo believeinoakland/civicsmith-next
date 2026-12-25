@@ -173,18 +173,24 @@ function arrivalsSaid(state: State, words: string): readonly ArrivalRow[] {
   return [...exact, ...near];
 }
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export function saidOf(state: State, ctx: CallContext, document: string, words: string): "whole" | "cut" | null {
+export function saidOf(
+  state: State,
+  ctx: CallContext,
+  document: string,
+  words: string,
+): "whole" | "cut" | "elsewhere" | null {
   if (!seesDocument(state, ctx, document)) return null;
   const at = arrivalsSeen(state, ctx, document).flatMap(({ address, cut }) =>
     address === null ? [] : [{ address, cut }],
   );
   if (at.some(({ address, cut }) => !cut && isSameAddress(words, address))) return "whole";
   if (at.some(({ address, cut }) => cut && isPast(words, address))) return "cut";
+  if (at.some(({ address }) => isSameAddress(words, address))) return "whole";
   // One typed with a space in its path reads as a sentence, but not where a document stands at it.
   const isHeld = arrivalsSaid(state, words).some(
     (one) => seesDocument(state, ctx, one.document) && isReceiptSeen(state, ctx, one),
   );
-  return isHeld ? "whole" : null;
+  return isHeld ? "elsewhere" : null;
 }
 export const addressSaid: typeof C.addressSaid = (hold, ctx, document, words) =>
   saidOf(Hold.of(hold), ctx, document, words);
