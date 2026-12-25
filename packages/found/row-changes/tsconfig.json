@@ -8,6 +8,9 @@
   "references": [
     {
       "path": "../jurisdictions"
+    },
+    {
+      "path": "../register-files"
     }
   ]
 }

@@ -12,7 +12,7 @@
 
 | Piece | Holds | Items of today | Assigned | Formatted | Bound | Source, a guess |
 |---|---|---|---|---|---|---|
-| `slice/plans` | plans, matters, options, scenarios; the consumer and its marks; notes; the page, the history; closing, expunging; the plan's own days and reminders | 113 | 66,640 | 87,721 | **89,972** | 275 KB |
+| `slice/plans` | plans, matters, options, scenarios; the consumer and its marks; notes; the page, the history; closing, expunging; the plan's own days and reminders | 113 | 66,640 | 87,733 | **89,984** | 275 KB |
 | `slice/plan-replies` | the work for options, proposals and how they are taken up; what a reply starts, and the receipt; the Status after a reply; the timeline, and what stands beside legal options | 22 | 15,795 | 29,522 | **30,664** | 45 KB |
 
 Bytes. One item of today is gone, `registerOpened`. The contract was 88,390 formatted, 90,755 bound, on `main` at `983acae9b`.

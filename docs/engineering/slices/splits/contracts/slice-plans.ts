@@ -420,10 +420,9 @@ export type MatterUnknown = "matter_unknown";
 /** Where a matter stands, plainly: the last of these that fits, never a share or a mark (rule: what was done about a
  *  matter). `nothing_yet`; `documented`, an account of it was approved; `fix_offered`, a notice of the chance to fix
  *  was sent; `acting`, something else was sent under an action of the plan; `stopped`, its escalation was stopped;
- *  `fixed`, a cure stands; `ended`, its escalation ended, which says by itself nothing of a breach put right: which
- *  ending it was stands beside it (`EscalationEnding`), and one that ended with "no breach" is never told, counted
- *  or offered recognition as something put right. `undetermined`, where what the call may not see, or can't be read,
- *  could make it another, but for a cure (rule: what is withheld). */
+ *  `fixed`, a cure stands; `ended`, its escalation ended, whichever ending (`EscalationEnding`). A matter is told or
+ *  counted as put right only where recognition is offered for it. `undetermined`, where what the call may not see, or
+ *  can't be read, could make it another, but for a cure (rule: what is withheld). */
 // canon:h9ewz1 — Each matter records what the team wants of it, in its own words, and shows a plain state
 // canon:pdvwdd — No ending is rated, and a matter's progress is a plain state
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -438,8 +437,9 @@ export type MatterStands =
 export type MatterSupport = "established" | "short" | "undetermined" | "hypothetical";
 /** What the plan offers for a matter that may be an infraction, worked out at each read, never kept and never
  *  withdrawn: to document it, first and as the default; and the chance to fix, before anything else and again after
- *  each later step, `after` being the last of those that the call may see, `null` for none; and recognition, once it
- *  is `fixed`, or its escalation ended as restored. An option written from one names it. */
+ *  each later step, `after` being the last of those that the call may see, `null` for none; and recognition, once a
+ *  cure of it stands or its escalation, which pursued it alone, ended as restored (of several norms it says not
+ *  which was broken), and never after "no breach". An option written from one names it. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
 // canon:0a4ywc — Every plan for an infraction offers the violating party the chance to fix and remediate
 // canon:38x8md — The chance to fix is offered before any other step and after each later one, and never withdrawn
