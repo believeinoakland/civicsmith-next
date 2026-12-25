@@ -116,12 +116,6 @@ export type PartKept = { readonly part: number; readonly place: Extent };
 const keptOf = (row: Row): PartKept => ({ part: Number(row.part), place: JSON.parse(String(row.place)) });
 export const partsKept = (state: State, document: string): readonly PartKept[] =>
   state.rows(sql`SELECT part, place FROM ${PART} WHERE document = ${document} ORDER BY part`).map(keptOf);
-export function partAt(state: State, document: string, place: Extent): PartKept | null {
-  const [row] = state.rows(
-    sql`SELECT part, place FROM ${PART} WHERE document = ${document} AND canonical = ${canonicalExtent(place)}`,
-  );
-  return row === undefined ? null : keptOf(row);
-}
 
 function standsOf(state: State, document: string, row: Row): C.InterpretStands {
   // What was drawn from bytes since found altered came from nobody knows which, so it is not told as done.

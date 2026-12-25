@@ -6,6 +6,7 @@ import {
   readWorkbook,
   type UnitsCursor,
 } from "@civicsmith/found-formats";
+import { extentCovers } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { readForUse } from "@civicsmith/intake-file-safety";
 import { ASSISTANT_READS, type TextHeld } from "@civicsmith/intake-text";
@@ -15,7 +16,7 @@ import { parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { placeGiven } from "./asking.ts";
 import { cellOf, cornersOf, isWithin } from "./grid.ts";
-import { type GridPlace, isGrid, partAt } from "./parts.ts";
+import { type GridPlace, isGrid, partsKept } from "./parts.ts";
 import { type State, textStands } from "./state.ts";
 import { accept, grouped, must, refuse } from "./values.ts";
 
@@ -166,7 +167,11 @@ export async function cellsRun(state: State, ctx: CallContext, { document, part,
   const place = placeGiven(state, ctx, document, part);
   if (!place.ok) return place;
   if (!isGrid(place.value)) return refuse("not_cells");
-  if (partAt(state, document, place.value) === null) return refuse("part_not_interpreted");
+  // A row, or a narrower range, of an interpreted part is of that part.
+  const isInterpreted = partsKept(state, document).some(
+    (kept) => isGrid(kept.place) && extentCovers(kept.place, place.value),
+  );
+  if (!isInterpreted) return refuse("part_not_interpreted");
   const read = await cellsAt(state, ctx, document, text.value, place.value);
   // It may have gone out of use, or out of the call's sight, while the file was read.
   const still = textStands(state, ctx, document);

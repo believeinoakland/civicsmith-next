@@ -40,7 +40,12 @@ export const Cases = casesObject({
         ],
         nextRow: null,
       });
-      assert.deepEqual((await shown(w, document, range("csv", "B2:B3"), 3)).cells, [[3, 2, "250", null]]);
+      // A narrower range of an interpreted part needs no opening of its own.
+      const narrower = await w.done("ann", cellsIn, { document, part: range("csv", "B2:B3"), fromRow: 3 });
+      assert.deepEqual(
+        narrower.cells.map(({ row, column, text }) => [row, column, text]),
+        [[3, 2, "250"]],
+      );
       await w.settle();
       const { items } = await w.done("ann", interpretedParts, { document, after: null, limit: 9 });
       assert.deepEqual(items[0]?.kinds[0], { kind: "cells", state: { stands: "done", found: 5, resolved: null } });
