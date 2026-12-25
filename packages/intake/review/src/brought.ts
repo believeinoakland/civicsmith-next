@@ -122,14 +122,19 @@ const wasHeldBefore = (entered: ReadonlyMap<string, Instant>, later: readonly C.
     return at !== undefined && compareInstants(at, held.entered) < 0;
   });
 
-/** Why each document was brought in, for a call that speaks for a member; `null` for one it may not see. What is asked
- *  of other packages about later states is asked once for all the documents. */
+/** Why each document was brought in, for a call that speaks for a member; `null` for one it may not see. `laterOf`
+ *  answers of the later states of documents that the call sees, and is asked once for all of them. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
-function broughtInSeen(state: State, ctx: CallContext, documents: readonly string[]): readonly (C.BroughtIn | null)[] {
+function broughtInSeen(
+  state: State,
+  ctx: CallContext,
+  documents: readonly string[],
+  laterOf: C.LaterHeldReader | null,
+): readonly (C.BroughtIn | null)[] {
   const given = reasonsOf(state, documents);
   const seen = seenOf(state, ctx, documents);
   const asked = [...new Set(seen.flatMap((held) => (held === null ? [] : [held.document])))];
-  const answers = state.laterHeld?.(ctx, asked) ?? [];
+  const answers = laterOf?.(ctx, asked) ?? [];
   const toldOf = new Map(asked.map((document, n) => [document, answers[n] ?? null]));
   const each = seen.map((held) => {
     if (held === null) return null;
@@ -167,12 +172,17 @@ function broughtInSeen(state: State, ctx: CallContext, documents: readonly strin
 }
 
 export async function whyBroughtInRun(state: State, ctx: CallContext, args: { readonly documents: readonly string[] }) {
-  return isSession(ctx) ? accept(broughtInSeen(state, ctx, args.documents)) : refuse("not_a_session");
+  return isSession(ctx) ? accept(broughtInSeen(state, ctx, args.documents, state.laterHeld)) : refuse("not_a_session");
 }
 
-export const reasonsBroughtIn: typeof C.reasonsBroughtIn = (handle, ctx, documents) => {
+export const reasonsBroughtIn: typeof C.reasonsBroughtIn = (handle, ctx, documents, held) => {
   if (documents.length > DOCUMENTS_MAX) throw new TypeError(`review: ${documents.length} documents in one call`);
   // Whoever sees every project would be told of a document that the member it is asked for may not see.
   if (ctx.sight.projects === "all") throw new TypeError("review: why a document was brought in is asked for a member");
-  return broughtInSeen(State.of(handle), ctx, documents);
+  const state = State.of(handle);
+  if (held === undefined) return broughtInSeen(state, ctx, documents, state.laterHeld);
+  if (held.length !== documents.length)
+    throw new TypeError(`review: later states of ${held.length} documents were given for ${documents.length}`);
+  const heldOf = new Map(documents.map((document, n) => [document, held[n] ?? null]));
+  return broughtInSeen(state, ctx, documents, (_, asked) => asked.map((one) => heldOf.get(one) ?? null));
 };

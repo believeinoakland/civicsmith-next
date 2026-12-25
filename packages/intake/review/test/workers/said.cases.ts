@@ -211,6 +211,15 @@ export const Cases = casesObject({
       // It was here first, so nobody brought it in beside a better one.
       { document: watched, why: "none_needed", reasons: [], later: [later] },
     ]);
+    // What a caller read already is taken for each, and the reader isn't asked.
+    const read = reasonsBroughtIn(w.reviewing, await w.as("cy"), [night, watched], [null, { later: [], more: true }]);
+    assert.deepEqual(
+      read.map((one) => [one?.why, one?.later]),
+      [
+        ["cannot_be_told", null],
+        ["cannot_be_told", []],
+      ],
+    );
     const everything = await w.as("scheduler");
     assert.throws(() => reasonsBroughtIn(w.reviewing, everything, [night]), /asked for a member/);
   },

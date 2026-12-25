@@ -49,7 +49,7 @@ import type {
   WordsMalformed,
 } from "@civicsmith/intake-capture";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
-import type { Reviewing } from "@civicsmith/intake-review";
+import type { LaterHeldTold, Reviewing } from "@civicsmith/intake-review";
 import type {
   AcquisitionPage,
   BodyText,
@@ -163,6 +163,7 @@ import {
   startInterpretation as startInterpretationImpl,
 } from "./src/start.ts";
 import {
+  laterAmong as laterAmongImpl,
   standingOfData as standingOfDataImpl,
   statesOfData as statesOfDataImpl,
   statesOfDocuments as statesOfDocumentsImpl,
@@ -1325,9 +1326,13 @@ export const statesOfData: (
   asked: { readonly document: Id<string> } | { readonly described: DataDescribed } | { readonly titled: string },
 ) => Outcome<readonly StatesOfData[], DocumentUnknown | DocumentNotInUse> = statesOfDataImpl;
 
+/** What is told of one document's data: how settled it says that is, as `standingOfData` answers of it, and the states of
+ *  it, as `statesOfData` does. */
+export type DataOfDocument = { readonly standing: StandingTold; readonly states: readonly StatesOfData[] };
+
 /** Takes the handle, a context as `statesOfData` does, and at most 200 documents, more being a defect that throws, and
- *  returns, in the order given, what `statesOfData` answers of each alone. Each document, asked about or holding the same
- *  data, is read once for all of them, so what it costs grows with how many there are and not with its square. */
+ *  returns of each, in the order given, what is told of it alone. Each document, asked about or holding the same data,
+ *  is read once for all of them, so what it costs grows with how many there are and not with its square. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:m3nb22 — A count is a disclosure
 // canon:56px7a — No test depends on load, and load on a copy never causes an error
@@ -1335,7 +1340,13 @@ export const statesOfDocuments: (
   interpreting: Interpreting,
   ctx: CallContext,
   documents: readonly Id<string>[],
-) => readonly Outcome<readonly StatesOfData[], DocumentUnknown | DocumentNotInUse>[] = statesOfDocumentsImpl;
+) => readonly Outcome<DataOfDocument, DocumentUnknown | DocumentNotInUse>[] = statesOfDocumentsImpl;
+
+/** Takes what `statesOfData` told, and returns the later states among it, each document once for each standing it says and
+ *  the words that say so; `null` where it told of nothing measured, which doesn't say that no later state is held. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const laterAmong: (told: readonly StatesOfData[]) => LaterHeldTold | null = laterAmongImpl;
 
 // ---- two captures of one address ----
 

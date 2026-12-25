@@ -2,6 +2,7 @@
 import type { FigureStanding } from "@civicsmith/found-calc";
 import { canonicalExtent } from "@civicsmith/found-passages";
 import type { InformationId } from "@civicsmith/intake-capture";
+import type { LaterHeld } from "@civicsmith/intake-review";
 import { ACQUISITION_PAGE_MAX } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -94,16 +95,17 @@ function areSame(whom: Whom, a: C.DataStated, b: C.DataStated): boolean {
   return part(a) === part(b) || both.every((pair) => !pair.includes(null));
 }
 
-export const standingOfData: typeof C.standingOfData = (interpreting, ctx, document) => {
-  const state = State.of(interpreting);
-  const use = inUse(state, ctx, document);
-  if (!use.ok) return use;
-  const data = dataOf(state, ctx, document, null);
-  const whom = whomIn(state, ctx);
+/** How settled a document says that its data is, all of it. */
+function standingAmong(whom: Whom, data: readonly Held[]): C.StandingTold {
   const told = data.filter(({ said }) => said.standing !== null);
   // Of other data than what has its standing told, nothing is said, so the document isn't as settled as that one is.
   const isUntold = ({ said }: Held) => said.standing === null && !told.some((one) => areSame(whom, said, one.said));
-  return accept(told.length > 0 && data.some(isUntold) ? "several" : standingIn(data));
+  return told.length > 0 && data.some(isUntold) ? "several" : standingIn(data);
+}
+export const standingOfData: typeof C.standingOfData = (interpreting, ctx, document) => {
+  const state = State.of(interpreting);
+  const use = inUse(state, ctx, document);
+  return use.ok ? accept(standingAmong(whomIn(state, ctx), dataOf(state, ctx, document, null))) : use;
 };
 
 /** One thing measured, `key` telling it from every other. */
@@ -146,22 +148,24 @@ type Holder = {
   /** What was found of its standing, whether or not the words still stand. */
   readonly standings: Set<FigureStanding>;
 };
-/** The documents that the call sees and that were said to hold the same data, the last to enter the record first. */
-function holding(state: State, whom: Whom, sees: (document: string) => boolean, same: Same): readonly Holder[] {
+/** The documents said to hold data that `find` finds, by whom or what it is of, the last to enter the record first. */
+function heldAs(state: State, whom: Whom, find: string): ReadonlyMap<string, ReadonlyMap<string, Holder>> {
   const rows = state.rows(
-    sql`SELECT document, stated, n, subjects, standing FROM ${DATA_SAID} WHERE find = ${findsData(same.measures, same.period)} ORDER BY entered DESC, document DESC`,
+    sql`SELECT document, stated, n, subjects, standing FROM ${DATA_SAID} WHERE find = ${find} ORDER BY entered DESC, document DESC`,
   );
-  const found = new Map<string, Holder>();
+  const found = new Map<string, Map<string, Holder>>();
   for (const { document, stated, n, subjects, standing } of rows) {
-    if (subjectsOf(whom, JSON.parse(String(subjects))) !== same.subjects) continue;
+    const of = subjectsOf(whom, JSON.parse(String(subjects)));
+    if (of === null) continue;
+    const holders = found.get(of) ?? new Map<string, Holder>();
+    found.set(of, holders);
     const id = String(document) as InformationId;
-    const one = found.get(id) ?? { document: id, wanted: new Map(), standings: new Set() };
-    found.set(id, one);
+    const one = holders.get(id) ?? { document: id, wanted: new Map(), standings: new Set() };
+    holders.set(id, one);
     one.wanted.set(String(stated), (one.wanted.get(String(stated)) ?? new Set()).add(Number(n)));
     if (standing !== null) one.standings.add(String(standing) as FigureStanding);
   }
-  // canon:m3nb22 — A count is a disclosure
-  return [...found.values()].filter(({ document }) => sees(document));
+  return found;
 }
 
 /** An answer kept for as long as one call lasts. */
@@ -196,8 +200,9 @@ type Asking = {
   readonly things: readonly { readonly same: Same; readonly mine: boolean | null }[];
 };
 /** The states of each thing measured, for each that asks. However many ask, each document is seen, dated and has its
- *  words looked at once for all, and the holders of each thing are looked up once: what is done for each pair reads
- *  nothing. `read` has the data of the documents asked about, whole, and `null` for one that may not be told of. */
+ *  words looked at once for all, and the holders of what is measured over the same days are looked up once, whoever it is
+ *  of: what is done for each pair reads nothing. `read` has the data of the documents asked about, whole, and `null` for
+ *  one that may not be told of. */
 // canon:56px7a — No test depends on load, and load on a copy never causes an error
 function statesOf(
   state: State,
@@ -209,9 +214,17 @@ function statesOf(
   const sees = once((document: string) =>
     read.has(document) ? read.get(document) !== null : seesDocument(state, ctx, document),
   );
+  const found = once((find: string) => heldAs(state, whom, find));
   const holdersOf = new Map<string, readonly Holder[]>();
-  for (const { same } of asking.flatMap(({ things }) => things))
-    if (!holdersOf.has(same.key)) holdersOf.set(same.key, holding(state, whom, sees, same));
+  for (const { same } of asking.flatMap(({ things }) => things)) {
+    if (holdersOf.has(same.key)) continue;
+    const holders = found(findsData(same.measures, same.period)).get(same.subjects)?.values() ?? [];
+    // canon:m3nb22 — A count is a disclosure
+    holdersOf.set(
+      same.key,
+      [...holders].filter(({ document }) => sees(document)),
+    );
+  }
   const wantedOf = new Map<string, Map<string, Set<number>>>();
   for (const { document, wanted } of [...holdersOf.values()].flat()) {
     if (read.has(document)) continue;
@@ -240,6 +253,16 @@ function statesOf(
       if (asked !== null && holders.length > 0)
         for (const { document } of [{ document: asked }, ...holders]) compared.add(document);
   const dates = datesOf(state, ctx, [...compared]);
+  /** What is told of each holder, one object for all who are told the same: they may be a million. */
+  const tellings = new Map<Holder, Map<string, C.DataState>>();
+  const telling = (one: Holder, told: Pick<C.DataState, "state" | "dated" | "standing">): C.DataState => {
+    const known = tellings.get(one) ?? new Map<string, C.DataState>();
+    tellings.set(one, known);
+    const key = `${told.state} ${told.dated}`;
+    const is = known.get(key) ?? { document: one.document, ...told };
+    known.set(key, is);
+    return is;
+  };
 
   return each.map(({ asked, things }) =>
     things.map(({ same: { measures, period }, mine, holders }) => {
@@ -255,9 +278,8 @@ function statesOf(
       const look = (one: Holder): void => {
         const standing = standingOf(one);
         if (standing === "not_read") return;
-        const { document } = one;
-        const dated = datedOf(document);
-        const told = { document, state: stateBy(mine, isSettled(standing), dated), dated, standing };
+        const dated = datedOf(one.document);
+        const told = telling(one, { state: stateBy(mine, isSettled(standing), dated), dated, standing });
         if (told.state === "later") later.push(told);
         else others.set(one, told);
       };
@@ -329,7 +351,7 @@ function askedForMember(ctx: CallContext): void {
     throw new TypeError("interpretation: a call that sees every project asks for nobody");
 }
 
-/** What is answered of each of some documents, all of them read together. */
+/** The states of the data of each of some documents, all of them read together. */
 function statesAmong(state: State, ctx: CallContext, documents: readonly Id<string>[]) {
   askedForMember(ctx);
   const whom = whomIn(state, ctx);
@@ -343,22 +365,46 @@ function statesAmong(state: State, ctx: CallContext, documents: readonly Id<stri
   }));
   const states = statesOf(state, ctx, whom, asking, read);
   const told = new Map<string, readonly C.StatesOfData[]>(asking.map(({ asked }, n) => [asked, states[n] ?? []]));
-  return (document: Id<string>) => {
-    const use = useOf(document);
-    return use.ok ? accept(told.get(document) ?? []) : use;
+  return {
+    useOf,
+    standingOf: once((document: Id<string>) => standingAmong(whom, read.get(document as InformationId) ?? [])),
+    statesOf: (document: Id<string>) => told.get(document) ?? [],
   };
 }
 
 export const statesOfDocuments: typeof C.statesOfDocuments = (interpreting, ctx, documents) => {
   if (documents.length > ACQUISITION_PAGE_MAX)
     throw new TypeError(`interpretation: ${documents.length} documents in one call`);
-  return documents.map(statesAmong(State.of(interpreting), ctx, documents));
+  const among = statesAmong(State.of(interpreting), ctx, documents);
+  return documents.map((document) => {
+    const use = among.useOf(document);
+    return use.ok ? accept({ standing: among.standingOf(document), states: among.statesOf(document) }) : use;
+  });
+};
+
+export const laterAmong: typeof C.laterAmong = (told) => {
+  if (told.length === 0) return null;
+  const later = new Map<string, LaterHeld>();
+  for (const { document, state, standing } of told.flatMap(({ states }) => states))
+    if (state === "later" && typeof standing !== "string")
+      later.set(`${document} ${standing.is} ${standing.quote}`, {
+        document,
+        standing: standing.is,
+        words: standing.quote,
+      });
+  // The later states come first, so where another state is told too, no later one was left out.
+  const more = told.some((one) => one.more && one.states.every(({ state }) => state === "later"));
+  return { later: [...later.values()], more };
 };
 
 // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
 export const statesOfData: typeof C.statesOfData = (interpreting, ctx, asked) => {
   const state = State.of(interpreting);
-  if ("document" in asked) return statesAmong(state, ctx, [asked.document])(asked.document);
+  if ("document" in asked) {
+    const among = statesAmong(state, ctx, [asked.document]);
+    const use = among.useOf(asked.document);
+    return use.ok ? accept(among.statesOf(asked.document)) : use;
+  }
   askedForMember(ctx);
   const whom = whomIn(state, ctx);
   const statesOfThings = (things: Asking["things"]) =>

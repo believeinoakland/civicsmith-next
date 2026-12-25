@@ -7,6 +7,7 @@ import {
   acceptReading,
   type DataState,
   type DataStated,
+  laterAmong,
   openReadingProposals,
   proposeReading,
   standingOfData,
@@ -63,6 +64,32 @@ const dated = (w: World, document: Id<string>, day: string) =>
 const states = async (w: World, who: Who, asked: Parameters<typeof statesOfData>[2]) =>
   value(statesOfData(w.interpreting, await w.as(who), asked)).flatMap((one) => one.states);
 const brief = (found: readonly DataState[]) => found.map(({ document, state: is, dated: by }) => [document, is, by]);
+
+/** A world whose store is watched: how many statements were run and rows read since the last time it was asked. */
+async function watched(durable: DurableObjectState, env: Parameters<typeof world>[1]) {
+  let ran: SqlStorageCursor<Record<string, SqlStorageValue>>[] = [];
+  const over = <T extends object>(target: T, others: object): T =>
+    new Proxy(target, {
+      get: (_, key) => {
+        if (key in others) return Reflect.get(others, key) as unknown;
+        const member = Reflect.get(target, key) as unknown;
+        return typeof member === "function" ? (member.bind(target) as unknown) : member;
+      },
+    });
+  const exec = (...given: Parameters<SqlStorage["exec"]>) => {
+    const cursor = durable.storage.sql.exec(...given);
+    ran.push(cursor);
+    return cursor;
+  };
+  const storage = over(durable.storage, { sql: over(durable.storage.sql, { exec }) });
+  const w = await world({ id: durable.id, storage } as DurableObjectState, env, { text: true });
+  const spent = () => {
+    const [statements, rows] = [ran.length, ran.reduce((sum, { rowsRead }) => sum + rowsRead, 0)];
+    ran = [];
+    return { statements, rows };
+  };
+  return { w, spent };
+}
 
 export const Cases = casesObject({
   // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
@@ -335,26 +362,7 @@ export const Cases = casesObject({
     durable,
     env,
   ) => {
-    let statements = 0;
-    const sql = new Proxy(durable.storage.sql, {
-      get: (target, key) => {
-        const member = Reflect.get(target, key) as unknown;
-        if (typeof member !== "function") return member;
-        if (key !== "exec") return member.bind(target) as unknown;
-        return (...given: Parameters<SqlStorage["exec"]>) => {
-          statements += 1;
-          return target.exec(...given);
-        };
-      },
-    });
-    const storage = new Proxy(durable.storage, {
-      get: (target, key) => {
-        if (key === "sql") return sql;
-        const member = Reflect.get(target, key) as unknown;
-        return typeof member === "function" ? (member.bind(target) as unknown) : member;
-      },
-    });
-    const w = await world({ id: durable.id, storage } as DurableObjectState, env, { text: true });
+    const { w, spent } = await watched(durable, env);
     await w.entity("institution", CITY);
     const documents: Id<string>[] = [];
     /** Six more that hold the count: two of them final, one limited to a project, one out of use, the first three dated. */
@@ -375,14 +383,18 @@ export const Cases = casesObject({
     /** What asking about all of them together costs, once each is found to be answered as it is alone. */
     const cost = async (who: Who) => {
       const ctx = await w.as(who);
-      const before = statements;
+      spent();
       const together = statesOfDocuments(w.interpreting, ctx, documents);
-      const spent = statements - before;
-      assert.deepEqual(
-        together,
-        documents.map((document) => statesOfData(w.interpreting, ctx, { document })),
-      );
-      return { together, spent };
+      const { statements } = spent();
+      const alone = documents.map((document) => {
+        const [standing, of] = [
+          standingOfData(w.interpreting, ctx, document),
+          statesOfData(w.interpreting, ctx, { document }),
+        ];
+        return standing.ok && of.ok ? { ok: true, value: { standing: standing.value, states: of.value } } : of;
+      });
+      assert.deepEqual(together, alone);
+      return { together, statements };
     };
     await sixMore();
     const six = await cost("cy");
@@ -392,11 +404,58 @@ export const Cases = casesObject({
     const [, night, , , limited, away] = twelve.together;
     assert.ok(night?.ok && limited?.ok === false && away?.ok === false);
     assert.deepEqual([limited.code, away.code], ["document_unknown", "document_not_in_use"]);
-    const later = night.value.flatMap((one) => one.states).filter((one) => one.state === "later");
+    const { later = [], more } = laterAmong(night.value.states) ?? {};
     assert.deepEqual(
-      later.map(({ document }) => documents.indexOf(document)),
-      [8, 7, 6, 0],
+      later.map(({ document, standing }) => [documents.indexOf(document), standing]),
+      [
+        [8, "partial"],
+        [7, "preliminary"],
+        [6, "final"],
+        [0, "final"],
+      ],
     );
-    assert.ok(twelve.spent < 2.5 * six.spent, `${six.spent} statements for six, ${twelve.spent} for twelve`);
+    assert.equal(more, false);
+    const [n, twice] = [six.statements, twelve.statements];
+    assert.ok(twice < 2.5 * n, `${n} statements for six, ${twice} for twelve`);
+  },
+  // canon:56px7a — No test depends on load, and load on a copy never causes an error
+  "documents that measure the same of others over the same days don't each read what the others hold": async (
+    durable,
+    env,
+  ) => {
+    const { w, spent } = await watched(durable, env);
+    const documents: Id<string>[] = [];
+    /** Three more, each with a count of ten towns that no other has. */
+    const threeMore = async () => {
+      for (const _ of Array(3).keys()) {
+        const heading = `Certified results, copy ${documents.length + 1}`;
+        const document = await read(w, heading);
+        const { measures, ...rest } = told(heading, "final");
+        const data: DataStated[] = [];
+        for (const n of Array(10).keys()) {
+          const name = `Town ${documents.length * 10 + n + 1}`;
+          await w.entity("institution", name);
+          data.push({ ...rest, measures: measures && { ...measures, of: [{ name }] } });
+        }
+        await w.done("ann", stateReading, { document, data, justification: "I read them." });
+        documents.push(document);
+      }
+    };
+    const cost = async () => {
+      const ctx = await w.as("ann");
+      spent();
+      const answers = statesOfDocuments(w.interpreting, ctx, documents);
+      const { rows } = spent();
+      for (const answer of answers) {
+        const { standing, states: of } = value(answer);
+        assert.ok(standing !== "not_read" && of.length === 10 && of.every(({ states: others }) => others.length === 0));
+      }
+      return rows;
+    };
+    await threeMore();
+    const three = await cost();
+    await threeMore();
+    const six = await cost();
+    assert.ok(six < 2.5 * three, `${three} rows read for three, ${six} for six`);
   },
 });
