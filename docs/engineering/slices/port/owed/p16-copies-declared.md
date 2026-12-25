@@ -5,8 +5,8 @@ Harvest map §6 item 556. `source_link` and `source_link_replaced` of `substrate
 ## Met
 
 - `substrate/people`, of [`w5-sources-contracts.md`](w5-sources-contracts.md), "Owed by others": `OwnerLocked` in place of readings for its two tables; and of "who declares which" the part that names it.
-- `substrate/people`, of [`w4-organisations-contracts.md`](w4-organisations-contracts.md): the export class of its two tables. `PEOPLE_READINGS` says that they have no reading.
-- `substrate/people`, of [`p16-store-copies.md`](p16-store-copies.md), "Must act", and [`w4-people.md`](w4-people.md): notice `n2jwbxa3a`. `nrh79ka8y` is closed already.
+- `substrate/people`, of `w4-organisations-contracts.md` (in git): the export class of its two tables. `PEOPLE_READINGS` says that they have no reading.
+- `substrate/people`, of [`p16-store-copies.md`](p16-store-copies.md), "Must act", and `w4-people.md` (in git): notice `n2jwbxa3a`. `nrh79ka8y` is closed already.
 - `tools/workers-test`: `takeCopy` asked an export for the rows of a table that leaves only locked, which are refused. It passes one over, as it does one that never leaves.
 
 ## Owed by others
