@@ -31,3 +31,4 @@ Of no job yet:
 
 - `slice/export` * -> none: who uses a changed item is brought into step here, but `app/plane`, which passes the ops on and reads no kind.
 - `slice/restore` * -> none: the same.
+- `tool/team-copy` * -> none: `runProgram` takes and answers what it did, and prints a few lines more; its words are in step here.
