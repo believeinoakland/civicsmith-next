@@ -28,9 +28,9 @@ On paper, for the unit that writes the code to make true. The notices are closed
 - Every refusal that names something tells it as a fact (rule: what a refusal tells, in both heads).
 - `expungeFromDraft` asks for the password; `draftsExpungedUnderHold` says what the hold was asked of (`over`), which is the project: `kernel/store` asks of one bundle, and a hold on any case of the project answers for it.
 - `intake/inbox`: who sees a reader's item is answered for a member who is away as in a session of theirs (`w5-sources-contracts.md`).
-- Two faults of this family that no notice named, mended in the words:
-  - In a team's copy put back, `grants` showed each link as live though its secret can't be known there, and `setDraftCase` then wanted an owner. `reviewCopiesRebuild` ends them (`copy_put_back`).
-  - A member who records an acknowledgment of an earlier statement works on the draft, as `draftsWorkedAfter` says, and the code didn't note it: `copyJoined` with `nothing`.
+- Two flaws of this family on `main`, seen in the code and not run, raised as notices with this page and mended in the words; the code's pull request closes them:
+  - `n4wt9zenx`: in a team's copy put back, `grants` showed each link as live though its secret can't be known there, and `setDraftCase` then wanted an owner. `reviewCopiesRebuild` ends them (`copy_put_back`).
+  - `nk27zmq85`: a member who records an acknowledgment of an earlier statement works on the draft, as `draftsWorkedAfter` says, and the code didn't note it: `copyJoined` with `nothing`.
 
 ## Owed by others
 
@@ -54,7 +54,7 @@ On paper, for the unit that writes the code to make true. The notices are closed
 - `slice/publication` and `slice/public-docket`: `removedFrom` and `barsOver` as their papers have them, on `main` before this family's code.
 - **The plan of the splits, for the coordinator:**
   - `splits/ORDER.md`, the row of wave 9: this family has no job for users, before or after. "How a split goes", point 4: "The family of `case-drafts` lands as one pull request, though its code is moved: what goes up to `review-copies` can't be passed on from beneath."
-  - `splits/README.md`, the row of case-drafts: `case-drafts` 72 (74 bound), `review-copies` 71 (73 bound), measured on the contracts.
+  - `splits/README.md`, the row of case-drafts: `case-drafts` 73 (75 bound), `review-copies` 72 (74 bound), measured on the contracts.
   - `splits/case-drafts.md`, at its head: "The contracts are in `contracts/`. `NothingThere` and `ChangedFirst` are `slice/case-drafts`'; `case-drafts` and `review-copies` land together: see [`w9-case-drafts-contracts.md`](../port/owed/w9-case-drafts-contracts.md)."
 
 ## Owes
@@ -80,9 +80,9 @@ For whoever writes the code, by piece. It is moved as it is, but for what stands
 
 **In what order, and in how many pull requests:** one, `main` whole after it: `slice/case-drafts`, `slice/review-copies`, `app/plane`, `edge/words`, `ui/published`, five. It can't be parted: the 72 items go up, so the old package can't pass them on, and a draft whose copy is not there yet would take acts away from members. No job for users comes before it or after it. Beneath it first: the publication family of wave 5, `intake/inbox`, `intake/withholding`, and the worlds' jobs of waves 5 to 8, which open the same `test/workers/world.ts`.
 
-- **To be asked of Bob** in the viewer by whoever lands this page, each decided meanwhile as recommended (item 494); no open question on the entry asks it:
-  - on `vkn739`: a sentence of a draft may hold a telephone number or a street address, and a copy can go to somebody outside. What does that reader see? *Context:* a person's number is never published, and their home address only in a document that a case carries. The rule doesn't reach an office's or an organization's, nor the address of a building that a case is about; but words don't show whose one is. A name with either in it is refused, an office's too (item 412 (f)): that was stricter than the canon, for names and addressees alone. The check before publishing (`home_detail_told`) stops only a number or an address that a member has already covered in a document of the case. *Options:* (a) each is covered, in the copy they open and in the saved file, unless a member has written it down as an office's, an organization's or a place's; members see what is covered; (b) every one is covered, whoever's it is; (c) every one is shown; (d) only what was covered in a document of the case is covered, as that check does; (e) members look through the draft for them before a link works, as they do through each document before a case is prepared (`checkHomeDetails`); (f) a sentence with one is refused as it is written. *Costs:* (a) a member has one more thing to write, and may be wrong about whose it is; (b) a case about a named building can't be read whole before it is published, though it can after; (c) somebody's home address may leave the team, which can't be called back; (d) the same, wherever no document of the case has it or nobody has looked yet; (e) one more act before every link, though most drafts hold none; (f) a draft can't say where a building stands. *Chosen:* (a). Do you agree, Bob?
-  - on `fef1ad`: a draft was shared, and then something it cites may be shown no more: a court order names it, its source withdrew, or it was limited to other projects. What does the reader see of the sentences that cite it, or that cite a finding which rests on it? *Context:* the evidence drawn into the copy is hidden from everybody at once, until an editor draws it again. The sentences are members' own words, and today they stay. *Options:* (a) those sentences are covered whole at once, and members are told which, so that they can reword them; so is one of which it can't be told; (b) only the evidence is hidden, as today, and the sentences stay; (c) the whole link stops until an editor has dealt with it. *Costs:* (a) a sentence that gives nothing away is covered too, and many may be where one document bears a main finding; (b) a sentence may repeat what the order names, or what the source said; (c) one document shuts out every reader of the draft. *Chosen:* (a). Do you agree, Bob?
+- **Asked of Bob** in the viewer, each decided meanwhile as recommended (item 494); his answers govern:
+  - `qemvg2wn7`, on `vkn739`: what a reader outside sees of a telephone number or a street address in a draft's sentence. Written so: covered, unless a member wrote it down among the draft's `offices`.
+  - `q8x8b8y9a`, on `fef1ad`: what a reader sees of the sentences that rest on what may be shown no more. Written so: they are covered whole, and members are told which.
 
 ## For the canon
 
