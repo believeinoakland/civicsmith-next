@@ -8,7 +8,6 @@
   },
   "dependencies": {
     "@civicsmith/clock": "workspace:*",
-    "@civicsmith/intake-acquisition": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
@@ -39,6 +38,7 @@
     "@civicsmith/substrate-people": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
+    "@civicsmith/world-acquisition": "workspace:*",
     "@civicsmith/world-analysis": "workspace:*",
     "@civicsmith/world-capture": "workspace:*",
     "@civicsmith/world-norms": "workspace:*",

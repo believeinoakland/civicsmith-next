@@ -69,7 +69,7 @@ export function currentOf(
       chain: ROWS_CHAIN,
       ...NO_READING,
     });
-  const cited = citedFacts(state.given.acquiring, document);
+  const cited = citedFacts(state.given.text, document);
   if (cited.ok) {
     const { facts, chain, pictures, reading } = cited.value;
     return accept({

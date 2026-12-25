@@ -11,6 +11,9 @@
       "path": "../.."
     },
     {
+      "path": "../../../../kernel/notice"
+    },
+    {
       "path": "../../../../../tools/workers-test/test/workers"
     }
   ]

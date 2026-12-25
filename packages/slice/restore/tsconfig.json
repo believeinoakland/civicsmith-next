@@ -13,6 +13,9 @@
       "path": "../../kernel/credentials"
     },
     {
+      "path": "../../kernel/notice"
+    },
+    {
       "path": "../../kernel/ops"
     },
     {
