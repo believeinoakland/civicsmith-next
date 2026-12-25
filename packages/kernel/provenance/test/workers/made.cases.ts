@@ -108,7 +108,7 @@ export const Cases = casesObject({
   },
 
   // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
-  "a part of a page an archive served reaches the publisher by a second hop, and must say when the archive took it":
+  "a part of a page an archive served reaches the publisher by a second hop, which says when the archive took it or that it isn't known":
     async (s) => {
       const w = await world(s);
       const replay = `https://web.archive.org/web/2024/${PAGE}`;
@@ -136,7 +136,20 @@ export const Cases = casesObject({
         ],
       );
       assert.equal(authority.status, "undetermined");
-      refusedWith(file(w, "logo", { ...part, archivedAt: null }), "observation_malformed");
+      const untold = value(file(w, "logo", { ...part, archivedAt: "not_told" })).hops;
+      assert.deepEqual(
+        untold.map(({ who, asserts, evidence, binding }) => [who, asserts.at, JSON.parse(evidence), binding]),
+        [
+          ["web.archive.org", SERVED, { kind: "served_with_page", page: digest("page") }, "bound"],
+          [
+            "clerk.example.gov",
+            null,
+            { kind: "archive_claim", archive: "web.archive.org", archived_at: "not_told" },
+            "stated",
+          ],
+        ],
+      );
+      refusedWith(file(w, "seal", { ...part, archivedAt: null }), "observation_malformed");
     },
 
   // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party

@@ -14,6 +14,7 @@ import {
   identifier,
   layout,
   press,
+  type Reading,
   row,
   said,
   state,
@@ -22,6 +23,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { failingTold, type Looks, notRunTold } from "./followed.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, entityNamed, gapless, note, pager, sortOf } from "./parts.ts";
 import { onceMore, type Part, turning } from "./person-page.ts";
@@ -50,28 +52,31 @@ export const settings = (every: FollowSettings["every"], access: FollowSettings[
   archiveSave: "team_setting",
 });
 
-/** One thing followed, and, where it isn't being read, why. */
+/** One thing followed, and, where it isn't being read or its looks bring nothing, why. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
-const followRow = ({ follow, subject, settings: { every }, running }: Follow): View =>
-  row({
+function followRow(one: Follow, looks: Reading<Looks> | undefined): View {
+  const { follow, subject, settings, running } = one;
+  return row({
     key: follow,
     mark: withIcon("changed"),
     words: [
       said(codeWord("following", subject.of)),
       ...(subject.of === "register_query" ? [called(": "), identifier(subject.identifier)] : []),
     ],
-    end: said(running.runs ? codeWord("standing", every) : "screen.person.follow-not-read"),
-    beneath: running.runs ? null : running.why.map((why) => said(codeWord("following", why))),
+    end: said(running.runs ? codeWord("standing", settings.every) : "screen.person.follow-not-read"),
+    beneath: notRunTold(one),
+    says: failingTold(one, looks),
   });
+}
 
 const followed = ({ more, view }: Part): ViewPart =>
   more.follows === undefined
     ? null
-    : state(more.follows, ({ items, next }) =>
+    : state(more.follows, ({ given: { items, next }, more: looks }) =>
         items.length === 0 && view.memory.turned.follows.length === 0
           ? null
           : together(
-              layout("sheet", ...items.map(followRow)),
+              layout("sheet", ...items.map((one) => followRow(one, looks[one.follow]))),
               pager("follows", view.memory.turned.follows, next, turning(view, "follows")),
             ),
       );

@@ -137,11 +137,14 @@ export type StatedAssertion = "stated";
  *  redacted copy they made themselves, or the system for a file cut from a container or a copy it redacted; for
  *  material someone gave it is where that came from: the giver in the member's own words, or, for an unnamed sender,
  *  the id of the knock's receipt, which names no one; and `null` where that never left the copy it was received in
- *  (`GiverNotCarried`). The receipt's `source` says which. Built by the system, never
- *  accepted from a caller. */
+ *  (`GiverNotCarried`). The receipt's `source` says which. `at` is `null` where no time is asserted: for material
+ *  someone gave, for a file of an imported case, and for a publisher reached through an archive that didn't say when it
+ *  took the bytes, whose evidence, of the kind `archive_claim`, then gives `archived_at` as `not_told`. Built by the
+ *  system, never accepted from a caller. */
 // canon:8tkvq7 — Hop
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 export type Hop = {
   readonly who: string | null;
   readonly asserts: {
@@ -391,13 +394,16 @@ export type Unpacked = {
  *  and its document; which arrival of the page it was served with, by the member that fetch presented as and the
  *  instant of its receipt, since the same page may have been fetched more than once; the part's own address; the
  *  address it was fetched from; the host or archive that served it and when; and, for an arrival an archive served,
- *  when the archive took the part (`null` for any other). The rest of the fetch, by what directed and signed in as
+ *  when the archive took the part, or `not_told` where the archive didn't say (`null` for any other arrival). For
+ *  `not_told`, the part's hop to its publisher has `null` as its `at`, and its evidence, of the kind `archive_claim`,
+ *  gives `archived_at` as `not_told`. The rest of the fetch, by what directed and signed in as
  *  whom, is that arrival's: provenance reads it from its receipt, and the capturing component states none of it. Where a
  *  run made the page's address from one it had found, the part's receipt names the run and not that address. The
  *  part's receipt is absent, as an unpacked file's is, to a caller from whom the page's document is kept away. */
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 export type ServedWithPage = {
   readonly route: "with_page";
   readonly page: Sha256Hex;
@@ -407,7 +413,7 @@ export type ServedWithPage = {
   readonly retrievedFrom: string;
   readonly servedBy: string;
   readonly servedAt: Instant;
-  readonly archivedAt: Instant | null;
+  readonly archivedAt: Instant | "not_told" | null;
 };
 /** The capture is a redacted copy of another: the original's digest and its document; whether Civicsmith made the copy
  *  or a member did with a tool of their own; the member whose act it was and when; and each removal's class and reason,
@@ -586,7 +592,7 @@ export type CaptureUnhomed = "capture_unhomed";
  *  that member's own call nor one of the scheduler's class recording what a run directed; or a fetch in a member's own
  *  browser is recorded in a call that is no member's own, does not say that its connection was unprotected where its address is one over http or says so
  *  where it is not, or states a copy as `CopyStated` could not be; or a file of an imported case that was given as files
- *  is recorded in a call that is neither a member's own nor of the scheduler's class; or a page's part says when an archive took it where no archive served that arrival of the page,
+ *  is recorded in a call that is neither a member's own nor of the scheduler's class; or a page's part says that an archive took it where no archive served that arrival of the page,
  *  or does not where one did; or a redacted copy is its original's own bytes, names no removal, or one with no class or no reason.
  *  A member's own call is one of the interface's class whose caller is the member. */
 export type ObservationMalformed = "observation_malformed";

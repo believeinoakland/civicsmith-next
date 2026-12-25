@@ -33,6 +33,7 @@ type Met = Codes<
   | Provenance.OwnBrowserMeans
   | At<Provenance.Unpacked, "route">
   | At<Provenance.ServedWithPage, "route">
+  | At<Provenance.ServedWithPage, "archivedAt">
   | At<Provenance.Redacted, "route">
   | At<Provenance.Redacted, "made">
   | At<Provenance.InPerson, "route">
@@ -46,6 +47,7 @@ type Met = Codes<
 /** What nobody meets, each with why (`UnmetWhy`). */
 const UNMET = {
   act: "shape",
+  not_told: "between_programs",
 } as const satisfies Unworded<Met>;
 
 export const provenance = vocabulary<Met, typeof UNMET>()({

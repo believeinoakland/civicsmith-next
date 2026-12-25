@@ -9,3 +9,4 @@ workersSuite(new URL("./workers/removed.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/find.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/listed.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/resting.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/locked.cases.ts", import.meta.url));
