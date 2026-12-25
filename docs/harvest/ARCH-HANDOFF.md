@@ -2,19 +2,19 @@
 
 As of 25 December 2026, 21:57 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
-**The porting session is Port #19, `session_01RAN5emo7ZpmN9Vde1ZVC14`, depth 13,** started by Bob on 25 December, 20:49 UTC, and it has taken over. Of what it began with, rw-1, rw-2 and obligation-forms-1-cut are on `main`; `claude/rw-3` (785) and `claude/rs-listed` (783) are open. It finishes `claude/w8-follow-readings` and `claude/w9-registers-pieces` too. Port #18 (`session_01RAN5eoGYMVF2A8QHhPiWjN`) starts nothing new; of what it still had running, `claude/w8-question-family` has not landed. Bob has written again since about 14:45 UTC that day; his last answer in the viewer is of 21:03, and no question is open.
+**The porting session is Port #19, `session_01RAN5emo7ZpmN9Vde1ZVC14`, depth 13,** started by Bob on 25 December, 20:49 UTC, and it has taken over. Of what it began with, rw-1 to rw-3 and obligation-forms-1-cut are on `main`; `claude/rs-listed` (783) is open. It finishes `claude/w8-follow-readings` and `claude/w9-registers-pieces` too. Port #18 (`session_01RAN5eoGYMVF2A8QHhPiWjN`) starts nothing new; of what it still had running, `claude/w8-question-family` has not landed. Bob has written again since about 14:45 UTC that day; his last answer in the viewer is of 21:03, and no question is open.
 
 ## To do first
 
 1. Tell Port #19 that you have taken over from Arch #13, and nothing more.
 2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 21:03:26 UTC on 25 December is recorded (items 753 to 774, and 799), folded and marked applied, but for one that is applied with a later fold ("Folds"): `qr37stc50` (item [772](rulings/772.md)). `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 807.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771, 772, 775, 777 to 782 and 784, are numbered, and none is left out (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
-4. **Once 783 (`claude/rs-listed`) is on `main`:** number its decisions; reword `1g9bz7` and `1a76ee` by "For the canon" in its page `port/owed/rs-listed.md` (what a followed portal lists isn't asked about yet), and `SUMMARY.md`, "A less final document", which says "not built yet". **Once 785 (`claude/rw-3`) is:** number its decisions, and say in item [790](rulings/790.md) that all thirteen refuse; nothing to fold.
+3. **Next free item: 808.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771, 772, 775, 777 to 782, 784 and 785, are numbered, and none is left out (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
+4. **Once 783 (`claude/rs-listed`) is on `main`:** number its decisions; reword `1g9bz7` and `1a76ee` by "For the canon" in its page `port/owed/rs-listed.md` (what a followed portal lists isn't asked about yet), and `SUMMARY.md`, "A less final document", which says "not built yet".
 5. Fold for the port when it asks ("Folds").
 
 ## Where the port stands
 
-**Every contract is on `main`, on paper or in code, and folded,** but two of the docket's three. What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. The registers' contracts are written anew (715, item [730](rulings/730.md)), and Bob has agreed to their cut. Read on `main` at 4ce017cc3; "on a branch" is what GitHub shows, not that it is sound.
+**Every contract is on `main`, on paper or in code, and folded,** but two of the docket's three. What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. The registers' contracts are written anew (715, item [730](rulings/730.md)), and Bob has agreed to their cut. Read on `main` at f938aebc1; "on a branch" is what GitHub shows, not that it is sound.
 
 | Wave | Code on `main` | Code not there yet |
 |---|---|---|
@@ -45,7 +45,7 @@ As of 25 December 2026, 21:57 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 
 **Nothing else that the port has asked for waits,** but what is listed below. File safety's three (`5e6awq`, `9td2dh`), `kernel/record-forms` (`2aj85f`), `substrate/money-sums` (`h4cjzp`) and `substrate/obligation-forms` (`2c0b51`) are folded.
 
-**Reasons that begin with a web address** (item [790](rulings/790.md)): `pv4be6` holds for every reason that nothing can cut later. Of the thirteen packages of the substrate that owed it, nine do it on `main` (items [801](rulings/801.md) to [803](rulings/803.md)); `analysis`, `datasets`, `interest-checks` and `ties` follow with 785, and `declineReading` of `intake/interpretation` with 783. The other packages above the substrate that keep reasons haven't been gone through.
+**Reasons that begin with a web address** (item [790](rulings/790.md)): `pv4be6` holds for every reason that nothing can cut later. The thirteen packages of the substrate that owed it all do it on `main` (items [801](rulings/801.md) to [803](rulings/803.md), and [807](rulings/807.md)); `declineReading` of `intake/interpretation` follows with 783. The other packages above the substrate that keep reasons haven't been gone through.
 
 **To apply one:** read the entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` for each package whose list it makes out of date; rename the file without `-WAITS`; name the change in its item; `canon applied <question> <change> --as architect`.
 

@@ -1671,6 +1671,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **804** [The federal limit on campaign finance data is told to every team, whatever its profiles state](rulings/804.md). 25 December, a session, under Bob's delegation
 - **805** [The outside security tools have their package, `intake/file-tools`](rulings/805.md). 25 December, a session, under Bob's delegation
 - **806** [An import given again under its caller's mark is told what it wrote](rulings/806.md). 25 December, a session, under Bob's delegation
+- **807** [What counts as a member's reason in the last four packages of the substrate](rulings/807.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
