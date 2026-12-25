@@ -8,7 +8,7 @@ As of 25 December 2026, 18:50 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 
 1. Tell Port #18 that you have taken over from Arch #13, and nothing more.
 2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 18:41:13 UTC on 25 December is recorded (items 753 to 774), folded and marked applied, but for three that are applied with a later fold ("Folds"): `qcy604rqg` and `qfs76g4mf` (item [770](rulings/770.md)) and `qr37stc50` (item [772](rulings/772.md)). `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 778.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739 and 740, are numbered (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
+3. **Next free item: 779.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740 and 742, are numbered (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721 and 724 hold none of their own).
 4. Fold for the port when it asks ("Folds").
 
 ## Where the port stands

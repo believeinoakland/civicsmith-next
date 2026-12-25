@@ -1642,6 +1642,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **775** [The contracts of `intake/file-safety`'s three pieces](rulings/775.md). 25 December, a session, under Bob's delegation
 - **776** [What a document says of its data, and which of two is the later state](rulings/776.md). 25 December, a session, under Bob's delegation
 - **777** [A list that several members read, and the question for a reason, never tell of a more final document that somebody may not see](rulings/777.md). 25 December, a session, under Bob's delegation
+- **778** [What a table's source says of its data is held beside the table, and a member's word goes before what its cells were read as](rulings/778.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
