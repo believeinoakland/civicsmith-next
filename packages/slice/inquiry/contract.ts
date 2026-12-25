@@ -23,6 +23,7 @@ import type {
   ArgumentsMalformed,
   CapabilityMissing,
   ContributeReader,
+  HiddenReader,
   NotASession,
   PositionCode,
   PositionReader,
@@ -201,9 +202,18 @@ export const inquiryRebuild: (inquiries: Inquiries) => OwnerRebuild = inquiryReb
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindReader = () => readonly string[];
 
+/** Answers what one of the things a question was raised from is, for its item: its kind, and its title, `null` where it
+ *  has none; or `null` where the call may see nothing of that id, which the item then leaves out. It answers for every
+ *  kind of thing the record holds but a question, which inquiry names by its words. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+export type InstanceNamer = (
+  ctx: CallContext,
+  id: string,
+) => Promise<{ readonly kind: string; readonly title: string | null } | null>;
+
 /** What inquiry is given at startup: its store handle; the two handles of `slice/question-keeping`; its holds on
- *  ops, the scheduler, and items, bound with `INQUIRY_ITEMS`; the handle by which a requirement is read; authority's
- *  readers; the team's jurisdiction, in whose zone a day is read; the clock and the randomness; and the scheduler's
+ *  ops, the scheduler, and items, bound with `INQUIRY_ITEMS`; the handle by which a requirement is read; the reader of
+ *  what a question was raised from; authority's readers, with whether a project is hidden; the team's jurisdiction, in whose zone a day is read; the clock and the randomness; and the scheduler's
  *  own context, admitted by the composition root once the whole Durable Object is started, under which nothing is
  *  written in a member's name. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -215,9 +225,11 @@ export type InquiryStart = {
   readonly scheduler: SchedulerHold;
   readonly items: ItemHold;
   readonly norms: Norms;
+  readonly named: InstanceNamer;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly fence: ProjectFence;
+  readonly hidden: HiddenReader;
   readonly activeMember: ActiveMemberReader;
   readonly jurisdiction: () => Jurisdiction;
   readonly clock: Clock;
@@ -232,6 +244,12 @@ export type RegistrationRefused = "registration_refused";
 // canon:hn6nna — A machine-surfaced question nobody acts on is deferred with its reason, and never vanishes
 export const SURFACED_WAITS_DAYS: 30 = SURFACED_WAITS_DAYSImpl;
 
+/** Why the system deferred a question: no member acted on it in `SURFACED_WAITS_DAYS`. Wherever a question set aside, or
+ *  that line of its history, names nobody as its author, the reason is this code, and no member's words. */
+// canon:hn6nna — A machine-surfaced question nobody acts on is deferred with its reason, and never vanishes
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export type NobodyActed = "no_member_acted";
+
 /** Takes what inquiry is given; registers its producer of items and its consumer; provides every op below; and
  *  returns the handle, or refuses. Called once by the composition root, at startup, after `slice/question-keeping`
  *  and before `slice/question-reading` and `slice/citing`. `personsNamed` admits a member's session and the
@@ -242,7 +260,9 @@ export const SURFACED_WAITS_DAYS: 30 = SURFACED_WAITS_DAYSImpl;
  *  anything within its transaction.
  *
  *  **`inquiry-ageing`,** its consumer, defers a surfaced question no member has acted on in `SURFACED_WAITS_DAYS`,
- *  saying that this is why. It loses nothing, and a member may still take it up. It reads the question again in the
+ *  saying that this is why (`NobodyActed`). That a project draws on it is a member's act too, and none is deferred
+ *  while a project draws on it that everybody who sees the question may learn of; what any other project makes of it
+ *  changes nothing. None is deferred while `drawings_untold` is answered. It loses nothing, and a member may still take it up. It reads the question again in the
  *  transaction that defers it, so that a member's act wins. It takes a bounded batch a firing, does its work before
  *  it marks it done, and wants no wake with nothing to do. What has waited longer than a whole cadence goes first;
  *  the rest in the order of what each question serves (`registerWorkOrder`), and of those alike the longest waiting. */
@@ -388,7 +408,8 @@ export type OpensToTeam = "opens_to_team";
 /** Takes a question the machine surfaced, whether or not it has been deferred for want of an act, the member's own
  *  words for it, or `null` to take it as it stands, and the persons they mean to name; and opens it as a question a
  *  member asks, keeping that the machine raised it, who took it up and whether they reworded it. One surfaced while its
- *  project was a member's own private matter stays limited to it. Rung: reversible. */
+ *  project was a member's own private matter stays limited to it. A finding of a published case is taken up as it
+ *  stands, and in other words only once it is reopened. Rung: reversible. */
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -396,7 +417,7 @@ export type OpensToTeam = "opens_to_team";
 export const takeUpQuestion: Op<
   { readonly question: string; readonly words: string | null; readonly acknowledged: readonly string[] },
   QuestionWritten & { readonly limited: boolean },
-  ActRefused | NotSurfaced | OpensToTeam | TextMalformed | PersonUnacknowledged,
+  ActRefused | NotSurfaced | OpensToTeam | InPublishedCase | TextMalformed | PersonUnacknowledged,
   "authored"
 > = takeUpQuestionImpl;
 /** Takes a question the machine surfaced that is limited to a hidden project, how the member saw it, the member's own
@@ -418,6 +439,7 @@ export const takeUpForTeam: Op<
   | ActRefused
   | NotSurfaced
   | NotLimited
+  | InPublishedCase
   | NotTheAsker
   | RestsOnLimited
   | QuestionMoved

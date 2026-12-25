@@ -14,7 +14,9 @@ import {
   questionsFrom,
   writeHeld,
 } from "@civicsmith/slice-question-keeping";
+import type * as C from "../contract.ts";
 import { SURFACED_WAITS_DAYS } from "./declare.ts";
+import { drawnBeforeAll, isUntold } from "./drawings.ts";
 import { runIn, type State } from "./state.ts";
 import { PASSED_OVER } from "./tables.ts";
 import { accept, must } from "./values.ts";
@@ -23,8 +25,7 @@ import { accept, must } from "./values.ts";
 const WAITS = SURFACED_WAITS_DAYS * 24 * 60 * 60 * 1000;
 const BATCH = 20;
 const AT_ONCE = 200;
-/** Why the system defers a question, as a code: with no member as its author, it is no member's words. */
-const WHY = "no_member_acted";
+const WHY: C.NobodyActed = "no_member_acted";
 
 /** Every question surfaced and not taken up, the longest surfaced first, but for those passed over. */
 function surfaced(state: State): readonly QuestionId[] {
@@ -60,17 +61,23 @@ function waitingSince(state: State, { id, at }: HeldQuestion): number {
   }
 }
 
+/** When a question's wait is over, or `null` while a project draws on it that all its readers may learn of. That one
+ *  came to draw on it, or stopped, is a member's act too. */
+// canon:hn6nna — A machine-surfaced question nobody acts on is deferred with its reason, and never vanishes
+function overAt(state: State, question: HeldQuestion): number | null {
+  const drawn = drawnBeforeAll(state, question);
+  return drawn.now ? null : Math.max(waitingSince(state, question), drawn.last) + WAITS;
+}
+
 /** The questions, each with when its wait is over, the longest surfaced first. No wait is over sooner than one from the
- *  surfacing, so whoever wants none later than an instant reads on only until one was surfaced too late for it. */
+ *  surfacing, so whoever wants none later than an instant reads on only until one was surfaced too late for it. While it
+ *  can't be told which are drawn on there is none, and the firing that tells it asks again. */
 function* waits(state: State, ctx: CallContext) {
+  if (isUntold(state)) return;
   for (const id of surfaced(state)) {
     const question = heldQuestion(state.given.held, ctx, id);
-    if (question.ok)
-      yield {
-        id,
-        soonest: Date.parse(question.value.at) + WAITS,
-        over: waitingSince(state, question.value) + WAITS,
-      };
+    const over = question.ok ? overAt(state, question.value) : null;
+    if (question.ok && over !== null) yield { id, soonest: Date.parse(question.value.at) + WAITS, over };
   }
 }
 
@@ -105,8 +112,9 @@ const defer = (state: State, ctx: CallContext, id: QuestionId, by: number): bool
   must(
     state.transact(ctx, (tx) => {
       const found = heldQuestion(state.given.held, ctx, id);
-      if (!found.ok || found.value.state !== "surfaced" || waitingSince(state, found.value) + WAITS > by)
-        return accept(false);
+      if (!found.ok || found.value.state !== "surfaced") return accept(false);
+      const over = overAt(state, found.value);
+      if (over === null || over > by) return accept(false);
       const act = { did: "set_aside", said: { reason: WHY }, acknowledged: [] } as const;
       const done = writeHeld(state.given.writing, tx, ctx, found.value, { state: "deferred" }, act);
       // What refuses it, such as that it is a finding of a published case, doesn't pass.

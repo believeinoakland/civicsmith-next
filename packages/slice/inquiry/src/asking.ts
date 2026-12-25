@@ -18,7 +18,7 @@ import {
 import { NORM_ID, normOf, portionsOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { actOn, actRefused, judged, projectRefused, State, written } from "./state.ts";
+import { actOn, actRefused, isEarlier, judged, projectRefused, State, written } from "./state.ts";
 import { accept, neverBy, refuse } from "./values.ts";
 
 // ---- persons a question names ----
@@ -204,10 +204,15 @@ export async function tieRun(state: State, ctx: CallContext, args: ArgsOf<typeof
     if (!tied.ok) return tied;
     const reason = args.reason === null ? accept(null) : textJudged(args.reason, "reason");
     if (!reason.ok) return reason;
-    // Nothing that stands on it is told of a change where there is none.
-    if (tied.value.length === 0 && going.size === 0) return accept({ question: question.id });
     const by = { by: ctx.caller, at: state.instant(), seen: true };
     const about = [...staying, ...tied.value.map((subject) => ({ subject, ...by }))];
+    const had = new Set(question.about.map(({ subject }) => nameOf(subject)));
+    // Nothing that stands on it is told of a change where there is none, one both untied and tied being none. Nothing is
+    // written then, so what the writing would refuse of any act is refused here.
+    if (about.length === had.size && about.every(({ subject }) => had.has(nameOf(subject)))) {
+      if (question.state === "divided") return refuse("question_divided");
+      return isEarlier(state, tx, ctx, question) ? refuse("question_earlier") : accept({ question: question.id });
+    }
     const said = { reason: reason.value, acknowledged: args.acknowledged };
     const done = written(state, tx, ctx, "tieSubjects", question, { about }, said);
     return done.ok ? accept({ question: done.value.id }) : done;

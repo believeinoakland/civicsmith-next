@@ -49,6 +49,11 @@ export const Cases = casesObject({
       await w.pass(2 * DAY);
       assert.deepEqual(await stands(), ["due", 1]);
       assert.notEqual((await w.items("ann"))[0]?.id, first?.id);
+      // A new day may be the day it is: whoever set the wait is told of it, until somebody looks again.
+      assert.equal((await answer({ until: "2026-12-26" }, "By tonight")).looked?.note, "By tonight");
+      assert.deepEqual(await stands(), ["due", 1]);
+      await answer(null);
+      assert.deepEqual(await stands(), ["looked", 0]);
       await answer({ until: "2027-01-04" });
       assert.deepEqual(await stands(), ["waiting", 0]);
       const over = await answer({ over: true });

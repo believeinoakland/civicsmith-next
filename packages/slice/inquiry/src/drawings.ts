@@ -2,7 +2,7 @@
 // caller only through `drawnRefused`.
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type OwnerRebuild, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { heldQuestion, type QuestionId } from "@civicsmith/slice-question-keeping";
+import { type HeldQuestion, heldQuestion, type QuestionId } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { runIn, State } from "./state.ts";
@@ -40,7 +40,7 @@ function receive(state: State, tx: Transaction, { project, question, order, draw
   const now = state.instant();
   const drew = was?.draws === 1;
   const makes = makesOf(drawing);
-  const since = !drawing.draws ? null : drew ? (was.since ?? null) : now;
+  const since = drew === drawing.draws ? (was?.since ?? null) : now;
   runIn(
     tx,
     sql`INSERT INTO ${DRAWING} (question, project, told, draws, since, begun, version, digest, concluded_by, concluded_at, claim) VALUES (${question}, ${project}, ${order}, ${drawing.draws ? 1 : 0}, ${since}, ${begun}, ${makes.version ?? null}, ${makes.digest ?? null}, ${makes.concluded_by ?? null}, ${makes.concluded_at ?? null}, ${makes.claim ?? null}) ON CONFLICT (question, project) DO UPDATE SET told = excluded.told, draws = excluded.draws, since = excluded.since, version = excluded.version, digest = excluded.digest, concluded_by = excluded.concluded_by, concluded_at = excluded.concluded_at, claim = excluded.claim`,
@@ -72,7 +72,7 @@ export const receiveDrawings: typeof C.receiveDrawings = (inquiries, ctx, change
 
 // ---- told anew in a copy put back ----
 
-const isUntold = (state: State): boolean =>
+export const isUntold = (state: State): boolean =>
   state.drawingsTold && state.rows(sql`SELECT 1 FROM ${KEPT} WHERE name = 'untold'`).length > 0;
 
 export const drawingsWillBeTold: typeof C.drawingsWillBeTold = (inquiries) => {
@@ -147,6 +147,20 @@ export const drawingsMovedAfter: typeof C.drawingsMovedAfter = (inquiries, after
     );
   return { changes, next: changes.at(-1)?.position ?? after };
 };
+
+/** Whether a project draws on a question that everybody who sees the question may learn of, and when such a project last
+ *  began or stopped to: what one of them alone may read of is told to nobody by what becomes of the question. */
+// canon:m3nb22 — A count is a disclosure
+export function drawnBeforeAll(state: State, { id, limitedTo }: HeldQuestion) {
+  const theirs = state
+    .rows(sql`SELECT project, draws, since FROM ${DRAWING} WHERE question = ${id}`)
+    .map(({ project, draws, since }) => ({ project: project as Id, draws, since }))
+    .filter(({ project }) => limitedTo?.includes(project) || state.given.hidden(project)?.hidden === false);
+  return {
+    now: theirs.some(({ draws }) => draws === 1),
+    last: Math.max(0, ...theirs.map(({ since }) => (since === null ? 0 : Date.parse(String(since))))),
+  };
+}
 
 /** Why a question is not to be set aside for the team, for the projects that draw on it. */
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project

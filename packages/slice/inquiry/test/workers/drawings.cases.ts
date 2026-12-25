@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { DAY } from "@civicsmith/clock";
 import type { Id } from "@civicsmith/kernel-grammar";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -13,10 +14,11 @@ import {
   questionsDrawnOn,
   receiveDrawings,
   registerWorkOrder,
+  SURFACED_WAITS_DAYS,
   servesNow,
   setQuestionAside,
 } from "../../contract.ts";
-import { asked } from "./support.ts";
+import { asked, surfaced } from "./support.ts";
 import { id, MINE, QUIET, TIPS, value, type World, world } from "./world.ts";
 
 const DRAWS: Drawing = { draws: true, stands: null, concluded: null };
@@ -132,7 +134,7 @@ export const Cases = casesObject({
   "in a copy put back no question is set aside until every drawing is told anew, and the feed gives no position twice":
     async (state, env) => {
       const w = await world(state, env);
-      const question = await asked(w, "ann");
+      const question = await surfaced(w);
       await tell(w, TIPS, question, 1, DRAWS);
       await tell(w, TIPS, question, 2, STANDS);
       const copy = takeCopy(kernelStore, state, w.store, INQUIRY_PACKAGE.name);
@@ -153,6 +155,10 @@ export const Cases = casesObject({
       const { back, aside } = await backWith(true);
       assert.deepEqual([projectsDrawing(back.inquiries, question), positions(back)], [[], []]);
       assert.equal(await aside(), "drawings_untold");
+      // Nor by the system, once nobody has acted on it for long.
+      back.clock.advance((SURFACED_WAITS_DAYS + 1) * DAY);
+      await back.firing();
+      assert.equal((await back.read("cy", question)).state, "surfaced");
       await tell(back, TIPS, question, 2, STANDS);
       assert.deepEqual(positions(back), [[3, question]]);
       assert.equal(await aside(), "drawings_untold");

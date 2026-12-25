@@ -361,7 +361,12 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
 
   let scheduled: CallContext | null = null;
   const whole = () => scheduled ?? assert.fail("the whole record was asked for before it was started");
+  const hidden = (project: Id<string>) => {
+    const one = here.projects.get(project);
+    return one === undefined ? null : { hidden: one.hidden, lastHidden: null };
+  };
   const authority = {
+    hidden,
     fence: (ctx: CallContext, project: Id<string>) =>
       sees(ctx, project) || here.projects.get(project)?.hidden === false ? ("open" as const) : ("fenced" as const),
     activeMember: (member: Actor) => here.active.has(member),
@@ -379,10 +384,6 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       stands: standsOutside(questions, {}),
       everyProject: everyProject as never,
       ...authority,
-      hidden: (project) => {
-        const one = here.projects.get(project);
-        return one === undefined ? null : { hidden: one.hidden, lastHidden: null };
-      },
       owners,
       ownMatter: (project) => here.projects.get(project)?.ownMatter ?? true,
       clock,
@@ -400,6 +401,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       scheduler: schedulerOf(INQUIRY_PACKAGE),
       items: value(bindItemPackage(catalog, INQUIRY_PACKAGE.name, INQUIRY_ITEMS)),
       norms,
+      named: async (ctx, id) =>
+        heldAndVisible(papers, ctx, id as never).ok ? { kind: "document", title: "A document" } : null,
       contribute: (ctx) => ctx.class === "interface" && ctx.session !== null && here.contributes.has(ctx.caller),
       position: (ctx, project) => {
         const one = here.projects.get(project);

@@ -37,10 +37,10 @@ Rules a change must keep:
 - `src/states.ts`: `ACTS`, what each act asks of `writeHeld`: whether it takes `seen` and a reason, what it gives, and which refusals a member can meet by it. Any other refusal is a defect and throws.
 - `src/tables.ts`: the storage, and why each table is one.
 - `src/asking.ts`: asking, surfacing, taking up, rewording, tying and opening, and the persons a question names.
-- `src/ageing.ts`: `inquiry-ageing`. Nothing is kept of what waits: it is worked out from the questions held, beginning with the longest surfaced, and one whose wait is over but which can't be deferred is written down in `passed_over`, so that it isn't tried at every firing. The reason it gives is the code `no_member_acted`, with nobody as the author.
+- `src/ageing.ts`: `inquiry-ageing`. Nothing is kept of what waits: it is worked out from the questions held, beginning with the longest surfaced, and one whose wait is over but which can't be deferred is written down in `passed_over`, so that it isn't tried at every firing. The reason it gives is the code `NobodyActed`, with nobody as the author. None is deferred while a project draws on it that all its readers may learn of (`drawnBeforeAll` of `src/drawings.ts`), for 30 days after, or while drawings are untold.
 - `src/aside.ts`: setting aside and reopening. `src/waits.ts`: waits and reminders. `src/days.ts`: local days, in the zone of the team's jurisdiction.
 - `src/drawings.ts`: which projects draw on a question, by the table in the head of `src/state.ts`; the feed of that; and what is done once a copy is put back.
-- `src/items.ts`: the items. Each is worked out at every reading; a position is what its last item already told its reader. An act is offered only where how the question stands wouldn't have it refused. An instance has no title, since nothing given to this package reads one.
+- `src/items.ts`: the items. Each is worked out at every reading; a position is what its last item already told its reader. An act is offered only where how the question stands wouldn't have it refused. What a question was raised from is named only for the page that is answered: a question by its words, anything else by the reader `named`.
 - `src/reads.ts`: what the packages above read of a question, and the order of work.
 - `src/declare.ts`, `src/start.ts`, `src/readings.ts`, `src/values.ts`: as they are named.
 
@@ -48,7 +48,7 @@ An act asks nothing of a question's state itself: `writeHeld` judges that. A que
 
 A run over a question that is limited to a project counts as one over that project, so that what is surfaced from a private question stays where that is.
 
-Where a wait stands is never written: `standsAt` of `src/waits.ts` works it out from its day, its last look, its end and the clock. So an item of a wait or a reminder comes and goes with no work of the scheduler's, and its key holds the day, so that one told again on a new day is another item. A wait's texts are each held to the length of a note.
+Where a wait stands is never written: `standsAt` of `src/waits.ts` works it out from its day, its last look, its end and the clock. A new day that an answer gives is written as an act of its own after the look, so the history tells that this look doesn't count for it, though both fall on one day. So an item of a wait or a reminder comes and goes with no work of the scheduler's, and its key holds the day, so that one told again on a new day is another item. A wait's texts are each held to the length of a note.
 
 What a project makes of a question is told to nobody by itself: `drawnRefused` of `src/drawings.ts` alone says anything of it to a caller, and names only projects that the caller may learn of.
 
