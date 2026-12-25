@@ -80,6 +80,16 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     purpose: "Read which sector an organization belongs to, and on what basis.",
     args: record("The organization.", { entity }),
   },
+  offices_as_held: {
+    purpose:
+      "Read where offices come from: seeded from a place's rules, named by a member, confirmed, or corrected to another office.",
+    args: record("The offices.", { offices: list("At most 200.", text("The office's entity id.")) }),
+  },
+  lines_removed_of: {
+    purpose:
+      "Read that lines leading from an entity were removed for good, when and on what ground, never what they said.",
+    args: record("Whose lines.", { entity, after, limit: limit(500) }),
+  },
   ties_of: { purpose: "Read a member's declared ties. The assistant is always answered none.", args: ofMember },
   tie_disclosures_of: {
     purpose: "Read a member's disclosures of their ties. The assistant is always answered none.",

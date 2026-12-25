@@ -52,6 +52,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { fold, heldBound, isObject, keyOf, memberText, NAME_MAX, PROSE_MAX, passage, uncheckedOf } from "./shapes.ts";
 import { isMember, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { PLACEMENT, THEME } from "./tables.ts";
+import { textTold } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -117,8 +118,9 @@ export async function declareThemeRun(
 ): Answer<Theme, ArgumentsMalformed | NotAMember | TextMalformed> {
   if (!isMember(ctx)) return refuse("not_a_member");
   const name = memberText(args.name, NAME_MAX);
+  if (name === null) return refuse("text_malformed", textTold("theme_name", args.name, NAME_MAX));
   const test = memberText(args.test, PROSE_MAX);
-  if (name === null || test === null) return refuse("text_malformed");
+  if (test === null) return refuse("text_malformed", textTold("theme_test", args.test));
   return transact(state.store, state.attribution(ctx), (tx) => {
     const id = must(allocateId(tx, THEME_ID, state.year(), null), "a theme's id");
     const row = { id, name, test, fold: fold(`${name} ${test}`), declarer: ctx.caller, made_at: state.now() };
@@ -175,7 +177,7 @@ export async function placeRun(
   if (themeRow(state, args.theme) === null) return refuse("theme_unknown");
   if (!state.sees(ctx, target.document)) return refuse("passage_unknown");
   const note = args.note === null ? null : memberText(args.note, PROSE_MAX);
-  if (args.note !== null && note === null) return refuse("text_malformed");
+  if (args.note !== null && note === null) return refuse("text_malformed", textTold("theme_note", args.note));
   const judged = await mayCite(state, ctx, [target]);
   if (!judged.ok) return judged;
   return transact(state.store, state.attribution(ctx), (tx) =>
@@ -330,18 +332,22 @@ export async function withdrawPlacementRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   if (themeRow(state, args.theme) === null) return refuse("theme_unknown");
   const reason = memberText(args.reason, PROSE_MAX);
-  return transact(state.store, state.attribution(ctx), (tx) => {
-    const standing = standingAt(tx, args.theme, keyOf(target));
-    if (standing === null || !state.sees(ctx, target.document)) return refuse("placement_absent");
-    const member = standing.standing === "member";
-    if (member && standing.placed_by !== ctx.caller) return refuse("not_the_placer");
-    if (reason === null) return refuse("text_malformed");
-    runIn(
-      tx,
-      sql`UPDATE ${PLACEMENT} SET ended = ${member ? "withdrawn" : "rejected"}, ended_by = ${ctx.caller}, ended_at = ${state.now()}, ended_reason = ${reason} WHERE seq = ${Number(standing.seq)}`,
-    );
-    return accept({ theme: args.theme as ThemeId });
-  });
+  return transact(
+    state.store,
+    state.attribution(ctx),
+    (tx): Outcome<{ readonly theme: ThemeId }, PlacementAbsent | NotThePlacer | TextMalformed> => {
+      const standing = standingAt(tx, args.theme, keyOf(target));
+      if (standing === null || !state.sees(ctx, target.document)) return refuse("placement_absent");
+      const member = standing.standing === "member";
+      if (member && standing.placed_by !== ctx.caller) return refuse("not_the_placer");
+      if (reason === null) return refuse("text_malformed", textTold("reason", args.reason));
+      runIn(
+        tx,
+        sql`UPDATE ${PLACEMENT} SET ended = ${member ? "withdrawn" : "rejected"}, ended_by = ${ctx.caller}, ended_at = ${state.now()}, ended_reason = ${reason} WHERE seq = ${Number(standing.seq)}`,
+      );
+      return accept({ theme: args.theme as ThemeId });
+    },
+  );
 }
 
 /** A page of the themes whose name or test holds the words, folded, newest first; a position is the last theme's

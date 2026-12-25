@@ -16,12 +16,11 @@ import { RUN } from "./tables.ts";
 // canon:cmsynw — At a firing the due consumers run in registry order while the budget lasts, then the alarm is set outright
 export const BUDGET_MS = 1000;
 
-/** One periodic run: its name, the keys of its units in the order taken, and its work as a pass begins, on each unit
+/** One periodic run: its name, the keys of its units in the order taken, and its work on each unit
  *  (evaluated outside any transaction, answering what it writes) and as the pass ends with every unit done. */
 export type PassWork = {
   readonly name: string;
   readonly units: readonly string[];
-  readonly begin: (tx: Transaction, pass: number) => void;
   readonly unit: (key: string, pass: number) => Promise<(tx: Transaction) => void>;
   readonly end: (tx: Transaction, pass: number) => void;
 };
@@ -43,7 +42,6 @@ export async function runPass(state: OrgState, ctx: CallContext, began: number, 
         tx,
         sql`INSERT INTO ${RUN} (name, last_ms, due, pass, cursor) VALUES (${work.name}, 0, 0, ${begun}, '') ON CONFLICT (name) DO UPDATE SET due = 0, pass = excluded.pass, cursor = ''`,
       );
-      work.begin(tx, begun);
       return accept(true);
     });
     cursor = "";

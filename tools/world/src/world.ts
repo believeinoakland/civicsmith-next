@@ -3,6 +3,7 @@
 // `kernel` alone. Each other package is started by the module of its name, with whatever it rests on, the first time a
 // test asks for it: `contentsOf(w)` starts content, and before it capture, file safety, acquisition and the rest.
 import assert from "node:assert/strict";
+import { keepTime, START, timeless } from "@civicsmith/clock";
 import { combine, get } from "@civicsmith/found-jurisdictions";
 import type * as Authority from "@civicsmith/kernel-authority";
 import type { Id, Instant, JsonValue, Outcome, TeamSlug } from "@civicsmith/kernel-grammar";
@@ -74,9 +75,8 @@ import {
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkHold, type WorkRequest } from "@civicsmith/kernel-work";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { keepTime, START, timeless } from "./time.ts";
 
-export { DAY, HOUR, MINUTE, SECOND, START, WEEK } from "./time.ts";
+export { DAY, HOUR, MINUTE, SECOND, START, type TestClock, WEEK } from "@civicsmith/clock";
 
 /** What an outcome holds; a refusal fails the test and shows itself whole. */
 export function value<T>(

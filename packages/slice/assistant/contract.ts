@@ -307,7 +307,7 @@ export type AssistantConsumer =
   // canon:trqgam — Partial results survive, and a resumed run continues from its own log
   // canon:amzw46 — A claim carries its time and expires by itself
   | "assistant-runs"
-  /** Reads which requests of runs ended (`intake/capture`'s `requestsEnded`), in the phase after the one that ends
+  /** Reads which requests of runs ended (`intake/gathering`'s `requestsEnded`), in the phase after the one that ends
    *  them, and goes on with each run that waited, once for each end, an expiry told to it as an end like any other. */
   // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
   | "assistant-wakes"

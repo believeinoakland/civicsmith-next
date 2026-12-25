@@ -168,6 +168,18 @@ export const Cases = casesObject({
     assert.deepEqual(value(relationsAt(w.norms, w.ctx.ann, b.id, "temporal")), []);
   },
 
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  "a refused relation says which end is of a kind the role doesn't take": async (s) => {
+    const w = await world(s);
+    const { a } = await two(w);
+    const policy = await norm(w, { kind: "policy", citation: "HSO 4/21" });
+    assert.deepEqual(await act(w, relateLaw, amends(a, policy)), {
+      ok: false,
+      code: "relation_ends_refused",
+      facts: [{ name: "field", code: "to", owner: "@civicsmith/substrate-norms" }],
+    });
+  },
+
   "a portion and its whole are two ends": async (s) => {
     const w = await world(s);
     const { a } = await two(w);

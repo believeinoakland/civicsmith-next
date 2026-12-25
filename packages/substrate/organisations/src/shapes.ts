@@ -4,9 +4,9 @@ import { readExtent } from "@civicsmith/found-passages";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 
-/** The most characters a reason, a derivation or a denominator holds. */
+/** The most characters a reason, a note or a statement holds. */
 export const PROSE_MAX = 2000;
-/** The most characters a label, a party's words as written or what money buys holds. */
+/** The most characters a person's label or a line's title holds. */
 export const NAME_MAX = 400;
 /** The most items one list from outside holds, and the most one page answers. */
 export const LIST_MAX = 500;

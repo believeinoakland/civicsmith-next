@@ -13,6 +13,7 @@ import { isJudgmentKind, stayUntil, stayWithin } from "./detail.ts";
 import { accept, refuse, whyOf } from "./outcome.ts";
 import { calendarDate, isObject, keysAre, passage } from "./shapes.ts";
 import { isMember, type JudgmentsState } from "./state.ts";
+import { field, pathFault, tells } from "./told.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -92,7 +93,7 @@ export async function linkJudgmentRun(
   if (!LINK_KINDS.includes(link)) return refuse("link_unknown");
   const source = kindOf(state, ctx, from.norm);
   if (source === null || kindOf(state, ctx, to.norm) === null) return refuse("norm_unknown");
-  if (!isJudgmentKind(source)) return refuse("not_a_judgment");
+  if (!isJudgmentKind(source)) return refuse("not_a_judgment", tells(field("link_source")));
   if (to.path === null) return refuse("portion_required");
   return through(state, ctx, {
     kind: kindName(link),
@@ -136,8 +137,13 @@ export async function recordTreatmentRun(
   const earlier = kindOf(state, ctx, decision.norm);
   const later = normOf(state.given.norms, ctx, by);
   if (earlier === null || !later.ok) return refuse("norm_unknown");
-  if (!isJudgmentKind(earlier) || !isJudgmentKind(later.value.kind)) return refuse("not_a_judgment");
-  if ((treatment === "modified") !== (decision.path !== null)) return refuse("treatment_path_refused");
+  const ends = [
+    ...(isJudgmentKind(earlier) ? [] : [field("earlier_decision")]),
+    ...(isJudgmentKind(later.value.kind) ? [] : [field("later_decision")]),
+  ];
+  if (ends.length > 0) return refuse("not_a_judgment", tells(...ends));
+  if ((treatment === "modified") !== (decision.path !== null))
+    return refuse("treatment_path_refused", pathFault(decision.path === null ? "path_missing" : "path_given"));
   // A stay's end of no shape, and an end given with another treatment, are the core's to refuse through judgments'
   // validator (`until_malformed`); a date of no calendar, an event unknown and a passage outside the later
   // judgment's text are refused here, where the act's own codes name them; the last by `stayWithin`, the check the
