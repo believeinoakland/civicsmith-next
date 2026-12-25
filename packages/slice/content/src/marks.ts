@@ -123,6 +123,7 @@ export async function photoMarks(
   ctx: CallContext,
   { document }: { readonly document: string },
 ): Promise<Outcome<PhotoShown, DocumentUnknown | NotAPhoto>> {
+  state.copies();
   const holder = new Viewer(state, ctx).document(document);
   if (holder === null) return refuse("document_unknown");
   if (await isNoPhoto(state, ctx, holder)) return refuse("not_a_photo");
@@ -182,6 +183,7 @@ export async function markPhoto(
   ctx: CallContext,
   { document, areas }: { readonly document: string; readonly areas: readonly MarkedArea[] },
 ): Promise<Outcome<PhotoShown, MarkingRefused>> {
+  state.copies();
   const holder = new Viewer(state, ctx).document(document);
   if (holder === null) return refuse("document_unknown");
   if (await isNoPhoto(state, ctx, holder)) return refuse("not_a_photo");
@@ -231,6 +233,7 @@ export async function withdrawMark(
   ctx: CallContext,
   { mark, reason }: { readonly mark: string; readonly reason: string },
 ): Promise<Outcome<PhotoShown, MarkUnknown | MarkWithdrawn | DocumentNotInUse | WordsMalformed>> {
+  state.copies();
   const refused = whyNotUnmarked(state, ctx, mark);
   if (refused !== null) return refuse(refused);
   const document = markNamed(state, mark)?.document ?? "";

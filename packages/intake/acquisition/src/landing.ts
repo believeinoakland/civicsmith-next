@@ -32,10 +32,11 @@ const NOWHERE = 2 ** 40;
 const isPictureByMarks = ({ page, glyphs, marks }: PageRecord): boolean =>
   picturePages([{ page, text: "x".repeat(glyphs), undetermined: marks }]).length === 1;
 
-/** Whether a page is owed a reading of the whole document, and not of its picture alone: the file was not given for it,
- *  or for the rest of its own text. */
+/** Whether a page is owed a reading of the whole document, and not of its picture alone: the PDF worker failed on it, or
+ *  the file was not given for it, or for the rest of its own text. */
 export const isOwedWhole = (record: PageRecord): boolean =>
-  record.unread === "file-unavailable" && !isMachine(record.producers) && !isPictureByMarks(record);
+  record.unread === "pdf-worker-failed" ||
+  (record.unread === "file-unavailable" && !isMachine(record.producers) && !isPictureByMarks(record));
 
 /** Whether text of a page's own stands, so that a picture on it is one beside text. */
 export const hasOwnText = (record: PageRecord): boolean =>

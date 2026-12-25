@@ -32,7 +32,7 @@ export class Stated {
     const known = this.#kinds.get(document);
     if (known !== undefined) return known;
     const { state, ctx } = this.eyes;
-    const [told = null] = kindsTold(state.given.acquiring, ctx, [document]);
+    const [told = null] = kindsTold(state.given.interpreting, ctx, [document]);
     const type = told === null || typeof told === "string" ? null : told.kind.type;
     const kind = type !== null ? { value: type } : unstated(typeof told === "string" ? "not_read" : "not_stated");
     this.#kinds.set(document, kind);

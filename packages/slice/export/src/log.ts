@@ -64,17 +64,21 @@ export function beginExportRun(
 
 // ---- the log ----
 
-type LogPage = { readonly entries: readonly ExportLogEntry[]; readonly last: number | null };
+/** Exports as the log holds them, newest first, each with its place there; and whether it holds more after them. */
+type LogPage = {
+  readonly placed: readonly { readonly place: number; readonly entry: ExportLogEntry }[];
+  readonly more: boolean;
+};
 
 const FIRST = Number.MAX_SAFE_INTEGER;
 
-// The newest exports before a place in the log, with that of the last where more come after it.
+// The newest exports before a place in the log.
 function pageOf(state: ExportState, before: number, limit: number): LogPage {
   const rows = state.query(
     sql`SELECT l.*, t.rows, t.markers, t.files, t.last_at, c.at, c.fingerprint, c.counts, (SELECT json_group_array(format) FROM (SELECT r.format FROM ${RENDERINGS} AS r WHERE r.export = l.export ORDER BY r.write_order)) AS rendered FROM ${LOG} AS l LEFT JOIN ${TALLY} AS t ON t.export = l.export LEFT JOIN ${COMPLETIONS} AS c ON c.export = l.export WHERE l.write_order < ${before} ORDER BY l.write_order DESC LIMIT ${limit + 1}`,
   );
-  const page = rows.slice(0, limit);
-  return { entries: page.map(entryOf), last: rows.length > limit ? Number(page.at(-1)?.write_order) : null };
+  const placed = rows.slice(0, limit).map((row) => ({ place: Number(row.write_order), entry: entryOf(row) }));
+  return { placed, more: rows.length > limit };
 }
 
 const entryOf = (row: Row): ExportLogEntry => ({
@@ -115,12 +119,18 @@ export function exportLogRun(
   if (!ctx.sight.administers) return refuse("not_an_administrator");
   const before = after === null ? String(FIRST) : positionOf(LIST, after);
   if (before === null || !/^[1-9]\d{0,15}$/.test(before)) return refuse("position_unknown");
-  const { entries, last } = pageOf(state, Number(before), LOG_PAGE);
-  return accept({ entries, after: last === null ? null : positionText(LIST, String(last)) });
+  const { placed, more } = pageOf(state, Number(before), LOG_PAGE);
+  return accept({
+    entries: placed.map(({ entry }) => entry),
+    after: more ? positionText(LIST, String(placed.at(-1)?.place)) : null,
+  });
 }
 
-// canon:pg8wrt — Every full export is recorded and every administrator is told
+/** The newest exports to the bound, and whether there are more: what the notice holds, and the queue shows. */
 // canon:ztvy8h — The export notice is bounded to the newest entries
+export const newestExports = (state: ExportState): LogPage => pageOf(state, FIRST, NOTICES_MAX);
+
+// canon:pg8wrt — Every full export is recorded and every administrator is told
 export function exportNoticesRun(
   state: ExportState,
   ctx: CallContext,
@@ -129,8 +139,8 @@ export function exportNoticesRun(
   NotAnAdministrator
 > {
   if (!ctx.sight.administers) return refuse("not_an_administrator");
-  const { entries, last } = pageOf(state, FIRST, NOTICES_MAX);
-  return accept({ notices: entries, bound: NOTICES_MAX, more: last !== null });
+  const { placed, more } = newestExports(state);
+  return accept({ notices: placed.map(({ entry }) => entry), bound: NOTICES_MAX, more });
 }
 
 // ---- what a member is told ----
@@ -138,8 +148,11 @@ export function exportNoticesRun(
 /** How many exports are weighed at a time for what they left out of a member's. */
 const WEIGHED = 200;
 
+/** What an export left out of a member's, with its place in the log. */
+type PlacedLeftOut = { readonly place: number; readonly notice: LeftOutNotice };
+
 // What each of some exports left out of the member's, those that left out nothing of theirs passed over.
-function leftOutOf(state: ExportState, member: Actor, exports: readonly Row[]): readonly LeftOutNotice[] {
+function leftOutOf(state: ExportState, member: Actor, exports: readonly Row[]): readonly PlacedLeftOut[] {
   const ids = JSON.stringify(exports.map((row) => row.export));
   const settled = new Map(
     state
@@ -150,6 +163,7 @@ function leftOutOf(state: ExportState, member: Actor, exports: readonly Row[]): 
   );
   const now = state.now();
   const told = exports.map((row) => ({
+    place: Number(row.write_order),
     export: row.export as ExportId,
     began: row.began as Instant,
     ends: row.ends as Instant,
@@ -169,23 +183,33 @@ function leftOutOf(state: ExportState, member: Actor, exports: readonly Row[]): 
       if (count > 0) one.leftOut.push({ owner, what, count, settled: at });
     });
   }
-  return told.filter((one) => one.leftOut.length > 0);
+  return told.filter((one) => one.leftOut.length > 0).map(({ place, ...notice }) => ({ place, notice }));
 }
 
+/** The newest exports that left out something of the member's, to the bound, and whether there are more: what the op
+ *  answers, and the member's queue shows. */
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 // canon:ztvy8h — The export notice is bounded to the newest entries
-export function leftOutNoticesRun(
+export function newestLeftOut(
   state: ExportState,
-  ctx: CallContext,
-): Outcome<{ readonly notices: readonly LeftOutNotice[]; readonly bound: 200; readonly more: boolean }, never> {
-  const notices: LeftOutNotice[] = [];
+  member: Actor,
+): { readonly placed: readonly PlacedLeftOut[]; readonly more: boolean } {
+  const notices: PlacedLeftOut[] = [];
   for (let before = FIRST; notices.length <= NOTICES_MAX; ) {
     const rows = state.query(
       sql`SELECT export, began, ends, write_order FROM ${LOG} AS l WHERE write_order < ${before} AND EXISTS (SELECT 1 FROM ${LEFT_OUT} AS o WHERE o.export = l.export) ORDER BY write_order DESC LIMIT ${WEIGHED}`,
     );
-    notices.push(...leftOutOf(state, ctx.caller, rows));
+    notices.push(...leftOutOf(state, member, rows));
     if (rows.length < WEIGHED) break;
     before = Number(rows.at(-1)?.write_order);
   }
-  return accept({ notices: notices.slice(0, NOTICES_MAX), bound: NOTICES_MAX, more: notices.length > NOTICES_MAX });
+  return { placed: notices.slice(0, NOTICES_MAX), more: notices.length > NOTICES_MAX };
+}
+
+export function leftOutNoticesRun(
+  state: ExportState,
+  ctx: CallContext,
+): Outcome<{ readonly notices: readonly LeftOutNotice[]; readonly bound: 200; readonly more: boolean }, never> {
+  const { placed, more } = newestLeftOut(state, ctx.caller);
+  return accept({ notices: placed.map(({ notice }) => notice), bound: NOTICES_MAX, more });
 }

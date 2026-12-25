@@ -139,7 +139,7 @@ export function beginReading(input: ReadingInput): { readonly ok: true; readonly
     ways: [],
     pictures: [],
     engine: null,
-    calibration: null,
+    calibrations: [],
     digested: null,
     heldDigest: digestHeld(purpose),
     tally: { written: 0, skipped: 0, owed: 0, failed: 0, words: 0 },
