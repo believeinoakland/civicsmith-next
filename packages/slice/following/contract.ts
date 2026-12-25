@@ -97,13 +97,22 @@ import type {
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type { FollowReader, Time } from "@civicsmith/substrate-time";
+import { FOLLOW_BUNDLE as FOLLOW_BUNDLEImpl, FOLLOW_TEAM_TEXT as FOLLOW_TEAM_TEXTImpl } from "./src/bundle.ts";
 import {
+  changeFollow as changeFollowImpl,
   FOLLOW_ID as FOLLOW_IDImpl,
   FOLLOWING_PACKAGE as FOLLOWING_PACKAGEImpl,
+  followHistory as followHistoryImpl,
+  followSubject as followSubjectImpl,
+  follows as followsImpl,
   POLICY_WATCH_ID as POLICY_WATCH_IDImpl,
+  setFollowEnd as setFollowEndImpl,
+  stopFollow as stopFollowImpl,
+  takeOverFollow as takeOverFollowImpl,
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { FOLLOWING_READINGS as FOLLOWING_READINGSImpl } from "./src/readings.ts";
+import { armFollowing as armFollowingImpl, startFollowing as startFollowingImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -135,7 +144,7 @@ export const POLICY_WATCH_ID: IdKind<"PWATCH"> = POLICY_WATCH_IDImpl;
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:97q32s — A member authors every transition that binds
-export const FOLLOW_BUNDLE: BundleType = later("FOLLOW_BUNDLE");
+export const FOLLOW_BUNDLE: BundleType = FOLLOW_BUNDLEImpl;
 
 /** Following's handle, given by the composition root to `slice/watches`, which fills its slot, and to those that read
  *  by it. */
@@ -158,7 +167,7 @@ export const FOLLOW_TEAM_TEXT: {
     readonly about: readonly Id<string>[];
     readonly values: Readonly<Record<never, never>>;
   } | null;
-} = later("FOLLOW_TEAM_TEXT");
+} = FOLLOW_TEAM_TEXTImpl;
 
 /** What following's exported rows name, for an export: nothing a check follows. The composition root registers it with
  *  the package that exports the record. */
@@ -235,12 +244,12 @@ export const startFollowing: (
   Following,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startFollowing");
+> = startFollowingImpl;
 
 /** Takes the handle, and has the alarm set for what following and `slice/follow-readings` now owe (`armReadings`).
  *  Called, in no transaction, once one has committed in which `stopOrKeep` was. */
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
-export const armFollowing: (following: Following) => Promise<void> = later("armFollowing");
+export const armFollowing: (following: Following) => Promise<void> = armFollowingImpl;
 
 // ---- shared by the ops ----
 
@@ -402,7 +411,7 @@ export const followSubject: Op<
   | NotJoined
   | DayRefused,
   "authored"
-> = later("followSubject");
+> = followSubjectImpl;
 
 /** The subject given is another than the one followed, as `followSubject` tells subjects apart, or of another kind. */
 export type OtherSubject = "other_subject";
@@ -436,7 +445,7 @@ export const changeFollow: Op<
   | SubjectRefused
   | OtherSubject,
   "authored"
-> = later("changeFollow");
+> = changeFollowImpl;
 
 /** Takes a follow and a day, or `null` to state none, and sets the last day it is read. After it the follow ends by
  *  itself, is recorded as ended once, and is never due; it stands again by `followSubject`. Every day set stays in its
@@ -456,7 +465,7 @@ export const setFollowEnd: Op<
   | FollowStanding
   | DayRefused,
   "authored"
-> = later("setFollowEnd");
+> = setFollowEndImpl;
 
 /** Takes a follow and a reason, `null` for none, and stops it. What it brought in stays, and so do the events it led
  *  to. A screen shows one others rely on (`Follow.reliedOn`) without offering this act; it is not refused here, since
@@ -470,7 +479,7 @@ export const stopFollow: Op<
   { readonly follow: FollowId; readonly stopped: Instant },
   ArgumentsMalformed | NotASession | FollowUnknown | PolicyStands | FollowStanding | ReasonMalformed,
   "authored"
-> = later("stopFollow");
+> = stopFollowImpl;
 
 /** Takes a follow or a policy's watch that paused because the member behind it left the team, or because their browser
  *  was never read, when that member may take it over too, and takes it over: the caller is then behind it, its fetches
@@ -484,7 +493,7 @@ export const takeOverFollow: Op<
   { readonly followed: FollowedId; readonly behind: Behind },
   ArgumentsMalformed | NotASession | CapabilityMissing | FollowUnknown | NotJoined | FollowStanding,
   "authored"
-> = later("takeOverFollow");
+> = takeOverFollowImpl;
 
 /** Takes which follows to read (all; those being read; whose turn has come, though they are not read; that are not
  *  being read; whose last whole reading found a change), a kind of subject, a project, and a body, proceeding, standard
@@ -506,7 +515,7 @@ export const follows: Op<
   FollowingPage<Follow>,
   ArgumentsMalformed | ProjectUnknown | PositionMalformed,
   "look"
-> = later("follows");
+> = followsImpl;
 
 /** Something done to a follow or to a policy's watch, as its history keeps it: by whom, `null` for what the system did;
  *  and when. `taken_up` is the acceptance of a proposal of what was followed already, which changed nothing of it
@@ -544,7 +553,7 @@ export const followHistory: Op<
   FollowingPage<FollowEntry>,
   ArgumentsMalformed | FollowUnknown | PositionMalformed,
   "look"
-> = later("followHistory");
+> = followHistoryImpl;
 
 // ---- words that may not be held ----
 

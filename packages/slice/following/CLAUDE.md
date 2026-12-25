@@ -34,7 +34,13 @@ Rules a change must keep:
 
 ## How it is built
 
-Not written yet. The declaration, the two id kinds and the readings stand in `src/declare.ts`, `src/tables.ts` and `src/readings.ts`, and no table does. Every other item is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
+- `src/state.ts` begins with what goes through states and which one place answers each fact. `MOVES` is the table at `FollowState` as data, and `moved` alone changes a state: what else a row says from then on is written before it, in the same transaction, since `slice/follow-readings` asks the slot (`src/slot.ts`) what that wrote.
+- A follow is a row and a document of the record (`src/bundle.ts`), written together. The record keeps the versions; every question is answered from the row. A reason stands in a table of its own, never in the record's log, from which it couldn't be expunged.
+- `src/acts.ts`: each op judges inside its transaction. `followIn`, `stopIn` and `setEndIn` take an open one and wait for nothing, for the acceptance of a proposal and for `stopOrKeep`. Whether an address asks by a name (`src/names.ts`) waits for the registry, so it is asked before.
+- `src/policies.ts` asks the norms core how a policy stands, each time, and keeps none of it.
+- `src/upkeep.ts` is the consumer. It notes the day's work done only once all of it is.
+- `src/later.ts` stands in for what isn't written yet: the rebuild, and the sections of the contract from "words that may not be held" on. Whoever writes an item binds it to its code, and the last takes the file away.
+- The tests' world (`test/workers/world.ts` over `kernel.ts`) starts everything beneath by hand and by the starters of the families, since `tools/world` and `tools/world-following` rest on this package.
 
 ## Dependencies
 
