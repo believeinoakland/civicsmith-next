@@ -94,8 +94,8 @@ export function decodePdfTextStrict(raw: Uint8Array): string | null {
   return out;
 }
 
-/** What `/Info` says besides the title, by the names the contract gives it. */
-const PROPERTIES = { author: "Author", created: "CreationDate", modified: "ModDate" } as const;
+/** What is read of `/Info`, by the names the contract gives it. */
+const PROPERTIES = { title: "Title", author: "Author", created: "CreationDate", modified: "ModDate" } as const;
 
 /** An opened document's metadata: null when no `/Info` can be read or the file is encrypted; a title or a property that
  *  is there and cannot be given is noted. */
@@ -104,18 +104,13 @@ export function readMetadata(doc: PdfDoc): PdfMetadata {
     if (doc.isEncrypted()) return null;
     const info = doc.infoDict();
     if (!info) return null;
-    const said: { -readonly [K in "title" | keyof typeof PROPERTIES]?: string } = {};
-    const t = doc.resolve(info.Title);
-    if (isStr(t)) {
-      const text = decodePdfTextStrict(t.raw);
-      if (text === null) doc.note("title-undecodable", false);
-      else if (text.trim().length) said.title = text;
-    }
-    for (const property of ["author", "created", "modified"] as const) {
+    const said: { -readonly [K in keyof typeof PROPERTIES]?: string } = {};
+    for (const property of ["title", "author", "created", "modified"] as const) {
       const value = info[PROPERTIES[property]];
       const v = doc.resolve(value);
-      const text = isStr(v) ? decodePdfTextStrict(v.raw) : doc.unread(value) ? null : "";
-      if (text === null) doc.note(`property-undecodable:${property}`, false);
+      const text = isStr(v) ? decodePdfTextStrict(v.raw) : doc.isLost(value, v) ? null : "";
+      if (text === null)
+        doc.note(property === "title" ? "title-undecodable" : `property-undecodable:${property}`, false);
       else if (text.trim().length) said[property] = text;
     }
     return { ...said, source: "/Info" };

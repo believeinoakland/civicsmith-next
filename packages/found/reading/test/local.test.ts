@@ -363,6 +363,14 @@ test("a PDF's links, attached files, active parts and properties come once, with
   assert.deepEqual([closed.links, closed.properties], [[], null]);
   assert.deepEqual(closed.active, [...open.active, { kind: "unread", part: "", code: "encrypted" }]);
   assert.deepEqual(closed.unestablished, [...never, "links"]);
+
+  // What the file says is there and no reader finds is not told as none.
+  for (const lost of [
+    { page: "/Annots 99 0 R" },
+    { page: "/Annots [99 0 R]" },
+    { catalog: "/Names << /EmbeddedFiles 99 0 R >>" },
+  ])
+    assert.deepEqual((await beside(pdfOf(["a", "b"], lost))).unestablished, [...never, "links"]);
 });
 
 test("a refusal of the file's own is given as its reader gives it", async () => {

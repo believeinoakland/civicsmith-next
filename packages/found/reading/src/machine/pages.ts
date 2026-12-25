@@ -17,7 +17,7 @@ import type {
 } from "../../contract.ts";
 import { mergePdfWorker, needsPdfWorker, picturePages, picturesUnlisted } from "../rules/tiers.ts";
 import { isUndecoded, mainProducer, placed, producersAt, withLines } from "./account.ts";
-import { emptyBeside, gathered, propertiesOf } from "./beside.ts";
+import { emptyBeside, gathered, isReached, propertiesOf, restTaken } from "./beside.ts";
 import { inAskOrder, openPicture, type PageRead, pictureMark, readPage, roomFor } from "./pictures.ts";
 import { failedWhy, landed, noFacts, refusedWhole, unreadBy } from "./settle.ts";
 import type { Hand, OpenPicture, RangeAt, Reading, StoredFacts, StoredFirst } from "./state.ts";
@@ -385,8 +385,22 @@ function landLost(reading: Reading, lost: NonNullable<Reading["lost"]>, encrypte
 }
 
 /** The answer is a range that begins at another page. */
-export const isElsewhere = (at: RangeAt, answer: { readonly ok: boolean; readonly range?: PdfRangeReading }): boolean =>
-  answer.range !== undefined && answer.range.from !== at.from;
+export const isElsewhere = (
+  at: Pick<RangeAt, "from">,
+  answer: { readonly ok: boolean; readonly range?: PdfRangeReading },
+): boolean => answer.range !== undefined && answer.range.from !== at.from;
+
+/** Takes pages read again for what one piece could not give of what they hold beside their text, which is landed by
+ *  itself. A failure costs the rest of it alone, and is stated. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+export function takeRest(
+  reading: Reading,
+  answer: PagesAnswer | NotAPdf | PdfUnreadable | StepFailed,
+): Promise<Reading> | Reading {
+  if (!answer.ok && "again" in answer && answer.again) return reading;
+  const beside = reading.beside && restTaken(reading.beside, answer.ok ? answer.range : null);
+  return landed({ ...reading, beside }, { units: [] });
+}
 
 export async function takePages(
   reading: Reading,
@@ -487,6 +501,7 @@ function landHand(
   const merged = answer?.ok ? mergePdfWorker(hand.pages, given) : null;
   const won = new Set(merged?.tier2);
   const said = new Map(given.map(({ page, unread }) => [page, unread]));
+  const reached = new Set(hand.pages.filter(isReached).map(({ page }) => page));
   const notGiven = (page: number): NotGiven => {
     if (answer === null) return null;
     // A file it refused it would refuse again: it has done no better than tier 1.
@@ -498,7 +513,7 @@ function landHand(
     reading,
     {
       pages: withUndecoded(merged?.pages ?? hand.pages, given, (page) => won.has(page)),
-      triedBy: (page) => ({ main: true, worker: said.has(page) }),
+      triedBy: (page) => ({ main: reached.has(page), worker: said.has(page) }),
       tier2: answer?.ok ? { pages: won, build: answer.build } : null,
       regions: hand.regions,
       unread: (page) => unreadOf(page, reading.told.workers.ocr, notGiven(page.page)),

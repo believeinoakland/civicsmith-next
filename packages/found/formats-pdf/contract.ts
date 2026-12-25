@@ -191,11 +191,16 @@ export type Note = {
   | { readonly code: "text-extraction-error" }
   /** A Flate stream carried `bytes` after its own end; its data was kept. */
   | { readonly code: "flate-trailing-bytes"; readonly bytes: number }
-  /** The document's title could not be decoded exactly, or is longer than the reader reads, so none is given. */
+  /** The document's title could not be decoded exactly, is longer than the reader reads, is no text, or was not found
+   *  where the file says it is, so none is given. */
   | { readonly code: "title-undecodable" }
   /** The author, or a date, that the document states of itself could not be decoded exactly, is longer than the reader
-   *  reads, or was not found where the file says it is, so it is not given. */
+   *  reads, is no text, or was not found where the file says it is, so it is not given. */
   | { readonly code: "property-undecodable"; readonly property: "author" | "created" | "modified" }
+  /** Links may be missing that no link tells of: a page's annotations or one of them, or the files attached to the whole
+   *  or some of them, were not found where the file says they are, or are no such thing. Other notes that text may be
+   *  missing say it of links too, and an encrypted file has none looked for. */
+  | { readonly code: "links-unread" }
   /** A structure passed a protective ceiling and was read no further: its code, the size found and the figure. */
   | { readonly code: "over-bound"; readonly key: BoundKey; readonly size: number; readonly bound: number }
   /** A stream passed its kind's ceiling and was not held. */

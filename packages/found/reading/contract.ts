@@ -263,8 +263,8 @@ export interface ReadingInput {
 
 declare const stateBrand: unique symbol;
 /** A reading in progress. It holds where the reading stands, the running counts, a digest and the producers of each
- *  page read, and the parts of the chain; of text only what the pending step still needs, and the page number beside
- *  each picture still to be read. Changed by no one but
+ *  page read, and the parts of the chain; of text only what the pending step still needs, the page number beside
+ *  each picture still to be read, and what a PDF says of itself (`DocumentProperties`). Changed by no one but
  *  `answerStep`, which gives a new one. */
 export interface ReadingState {
   readonly [stateBrand]: true;
@@ -301,7 +301,8 @@ export const beginReading: (input: ReadingInput) => { readonly ok: true; readonl
 
 /** The state as plain data, to be stored between steps and read back with `readState`. It grows with
  *  the pages read, by a digest and a few numbers each, and never with their text: the text in it is at most one
- *  piece's, and, once a piece is landed, only the page numbers beside pictures still to be read. A piece's text and a
+ *  piece's, what stands beside the text in that piece included, and, once a piece is landed, only the page numbers
+ *  beside pictures still to be read and what a PDF says of itself. A piece's text and a
  *  long document's pages together may pass what one value of a database holds, so a caller stores it in parts. */
 export const stateJson: (state: ReadingState) => unknown = stateJsonImpl;
 
@@ -460,7 +461,8 @@ export interface PieceAnswer {
 
 /** A range of a PDF's pages as `readPdfRange` or an opened PDF's `range` gives it. A caller that reads a page from a
  *  file of its own (`pageSource` of `found/formats-pdf`) gives `active` as `null` and no link that no page holds, since
- *  such a file tells nothing of the document whole. */
+ *  such a file tells nothing of the document whole. Pages whose text is landed are asked for again where they, or the
+ *  document whole, hold more links and active parts than one piece gives, and only the rest of those is taken. */
 export interface PagesAnswer {
   readonly ok: true;
   readonly range: PdfRangeReading;
@@ -658,12 +660,14 @@ export type ReadActive =
 /** A piece of what a document holds beside its text, in the lists of `found/formats`: their next items, and, with the
  *  last, its `end`: its facts and properties, and in `unestablished` the lists that say nothing of the document whole.
  *
- *  Of a PDF, the pieces give its links, the files attached to it among them, and its active parts, each once; what of
- *  those was too much to hold is in `unread`. Its properties are what it says of itself, `creator` being its author.
+ *  Of a PDF, the pieces give its links, the files attached to it among them, and its active parts, each once and
+ *  however many they are; what is left of those of some pages when these can't be read again is in `unread`, for its
+ *  `misses`. Its properties are what it says of itself, `creator` being its author.
  *  Always in `unestablished` are its tables, named places and envelope, which nobody looks for, and its images, which
  *  stand on its pages' records; `links` too, though those of other pages are given, where a page was not opened by this
- *  program, as every page of an encrypted file, or where nobody looked for files attached to the whole; and `active`
- *  where nobody looked through the whole for those. Nobody does where the first page could not be read, or was read from
+ *  program, as every page of an encrypted file, where the PDF reader notes that some may be missing (`links-unread`, or
+ *  a note by which text may be), or where nobody looked for files attached to the whole; and `active` where nobody
+ *  looked through the whole for those, or not to its end. Nobody does where the first page could not be read, or was read from
  *  a file of its own. */
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 // canon:8ghvb1 — Undetermined is a first-class answer

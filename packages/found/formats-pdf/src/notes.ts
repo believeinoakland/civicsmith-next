@@ -14,6 +14,7 @@ const PLAIN = new Set([
   "content-stream-undecodable",
   "text-extraction-error",
   "title-undecodable",
+  "links-unread",
 ]);
 
 type Bare<N = Note> = N extends Note ? Omit<N, "textLost"> : never;

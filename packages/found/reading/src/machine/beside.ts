@@ -1,12 +1,13 @@
 // What a PDF holds beside its text, gathered from the ranges as they are read and given out with the pieces: each link
-// and active part once, though a page is asked for again by halves, and an end that says what was not looked for.
+// and active part once, though a page is asked for again, and an end that says what was not looked for. No more is held
+// than one piece gives: of a range that has more, the rest is asked for again.
 
 import type { DocumentProperties, Unread } from "@civicsmith/found-formats";
 import type { Sha256Hex } from "@civicsmith/found-formats-container";
 import type { ActiveItem, PdfLink, PdfMetadata, PdfRangeReading } from "@civicsmith/found-formats-pdf";
 import type { PdfPageExtent, Rect } from "@civicsmith/found-passages";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { ReadActive, ReadLink } from "../../contract.ts";
+import type { LadderPage, ReadActive, ReadLink } from "../../contract.ts";
 import type { PdfBeside, Reading, StoredStructure } from "./state.ts";
 
 const { piece_units, piece_bytes } = readBounds.reading;
@@ -18,7 +19,9 @@ export const emptyBeside: PdfBeside = {
   properties: null,
   through: 0,
   looked: 0,
+  linksShort: false,
   wholeSeen: false,
+  rest: { links: null, whole: null },
 };
 
 export const propertiesOf = (metadata: PdfMetadata): DocumentProperties | null =>
@@ -31,6 +34,10 @@ export const propertiesOf = (metadata: PdfMetadata): DocumentProperties | null =
     title: metadata.title ?? null,
     revision: null,
   };
+
+/** Whether tier 1 reached the page in the file. */
+export const isReached = ({ undetermined }: Pick<LadderPage, "undetermined">): boolean =>
+  !undetermined.some(({ reason }) => reason === "page-unreadable");
 
 // ---- one item, in the shape the lists have ----
 
@@ -77,110 +84,161 @@ function activeOf(item: ActiveItem): readonly ReadActive[] {
 /** The characters an item takes beside those of its own texts. */
 const ITEM_CHARS = 128;
 
-/** The most characters the items of one range take in the state. A file may name one long address from every link, which
- *  is short in the file and long wherever each link is written with its own. */
-const ROOM_CHARS = 4 * piece_bytes.standard;
-
-const charsOf = (item: ReadLink | ReadActive | Unread): number =>
+const charsOf = (item: ReadLink | ReadActive): number =>
   Object.values(item).reduce((n: number, value) => n + (typeof value === "string" ? value.length : 0), ITEM_CHARS);
 
-/** What of `misses` was left out for want of room, stated. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-const leftOut = (count: number, misses: "links" | "active", page: number | null): readonly Unread[] =>
-  count === 0
-    ? []
-    : [
-        {
-          code: "part-unreadable",
-          textLost: false,
-          apart: false,
-          misses: [misses],
-          part: null,
-          at: page === null ? null : placeOf(page),
-          detail: "over-limit",
-          count,
-        },
-      ];
+/** The room one piece has for what stands beside the text, less what waits for it already. An item larger than all of
+ *  it is a piece alone. */
+function roomBeside({ links, active }: PdfBeside): (item: ReadLink | ReadActive) => boolean {
+  let items = 0;
+  let chars = 0;
+  const takes = (item: ReadLink | ReadActive): boolean => {
+    const size = charsOf(item);
+    if (items >= piece_units.standard || (items > 0 && chars + size > piece_bytes.standard)) return false;
+    items++;
+    chars += size;
+    return true;
+  };
+  for (const item of [...links, ...active]) takes(item);
+  return takes;
+}
+
+/** As many of the first of `list` as there is room for. */
+function fitting<T extends ReadLink | ReadActive>(list: readonly T[], takes: (item: T) => boolean): readonly T[] {
+  const end = list.findIndex((item) => !takes(item));
+  return end < 0 ? list : list.slice(0, end);
+}
+
+/** Whether a range read the page. */
+const holds = ({ from, count }: PdfRangeReading, page: number): boolean => page >= from && page < from + count;
+
+/** Takes of a range what is still to be taken by `rest`, as far as one piece has room for it, and what is left then. */
+function taken(before: PdfBeside, range: PdfRangeReading, rest: PdfBeside["rest"]): PdfBeside {
+  const takes = roomBeside(before);
+  let left = rest.links;
+  const links: ReadLink[] = [];
+  if (left !== null && holds(range, left.page)) {
+    const { page, given } = left;
+    const due = range.links.filter(({ source }) => source && source.page >= page && source.page < before.through);
+    const past = Math.min(given, due.filter(({ source }) => source?.page === page).length);
+    const now = due.slice(past);
+    links.push(...fitting(now.map(linkOf), takes));
+    const next = now[links.length]?.source?.page;
+    if (next !== undefined) {
+      const of = now.slice(0, links.length).filter(({ source }) => source?.page === next).length;
+      left = { page: next, given: next === page ? past + of : of };
+    } else {
+      const end = range.from + range.count;
+      left = end < before.through ? { page: end, given: 0 } : null;
+    }
+  }
+  let { whole } = rest;
+  let active: readonly ReadActive[] = [];
+  if (whole !== null && range.active !== null) {
+    const parts = range.active.flatMap(activeOf).slice(whole.active);
+    active = fitting(parts, takes);
+    const files = range.links.filter(({ source }) => source === null).slice(whole.files);
+    const attached = active.length < parts.length ? [] : fitting(files.map(linkOf), takes);
+    links.push(...attached);
+    whole =
+      active.length + attached.length < parts.length + files.length
+        ? { active: whole.active + active.length, files: whole.files + attached.length }
+        : null;
+  }
+  return {
+    ...before,
+    links: [...before.links, ...links],
+    active: [...before.active, ...active],
+    rest: { links: left, whole },
+  };
+}
 
 /** Takes what a range tells beside its text: of its pages before `through`, those no range before told of, and, once, of
- *  the document whole. */
+ *  the document whole. What one piece has no room for is left in the file, to be asked for again. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 export function gathered(before: PdfBeside, range: PdfRangeReading, through: number): PdfBeside {
   const from = Math.max(before.through, range.from);
   const isWhole = !before.wholeSeen && range.active !== null;
-  let room = ROOM_CHARS;
-  const fits = (item: ReadLink | ReadActive): boolean => {
-    room -= charsOf(item);
-    return room >= 0;
-  };
-  const active = isWhole ? (range.active ?? []).flatMap(activeOf) : [];
-  const links = range.links
-    .filter(({ source }) => (source === null ? isWhole : source.page >= from && source.page < through))
-    .map(linkOf);
-  const activeKept = active.filter(fits);
-  const linksKept = links.filter(fits);
+  const { rest } = before;
+  return taken(
+    {
+      ...before,
+      through: Math.max(before.through, through),
+      looked:
+        before.looked +
+        range.text.pages.filter((page) => page.page >= from && page.page < through && isReached(page)).length,
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      linksShort: before.linksShort || range.notes.some(({ code, textLost }) => code === "links-unread" || textLost),
+      wholeSeen: before.wholeSeen || isWhole,
+    },
+    range,
+    {
+      links: rest.links ?? (through > from ? { page: from, given: 0 } : null),
+      whole: rest.whole ?? (isWhole ? { active: 0, files: 0 } : null),
+    },
+  );
+}
+
+// ---- what a range had more of ----
+
+/** The pages to ask for again, for what of them is still to be given, or `null` where nothing is. */
+export function restOf({ beside }: Reading): { readonly from: number; readonly count: number } | null {
+  if (beside === null) return null;
+  const { links, whole } = beside.rest;
+  if (links !== null) return { from: links.page, count: beside.through - links.page };
+  return whole && { from: 0, count: 1 };
+}
+
+/** Those pages where it is their turn: before any page further on is read, and before the pictures. An encrypted file's
+ *  wait until the PDF worker has said whether it opens. */
+export function restDue(reading: Reading): ReturnType<typeof restOf> {
+  const { at, beside } = reading;
+  const isTurn = at.at === "pictures" || (at.at === "pages" && at.from >= (beside?.through ?? 0));
+  return isTurn ? restOf(reading) : null;
+}
+
+/** What was gathered, with more of what was left of the pages read before; what can't be had any more is stated. */
+export function restTaken(before: PdfBeside, range: PdfRangeReading | null): PdfBeside {
+  const { links, whole } = before.rest;
+  const isGiven = links === null ? range?.active : range !== null && holds(range, links.page);
+  if (range !== null && isGiven) return taken(before, range, before.rest);
+  const misses: Unread["misses"] = links === null ? ["links", "active"] : ["links"];
   return {
     ...before,
-    links: [...before.links, ...linksKept],
-    active: [...before.active, ...activeKept],
     unread: [
       ...before.unread,
-      ...leftOut(active.length - activeKept.length, "active", null),
-      ...leftOut(links.length - linksKept.length, "links", from),
+      {
+        code: "part-unreadable",
+        textLost: false,
+        apart: false,
+        misses,
+        part: null,
+        at: links && placeOf(links.page),
+        detail: null,
+        count: null,
+      },
     ],
-    through: Math.max(before.through, through),
-    looked:
-      before.looked +
-      range.text.pages.filter(
-        ({ page, undetermined }) =>
-          page >= from && page < through && !undetermined.some(({ reason }) => reason === "page-unreadable"),
-      ).length,
-    wholeSeen: before.wholeSeen || isWhole,
+    linksShort: true,
+    wholeSeen: before.wholeSeen && links !== null,
+    rest: { links: null, whole: links === null ? null : whole },
   };
 }
 
 // ---- giving out ----
 
-/** Whether something waits that no piece has given yet. */
-export const isWaiting = ({ beside }: Reading): boolean =>
-  beside !== null && beside.links.length + beside.active.length + beside.unread.length > 0;
-
-/** The next piece of what is gathered, with the end where every page was reached and nothing is left; and the reading
- *  without it. */
-// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+/** What is gathered, for the piece to be landed, with the end where every page was reached and nothing is left to ask
+ *  for; and the reading without it. */
 export function nextBeside(reading: Reading): {
   readonly structure: StoredStructure | null;
   readonly beside: PdfBeside | null;
 } {
   const { beside, facts, at, pageCount } = reading;
   if (beside === null) return { structure: null, beside };
-  let items: number = piece_units.standard;
-  let chars: number = piece_bytes.standard;
-  const next = <T extends ReadLink | ReadActive | Unread>(list: readonly T[]): readonly T[] => {
-    let n = 0;
-    for (; n < list.length && items > 0; n++) {
-      const size = charsOf(list[n] as T);
-      // One larger than a piece is a piece alone.
-      if (size > chars && items < piece_units.standard) {
-        items = 0;
-        break;
-      }
-      items--;
-      chars -= size;
-    }
-    return list.slice(0, n);
-  };
-  const links = next(beside.links);
-  const active = next(beside.active);
-  const unread = next(beside.unread);
-  const left: PdfBeside = {
-    ...beside,
-    links: beside.links.slice(links.length),
-    active: beside.active.slice(active.length),
-    unread: beside.unread.slice(unread.length),
-  };
-  const isEnd = at.at === "pictures" && !isWaiting({ ...reading, beside: left });
-  if (!isEnd && links.length + active.length + unread.length === 0) return { structure: null, beside: left };
+  const { links, active, unread } = beside;
+  const isEnd = at.at === "pictures" && restOf(reading) === null;
+  if (!isEnd && links.length + active.length + unread.length === 0) return { structure: null, beside };
   if (facts === null) throw new Error("a PDF with no facts");
+  const isLinksWhole = beside.wholeSeen && beside.looked === pageCount && !beside.linksShort;
   return {
     structure: {
       ok: true,
@@ -195,12 +253,12 @@ export function nextBeside(reading: Reading): {
               "named",
               "images",
               "envelope",
-              ...(beside.wholeSeen && beside.looked === pageCount ? [] : (["links"] as const)),
+              ...(isLinksWhole ? [] : (["links"] as const)),
               ...(beside.wholeSeen ? [] : (["active"] as const)),
             ],
           }
         : null,
     },
-    beside: isEnd ? null : left,
+    beside: isEnd ? null : { ...beside, links: [], active: [], unread: [] },
   };
 }

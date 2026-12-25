@@ -10,8 +10,8 @@ import {
   type Unread,
 } from "@civicsmith/found-formats";
 import type { AnswerMismatch, PieceAnswer, ReadingAnswer, ReadingState, StepFailed } from "../../contract.ts";
-import { isWaiting } from "./beside.ts";
-import { isElsewhere, openPdfFile, openPictureFile, overLimit, takePages, takePdfWorker } from "./pages.ts";
+import { restDue } from "./beside.ts";
+import { isElsewhere, openPdfFile, openPictureFile, overLimit, takePages, takePdfWorker, takeRest } from "./pages.ts";
 import { takeCalibration, takeOcr, takeTranscript } from "./pictures.ts";
 import { failedWhy, finished, landed, noFacts, refusedWhole, settled } from "./settle.ts";
 import { type At, type Reading, readingOf, type StoredStructure, stateOf, storedFacts } from "./state.ts";
@@ -184,9 +184,11 @@ function taken(reading: Reading, answer: ReadingAnswer): Reading | Promise<Readi
   const { at, landing } = reading;
   if (landing !== null) {
     if (answer.to !== "land" || answer.n !== landing.n) return null;
-    // What a PDF's range holds beside its text may be more than its piece could carry.
-    return isWaiting(reading) ? landed(reading, { units: [] }) : { ...reading, landing: null };
+    return { ...reading, landing: null };
   }
+  const rest = restDue(reading);
+  if (rest !== null)
+    return answer.to === "pages" && !isElsewhere(rest, answer.answer) ? takeRest(reading, answer.answer) : null;
   switch (answer.to) {
     case "format":
       return at.at === "format" ? takeFormat(reading, answer.answer) : null;

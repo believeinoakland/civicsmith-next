@@ -177,9 +177,11 @@ export type StoredStructure = Omit<StructureRead, "end"> & {
   readonly end: (Omit<NonNullable<StructureRead["end"]>, "facts"> & { readonly facts: StoredFacts }) | null;
 };
 
-/** What a PDF holds beside its text: the items read that no piece has given yet; what the file says of itself; the page
- *  from which on nothing was gathered; how many pages were looked through for links; and whether the document whole was,
- *  for the files attached to it and its active parts. */
+/** What a PDF holds beside its text: the items read that no piece has given yet, at most what one gives; what the file
+ *  says of itself; the page from which on nothing was gathered; how many pages were looked through for links, and
+ *  whether links may be missing all the same; whether the document whole was looked through, for the files attached to
+ *  it and its active parts; and what of the pages before that one is still to be asked for again: their links from the
+ *  first page with some left, of which so many are given, and of the whole's active parts and files the same. */
 export interface PdfBeside {
   readonly links: readonly ReadLink[];
   readonly active: readonly ReadActive[];
@@ -187,7 +189,12 @@ export interface PdfBeside {
   readonly properties: DocumentProperties | null;
   readonly through: number;
   readonly looked: number;
+  readonly linksShort: boolean;
   readonly wholeSeen: boolean;
+  readonly rest: {
+    readonly links: { readonly page: number; readonly given: number } | null;
+    readonly whole: { readonly active: number; readonly files: number } | null;
+  };
 }
 
 /** A piece to store. `classify` says that its text is what a recognizer reads, and what of the document that is. */

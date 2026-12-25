@@ -410,8 +410,17 @@ test("a page that gave no text names who was asked for it and answered, and no p
   const [main, worker] = [by(1, "main"), { ...by(2, "pdf-worker"), build: "p1" }];
   const engine = { ...by(3, "ocr-worker", "tess", "5.3"), build: "o1" };
   const first = await drive(told({ confidenceFloor: 0.5 }), {
-    ...pdf([scan(0), scan(1), scan(2), scan(3), scan(4), { text: "", marks: missing(5, 9) }]),
-    "pdf-worker": (step) => workerRead(step, { 5: { text: "", unread: "no-text-recovered" } }),
+    ...pdf([
+      scan(0),
+      scan(1),
+      scan(2),
+      scan(3),
+      scan(4),
+      { text: "", marks: missing(5, 9) },
+      { text: "", marks: [mark(6, "page-unreadable")] },
+    ]),
+    "pdf-worker": (step) =>
+      workerRead(step, { 5: { text: "", unread: "no-text-recovered" }, 6: { text: "", unread: "page-unreadable" } }),
     ...except({
       0: ocrRefused("nothing-read", "nothing-read"),
       1: ocrRefused("not-legible", "not-legible", { words: 20, read: 2 }),
@@ -428,6 +437,7 @@ test("a page that gave no text names who was asked for it and answered, and no p
       ["worker-failed", [], [main, worker]],
       [null, [engine], [main, worker, engine]],
       ["undecoded", [], [main, worker]],
+      ["page-unreadable", [], [worker]],
     ],
   );
   assert.deepEqual(

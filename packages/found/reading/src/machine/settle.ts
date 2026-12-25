@@ -17,7 +17,7 @@ import { completenessOf, unreadStands } from "../rules/completeness.ts";
 import { provenanceOf } from "../rules/provenance.ts";
 import { givesOwnText } from "../rules/tiers.ts";
 import { chainOf, countersOf, mainProducer, pagesProgress, recordOf, tierOf, wordsOf } from "./account.ts";
-import { nextBeside } from "./beside.ts";
+import { nextBeside, restDue } from "./beside.ts";
 import { classifiableOf, type Digested, type Reading, type StoredFacts, type StoredPiece } from "./state.ts";
 
 // ---- a piece ----
@@ -214,7 +214,7 @@ export async function finished(reading: Reading, cut: FinishedReading["cut"] = n
 
 /** The reading at the next step there is to ask: a piece waiting, what is left to read, or the end. */
 export function settled(reading: Reading): Reading | Promise<Reading> {
-  if (reading.landing !== null) return reading;
+  if (reading.landing !== null || restDue(reading) !== null) return reading;
   const { at } = reading;
   const textRead = at.at === "piece" && at.started && at.cursor === null;
   if (textRead && at.beside !== null)
