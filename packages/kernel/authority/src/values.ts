@@ -31,6 +31,14 @@ export function optionalRemark(value: unknown): { readonly remark: Remark | null
 // canon:srj10k — Project names are compared as a member would see them
 export const nameKey = (name: string): string => name.normalize("NFC").toLowerCase().replace(/\s+/gu, " ").trim();
 
+/** Compares names by their letters first and their accents next. Its language is fixed, so that the order never rests on
+ *  the machine. */
+const LETTERS = new Intl.Collator("en", { sensitivity: "accent" });
+
+/** Orders two names as a member looks for them: whatever their case, a letter with an accent or a stroke among the plain
+ *  ones, and of two alike but for that the plain one first. */
+export const byName = (a: string, b: string): number => LETTERS.compare(nameKey(a), nameKey(b));
+
 /** The kinds of work, in order. */
 export const KINDS_OF_WORK: readonly KindOfWork[] = ["reporting", "fixing", "legal", "oversight", "other"];
 

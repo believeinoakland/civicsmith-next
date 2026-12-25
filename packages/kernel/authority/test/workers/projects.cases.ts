@@ -12,11 +12,14 @@ import {
   endorseAdministrator,
   forkProject,
   inviteToProject,
+  joinProject,
   joinRequests,
+  ownProjects,
   type ProjectId,
   type ProjectName,
   participants,
   projectHistory,
+  projectOrigin,
   projectStanding,
   type Remark,
   reactivateProject,
@@ -438,6 +441,77 @@ export const Cases = casesObject({
     assert.deepEqual((await w.look("session:ann", directory, { after: null, limit: 10 })).entries, []);
     refusedWith(await w.act("session:bea", directory, { after: null, limit: 0 }), "arguments_malformed");
     refusedWith(await w.act("bare:bea", directory, { after: null, limit: 1 }), "not_a_session");
+  },
+
+  // canon:xchknf — A member's position in a project
+  "a member reads the projects they take part in, in order of name, and none for custody or for being listed": async (
+    state,
+  ) => {
+    const w = await team(state);
+    const zoning = await w.project("ann", "Zoning", null);
+    const eclairs = await w.project("ann", "Éclairage", "discoverable");
+    const energy = await w.project("ann", "energy bills", null);
+    const street = await w.project("ann", "Østergade", null);
+    await w.project("ann", "Not hers", "discoverable");
+    await w.joined(zoning, "ann", "bea");
+    await w.joined(street, "ann", "bea");
+    await w.joined(eclairs, "ann", "bea");
+    await w.done("session:ann", agreeOwner, { project: eclairs, member: actor("bea"), reason: "co-lead" as Remark });
+    await w.done("session:ann", inviteToProject, { project: energy, member: actor("bea") });
+    await w.done("session:ann", deactivateProject, { project: zoning, reason: null });
+    const own = await w.look("session:bea", ownProjects, {});
+    assert.deepEqual(
+      own.map((p) => [p.name, p.position, p.sight, p.active]),
+      [
+        ["Éclairage", "owner", "discoverable", true],
+        ["energy bills", "invited", "hidden", true],
+        ["Østergade", "joined", "hidden", true],
+        ["Zoning", "joined", "hidden", false],
+      ],
+    );
+    for (const standing of own)
+      assert.deepEqual(await w.look("session:bea", projectStanding, { project: standing.project }), standing);
+    assert.deepEqual(await w.look("session:fay", ownProjects, {}), [], "an administrator who takes part in none");
+    refusedWith(await w.act("bare:bea", ownProjects, {}), "not_a_session");
+  },
+
+  // canon:qywyxp — A joined participant with create-projects may fork a project
+  // canon:8q1yq0 — A fork does not disclose the original
+  "where a clone came from is told to whoever sees both, and to anyone else it reads as no clone": async (state) => {
+    const w = await team(state);
+    const original = await w.project("fay", "Original", "hidden");
+    await w.joined(original, "fay", "ann");
+    const { project } = await w.done("session:ann", forkProject, {
+      project: original,
+      name: named("Clone"),
+      sight: null,
+    });
+    const from = async (by: string, of = project) =>
+      (await w.look(`session:${by}`, projectOrigin, { project: of })).from;
+    assert.deepEqual(await from("ann"), { project: original, name: "Original" });
+    assert.equal(await from("ann", original), null);
+    refusedWith(await w.act("session:bea", projectOrigin, { project }), "project_absent");
+    refusedWith(
+      await w.act("session:fay", projectOrigin, { project }),
+      "not_a_participant",
+      "custody shows a hidden project's name and owners alone",
+    );
+    await w.done("session:ann", inviteToProject, { project, member: actor("bea") });
+    refusedWith(await w.act("session:bea", projectOrigin, { project }), "not_joined");
+    await w.done("session:bea", joinProject, { project });
+    assert.equal(await from("bea"), null, "the original is hidden from her");
+    await w.done("session:fay", setProjectSight, { project: original, sight: "discoverable", reason: null });
+    assert.equal(await from("bea"), null, "nor is she told of one she could find");
+    await w.done("session:fay", inviteToProject, { project: original, member: actor("bea") });
+    assert.deepEqual(await from("bea"), { project: original, name: "Original" });
+    // canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
+    const hers = await w.project("ann", "Hers", null);
+    const { project: second } = await w.done("session:ann", forkProject, {
+      project: hers,
+      name: named("Second"),
+      sight: "discoverable",
+    });
+    assert.equal(await from("fay", second), null, "an administrator sees the clone, and not the original in full");
   },
 
   "authority provides its ops once, through its own hold": async (state) => {

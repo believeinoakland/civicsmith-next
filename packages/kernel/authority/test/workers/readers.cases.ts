@@ -14,6 +14,7 @@ import {
   hiddenReader,
   inviteToProject,
   joinedReader,
+  lifecycleReader,
   materialForAi,
   ownMatterReader,
   type ProjectId,
@@ -254,6 +255,27 @@ export const Cases = casesObject({
     assert.deepEqual([hidden, open].map(active), [false, true]);
     await w.done("session:ann", reactivateProject, { project: hidden });
     assert.equal(active(hidden), true);
+  },
+
+  // canon:c8ww8a — Only owners deactivate and reactivate a project
+  "a project says who last closed or reopened it and when, and nobody while it was never closed": async (state) => {
+    const { w, hidden } = await team(state);
+    await w.done("session:ann", agreeOwner, { project: hidden, member: actor("bea"), reason });
+    const lifecycle = lifecycleReader(w.root);
+    const now = () => new Date(w.clock.now()).toISOString();
+    assert.deepEqual(lifecycle(hidden), { active: true, by: null, at: null });
+    for (const [closer, opener] of [
+      ["ann", "bea"],
+      ["bea", "ann"],
+    ] as const) {
+      w.clock.advance(1000);
+      await w.done(`session:${closer}`, deactivateProject, { project: hidden, reason: null });
+      assert.deepEqual(lifecycle(hidden), { active: false, by: closer, at: now() });
+      w.clock.advance(1000);
+      await w.done(`session:${opener}`, reactivateProject, { project: hidden });
+      assert.deepEqual(lifecycle(hidden), { active: true, by: opener, at: now() });
+    }
+    assert.equal(lifecycle(NOWHERE), null);
   },
 
   // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued

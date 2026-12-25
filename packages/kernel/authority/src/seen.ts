@@ -28,7 +28,7 @@ export type ProjectRow = {
 
 export type ParticipantRow = { readonly member: Actor; readonly joined: boolean; readonly owner: boolean };
 
-const projectOf = (row: Row): ProjectRow => ({
+export const projectOf = (row: Row): ProjectRow => ({
   project: row.project as ProjectId,
   name: row.name as ProjectName,
   sight: row.sight === "discoverable" ? "discoverable" : "hidden",

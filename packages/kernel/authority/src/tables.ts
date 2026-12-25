@@ -117,7 +117,7 @@ export const PARTICIPANTS = table({
   }),
 });
 
-/** A project's history of authority acts: sight settings, removals, ownership changes and rescues. */
+/** A project's history of authority acts: sight settings, removals, ownership changes, rescues, closings and reopenings. */
 // canon:16csfn — Only an owner sets a project's sight, as a recorded act
 // canon:nf5aww — Ownership changes are recorded with the deciders and a reason
 export const HISTORY = table({
