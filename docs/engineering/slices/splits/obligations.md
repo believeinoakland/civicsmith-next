@@ -87,12 +87,10 @@ A new function that isn't written out counts here at the 870 bytes the README fo
 
 The tests of a package run again when the text of an item it uses, or of one that this names, stands elsewhere. By that rule the landing runs those of about a dozen packages once more: `analysis`, `datasets`, `patterns`, `following`, `inquiry`, `registers`, `import`, `steps`, `case-drafts`, `contradiction`, `edge/words` and `ui/subjects`.
 
-## When it is built
+## How it was built
 
 - **One job, three packages:** the forms, `obligations` and `edge/words`. The two contracts first, read by somebody else against the whole of today's; then the code, which is moved and not written anew: the reading of the fields out of `src/fields.ts`, what they are read by out of `shapes.ts` and `told.ts`, the lists out of `declare.ts`, the key and `askOf` out of `occurrences.ts`. The cases stay where they are, since they go in through the ops.
-- **At the head of the first job that must add something to `obligations`,** in the same pull request or right before it, so that the tests of its users run once and not twice. Until then nothing is added there.
-- **If nothing asks before the last piece of wave 14 has landed, it is a job for a free place after that, or none at all.** No table moves, so it costs no more after the first installation than before.
-- **It holds up nothing and waits for nothing.** No script in the graph of 25 December 2026 opens `obligations`, and each user goes on using what it uses, whether it is on `main` or on paper.
+- **It went in with the first thing that had to be added to `obligations`,** the refusal of a reason that begins with a web address, in one pull request, so that the tests of its users ran once and not twice.
 - Item 529 asks that packages *over* 100 KB be split before the first installation. This one is under.
 
 **Where it would be cut again:** occurrences, above. That one is dearer the later it comes, so it is told here what it would take.
@@ -114,7 +112,7 @@ Drawn roughly, and not measured on contracts.
 - *Canon:* a new entry for `substrate/obligation-forms` under the substrate packages, implementing `75wxfn`, `0kgfp0`, `h6gqt9`, `cenxbq`, `j6qqy8`, `cd5rbn`, `gbzqr2` and `tkkqcg` with `k7jj2s`. The body of `k7jj2s` calls a contract's clause "a fifth source kind", where `cenxbq` lists six kinds; `cenxbq` is right by the contract. No rule changes.
 - *Tests worth writing first:* that a field added to `ObligationFields` which names a passage, a norm or an entity without `namedIn` naming it fails; and that a form read by `readFields` is one that `declareObligation` reads alike. The rest is tested through the ops today.
 
-*For Bob:* he has seen it, and agreed (item 770 (b)): it is built only when something has to be added. No member sees a difference.
+*For Bob:* he saw it, and agreed (item 770 (b)). No member sees a difference, but that refusal.
 
 ## The full assignment
 

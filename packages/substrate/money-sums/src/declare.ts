@@ -19,7 +19,7 @@ import { TABLES } from "./tables.ts";
 
 const named = (name: string): PackageName => must(parsePackageName(name), `the package name ${name}`);
 
-const PACKAGE_NAME = named("@civicsmith/substrate-money-sums");
+export const PACKAGE_NAME = named("@civicsmith/substrate-money-sums");
 
 /** The version every write names as its producer. */
 // canon:m86wyg — A write names the version of the component that produced it

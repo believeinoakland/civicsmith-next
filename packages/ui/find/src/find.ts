@@ -72,7 +72,8 @@ function asks(address: Address, memory: Memory) {
             kinds: memory.kind === null ? null : [memory.kind],
             within: within(address, memory),
             only: onlyOf(memory),
-            order: { by: memory.order, descending: memory.order === "changed" },
+            // The last changed first is the list's own order, in which two states of the same figures stand together.
+            order: memory.order === "changed" ? null : { by: memory.order, descending: false },
             after: pageAt(memory.turned),
             limit: PAGE,
           }),

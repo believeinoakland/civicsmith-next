@@ -55,13 +55,13 @@ export function namedBy(target: LegTarget): readonly Id<string>[] {
 
 /** Whether a call sees what is limited to these projects. One whose material is kept from the caller withholds it,
  *  though it sees another (`Sight` of `kernel/ops`). */
-export function sightHolds(ctx: CallContext, limited: C.TargetLimit): boolean {
+export const limitSeen: typeof C.limitSeen = (ctx, limited) => {
   if (limited === null) return true;
   if (limited === "purged") return false;
   const { projects, keptAway = [] } = ctx.sight;
   if (projects === "all") return true;
   return limited.some((one) => projects.includes(one)) && !limited.some((one) => keptAway.includes(one));
-}
+};
 
 /** Whether the record held an id as a bundle when a leg that names it was written. */
 const wasBundle = (state: State, id: Id<string>): boolean =>
@@ -84,11 +84,11 @@ export function idSeen(
   if (heldAndVisible(record, whole(), id).ok) return false;
   if (stood?.limited === "purged" || purgedBundle(record, id)) return false;
   const limited = wholeRestriction(record, id);
-  if (limited !== null) return sightHolds(ctx, limited);
+  if (limited !== null) return limitSeen(ctx, limited);
   // Whom everybody could see, or what a purge cleared before a copy was made: a purge leaves no history.
   if (bundleHistory(record, whole(), id, 0, 1).ok) return true;
   if (bundle || wasBundle(state, id)) return false;
-  return stood !== null && sightHolds(ctx, stood.limited);
+  return stood !== null && limitSeen(ctx, stood.limited);
 }
 
 export function targetSeen(
@@ -109,9 +109,8 @@ export const targetsSeen: typeof C.targetsSeen = (held, ctx, targets) => {
   return targets.map(({ target, stood }) => targetSeen(state, ctx, target, stood));
 };
 
-/** Whether everybody who reads what is limited to `readers` may read what is limited to `limited`. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
-export const readByAll = (readers: readonly Id<string>[] | null, limited: C.TargetLimit): boolean =>
+export const seenByAll: typeof C.seenByAll = (readers, limited) =>
   limited === null || (limited !== "purged" && readers !== null && readers.every((one) => limited.includes(one)));
 
 /** Those who may see each of two things. */
@@ -124,15 +123,15 @@ const both = (a: C.TargetLimit, b: C.TargetLimit): C.TargetLimit => {
 /** To whom an id is limited now. The record says it of a bundle, and everybody sees an entity. Of a row its owner is
  *  asked how it stands with whoever sees none of some projects (`OutsideReader`): whoever sees none at all, and then
  *  whoever sees one alone. What can't be told, and what is held no longer, is answered with no project at all, so
- *  that no member is later shown by it what they might not have seen. */
+ *  that no member is later shown by it what they might not have seen, but for a row whose limit was kept with a leg. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
-function idLimit(state: State, id: Id<string>): C.TargetLimit {
+function idLimit(state: State, id: Id<string>, stood: C.LegStood | null = null): C.TargetLimit {
   const { record, whole, stands, everyProject } = state.given;
   if (purgedBundle(record, id)) return "purged";
   const limited = wholeRestriction(record, id);
   if (limited !== null) return limited;
   if (isEntity(id) || bundleHistory(record, whole(), id, 0, 1).ok) return null;
-  if (!heldAndVisible(record, whole(), id).ok) return [];
+  if (!heldAndVisible(record, whole(), id).ok) return stood === null ? [] : stood.limited;
   const projects = everyProject();
   const seenBy = (within: readonly Id<string>[]): boolean => {
     const outside = stands({ documents: [], within, projects })(id);
@@ -148,3 +147,16 @@ export const targetLimit: typeof C.targetLimit = (held, target) =>
     : namedBy(target)
         .map((id) => idLimit(State.of(held), id))
         .reduce(both, null);
+/** Each limit stands by itself: whoever sees one thing by one project and another by a second sees both, though no
+ *  project sees them all. */
+export const legsLimit: typeof C.legsLimit = (held, legs) => {
+  const limits = legs
+    .filter(({ target }) => !OPEN.has(target.kind))
+    .flatMap(({ target, stood }) =>
+      [...namedBy(target), ...(stood?.startedBy ? [stood.startedBy] : [])].map((id) =>
+        idLimit(State.of(held), id, stood),
+      ),
+    )
+    .filter((limit) => limit !== null);
+  return [...new Map(limits.map((limit) => [JSON.stringify(limit), limit])).values()];
+};

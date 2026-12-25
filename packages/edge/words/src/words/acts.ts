@@ -1166,6 +1166,10 @@ export const WARNED_ACTS = {
     "Open to the whole team",
     "Every member can read the question and its whole history, with its steps, their notes and who worked on them. What it rests on stays as it is: a document limited to your project stays limited, and others are told only that something is withheld. This can never be undone.",
   ],
+  accept_suggested_for_team: [
+    "Accept, and show the team",
+    "Everybody who sees the question reads it from then on, with what the assistant wrote of it. This can never be undone.",
+  ],
   set_aside_suggested_version: ["Set aside", "The suggestion is never taken up."],
   take_up_for_team: [
     "Take up, and open to the whole team",

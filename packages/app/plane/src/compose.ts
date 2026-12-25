@@ -218,7 +218,7 @@ import {
   draftsWorkedAfter,
   startCaseDrafts,
 } from "@civicsmith/slice-case-drafts";
-import { bindQuestionOpener, CITING_PACKAGE, startCiting, VERSION_WORK } from "@civicsmith/slice-citing";
+import { bindQuestionOpener, CITING_ITEMS, CITING_PACKAGE, startCiting, VERSION_WORK } from "@civicsmith/slice-citing";
 import {
   CONTENT_PACKAGE,
   memberAccounts,
@@ -278,7 +278,15 @@ import {
 import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice-guides";
 import { IMPORT_PACKAGE, importsResting, startImport } from "@civicsmith/slice-import";
 import { IMPORT_ITEMS, importsStandingBehind } from "@civicsmith/slice-import-arrivals";
-import { INQUIRY_ITEMS, INQUIRY_PACKAGE, INQUIRY_TYPES, startInquiry } from "@civicsmith/slice-inquiry";
+import {
+  INQUIRY_ITEMS,
+  INQUIRY_PACKAGE,
+  INQUIRY_TYPES,
+  type Inquiries,
+  type InstanceNamer,
+  questionBegun,
+  startInquiry,
+} from "@civicsmith/slice-inquiry";
 import {
   forgetLookWords,
   LOOKS_PACKAGE,
@@ -312,6 +320,7 @@ import {
   restingDocuments,
   startPublication,
 } from "@civicsmith/slice-publication";
+import { QUESTION_KEEPING_PACKAGE, startQuestionKeeping } from "@civicsmith/slice-question-keeping";
 import {
   citedReader,
   restingReader as inquiryResting,
@@ -526,12 +535,12 @@ import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse"
 import { FEED_ITEMS, FEED_PACKAGE, startFeed } from "@civicsmith/ui-feed";
 
 import type { Installed, Release } from "../contract.ts";
-import { aboveReader, nameReader } from "./above.ts";
+import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { isHypothesis, PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
-import { archivesHolding, digestsOfDocuments, questionBegun } from "./published.ts";
+import { archivesHolding, digestsOfDocuments } from "./published.ts";
 import { Strangers } from "./strangers.ts";
 
 export type Instance = Awaited<ReturnType<typeof compose>>;
@@ -1295,6 +1304,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     captures: digests,
     containers: archivesHolding({ provenance, capturing, gathering, digests }),
   });
+  let inquiriesMade: Inquiries | null = null;
   const publication = kept(
     startPublication({
       ...holds(PUBLICATION_PACKAGE),
@@ -1306,7 +1316,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         publicReadMade === null ? undefined : () => displayNameOf(publicReadMade as PublicRead),
       ),
       projects: owners,
-      begun: questionBegun(own, common.whole),
+      begun: later(() =>
+        inquiriesMade === null ? undefined : (finding) => questionBegun(inquiriesMade as Inquiries, finding),
+      ),
     }),
   );
   let stepsMade: Steps | null = null;
@@ -1341,29 +1353,29 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   publicReadMade = publicRead;
+  const { held, writing } = kept(
+    startQuestionKeeping({
+      ...holds(QUESTION_KEEPING_PACKAGE),
+      ...common,
+      record: recordOf(QUESTION_KEEPING_PACKAGE, INQUIRY_TYPES),
+      dimensions,
+      entities,
+      publication,
+      stands: (asked) => stands(asked),
+    }),
+  );
   const inquiries = kept(
     startInquiry({
       ...holds(INQUIRY_PACKAGE),
       ...common,
-      record: recordOf(INQUIRY_PACKAGE, INQUIRY_TYPES),
-      work: workOf(INQUIRY_PACKAGE, [VERSION_WORK]),
       items: itemsOf(INQUIRY_PACKAGE, INQUIRY_ITEMS),
-      dimension: dimensionOf(INQUIRY_PACKAGE),
-      dimensions,
-      contents,
-      capturing,
-      reviewing,
-      text,
-      interpreting,
-      sources,
-      bias,
-      publication,
-      entities,
+      held,
+      writing,
       norms,
-      obligations,
-      analysis,
+      named: (ctx, id) => instanceNamed(ctx, id),
     }),
   );
+  inquiriesMade = inquiries;
   const reading = kept(
     startQuestionReading({
       ...holds(QUESTION_READING_PACKAGE),
@@ -1371,10 +1383,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(QUESTION_READING_PACKAGE),
       dimension: dimensionOf(QUESTION_READING_PACKAGE),
       dimensions,
+      held,
       inquiries,
       contents,
+      text,
       capturing,
       reviewing,
+      provenance,
       sources,
       publication,
       entities,
@@ -1387,6 +1402,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startCiting({
       ...holds(CITING_PACKAGE),
       ...common,
+      work: workOf(CITING_PACKAGE, [VERSION_WORK]),
+      items: itemsOf(CITING_PACKAGE, CITING_ITEMS),
+      held,
+      writing,
       inquiries,
       reading,
       contents,
@@ -1523,7 +1542,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contents,
       following,
       entities,
-      // No profile lists a register yet, so a team brings in those its members name, under the limits its profiles state.
+      // No profile lists a register yet, so a team brings in those its members name. The federal
+      // limit on campaign finance data is told whatever its profiles state.
       listed: (view) => ({ registers: [], limits: publicRegisters(view).limits }),
     }),
   );
@@ -1875,6 +1895,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     publicDocket,
     publication,
     publicRead,
+    held,
+    inquiries,
+    reading,
+    citing,
     reviewCopies,
     guides,
     acts,
@@ -1891,6 +1915,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const items = itemsOf(FEED_PACKAGE, Object.values(FEED_ITEMS));
   const reads = { record: own, ops: opsOf(PLANE_PACKAGE), reviewing };
   const named = nameReader(reads);
+  const instanceNamed: InstanceNamer = instanceNamer({
+    ...{ ...reads, named, norms, steps, acts },
+    ...{ publication, entities },
+  });
   kept(
     startFeed({
       ...holds(FEED_PACKAGE),

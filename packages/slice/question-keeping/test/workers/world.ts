@@ -337,8 +337,11 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     lines,
     HOLDS,
     EDUCATED,
-    /** Does an act on questions in a transaction of its own. A refusal undoes it, as a caller's does. */
+    /** Does an act on questions in the transaction of another package, as every caller does. A refusal undoes it. */
     act: <T, C extends string>(who: CallContext, work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> =>
+      transact(owner, { ...attributed, actor: who.caller }, work),
+    /** Writes in a transaction of this package's own. */
+    itself: <T, C extends string>(who: CallContext, work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> =>
       transact(own.store, { ...attributed, actor: who.caller }, work),
     /** The question as the call sees it held now. */
     read(ctx: CallContext, question: Id<string>): HeldQuestion {

@@ -74,6 +74,7 @@ import {
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
 } from "@civicsmith/substrate-money";
+import { MONEY_SUMS_PACKAGE, MONEY_SUMS_READINGS, startMoneySums } from "@civicsmith/substrate-money-sums";
 import {
   lineReader,
   ORGANISATIONS_PACKAGE,
@@ -237,10 +238,20 @@ export async function fullWorld(
       time,
       traverse,
       fiscalYear: () => null,
-      contribute: () => true,
     }),
   );
   value(registerMoneyHypothesisTest(money, () => false));
+  value(
+    startMoneySums({
+      ...shared(MONEY_SUMS_PACKAGE, []),
+      money,
+      time,
+      traverse,
+      fiscalYear: () => null,
+      contribute: () => true,
+      whole: () => assert.fail("the scheduler ran, whose context alone needs this"),
+    }),
+  );
   const organisations = value(
     startOrganisations({
       ...shared(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS),
@@ -334,6 +345,7 @@ export const READINGS = [
   ENTITIES_READINGS,
   TIME_READINGS,
   MONEY_READINGS,
+  MONEY_SUMS_READINGS,
   ORGANISATIONS_READINGS,
   PEOPLE_READINGS,
 ];

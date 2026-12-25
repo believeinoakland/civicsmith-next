@@ -23,10 +23,11 @@ import { type Fragment, fragment, type Gate, joinedBy } from "./gate.ts";
 import { type At, inOrder, keyset } from "./ordering.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Made, opened, sealed } from "./positions.ts";
-import { type DocumentHeld, documentFrom, type ItemHeld, itemFrom, orderOf } from "./reading.ts";
+import { type DocumentHeld, documentFrom, type ItemHeld, isDocumentId, itemFrom, orderOf } from "./reading.ts";
 import { awaitsReview, type Scope, scopeOf } from "./scope.ts";
 import { mostFor } from "./search.ts";
 import type { FindState } from "./state.ts";
+import { statesTogether } from "./states.ts";
 import { entitiesAfter } from "./subjects-lane.ts";
 import { DOCUMENT, ITEM } from "./tables.ts";
 import { limitOf, plain, written } from "./values.ts";
@@ -52,7 +53,7 @@ type Browsed = {
 };
 
 /** A thing as it is listed, with what it is ordered by where that is its name. */
-type Entry = Omit<Listed, "marks"> & { readonly nameOrder: string | null };
+type Entry = Omit<Listed, "marks" | "data"> & { readonly nameOrder: string | null };
 
 const ofDocument = ({ document, name, state, changed, setAside }: DocumentHeld): Entry => ({
   kind: "document",
@@ -215,6 +216,7 @@ export function marksOf(call: Call, ids: readonly Id<string>[]): readonly (Marks
 // canon:r36beb — "Find in this", and browse
 // canon:m3nb22 — A count is a disclosure
 // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 export function browsed(
   state: FindState,
   ctx: CallContext,
@@ -249,15 +251,22 @@ export function browsed(
     .flatMap((source) => source.page(from, limit + 1))
     .filter((entry) => from === null || inOrder(at(entry), from, order.descending) > 0)
     .sort((a, b) => inOrder(at(a), at(b), order.descending));
-  const page = rows.slice(0, limit);
-  const last = page.at(-1);
+  const cut = rows.slice(0, limit);
+  const last = cut.at(-1);
+  const page = asked.order === null ? statesTogether(call, cut, ({ id }) => id) : cut;
   const marks = marksOf(
     call,
     page.map(({ id }) => id),
   );
+  call.facts.data.ready(page.map(({ id }) => id).filter(isDocumentId));
+  const dataOf = (id: Id<string>) => (isDocumentId(id) ? (call.facts.data.of(id)?.told ?? null) : null);
   return accept(
     plain({
-      items: page.map(({ nameOrder: __, ...entry }, n) => ({ ...entry, marks: marks[n] ?? null })),
+      items: page.map(({ nameOrder: __, ...entry }, n) => ({
+        ...entry,
+        marks: marks[n] ?? null,
+        data: dataOf(entry.id),
+      })),
       next: rows.length > limit && last !== undefined ? sealed(state.secret(), made, at(last)) : null,
       limit,
       total: sources.reduce((n, { count }) => n + count.n, 0),

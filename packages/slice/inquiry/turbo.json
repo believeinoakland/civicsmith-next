@@ -5,97 +5,9 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-analysis/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
+        "$TURBO_ROOT$/tools/clock/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-published/src/**",
-        "$TURBO_ROOT$/tools/world-sources/src/**",
-        "!test/**/{asking,citing,handle,life,moving,versions}.{test,cases}.ts"
-      ]
-    },
-    "test:asking": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-analysis/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-published/src/**",
-        "$TURBO_ROOT$/tools/world-sources/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{citing,declared,handle,inquiry,kinds,leaving,life,moving,newer,published,shapes,versions}.{test,cases}.ts"
-      ]
-    },
-    "test:citing": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-analysis/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-published/src/**",
-        "$TURBO_ROOT$/tools/world-sources/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{asking,declared,handle,inquiry,kinds,leaving,life,moving,newer,published,shapes,versions}.{test,cases}.ts"
-      ]
-    },
-    "test:handle": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-analysis/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-published/src/**",
-        "$TURBO_ROOT$/tools/world-sources/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{asking,citing,declared,inquiry,kinds,leaving,life,moving,newer,published,shapes,versions}.{test,cases}.ts"
-      ]
-    },
-    "test:life": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-analysis/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-published/src/**",
-        "$TURBO_ROOT$/tools/world-sources/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{asking,citing,declared,handle,inquiry,kinds,leaving,moving,newer,published,shapes,versions}.{test,cases}.ts"
-      ]
-    },
-    "test:moving": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-analysis/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-published/src/**",
-        "$TURBO_ROOT$/tools/world-sources/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{asking,citing,declared,handle,inquiry,kinds,leaving,life,newer,published,shapes,versions}.{test,cases}.ts"
-      ]
-    },
-    "test:versions": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-analysis/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-published/src/**",
-        "$TURBO_ROOT$/tools/world-sources/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{asking,citing,declared,handle,inquiry,kinds,leaving,life,moving,newer,published,shapes}.{test,cases}.ts"
+        "$TURBO_ROOT$/tools/world-published/src/**"
       ]
     }
   }

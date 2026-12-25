@@ -10,6 +10,7 @@ import {
   layout,
   list,
   moment,
+  type Phrase,
   paragraph,
   row,
   said,
@@ -71,8 +72,11 @@ export function broughtIn(came: Captured | AlreadyHeld): View {
   );
 }
 
-/** A capture that goes on by itself, or waits. */
-export const goingOn = ({ doing, until, browser }: Pick<GoingOn, "doing" | "until" | "browser">): View =>
+/** A capture that goes on by itself, or waits. `goesOn` says where it stands meanwhile. */
+export const goingOn = (
+  { doing, until, browser }: Pick<GoingOn, "doing" | "until" | "browser">,
+  goesOn: Phrase = "screen.intake.goes-on",
+): View =>
   layout(
     "sheet",
     row({
@@ -82,7 +86,7 @@ export const goingOn = ({ doing, until, browser }: Pick<GoingOn, "doing" | "unti
         until === null ? null : together(said("screen.intake.until"), space, moment(until)),
         browser === null ? null : said(codeWord("fetch", browser)),
       ],
-      says: said(doing === "needs_login" ? "screen.intake.needs-sign-in" : "screen.intake.goes-on"),
+      says: said(doing === "needs_login" ? "screen.intake.needs-sign-in" : goesOn),
     }),
   );
 
