@@ -111,6 +111,8 @@ import type {
   WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type { Looks } from "@civicsmith/slice-looks";
+import { interpretCited as interpretCitedImpl } from "./src/asking.ts";
+import { registerPurposeWords as registerPurposeWordsImpl } from "./src/bearing.ts";
 import {
   CLEANED_MAX as CLEANED_MAXImpl,
   INTERPRETATION_PACKAGE as INTERPRETATION_PACKAGEImpl,
@@ -120,8 +122,37 @@ import {
   TABLE_CELLS_MAX as TABLE_CELLS_MAXImpl,
   WHAT_IS_READ as WHAT_IS_READImpl,
 } from "./src/declare.ts";
-import { later } from "./src/later.ts";
+import { judgeKind as judgeKindImpl, kindReadersNewer as kindReadersNewerImpl } from "./src/judging.ts";
+import {
+  followPicture as followPictureImpl,
+  landKind as landKindImpl,
+  voidKind as voidKindImpl,
+} from "./src/landing.ts";
+import {
+  acceptReading as acceptReadingImpl,
+  askForReading as askForReadingImpl,
+  cellsIn as cellsInImpl,
+  compareCaptures as compareCapturesImpl,
+  contentOf as contentOfImpl,
+  declineReading as declineReadingImpl,
+  documentsNaming as documentsNamingImpl,
+  interpretedParts as interpretedPartsImpl,
+  interpretPart as interpretPartImpl,
+  openPart as openPartImpl,
+  openReadingProposals as openReadingProposalsImpl,
+  proposedParts as proposedPartsImpl,
+  proposeReading as proposeReadingImpl,
+  READING_WORK as READING_WORKImpl,
+  statedReadings as statedReadingsImpl,
+  stateReading as stateReadingImpl,
+  withdrawStated as withdrawStatedImpl,
+} from "./src/ops.ts";
+import { readAsKind as readAsKindImpl } from "./src/reading.ts";
 import { INTERPRETATION_READINGS as INTERPRETATION_READINGSImpl } from "./src/readings.ts";
+import { interpretationRebuild as interpretationRebuildImpl } from "./src/rebuilding.ts";
+import { contentRead as contentReadImpl } from "./src/saying.ts";
+import { registerAbove as registerAboveImpl, startInterpretation as startInterpretationImpl } from "./src/start.ts";
+import { kindsTold as kindsToldImpl } from "./src/told.ts";
 
 // ---- binding ----
 
@@ -151,7 +182,7 @@ export type Interpreting = Branded<object, "Interpreting">;
  *  where they were resolved before. A part is interpreted anew once somebody opens it, which draws no dates, or cites it
  *  or asks for it; whoever keeps citations hands them over again (`interpretCited`), or dates still owed as the copy was
  *  made are never drawn. */
-export const interpretationRebuild: (interpreting: Interpreting) => OwnerRebuild = later("interpretationRebuild");
+export const interpretationRebuild: (interpreting: Interpreting) => OwnerRebuild = interpretationRebuildImpl;
 
 /** Answers the view of the team's active jurisdiction profiles at the moment asked, which with none chosen is that of
  *  every profile held, the test ones excepted. Never kept between calls. */
@@ -227,7 +258,7 @@ export const startInterpretation: (
   { readonly interpreting: Interpreting; readonly kinds: KindLanding },
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startInterpretation");
+> = startInterpretationImpl;
 
 /** The code of a look's detail here: a document's kind's reader ran, which carries a `TextLookStands` of `intake/text` as
  *  the value `stands`; or a name was looked up. */
@@ -248,7 +279,7 @@ export type AboveRegistered = "above_registered";
 /** Takes the hold and those answers, which `startAcquisition` of `intake/acquisition` gives, and registers them; there is
  *  one. Until it is, a proposed table is refused (`table_engine_unmeasured`), and what has waited longest goes first. */
 export const registerAbove: (kinds: KindLanding, above: AboveInterpretation) => Outcome<true, AboveRegistered> =
-  later("registerAbove");
+  registerAboveImpl;
 
 // ---- the choice: what is always read, and what only when asked ----
 
@@ -326,7 +357,7 @@ export const kindsTold: (
   interpreting: Interpreting,
   ctx: CallContext,
   documents: readonly Id<string>[],
-) => readonly (KindTold | KindUntold | null)[] = later("kindsTold");
+) => readonly (KindTold | KindUntold | null)[] = kindsToldImpl;
 
 // ---- what a document says ----
 
@@ -398,7 +429,7 @@ export const contentOf: Op<
   },
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
   "look"
-> = later("contentOf");
+> = contentOfImpl;
 
 /** Takes the handle, the call's context, a document, a position (or `null`) and a limit, and returns what `contentOf`
  *  answers, or refuses as it does: for a package that reads on a member's behalf where no op is reached, as while they
@@ -417,7 +448,7 @@ export const contentRead: (
     readonly ofPart: boolean;
   },
   DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed
-> = later("contentRead");
+> = contentReadImpl;
 
 /** A document that names what was asked: the document, how much of it was read, `null` while it is being read for the
  *  first time; what it names, with whether a machine read that from a picture, and the first place; whether this copy
@@ -466,7 +497,7 @@ export const documentsNaming: Op<
   AcquisitionPage<DocumentNaming>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = later("documentsNaming");
+> = documentsNamingImpl;
 
 // ---- interpreting a part ----
 //
@@ -597,7 +628,7 @@ export const interpretedParts: Op<
   AcquisitionPage<InterpretedPart>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed,
   "look"
-> = later("interpretedParts");
+> = interpretedPartsImpl;
 
 /** Takes a document and a part of it a member has open, and has it interpreted where it is not yet, but for its dates,
  *  answering how it stands. What is kept is that the part is interpreted, and never that it was opening it that had it
@@ -612,7 +643,7 @@ export const openPart: Op<
   InterpretedPart,
   ArgumentsMalformed | NotASession | DocumentUnknown | DocumentNotInUse | NoText | PlaceRefused,
   "authored"
-> = later("openPart");
+> = openPartImpl;
 
 /** Takes a document, a part of it (the whole, where that is what is named) and what it is for, and asks for the part
  *  to be interpreted, as the member's act, answering it. A long part is interpreted in the background. Of a document
@@ -634,7 +665,7 @@ export const interpretPart: Op<
   | PlaceRefused
   | PurposeUnknown,
   "authored"
-> = later("interpretPart");
+> = interpretPartImpl;
 
 /** Takes the handle, the context of the call that cited it, or of the citing package's own scheduled call that hands it
  *  over later, a document, the part cited and the finding that cites it, already committed with its edge to the
@@ -654,7 +685,7 @@ export const interpretCited: (
   interpreting: Interpreting,
   ctx: CallContext,
   cited: { readonly document: Id<string>; readonly part: Extent; readonly finding: Id<string> },
-) => Promise<Outcome<true, DocumentUnknown | PlaceOutside, Partial<PlaceFinding>>> = later("interpretCited");
+) => Promise<Outcome<true, DocumentUnknown | PlaceOutside, Partial<PlaceFinding>>> = interpretCitedImpl;
 
 /** A part proposed for interpreting without any machine model: its place, and the words of the question or project
  *  found there. It is a proposal, worked out as it is asked for and kept nowhere, and is interpreted only once a
@@ -678,7 +709,7 @@ export type PurposeWordsRegistered = "purpose_words_registered";
 export const registerPurposeWords: (
   interpreting: Interpreting,
   reader: PurposeWordsReader,
-) => Outcome<true, PurposeWordsRegistered> = later("registerPurposeWords");
+) => Outcome<true, PurposeWordsRegistered> = registerPurposeWordsImpl;
 
 /** The words of the question or project cannot be read. */
 export type WordsUnreadable = "words_unreadable";
@@ -700,7 +731,7 @@ export const proposedParts: Op<
   | WordsUnreadable
   | PositionMalformed,
   "look"
-> = later("proposedParts");
+> = proposedPartsImpl;
 
 /** The part is not interpreted in this copy: nobody has opened it, cited it or asked for it since the copy was made or
  *  put back. */
@@ -758,7 +789,7 @@ export const cellsIn: Op<
   | CellsUnreadable
   | FilesUnavailable,
   "look"
-> = later("cellsIn");
+> = cellsInImpl;
 
 // ---- readings a machine proposes, and readings members state ----
 //
@@ -836,7 +867,7 @@ export type ReadingWork = {
 };
 
 /** The kind of work whose results `proposeReading` receives; accepting one vouches for no statement. */
-export const READING_WORK: WorkKind<ReadingWork, ReadingProposal> = later("READING_WORK");
+export const READING_WORK: WorkKind<ReadingWork, ReadingProposal> = READING_WORKImpl;
 
 /** Takes what is sought of a document, and asks for that work, answering the request's id, by which what it brings is
  *  found (`openReadingProposals`). It goes to the members' list of work, where a member does it or hands it to the
@@ -858,7 +889,7 @@ export const askForReading: Op<
   | RouteAbsent
   | ForeignCode,
   "authored"
-> = later("askForReading");
+> = askForReadingImpl;
 
 /** The most things one proposal, or one reading a member states, names. */
 export const NAMES_MAX: 200 = NAMES_MAXImpl;
@@ -944,7 +975,7 @@ export const proposeReading: Op<
   | ProgramMisstated
   | PurposeUnknown,
   "propose"
-> = later("proposeReading");
+> = proposeReadingImpl;
 
 /** A proposed reading not yet decided: as the work kernel shapes one, with what each name earns, and the cap its chain
  *  computes, `null` for parts to interpret. Who proposed it is given for a member's alone: that a machine did is always
@@ -967,7 +998,7 @@ export const openReadingProposals: Op<
   AcquisitionPage<ReadingProposed>,
   ArgumentsMalformed | DocumentUnknown | PositionMalformed,
   "look"
-> = later("openReadingProposals");
+> = openReadingProposalsImpl;
 
 /** How a member took a proposal up. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -1053,7 +1084,7 @@ export const acceptReading: Op<
   | ContentRefused
   | PurposeUnknown,
   "authored"
-> = later("acceptReading");
+> = acceptReadingImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: nothing it
  *  proposes is done, it is no longer among those open and is never taken up, and it is kept with who set it aside, when
@@ -1065,7 +1096,7 @@ export const declineReading: Op<
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown,
   "authored"
-> = later("declineReading");
+> = declineReadingImpl;
 
 /** Takes a document, what the member says it names and what justifies it, such as an interview with an authority, and
  *  holds it as their assertion, answering it: its standing is theirs, never this copy's. Its quotes are held to the
@@ -1085,7 +1116,7 @@ export const stateReading: Op<
   | NamesRefused
   | WordsMalformed,
   "authored"
-> = later("stateReading");
+> = stateReadingImpl;
 
 /** The caller has no stated reading of that id. */
 export type StatedUnknown = "stated_unknown";
@@ -1103,7 +1134,7 @@ export const withdrawStated: Op<
   StatedWithdrawn,
   ArgumentsMalformed | NotASession | StatedUnknown | WordsMalformed,
   "authored"
-> = later("withdrawStated");
+> = withdrawStatedImpl;
 
 /** Takes a document, a position (or `null`) and a limit, and answers the readings members stated of it, newest first,
  *  those withdrawn included. Admitted to a member's session and to the assistant. */
@@ -1113,7 +1144,7 @@ export const statedReadings: Op<
   AcquisitionPage<StatedReading>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed,
   "look"
-> = later("statedReadings");
+> = statedReadingsImpl;
 
 // ---- two captures of one address ----
 
@@ -1192,7 +1223,7 @@ export const compareCaptures: Op<
   | AddressesDiffer
   | FilesUnavailable,
   "look"
-> = later("compareCaptures");
+> = compareCapturesImpl;
 
 // ---- what a kind's reader finds, landed by `intake/acquisition` alone ----
 //
@@ -1216,7 +1247,7 @@ export const judgeKind: (
   document: Id<string>,
   known: { readonly detected: Detection | null; readonly classify: ReadingPiece["classify"] },
   before: DocumentProfile | null,
-) => Promise<DocumentProfile> = later("judgeKind");
+) => Promise<DocumentProfile> = judgeKindImpl;
 
 /** What a kind's reader found in one text of one document, to be landed with that text and with no other: opaque, and
  *  held in memory alone. */
@@ -1232,7 +1263,7 @@ export const readAsKind: (
   ctx: CallContext,
   document: Id<string>,
   text: BodyText,
-) => Promise<KindFound> = later("readAsKind");
+) => Promise<KindFound> = readAsKindImpl;
 
 /** Takes the hold, the open transaction in which `endBody` or `giveUpBody` of `intake/text` answered that a text is
  *  newly the one read (`took`), the call's context, the document, and what its kind's reader found, `null` where the
@@ -1247,18 +1278,18 @@ export const landKind: (
   document: Id<string>,
   found: KindFound | null,
   pages: readonly number[] | null,
-) => void = later("landKind");
+) => void = landKindImpl;
 
 /** Takes the hold, the open transaction in which a picture's words landed, the document and the picture's place, and
  *  has its interpreted agendas' files looked at again, since words now read may show where a link belongs, and each
  *  part at that place that had no text (`no_text`). */
 export const followPicture: (kinds: KindLanding, tx: Transaction, document: Id<string>, picture: Extent) => void =
-  later("followPicture");
+  followPictureImpl;
 
 /** Takes the hold, the open transaction in which `voidText` of `intake/text` cleared a document's text, and the document,
  *  and removes what its kind's reader found and the words its names are found by. Its parts wait for a text; proposals,
  *  and what members stated, stay as they are. */
-export const voidKind: (kinds: KindLanding, tx: Transaction, document: Id<string>) => void = later("voidKind");
+export const voidKind: (kinds: KindLanding, tx: Transaction, document: Id<string>) => void = voidKindImpl;
 
 /** Takes the hold, the call's context and at most `ACQUISITION_PAGE_MAX` documents (`intake/text`), and returns of each
  *  whether its kind was judged, or read or given up in reading, by an earlier version of its readers than this program
@@ -1268,4 +1299,4 @@ export const kindReadersNewer: (
   kinds: KindLanding,
   ctx: CallContext,
   documents: readonly Id<string>[],
-) => readonly boolean[] = later("kindReadersNewer");
+) => readonly boolean[] = kindReadersNewerImpl;

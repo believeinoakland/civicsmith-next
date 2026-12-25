@@ -79,8 +79,9 @@ const look = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: Parser<A>,
   model: ModelUse | null = null,
+  more: readonly CallerClass[] = [],
 ): Op<A, T, K, LookNature> => {
-  const classes: readonly CallerClass[] = model === null ? ["interface"] : ["interface", "assistant"];
+  const classes: readonly CallerClass[] = ["interface", ...(model === null ? [] : (["assistant"] as const)), ...more];
   const parses = parse as unknown as (input: unknown) => Outcome<A, K>;
   const spec = { ...base, name, classes, nature: "look", parse: parses, model: model ?? undefined } as const;
   return must(declareOp<A, "one", T, K, LookNature>(spec), `the op ${name}`);
@@ -185,12 +186,17 @@ export const heldAt: typeof C.heldAt = look("held_at", PARSE.heldAt, {
 
 // ---- the links a page carries ----
 
-export const linksOf: typeof C.linksOf = look("links_of", PARSE.linksOf, {
-  purpose:
-    "Lists the links that a captured page carries, which are the source's own words: where each leads, whether the " +
-    "record holds a document for it, and whether that is the version the page pointed at.",
-  args: shapes.record("Which page's links.", { document: said("The page's document id."), ...paged }),
-});
+export const linksOf: typeof C.linksOf = look(
+  "links_of",
+  PARSE.linksOf,
+  {
+    purpose:
+      "Lists the links that a captured page carries, which are the source's own words: where each leads, whether the " +
+      "record holds a document for it, and whether that is the version the page pointed at.",
+    args: shapes.record("Which page's links.", { document: said("The page's document id."), ...paged }),
+  },
+  ["scheduler"],
+);
 export const linkVerdicts: typeof C.linkVerdicts = look("link_verdicts", PARSE.linkVerdicts, {
   purpose:
     "Lists every answer given, oldest first, to whether the document held for a page's link is the version the page " +
