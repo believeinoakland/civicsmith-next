@@ -1592,6 +1592,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **725** [Every note about a document's text is shown, also where no words are missing](rulings/725.md). 25 December, Bob
 - **726** [Any member who may put items in a stage may take any out, with a reason](rulings/726.md). 25 December, Bob
 - **727** [Court-ordered removals: published editions don't change, and Civicsmith has no need to handle a court demanding that something be removed](rulings/727.md). 25 December, Bob
+- **728** [To correct an office that a member named is to say which office it really is](rulings/728.md). 25 December, Bob
+- **729** [A complete copy goes by one table of its states, and whether its locked parts stand is settled as it is sealed](rulings/729.md). 25 December, a session, under Bob's delegation
+- **730** [The papers of the registers take in the rule on a register's files, and `slice/registers` is cut again](rulings/730.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
