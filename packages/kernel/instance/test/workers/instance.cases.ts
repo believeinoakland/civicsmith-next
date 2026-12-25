@@ -1189,6 +1189,34 @@ export const Cases = casesObject({
       });
     },
 
+  "the response statuses of the chosen places are listed for a member with the law and the kind of action each is given for, and a team with no place is told apart":
+    async (state) => {
+      const w = world(state);
+      const listed = async () => value(await ask(w, "response_statuses", "session-bob"));
+      assert.deepEqual(await listed(), { places: [], statuses: [] });
+      assert.equal((await ask(w, "choose_profiles", "session-ann", { profiles: HELD })).ok, true);
+      type Listed = { status: string; label: string; citation: string; applies_to?: string; basis: string };
+      assert.deepEqual(await listed(), {
+        places: heldProfiles().map((one) => one.name),
+        statuses: HELD.flatMap((profile) => {
+          const { vocabulary, action_kinds } = get(profile) as unknown as {
+            vocabulary: { response_statuses: Listed[] };
+            action_kinds: { kind: string; label: string }[];
+          };
+          return vocabulary.response_statuses.map(({ status, label, citation, applies_to, basis }) => {
+            const action = action_kinds.find(({ kind }) => kind === applies_to);
+            const appliesTo = action === undefined ? null : { kind: action.kind, label: action.label };
+            return {
+              status,
+              differs: false,
+              label,
+              givenBy: [{ citation, appliesTo, bases: [{ profile, basis }] }],
+            };
+          });
+        }),
+      });
+    },
+
   // canon:a19qth — Purge clears declared tables only, and names the store it clears
   "a purge of the whole store clears neither the team, nor the profiles, nor the zone, nor the fiscal year, nor who it is, nor its default bar":
     async (state) => {

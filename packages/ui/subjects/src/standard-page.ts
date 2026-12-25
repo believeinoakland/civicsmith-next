@@ -2,7 +2,6 @@
 
 import type { WordKey } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
-import type { UnitShown } from "@civicsmith/intake-text";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { EntityKind, Page } from "@civicsmith/substrate-entities";
@@ -11,7 +10,7 @@ import type { InForceAnswer, Norm, Relation } from "@civicsmith/substrate-norms"
 import type { Event } from "@civicsmith/substrate-time";
 import { called, type ScreenView, type View } from "@civicsmith/ui-shell";
 import { type Law, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
-import { type Bundle, entityNamed, type Named, type Names, type Turned } from "./parts.ts";
+import { type Bundle, entityNamed, type Named, type Names, type Turned, type Words } from "./parts.ts";
 import type { EventsRead } from "./timeline-page.ts";
 
 /** The places of the page where a passage, somebody, or another rule is chosen: one for each form. */
@@ -90,7 +89,6 @@ export type Cited = Bundle<unknown, Readonly<Record<string, Norm>>>;
 /** What each of several answers names, by its id: other rules, documents and events. */
 type Beside = Readonly<Record<string, Norm | HeldDocument | Event>>;
 export type Relations = Bundle<Page<Relation>, Beside>;
-export type Words = { readonly items: readonly UnitShown[] };
 export type Reads = {
   readonly read?: Named<NormRead>;
   readonly words?: Bundle<NormRead, Readonly<Record<string, Words>>>;
