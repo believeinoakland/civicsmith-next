@@ -1,12 +1,12 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 13:17 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 13:18 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, in [`HANDOFF.md`](HANDOFF.md).
 
 ## Where things stand
 
 - **Building** is by the standard workflow alone. Every package over 100 KB of contract is split, and split again if its build compacts (528, 529), in 14 waves: [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). Bob gave his word for wave 2 and hasn't been asked wave by wave since; he was told that each wave starts when the one before it is ready, unless he says otherwise. Which jobs run and which wait is in [`HANDOFF.md`](HANDOFF.md).
 - **Waves 1 to 3** have all their code on `main`.
-- **Wave 4,** contracts folded. All the code of the families of `substrate/organisations` (611, item [658](rulings/658.md)) and `substrate/norms` is on `main`. Of capture's, `intake/captured-files` and every job for its users (592, item [649](rulings/649.md)); its other four pieces land together (`port/owed/w4-capture-contracts.md`).
+- **Wave 4,** contracts folded. All the code of the families of `substrate/organisations` (611, item [658](rulings/658.md)) and `substrate/norms` is on `main`. So is all of capture's family: `intake/captured-files` and the jobs for its users (592, item [649](rulings/649.md)), and `intake/capture`, `gathering`, `review` and `withholding`, written anew (667, item [694](rulings/694.md)).
 - **Waves 5, 6 and 7,** contracts folded; of their pieces `found/part-locks` and `intake/file-safety`'s part of wave 6 (599, item [654](rulings/654.md)) have their code, and so has the family of `substrate/analysis` (648, item [680](rulings/680.md)). The users of wave 5 are done; of wave 6's, the starts (616, item [662](rulings/662.md)) and `slice/content`, `slice/contradiction` and `slice/inquiry` (621, item [665](rulings/665.md)) as well as `slice/find`, `slice/following` and `slice/operations` (631, item [673](rulings/673.md)), are on `main`, and so are the test worlds of `slice/docket`, `import`, `case-drafts`, `steps` and `standing` (635, item [675](rulings/675.md)), the last job before wave 6's landing. In wave 7, the users of `slice/operations` take the handle of `slice/standing-acts`, and tests start its family by one starter (661, item [688](rulings/688.md)). `intake/source-parts` (`p3j3mz`) has no folder yet. Four points aren't folded, each held by a question or a ruling:
   - `2r71bh` and `dd3db8` weren't reworded: `qkfafhpsp`.
   - What an owner said of the numbers in a copy put back: the words for `x6f6q1` and `jc4gqp` stand in `port/owed/w5-publication.md`, on the branch `claude/w5-publication` until it merges, and wait for `qpbfggyy6`.
@@ -33,7 +33,7 @@ As of 25 December 2026, 13:17 UTC, kept by Arch #12. One page, replaced whole ea
   - `slice/escalation`: contract on paper and folded (659, item [686](rulings/686.md); `cxv5x4vhv`), one package still.
   - `slice/filings`: contracts on paper and folded, cut in two, with `slice/counsel-packets` (`1x7a5m`) above it (662, item [689](rulings/689.md); `cbq3ca3f6`). The cut is before Bob, `qwvjn97v8`: should he decide otherwise, the fold is drawn anew. The new package has no folder yet.
   - `slice/plans`: contracts on paper and folded, cut in two, with `slice/plan-replies` (`m64f5s`) above it (665, item [692](rulings/692.md); `c5gehnfen`). The cut is before Bob, `q8gesdqj9`, as above. The new package has no folder yet.
-  - `slice/assistant`: its contract isn't on `main`; nothing to fold yet.
+  - `slice/assistant`: contracts on paper, cut in four, with `slice/answer-check`, `slice/run-kinds` and `slice/run-web` beneath it (670, item [695](rulings/695.md)); **not folded yet:** the words are in `port/owed/six-assistant-contracts.md`. The cut is before Bob, `qvh9kvwwa`.
 - **Six more folds wait,** for Bob's answers and not for code, in `docs/canon-index/population/rulings/`; none was tried. Apply each only if he agrees as recommended, and first read the entry again, since a fold sets its whole text:
   - `fold-683-norm-moved-WAITS.json`, for `e2accy`: `q6nvarze9` and `qngg4eeww`, both. Its title changes, so the lines that cite it change too.
   - `fold-686-one-judgment-WAITS.json`, for `jd70fs`: `q4s27xpmw`.
@@ -42,14 +42,14 @@ As of 25 December 2026, 13:17 UTC, kept by Arch #12. One page, replaced whole ea
   - `fold-689-template-purpose-WAITS.json`, for `mnvwe4`: `qg9pw6yc9`.
   - `fold-692-phase-start-WAITS.json`, for `ztvdcy`: `qc5c2wp2h`.
 - **For the porting session to mend in the paper of `slice/plans`:** a matter whose escalation ended as restored is offered recognition (`StandingOffer`), also where its own rule was never broken and only another's breach was put right (`qk0f223vx`). By item [598](rulings/598.md) (b) that is never counted or shown as put right.
-- **Every wave's contracts are on paper,** and every fold for them is applied but the two of the docket (wave 10). What is left of the split packages is code. `intake/file-safety` is drawn in three (642, `splits/file-safety.md`), and nothing is built from it until Bob has answered `qy191a3bt`.
+- **Every wave's contracts are on paper,** and every fold for them is applied but the two of the docket (wave 10) and the assistant's. What is left of the split packages is code. `intake/file-safety` is drawn in three (642, `splits/file-safety.md`), and nothing is built from it until Bob has answered `qy191a3bt`.
 - **Known flaws:** [`port/faults-now.md`](../engineering/slices/port/faults-now.md), each with its notice (531 to 533).
-- **Folding for the port:** the porting session, since 25 December, 04:50 UTC, Port #16 (`session_01RAN5ekKRevu9zWPZcPXaUn`), tells the discussion session when a family's contracts are on `main`; one worker folds it by the words in `port/owed/w<N>-*-contracts.md` or `six-*-contracts.md` (they win over `splits/wave<N>-canon.md`), one fold a family, before its first piece lands. The folds of waves 12 to 14 and of the five of the six are the model: `docs/canon-index/population/rulings/fold-529-*`. Left to fold are the contract of `slice/assistant` once it is on `main`, the docket's two that wait, and `intake/file-safety`, should Bob agree to its split. The keys a page gives are compared with those its papers cite before a fold. The same worker numbers the units' decisions from their pull requests' descriptions.
+- **Folding for the port:** the porting session, since 25 December, 04:50 UTC, Port #16 (`session_01RAN5ekKRevu9zWPZcPXaUn`), tells the discussion session when a family's contracts are on `main`; one worker folds it by the words in `port/owed/w<N>-*-contracts.md` or `six-*-contracts.md` (they win over `splits/wave<N>-canon.md`), one fold a family, before its first piece lands. The folds of waves 12 to 14 and of the five of the six are the model: `docs/canon-index/population/rulings/fold-529-*`. Left to fold are the contracts of `slice/assistant`, which are on `main`, the docket's two that wait, and `intake/file-safety`, should Bob agree to its split. The keys a page gives are compared with those its papers cite before a fold. The same worker numbers the units' decisions from their pull requests' descriptions.
 
 ## To do first
 
 1. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. The last recorded are of 25 December, 04:53 UTC (items [606](rulings/606.md) and [607](rulings/607.md)). Some 15 older ones there were judged on 24 December to need nothing.
-2. Next free item: 694. The decisions of every porting pull request merged up to 666 are numbered (581, 607, 610, 618, 642 and 655 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
+2. Next free item: 696. The decisions of every porting pull request merged up to 670 are numbered (581, 607, 610, 618, 642 and 655 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
 
 ## With Bob
 
@@ -82,7 +82,7 @@ As of 25 December 2026, 13:17 UTC, kept by Arch #12. One page, replaced whole ea
   - `q8x8b8y9a`: what does a reader outside see of a draft's sentences that rest on what may be shown no more (item [644](rulings/644.md) (4))
   - `q7gmvh76n`: is an older file of a register stopped though only a hidden project had read the register since (item [646](rulings/646.md) (2))
   - `q8275w0p9`: is a public source's entry taken again once a member removed for good what came of it (item [658](rulings/658.md) (1))
-  - `qymjc1j19`: may a match between a document in hand and a posted copy be taken back
+  - `qymjc1j19`: may a match between a document in hand and a posted copy be taken back (item [694](rulings/694.md))
   - `qy0j95h3k`: does a signed note that is only the address of a paid result stay whole when the address is cut (item [691](rulings/691.md))
   - `qb8436jb9`: are members whose work rests on another team's case told when a document is deleted from it, or withheld by an order (items [647](rulings/647.md) (3) and [660](rulings/660.md) (1))
   - `q1fqc0dp9`: may the web archive be asked what else it lists beside a document, without naming any member (item [663](rulings/663.md) (2))
@@ -108,6 +108,10 @@ As of 25 December 2026, 13:17 UTC, kept by Arch #12. One page, replaced whole ea
   - `qpsm5fvwj`: when may Civicsmith fill in a blank of a letter by itself (item [689](rulings/689.md) (3))
   - `q8gesdqj9`: may the package that keeps action plans be divided in two, as drawn (item [692](rulings/692.md))
   - `q7q96sef1`: is a duty that comes overdue anew told to members again (item [693](rulings/693.md) (7))
+  - `qvh9kvwwa`: may the package that runs the assistant be divided in four, as drawn (item [695](rulings/695.md))
+  - `q97rryc59`: may the assistant answer in a language that its check can't read (item [695](rulings/695.md))
+  - `qwfc7128e`: how long the assistant's work may wait for its member before it ends by itself (item [695](rulings/695.md))
+  - `qpqcgvm6k`: do the tables and figures made from a destroyed document of a published case go too (item [606](rulings/606.md))
 - **Approved, waiting for his word to start:** measuring the folding once, on some 40 rulings (527).
 - **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
 - **From before:** deleting the branches of the thrown-out packages; a lawyer for the starter letters; an OpenAI account; the pass marks; the signing keys; the procedure guides.

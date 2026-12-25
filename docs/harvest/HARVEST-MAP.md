@@ -1557,6 +1557,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **691** [A note is cut out of history by expunging each version and adding it again under its own key](rulings/691.md). 25 December, a session, under Bob's delegation
 - **692** [A plan and what is proposed for it are two packages, and a plan tells no reader what is hidden from them](rulings/692.md). 25 December, a session, under Bob's delegation
 - **693** [What falls due before its trigger is looked for two years ahead](rulings/693.md). 25 December, a session, under Bob's delegation
+- **694** [`intake/capture` is four packages in code, `intake/capture`, `intake/gathering`, `intake/review` and `intake/withholding`, each written anew from its contract](rulings/694.md). 25 December, a session, under Bob's delegation
+- **695** [The assistant is four packages, and an answer keeps for each reader only what they may still see it rest on](rulings/695.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
