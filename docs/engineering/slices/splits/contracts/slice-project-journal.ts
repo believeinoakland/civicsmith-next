@@ -1069,9 +1069,8 @@ export type JournalChanged = {
 };
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns what was done
- *  here in it since, in order: for whoever counts the weeks in which a project's members worked. Internal: it applies
- *  no sight. */
-// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+ *  here in it since, in order: for a package above whose work rests on it, as a plan on a milestone's day. Internal: it
+ *  applies no sight. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export declare const journalChangedAfter: (
   journal: ProjectJournal,

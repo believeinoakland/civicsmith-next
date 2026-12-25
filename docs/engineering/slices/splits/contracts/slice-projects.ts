@@ -1293,10 +1293,8 @@ export type ProjectWorkChanged = {
 };
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns what was done
- *  here in it since, in order: for whoever counts the weeks in which a project's members worked, and for a plan that
- *  rests on its objective or its life. That authority's own act closed or opened it is told by authority. Internal: it
- *  applies no sight. */
-// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+ *  here in it since, in order: for a package above whose work rests on it, as a plan on the project's objective or its
+ *  life. That authority's own act closed or opened it is told by authority. Internal: it applies no sight. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export declare const workChangedAfter: (
   projects: Projects,
