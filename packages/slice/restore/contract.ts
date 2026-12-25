@@ -190,8 +190,8 @@ export type TableAt = { readonly scope: Scope; readonly owner: PackageName; read
  *  twice. A copy that a later release took waits for this one to be updated. */
 export type Misfit = "table_unknown" | "table_newer" | "table_not_rebuilt" | "table_repeated";
 
-/** Why a table comes back empty: its rows leave in no copy that is made today, its class being `never` or one whose rows
- *  leave in a complete copy alone, so what it held is to be entered again; or the copy
+/** Why a table comes back empty: its rows never leave a team's copy, or leave only locked (`leaves_locked`), in a kind of
+ *  copy that isn't made yet, so what it held is to be entered again; or the copy
  *  does not state it, as one an earlier release took does not state a table added since; or the copy withheld its rows,
  *  stating that they stay out of it, though here they travel: an earlier release may have kept them back, or whoever made
  *  the copy left them out, and nothing here can tell which. `in_part` is a table whose rows never leave and that does

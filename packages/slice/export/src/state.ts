@@ -36,7 +36,7 @@ import type {
   SlotClosed,
   TableStated,
 } from "../contract.ts";
-import { carriedAs, statedAs } from "./carried.ts";
+import { statedAs } from "./carried.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { readingOf } from "./said.ts";
 import { SCOPES } from "./shapes.ts";
@@ -157,25 +157,18 @@ export function unreadyIn(
   state: ExportState,
 ): readonly { readonly owner: PackageName; readonly table: string; readonly fault: ReadingFault }[] {
   const travelling = new Map<PackageName, Set<string>>();
-  const read = new Set<string>();
   const faults: { owner: PackageName; table: string; fault: ReadingFault }[] = [];
-  for (const { owner, table, exportClass, derivedFrom } of SCOPES.flatMap((scope) =>
-    exportTables(state.start.exporter, scope),
-  )) {
+  for (const { carried, owner, table } of SCOPES.flatMap((scope) => state.stated(scope))) {
     const known = travelling.get(owner) ?? new Set<string>();
     travelling.set(owner, known);
-    const isCarried = carriedAs({ exportClass, derivedFrom }).carried === "rows";
-    if (isCarried) known.add(table);
-    // A table whose rows go in a complete copy alone has a reading too (`OwnerReadings`).
-    if (!isCarried && (exportClass !== "complete_copy_only" || derivedFrom.length > 0)) continue;
     // A package kept in every scope declares each table once.
-    if (read.has(`${owner} ${table}`)) continue;
-    read.add(`${owner} ${table}`);
+    if (carried !== "rows" || known.has(table)) continue;
+    known.add(table);
     if (state.reading(owner, table) === null) faults.push({ owner, table, fault: "unstated" });
   }
   for (const { owner, tables } of state.readings.values())
     for (const table of Object.keys(tables))
-      if (!read.has(`${owner} ${table}`)) faults.push({ owner, table, fault: "undeclared" });
+      if (travelling.get(owner)?.has(table) !== true) faults.push({ owner, table, fault: "undeclared" });
   for (const { owner, table } of state.leavesOut)
     if (travelling.get(owner)?.has(table) !== true && !faults.some((one) => one.owner === owner && one.table === table))
       faults.push({ owner, table, fault: "undeclared" });

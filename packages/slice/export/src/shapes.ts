@@ -50,7 +50,7 @@ const PLACE = { scope: isScope, owner, table };
 const STATED: readonly Judge[] = [
   record({ ...PLACE, carried: only("rows"), class: travels, step: count, key: list(text) }),
   record({ ...PLACE, carried: only("rule"), class: travels, derivedFrom: list(text) }),
-  record({ ...PLACE, carried: only("none"), class: only("complete_copy_only", "leaves_locked", "never") }),
+  record({ ...PLACE, carried: only("none"), class: only("leaves_locked", "never") }),
 ];
 
 const isStated = (value: unknown): value is TableStated => STATED.some((judge) => judge(value));
@@ -156,7 +156,6 @@ export const isMarker = record({
   ground: isGround,
   by: (value) => typeof value === "string" && value !== "",
   at: instant,
-  // One of a table that goes in a complete copy alone is a marker, and found as what the copy says it leaves out.
-  exportClass: (value) => travels(value) || value === "complete_copy_only",
+  exportClass: travels,
   project: (value) => value === null || (typeof value === "string" && value !== ""),
 });

@@ -30,7 +30,6 @@ import {
   exportTables as exportTablesImpl,
   exportTombstones as exportTombstonesImpl,
   nameExporter as nameExporterImpl,
-  ofCompleteCopy as ofCompleteCopyImpl,
 } from "./src/export.ts";
 import {
   expunge as expungeImpl,
@@ -244,16 +243,11 @@ export type PurgeExempt = "exempt";
 export type Exported = "exported";
 /** The table's rows travel in a full export marked for administrators alone: security and audit rows. */
 export type AdministratorsOnly = "administrators_only";
-/** The table's rows never leave: the export names the table and carries no row of it. Secrets, and digests of
- *  secrets. */
+/** The table's rows never leave: the export names the table and carries no row of it. Such as secrets, and
+ *  digests of secrets. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type NeverExported = "never";
-/** The table's rows travel as they are in a complete copy; a reduced copy names the table and carries no row of it.
- *  Such as words that may name somebody who gave the team something, told to every reader of what they stand on, so that
- *  no passphrase locks them. While no complete copy is made, they travel in none. */
-// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-export type CompleteCopyOnly = "complete_copy_only";
 /** The table's rows are a source's: they leave in a complete copy alone, and there only locked, each member's part
  *  under a passphrase of their own. No reader of an export is given one, in either kind of copy: every copy names the
  *  table and carries no row of it outside those parts, and the table's owner answers, member by member, what is to be
@@ -265,7 +259,7 @@ export type LeavesLocked = "leaves_locked";
 /** How a table's rows may leave the team, which every table states. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
-export type ExportClass = Exported | AdministratorsOnly | CompleteCopyOnly | LeavesLocked | NeverExported;
+export type ExportClass = Exported | AdministratorsOnly | LeavesLocked | NeverExported;
 
 /** The table a migration changes, as the migration's statements interpolate it; the store gives it when it runs the
  *  migration, so a migration names its table as every statement does, never by text. */
@@ -288,9 +282,9 @@ export type Migration = {
  *
  *  `derivedFrom` names what every row of the table can be rebuilt from: tables of the same package by their names, or
  *  another package by its own; empty for a table that cannot be rebuilt. A derivable table's rows never travel in an
- *  export, whatever its class: only this rule does, and of a class whose rows travel in every copy. Its tombstones and
- *  its purges go by its class, as any table's do. So a table made from one whose rows are withheld, a full-text index
- *  of its rows included, states a class that withholds as much, or a copy would tell of what the other keeps back.
+ *  export, only this rule. Its tombstones and its purges go by its class, as any table's do. So a table made from one
+ *  whose class is `never` or `leaves_locked`, a full-text index of its rows included, states a class that withholds as
+ *  much, or a copy would tell of what the other keeps back.
  *
  *  A mutable table may be a full-text index, created by its migration with `CREATE VIRTUAL TABLE ${t} USING fts5(…)`
  *  and searched with `MATCH`. It holds its own text, or indexes the rows of one other table of its package
@@ -921,16 +915,6 @@ export type ExportedTable = {
   readonly derivedFrom: readonly (TableName | PackageName)[];
 };
 
-/** The two kinds of copy of a team's record: `complete`, which an administrator signs for; and `reduced`. */
-// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-export type TeamCopyKind = "complete" | "reduced";
-
-/** Takes the exporter, and returns the same reader for a complete copy, which alone reads the rows, the tombstones and
- *  the purges of a table of the class `CompleteCopyOnly`. The exporter as it was named reads for a reduced one. Whether
- *  a complete copy may be taken is judged before it reaches here. */
-// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-export const ofCompleteCopy: (exporter: Exporter) => Exporter = ofCompleteCopyImpl;
-
 /** Takes the exporter and a scope, and returns every table the bound packages keep there, in the order declared, those
  *  whose rows do not travel among them. The store's own tables are not declared tables and are not listed. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -939,9 +923,8 @@ export const exportTables: (exporter: Exporter, scope: Scope) => readonly Export
 
 /** No bound package keeps a table of that name in that scope. */
 export type TableUnknown = "table_unknown";
-/** The table's rows do not travel in the copy the exporter reads for: its class is `never` or `leaves_locked`, or it is
- *  `complete_copy_only` and the copy a reduced one (`ofCompleteCopy`), or the table is derivable and travels as its
- *  rule. */
+/** No reader of an export is given the table's rows: its class is `never` or `leaves_locked`, or it is derivable and
+ *  travels as its rule. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type RowsWithheld = "rows_withheld";
 /** The position given is not one a page of that table answered. */
@@ -958,7 +941,7 @@ export type LimitMalformed = "limit_malformed";
  *  for a full-text table, of which it can't be told, and it does not see a row that an `OR REPLACE` removed for a
  *  value it held outside its primary key. */
 export type ExportedRows = {
-  readonly exportClass: Exported | AdministratorsOnly | CompleteCopyOnly;
+  readonly exportClass: Exported | AdministratorsOnly;
   readonly rows: readonly Row[];
   readonly next: string | null;
   readonly moves: number | null;
@@ -985,7 +968,7 @@ export const exportRows: (
  *  not see what the hold was placed on. */
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 export type ExportedTombstone = Omit<Tombstone, "hold"> & {
-  readonly exportClass: Exported | AdministratorsOnly | CompleteCopyOnly;
+  readonly exportClass: Exported | AdministratorsOnly;
   readonly project: Id<string> | null;
 };
 
@@ -999,9 +982,8 @@ export type ExportedTombstones = {
 
 /** Takes the exporter, a scope, a position to read after (0 for the start) and a limit, and returns the scope's next
  *  tombstones, every project's in the project scope, in the order written. A page passes over at most the limit, and at
- *  most 1,000. A tombstone in a table whose rows never leave, leave locked, or do not travel in this copy by their
- *  class (`ofCompleteCopy`), or that no bound package declares, is withheld and counted, since its key alone may tell
- *  what stays behind. */
+ *  most 1,000. A tombstone in a table whose class is `never` or `leaves_locked`, or that no bound package declares, is
+ *  withheld and counted, since its key alone may tell what never leaves, or leaves only locked. */
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export const exportTombstones: (
@@ -1023,10 +1005,10 @@ export type ExportedPurge = {
 /** Takes the exporter, a scope, a position to read after (0 for the start) and a limit, and returns the scope's next
  *  purges, at most 1,000, in the order they ran, with the position to read the next page after, which also tells a
  *  later purge from these. None remain once a page holds none. A purge of the whole store is given whether or not it
- *  cleared a row; one of a bundle only where it cleared a row of a table it names. A table whose rows never
- *  leave, leave locked, or do not travel in this copy by their class (`ofCompleteCopy`), or that no bound package
- *  declares, is left out, since that its rows were cleared tells that it held some; so a purge of the whole store may
- *  name no table, and one of a bundle that cleared rows of such tables alone is not given. In the project scope it is of every project the storage object holds. */
+ *  cleared a row; one of a bundle only where it cleared a row of a table it names. A table whose class is `never` or
+ *  `leaves_locked`, or that no bound package declares, is left out, since that its rows were cleared tells that it held
+ *  some; so a purge of the whole store may name no table, and one of a bundle that cleared rows of such tables alone is
+ *  not given. In the project scope it is of every project the storage object holds. */
 // canon:0c6kn6 — Purge
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export const exportPurges: (

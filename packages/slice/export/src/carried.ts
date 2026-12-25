@@ -1,11 +1,11 @@
-// How a copy that states no kind carries a table: it follows from the table's class, and from whether it can be rebuilt.
+// How a copy carries a table: it follows from the table's class, and from whether it can be rebuilt.
 import type { ExportClass, ExportedTable, Scope } from "@civicsmith/kernel-store";
 import type { TableStated } from "../contract.ts";
 
 type Rows = TableStated & { readonly carried: "rows" };
 type None = TableStated & { readonly carried: "none" };
 
-/** Whether what is of a table of that class goes in such a copy. */
+/** Whether what is of a table of that class goes in a copy open. */
 export const goes = (exportClass: unknown): exportClass is Rows["class"] =>
   exportClass === "exported" || exportClass === "administrators_only";
 
@@ -13,7 +13,6 @@ export const goes = (exportClass: unknown): exportClass is Rows["class"] =>
 export type Classed = { readonly exportClass: ExportClass; readonly derivedFrom: readonly string[] };
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export function carriedAs({
   exportClass,
   derivedFrom,

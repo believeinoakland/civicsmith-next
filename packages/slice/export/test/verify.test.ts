@@ -204,31 +204,19 @@ test("a table left out, stated otherwise than expected, or carrying rows it says
   ]);
 });
 
-// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-test("a copy may say that a table leaves only in a complete copy, open or locked, and a row of one is then found", async () => {
-  for (const marks of ["complete_copy_only", "leaves_locked"]) {
-    const table = { scope: "corpus", owner: OWNER, table: "kept", carried: "none", class: marks };
-    const stating = (more: (from: Draft) => void) =>
-      changed((from) => {
-        from.tables.push(table);
-        more(from);
-      });
-    const given = { expects: [...draft().tables, table] as never };
-    assert.equal(
-      (
-        await check(
-          stating(() => {}),
-          given,
-        )
-      ).verdict,
-      "verified",
-      marks,
-    );
-    const leaked = stating((from) => {
-      from.rows.kept = [[{ id: 1 }]];
-    });
-    assert.deepEqual(found(await check(leaked, given)), [{ code: "withheld_carried", at: at("kept", { index: 0 }) }]);
-  }
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+test("a copy may say that a table leaves only locked, and a row of it is then found", async () => {
+  const table = { scope: "corpus", owner: OWNER, table: "links", carried: "none", class: "leaves_locked" };
+  const given = { expects: [...draft().tables, table] as never };
+  const without = changed((from) => {
+    from.tables.push(table);
+  });
+  assert.equal((await check(without, given)).verdict, "verified");
+  const leaked = changed((from) => {
+    from.tables.push(table);
+    from.rows.links = [[{ id: 1 }]];
+  });
+  assert.deepEqual(found(await check(leaked, given)), [{ code: "withheld_carried", at: at("links", { index: 0 }) }]);
 });
 
 test("a table the checker cannot read, a row its owner cannot, and one that says more than its owner states are found", async () => {

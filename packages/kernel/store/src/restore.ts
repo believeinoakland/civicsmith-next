@@ -160,8 +160,8 @@ export function restoredSoFar(restorer: Restorer): RestoredSoFar | null {
 
 // ---- opening ----
 
-/** Whether a table's rows are held to what is put back: every table that travels, if only in a complete copy, and one
- *  that takes rows. The rows of one that leaves locked come later, by its owner, beside what is there. */
+/** Whether a table's rows are held to what is put back: every table that travels, and one that takes rows. The rows
+ *  of one that leaves locked come later, by its owner, beside what is there. */
 const isHeld = (kept: Kept, tables: readonly Omit<RestoredTable, "step">[]): boolean =>
   (kept.table.exportClass !== "never" && kept.table.exportClass !== "leaves_locked") ||
   tables.some((one) => sameTable(kept, one));

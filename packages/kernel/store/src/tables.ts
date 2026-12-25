@@ -29,7 +29,6 @@ export const NAME = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 const EXPORT_CLASSES: ReadonlySet<unknown> = new Set<ExportClass>([
   "exported",
   "administrators_only",
-  "complete_copy_only",
   "leaves_locked",
   "never",
 ]);

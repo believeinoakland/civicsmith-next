@@ -14,7 +14,6 @@ import type {
   AdministratorsOnly,
   CapturedFiles,
   Clock,
-  CompleteCopyOnly,
   ComponentVersion,
   ExportClass,
   Exported,
@@ -199,11 +198,10 @@ export const registerLeftOut: (
 export const registerBeforeExport: (exporting: Exporting, work: () => void) => Outcome<true, SlotClosed> =
   registerBeforeExportImpl;
 
-/** Why a table's reading is not ready: its rows travel, in every copy or in a complete one alone, and no reading states
- *  it; or a reading is stated under that name, and the owner declares no table of that name whose rows travel so; or
- *  something left out is settled by it (`OwnerLeavesOut`), and the owner declares no table of that name whose rows
- *  travel in every copy; or its owner leaves out something members wrote and has not registered it (`registerLeftOut`),
- *  said of each of its tables whose rows travel in every copy. */
+/** Why a table's reading is not ready: its rows travel and no reading states it; or a reading is stated under that
+ *  name, or something left out is settled by it (`OwnerLeavesOut`), and the owner declares no table of that name whose
+ *  rows travel; or its owner leaves out something members wrote and has not registered it (`registerLeftOut`), said of
+ *  each of its tables whose rows travel. */
 export type ReadingFault = "unstated" | "undeclared" | "left_out_unregistered";
 
 /** Takes the handle and returns every table whose reading is not ready, those of a package with no readings registered
@@ -280,9 +278,8 @@ export const FILE_RANGE_BYTES: 4_194_304 = FILE_RANGE_BYTESImpl;
 /** A declared table as an export states it. Its rows are carried, marked with their class, in the shape the step of its
  *  migrations left them in; or it can be rebuilt, and
  *  carries only what it is rebuilt from; or its rows stay out of the copy, and its class tells why, so that whoever
- *  reads the copy can tell what it lacks: they never leave, or they leave in a complete copy alone, open or locked,
- *  which this one is not. Nothing more is said of such a table, neither whether it holds any row nor whether one was
- *  removed. */
+ *  reads the copy can tell what it lacks: they never leave, or they leave only locked, in a complete copy, which this
+ *  one is not. Nothing more is said of such a table, neither whether it holds any row nor whether one was removed. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type TableStated = { readonly scope: Scope; readonly owner: PackageName; readonly table: TableName } & (
@@ -297,7 +294,7 @@ export type TableStated = { readonly scope: Scope; readonly owner: PackageName; 
       readonly class: Exported | AdministratorsOnly;
       readonly derivedFrom: readonly (TableName | PackageName)[];
     }
-  | { readonly carried: "none"; readonly class: CompleteCopyOnly | LeavesLocked | NeverExported }
+  | { readonly carried: "none"; readonly class: LeavesLocked | NeverExported }
 );
 
 /** Takes a table's class and what it is rebuilt from (empty for one that cannot be), as its declaration states both, and
@@ -401,7 +398,7 @@ export const takePage: Op<
 
 /** Takes an export, a scope and a page's number, and hands over that page of the scope's markers, one for each row
  *  an expunging removed: its table and key, the ground, by whom and when, and none of the removed content. A marker
- *  in a table whose rows stay out of the copy is not carried, and neither the pages nor any answer tells that there was one.
+ *  in a table whose rows stay out of the copy is not carried, and neither the pages nor any answer tells of it.
  *  Taken as pages of rows are, a scope with no marker having one empty page; since markers are only added, those left
  *  after the last page was taken are had by asking that page again and those after it. */
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
