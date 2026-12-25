@@ -5,7 +5,6 @@
 - `ui/subjects`, "Money trail, Calculation and Standard" (`p14-subjects-1`): the three screens stand, and "Follow from here" of a person's page leads to the first. A figure's debt part, balance class, what it buys and concerns, and its fund and account are on Money trail.
 - `ui/subjects`, the unit of the money trail (`p14-subjects-2`): a figure on the Timeline leads to its page, and a decision, an order or a report's norm is entered on Standard, to which Proceeding leads.
 - The screens still to be built, "The parts of the design that one screen alone draws": a calculation's figure is `bigNumber` of `ui/shell`; and the picture of a trail keeps what was read of each center.
-
 - `substrate/money` and `substrate/norms`, four flaws that these screens met: a check says why it is undetermined by a closed list of codes, each with its words (`nh4x3s1bj`); `setsOf` lists the sets of no project, and `/app/money` shows its trails (`n15d40k9z`); `readNorm` answers the days a rule was recorded as still in force, and Standard lists them (`nfnfy1061`); and `acceptNormsProposal` says what `declaration` carries for each kind of proposal (`nr1596svw`).
 
 ## Owed by others
@@ -29,4 +28,4 @@
 - `ui/shell` `ActOptions` -> none: `every` is new and may be left out; it takes an act of one thing on several that are picked, which the strip of picked figures needs (`05dwjr`).
 - `ui/subjects` * -> none: three screens are new, and the others are as they were.
 - `substrate/money` `AmountCheckUndetermined`, `AmountCheck`, `setsOf` -> none: `ui/subjects` and `edge/words` alone read them, and take them here.
-- `substrate/norms` `NormRead`, `acceptNormsProposal` -> none: one field is new, which only Standard reads, and the act takes what it took.
+- `substrate/norms` `NormRead`, `readNorm`, `acceptNormsProposal` -> none: one field is new, which only Standard reads, and the act takes what it took.
