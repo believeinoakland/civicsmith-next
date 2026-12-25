@@ -12,7 +12,7 @@ The code and 11 tables of the members, with what the paper promised anew, and th
 
 ## Owed by others
 
-- `intake/fetch`: where telling it of a departure failed, a member who comes back before its next wake keeps the browser they had: its consumer must destroy one older than `LastDepartureReader` answers, which `app/plane` then gives it. *`main` has* the reader; `app/plane` opens fetch's transaction itself until fetch offers a form that opens its own.
+- `intake/fetch`: where telling it of a departure failed, a member who comes back before its next wake keeps the browser they had: its consumer must destroy one older than `LastDepartureReader` answers, which `app/plane` then gives it (a flaw notice is open on `forgetMemberSignIns`). *`main` has* the reader; `app/plane` opens fetch's transaction itself until fetch offers a form that opens its own.
 - `ui/feed`: its `FeedStart` holds authority's root alone; `administratorBallotsReader` and `unconfirmedExpertiseReader` take `MembersRoot`.
 - `ui/settings`: Members shows `waysToJoin`; Your team shows `hostingHolder` on the card "Who controls this copy" (`2hqff5`); a member is looked up by `membersByHandle`; words about a member are expunged by `expungeMemberWords`.
 - `ui/entry`: setup says, before it makes another website key or join link, whether one is on (`waysToJoin`), and keeps who holds the hosting account past the visit (`hostingHolder`).
@@ -20,7 +20,6 @@ The code and 11 tables of the members, with what the paper promised anew, and th
 
 ## Must act
 
-- `kernel/members` `MemberFacts`, `memberFacts`, `ownFacts` -> `ui/settings`: a member's own cover is now always among their facts, so Your account must no longer tell from it whether the pairing is published ("The two may be published together now" would be said to everybody); read `pairingPublished` of `membership` instead, which answers an administrator of themselves too.
 - `kernel/authority` `expungeWords`, `WordsItem`, `authorityWordsExpungedUnderHold` -> `slice/action`: the feed names a project always, and what was written about a member is told by `memberWordsExpungedUnderHold` of `kernel/members`, a second feed, which names none and has a position of its own type; read both.
 - `kernel/authority` * -> none: every other item that went to `kernel/members` is passed on with the same name and type, but for the hold it takes, which only `app/plane` and the tests brought into step here give; the projects' items are as they were, and `startAuthority` takes what `startMembers` gives.
-- `kernel/members` * -> none: each item that stood in `kernel/authority` promises what it did there, but for the cover above; the rest is new.
+- `kernel/members` * -> none: each item that stood in `kernel/authority` promises what it did there, but for these, which ask nothing of anybody: a member is given their own cover (`MemberFacts`, `memberFacts`, `ownFacts`; Your account is brought into step here); an administrator's invitation not used before somebody else became one is withdrawn, and its addition waits again (`endorseAdministrator`); a term is at most 36,500 days (`TermMalformed`); and `setPairingPublished` has the rung reversible. The rest is new.

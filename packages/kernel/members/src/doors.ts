@@ -79,6 +79,7 @@ function inviteThrough(
         capabilities: workingIn(door.capabilities),
         administrator: false,
         invitedBy: by,
+        byOperator: false,
         through,
         door: id,
         days: Number(door.days),

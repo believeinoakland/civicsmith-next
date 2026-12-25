@@ -32,7 +32,16 @@ import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { mustBeSeen, pausesOf } from "./pauses.ts";
 import { add, capabilitiesOf, digestOf, exec, type MemberRow, Members, workingIn } from "./state.ts";
-import { CLAIM, EXPERTISE, HOSTING, INVITATIONS, MEMBER_EVENTS, MEMBER_SETTINGS, MEMBERS } from "./tables.ts";
+import {
+  ADDITIONS,
+  CLAIM,
+  EXPERTISE,
+  HOSTING,
+  INVITATIONS,
+  MEMBER_EVENTS,
+  MEMBER_SETTINGS,
+  MEMBERS,
+} from "./tables.ts";
 import { HANDLE_MAX, labelKey, parseFounderHandle, parseHandle, WORKING } from "./values.ts";
 
 /** How many days an invitation an administrator makes stays usable; an invitation through the join link lapses so too,
@@ -48,6 +57,8 @@ export type NewInvitation = {
   readonly capabilities: readonly WorkingCapability[];
   readonly administrator: boolean;
   readonly invitedBy: Actor;
+  /** Whether the operator's class made it: its name alone doesn't say. */
+  readonly byOperator: boolean;
   readonly through: Through;
   readonly door: string | null;
   readonly days: number;
@@ -61,11 +72,33 @@ export function issueInvitation(auth: Members, tx: Transaction, made: NewInvitat
   exec(
     tx,
     sql`INSERT INTO ${INVITATIONS} (invitation, digest, cover, capabilities, administrator, invited_by, through, door,
-      made_at, expires_at, state) VALUES (${invitation}, ${digestOf(secret)}, ${made.cover},
+      made_at, expires_at, state, by_operator) VALUES (${invitation}, ${digestOf(secret)}, ${made.cover},
       ${JSON.stringify(made.capabilities)}, ${made.administrator ? 1 : 0}, ${made.invitedBy}, ${made.through},
-      ${made.door}, ${auth.now()}, ${auth.daysAhead(made.days)}, 'open')`,
+      ${made.door}, ${auth.now()}, ${auth.daysAhead(made.days)}, 'open',
+      ${made.byOperator ? 1 : 0})`,
   );
   return { invitation, secret };
+}
+
+/** Withdraws the open invitations of administrators once somebody else has become one, and opens their additions again,
+ *  with the endorsements they have: they wait for the newcomer's too. A cover proposed anew meanwhile keeps the
+ *  addition it has. */
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+// canon:bge0y3 — Unanimous addition, majority removal: built against capture
+export function awaitNewcomer(auth: Members, tx: Transaction, by: Actor): void {
+  const now = auth.now();
+  const withdrawn = exec(
+    tx,
+    sql`UPDATE ${INVITATIONS} SET state = 'withdrawn', digest = NULL, closed_by = ${by}, closed_at = ${now}
+      WHERE administrator = 1 AND state = 'open' AND expires_at > ${now} RETURNING invitation`,
+  );
+  for (const { invitation } of withdrawn)
+    exec(
+      tx,
+      sql`UPDATE ${ADDITIONS} SET state = 'open', closed_at = NULL, invitation = NULL
+        WHERE invitation = ${String(invitation)} AND NOT EXISTS (SELECT 1 FROM ${ADDITIONS} AS other
+          WHERE other.cover = ${ADDITIONS}.cover AND other.state = 'open')`,
+    );
 }
 
 type LiveInvitation = {
@@ -144,13 +177,14 @@ function writeMember(auth: Members, tx: Transaction, made: NewMember): void {
   recordEvent(auth, tx, made.member, made.founder ? "claimed" : "enrolled", made.member);
 }
 
-/** Free handles close to a taken one: the handle with `-2`, `-3` and so on, as many as three. */
+/** Three free handles close to a taken one: the handle with `-2`, `-3` and so on, its end cut where the two together would
+ *  be too long. */
 // canon:n94zrj — As a handle is typed, the field says whether it can be used, and never who holds one
 function suggestionsFor(auth: Members, handle: string): readonly Actor[] {
   const found: Actor[] = [];
-  for (let n = 2; n < 100 && found.length < 3; n++) {
-    const candidate = `${handle}-${n}`;
-    if (candidate.length > HANDLE_MAX) break;
+  for (let n = 2; found.length < 3; n++) {
+    const end = `-${n}`;
+    const candidate = `${handle.slice(0, HANDLE_MAX - end.length)}${end}`;
     const parsed = parseHandle(candidate);
     if (parsed.ok && auth.member(candidate) === null) found.push(parsed.value);
   }
@@ -302,6 +336,7 @@ export function provideMembers(auth: Members, pkg: PackageOps): Unprovided | nul
             capabilities,
             administrator: false,
             invitedBy: by.value,
+            byOperator: ctx.class === "operator",
             through: "invitation",
             door: null,
             days: INVITATION_DAYS,
@@ -399,7 +434,10 @@ export function provideMembers(auth: Members, pkg: PackageOps): Unprovided | nul
               invitedBy: live.invitedBy,
               through: live.through,
             });
-            if (live.administrator) recordEvent(auth, tx, member, "administrator_added", live.invitedBy);
+            if (live.administrator) {
+              recordEvent(auth, tx, member, "administrator_added", live.invitedBy);
+              awaitNewcomer(auth, tx, member);
+            }
             return accept({ member });
           });
         });

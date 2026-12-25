@@ -906,7 +906,8 @@ export const unconfirmedExpertiseReader: (root: MembersRoot) => UnconfirmedExper
 export type NotYours = "not_yours";
 
 /** Takes a member and whether their cover-handle pairing is published, and records it as the caller's choice: the
- *  member's own or an administrator's. Where the two differ, the member's governs. Admitted to a member's session. */
+ *  member's own or an administrator's. Where the two differ, the member's governs. Admitted to a member's session.
+ *  Rung: reversible: the same act takes the choice back. */
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
 export const setPairingPublished: Op<
   { readonly member: Actor; readonly published: boolean },
@@ -968,8 +969,10 @@ export type AdditionStanding = {
  *  endorsement, a proposal being its proposer's; and, once every existing administrator has endorsed (the first
  *  administrator's addition of a second needing only theirs), makes the member an administrator or issues the
  *  invitation. Only the endorsements of administrators as they stand count; one who endorsed already carries an
- *  addition nobody must still endorse by endorsing again. The voter is the session's member. Admitted to an
- *  administrator's session, whose password it asks for; the operator's class is refused, by name. */
+ *  addition nobody must still endorse by endorsing again. An invitation not yet used when somebody else becomes an
+ *  administrator is withdrawn, and its addition opens again to wait for their endorsement too. The voter is the
+ *  session's member. Admitted to an administrator's session, whose password it asks for; the operator's class is
+ *  refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
 // canon:t7ttpj — An administrator's proposal is their endorsement
@@ -1140,7 +1143,7 @@ export const tallyOf: (
 /** The daily cap given is not a positive whole number. */
 export type CapMalformed = "cap_malformed";
 
-/** The term given is not a positive whole number of days. */
+/** The term given is not a whole number of days from 1 to 36,500, a hundred years. */
 export type TermMalformed = "term_malformed";
 
 /** Takes the working capabilities its invitations carry, a daily cap, and the days an invitation it issues stays

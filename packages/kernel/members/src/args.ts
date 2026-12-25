@@ -20,6 +20,9 @@ import {
 /** The arguments an op takes. */
 export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 
+/** The longest term of an invitation, in days: a hundred years, so that its end is always an instant that can be written. */
+const TERM_MOST = 36_500;
+
 /** The longest text that names an order or a demand, in UTF-16 code units. */
 const NAMED_MAX = 2000;
 
@@ -172,7 +175,8 @@ export function websiteKeyArgs(
   if (dailyCap === null) return refuse("cap_malformed");
   const days = field("invitationDays");
   const invitationDays = days === null || days === undefined ? null : positiveOf(days);
-  if (invitationDays === null && days !== null && days !== undefined) return refuse("term_malformed");
+  if (invitationDays === null ? days !== null && days !== undefined : invitationDays > TERM_MOST)
+    return refuse("term_malformed");
   return accept({ capabilities, dailyCap, invitationDays });
 }
 

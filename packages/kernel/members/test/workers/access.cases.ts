@@ -103,7 +103,7 @@ export const Cases = casesObject({
         ["website_key_created", "fay", null, 0],
         ["member_brought_back", "ann", "bea", 1],
         ["capabilities_set", "ann", "bea", 1],
-        ["member_invited", "operator", "Blue", 1],
+        ["member_invited_by_operator", "operator", "Blue", 1],
         ["member_invited", "fay", "Green", 1],
       ],
     );
@@ -117,5 +117,15 @@ export const Cases = casesObject({
       [first, second].flatMap((one) => (one.answered ? one.items : [])).map(({ id }) => id),
       items.map(({ id }) => id),
     );
+
+    // An act is offered only while it could take the access back.
+    const offered = async () =>
+      (await told("ann")).filter(({ summary }) => summary.values.who === "bea").map(({ options }) => options.length);
+    await w.done("session:fay", deactivateMember, { member: actor("bea"), reason: null });
+    assert.deepEqual(await offered(), [0, 1], "one who has left again isn't deactivated twice");
+    await w.done("session:fay", reactivateMember, { member: actor("bea") });
+    for (const by of ["session:fay", "session:ann"])
+      await w.done(by, endorseAdministrator, { candidate: { member: actor("bea") } });
+    assert.deepEqual(await offered(), [0, 0, 0], "an administrator is neither deactivated nor given capabilities so");
   },
 });

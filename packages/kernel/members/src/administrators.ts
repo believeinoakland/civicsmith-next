@@ -7,6 +7,7 @@ import type {
   AdditionStanding,
   AdministratorBallot,
   AdministratorBallotsReader,
+  BallotTally,
   Cover,
   InvitationMade,
   InviteeCandidate,
@@ -18,7 +19,7 @@ import * as args from "./args.ts";
 import { oldestFirst, tallyOf } from "./ballots.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
-import { INVITATION_DAYS, issueInvitation, recordEvent } from "./members.ts";
+import { awaitNewcomer, INVITATION_DAYS, issueInvitation, recordEvent } from "./members.ts";
 import { accept, refuse } from "./outcome.ts";
 import { exec, Members } from "./state.ts";
 import { ADDITIONS, ENDORSEMENTS, MEMBERS, REMOVAL_VOTES } from "./tables.ts";
@@ -65,27 +66,26 @@ function additionFor(auth: Members, tx: Transaction, candidate: Candidate, by: A
   return addition;
 }
 
-/** Carries the addition once every administrator has endorsed it and at least one has: the member is made an
- *  administrator, or the invitation issues; before that, no invitation exists. */
+/** Carries the addition once every administrator has endorsed it, the caller's own endorsement being in: the member is
+ *  made an administrator, or the invitation issues; before that, no invitation exists. The member keeps the capabilities
+ *  they were given, which are theirs again once they administer no more. */
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
 function carry(auth: Members, tx: Transaction, addition: string, candidate: Candidate, by: Actor): AdditionStanding {
   const outstanding = outstandingOf(auth, addition);
   const endorsers = endorsersOf(auth, addition);
-  if (outstanding.length > 0 || endorsers.length === 0) return { outstanding, added: null, invitation: null };
+  if (outstanding.length > 0) return { outstanding, added: null, invitation: null };
   let invitation: InvitationMade | null = null;
   if ("member" in candidate) {
-    exec(
-      tx,
-      sql`UPDATE ${MEMBERS} SET administrator = 1, capabilities = ${JSON.stringify(WORKING)}
-      WHERE member = ${candidate.member}`,
-    );
+    exec(tx, sql`UPDATE ${MEMBERS} SET administrator = 1 WHERE member = ${candidate.member}`);
     recordEvent(auth, tx, candidate.member, "administrator_added", by, null, endorsers);
+    awaitNewcomer(auth, tx, by);
   } else {
     invitation = issueInvitation(auth, tx, {
       cover: candidate.cover,
       capabilities: WORKING,
       administrator: true,
       invitedBy: by,
+      byOperator: false,
       through: "invitation",
       door: null,
       days: INVITATION_DAYS,
@@ -128,10 +128,16 @@ const reasonHeld = (votes: readonly { readonly reason?: unknown }[], carrying: s
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
 const removalNeeds = (auth: Members): number => Math.floor(auth.administrators().length / 2) + 1;
 
+const activeIn = (auth: Members) => (handle: Actor) => auth.member(handle)?.active === true;
+
+/** How an open addition stands among the administrators given, who are those of now. */
+const additionTally = (auth: Members, addition: string, administrators: readonly Actor[]): BallotTally =>
+  tallyOf(administrators, endorsersOf(auth, addition), administrators.length, activeIn(auth));
+
 /** Every open ballot on who administers, the oldest first. */
 function openBallots(auth: Members): readonly AdministratorBallot[] {
   const administrators = auth.administrators();
-  const isActive = (handle: Actor) => auth.member(handle)?.active === true;
+  const isActive = activeIn(auth);
   const proposed = auth
     .rows(sql`SELECT * FROM ${ADDITIONS} WHERE state = 'open' ORDER BY made_at, addition`)
     .filter((row) => row.member === null || auth.member(String(row.member))?.active === true)
@@ -141,7 +147,7 @@ function openBallots(auth: Members): readonly AdministratorBallot[] {
         candidate: row.member === null ? { cover: row.cover as Cover } : { member: row.member as Actor },
         by: row.proposed_by as Actor,
         at: row.made_at as Instant,
-        tally: tallyOf(administrators, endorsersOf(auth, String(row.addition)), administrators.length, isActive),
+        tally: additionTally(auth, String(row.addition), administrators),
       }),
     );
   const removals = administrators.flatMap((member): readonly AdministratorBallot[] => {
@@ -201,7 +207,9 @@ export function provideAdministrators(auth: Members, pkg: PackageOps): Unprovide
       if (refused !== null) return refused;
       return auth.write(ctx.caller, (tx) => {
         const addition = additionFor(auth, tx, candidate, ctx.caller);
-        return accept(carry(auth, tx, addition, candidate, ctx.caller));
+        // One that has every endorsement it needs still waits for an administrator to endorse again: a proposal adds nobody.
+        const { awaited } = additionTally(auth, addition, auth.administrators());
+        return accept({ outstanding: awaited, added: null, invitation: null });
       });
     }) ??
     // canon:6gpj97 — Removing an administrator takes a majority of all administrators

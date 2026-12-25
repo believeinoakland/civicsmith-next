@@ -112,7 +112,7 @@ export const INVITATIONS = table({
     sql`CREATE TABLE ${t} (invitation TEXT PRIMARY KEY, digest TEXT, cover TEXT NOT NULL, capabilities TEXT NOT NULL,
       administrator INTEGER NOT NULL, invited_by TEXT NOT NULL, through TEXT NOT NULL, door TEXT,
       made_at TEXT NOT NULL, expires_at TEXT NOT NULL, state TEXT NOT NULL, closed_by TEXT, closed_at TEXT,
-      member TEXT)`,
+      member TEXT, by_operator INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
     sql`CREATE INDEX ${t}_by_door ON ${t} (door, made_at)`,
   ]),

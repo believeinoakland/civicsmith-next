@@ -127,7 +127,7 @@ export const membersWithExpertise: typeof C.membersWithExpertise = lookOp({
 export const setPairingPublished: typeof C.setPairingPublished = authoredOp({
   name: "set_pairing_published",
   classes: SESSION,
-  weight: OWN_SETTINGS,
+  weight: REVERSIBLE,
   parse: args.pairingArgs,
 });
 

@@ -7,7 +7,7 @@ import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
-import { Members } from "./state.ts";
+import { type MemberRow, Members } from "./state.ts";
 import { DOORS, INVITATIONS, MEMBER_EVENTS, PACKAGE_NAME } from "./tables.ts";
 
 /** How long an act is told, in milliseconds: long enough for an administrator who is away some weeks. */
@@ -52,9 +52,21 @@ type Act = {
   readonly back: { readonly description: unknown } | null;
 };
 
-const EVENTS: Readonly<Record<string, Pick<Act, "code" | "back">>> = {
-  reactivated: { code: "member_brought_back", back: H.deactivateMember },
-  capabilities_set: { code: "capabilities_set", back: H.setCapabilities },
+/** Each event that gave access, and the act that takes it back while the member stands so that it can: an administrator is
+ *  neither deactivated nor given capabilities by one administrator's act, and nobody is deactivated twice. */
+const EVENTS: Readonly<
+  Record<string, Pick<Act, "code" | "back"> & { readonly open: (member: MemberRow | null) => boolean }>
+> = {
+  reactivated: {
+    code: "member_brought_back",
+    back: H.deactivateMember,
+    open: (member) => member?.active === true && !member.administrator,
+  },
+  capabilities_set: {
+    code: "capabilities_set",
+    back: H.setCapabilities,
+    open: (member) => member?.administrator === false,
+  },
 };
 
 /** What gave someone access since the instant given, the latest first. */
@@ -76,7 +88,7 @@ function actsSince(auth: Members, since: Instant): readonly Act[] {
         entry: text(row.invitation),
         at: row.made_at as Instant,
         by: text(row.invited_by),
-        code: text(row.invited_by).startsWith("class:") ? "member_invited_by_operator" : "member_invited",
+        code: Number(row.by_operator) === 1 ? "member_invited_by_operator" : "member_invited",
         of: "invitation",
         id: text(row.invitation),
         who: text(row.cover),
@@ -86,9 +98,10 @@ function actsSince(auth: Members, since: Instant): readonly Act[] {
     ...changed.flatMap((row): readonly Act[] => {
       const told = EVENTS[text(row.event)];
       const [member, by] = [text(row.member), text(row.by)];
-      return told === undefined
-        ? []
-        : [{ entry: text(row.entry), at: row.at as Instant, by, of: "member", id: member, who: member, ...told }];
+      if (told === undefined) return [];
+      const { code, open } = told;
+      const back = open(auth.member(member)) ? told.back : null;
+      return [{ entry: text(row.entry), at: row.at as Instant, by, code, of: "member", id: member, who: member, back }];
     }),
     ...opened.map((row): Act => {
       const isLink = row.kind === "join_link";

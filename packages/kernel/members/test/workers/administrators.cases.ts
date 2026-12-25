@@ -145,6 +145,55 @@ export const Cases = casesObject({
     assert.equal(last.added, "ann");
   },
 
+  // canon:ecaq42 — No operator bearer token delivers an authored act
+  // canon:xr00fe — A later administrator needs the endorsement of every existing one
+  "a proposal of the operator's adds nobody, though every administrator who is left has endorsed": async (state) => {
+    const w = await administered(state, ["ann"]);
+    await w.member("bea");
+    const candidates = [{ member: actor("bea") }, { cover: "Green" as Cover }];
+    for (const candidate of candidates) await w.done("session:fay", endorseAdministrator, { candidate });
+    await w.done("session:ann", stepDown, {});
+    for (const candidate of candidates)
+      assert.deepEqual(await w.done("operator", proposeAdministrator, { candidate }), {
+        outstanding: ["fay"],
+        added: null,
+        invitation: null,
+      });
+    assert.equal(await isAdministrator(w, "bea"), false);
+  },
+
+  // canon:xr00fe — A later administrator needs the endorsement of every existing one
+  // canon:bge0y3 — Unanimous addition, majority removal: built against capture
+  "an administrator's invitation not used before somebody else became one waits for their endorsement too": async (
+    state,
+  ) => {
+    const w = await administered(state, []);
+    await w.member("ann");
+    const endorse = (
+      by: string,
+      candidate: { readonly cover: Cover } | { readonly member: ReturnType<typeof actor> },
+    ) => w.done(`session:${by}`, endorseAdministrator, { candidate });
+    const [x, y] = [{ cover: "X" as Cover }, { cover: "Y" as Cover }];
+    const [first, second] = [await endorse("fay", x), await endorse("fay", y)];
+    assert.ok(first.invitation !== null && second.invitation !== null);
+    const join = (secret: string, handle: string) =>
+      w.act(undefined, enroll, { invitation: secret, handle, password: PASSWORD });
+    value(await join(first.invitation.secret, "xan"));
+    assert.equal(await isAdministrator(w, "xan"), true);
+    refusedWith(await join(second.invitation.secret, "yan"), "invitation_unusable");
+    const [ballot] = await w.look("session:xan", administratorBallots, {});
+    assert.deepEqual(ballot?.tally, { acted: ["fay"], awaited: ["xan"], needed: 2, eligible: 2 });
+    const again = await endorse("xan", y);
+    assert.ok(again.invitation !== null);
+    // A member made an administrator is a newcomer as much as one who enrolls.
+    for (const by of ["fay", "xan"]) await endorse(by, { member: actor("ann") });
+    refusedWith(await join(again.invitation.secret, "yan"), "invitation_unusable");
+    const last = await endorse("ann", y);
+    assert.ok(last.invitation !== null);
+    value(await join(last.invitation.secret, "yan"));
+    assert.equal(await isAdministrator(w, "yan"), true);
+  },
+
   // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
   "an operator's proposal made before any administrator exists adds nobody": async (state) => {
     const w = world(state);
@@ -216,6 +265,8 @@ export const Cases = casesObject({
     const w = await administered(state, ["ann"]);
     assert.deepEqual(await w.done("session:ann", stepDown, {}), { member: "ann" });
     assert.equal(await isAdministrator(w, "ann"), false);
+    // canon:nymgbb — An administrator sets capabilities at invitation and may change them
+    assert.deepEqual((await w.look("session:ann", ownFacts, {})).capabilities, ["contribute"], "what they were given");
     refusedWith(await w.act("session:fay", stepDown, {}), "last_administrator");
     refusedWith(await w.act("session:ann", stepDown, {}), "not_an_administrator");
   },
@@ -233,7 +284,8 @@ export const Cases = casesObject({
     const args = { capabilities: ["publish"] as const, dailyCap: 2, invitationDays: 3 };
     refusedWith(await w.act("session:ann", createWebsiteKey, args), "not_an_administrator");
     refusedWith(await w.act("session:fay", createWebsiteKey, { ...args, dailyCap: 0 }), "cap_malformed");
-    refusedWith(await w.act("session:fay", createWebsiteKey, { ...args, invitationDays: 1.5 }), "term_malformed");
+    for (const invitationDays of [1.5, 3_000_000])
+      refusedWith(await w.act("session:fay", createWebsiteKey, { ...args, invitationDays }), "term_malformed");
     const { key } = await w.done("session:fay", createWebsiteKey, args);
     const way = { ...args, by: "fay", at: new Date(w.clock.now()).toISOString() };
     assert.deepEqual(await w.look("session:fay", waysToJoin, {}), { websiteKey: way, joinLink: null });

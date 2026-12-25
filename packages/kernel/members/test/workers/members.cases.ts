@@ -518,6 +518,13 @@ export const Cases = casesObject({
       handle: "taken",
       suggestions: ["ann-3", "ann-4", "ann-5"],
     });
+    const longest = "a".repeat(41);
+    await w.member(longest);
+    assert.deepEqual((await w.look(undefined, checkHandle, { invitation, handle: longest })).suggestions, [
+      `${"a".repeat(39)}-2`,
+      `${"a".repeat(39)}-3`,
+      `${"a".repeat(39)}-4`,
+    ]);
     refusedWith(await w.act(undefined, checkHandle, { invitation, handle: "Ann!" }), "handle_malformed");
     refusedWith(await w.act(undefined, checkHandle, { invitation, handle: "admin" }), "handle_reserved");
     refusedWith(await w.act(undefined, enroll, { invitation, handle: "ann", password: PASSWORD }), "handle_taken");
