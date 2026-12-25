@@ -26,9 +26,6 @@
       "path": "../../../../found/text-chain"
     },
     {
-      "path": "../../../../intake/acquisition"
-    },
-    {
       "path": "../../../../intake/attestations"
     },
     {
@@ -153,6 +150,9 @@
     },
     {
       "path": "../../../../../tools/world-analysis"
+    },
+    {
+      "path": "../../../../../tools/world-acquisition"
     },
     {
       "path": "../../../../../tools/world-capture"
