@@ -62,11 +62,10 @@ import type {
   StatementKind,
   WithheldByOrder,
 } from "../contract.ts";
-import { cureStands, fellShort } from "./determined.ts";
-import { rowsOf } from "./extracts.ts";
-import { chainFacts, listsOf, materialsOf, withheldAs } from "./facts.ts";
-import { isDayAlone, isUnnamed, statesDay } from "./hour.ts";
+import { cureStands, fellShort } from "./determinations.ts";
+import { chainFacts, isUnnamed, listsOf, materialsOf, rowsOf, withheldAs } from "./facts.ts";
 import { gradingMethodText } from "./method-text.ts";
+import { isDayAlone, statesDay } from "./moments.ts";
 import { orderedWords, type Say, sayIn } from "./words.ts";
 
 /** One piece of a section. An item of a list may hold further pieces beneath it, and be one a reader must not miss, whose
@@ -1702,7 +1701,7 @@ export const countsWords = (say: Say, level: LevelSearched): string =>
     last_looked: level.lastLooked === null ? say("label.undetermined") : momentWords(say, level.lastLooked),
   });
 
-export const LEVELS: readonly SearchLevel[] = ["meaning", "content", "documents", "internet"];
+const LEVELS: readonly SearchLevel[] = ["meaning", "content", "documents", "internet"];
 
 // canon:6y14ap — It publishes never looked, undetermined and no subjects as first-class answers
 // canon:aj2v3q — A leg whose referent cannot be resolved is counted as unidentified, and caps the level at partial

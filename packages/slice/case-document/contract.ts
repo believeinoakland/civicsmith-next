@@ -1,17 +1,21 @@
-// The contract of `slice/case-document`: the one typed format of a published case. The case document, the text an owner
-// signs: written from facts, read back and checked; the text each finding is signed over; the case file that carries it
-// with its evidence: its paths, its manifest and its parts' digests; the complete edition, one page anyone opens with
-// nothing installed; the check of a sentence against what it cites; and the format's own fixed words. A case's words are
-// values it holds, as a quote is, and not the interface's words for a code: they are inside the bytes that are signed, so
-// they are versioned with the format, and a case never reads differently when the interface's words change. Pure: no
-// storage, no clock, no network. A package that holds the record gives the facts; a stranger's checker reads the same format here.
-// What a finding rests on is stated in the types of `slice/case-facts`.
+// The contract of `slice/case-document`: the one typed document of a published case, the text an owner signs. It is
+// written from facts and read back; the text each finding is signed over; what a grade is worked out from, and what each
+// cite holds; the complete edition, one page anyone opens with nothing installed; and the format's own fixed words. A
+// case's words are values it holds, as a quote is, and not the interface's words for a code: they are inside the bytes
+// that are signed, so they are versioned with the format, and never change with the interface's. Pure: no storage, no
+// clock, no network.
+//
+// What a finding rests on is stated in the types of `slice/case-facts`. The checks named here are
+// `slice/case-judging`'s, with `checkSentences`.
+//
+// For now what `slice/case-judging` passes on is still declared here: the check of a sentence, the records a case names,
+// the publication checks, a passage in a text, and the case file. Whoever needs one of these takes it from there.
 
-import type { UndeterminedCode } from "@civicsmith/found-calc";
+import type { Recipe, TableField, UndeterminedCode } from "@civicsmith/found-calc";
 import type { DateTime, Weekday } from "@civicsmith/found-civil-time";
-import type { EnvelopeItem } from "@civicsmith/found-passages";
+import type { EnvelopeItem, Extent } from "@civicsmith/found-passages";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
-import type { Id, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type {
   AppliedStatement,
   Axis,
@@ -24,6 +28,7 @@ import type {
   Independence,
   InertWhy,
   LegRole,
+  LegTarget,
   OriginKind,
   UndeterminedWhy,
 } from "@civicsmith/slice-basis";
@@ -34,6 +39,7 @@ import type {
   CalculationOutput,
   CaseCalculation,
   CaseDay,
+  CaseLeg,
   CaseMoment,
   ChainFinding,
   CitedEdition,
@@ -77,6 +83,7 @@ import {
 } from "./src/case-file.ts";
 import { CHECKS as CHECKSImpl, checkCaseDocument as checkCaseDocumentImpl } from "./src/checks.ts";
 import { EDITION_SECTIONS as EDITION_SECTIONSImpl } from "./src/content.ts";
+import { cureStands as cureStandsImpl, fellShort as fellShortImpl } from "./src/determinations.ts";
 import { writeCompleteEdition as writeCompleteEditionImpl } from "./src/edition.ts";
 import { caseEvidence as caseEvidenceImpl } from "./src/evidence.ts";
 import {
@@ -84,12 +91,14 @@ import {
   checkPassages as checkPassagesImpl,
   writeExtractedText as writeExtractedTextImpl,
 } from "./src/extracted-text.ts";
-import { chainFacts as chainFactsImpl } from "./src/facts.ts";
+import { capturesOf as capturesOfImpl, chainFacts as chainFactsImpl, listsOf as listsOfImpl } from "./src/facts.ts";
 import { writeFinding as writeFindingImpl } from "./src/finding.ts";
 import {
   CASE_FORMAT as CASE_FORMATImpl,
   CASE_LIMITS as CASE_LIMITSImpl,
   CHECKS_VERSION as CHECKS_VERSIONImpl,
+  caseFormatOf as caseFormatOfImpl,
+  pastCaseLimits as pastCaseLimitsImpl,
 } from "./src/format.ts";
 import { lensFingerprint as lensFingerprintImpl } from "./src/lens.ts";
 import { gradingMethodText as gradingMethodTextImpl } from "./src/method-text.ts";
@@ -111,6 +120,9 @@ export type CaseFormat = "civicsmith-case/1";
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
 export const CASE_FORMAT: CaseFormat = CASE_FORMATImpl;
 
+/** Takes what a text names as its format and returns the format it is, or `null` for one this package does not read. */
+export const caseFormatOf: (name: unknown) => CaseFormat | null = caseFormatOfImpl;
+
 /** The version of the publication checks. It names exactly one set, `DocumentCheck` and `RecordCheck` together: a check
  *  added, removed or changed is a new version, but for one no case was yet judged against, which is open as a format is
  *  until its first case. Once there is a second, the first stays runnable, chosen by the version a case names. */
@@ -122,13 +134,18 @@ export type ChecksVersion = "civicsmith-checks/1";
 export const CHECKS_VERSION: ChecksVersion = CHECKS_VERSIONImpl;
 
 /** The most a reader takes in before it refuses, so another team's file cannot exhaust it: a case document's bytes, a
- *  manifest's files, and the depth its data nests. A case is never cut to fit: one past a bound is not published. */
+ *  manifest's files, and the depth its data nests, which is `DATA_NESTING` of `slice/case-facts`. A case is never cut to
+ *  fit: one past a bound is not published. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 export const CASE_LIMITS: {
   readonly documentBytes: number;
   readonly manifestFiles: number;
   readonly nesting: number;
 } = CASE_LIMITSImpl;
+
+/** Takes a text from outside and the part of it that is JSON, and returns which bound of `CASE_LIMITS` it is past, or
+ *  `null`: the whole text's bytes, judged first, or that part's depth. Builds nothing from it and never throws. */
+export const pastCaseLimits: (text: string, json: string) => "documentBytes" | "nesting" | null = pastCaseLimitsImpl;
 
 // ---- who, and what is withheld ----
 
@@ -299,6 +316,11 @@ export type NormJudged = {
   readonly questions: readonly string[];
 };
 
+/** Takes the norms of a determination and returns whether the act was found to fall short of any. Where it fell short of
+ *  none there is no cause to state, nor to call not established. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+export const fellShort: (norms: readonly NormJudged[]) => boolean = fellShortImpl;
+
 /** One finding a determination rests on: a finding of this case, by its key, where it stands here at the very version
  *  determined on; one of another edition the team published, an earlier one of this case included, but never this one
  *  or a later; or another team's that this team accepted, with what is said of any accepted work, that team's declared
@@ -392,6 +414,14 @@ export type CaseOutcome = {
     }
   | { readonly is: "cure"; readonly breach: JudgedRef; readonly curedBy: JudgedRef }
 );
+
+/** Takes a case document and a cure it states, and returns how the act that cured stands to the breach by the dates of
+ *  both; `undetermined` where either has none, or they may be of one time. */
+// canon:gvzb94 — An action uses five kinds of link, from a closed list
+export const cureStands: (
+  document: CaseDocument,
+  cure: Extract<CaseOutcome, { readonly is: "cure" }>,
+) => "before" | "after" | "undetermined" = cureStandsImpl;
 
 // ---- what the case discloses ----
 
@@ -688,6 +718,42 @@ export type CaseDocument = {
   /** What is opened of the project's own thinking; empty unless the publisher opened it to the public. */
   readonly thinking: readonly OpenedThinking[];
 };
+
+/** The places at which a type states when something was. Data that others wrote has none. */
+type Moments<T, At extends string = ""> = [JsonValue] extends [T]
+  ? never
+  : T extends CaseMoment
+    ? At
+    : T extends Recipe | TableField | DateTime | Extent | LegTarget | Cite
+      ? never
+      : T extends readonly (infer E)[]
+        ? Moments<E, `${At}[]`>
+        : T extends object
+          ? { [K in keyof T & string]: Moments<T[K], At extends "" ? K : `${At}.${K}`> }[keyof T & string]
+          : never;
+
+/** Every place at which a case states when something was, by the instant or the day (`CaseMoment`): the names from the
+ *  document down, joined by periods, `[]` for a place in a list, as in `chain[].grounds[].at`. Whatever answers for every
+ *  place, as `slice/case-judging` does of whether its instant is judged, does not compile once a field that holds an
+ *  instant is added, until it answers for that one. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+export type MomentPath = Moments<CaseDocument>;
+
+/** What a case lists, found by key: its documents and observations by the fingerprint each states, its calculations by
+ *  their ids, and the findings of its chain by the question each answers. Of several under one key the first stands. */
+export type CaseLists = {
+  readonly materials: ReadonlyMap<Sha256Hex, Material>;
+  readonly calculations: ReadonlyMap<Id<"CALC">, CaseCalculation>;
+  readonly answering: ReadonlyMap<Id<"INQ">, ChainFinding>;
+};
+
+/** Takes a case document and returns what it lists. */
+export const listsOf: (document: CaseDocument) => CaseLists = listsOfImpl;
+
+/** Takes what a case lists and a leg, and returns the captures the leg says it rests on, whether the case lists them or
+ *  not: for content the version cited, or, where that is undetermined, its passages'; for a standard, an occurrence or a
+ *  derived connection, those it is held in; for a calculation, those its inputs were read from; none for any other. */
+export const capturesOf: (lists: CaseLists, leg: CaseLeg) => readonly Sha256Hex[] = capturesOfImpl;
 
 /** Takes a case document's facts and returns its text, the bytes an owner signs as UTF-8: a page a person reads from
  *  top to bottom, in the format's fixed words, and beneath it the same facts as canonical JSON. Its first line names

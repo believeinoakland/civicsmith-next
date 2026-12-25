@@ -909,9 +909,9 @@ const statements: Shape<CaseDocument["statements"]> = object<CaseDocument["state
   what_changed: list(sentence),
 } satisfies Readonly<Record<StatementKind, unknown>>);
 
-export const teamSlug = matching<TeamSlug>((value) => parseTeamSlug(value).ok);
-export const caseFormat = oneOf<CaseFormat>({ "civicsmith-case/1": true });
-export const caseId = id("CASE");
+const teamSlug = matching<TeamSlug>((value) => parseTeamSlug(value).ok);
+const caseFormat = oneOf<CaseFormat>({ "civicsmith-case/1": true });
+const caseId = id("CASE");
 
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
 // canon:ta68p1 — A case document without its manifest block is refused

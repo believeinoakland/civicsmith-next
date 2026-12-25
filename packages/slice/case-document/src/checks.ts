@@ -3,7 +3,7 @@
 // version; a check whose name no function answers to does not compile.
 
 import type { Step } from "@civicsmith/found-calc";
-import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
 import {
   type Axis,
   againstBar,
@@ -33,6 +33,7 @@ import {
 import type {
   CaseDocument,
   CaseFinding,
+  CaseLists,
   CheckFault,
   Cite,
   DocumentCheck,
@@ -42,7 +43,6 @@ import type {
   SentenceFault,
   StatementKind,
 } from "../contract.ts";
-import { LEVELS } from "./content.ts";
 import {
   carriedOf,
   isAcceptanceTold,
@@ -54,12 +54,13 @@ import {
 import { caseEvidence } from "./evidence.ts";
 import { hasNoWords, isOwnAddress } from "./extracted-text.ts";
 import { isOfCells, unsoundExtracts } from "./extracts.ts";
-import { capturesOf, chainFacts, type Lists, listsOf, materialsOf, withheldDigests } from "./facts.ts";
+import { capturesOf, chainFacts, listsOf } from "./facts.ts";
 import { writeFinding } from "./finding.ts";
 import { hourTold } from "./hour.ts";
 import { lensFingerprint } from "./lens.ts";
 import { checkSentences } from "./sentences.ts";
 import { blank, ownWords, plain } from "./stated.ts";
+import { materialsOf, withheldDigests } from "./withheld.ts";
 
 type Place = Partial<Omit<CheckFault, "check">>;
 type Part = "account" | StatementKind;
@@ -79,7 +80,7 @@ type LegAt = { readonly finding: ChainFinding; readonly leg: CaseLeg; readonly p
 /** One reading of a document, which every check is asked over. */
 class Reading {
   readonly doc: CaseDocument;
-  readonly lists: Lists;
+  readonly lists: CaseLists;
   readonly facts: ChainFacts;
   readonly chain: ReadonlyMap<string, ChainFinding>;
   readonly legs: readonly LegAt[];
@@ -187,7 +188,7 @@ const together = (all: readonly Measured[]): Measured => ({
  *  it. */
 class Norms {
   readonly #chain: ReadonlyMap<string, ChainFinding>;
-  readonly #lists: Lists;
+  readonly #lists: CaseLists;
   /** By each document, the standards and obligations that a leg of the case says are held in it. */
   readonly #held = new Map<Material["sha256"], Measured>();
   readonly #calculations = new Map<string, Measured>();
@@ -219,7 +220,7 @@ class Norms {
     return leg.target.kind === "calculation" ? this.#ofCalculation(leg.target.calculation) : UNMEASURED;
   }
 
-  #ofCalculation(id: string): Measured {
+  #ofCalculation(id: Id<"CALC">): Measured {
     const known = this.#calculations.get(id);
     if (known !== undefined) return known;
     const inputs = this.#lists.calculations.get(id)?.inputs ?? [];
@@ -977,8 +978,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       .map((one) => at(one)),
 
   searched_inconsistent: ({ doc }) =>
-    LEVELS.every((level) => {
-      const counts = doc.searched.levels[level];
+    Object.entries(doc.searched.levels).every(([level, counts]) => {
       return (
         counts.outcome === outcomeOf(counts) &&
         counts.looked + counts.neverLooked + counts.undetermined === counts.subjects &&

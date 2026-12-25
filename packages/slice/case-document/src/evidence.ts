@@ -1,7 +1,7 @@
 // What each cite of a case holds, read from the document alone.
 
 import type { Figure, Undetermined } from "@civicsmith/found-calc";
-import type { JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   type AcceptedWork,
   type CaseCalculation,
@@ -34,9 +34,8 @@ import {
   unlessWithheld,
   whenWords,
 } from "./content.ts";
-import { cureStands, fellShort } from "./determined.ts";
-import { rowsOf } from "./extracts.ts";
-import { type Lists, listsOf } from "./facts.ts";
+import { cureStands, fellShort } from "./determinations.ts";
+import { listsOf, rowsOf } from "./facts.ts";
 import { type Say, sayIn } from "./words.ts";
 
 const texts = (...all: readonly (string | null)[]): Evidence => ({
@@ -209,7 +208,7 @@ function outcomeTexts(say: Say, document: CaseDocument, one: CaseOutcome): Evide
 
 export function caseEvidence(document: CaseDocument): SentenceEvidence {
   const say = sayIn(document.format);
-  const lists: Lists = listsOf(document);
+  const lists = listsOf(document);
   const chain = new Map(document.chain.map((one) => [one.key, one]));
   const strengths = new Map(document.findings.map((one) => [one.key, one.strength]));
   const quoted = new Map<Sha256Hex, string[]>();
@@ -239,7 +238,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
     return made;
   };
   const ofCalculations = new Map<string, readonly string[]>();
-  const calculationTexts = (id: string): readonly string[] | null => {
+  const calculationTexts = (id: Id<"CALC">): readonly string[] | null => {
     const known = ofCalculations.get(id);
     if (known !== undefined) return known;
     const calculation = lists.calculations.get(id);

@@ -16,7 +16,8 @@ import type {
 } from "../contract.ts";
 import { type Block, headOf, type Item, sectionsOf } from "./content.ts";
 import { caseDocument } from "./document-shape.ts";
-import { formatOf, parseJson, pastBound, versionNotHeld } from "./format.ts";
+import { caseFormatOf, pastCaseLimits, versionNotHeld } from "./format.ts";
+import { parseJson } from "./json.ts";
 import { accept, refuse } from "./outcome.ts";
 import { visibleLines } from "./visible.ts";
 import { sayIn } from "./words.ts";
@@ -77,12 +78,12 @@ export function readCaseDocument(
   { readonly at: string | null; readonly version?: string }
 > {
   const named = namedFormat(text);
-  const format = formatOf(named);
+  const format = caseFormatOf(named);
   if (format === null) return refuse("case_format_unknown", { at: named });
   // Canonical JSON holds no line break, so the facts are the last line, whatever the page above them says.
   const end = text.endsWith("\n") ? text.length - 1 : text.length;
   const json = text.slice(text.lastIndexOf("\n", end - 1) + 1, end);
-  const bound = pastBound(text, json);
+  const bound = pastCaseLimits(text, json);
   if (bound !== null) return refuse("case_too_large", { at: bound });
   const facts = parseJson(json);
   const later = versionNotHeld(facts);
