@@ -780,6 +780,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     everyProject: () => [TIPS, DUES] as unknown as readonly never[],
     dimensions: dimensionsReader(dimensions),
     capturing,
+    reviewing,
+    withholding,
     provenance,
     acquiring,
     contents,

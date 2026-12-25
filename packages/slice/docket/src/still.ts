@@ -85,7 +85,7 @@ export function keepFindings(
 const [GONE, PUBLISHED] = ["documents gone", "editions published"] as const;
 
 const goneAfter = (state: DocketState, limit: number) =>
-  documentsGone(state.given.capturing, asPosition(state.reached(GONE)), limit);
+  documentsGone(state.given.withholding, asPosition(state.reached(GONE)), limit);
 const asPosition = (reached: string | null): CaptureFeedPosition | null =>
   reached === null ? null : (Number(reached) as CaptureFeedPosition);
 

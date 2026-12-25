@@ -5,6 +5,7 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!test/**/{accepting,bringing,checking,docket,files,filing}.{test,cases}.ts"
       ]
@@ -13,6 +14,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{bringing,checking,declared,docket,enduring,expunging,files,filing,flags,import,shapes,weighing}.{test,cases}.ts"
@@ -22,6 +24,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{accepting,checking,declared,docket,enduring,expunging,files,filing,flags,import,shapes,weighing}.{test,cases}.ts"
@@ -31,6 +34,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{accepting,bringing,declared,docket,enduring,expunging,files,filing,flags,import,shapes,weighing}.{test,cases}.ts"
@@ -40,6 +44,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{accepting,bringing,checking,declared,enduring,expunging,files,filing,flags,import,shapes,weighing}.{test,cases}.ts"
@@ -49,6 +54,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{accepting,bringing,checking,declared,docket,enduring,expunging,filing,flags,import,shapes,weighing}.{test,cases}.ts"
@@ -58,6 +64,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{accepting,bringing,checking,declared,docket,enduring,expunging,files,flags,import,shapes,weighing}.{test,cases}.ts"
