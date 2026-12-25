@@ -405,7 +405,7 @@ test("a permission for a complete copy is exactly its lines and the reason, and 
     asking: [0, -1, 1.5, Number.NaN, 2 ** 53, "3", undefined],
     signer: ["", "ann b", "ann\n", "\tann", "аnn", undefined],
     day: ["", "2027-02-29", "2028-2-29", "2028-02-29\n", "2028-02-29T00:00:00Z", undefined],
-    reason: ["", " \n\u00a0", "a\ud800b", "\udc00", undefined],
+    reason: ["", " \n\u00a0", "\u200b\u2800\ufe0f", "a\ud800b", "\udc00", undefined],
   };
   for (const [field, values] of Object.entries(refused)) {
     for (const value of values) {

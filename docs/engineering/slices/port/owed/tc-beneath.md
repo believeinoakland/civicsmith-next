@@ -2,7 +2,7 @@
 
 ## Met
 
-- `found/signatures`, of [`tc-contracts.md`](tc-contracts.md), "Owed by others": `NS_COPY`, `CopyField`, `CopyPermission` and `copyStatement`, word for word. The first field that can't be stated exactly is the one named, in the order the text states them.
+- `found/signatures`, of [`tc-contracts.md`](tc-contracts.md), "Owed by others": `NS_COPY`, `CopyField`, `CopyPermission` and `copyStatement`, word for word. The first field that can't be stated exactly is the one named, in the order the text states them. A reason that shows a reader nothing is blank, one of zero-width characters alone among them; `slice/export` still asks `trim` of a reason (`src/log.ts`), so claude/tc-export takes this refusal as `reason_malformed`.
 - `ui/signing`, of the same page: `MemberNamespace` takes `NS_COPY`.
 - `intake/source-parts`, of the same page: `armParts`, word for word, with which the flaw `nbewfkkmk` is mended; and a purge of the whole store ends a copy being taken. It doesn't go by `lastWholePurge`, as that page has it: two instants can't tell which came first when the asking and the purge fall in one millisecond, or when the clock was set back. Each copy being taken has a mark in a table of its own, `under_way`, which a purge clears in its own transaction; every other table stays exempt.
 - `edge/words`: `CopyField` stands beside `NoticeField` in the list of types that are no member's to meet.

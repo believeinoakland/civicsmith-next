@@ -92,6 +92,8 @@ export function docketStatement(
 
 const PRINTABLE_TOKEN = /^[\x21-\x7e]+$/;
 const LONE_SURROGATE = /\p{Surrogate}/u;
+/** What a reader is shown nothing of: a reason of these alone is as blank as an empty one. */
+const UNSEEN = /[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/gu;
 
 const isToken = (value: unknown): boolean => typeof value === "string" && PRINTABLE_TOKEN.test(value);
 
@@ -102,7 +104,7 @@ function copyFieldAtFault({ team, asking, signer, day, reason }: CopyPermission)
   if (!isToken(signer)) return "signer";
   if (typeof day !== "string" || !dateExists(day)) return "day";
   // Half a character would be written as U+FFFD, and so two reasons could make the same bytes.
-  if (typeof reason !== "string" || reason.trim() === "" || LONE_SURROGATE.test(reason)) return "reason";
+  if (typeof reason !== "string" || reason.replace(UNSEEN, "") === "" || LONE_SURROGATE.test(reason)) return "reason";
   return null;
 }
 
