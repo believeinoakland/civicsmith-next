@@ -1367,7 +1367,8 @@ export type TeamShown = {
  *  member, and the wizard's guide, each `null` where there is none; and what the frame shows on every screen: the
  *  team; its zone, `null` where it has stated none; how many items are open for the member, or `null` where
  *  nothing counts them; whether this is a test Civicsmith, or `null` where nothing says; and a language's words, or
- *  `null` where no language but English is held. */
+ *  `null` where no language but English is held. Where these are only the parts that somebody not signed in needs,
+ *  `rest` brings in what comes next, these among them, and what it brings has a `rest` of its own until all are here. */
 export type InterfaceParts = {
   readonly screens: readonly AnyScreen[];
   readonly assistant: Panel | null;
@@ -1377,6 +1378,7 @@ export type InterfaceParts = {
   readonly openItems: Ask<number> | null;
   readonly test: Ask<boolean> | null;
   readonly language: ((language: string) => Promise<Readonly<Record<string, string>> | null>) | null;
+  readonly rest?: () => Promise<InterfaceParts>;
 };
 
 /** The browser the interface runs in: its window, and its clock, in milliseconds. */
@@ -1388,6 +1390,15 @@ export type Interface = { readonly go: (address: string) => void; readonly end: 
  *  that one address could open with nothing to choose between them, two that lead one place or are one landmark, or two
  *  that open one kind of thing, are a defect, and throw. Of two an address could open, the one with more words of its
  *  own is meant: `question/new` before `question/:subject`.
+ *
+ *  **What comes later.** Parts that have a `rest` serve somebody who isn't signed in, at the addresses of their screens;
+ *  they may have no screen yet, and the page says that it is loading. The rest is brought in once somebody is signed in,
+ *  all of it before anything of theirs is drawn, and, as far as it takes, once an address opens none of those screens. So
+ *  are the words of `edge/words` that the page was not sent, once what is to be drawn asks for one: no word is ever shown
+ *  as its key, or left out. What can't be had is said to be unread, and asked for again; and where that fails again though
+ *  the program answers, the page is loaded anew, since a release that was replaced meanwhile no longer gives its files. A
+ *  refusal whose words can't be had is said by its code until they can, with what was typed kept, and nothing is loaded
+ *  anew for it.
  *
  *  **Who is signed in** is asked of the program and never of the member. With nobody signed in, an address of the
  *  working frame leads to the page at `/`, and back to itself once somebody is. While the program can't say, the page

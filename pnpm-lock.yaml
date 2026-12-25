@@ -7451,6 +7451,9 @@ importers:
 
   packages/ui/interface:
     dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
