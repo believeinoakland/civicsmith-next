@@ -43,6 +43,7 @@
     "@civicsmith/world-capture": "workspace:*",
     "@civicsmith/world-norms": "workspace:*",
     "@civicsmith/world-published": "workspace:*",
+    "@civicsmith/world-questions": "workspace:*",
     "@civicsmith/world-sources": "workspace:*"
   }
 }
