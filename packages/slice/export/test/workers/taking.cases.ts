@@ -1,5 +1,6 @@
 // Taking an export: what a beginning states, how pages are taken, resumed and taken again, and a copy checked whole.
 import assert from "node:assert/strict";
+import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -7,6 +8,7 @@ import * as contract from "../../contract.ts";
 import {
   beginExport,
   completeExport,
+  EXPORT_ITEMS,
   EXPORT_PACKAGE,
   EXPORT_READINGS,
   exportFiles,
@@ -366,7 +368,8 @@ export const Cases = casesObject({
     const ops = createOps(w.clock);
     const other = { name: PROBE, scope: "corpus", tables: [], idKinds: [], dependsOn: [] } as const;
     refusedWith(startExport({ ...w.start, ops: value(bindOpsPackage(ops, other)) }), "op_not_owned");
-    const own = { ...w.start, ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)) };
+    const items = value(bindItemPackage(createItemCatalog(), EXPORT_PACKAGE.name, EXPORT_ITEMS));
+    const own = { ...w.start, items, ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)) };
     value(startExport(own));
     refusedWith(startExport(own), "op_name_taken");
   },

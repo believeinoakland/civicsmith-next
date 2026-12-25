@@ -54,30 +54,48 @@ export function firstInChoicesRun(state: RestoreState): Outcome<FirstEntryChoice
   return run.ok ? accept(state.start.firstEntry.choices()) : run;
 }
 
+/** A naming as administrators are told of it, with its place in the log and its number among those of its export. */
+type Naming = { readonly place: number; readonly n: number; readonly notice: LetInNotice };
+
+/** The place that every naming comes before. */
+export const FIRST = Number.MAX_SAFE_INTEGER;
+
+/** The newest namings before a place, at most so many: every one the log holds, those of copies before this one
+ *  included, or those made here alone. The op answers from it, and the queue. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+export function namingsBefore(
+  state: RestoreState,
+  whose: "all" | "made_here",
+  before: number,
+  limit: number,
+): readonly Naming[] {
+  const here = runAt(state.query, "completed");
+  const completed = here.ok ? here.value.manifest.export : null;
+  const rows = state.query(
+    sql`SELECT l.*, (SELECT n.at FROM ${LET_IN} AS n WHERE n.write_order > l.write_order ORDER BY n.write_order LIMIT 1) AS next_at FROM ${LET_IN} AS l WHERE l.write_order < ${before} AND (${whose === "all" ? 1 : 0} = 1 OR l.export = ${completed}) ORDER BY l.write_order DESC LIMIT ${limit}`,
+  );
+  return rows.map((row) => {
+    const member = row.member as Actor;
+    // A link ends with the next naming, so whoever chose a password after it did so by another link.
+    const entered = completed === row.export ? state.start.firstEntry.entered(member) : null;
+    const isByThis =
+      entered !== null && (row.next_at === null || Date.parse(entered) < Date.parse(String(row.next_at)));
+    const notice = {
+      export: row.export as ExportId,
+      member,
+      at: String(row.at) as LetInNotice["at"],
+      by: row.by_actor as Actor,
+      reason: String(row.reason),
+      entered: isByThis ? entered : null,
+    };
+    return { place: Number(row.write_order), n: Number(row.n), notice };
+  });
+}
+
 export function letInNoticesRun(
   state: RestoreState,
   ctx: CallContext,
 ): Outcome<{ readonly notices: readonly LetInNotice[] }, NotAnAdministrator> {
   if (!ctx.sight.administers) return refuse("not_an_administrator");
-  const here = runAt(state.query, "completed");
-  const rows = state.query(sql`SELECT * FROM ${LET_IN} ORDER BY write_order DESC LIMIT ${LOG_LISTED}`);
-  const completed = here.ok ? here.value.manifest.export : null;
-  return accept({
-    notices: rows.map((row, i) => {
-      const member = row.member as Actor;
-      const next = rows[i - 1];
-      // A link ends with the next naming, so whoever chose a password after it did so by another link.
-      const entered = completed === row.export ? state.start.firstEntry.entered(member) : null;
-      const isByThis = entered !== null && (next === undefined || Date.parse(entered) < Date.parse(String(next.at)));
-      return {
-        export: row.export as ExportId,
-        member,
-        at: String(row.at) as LetInNotice["at"],
-        by: row.by_actor as Actor,
-        reason: String(row.reason),
-        entered: isByThis ? entered : null,
-      };
-    }),
-  });
+  return accept({ notices: namingsBefore(state, "all", FIRST, LOG_LISTED).map(({ notice }) => notice) });
 }

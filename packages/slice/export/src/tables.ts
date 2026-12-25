@@ -66,8 +66,9 @@ export const RENDERINGS = table("rendering", LOGGED, ["export", "format"], (t) =
   sql`CREATE TABLE ${t} (export TEXT NOT NULL, format TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
 
-/** What has left with each export so far, and when anything last did. It changes with every page taken, so it does not
- *  travel: no copy of it could be asked for again. */
+/** What has left with each export begun here so far, and when anything last did. It changes with every page taken, so it
+ *  does not travel: no copy of it could be asked for again. A copy put back therefore holds none for an export begun
+ *  before, which tells the two apart. */
 export const TALLY = table("tally", { purge: "exempt", exportClass: "never" }, [], (t) => [
   sql`CREATE TABLE ${t} (export TEXT PRIMARY KEY, rows INTEGER NOT NULL, markers INTEGER NOT NULL, files INTEGER NOT NULL, last_at TEXT)`,
 ]);

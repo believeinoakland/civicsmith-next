@@ -12,6 +12,7 @@ import {
   fill,
   Giver,
   looked,
+  queued,
   refusedWith,
   taken,
   testClock,
@@ -137,5 +138,38 @@ export const Cases = casesObject({
         ],
         "a copy of that one tells who was named there",
       );
+    },
+
+  // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+  // canon:pg8wrt — Every full export is recorded and every administrator is told
+  "an administrator's queue shows each naming, and that the one named got in, and nothing told of in an earlier copy":
+    async (s, env) => {
+      const old = await world(s, env, { name: "queued" });
+      await fill(old);
+      const copy = await taken(old);
+      await emptied(s);
+      const { told, firstEntry } = entry();
+      const w = await world(s, env, { name: "queued-new", firstEntry });
+      const shown = async () =>
+        (await queued(w, "admin")).map(({ kind, summary }) => [kind.name, summary.code, summary.values.member]);
+      assert.deepEqual(await shown(), []);
+      const giver = new Giver(copy, w);
+      await giver.checked();
+      await giver.pages(writePage);
+      assert.deepEqual(await shown(), [], "while the copy is put back it answers too");
+      await giver.complete();
+      assert.deepEqual(await shown(), [], "the export this copy came from was told of where it was taken");
+      await wrote(w, letFirstIn, { member: "ann", reason: REASON });
+      const [item] = await queued(w, "admin");
+      const at = "2026-12-22T09:30:00.000Z";
+      const values = { member: "ann", by: "operator", at, reason: REASON, entered: null };
+      assert.deepEqual(
+        [item?.summary, item?.detail, item?.addressed],
+        [{ code: "named", values }, { code: "reason_given", values }, [{ to: "administrators" }]],
+      );
+      told.entered.ann = "2026-12-22T09:31:00Z" as Instant;
+      assert.deepEqual(await shown(), [["first_in_named", "entered", "ann"]]);
+      assert.equal((await queued(w, "admin"))[0]?.id, item?.id, "it is the same item still");
+      assert.deepEqual(await queued(w, "member"), []);
     },
 });

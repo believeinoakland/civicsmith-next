@@ -1,5 +1,6 @@
-// Starting restore: its ops provided and its handle made.
+// Starting restore: its ops provided, its producer of items registered, and its handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import {
   type AuthoredNature,
   type CallContext,
@@ -32,9 +33,10 @@ import {
   writePage,
 } from "./declare.ts";
 import { filesWantedRun, giveFileRun } from "./files.ts";
+import { producerOf } from "./items.ts";
 import { judgeCopyRun } from "./judge.ts";
 import { firstInChoicesRun, letFirstInRun, letInNoticesRun } from "./let-in.ts";
-import { accept } from "./outcome.ts";
+import { accept, must } from "./outcome.ts";
 import { checkPageRun } from "./pages.ts";
 import { RestoreState } from "./state.ts";
 import { completeRestorationRun, restorationLogRun, restorationProgressRun, writePageRun } from "./write.ts";
@@ -82,5 +84,6 @@ export function startRestore(start: RestoreStart): Outcome<Restoring, OpNotOwned
     if (provided.code === "standing_check_mismatch") throw new TypeError("restore: an op was given a standing check");
     return { ok: false, code: provided.code };
   }
+  must(registerItemProducer(start.items, producerOf(state)), "the producer of items");
   return accept(state as unknown as Restoring);
 }

@@ -13,6 +13,7 @@ import type {
   ResetIssued,
 } from "@civicsmith/kernel-credentials";
 import type { Branded, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type {
   Actor,
@@ -78,6 +79,7 @@ import {
   restorationProgress as restorationProgressImpl,
   writePage as writePageImpl,
 } from "./src/declare.ts";
+import { FIRST_IN_NAMED as FIRST_IN_NAMEDImpl, RESTORE_ITEMS as RESTORE_ITEMSImpl } from "./src/items.ts";
 import { startRestore as startRestoreImpl } from "./src/start.ts";
 import {
   registerOwnerRebuild as registerOwnerRebuildImpl,
@@ -101,12 +103,13 @@ export const RESTORE_READINGS: OwnerReadings = RESTORE_READINGSImpl;
 export type Restoring = Branded<object, "Restoring">;
 
 /** What restore is given at startup: its store handle and ops hold; the one writer of every declared table, which the
- *  composition root names it for (`nameRestorer`); the team's captured, published and
- *  imported files; what lets the first administrator in (`firstEntry`); and the clock. */
+ *  composition root names it for (`nameRestorer`); its hold on the catalog of items, bound with `RESTORE_ITEMS`; the
+ *  team's captured, published and imported files; what lets the first administrator in (`firstEntry`); and the clock. */
 export type RestoreStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly restorer: Restorer;
+  readonly items: ItemHold;
   readonly captured: FileStore;
   readonly published: FileStore;
   readonly imported: FileStore;
@@ -114,8 +117,8 @@ export type RestoreStart = {
   readonly clock: Clock;
 };
 
-/** Takes what restore is given, provides every op below, and returns the handle, or refuses as `provideOp` does. Called
- *  once, at startup, in every copy. */
+/** Takes what restore is given, provides every op below, registers the producer of `RESTORE_ITEMS`, and returns the
+ *  handle, or refuses as `provideOp` does. Called once, at startup, in every copy. */
 export const startRestore: (start: RestoreStart) => Outcome<Restoring, OpNotOwned | OpNameTaken | DryRunMismatch> =
   startRestoreImpl;
 
@@ -466,7 +469,7 @@ export const firstInChoices: Op<
  *  the one to name where they still administer the team; another may be named instead, and the reason then says why the
  *  founder was not. It may be asked again, for a link lost or lapsed or another administrator, which ends the link
  *  before; and is refused once an administrator has a password. Only once the restoration is completed. Every
- *  administrator is told, with the reason (`letInNotices`). The act is reasoned, no rung being assigned it, so the
+ *  administrator is told, with the reason (`FIRST_IN_NAMED`, `letInNotices`). The act is reasoned, no rung being assigned it, so the
  *  founder is named with a reason too. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
@@ -490,8 +493,9 @@ export type LetInNotice = {
   readonly entered: Instant | null;
 };
 
-/** Takes nothing, and answers the notice every administrator's queue shows, the founder's too where another was named:
- *  the namings, newest first, at most `LOG_LISTED`. Admitted to an administrator's session alone. */
+/** Takes nothing, and answers what every administrator is told, the founder too where another was named: the namings,
+ *  newest first, at most `LOG_LISTED`. The queue shows each as an item (`FIRST_IN_NAMED`), but for those of a copy
+ *  before this one, whose administrators were told there. Admitted to an administrator's session alone. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 export const letInNotices: Op<
   Record<never, never>,
@@ -499,6 +503,23 @@ export const letInNotices: Op<
   NotAnAdministrator,
   "look"
 > = letInNoticesImpl;
+
+/** What an item about a naming says: who was named to get in first (`named`), or, once they chose a password by the link
+ *  of that naming, that they got in (`entered`); and in its detail the reason given (`reason_given`). Each comes with the
+ *  values `member`, `by` (the operator it is recorded as), `at`, `reason` and `entered` (when, or `null`). */
+export type FirstInNamedCode = "named" | "entered" | "reason_given";
+
+/** An administrator was named to get in first, once a copy was put back here: a Noticed item of the team's installation,
+ *  one a naming, told to the administrators, the founder among them where they still administer, and answered to them
+ *  alone. It stays the same item once the one named has chosen a password. No project sets it aside. It is worked out as
+ *  `letInNotices` is, but for the namings of a copy before this one, which are not told of anew; so there is none before
+ *  a restoration is completed. */
+// canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+// canon:zxe8k8 — An item about the team's own installation sits under "Your team's Civicsmith", never under "no case"
+export const FIRST_IN_NAMED: ItemKind<FirstInNamedCode> = FIRST_IN_NAMEDImpl;
+
+/** Restore's kinds of item, which the composition root binds to the catalog. */
+export const RESTORE_ITEMS: readonly [ItemKind<FirstInNamedCode>] = RESTORE_ITEMSImpl;
 
 // ---- the log ----
 

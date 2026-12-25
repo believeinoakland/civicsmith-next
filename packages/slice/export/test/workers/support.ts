@@ -4,6 +4,14 @@
 import assert from "node:assert/strict";
 import { canonicalJson, type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import {
+  bindItemPackage,
+  createItemCatalog,
+  type ItemCatalog,
+  itemReader,
+  type ReadItem,
+  readItems,
+} from "@civicsmith/kernel-notice";
+import {
   admitCaller,
   bindOpsPackage,
   type CallContext,
@@ -47,6 +55,7 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   beginExport,
+  EXPORT_ITEMS,
   EXPORT_PACKAGE,
   EXPORT_READINGS,
   type ExportCopy,
@@ -208,6 +217,7 @@ export type World = {
   readonly clock: TestClock;
   readonly database: Store;
   readonly probe: PackageStore;
+  readonly catalog: ItemCatalog;
   readonly exporting: Exporting;
   readonly start: ExportStart;
   readonly caller: PackageOps;
@@ -263,11 +273,13 @@ export async function world(
     })),
   );
   const bucket = options.files ?? env.FILES;
+  const catalog = createItemCatalog();
   const unread = {} as never;
   const start: ExportStart = {
     store: value(bindPackage(database, EXPORT_PACKAGE)),
     ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)),
     exporter: value(nameExporter(database, EXPORT_PACKAGE.name)),
+    items: value(bindItemPackage(catalog, EXPORT_PACKAGE.name, EXPORT_ITEMS)),
     captured: value(openFiles(bucket, name, "captured")),
     published: value(openFiles(bucket, name, "published")),
     imported: value(openFiles(bucket, name, "imported")),
@@ -298,7 +310,7 @@ export async function world(
     member: value(await admitCaller(ops, "member")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
-  return { clock, database, probe, exporting, start, caller, ctx };
+  return { clock, database, probe, catalog, exporting, start, caller, ctx };
 }
 
 // ---- writing the record ----
@@ -378,6 +390,16 @@ export const looked = async <A, T extends JsonValue, C extends string>(
   args: unknown,
   who: Who = "operator",
 ): Promise<T> => value(await act(w, op, args, who)) as T;
+
+/** What the queue is given for a caller, every producer having answered to its end. */
+export async function queued(w: World, who: Who): Promise<readonly ReadItem[]> {
+  const { producers } = value(await readItems(itemReader(w.catalog), w.ctx[who], 200, new Promise(() => {})));
+  return producers.flatMap((one) => {
+    if (!one.answered) assert.fail(`${one.producer.name} failed with ${one.failure}`);
+    assert.equal(one.next, null);
+    return one.items;
+  });
+}
 
 // ---- the holder ----
 

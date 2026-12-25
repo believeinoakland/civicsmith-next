@@ -9,6 +9,7 @@
 // published record needs none of this: anyone does it from what was published.
 
 import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type {
   Actor,
@@ -81,6 +82,11 @@ import {
   takePage as takePageImpl,
   takeRendering as takeRenderingImpl,
 } from "./src/declare.ts";
+import {
+  EXPORT_BEGUN as EXPORT_BEGUNImpl,
+  EXPORT_ITEMS as EXPORT_ITEMSImpl,
+  LEADS_LEFT_OUT as LEADS_LEFT_OUTImpl,
+} from "./src/items.ts";
 import { readMarkers as readMarkersImpl, readPage as readPageImpl } from "./src/page.ts";
 import { RENDERING_FORMATS as RENDERING_FORMATSImpl } from "./src/render.ts";
 import { namesOf as namesOfImpl } from "./src/said.ts";
@@ -125,12 +131,14 @@ export const EXPORT_READINGS: OwnerReadings = EXPORT_READINGSImpl;
 export type Exporting = Branded<object, "Exporting">;
 
 /** What export is given at startup: its store handle and ops hold; the one reader of every declared table, which the
- *  composition root names it for (`nameExporter`); the team's captured and published files; the reader of the recorded
- *  producing team; the handles of the dimensions a rendering reads; and the clock. */
+ *  composition root names it for (`nameExporter`); its hold on the catalog of items, bound with `EXPORT_ITEMS`; the
+ *  team's captured and published files; the reader of the recorded producing team; the handles of the dimensions a
+ *  rendering reads; and the clock. */
 export type ExportStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly exporter: Exporter;
+  readonly items: ItemHold;
   readonly captured: FileStore;
   readonly published: FileStore;
   readonly imported: FileStore;
@@ -143,8 +151,8 @@ export type ExportStart = {
   readonly clock: Clock;
 };
 
-/** Takes what export is given, provides every op below, and returns the handle, or refuses as `provideOp` does. Called
- *  once, at startup. */
+/** Takes what export is given, provides every op below, registers the producers of `EXPORT_ITEMS`, and returns the
+ *  handle, or refuses as `provideOp` does. Called once, at startup. */
 export const startExport: (start: ExportStart) => Outcome<Exporting, OpNotOwned | OpNameTaken | DryRunMismatch> =
   startExportImpl;
 
@@ -704,8 +712,10 @@ export const exportLog: Op<
 // canon:ztvy8h — The export notice is bounded to the newest entries
 export const NOTICES_MAX: 200 = NOTICES_MAXImpl;
 
-/** Takes nothing, and answers the notice every administrator's queue shows: the newest exports, newest first, one from
- *  the moment it begins; the bound; and whether the log holds more. Admitted to an administrator's session alone. */
+/** Takes nothing, and answers what every administrator is told: the newest exports, newest first, one from the moment it
+ *  begins; the bound; and whether the log holds more. The queue shows each as an item (`EXPORT_BEGUN`), but for those
+ *  the log brought with it from an earlier copy of the record, whose administrators were told there. Admitted to an
+ *  administrator's session alone. */
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 // canon:ztvy8h — The export notice is bounded to the newest entries
 export const exportNotices: Op<
@@ -734,7 +744,8 @@ export type LeftOutNotice = {
 /** Takes nothing, and answers the caller the exports that left out something they wrote, newest first, each from the
  *  moment it begins, at most `NOTICES_MAX`; and whether there are more of those. A member nothing was left out of is
  *  answered with none, whether or not an export was taken. Exports taken from an earlier copy of the record, before it
- *  was put back here, are not among them. Admits a member's own session, whether or not they administer. */
+ *  was put back here, are not among them. The queue shows each as an item (`LEADS_LEFT_OUT`). Admits a member's own
+ *  session, whether or not they administer. */
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export const leftOutNotices: Op<
   Record<never, never>,
@@ -742,6 +753,41 @@ export const leftOutNotices: Op<
   never,
   "look"
 > = leftOutNoticesImpl;
+
+// ---- the items a queue shows ----
+
+/** What an item about an export begun says. Its summary tells the kind of the copy (`complete_begun` or
+ *  `reduced_begun`); its detail, the reason given and that the newest exports alone are told of (`reason_given`), or
+ *  that besides there are older ones (`reason_given_older_ones`). Each comes with the values `copy` (the kind), `began`,
+ *  `by` (the operator it is recorded as), `reason`, `bound` (`NOTICES_MAX`) and `more`. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export type ExportBegunCode = "complete_begun" | "reduced_begun" | "reason_given" | "reason_given_older_ones";
+
+/** An export was begun here: a Noticed item of the team's installation, one an export, keyed by its id, from the moment
+ *  it begins, told to the administrators and answered to them alone; the newest `NOTICES_MAX`. It offers `exportLog`,
+ *  which holds them all. No project sets it aside. It is worked out as `exportNotices` is, but for exports taken from an
+ *  earlier copy of the record, before it was put back here, which are not told of anew. */
+// canon:pg8wrt — Every full export is recorded and every administrator is told
+// canon:ztvy8h — The export notice is bounded to the newest entries
+// canon:zxe8k8 — An item about the team's own installation sits under "Your team's Civicsmith", never under "no case"
+export const EXPORT_BEGUN: ItemKind<ExportBegunCode> = EXPORT_BEGUNImpl;
+
+/** What an item about private leads left out says. Its summary tells that an export leaves out so many of the member's
+ *  as things stand (`being_left_out`), which holds while the export may still be taken and what it carries of leads is
+ *  not settled, so that one shared meanwhile still leaves; or that it left them out (`left_out`). Its detail tells that
+ *  the newest exports alone are told of (`newest_told`), or that besides there are older ones that left out theirs
+ *  (`newest_told_older_ones`). Each comes with the values `began`, `count`, `bound` (`NOTICES_MAX`) and `more`. */
+export type LeadsLeftOutCode = "being_left_out" | "left_out" | "newest_told" | "newest_told_older_ones";
+
+/** An export left out private leads of a member's: a Noticed item of the team's installation, one an export, keyed by its
+ *  id, told and answered to that member alone, as `leftOutNotices` answers them. It tells neither the operator's reason
+ *  nor anything of another member's, and a member nothing was left out of is answered no item. No project sets it aside. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+// canon:pg8wrt — Every full export is recorded and every administrator is told
+export const LEADS_LEFT_OUT: ItemKind<LeadsLeftOutCode> = LEADS_LEFT_OUTImpl;
+
+/** Export's kinds of item, which the composition root binds to the catalog. */
+export const EXPORT_ITEMS: readonly [ItemKind<ExportBegunCode>, ItemKind<LeadsLeftOutCode>] = EXPORT_ITEMSImpl;
 
 // ---- checking a copy ----
 //

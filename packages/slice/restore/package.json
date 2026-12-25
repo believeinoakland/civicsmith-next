@@ -12,6 +12,7 @@
   "dependencies": {
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-notice": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-export": "workspace:*"
@@ -29,7 +30,6 @@
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-instance": "workspace:*",
     "@civicsmith/kernel-members": "workspace:*",
-    "@civicsmith/kernel-notice": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
