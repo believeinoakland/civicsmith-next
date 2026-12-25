@@ -274,6 +274,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-interest-checks':
+        specifier: workspace:*
+        version: link:../../substrate/interest-checks
       '@civicsmith/substrate-judgments':
         specifier: workspace:*
         version: link:../../substrate/judgments
@@ -855,6 +858,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-interest-checks':
+        specifier: workspace:*
+        version: link:../../substrate/interest-checks
       '@civicsmith/substrate-judgments':
         specifier: workspace:*
         version: link:../../substrate/judgments
@@ -6126,6 +6132,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-interest-checks':
+        specifier: workspace:*
+        version: link:../../substrate/interest-checks
       '@civicsmith/substrate-judgments':
         specifier: workspace:*
         version: link:../../substrate/judgments
@@ -6917,6 +6926,67 @@ importers:
         specifier: workspace:*
         version: link:../../kernel/store
     devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/substrate/interest-checks:
+    dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../entities
+      '@civicsmith/substrate-money':
+        specifier: workspace:*
+        version: link:../money
+      '@civicsmith/substrate-organisations':
+        specifier: workspace:*
+        version: link:../organisations
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../time
+    devDependencies:
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
+      '@civicsmith/substrate-traverse':
+        specifier: workspace:*
+        version: link:../traverse
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -8933,6 +9003,9 @@ importers:
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../packages/substrate/analysis
+      '@civicsmith/substrate-interest-checks':
+        specifier: workspace:*
+        version: link:../../packages/substrate/interest-checks
       '@civicsmith/substrate-norm-binding':
         specifier: workspace:*
         version: link:../../packages/substrate/norm-binding

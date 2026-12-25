@@ -139,7 +139,7 @@ export function written(from: Draft): Written {
   for (const [table, all] of Object.entries(from.rows))
     for (const [index, rows] of all.entries()) {
       const { class: marks = "exported" } = from.tables.find((one) => one.table === table) ?? {};
-      const at = { ...place, table, class: marks === "never" ? "exported" : marks, index };
+      const at = { ...place, table, class: marks === "administrators_only" ? marks : "exported", index };
       const body = canonicalJson({ ...at, export: ID, rows });
       bodies.set(`${table} ${index}`, body);
       const unread = rows.filter((row) => (row as Loose).said === null || (row as Loose).said === "broken").length;

@@ -346,6 +346,11 @@ import {
   registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
+import {
+  registerPositionReader as checksPositions,
+  INTEREST_CHECKS_PACKAGE,
+  startInterestChecks,
+} from "@civicsmith/substrate-interest-checks";
 import { JUDGMENTS_PACKAGE, proceedingOf, proceedingsResting, startJudgments } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE, startLaw } from "@civicsmith/substrate-law";
 import {
@@ -921,6 +926,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const organisations = kept(
     startOrganisations({ ...dimensional(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS), ...common, time, money }),
   );
+  const checks = kept(
+    startInterestChecks({
+      ...holds(INTEREST_CHECKS_PACKAGE),
+      ...common,
+      record: recordOf(INTEREST_CHECKS_PACKAGE),
+      entities,
+      time,
+      money,
+      organisations,
+    }),
+  );
   const norms = kept(
     startNorms({ ...dimensional(NORMS_PACKAGE, [NORMS_WORK_KIND], [NORM_BUNDLE]), ...common, provenance, time }),
   );
@@ -1345,6 +1361,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => moneyPositions(money, position),
     () => registerBindingResolver(money, bindingResolver(analysis)),
     () => organisationsPositions(organisations, position),
+    () => checksPositions(checks, position),
     () => registerBindingReader(organisations, bindingReader(obligations)),
     () => registerRosterSource(organisations, "analysis", rosterSource(analysis)),
     () => registerSourceReader(organisations, sourceReader(sources)),

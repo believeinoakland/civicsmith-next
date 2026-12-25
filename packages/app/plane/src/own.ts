@@ -40,7 +40,7 @@ import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-cas
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
 import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS, CONTRADICTION_REBUILD } from "@civicsmith/slice-contradiction";
 import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
-import { EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
+import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import { FOLLOWING_PACKAGE, FOLLOWING_READINGS, type Following, followingRebuild } from "@civicsmith/slice-following";
 import { GUIDES_PACKAGE, GUIDES_READINGS, type Guides, guidesRebuild } from "@civicsmith/slice-guides";
@@ -77,6 +77,7 @@ import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } f
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
 import { DATASETS_PACKAGE, DATASETS_READINGS } from "@civicsmith/substrate-datasets";
 import { ENTITIES_PACKAGE, ENTITIES_READINGS } from "@civicsmith/substrate-entities";
+import { INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS } from "@civicsmith/substrate-interest-checks";
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE } from "@civicsmith/substrate-law";
 import { MONEY_PACKAGE, MONEY_READINGS } from "@civicsmith/substrate-money";
@@ -129,6 +130,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   MONEY_PACKAGE,
   CONTRACTS_PACKAGE,
   ORGANISATIONS_PACKAGE,
+  INTEREST_CHECKS_PACKAGE,
   NORMS_PACKAGE,
   NORM_BINDING_PACKAGE,
   LAW_PACKAGE,
@@ -162,7 +164,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
 ];
 
 /** What the rows that travel name, of every package whose rows do. The rest have tables whose rows never leave, or
- *  none. */
+ *  leave only locked, or none. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const READINGS: readonly OwnerReadings[] = [
   RECORD_READINGS,
@@ -189,6 +191,7 @@ export const READINGS: readonly OwnerReadings[] = [
   MONEY_READINGS,
   CONTRACTS_READINGS,
   ORGANISATIONS_READINGS,
+  INTEREST_CHECKS_READINGS,
   NORMS_READINGS,
   NORM_BINDING_READINGS,
   JUDGMENTS_READINGS,
@@ -308,10 +311,7 @@ const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "publi
 
 export function ownCivicsmith(): OwnCivicsmith {
   const stated = (scope: Scope, { name: owner, tables }: Declared): readonly TableExpected[] =>
-    tables.map(({ name: table, exportClass, derivedFrom }) => {
-      const carried = exportClass === "never" ? "none" : derivedFrom.length > 0 ? "rule" : "rows";
-      return { scope, owner, table, carried, class: exportClass } as TableExpected;
-    });
+    tables.map((declared) => ({ scope, owner, table: declared.name, ...carriedAs(declared) }));
   const tables = [
     ...SCOPES.flatMap((scope) => stated(scope, RECORD_PACKAGE)),
     ...PACKAGES.flatMap((declaration) => stated(declaration.scope, declaration)),

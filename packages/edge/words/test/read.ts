@@ -332,7 +332,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   fact_withdrawn: ["substrate/money", "substrate/norms"],
   filed_already: ["slice/import"],
   focus_refused: ["substrate/analysis", "substrate/obligations"],
-  gate_malformed: ["substrate/analysis", "substrate/money", "substrate/organisations"],
+  gate_malformed: ["substrate/analysis", "substrate/interest-checks", "substrate/money"],
   hypotheses_unreadable: [
     "substrate/analysis",
     "substrate/money",
@@ -368,7 +368,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   matter_unknown: ["slice/following"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
   not_a_contract: ["substrate/contracts", "substrate/money"],
-  not_a_contributor: ["substrate/analysis", "substrate/money", "substrate/organisations"],
+  not_a_contributor: ["substrate/analysis", "substrate/interest-checks", "substrate/money"],
   not_a_member: [
     "slice/bias",
     "substrate/analysis",
@@ -440,7 +440,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/entities",
     "ui/feed",
   ],
-  positions_unreadable: ["substrate/money", "substrate/organisations"],
+  positions_unreadable: ["substrate/interest-checks", "substrate/money"],
   project_not_joined: ["intake/acquisition", "slice/content", "slice/looks"],
   project_unknown: [
     "slice/case-drafts",

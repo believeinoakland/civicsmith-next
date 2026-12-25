@@ -282,6 +282,9 @@ export const Cases = casesObject({
       more: false,
     });
     assert.equal(value(factsOfParty(w.money, w.ctx.ann, person, "either", null, 1)).more, true);
+    const rest = value(factsOfParty(w.money, w.ctx.ann, person, "either", null, 1, got as never));
+    assert.deepEqual([rest.facts.map((one) => one.id), rest.more], [[gave], false]);
+    refusedWith(factsOfParty(w.money, w.ctx.ann, person, "payer", null, 1, got as never), "arguments_malformed");
     refusedWith(factsOfParty(w.money, w.ctx.ann, person, "either", null, 0), "arguments_malformed");
     refusedWith(factsOfParty(w.money, w.ctx.ann, "ENT-2026-9999" as never, "either", null, 1), "entity_unknown");
     refusedWith(factOf(w.money, w.ctx.ann, 7), "arguments_malformed");

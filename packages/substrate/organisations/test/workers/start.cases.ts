@@ -37,7 +37,7 @@ import {
   registerSourceReader,
   startOrganisations,
 } from "../../contract.ts";
-import { CHECK_COUNT, LINE_WITHDRAWAL, TIE_NOTICED } from "../../src/tables.ts";
+import { LINE_WITHDRAWAL, TIE_NOTICED } from "../../src/tables.ts";
 import {
   act,
   actor,
@@ -68,23 +68,23 @@ async function signs(w: World, held: Event, who: string, role: string): Promise<
 
 export const Cases = casesObject({
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
-  // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
   // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
-  "organisations registers one graded, evidenced kind per line kind, capacity and claim kind, and its two consumers":
-    async (s) => {
-      const w = await world(s);
-      const entry = dimensions(w.reader).find((one) => one.owner === "@civicsmith/substrate-organisations");
-      const kinds = entry?.relationshipKinds ?? [];
-      assert.equal(kinds.length, 23 + 13 + 3);
-      assert.ok(kinds.every((kind) => kind.graded && kind.hubBound === 1000 && kind.class === "evidenced"));
-      const names = lineKinds(w.organisations);
-      assert.equal(names.lines.part_of, "line_part_of");
-      assert.equal(names.holds.ex_officio, "line_holds_ex_officio");
-      assert.equal(names.identity.same_as, "identity_same_as");
-      const consumers = registry(w.scheduler).map((one) => one.name);
-      assert.ok(consumers.includes("interest-checks" as never) && consumers.includes("tie-matches" as never));
-      assert.equal(ORGANISATIONS_WORK_KINDS.length, 3);
-    },
+  "organisations registers one graded, evidenced kind per line kind, capacity and claim kind, and its consumer": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const entry = dimensions(w.reader).find((one) => one.owner === "@civicsmith/substrate-organisations");
+    const kinds = entry?.relationshipKinds ?? [];
+    assert.equal(kinds.length, 23 + 13 + 3);
+    assert.ok(kinds.every((kind) => kind.graded && kind.hubBound === 1000 && kind.class === "evidenced"));
+    const names = lineKinds(w.organisations);
+    assert.equal(names.lines.part_of, "line_part_of");
+    assert.equal(names.holds.ex_officio, "line_holds_ex_officio");
+    assert.equal(names.identity.same_as, "identity_same_as");
+    const consumers = registry(w.scheduler).map((one) => one.name);
+    assert.ok(consumers.includes("tie-matches" as never));
+    assert.equal(ORGANISATIONS_WORK_KINDS.length, 3);
+  },
 
   "a second start over the same holds is refused, naming the kernel and its code": async (s) => {
     let detail: unknown = null;
@@ -172,8 +172,6 @@ export const Cases = casesObject({
     assert.equal(EXPORT_CLASSES.tie_disclosure, "never");
     assert.equal(EXPORT_CLASSES.tie_noticed, "never");
     assert.equal(EXPORT_CLASSES.line, "exported");
-    assert.equal(EXPORT_CLASSES.interest_check, "administrators_only");
-    assert.equal(EXPORT_CLASSES.check_result, "administrators_only");
   },
 
   // canon:03dfck — The people ladder
@@ -378,21 +376,17 @@ export const Cases = casesObject({
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  "what the machine noticed and counted, as held before this release, reads on after it, its numbers let go": async (
-    s,
-  ) => {
+  "what the machine noticed, as held before this release, reads on after it, its numbers let go": async (s) => {
     const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
     const opened = () =>
       value(
         openStore(s.storage, value(parseStoreName("harbor-team")), { now: () => Date.UTC(2026, 11, 1) }, randomness),
       );
-    // Both tables as their first step made them.
+    // The table as its first step made it.
     const first = (one: TableDeclaration) =>
       value(declareTable({ ...one, migrations: one.migrations.slice(0, 1) } as never));
-    const [noticed, count] = [first(TIE_NOTICED), first(CHECK_COUNT)];
-    const tables = ORGANISATIONS_PACKAGE.tables.map((one) =>
-      one === TIE_NOTICED ? noticed : one === CHECK_COUNT ? count : one,
-    );
+    const noticed = first(TIE_NOTICED);
+    const tables = ORGANISATIONS_PACKAGE.tables.map((one) => (one === TIE_NOTICED ? noticed : one));
     const before = value(bindPackage(opened(), { ...ORGANISATIONS_PACKAGE, tables }));
     const writing = { producedBy: { component: ORGANISATIONS_PACKAGE.name, version: "test" }, actor: actor("ann") };
     value(
@@ -403,7 +397,6 @@ export const Cases = casesObject({
             sql`INSERT INTO ${noticed} (match_key, tie, project, member, entity, through, denominator, made_at, pass) VALUES (${"k"}, ${"LIN-2026-1"}, ${"PRJ-2026-0001"}, ${"ann"}, ${"ENT-2026-0001"}, ${"{}"}, ${"ties=1"}, ${"2026-12-01T00:00:00Z"}, ${1})`,
           ),
         );
-        value(run(tx, sql`INSERT INTO ${count} (check_id, version, counted) VALUES (${"CHK-2026-0001"}, ${1}, ${3})`));
         return { ok: true as const, value: null };
       }),
     );
@@ -411,7 +404,6 @@ export const Cases = casesObject({
     assert.deepEqual(value(read(after, sql`SELECT seq, match_key, pass FROM ${TIE_NOTICED}`)), [
       { seq: 1, match_key: "k", pass: 1 },
     ]);
-    assert.deepEqual(value(read(after, sql`SELECT person FROM ${CHECK_COUNT}`)), []);
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
