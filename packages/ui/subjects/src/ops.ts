@@ -1,6 +1,7 @@
 // The ops these screens ask and press, each named once, with its types from its owner's contract.
 
 import type * as capture from "@civicsmith/intake-capture";
+import type * as text from "@civicsmith/intake-text";
 import type * as content from "@civicsmith/slice-content";
 import type * as find from "@civicsmith/slice-find";
 import type * as following from "@civicsmith/slice-following";
@@ -16,6 +17,8 @@ import type * as binding from "@civicsmith/substrate-norm-binding";
 import type * as norms from "@civicsmith/substrate-norms";
 import type * as obligations from "@civicsmith/substrate-obligations";
 import type * as organisations from "@civicsmith/substrate-organisations";
+import type * as policies from "@civicsmith/substrate-policies";
+import type * as standards from "@civicsmith/substrate-standards";
 import type * as ties from "@civicsmith/substrate-ties";
 import type * as time from "@civicsmith/substrate-time";
 import type * as traverse from "@civicsmith/substrate-traverse";
@@ -107,6 +110,9 @@ type Owned = Pick<
     | "setAsideNormsProposal"
   > &
   Pick<typeof law, "relateLaw"> &
+  Pick<typeof policies, "recordImplements"> &
+  Pick<typeof standards, "incorporate"> &
+  Pick<typeof text, "readText"> &
   Pick<
     typeof money,
     | "actInSet"
@@ -201,6 +207,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   holdEvent: opRef("hold_event"),
   identifierSubject: opRef("register_identifier_subject"),
   identityOf: opRef("identity_of"),
+  incorporate: opRef("incorporate_standard"),
   inForceAt: opRef("norm_in_force_at"),
   instancesFor: opRef("instances_for"),
   judgmentsIn: opRef("judgments_in"),
@@ -231,12 +238,14 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   readProgression: opRef("read_progression"),
   readSet: opRef("read_money_set"),
   readTable: opRef("read_table"),
+  readText: opRef("read_text"),
   readWorkbook: opRef("read_workbook"),
   recomputeWorkbook: opRef("recompute_workbook"),
   reconcile: opRef("money_reconcile"),
   recordAdoption: opRef("record_norm_adoption"),
   recordDraw: opRef("record_draw"),
   recordFact: opRef("record_money_fact"),
+  recordImplements: opRef("record_policy_implements"),
   recordImposition: opRef("record_norm_imposition"),
   recordKnownThrough: opRef("record_norm_known_through"),
   recordLine: opRef("record_line"),

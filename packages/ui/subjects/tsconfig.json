@@ -3,15 +3,25 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": ".",
-    "lib": ["es2023", "dom", "dom.iterable"]
+    "lib": [
+      "es2023",
+      "dom",
+      "dom.iterable"
+    ]
   },
-  "include": ["contract.ts", "src"],
+  "include": [
+    "contract.ts",
+    "src"
+  ],
   "references": [
     {
       "path": "../../edge/words"
     },
     {
       "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/text"
     },
     {
       "path": "../../kernel/dimension"
@@ -63,6 +73,9 @@
     },
     {
       "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/policies"
     },
     {
       "path": "../../substrate/standards"

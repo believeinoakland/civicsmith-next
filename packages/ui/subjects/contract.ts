@@ -8,6 +8,7 @@ import { moneyTrail as moneyTrailImpl } from "./src/money.ts";
 import { people as peopleImpl } from "./src/people.ts";
 import { person as personImpl } from "./src/person.ts";
 import { proceeding as proceedingImpl } from "./src/proceeding.ts";
+import { standard as standardImpl } from "./src/standard.ts";
 import { timeline as timelineImpl } from "./src/timeline.ts";
 
 /** People, at `/app/people`: the directory of the people and organizations the record follows, and of the offices, laws,
@@ -58,3 +59,11 @@ export const proceeding: AnyScreen = defineScreen(proceedingImpl);
  *  what a view names as `money` (a figure) or a `money_set`. */
 // canon:ctghwy — Money trail
 export const moneyTrail: AnyScreen = defineScreen(moneyTrailImpl);
+
+/** A rule the record holds, at `/app/standard/<id>`: a law, a policy, a standard or a decision. What it asks and in what
+ *  words, how its text may be read and what copy of it is held; whether it was in force on a day the member names, and
+ *  why, or that this can't be told; whom it binds and by what, and for whom it is only a benchmark; and how it stands to
+ *  other rules. A member records there what the documents show of these, and takes one back with a reason.
+ *  `/app/standard` lists every rule held and those proposed, and enters one. It opens what a view names as a `norm`. */
+// canon:pex8b5 — Standard
+export const standard: AnyScreen = defineScreen(standardImpl);

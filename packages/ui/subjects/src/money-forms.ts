@@ -33,7 +33,6 @@ import {
   together,
   undetermined,
   type View,
-  type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
 import { chooseSource, chooseWhom, type Whom } from "./choosing.ts";
