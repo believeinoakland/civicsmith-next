@@ -13,13 +13,31 @@
       "path": "../../intake/capture"
     },
     {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/inbox"
+    },
+    {
+      "path": "../../intake/interpretation"
+    },
+    {
       "path": "../../intake/review"
     },
     {
       "path": "../../intake/sources"
     },
     {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../intake/withholding"
+    },
+    {
       "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/credentials"
     },
     {
       "path": "../../kernel/dimension"
@@ -40,6 +58,12 @@
       "path": "../../kernel/store"
     },
     {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../basis"
+    },
+    {
       "path": "../content"
     },
     {
@@ -47,6 +71,9 @@
     },
     {
       "path": "../publication"
+    },
+    {
+      "path": "../question-keeping"
     },
     {
       "path": "../../substrate/analysis"
@@ -59,6 +86,12 @@
     },
     {
       "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/ties"
     }
   ]
 }

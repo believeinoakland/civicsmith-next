@@ -7,7 +7,13 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/passages"
+    },
+    {
       "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/file-safety"
     },
     {
       "path": "../../intake/interpretation"
@@ -25,6 +31,9 @@
       "path": "../../kernel/grammar"
     },
     {
+      "path": "../../kernel/notice"
+    },
+    {
       "path": "../../kernel/ops"
     },
     {
@@ -34,6 +43,12 @@
       "path": "../../kernel/store"
     },
     {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../basis"
+    },
+    {
       "path": "../bias"
     },
     {
@@ -41,6 +56,9 @@
     },
     {
       "path": "../inquiry"
+    },
+    {
+      "path": "../question-keeping"
     },
     {
       "path": "../question-reading"

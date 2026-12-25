@@ -1,36 +1,47 @@
-// What this package declares to the store and to ops: its name, the meaning scope and what it depends on.
+// What the package declares: itself and its bounds, and, once each is written, its ops with the parsers their
+// arguments enter by.
 import {
   type MeaningScope,
   type PackageDeclaration,
   type PackageName,
   parsePackageName,
 } from "@civicsmith/kernel-store";
+import { TABLES } from "./tables.ts";
 
-function named(name: string): PackageName {
-  const parsed = parsePackageName(name);
-  if (!parsed.ok) throw new TypeError(`citing: ${name} is not a package's name`);
+const nameOf = (words: string): PackageName => {
+  const parsed = parsePackageName(`@civicsmith/${words}`);
+  if (!parsed.ok) throw new Error(`${words} is no package's name`);
   return parsed.value;
-}
+};
+export const PACKAGE_NAME: PackageName = nameOf("slice-citing");
 
 export const CITING_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
-  name: named("@civicsmith/slice-citing"),
+  name: PACKAGE_NAME,
   scope: "meaning",
-  tables: Object.freeze([]),
+  tables: TABLES,
   idKinds: Object.freeze([]),
-  dependsOn: Object.freeze([
-    named("@civicsmith/kernel-authority"),
-    named("@civicsmith/kernel-grammar"),
-    named("@civicsmith/kernel-ops"),
-    named("@civicsmith/kernel-scheduler"),
-    named("@civicsmith/kernel-store"),
-    named("@civicsmith/intake-capture"),
-    named("@civicsmith/intake-interpretation"),
-    named("@civicsmith/intake-review"),
-    named("@civicsmith/intake-text"),
-    named("@civicsmith/substrate-entities"),
-    named("@civicsmith/slice-bias"),
-    named("@civicsmith/slice-content"),
-    named("@civicsmith/slice-inquiry"),
-    named("@civicsmith/slice-question-reading"),
-  ]),
-});
+  dependsOn: Object.freeze(
+    [
+      "kernel-store",
+      "kernel-ops",
+      "kernel-scheduler",
+      "kernel-notice",
+      "kernel-work",
+      "intake-text",
+      "intake-capture",
+      "intake-review",
+      "intake-interpretation",
+      "substrate-entities",
+      "slice-content",
+      "slice-bias",
+      "slice-question-keeping",
+      "slice-inquiry",
+      "slice-question-reading",
+    ].map(nameOf),
+  ),
+}) as PackageDeclaration<MeaningScope>;
+
+/** The most legs a basis or a version holds. */
+export const LEGS_MAX: 500 = 500;
+/** The most versions a question has. */
+export const VERSIONS_MAX: 200 = 200;
