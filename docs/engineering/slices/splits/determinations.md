@@ -12,12 +12,12 @@
 
 | Piece | Holds | Items of today | Assigned | Formatted | Bound | Source, a guess |
 |---|---|---|---|---|---|---|
-| `slice/determinations` | determining, looking again, standing; the pin of a finding; comparisons; harm, whether it was put right, cures; the feed, the To-do, expunging | 129 | 62,147 | 86,926 | **89,750** | 260 KB |
-| `slice/success-records` | success records; outcomes carried; `determinationsForCases`; their expunging | 23 | 10,701 | 29,208 | **30,690** | 75 KB |
+| `slice/determinations` | determining, looking again, standing; the pin of a finding; comparisons; harm, whether it was put right, cures; the feed, the To-do, expunging | 129 | 62,147 | 87,119 | **89,940** | 260 KB |
+| `slice/success-records` | success records; outcomes carried; `determinationsForCases`; their expunging | 23 | 10,701 | 29,032 | **30,510** | 75 KB |
 
 Bytes, measured again with the rule on figures (714) in both; three items more stand in both, each its own, and three are gone. The contract was 80,007 formatted, 82,847 bound, on `main` at `ad953ee07`.
 
-The lower one has two checkers, being over 75. The halves part at "the comparison prepared before it": 47 KB before it with the head, 39 after. It stands at the line of 90 where a package is cut again: nothing is added to it without a cut first.
+The lower one has two checkers, being over 75. The halves part at "the comparison prepared before it": 48 KB before it with the head, 39 after. It stands at the line of 90 where a package is cut again: nothing is added to it without a cut first.
 
 ## The lines looked at
 

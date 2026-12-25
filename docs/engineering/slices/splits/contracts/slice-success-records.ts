@@ -94,6 +94,7 @@ import type {
   EvidenceRefused,
   FigureFrom,
   FigureRead,
+  FigureRefused,
   NothingThere,
   PositionMalformed,
   Stirred,
@@ -107,9 +108,7 @@ import type { DemandKindReader, ProjectStances, WordsGone } from "@civicsmith/sl
 import type { CaseUnknown, EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
-import type { CalculationUnknown } from "@civicsmith/substrate-analysis";
 import type { Entities } from "@civicsmith/substrate-entities";
-import type { FactUnknown, FactWithdrawn } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
@@ -246,7 +245,7 @@ export type OwnActsUnreadable = "own_acts_unreadable";
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type SuccessUnknown = "success_unknown";
 /** A success record as it is read. A sequence says that it is no cause. The matter is `null` where the call may not see
- *  it. Each figure tells what was chosen of a calculation's figures, or how settled a fact about money is and whether
+ *  it. Each figure tells what stands behind a calculation's result, or how settled a fact about money is and whether
  *  another state of it is held (`FigureRead`). `stirred` says what moved since the record was made: a question it is
  *  shown by was reopened or has another answer, a figure moved (`figureNow`), or the record flagged something it cites,
  *  which another in its place clears. Whether a piece still stands in a newer copy is asked where the piece is read. */
@@ -289,9 +288,7 @@ export declare const recordSuccess: Op<
   | DeterminationUnknown
   | EventUnknown
   | EvidenceRefused
-  | CalculationUnknown
-  | FactUnknown
-  | FactWithdrawn
+  | FigureRefused
   | DayMalformed
   | SuccessUnshown
   | CauseOwnActOnly
