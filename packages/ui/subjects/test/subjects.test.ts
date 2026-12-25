@@ -1226,7 +1226,10 @@ const included = (id: string, act = "include") => ({
 
 // canon:cypkr2 — Period, of an amount
 test("a figure whose source names no payee and no day says so, with what would help, and its year is taken for no day", () => {
-  const { keys, text } = trail({ "MNY-1": fact() }, [included("MNY-1")]);
+  const shown = trail({ "MNY-1": fact() }, [included("MNY-1")]);
+  const { text } = shown;
+  // Why stands in the cell, and what would help beneath the row.
+  const keys = [...shown.keys, ...keysIn(panels(shown.view) as unknown as Parameters<typeof keysIn>[0])];
   for (const key of ["payee-not-stated", "party-helps", "moved-untold", "moved-helps"])
     assert.ok(keys.includes(`screen.money.${key}`), key);
   assert.ok(text.includes("FY2022"));

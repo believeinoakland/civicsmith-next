@@ -10,6 +10,7 @@ import type { MoneySet } from "@civicsmith/substrate-money";
 import { called, link, type Reading, type ScreenView, said, undetermined, type View } from "@civicsmith/ui-shell";
 import { type Looking, NOWHERE, type Source } from "./choosing.ts";
 import {
+  type Bundle,
   calculationAt,
   drawAt,
   figureText,
@@ -76,6 +77,8 @@ export type Reads = {
   readonly over?: Page<Calculation>;
   readonly set?: MoneySet;
   readonly spot?: SpotRead;
+  /** The spot-check over each sample that the calculation rests on. */
+  readonly spots?: Bundle<Calculation, Readonly<Record<string, SpotRead>>>;
   readonly zone?: string | null;
   /** The document chosen to be read in, for the fingerprint of its file. */
   readonly chosen?: HeldDocument;

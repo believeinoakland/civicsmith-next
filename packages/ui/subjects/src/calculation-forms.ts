@@ -181,7 +181,8 @@ const METHOD = "bio-calc/1" satisfies Calculation["method"];
 const INPUT = "rows";
 /** The choice by which the days between two columns are what a row is judged by, and not one column. */
 const BETWEEN = "days between";
-const DAYS_FIELD = "days_between";
+/** The name a recipe gives those days, which a page says in words. */
+export const DAYS_FIELD = "days_between";
 
 const columnsOf = ({ columns }: Table, types: readonly Column["type"][] | null) =>
   columns

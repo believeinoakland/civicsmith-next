@@ -76,25 +76,30 @@ const movedUntold = ({ fact, names }: Row): boolean =>
   fact.concerns.some((id) => isEvent(id) && ["waiting", "unread"].includes(names.event(id) as string));
 const isActual = ({ fact }: Row): boolean => fact.phase === "actual";
 
-/** What a cell says is undetermined, and what would help. */
-const missing = (why: Phrase, helps: Phrase, ...ways: readonly ViewPart[]): View =>
-  layout("stack", said(why), said(helps), ways.length === 0 ? null : layout("links", ...ways));
 /** The document it was read from, to look through for what the figure doesn't say. */
 const lookIn = ({ fact }: Row): ViewPart =>
   "passage" in fact.source
     ? link(findInDocument(fact.source.passage.document), withIcon("search", said("screen.money.look-in-document")))
     : null;
 
+/** Beneath a figure: what would help with each thing that its source leaves open. A cell says only why, being narrow. */
+function helped(row: Row): ViewPart {
+  const { fact } = row;
+  const isOpen = isActual(row) && moved(row) === null && !movedUntold(row);
+  const sides = fact.payer.stated && fact.payee.stated;
+  return sides && !isOpen
+    ? null
+    : layout(
+        "stack",
+        sides ? null : note("screen.money.party-helps"),
+        isOpen ? note("screen.money.moved-helps") : null,
+        layout("links", lookIn(row)),
+      );
+}
+
 const side = (of: "payer" | "payee"): Pick<Column<Row>, "cell" | "undetermined"> => ({
   cell: (one: Row) => partySaid(one.names, one.fact[of]),
-  undetermined: (one: Row) =>
-    one.fact[of].stated
-      ? null
-      : missing(
-          of === "payer" ? "screen.money.payer-not-stated" : "screen.money.payee-not-stated",
-          "screen.money.party-helps",
-          lookIn(one),
-        ),
+  undetermined: (one: Row) => (one.fact[of].stated ? null : said(`screen.money.${of}-not-stated`)),
 });
 
 const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] => [
@@ -122,9 +127,7 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
         ? said("screen.money.no-money-moved")
         : (moved(row)?.said ?? (movedUntold(row) ? said("screen.subject.name-waiting") : null)),
     undetermined: (row) =>
-      !isActual(row) || moved(row) !== null || movedUntold(row)
-        ? null
-        : missing("screen.money.moved-untold", "screen.money.moved-helps", lookIn(row)),
+      !isActual(row) || moved(row) !== null || movedUntold(row) ? null : said("screen.money.moved-untold"),
   },
   {
     heading: "screen.money.column-stage",
@@ -138,10 +141,7 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
     cell: ({ fact, names }) => periodOf(fact, names),
     undetermined: ({ fact: { period }, names }) =>
       "undetermined" in period
-        ? missing(
-            { key: "screen.money.period-untold", values: { label: period.fiscal.label } },
-            codeWord("money", period.undetermined.why),
-          )
+        ? said(codeWord("money", period.undetermined.why))
         : periodOf({ period }, names) === null
           ? said("screen.money.period-none")
           : null,
@@ -327,6 +327,11 @@ function panel(view: MoneyView, set: string | null, row: Row): View {
   const isOwn = fact.by === me?.member;
   return layout(
     "stack",
+    helped(row),
+    // The source's own name for a period stands, also where which dates it means can't be told.
+    "undetermined" in fact.period
+      ? note({ key: "screen.money.period-untold", values: { label: fact.period.fiscal.label } })
+      : null,
     cameFrom(row),
     fact.withdrawn === null
       ? null

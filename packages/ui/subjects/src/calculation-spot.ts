@@ -14,6 +14,7 @@ import {
   layout,
   link,
   paragraph,
+  type Reading,
   row,
   type SendStep,
   said,
@@ -318,7 +319,10 @@ const howItWorks = (): View =>
 // canon:h1g4tx — Members spot-check a sample picked by a recorded random draw
 export function spotCheckOn(view: CalculationView, draw: string | null, frame: Frame): View {
   const { memory, readings } = view;
-  const spot = atTimes(readings.spot);
+  const spots = atTimes(readings.spots);
+  const spot: Reading<SpotRead> | undefined =
+    atTimes(readings.spot) ??
+    (spots?.is === "read" && draw !== null ? spots.value.more[draw] : spots?.is === "read" ? undefined : spots);
   const none = spot?.is === "refused" && spot.refusal.code === "none_judged";
   return section(
     "screen.calculation.spot",

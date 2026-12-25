@@ -30,7 +30,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { aCheck, aNote, aTable, aWorkbook, type From, tieAnInput, workOut } from "./calculation-forms.ts";
+import { aCheck, aNote, aTable, aWorkbook, DAYS_FIELD, type From, tieAnInput, workOut } from "./calculation-forms.ts";
 import {
   BEGUN,
   type CalculationView,
@@ -52,6 +52,7 @@ import { OPS } from "./ops.ts";
 import {
   AT,
   atTimes,
+  bundled,
   calculationAt,
   dateShown,
   drawAt,
@@ -234,7 +235,7 @@ const conditionsOf = ({ recipe }: Calculation, step: string): readonly ViewPart[
   if (one?.op === "select")
     return one.where.map(({ field: name, test, value }) =>
       inLine(
-        called(name),
+        name === DAYS_FIELD ? said("screen.calculation.days-between") : called(name),
         said(`screen.calculation.test-${test}`),
         called(Array.isArray(value) ? value.join(" – ") : String(value)),
       ),
@@ -542,6 +543,14 @@ export const calculation: Screen<Reads, Memory> = {
         read: named(look(OPS.readCalculation, { calculation: of.id }), ({ inputs }) => ({
           documents: inputs.flatMap(({ ref }) => ("figure" in ref ? [ref.cites.document] : [])),
         })),
+        // Of the sample it rests on, where it rests on one: which that is, is told by the calculation itself.
+        spots: bundled(look(OPS.readCalculation, { calculation: of.id }), ({ inputs }) =>
+          Object.fromEntries(
+            inputs.flatMap(({ ref }) =>
+              "draw" in ref ? [[ref.draw, look(OPS.spotCheck, { draw: ref.draw, confidence: null })]] : [],
+            ),
+          ),
+        ),
         workbook: named(look(OPS.readWorkbook, { calculation: of.id }), ({ bindings }) => ({
           documents: bindings.flatMap(({ source: from }) => ("cites" in from ? [from.cites.document] : [])),
         })),

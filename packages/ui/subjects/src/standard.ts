@@ -521,6 +521,7 @@ function whomItBinds(view: StandardView, { given: { norm, whom }, names }: Told)
 function relationsOn(view: StandardView, { given: { norm } }: Told): View {
   const { readings, memory } = view;
   const cited = atTimes(readings.cited) as Reading<Bundled> | undefined;
+  const [temporal, referential] = [atTimes(readings.temporal), atTimes(readings.referential)];
   const versions = atTimes(readings.versions);
   const all = versions?.is === "read" ? versions.value.more.all : versions;
   const linesOf = (reading: Reading<Relations> | undefined): View =>
@@ -551,7 +552,7 @@ function relationsOn(view: StandardView, { given: { norm } }: Told): View {
           ),
           came.given.next === null ? null : note("screen.standard.relations-more"),
         ),
-      { none: ({ given: { items } }) => items.length === 0, empty: note("screen.standard.relations-none") },
+      { none: ({ given: { items } }) => items.length === 0, empty: together(null) },
     );
   return section(
     "screen.standard.relations",
@@ -577,8 +578,11 @@ function relationsOn(view: StandardView, { given: { norm } }: Told): View {
               ),
           )
         : null,
-      linesOf(atTimes(readings.temporal)),
-      linesOf(atTimes(readings.referential)),
+      linesOf(temporal),
+      linesOf(referential),
+      [temporal, referential].every((one) => one?.is === "read" && one.value.given.items.length === 0)
+        ? note("screen.standard.relations-none")
+        : null,
       fold(`relate-${memory.made.relate}`, "screen.standard.relate", related(view, norm)),
     ),
   );
