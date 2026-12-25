@@ -398,7 +398,7 @@ export type TableOver = "table_over";
 export type SchemaRefused = "schema_refused";
 /** No table of that key is held, or the call's sight may not see it, or it was made in a project fenced from them. A
  *  frozen table of uses is seen only by who may see each act in it, each power it used, and a document that states each
- *  thing its row tells: who decided, whom it concerned, its day and its grade. */
+ *  thing its row tells: its kind, who decided, whom it concerned, its day and its grade. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export type TableUnknown = "table_unknown";
 

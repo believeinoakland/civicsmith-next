@@ -125,6 +125,7 @@ export async function freezeUsesRun(
     // Each power says that the act is a use of it, and by which office; the day's statement gives the grade too.
     for (const { power } of uses) stated.by(power);
     stated.dated(event.value);
+    if (event.value.kindBy !== null) stated.attested(event.value, [event.value.kindBy]);
     const cells = [
       id,
       event.value.kind,

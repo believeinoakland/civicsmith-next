@@ -1,6 +1,6 @@
 # `w5-analysis`: the code of `substrate/datasets`, `substrate/analysis` and `substrate/patterns`, by their papers
 
-Pull request 396's changes to `substrate/analysis` and `found/formats` came in first; then the code was cut along the papers, which leave `splits/contracts/`. The contracts measure 57,787, 72,394 and 13,734 bytes.
+Pull request 396's changes to `substrate/analysis` and `found/formats` came in first; then the code was cut along the papers, which leave `splits/contracts/`. The contracts measure 57,797, 72,394 and 13,734 bytes.
 
 ## Met
 
@@ -11,6 +11,13 @@ Everything under "Owes" and "Met" in [`w5-analysis-contracts.md`](w5-analysis-co
 - `substrate/analysis`, `substrate/datasets`, of [`p16-refusal-facts.md`](p16-refusal-facts.md) (`n1wwcd62w`): what each refusal calls wrong is told in `facts`, by the new types `RefusedPart` of both, whose words `edge/words` has.
 - `substrate/analysis`, of [`w4-capture-users-rest.md`](w4-capture-users-rest.md): the comment on the reader of what rests on a document names `intake/withholding`; so does datasets'.
 - `app/plane`, `edge/words`, `tools/world-analysis`, "Owed by others" of the contracts' page. No world outside the three changed. `slice/restore` had its two lines already.
+
+Mended in the packages beneath, by the notices this unit raised or met:
+
+- `substrate/time`, `Event` (`neyzdejbk`): `kindBy`, the attestation its kind is read from. `freezeUses` keeps it, so that a table of uses shows no kind which only a hidden document states.
+- `substrate/obligations`, `heldUses` (`ntwnz7hm8`): events merged into one are one use of a power. `usesOfPower` goes on answering a line for each link, with who made it, when and why.
+- Comments that named `substrate/analysis` where `substrate/datasets` now is: `substrate/money` (`np2vnhkmn`), `substrate/organisations` (`natg9v10g`), `intake/file-safety` (`ns609vaag`), `substrate/obligations`.
+- `found/calc`, `Step` (`nyx6sqxfa`): its comment says what a share's `part` may be.
 
 Otherwise than the pages have it:
 
@@ -27,10 +34,6 @@ Otherwise than the pages have it:
 - `slice/case-drafts`, `contradiction`, `docket`, `import`, `inquiry`, `steps`, `tools/world`: `startAnalysisFamily` asks no more for `entities`, `organisations` and `contribute`. The next change of these worlds drops the three from its call; the last of them takes the fields out of `tools/world-analysis`. It blocks nothing.
 - `substrate/obligations` or `substrate/time`: an act's stated reason and outcome, and nobody's yet its subject's class and the relationship: a frozen table of uses goes on saying `not_looked_for`.
 
-- `substrate/time`, `Event`, before the first installation (flaw notice `neyzdejbk`): it says by which attestation its kind is read, as it does of its status. Then `freezeUses` keeps that beside the act's day, so that a table of uses shows no kind which only a hidden document states. Whoever makes the change in `substrate/time` names `substrate/datasets` under its "Must act".
-- `substrate/obligations`, `heldUses` (`ntwnz7hm8`): after a merge it answers one act twice for one power. Both users here drop the repeat.
-- `substrate/money` (`np2vnhkmn`), `substrate/organisations` (`natg9v10g`), `intake/file-safety` (`ns609vaag`), at their next change: comments that still name `substrate/analysis` where `substrate/datasets` now is.
-
 ## Must act
 
 - `substrate/analysis` * -> none: whoever took an item that moved takes it by its new name already, and what else changed is brought into step here, or is owed by `ui/subjects` as the lines below name it.
@@ -40,3 +43,6 @@ Otherwise than the pages have it:
 - `substrate/patterns` * -> none: `app/plane` starts it here, and `slice/understanding`, whose contract alone stands, is owed above.
 - `found/formats` `CellsRead` -> none: `numbers` is a new field; whoever else reads cells takes the others, which are as they were.
 - `found/formats` `FormulaCell` -> none: `cachedAsText` is a new field; `fleet/sheet-worker` reads the others, which are as they were.
+- `substrate/time` `Event` -> none: `kindBy` is a new field; `substrate/datasets` takes it here, and whoever else reads an event takes the others, which are as they were.
+- `substrate/obligations` `heldUses`, `HeldUse` -> none: `substrate/datasets` and `substrate/patterns`, its only users, take each use once already.
+- `found/calc` `Step` -> none: its comment alone, on what is refused as it was.

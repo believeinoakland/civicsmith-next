@@ -3,7 +3,16 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { linkUse } from "@civicsmith/substrate-obligations";
-import { addParticipant, attest, chooseGoverning, eventOf, setStatus, splitEvent } from "@civicsmith/substrate-time";
+import {
+  addParticipant,
+  attest,
+  chooseGoverning,
+  eventOf,
+  holdEvent,
+  mergeEvents,
+  setStatus,
+  splitEvent,
+} from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   countedOf,
@@ -482,7 +491,7 @@ export const Cases = casesObject({
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
-  "a frozen table of uses is absent to who may not see what states a decider, a subject, a day or a status in it":
+  "a frozen table of uses is absent to who may not see what states a kind, a decider, a subject, a day or a status in it":
     async (s) => {
       const w = await world(s);
       const { clerk, power } = await heldUses(w, []);
@@ -541,6 +550,31 @@ export const Cases = casesObject({
         reason: "Two acts were read as one.",
       });
       assert.equal((await frozenOn("2026-02-13")).bo, false);
+
+      // An act that a hidden document states to be a waiver, merged with one Bo reads as discretion.
+      const read = await event(w, "discretion", "2026-02-14", [clerk]);
+      const { fact } = await attested(w, read.id, "2026-02-14", true);
+      const kept = await wrote(w, holdEvent, {
+        kind: "waiver",
+        status: "scheduled",
+        attestation: { datedFact: fact, passage: null },
+        where: null,
+        concerns: [],
+        within: null,
+      });
+      await wrote(w, linkUse, { obligation: power, event: kept.id, linked: true, reason: "it cites § 12" });
+      await wrote(w, mergeEvents, { keep: kept.id, absorb: read.id, reason: "One act." });
+      await wrote(w, setStatus, {
+        event: kept.id,
+        status: "scheduled",
+        attestation: { testimony: { basis: "The notice says so.", date: null } },
+      });
+      const governing = read.attestations[0]?.id;
+      await wrote(w, chooseGoverning, { event: kept.id, attestation: governing, reason: "The notice says so." });
+      const told = await frozenOn("2026-02-14");
+      assert.deepEqual([told.cells[0], told.cells[1], told.bo], [kept.id, "waiver", false]);
+      const bos = value(eventOf(w.time, w.ctx.bo, kept.id));
+      assert.deepEqual([bos.kind, bos.status], ["discretion", "scheduled"]);
     },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen

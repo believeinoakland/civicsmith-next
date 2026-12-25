@@ -747,6 +747,7 @@ test("a date that is about, a span or open at an end is written out", () => {
 const EVENT = {
   id: "EVT-1",
   kind: "vote",
+  kindBy: null,
   status: "scheduled",
   statusBy: null,
   putOff: false,
