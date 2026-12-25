@@ -2087,7 +2087,10 @@ const worked = (more: object = {}) => ({
   engine: "recipe",
   kind: "share",
   question: "Reports closed within seven days",
-  terms: { counts: "closed within 7 days", population: null, definition: null, measuresOn: null },
+  terms: {
+    ...{ counts: "closed within 7 days", population: null, definition: null, measuresOn: null },
+    figures: { resolution: { by: "natural" }, combining: null, states: null, named: [] },
+  },
   period: DAY("2024-07-01/2025-06-30"),
   inputs: [{ name: "rows", ref: { table: "a".repeat(64) }, fingerprint: "" }],
   recipe: null,
@@ -2097,6 +2100,7 @@ const worked = (more: object = {}) => ({
     denominator: EXACT("903"),
     apart: { undetermined: 0, outOfView: 0, withdrawn: 0 },
     transfersBetweenFunds: false,
+    figures: null,
     trace: [
       {
         step: "result",
@@ -2223,6 +2227,186 @@ test("a calculation worked out again is held to the same limit, of the same popu
       reason: "",
     }) as { readonly threshold: object; readonly terms: object };
   assert.deepEqual([sent.threshold, sent.terms], [threshold, terms]);
+});
+
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+// canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
+test("the form sends the natural resolution and nothing else chosen, a suggestion only once it is taken, and what is said of a cited figure", () => {
+  const table = {
+    ...{ key: "a".repeat(64), extent: { whole: "file" }, header: [], rows: 3, vintage: null, supersededBy: null },
+    ...{ columns: [{ name: "paid", type: "date", role: "period" }], undetermined: { count: 0, listed: [] } },
+    ...{ unordered: null, ...UNSAID, by: "ana", at: "2026-10-05T10:00:00.000Z" },
+  };
+  const month = { unit: "month" };
+  const begun = (memory: object) =>
+    drawn(calculation, {
+      subject: `table-${table.key}`,
+      memory: { form: "work", kind: "total", ...memory },
+      readings: {
+        table: yes({ given: { table, rows: page() }, more: { from: named(page()) } }),
+        over: yes(page()),
+        zone: yes("America/Los_Angeles"),
+        suggested: yes(yes({ resolutions: [{ input: "rows", over: month }], over: month, combining: "sum" })),
+      },
+    });
+  const typed = (more: object = {}) => ({
+    typed: (name: string) =>
+      ({ "question-0": "q", "counts-0": "c", "from-0": "2025", "value-0": "7", ...more })[name] ?? "",
+    chosen: (name: string) => ({ "column-0": "amount" })[name] ?? null,
+    reason: "",
+  });
+  type Sent = {
+    readonly missing?: string;
+    readonly terms: { readonly figures: object };
+    readonly recipe: Parameters<typeof evaluate>[0];
+    readonly inputs: readonly { readonly ref: object }[];
+  };
+  const sent = (memory: object, more?: object) => begun(memory).act(OPS.createCalculation)?.args(typed(more)) as Sent;
+  const natural = { resolution: { by: "natural" }, combining: null, states: null, named: [] };
+  const plain = sent({});
+  assert.deepEqual([plain.terms.figures, plain.recipe.steps.length], [natural, 1]);
+  // Taking what is suggested fills it in: until then it is only shown.
+  const page_ = begun({});
+  assert.ok(page_.keys.includes("screen.calculation.suggested"));
+  pressed(page_.view, "take-suggestion")(typed());
+  const taken = sent(page_.remembered.at(-1) ?? {});
+  assert.deepEqual(taken.terms.figures, { ...natural, resolution: { by: "accepted", over: month }, combining: "sum" });
+  assert.equal(sent({ over: "month" }).missing, "screen.calculation.combining-needed");
+  // A period named by its two days, over which the last figure is taken: the recipe comes to it.
+  const asked = sent(
+    { over: "named", combining: "last", counting: "standing-final" },
+    { "over-from-0": "2025-01-01", "over-to-0": "2025-12-31" },
+  );
+  const named_ = { unit: "named", start: "2025-01-01", end: "2025-12-31" };
+  assert.deepEqual(asked.terms.figures, {
+    ...{ resolution: { by: "asked", over: named_ }, combining: "last" },
+    ...{ states: { by: "standing", standing: "final" }, named: [] },
+  });
+  const rows = [
+    ["2025-03-01", "5"],
+    ["2025-09-01", "3"],
+    ["2026-01-01", "9"],
+  ].map(([paid = "", amount = ""]) => ({ paid, amount }));
+  const fields = [
+    { name: "paid", type: "date", role: "period" },
+    { name: "amount", type: "number" },
+  ];
+  const done = evaluate(asked.recipe, { rows: { fields, rows } } as never, {} as never);
+  assert.equal((done as { readonly result?: { readonly value: string } }).result?.value, "3");
+  // Worked out again over another period, its steps are written anew, and a cited figure says what was read of it.
+  const cites = { document: "INFO-1", extent: { kind: "document", ref: "document" } };
+  const inputs = [
+    { name: "rows", ref: { table: "a".repeat(64) }, fingerprint: "" },
+    { name: "count", ref: { figure: EXACT("12"), cites }, fingerprint: "" },
+  ];
+  const terms = { counts: "c", population: null, definition: null, measuresOn: null, figures: asked.terms.figures };
+  const again = calculated(
+    { kind: "total", terms, inputs, recipe: asked.recipe },
+    { zone: yes("America/Los_Angeles") },
+    { form: "work", over: "natural", cited: { count: "preliminary" } },
+  )
+    .act(OPS.createCalculation)
+    ?.args(typed({ "measures-1-0": "votes", "cited-words-1-0": "unofficial" })) as Sent;
+  assert.deepEqual(
+    [again.recipe.steps, again.terms.figures],
+    [plain.recipe.steps, { ...asked.terms.figures, resolution: { by: "natural" }, combining: null }],
+  );
+  assert.deepEqual(again.inputs[1]?.ref, {
+    ...{ figure: EXACT("12"), cites },
+    says: { measures: "votes", period: null, standing: { standing: "preliminary", words: "unofficial" } },
+  });
+});
+
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+test("where the sources differ every figure stands beside the others, none chosen, and the member's choice is sent by itself", () => {
+  const told = (input: string, id: string | null, figure: string | null, standing: string) => [
+    { name: "input", value: input },
+    ...(id === null ? [] : [{ name: "money_fact", value: id }]),
+    ...(figure === null ? [] : [{ name: "figure", value: figure }]),
+    { name: "period", value: "2024-03" },
+    { name: "standing", code: standing, owner: "found/calc" },
+    { name: "source", value: "INFO-1" },
+  ];
+  const differ = {
+    code: "figures_wait",
+    facts: [
+      { name: "reason", code: "choice_needed", owner: "found/calc" },
+      ...told("rows", "MNY-1", "100 USD", "preliminary"),
+      ...told("rows", "MNY-2", "120 USD", "final"),
+      { name: "reason", code: "one_or_two_unsaid" },
+      ...told("rows", "MNY-3", "7 USD", "undetermined"),
+      ...told("rows", "MNY-4", "7 USD", "undetermined"),
+      { name: "more", value: 3 },
+    ],
+  };
+  const inputs = [{ name: "rows", ref: { moneyFacts: ["MNY-1", "MNY-2", "MNY-3", "MNY-4"] }, fingerprint: "" }];
+  const looked = (memory: object) =>
+    calculated(
+      { inputs, kind: "total" },
+      { trial: { is: "refused", refusal: differ, op: null }, zone: yes("America/Los_Angeles") },
+      { form: "work", tried: { args: {} }, ...memory },
+    );
+  const { view, keys, text, remembered } = looked({});
+  for (const figure of ["100 USD", "120 USD", "7 USD"]) assert.ok(text.includes(figure), figure);
+  for (const key of [
+    "calc.choice_needed",
+    "calc.standing.final",
+    "screen.calculation.say-whether-same",
+    "screen.calculation.more-differ",
+  ])
+    assert.ok(keys.includes(key), key);
+  assert.ok(!text.includes('"on":true'));
+  // Whether two are one payment is said elsewhere, so nothing is chosen between them here.
+  assert.throws(() => pressed(view, "choose-1-0"));
+  pressed(view, "choose-0-0")({});
+  assert.deepEqual(remembered, [{ named: ["MNY-1"] }]);
+  // Of one payment one state counts, so another chosen takes its place.
+  const chosen = looked({ named: ["MNY-1"] });
+  pressed(chosen.view, "choose-0-1")({});
+  assert.deepEqual(chosen.remembered, [{ named: ["MNY-2"] }]);
+  const sent = chosen.act(OPS.createCalculation)?.args({
+    typed: (name: string) => ({ "question-0": "q", "counts-0": "c", "from-0": "2025" })[name] ?? "",
+    chosen: () => null,
+    reason: "",
+  }) as { readonly terms: { readonly figures: { readonly named: readonly string[] } } };
+  assert.deepEqual(sent.terms.figures.named, ["MNY-1"]);
+});
+
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+test("a result is shown with what was chosen of its figures, each it was made from with its period, and each left out with why", () => {
+  const terms = {
+    ...{ counts: "c", population: null, definition: null, measuresOn: null },
+    figures: {
+      ...{ resolution: { by: "accepted", over: { unit: "quarter" } }, combining: "average" },
+      ...{ states: { by: "standing", standing: "final" }, named: [] },
+    },
+  };
+  const figures = [
+    {
+      ...{ input: "rows", count: 2, standings: { final: 1, undetermined: 1 }, unplaced: 1, chosen: null },
+      span: { from: "2024-01-01", to: "2024-03-31" },
+      listed: [
+        { of: { fact: "MNY-1" }, period: DAY("2024-02"), standing: "final" },
+        { of: { row: 7 }, period: null, standing: "undetermined" },
+      ],
+      leftOut: {
+        count: 101,
+        listed: [
+          { of: { row: 8 }, period: { written: "Q1 or Q2" }, standing: "preliminary", why: "other_standing" },
+          { of: { row: 9 }, period: DAY("2024"), standing: "final", why: "period_coarser" },
+        ],
+      },
+    },
+  ];
+  const { keys, text } = calculated({ terms, results: { ...worked().results, figures } });
+  for (const key of [
+    ...["civil-time.period-unit.quarter", "calc.accepted", "calc.average", "calc.standing.preliminary"],
+    ...["calc.other_standing", "calc.period_coarser", "screen.calculation.period-untold"],
+    ...["screen.calculation.figures-first"],
+  ])
+    assert.ok(keys.includes(key), key);
+  for (const part of ["MNY-1", "2024-02", "Q1 or Q2", '"count":101']) assert.ok(text.includes(part), part);
 });
 
 const SAMPLE = {

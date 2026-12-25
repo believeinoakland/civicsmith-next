@@ -4,11 +4,28 @@ import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { ContentPage, ObservationShown } from "@civicsmith/slice-content";
 import type { SearchAnswer } from "@civicsmith/slice-find";
-import type { Calculation, Input, Recompute, Workbook } from "@civicsmith/substrate-analysis";
+import type {
+  Calculation,
+  FiguresChosen,
+  Input,
+  Recompute,
+  ResolutionSuggested,
+  Trial,
+  Workbook,
+} from "@civicsmith/substrate-analysis";
 import type { Column, DrawMade, Estimate, Table, TableRow, Visit } from "@civicsmith/substrate-datasets";
 import type { Page } from "@civicsmith/substrate-entities";
 import type { MoneySet } from "@civicsmith/substrate-money";
-import { called, link, type Reading, type ScreenView, said, undetermined, type View } from "@civicsmith/ui-shell";
+import {
+  called,
+  link,
+  type Phrase,
+  type Reading,
+  type ScreenView,
+  said,
+  undetermined,
+  type View,
+} from "@civicsmith/ui-shell";
 import type { DrawnRead } from "./calculation-draw.ts";
 import type { FileRead, TablesRead } from "./calculation-tables.ts";
 import { type Looking, NOWHERE, type Source } from "./choosing.ts";
@@ -38,6 +55,10 @@ export type Acceptance = {
   readonly recompute: Recompute | null;
 };
 type FieldType = Column["type"];
+/** A period that figures are combined over. */
+export type Period = Extract<FiguresChosen["resolution"], { readonly over: unknown }>["over"];
+/** What a form would be worked out from, tried and not kept. */
+export type Tried = Trial;
 export type Memory = {
   readonly form: FormName | "";
   /** How many times a form was sent, so that its fields begin blank for the next. */
@@ -54,6 +75,18 @@ export type Memory = {
   readonly settled: string;
   readonly resolution: string;
   readonly sourceDated: string;
+  /** What is chosen of the figures that are counted, each blank where nothing was chosen here: the period they are taken
+   *  over, with the one that was suggested and taken; how those of one period are made one; which state of a figure
+   *  counts; and those chosen by themselves, `null` where that was not touched. */
+  readonly over: string;
+  readonly taken: Period | null;
+  readonly combining: string;
+  readonly counting: string;
+  readonly named: readonly string[] | null;
+  /** What the source of each cited figure is said to call it, by the figure's name among what went in. */
+  readonly cited: Readonly<Record<string, string>>;
+  /** What the form said when the member last looked at its figures, as it is tried; or what it lacked. */
+  readonly tried: { readonly args: object } | { readonly missing: Phrase } | null;
   /** Whether an input cell comes from a table or is a figure somebody read. */
   readonly tied: string;
   /** The table chosen that an input cell comes from. */
@@ -94,6 +127,13 @@ export const BEGUN: Memory = {
   settled: "",
   resolution: "",
   sourceDated: "",
+  over: "",
+  taken: null,
+  combining: "",
+  counting: "",
+  named: null,
+  cited: {},
+  tried: null,
   tied: "",
   table: null,
   from: "",
@@ -119,6 +159,13 @@ export const cleared = ({ made }: Memory): Partial<Memory> => ({
   settled: "",
   resolution: "",
   sourceDated: "",
+  over: "",
+  taken: null,
+  combining: "",
+  counting: "",
+  named: null,
+  cited: {},
+  tried: null,
   tied: "",
   table: null,
   from: "",
@@ -142,6 +189,10 @@ export type Reads = {
   /** What was worked out from what the page is of. */
   readonly over?: Page<Calculation>;
   readonly set?: MoneySet;
+  /** What is suggested for the figures a form is over; and what they come to, tried and not kept. The suggestion is read
+   *  once what the form is over is, which is told by itself, and `null` where there is nothing to suggest for. */
+  readonly suggested?: Reading<ResolutionSuggested> | null;
+  readonly trial?: Trial;
   /** A sample, what members found of it, and the samples drawn from the table that the page is of. */
   readonly drawn?: DrawnRead;
   readonly spot?: SpotRead;
@@ -218,7 +269,7 @@ export function resultSaid(given: Pick<Calculation, "results" | "kind">): View {
 }
 
 /** What an input is, leading to it. */
-export function inputSaid({ ref }: Input, names: Parameters<typeof passageNamed>[0]): View {
+export function inputSaid({ ref }: Pick<Input, "ref">, names: Parameters<typeof passageNamed>[0]): View {
   if ("table" in ref) return link(tableAt(ref.table), said("screen.calculation.a-table"));
   if ("calculation" in ref) return link(calculationAt(ref.calculation), said("screen.calculation.another"));
   if ("draw" in ref) return link(drawAt(ref.draw), said("screen.calculation.a-draw"));

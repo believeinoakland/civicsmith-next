@@ -36,7 +36,19 @@ import {
 } from "@civicsmith/ui-shell";
 import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
-import { aCheck, aNote, aTable, aWorkbook, DAYS_FIELD, type From, tieAnInput, workOut } from "./calculation-forms.ts";
+import { figureSaid, figuresShown } from "./calculation-figures.ts";
+import {
+  aCheck,
+  aNote,
+  askSuggested,
+  askTrial,
+  aTable,
+  aWorkbook,
+  DAYS_FIELD,
+  type From,
+  tieAnInput,
+  workOut,
+} from "./calculation-forms.ts";
 import {
   type Acceptance,
   BEGUN,
@@ -202,6 +214,7 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
             ),
           ),
       methodNote === null ? null : written(methodNote),
+      figuresShown(given, names),
       subsection(
         "screen.calculation.inputs",
         layout(
@@ -215,7 +228,10 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
               words:
                 inputs.length === 1 ? inputSaid(input, names) : inLine(called(input.name), inputSaid(input, names)),
               end: how === undefined ? null : gradeOf(how.grade),
-              beneath: how === undefined ? null : said(codeWord("analysis", how.why)),
+              beneath: [
+                how === undefined ? null : said(codeWord("analysis", how.why)),
+                "figure" in input.ref ? figureSaid(input.ref.says) : null,
+              ],
             });
           }),
         ),
@@ -235,7 +251,7 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
         opens(view, "table", "screen.calculation.declare-table"),
         accepting(view, given),
       ),
-      formsOn(view, from),
+      formsOn(view, from, names),
     ),
   );
 }
@@ -310,9 +326,9 @@ const conditionsOf = ({ recipe }: Calculation, step: string): readonly ViewPart[
   return one?.op === "sum" ? [called(one.field)] : [];
 };
 
-const formsOn = (view: CalculationView, from: From | null): ViewPart => {
+const formsOn = (view: CalculationView, from: From | null, names?: Names): ViewPart => {
   const { form } = view.memory;
-  if (form === "work") return section("screen.calculation.work", workOut(view, from));
+  if (form === "work") return section("screen.calculation.work", workOut(view, from, names));
   if (form === "table") return section("screen.calculation.declare-table", aTable(view));
   return form === "workbook" ? section("screen.calculation.add-workbook", aWorkbook(view)) : null;
 };
@@ -712,6 +728,7 @@ export const calculation: Screen<Reads, Memory> = {
     const document = (form === "workbook" ? source.workbook : source.table).chosen?.passage.document ?? null;
     const input = of.of === "table" || of.of === "draw" ? of.id : null;
     const sample = of.of === "draw" ? of.id : draw;
+    const [suggested, trial] = [askSuggested(of), askTrial(memory)];
     return {
       ...(of.of === "calculation" && {
         read: named(look(OPS.readCalculation, { calculation: of.id }), ({ inputs }) => ({
@@ -751,6 +768,10 @@ export const calculation: Screen<Reads, Memory> = {
         form === "data" ||
         of.of === "trail") && {
         zone: placeZone(now),
+      }),
+      ...((form === "work" || of.of === "trail") && {
+        ...(suggested !== null && { suggested }),
+        ...(trial !== null && { trial }),
       }),
       ...(document !== null && { chosen: look(OPS.heldDocument, { document }) }),
       ...Object.fromEntries(

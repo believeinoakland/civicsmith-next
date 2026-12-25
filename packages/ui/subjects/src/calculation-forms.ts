@@ -2,9 +2,11 @@
 // it worked out; and handing in a spreadsheet of their own.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { Calculation } from "@civicsmith/substrate-analysis";
+import type { Calculation, Input, ResolutionSuggested, Trial } from "@civicsmith/substrate-analysis";
 import type { Column, Table } from "@civicsmith/substrate-datasets";
+import type { MoneySet } from "@civicsmith/substrate-money";
 import {
+  type Ask,
   act,
   called,
   facts,
@@ -12,10 +14,13 @@ import {
   form,
   type Given,
   layout,
+  look,
   type Phrase,
   press,
+  type Reading,
   said,
   subsection,
+  taken,
   together,
   type View,
   type ViewPart,
@@ -23,10 +28,31 @@ import {
 } from "@civicsmith/ui-shell";
 import { dataFields, dataGiven } from "./calculation-data.ts";
 import { at, line, sourceIn } from "./calculation-fields.ts";
-import { type CalculationView, cleared, isRead, TYPES } from "./calculation-page.ts";
+import {
+  type Combines,
+  citedFields,
+  combinedOver,
+  combinesOf,
+  figureFields,
+  figuresGiven,
+  inputsSaid,
+  triedOn,
+} from "./calculation-figures.ts";
+import { type CalculationView, cleared, isRead, type Memory, type Of, TYPES } from "./calculation-page.ts";
 import { chooseTable } from "./calculation-tables.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, calculationAt, menu, menuAtOnce, note, spanGiven, tableAt, zoneIn } from "./parts.ts";
+import {
+  atTimes,
+  bundled,
+  calculationAt,
+  menu,
+  menuAtOnce,
+  type Names,
+  note,
+  spanGiven,
+  tableAt,
+  zoneIn,
+} from "./parts.ts";
 
 /** The file of the document chosen, by which an op knows it; or why it can't be read in. */
 const fileOf = ({ readings }: CalculationView, chosen: string | null): { capture: string } | { missing: Phrase } => {
@@ -281,14 +307,127 @@ export function recipeOf(
   return { method, inputs: [{ name: INPUT, kind: "table" }], steps, output: "result" };
 }
 
+/** What a form is worked out from, by its name in the recipe. */
+const inputsOf = (from: From): readonly Pick<Input, "name" | "ref">[] =>
+  "again" in from
+    ? from.again.inputs
+    : [
+        {
+          name: INPUT,
+          ref: ("table" in from ? { table: from.table.key } : { moneyFacts: from.money }) as Input["ref"],
+        },
+      ];
+
+/** Asks what is suggested for the figures that a form is over, once it is known which they are. */
+// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+export function askSuggested(of: Of): Ask<Reading<ResolutionSuggested> | null> | null {
+  type Told = { readonly suggested: ResolutionSuggested };
+  const asked = (inputs: readonly Pick<Input, "name" | "ref">[]) => look(OPS.suggestResolution, { inputs });
+  if (of.of === "table")
+    return taken(asked([{ name: INPUT, ref: { table: of.id } as Input["ref"] }]), (value) => ({ is: "read", value }));
+  if (of.of === "calculation")
+    return taken(
+      bundled<Calculation, Told>(look(OPS.readCalculation, { calculation: of.id }), ({ inputs }) => ({
+        suggested: asked(inputs.map(({ name, ref }) => ({ name, ref }))),
+      })),
+      ({ more }) => more.suggested,
+    );
+  if (of.of !== "trail") return null;
+  return taken(
+    bundled<MoneySet, Partial<Told>>(look(OPS.readSet, { set: of.id, at: null }), ({ included }) =>
+      included.length === 0
+        ? {}
+        : { suggested: asked(inputsOf({ money: included.map(({ fact }) => fact) })) as Ask<never> },
+    ),
+    ({ more }) => more.suggested ?? null,
+  );
+}
+/** Tries what the form said when the member last looked, writing nothing. */
+export const askTrial = ({ tried }: Memory): Ask<Trial> | null =>
+  tried === null || "missing" in tried ? null : look(OPS.trialEvaluation, tried.args as never);
+
+const NOBODY: Names = { entity: () => null, document: () => "waiting", event: () => "waiting" };
+
+/** What the form asks for, as the act takes it; or what is missing of it. */
+function askedFor(view: CalculationView, from: From, given: Given) {
+  const { kind, about, test } = view.memory;
+  const table = "table" in from ? from.table : null;
+  const again = "again" in from ? from.again : null;
+  const typed = (name: string): string => given.typed(at(view, name)).trim();
+  const chosen = (name: string): string | null => given.chosen(at(view, name)) || null;
+  if (typed("question") === "") return { missing: "screen.calculation.question-needed" } as const;
+  if (typed("counts") === "") return { missing: "screen.calculation.counts-needed" } as const;
+  const when = periodGiven(view, given);
+  if ("missing" in when) return when;
+  if (table !== null && kind === "") return { missing: "screen.calculation.kind-needed" } as const;
+  const steps =
+    table === null
+      ? (again?.recipe ?? null)
+      : recipeOf(table, {
+          kind,
+          column: chosen("column"),
+          where:
+            about === ""
+              ? null
+              : {
+                  about,
+                  test,
+                  start: chosen("start"),
+                  end: chosen("end"),
+                  value: typed("value"),
+                  second: typed("second"),
+                },
+        });
+  if (steps !== null && "missing" in steps) return steps;
+  const held = again?.terms.figures ?? null;
+  const choice = figuresGiven(view, given, held, combinesIn(from, kind));
+  if ("missing" in choice) return choice;
+  const { figures } = choice;
+  const isAsBefore =
+    held !== null &&
+    JSON.stringify([held.resolution, held.combining]) === JSON.stringify([figures.resolution, figures.combining]);
+  const recipe = steps === null || isAsBefore ? steps : combinedOver(steps, figures);
+  if (recipe !== null && "missing" in recipe) return recipe;
+  const cited = inputsSaid(view, given, inputsOf(from));
+  if ("missing" in cited) return cited;
+  return {
+    question: typed("question"),
+    // Worked out again, it is held to the same limit, of the same population, by the same choice among its figures but
+    // for what is chosen anew, and as evidence of the same.
+    terms: {
+      counts: typed("counts"),
+      population: again?.terms.population ?? null,
+      definition: again?.terms.definition ?? null,
+      measuresOn: again?.terms.measuresOn ?? null,
+      figures,
+    },
+    period: when.period,
+    kind: again !== null ? (again.kind ?? "") : table === null ? "total" : kind,
+    inputs: cited.inputs,
+    recipe,
+    threshold: again?.threshold ?? null,
+    methodNote: typed("note") || null,
+    evidenceOf: again?.evidenceOf ?? [],
+    focus: again?.focus ?? null,
+  };
+}
+/** What can be combined of what a form is over: a trail's figures are added up, as its default recipe has it. */
+function combinesIn(from: From, kind: string): Combines {
+  if ("again" in from && from.again.recipe !== null) return combinesOf(from.again.recipe);
+  if ("table" in from) return { figures: kind === "total", periods: kind === "total" || kind === "count" };
+  return { figures: true, periods: true };
+}
+
 /** Working it out: what is asked, for when, and what of it counts, each of which the result is shown with. */
 // canon:07x2fv — The member works it out, with the method shown and the share with its denominator
-export function workOut(view: CalculationView, from: From | null): View {
+export function workOut(view: CalculationView, from: From | null, names: Names = NOBODY): View {
   const { memory, remember, go } = view;
   const { kind, about, test } = memory;
   if (from === null) return note("screen.calculation.from-nothing");
   const table = "table" in from ? from.table : null;
   const again = "again" in from ? from.again : null;
+  const held = again?.terms.figures ?? null;
+  const inputs = inputsOf(from);
   const options = {
     label: "screen.calculation.work",
     tone: "primary",
@@ -312,7 +451,7 @@ export function workOut(view: CalculationView, from: From | null): View {
             "screen.calculation.kind",
             KINDS.map((value) => ({ value, words: said(codeWord("analysis", value)) })),
             kind,
-            (value) => remember({ kind: value }),
+            (value) => remember({ kind: value, tried: null }),
           ),
           kind === "total" || kind === "share"
             ? menu(
@@ -332,7 +471,7 @@ export function workOut(view: CalculationView, from: From | null): View {
                 : [{ value: BETWEEN, words: said("screen.calculation.days-between") }]),
             ],
             about,
-            (value) => remember({ about: value }),
+            (value) => remember({ about: value, tried: null }),
           ),
           about !== BETWEEN
             ? null
@@ -348,12 +487,30 @@ export function workOut(view: CalculationView, from: From | null): View {
                   "screen.calculation.test",
                   Object.entries(TESTS).map(([value, words]) => ({ value, words: said(words) })),
                   test,
-                  (value) => remember({ test: value }),
+                  (value) => remember({ test: value, tried: null }),
                 ),
                 line(view, "value", "screen.calculation.value", "screen.calculation.value-help"),
                 test === "between" ? line(view, "second", "screen.calculation.second") : null,
               ),
         ),
+    ...citedFields(view, inputs, names),
+    // Until what is to be worked out is chosen, nothing says what there is to combine.
+    table !== null && kind === "" ? null : figureFields(view, held, combinesIn(from, kind), inputs),
+    layout(
+      "acts",
+      press({
+        key: "look-at-figures",
+        label: "screen.calculation.look",
+        means: "screen.calculation.look-means",
+        does: (given) => {
+          const asked = askedFor(view, from, given);
+          if ("missing" in asked) return remember({ tried: { missing: asked.missing } });
+          const { methodNote: _, evidenceOf: __, focus: ___, ...args } = asked;
+          remember({ tried: { args } });
+        },
+      }),
+    ),
+    triedOn(view, held, inputs, names),
     field({
       name: at(view, "note"),
       label: "screen.calculation.note",
@@ -367,62 +524,7 @@ export function workOut(view: CalculationView, from: From | null): View {
         ...options,
         // The op takes no reason: the question and what counts say why.
         reason: "none",
-        args: (given) => {
-          const typed = (name: string): string => given.typed(at(view, name)).trim();
-          const chosen = (name: string): string | null => given.chosen(at(view, name)) || null;
-          if (typed("question") === "") return { missing: "screen.calculation.question-needed" };
-          if (typed("counts") === "") return { missing: "screen.calculation.counts-needed" };
-          const when = periodGiven(view, given);
-          if ("missing" in when) return when;
-          if (table !== null && kind === "") return { missing: "screen.calculation.kind-needed" };
-          const recipe =
-            table === null
-              ? (again?.recipe ?? null)
-              : recipeOf(table, {
-                  kind,
-                  column: chosen("column"),
-                  where:
-                    about === ""
-                      ? null
-                      : {
-                          about,
-                          test,
-                          start: chosen("start"),
-                          end: chosen("end"),
-                          value: typed("value"),
-                          second: typed("second"),
-                        },
-                });
-          if (recipe !== null && "missing" in recipe) return recipe;
-          return {
-            question: typed("question"),
-            // Worked out again, it is held to the same limit, of the same population, by the same choice among its figures
-            // and as evidence of the same.
-            terms: {
-              counts: typed("counts"),
-              population: again?.terms.population ?? null,
-              definition: again?.terms.definition ?? null,
-              measuresOn: again?.terms.measuresOn ?? null,
-              ...(again !== null && { figures: again.terms.figures }),
-            },
-            period: when.period,
-            kind: again !== null ? (again.kind ?? "") : table === null ? "total" : kind,
-            inputs:
-              again !== null
-                ? again.inputs.map(({ name, ref }) => ({ name, ref }))
-                : [
-                    {
-                      name: INPUT,
-                      ref: table === null && "money" in from ? { moneyFacts: from.money } : { table: table?.key },
-                    },
-                  ],
-            recipe,
-            threshold: again?.threshold ?? null,
-            methodNote: typed("note") || null,
-            evidenceOf: again?.evidenceOf ?? [],
-            focus: again?.focus ?? null,
-          } as never;
-        },
+        args: (given) => askedFor(view, from, given) as never,
       }),
     ),
   );
