@@ -30,7 +30,8 @@ import {
 } from "./event-acts.ts";
 import {
   addConcerns,
-  dayGivenBy,
+  type DatedAttestation,
+  datedInOrder,
   entityHeld,
   holdAttestation,
   holdEventRow,
@@ -39,7 +40,7 @@ import {
   isEventKind,
   isEventStatus,
   isRole,
-  type PutOffFrom,
+  putOffInZone,
   rebuildWhen,
   standing,
 } from "./events.ts";
@@ -124,7 +125,7 @@ function bringStatus(
   event: EventId,
   row: AttestationId,
   status: EventStatus,
-  before: PutOffFrom | null,
+  before: readonly DatedAttestation[],
 ): void {
   const [stated] = runIn(
     tx,
@@ -143,11 +144,15 @@ const readPlainly = (tx: Transaction, attestation: string, row: SourceRow) =>
 /** Brings the day a source's row gave, from which an event was put off, to the zone the row is now read in, so that the
  *  same day in another zone is never taken for a new one. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-function putOffInZone(tx: Transaction, event: EventId, row: string, was: string, zone: string): void {
-  runIn(
+function bringZone(tx: Transaction, event: EventId, row: string, was: string, zone: string): void {
+  for (const { seq, put_off_from } of runIn(
     tx,
-    sql`UPDATE ${STATED} SET put_off_from = json_set(put_off_from, '$.row.zone', ${zone}) WHERE event = ${event} AND json_extract(put_off_from, '$.by') = ${row} AND json_extract(put_off_from, '$.row.zone') = ${was}`,
-  );
+    sql`SELECT seq, put_off_from FROM ${STATED} WHERE event = ${event} AND put_off_from IS NOT NULL`,
+  ))
+    runIn(
+      tx,
+      sql`UPDATE ${STATED} SET put_off_from = ${putOffInZone(text(put_off_from), row, was, zone)} WHERE seq = ${Number(seq)}`,
+    );
 }
 
 /** Brings an event to the place a source's row now states, as the latest stated, in place of the one the row stated
@@ -330,18 +335,18 @@ export async function importSourceRowsRun(
           held.value === row.date?.value &&
           held.precision === row.date?.precision &&
           was !== now;
-        const given = dayGivenBy(state, tx, event);
+        const given = datedInOrder(state, tx, event);
         readPlainly(tx, text(held.id), row);
         if (was !== now) {
           runIn(
             tx,
             sql`UPDATE ${ATTESTATION} SET value = ${row.date?.value ?? null}, precision = ${row.date?.precision ?? null}, zone = ${row.date?.zone ?? null} WHERE id = ${text(held.id)}`,
           );
-          if (sameSaid && row.date !== null) putOffInZone(tx, event, text(held.id), text(held.zone), row.date.zone);
+          if (sameSaid && row.date !== null) bringZone(tx, event, text(held.id), text(held.zone), row.date.zone);
           else logChange(state, tx, ctx, event, "source_changed", was, "the source's row states another date");
         }
         // What the row says is the same day in the zone it is now read in, and so is what an event is put off from.
-        const before = sameSaid ? dayGivenBy(state, tx, event) : given;
+        const before = sameSaid ? datedInOrder(state, tx, event) : given;
         bringStatus(state, tx, ctx, event, text(held.id) as AttestationId, row.status, before);
         bringPlace(state, tx, ctx, event, text(held.id) as AttestationId, row.where);
         if (rebuildWhen(state, tx, event).moved && !sameSaid) moved.push(event);

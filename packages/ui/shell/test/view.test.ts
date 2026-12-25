@@ -130,6 +130,12 @@ test("a graph's center, and what was its center, are among its things", () => {
   assert.throws(() => drawn("gone", "here"));
 });
 
+test("a thing the record has no name for is drawn in a graph, and said to have none", () => {
+  const things = [{ key: "here", name: null, is: "event", card: [] }] as const;
+  const view = graph({ trail: ["here"], things, steps: [], choose: () => {} });
+  assert.ok(keysIn(view).includes("screen.shell.graph-unnamed"));
+});
+
 // canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
 for (const [language, spoken] of [
   ["in English", (word: Parameters<typeof say>[0]) => say(word)],

@@ -1,9 +1,15 @@
 // A copy in which something of a person is covered: its form, what the case says of it, and that nothing the case holds
 // lets what is covered be found by trying.
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import {
+  type LeftOutOfCopy,
+  type Material,
+  type OriginalSecret,
+  sealedFingerprint,
+  type Travels,
+} from "@civicsmith/slice-case-facts";
 import {
   CASE_FORMAT,
   type CaseDocument,
@@ -13,14 +19,8 @@ import {
   checkPassage,
   type DocumentCheck,
   fixedWords,
-  type LeftOutOfCopy,
-  type Material,
-  type OriginalSecret,
   partDigest,
   readCaseDocument,
-  sealedFingerprint,
-  sealedOriginal,
-  type Travels,
   writeCaseDocument,
   writeExtractedText,
   writeFinding,
@@ -74,8 +74,7 @@ const resting = (over: object = {}): CaseDocument => {
 const faults = (check: DocumentCheck, over: object) => faultsOf(resting(over), check).length;
 
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-// canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
-test("the original can't be found by trying house numbers against anything the case holds, and the team can show it", () => {
+test("the original can't be found by trying house numbers against anything the case holds", () => {
   const doc = resting();
   const text = writeCaseDocument(doc);
   const file = [text, TEXT, COPY, ...doc.chain.map((one) => writeFinding(one, doc.format))].join("\n");
@@ -87,13 +86,6 @@ test("the original can't be found by trying house numbers against anything the c
     // Nor by an address made from it, as the case makes its own.
     for (const para of [0, 1]) assert.equal(stated.has(passage(tried, "", { extent: at(para) }).address), false);
   }
-  // Whoever is given the original and the secret makes the fingerprint again with ordinary tools.
-  const [name, secret, original] = sealedOriginal(ORIGINAL, SECRET).split("\n");
-  assert.deepEqual([name, secret, original], ["civicsmith-original/1", SECRET, ORIGINAL]);
-  const again = createHash("sha256").update(`civicsmith-original/1\n${SECRET}\n${ORIGINAL}\n`).digest("hex");
-  assert.equal(again, SEALED);
-  assert.notEqual(sealedFingerprint(ORIGINAL, "6e".repeat(32) as OriginalSecret), SEALED);
-  assert.throws(() => sealedFingerprint(ORIGINAL, "a secret" as OriginalSecret), TypeError);
 });
 
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address

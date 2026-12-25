@@ -8,6 +8,7 @@ import type {
   ConnectionName,
   GatewayProviderMalformed,
   KeyBegun,
+  OwnAiNameMalformed,
   PlaceMalformed,
   ProviderId,
   Receipt,
@@ -23,6 +24,7 @@ import { FORM, GIVE_PATHS } from "./browser.ts";
 import type { ConnectionObject, Deps, Lent, Settings } from "./deps.ts";
 import { emptyPlace, holdsKey, isGatewayProvider } from "./key-store.ts";
 import { BODY_MAX_BYTES, LAPSE_MS } from "./limits.ts";
+import { forgetOwnAi, tellOwnAi } from "./own-ai.ts";
 import { canSignIn } from "./sign-in.ts";
 import { publicAddress } from "./test-key.ts";
 import {
@@ -30,6 +32,7 @@ import {
   type Fields,
   fieldsOf,
   isConnectionName,
+  isOwnAiName,
   isStorePlace,
   isTestName,
   KEYHOLDER,
@@ -59,6 +62,8 @@ export async function answerMainProgram(deps: Deps, request: Request): Promise<R
   if (name === "version") return answer(versionOf(deps, settings));
   if (name === "begin-key" || name === "key-held" || name === "drop-key")
     return answer(await ofStore(deps, settings, name, fields));
+  if (name === "tell-gateway" || name === "forget-at-gateway")
+    return answer(await ofOwnAi(deps, settings, name, fields));
   if (name === "begin-test" || name === "end-test") return answer(await ofTest(deps, settings, name, fields));
   const { connection } = fields;
   if (!isConnectionName(connection)) return answer(refused<ConnectionMalformed>("connection-malformed"));
@@ -85,6 +90,8 @@ const REQUESTS: Readonly<Record<RequestName, Readonly<Record<string, (value: unk
   "begin-key": { place: isText, provider: isText },
   "key-held": { place: isText },
   "drop-key": { place: isText },
+  "tell-gateway": { name: isText, address: isText },
+  "forget-at-gateway": { name: isText },
   "begin-test": { test: isText, address: isText, credential: isCredential },
   "end-test": { test: isText },
 };
@@ -121,6 +128,23 @@ async function ofStore(
   const lapsesAt = new Date(deps.now() + LAPSE_MS).toISOString();
   const ticket = await settings.sealer.slip("store", { place, provider, lapsesAt });
   return { ok: true, lapsesAt, give: giveForm(settings, "store", ticket) } satisfies KeyBegun;
+}
+
+/** What the account's gateway is to be told of a team's own AI, or to forget. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+async function ofOwnAi(
+  deps: Deps,
+  settings: Settings,
+  asked: "tell-gateway" | "forget-at-gateway",
+  { name, address }: Fields,
+) {
+  if (!isOwnAiName(name)) return refused<OwnAiNameMalformed>("own-ai-name-malformed");
+  const at = settings.keyStore;
+  if (asked === "forget-at-gateway")
+    return at === null ? refused<StoreNotInstalled>("store-not-installed") : forgetOwnAi(deps, at, name);
+  const open = publicAddress(address as string);
+  if (open === null) return refused<AddressNotPublic>("address-not-public");
+  return at === null ? refused<StoreNotInstalled>("store-not-installed") : tellOwnAi(deps, at, name, open);
 }
 
 /** What is asked of the key of one test. */

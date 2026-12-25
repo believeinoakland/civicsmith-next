@@ -51,6 +51,8 @@ export type Asked = {
 
 export type Program = {
   readonly address: string;
+  /** Whether the file with the rest of the words is gone, as a replaced release's is. */
+  isRestGone: boolean;
   /** How big the interface's own program is, as the browser is sent it. */
   readonly size: number;
   /** What each op answers. One not here is unknown. */
@@ -69,13 +71,16 @@ export async function program(): Promise<Program> {
     entryPoints: [fileURLToPath(new URL("./page/interface.ts", import.meta.url))],
     bundle: true,
     write: false,
+    splitting: true,
+    outdir: "/",
+    chunkNames: "[name]-[hash]",
     format: "esm",
     platform: "browser",
     target: "es2022",
     minify: true,
     legalComments: "none",
   });
-  const script = built.outputFiles[0]?.contents ?? new Uint8Array();
+  const scripts = new Map(built.outputFiles.map(({ path, contents }) => [path, contents]));
   const files = new Map(
     ASSETS.map(({ name, address, type }) => [address, { type, bytes: readFileSync(assetFile(name)) }]),
   );
@@ -90,7 +95,8 @@ export async function program(): Promise<Program> {
   };
   const given: Program = {
     address: "",
-    size: script.length,
+    isRestGone: false,
+    size: built.outputFiles.reduce((all, { contents }) => all + contents.length, 0),
     answers: new Map(),
     offered: [],
     needs: () => yes([]),
@@ -102,8 +108,11 @@ export async function program(): Promise<Program> {
     const { pathname: path, searchParams } = new URL(request.url ?? "/", "http://here");
     const file = files.get(path);
     if (file !== undefined) return void response.writeHead(200, { "content-type": file.type }).end(file.bytes);
-    if (path === "/interface.js")
+    const script = scripts.get(path);
+    if (script !== undefined) {
+      if (given.isRestGone && path.startsWith("/whole-")) return void response.writeHead(404).end();
       return void response.writeHead(200, { "content-type": "text/javascript" }).end(Buffer.from(script));
+    }
     if (searchParams.get("as") === "data")
       return void response
         .writeHead(200, { "content-type": "application/json" })

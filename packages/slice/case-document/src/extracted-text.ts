@@ -9,16 +9,16 @@ import {
   readExtent,
 } from "@civicsmith/found-passages";
 import { canonicalJson, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import type { CitedPassage, ExtractedUnit } from "@civicsmith/slice-case-facts";
 import type {
-  CitedPassage,
   ExtractedTextMalformed,
-  ExtractedUnit,
   PassageAddressDiffers,
   PassageNotFound,
   PassageNotLookedFor,
   PassageTextNotCarried,
 } from "../contract.ts";
-import { CASE_LIMITS, parseJson, pastNesting } from "./format.ts";
+import { CASE_LIMITS } from "./format.ts";
+import { parseJson, pastNesting } from "./json.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isRow } from "./shape.ts";
 import { holds } from "./stated.ts";

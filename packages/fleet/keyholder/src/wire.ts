@@ -1,6 +1,6 @@
 // What the client and the keyholder's side of the binding agree on, whichever build each is.
 
-import type { ConnectionName, ProgramSignInName, StorePlace, TestName } from "../contract.ts";
+import type { ConnectionName, OwnAiName, ProgramSignInName, StorePlace, TestName } from "../contract.ts";
 
 /** Where a provider sends the browser back to, before the provider's id. It is here, and not read of the
  *  configuration, so that a release holds nothing of what its installer reads. */
@@ -24,6 +24,8 @@ export type RequestName =
   | "begin-key"
   | "key-held"
   | "drop-key"
+  | "tell-gateway"
+  | "forget-at-gateway"
   | "begin-test"
   | "end-test";
 
@@ -50,6 +52,8 @@ export function fieldsOf(text: string): Fields | null {
 
 export const isStorePlace = (value: unknown): value is StorePlace =>
   typeof value === "string" && /^[a-z]{1,20}-[0-9a-f]{32}$/.test(value);
+export const isOwnAiName = (value: unknown): value is OwnAiName =>
+  typeof value === "string" && /^civicsmith-own-[0-9a-f]{32}$/.test(value);
 export const isTestName = (value: unknown): value is TestName =>
   typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 export const isConnectionName = (value: unknown): value is ConnectionName =>

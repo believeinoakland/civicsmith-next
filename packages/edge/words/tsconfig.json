@@ -76,6 +76,9 @@
       "path": "../../intake/acquisition"
     },
     {
+      "path": "../../intake/addresses"
+    },
+    {
       "path": "../../intake/attestations"
     },
     {

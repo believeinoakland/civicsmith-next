@@ -2,8 +2,8 @@
 // what the list measured.
 import type { AiPart } from "@civicsmith/found-ai-gate";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type * as C from "../contract.ts";
-import type { Catalog, ServingView } from "./catalog.ts";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
+import type { ServingAi } from "./catalog.ts";
 import { type Decimal, decimal, isAbove, moneyOf, plus, product, ZERO } from "./money.ts";
 import type { AiState } from "./state.ts";
 import { AI_CALL, USE_HOLD } from "./tables.ts";
@@ -13,13 +13,13 @@ import { AI_CALL, USE_HOLD } from "./tables.ts";
 const ENOUGH = 5;
 const LATEST = 20;
 
-type Known = Extract<C.Estimate, { readonly known: true }>;
+type Known = Extract<Catalog.Estimate, { readonly known: true }>;
 
-const spanOf = (counts: readonly number[]): C.Span => ({ low: Math.min(...counts), high: Math.max(...counts) });
+const spanOf = (counts: readonly number[]): Catalog.Span => ({ low: Math.min(...counts), high: Math.max(...counts) });
 
 /** An estimate from this copy's latest steps of a part by an AI on a plan, asked in the one form, or `null` with too
  *  few. A step held before its form was kept is of none. */
-function fromSteps(state: AiState, { ai, form }: ServingView, plan: C.AiPlanId, part: AiPart): Known | null {
+function fromSteps(state: AiState, { ai, form }: ServingAi, plan: Catalog.AiPlanId, part: AiPart): Known | null {
   const steps = state.rows(
     sql`SELECT h.hold AS hold, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, SUM(c.cost IS NULL) AS silent
       FROM ${USE_HOLD} h JOIN ${AI_CALL} c ON c.hold = h.hold
@@ -67,14 +67,14 @@ const extreme = (sums: readonly Decimal[], end: "low" | "high"): Decimal =>
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export function estimateFor(
   state: AiState,
-  catalog: Catalog,
-  view: ServingView,
-  plan: C.AiPlanId,
+  catalog: Catalog.CatalogNow,
+  view: ServingAi,
+  plan: Catalog.AiPlanId,
   part: AiPart,
-): C.Estimate {
+): Catalog.Estimate {
   const own = fromSteps(state, view, plan, part);
   if (own !== null) return own;
-  const typical = view.form.typical(part);
+  const typical = view.form.typical[part];
   if (typical === null) return { known: false };
   const money = catalog.plan(plan)?.money === "none" ? null : typical.money;
   return {
@@ -91,14 +91,14 @@ export function estimateFor(
  *  copy's own steps, else by the list; `null` where neither tells of any. */
 export function typicalCost(
   state: AiState,
-  catalog: Catalog,
-  view: ServingView,
-  plan: C.AiPlanId,
+  catalog: Catalog.CatalogNow,
+  view: ServingAi,
+  plan: Catalog.AiPlanId,
   part: AiPart,
   currency: string | null,
-): C.Money | null {
+): Catalog.Money | null {
   if (catalog.plan(plan)?.money === "none") return null;
-  const listed = view.form.typical(part)?.money ?? null;
+  const listed = view.form.typical[part]?.money ?? null;
   const own = fromSteps(state, view, plan, part)?.money ?? [];
   const span = [...own, ...(listed === null ? [] : [listed])].find(
     ({ high }) => (currency === null || high.currency === currency) && isAbove(decimal(high.amount), ZERO),
@@ -106,16 +106,16 @@ export function typicalCost(
   return span?.high ?? null;
 }
 
-const sumSpans = (a: C.Span, b: C.Span, times: number): C.Span => ({
+const sumSpans = (a: Catalog.Span, b: Catalog.Span, times: number): Catalog.Span => ({
   low: a.low + b.low * times,
   high: a.high + b.high * times,
 });
 
 /** One estimate for several steps, each taken so many times; money of two currencies stands apart. */
 // canon:agmh6r — One act may start several AI steps under one estimate, each within the limits
-export function together(steps: readonly { readonly estimate: Known; readonly times: number }[]): C.Estimate {
+export function together(steps: readonly { readonly estimate: Known; readonly times: number }[]): Catalog.Estimate {
   if (steps.length === 0) return { known: false };
-  const none: C.Span = { low: 0, high: 0 };
+  const none: Catalog.Span = { low: 0, high: 0 };
   const money = new Map<string, { low: Decimal; high: Decimal }>();
   for (const { estimate, times } of steps)
     for (const { low, high } of estimate.money) {
@@ -130,7 +130,7 @@ export function together(steps: readonly { readonly estimate: Known; readonly ti
     from: steps.some(({ estimate }) => estimate.from === "list") ? "list" : "own_acts",
     calls: steps.reduce((sum, { estimate, times }) => sumSpans(sum, estimate.calls, times), none),
     // One step whose tokens nobody can tell leaves the sum untold.
-    tokens: steps.reduce<C.Span | null>(
+    tokens: steps.reduce<Catalog.Span | null>(
       (sum, { estimate, times }) =>
         sum === null || estimate.tokens === null ? null : sumSpans(sum, estimate.tokens, times),
       none,

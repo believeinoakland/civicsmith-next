@@ -25,6 +25,7 @@ import {
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { wake } from "./access.ts";
 import type { Account } from "./account.ts";
@@ -41,7 +42,7 @@ export const keyholderOf = (state: AiState): Keyholder => state.given.reach.keyh
 
 // ---- what opens a sign-in in a provider's program ----
 
-type Sealing = { readonly plan: C.AiPlanId; readonly ref: SignInRef };
+type Sealing = { readonly plan: Catalog.AiPlanId; readonly ref: SignInRef };
 type SealCode = SealKeyMissing | "not_a_session";
 
 /** Seals what opens a sign-in in a provider's program: to the member whose account it is for, or to the team where it

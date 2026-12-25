@@ -12,14 +12,19 @@ import {
   type Sentence,
 } from "../contract.ts";
 import {
+  ANA,
   calculation,
   caseOf,
   complied,
   cure,
   determination,
+  document,
   everyForm,
   finding,
   input,
+  instant,
+  MINUTES,
+  MINUTES_ID,
   processorTime,
   said,
   workbook,
@@ -142,6 +147,19 @@ test("a figure is the same amount however either side writes it, and an amount o
     ["There were 412,000 of them.", "four hundred and twelve thousand"],
     ["See the 3rd item.", "nothing"],
     ["Two officials met twice.", "nothing"],
+    ["Spending changed by \u22125% that year.", "-5%"],
+    ["The balance was -$500.", "-USD 500"],
+    ["The change was minus 5%.", "-5%"],
+    // What fell by an amount changed by it with a minus sign, and accounts write one in parentheses.
+    ["Spending fell by 5% that year.", "-5%"],
+    ["The deficit was $500.", "-USD 500"],
+    ["Spending changed by -5% that year.", "It fell by 5%"],
+    ["The share fell by 5%.", "-0.05"],
+    ["It lost ($500).", "-USD 500"],
+    ["The change was -5% to -3%.", "-5 to -3 percent"],
+    // A dash that breaks off a phrase is no minus.
+    ["The bill\u2014$500\u2014was paid.", "$500"],
+    ["It rose by 25 percentage points.", "25%"],
   ];
   for (const [text, held] of same) assert.equal(missing(text, [held]), null, `${text} ${held}`);
   const other: [string, string, string][] = [
@@ -155,6 +173,17 @@ test("a figure is the same amount however either side writes it, and an amount o
     ["It cost nine million dollars.", "$8 million", "nine million dollars"],
     ["It held 10-15 people.", "10 people", "15"],
     ["It cost $2k.", "$2", "$2k"],
+    ["Spending changed by -5% that year.", "5%", "-5%"],
+    ["Spending changed by 5% that year.", "-5%", "5%"],
+    ["The balance was -$500.", "USD 500", "-$500"],
+    ["Spending rose by 5%.", "-5%", "5%"],
+    ["Revenue rose 3% and spending fell 5%.", "-3% and -5%", "3%"],
+    ["It fell to $500.", "-USD 500", "$500"],
+    ["The share changed by 5%.", "-0.05", "5%"],
+    ["The bill\u2014$900\u2014was paid.", "$500", "$900"],
+    ["It was 25 of them.", "25%", "25"],
+    ["It was 25 of them.", "25 percentage points", "25"],
+    ["It was 8 of them.", `8${"a".repeat(63)}`, "8"],
   ];
   for (const [text, held, what] of other) assert.equal(missing(text, [held]), what, `${text} ${held}`);
 });
@@ -396,10 +425,13 @@ test("each cite of a case holds what the document states of it and nothing furth
     [{ to: "leg", finding: "lease", leg: 0 }, ["for $4,200"]],
     [{ to: "leg", finding: "lease", leg: 5 }, ["nine million"]],
     [{ to: "leg", finding: "lease", leg: 6 }, ["What share", "USD 4200000"]],
-    [{ to: "leg", finding: "lease", leg: 8 }, ["Pier Watch", "one letter", "A date is in doubt"]],
-    [{ to: "leg", finding: "lease", leg: 9 }, ["Port rules, section 4", "Leases go to a vote."]],
-    [{ to: "leg", finding: "lease", leg: 10 }, ["Post the agenda", "2024-03"]],
-    [{ to: "leg", finding: "lease", leg: 11 }, ["Pier One", "sole owner"]],
+    [
+      { to: "leg", finding: "lease", leg: 8 },
+      ["Pier Watch", "one letter", "A date is in doubt", fixed["credit.project"]],
+    ],
+    [{ to: "leg", finding: "lease", leg: 9 }, ["Port rules, section 4", "Leases go to a vote.", "s. 4"]],
+    [{ to: "leg", finding: "lease", leg: 10 }, ["Post the agenda", "2024-03", "2024-03-01"]],
+    [{ to: "leg", finding: "lease", leg: 11 }, ["Pier One", "sole owner", "2024-03-01", "m1"]],
     [
       { to: "material", material: minutes },
       ["Minutes of the Port Board", "City Clerk", "https://", "2024-03-04", "for $4,200"],
@@ -475,6 +507,15 @@ test("each cite of a case holds what the document states of it and nothing furth
   ] as const)
     assert.equal(of(nothing), null);
   assert.equal(caseEvidence(caseOf()).of({ to: "previous_edition" }), null);
+});
+
+test("a material holds the day it was relied on with nothing outside the team to vouch for it", () => {
+  const material = document(MINUTES, MINUTES_ID, {
+    selfAttested: { by: ANA, at: instant("2026-08-17T09:00:00Z"), reason: "No timestamp came" },
+  });
+  const cites: Cite[] = [{ to: "material", material: MINUTES }];
+  const told = said("It was relied on by itself on 2026-08-17.", { cites });
+  assert.deepEqual(checkSentences([told], caseEvidence(caseOf({ materials: [material] }))), []);
 });
 
 test("a calculation's results are held as they are printed, a share as the percentage it is", () => {

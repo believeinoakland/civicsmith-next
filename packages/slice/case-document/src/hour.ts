@@ -1,37 +1,22 @@
 // The hour an unnamed source's material came in, which nothing in a case may tell: where a case could, and whether it
 // does.
 
-import type { Recipe, TableField } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
-import type { Extent } from "@civicsmith/found-passages";
-import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
-import type { LegTarget } from "@civicsmith/slice-basis";
-import type {
-  CaseDay,
-  CaseDocument,
-  CaseMoment,
-  CheckFault,
-  Cite,
-  HourToldBy,
-  Material,
-  Sentence,
-  StatementKind,
-} from "../contract.ts";
+import type { CaseDay, CaseMoment, Material } from "@civicsmith/slice-case-facts";
+import type { CaseDocument, CheckFault, HourToldBy, MomentPath, Sentence, StatementKind } from "../contract.ts";
 import { caseEvidence } from "./evidence.ts";
 import { opaqueId } from "./shape.ts";
 import { datesIn, ownWords, plain } from "./stated.ts";
 import { onlySeen } from "./visible.ts";
 
-export const dayOf = (at: Instant): CaseDay => at.slice(0, 10) as CaseDay;
-
 /** Whether what is stated of when is the day alone. */
-export const isDayAlone = (at: CaseMoment): at is CaseDay => at.length === 10;
+const isDayAlone = (at: CaseMoment): at is CaseDay => at.length === 10;
 
 const dayIn = (at: CaseMoment): CaseDay => at.slice(0, 10) as CaseDay;
 
 /** A document or an account that came from somebody the case does not name. */
-export type Unnamed = Extract<Material, { readonly earlierTimestamp: unknown }>;
-export const isUnnamed = (material: Material): material is Unnamed =>
+type Unnamed = Extract<Material, { readonly earlierTimestamp: unknown }>;
+const isUnnamed = (material: Material): material is Unnamed =>
   material.source !== null && "withheld" in material.source;
 
 /** The days on which material was first vouched for, or first judged to have no known author. */
@@ -85,25 +70,9 @@ function hasOneOfReceipt(material: Unnamed): boolean {
 
 // ---- every instant a case states ----
 
-/** What a member or a machine wrote as data, whose dates are of what it tells and not of anything the team did. */
-type OfOthers = Recipe | TableField | DateTime | Extent | LegTarget | Cite;
-
-/** The paths, without their places, at which a type has a moment. */
-type Moments<T, At extends string = ""> = [JsonValue] extends [T]
-  ? never
-  : T extends CaseMoment
-    ? At
-    : T extends OfOthers
-      ? never
-      : T extends readonly (infer E)[]
-        ? Moments<E, `${At}[]`>
-        : T extends object
-          ? { [K in keyof T & string]: Moments<T[K], At extends "" ? K : `${At}.${K}`> }[keyof T & string]
-          : never;
-
 /** Whether the instant at each path is judged. A field added to the format does not compile until it is given an answer
  *  here. */
-const JUDGED: Readonly<Record<Moments<CaseDocument>, boolean>> = {
+const JUDGED: Readonly<Record<MomentPath, boolean>> = {
   "acknowledgments.draft.at": true,
   "acknowledgments.read[].at": true,
   "bar.declaredAt": true,
@@ -159,13 +128,6 @@ type Text = {
   readonly pattern: string;
   readonly text: string;
 };
-
-/** Whether a case states anywhere that something was some time on a day, and no more. */
-export function statesDay(document: CaseDocument): boolean {
-  for (const { pattern, text } of textsOf(document))
-    if (Object.hasOwn(JUDGED, pattern) && isDayAlone(text as CaseMoment)) return true;
-  return false;
-}
 
 /** Every text of the facts, with its path and that path without its places. */
 function* textsOf(facts: unknown, path: readonly (string | number)[] = [], pattern = ""): Generator<Text> {

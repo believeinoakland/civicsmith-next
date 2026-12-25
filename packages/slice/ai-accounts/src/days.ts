@@ -4,7 +4,7 @@ import { governingZone } from "@civicsmith/found-jurisdictions";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { profiles, teamZone } from "@civicsmith/kernel-instance";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
-import type { Day } from "../contract.ts";
+import type { Day } from "@civicsmith/slice-ai-catalog";
 import type { AiState } from "./state.ts";
 
 /** A stretch of time in milliseconds, its first instant included and its last not. */

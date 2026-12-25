@@ -1634,7 +1634,7 @@ export const limitToProjects: Op<
 /** Takes documents, the projects they are to be limited to and every project there is, and answers the ids of what of one
  *  package's own rests on any of them and is seen by somebody who sees none of those projects: a norm whose text one of
  *  them states, a published case that carries one; and, where the package keeps facts drawn from documents, of what cites
- *  a fact that goes with one (`kernel/record`'s `restingOutside`, for which every project is given); or `null` when that
+ *  a fact that goes with one (`kernel/passages`' `restingOutside`, for which every project is given); or `null` when that
  *  can't be told. An edge of the record to the document itself needs no saying here. It is asked in the transaction that
  *  limits them, before they are limited, and awaits nothing; a throw reads as `null`. It judges no sight: capture names
  *  to the member only what they see. */

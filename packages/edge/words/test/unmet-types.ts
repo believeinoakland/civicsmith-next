@@ -117,12 +117,16 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ConnectionEnd",
       "ConnectionMalformed",
       "ConnectionState",
+      "GatewayChanged",
+      "GatewayCode",
+      "GatewayNotGranted",
       "GatewayProviderMalformed",
       "KeyDoor",
       "KeyGiveCode",
       "KeyReturned",
       "Keyholder",
       "OtherProvider",
+      "OwnAiNameMalformed",
       "PlaceMalformed",
       "ProviderRoute",
       "ProviderSignIn",
@@ -589,6 +593,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     names: ["AlwaysRead", "Serves"],
   },
+  "intake/addresses": {
+    between_packages: ["BodyInterrupted", "DriveAddress"],
+  },
   "intake/capture": {
     starting: [
       "ContestedReaderRegistered",
@@ -609,8 +616,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: [
       "AttemptOutcome",
       "Attestations",
-      "BodyInterrupted",
-      "DriveAddress",
       "FetchBounds",
       "Mandate",
       "NoArchiveSave",
@@ -797,6 +802,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TargetKindMalformed",
     ],
   },
+  "kernel/passages": {
+    starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside"],
+    between_packages: ["NotCitableYet"],
+  },
   "kernel/provenance": {
     starting: [
       "ActReaderRegistered",
@@ -835,13 +844,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "kernel/record": {
-    starting: [
-      "AnnotationEmpty",
-      "FilesUndeclared",
-      "NewerDocumentsReaderRegistered",
-      "PassageReaderRegistered",
-      "StandsOutside",
-    ],
+    starting: ["AnnotationEmpty", "FilesUndeclared", "VersionReaderTaken"],
     between_packages: [
       "AddressedAnnotation",
       "AnnotationAddressed",
@@ -867,7 +870,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "HeldRow",
       "HistoryExpunged",
       "IdUnknown",
-      "NotCitableYet",
       "NotFlagged",
       "OverlappingDivergence",
       "PendingAnnotation",
@@ -1059,14 +1061,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "CallCredential",
       "CallMade",
       "HoldAbsent",
-      "ListFormatUnknown",
-      "ListMalformed",
       "NotAnswered",
       "NotThisAccounts",
       "ProviderTrouble",
       "QuestionHidden",
-      "SendToService",
     ],
+  },
+  "slice/ai-catalog": {
+    between_packages: ["ChangesFrom", "ListFormatUnknown", "ListMalformed", "SendToService"],
+    starting: ["AccountsRegistered"],
   },
   "slice/basis": {
     between_packages: [
@@ -1107,7 +1110,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-document": {
     between_packages: [
-      "CalculationInputMalformed",
       "CaseFormatUnknown",
       "CaseMalformed",
       "CaseMethodUnknown",
@@ -1120,6 +1122,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "PassageNotLookedFor",
       "RecordNamed",
     ],
+    names: ["Moments"],
     quote: ["FixedLabel", "FixedWordKey"],
     between_programs: ["ManifestMalformed"],
   },
@@ -1132,6 +1135,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "MissingToldTo",
       "StatementFacts",
     ],
+  },
+  "slice/case-facts": {
+    between_packages: ["CalculationInputMalformed"],
   },
   "slice/content": {
     starting: ["CitedReaderRegistered", "RegistrationRefused", "RowPlacesRegistered", "TranslatorRegistered"],

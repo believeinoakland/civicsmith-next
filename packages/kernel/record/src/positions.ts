@@ -28,7 +28,22 @@ export function keepFeedKey(reach: Reach, randomness: Randomness): void {
   if (feedKey(reach) !== null) return;
   const bytes = new Uint8Array(32);
   randomness.fill(bytes);
-  const key = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  startFeed(reach, [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join(""));
+}
+
+/** Makes the key where a copy put back holds changes or cascades and did not carry one, as an export that is not for
+ *  administrators does not: its feeds are then read, and written on, as any scope's are, though a place kept in one
+ *  before no longer reads. */
+// canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
+export function restartFeed(reach: Reach, randomness: Randomness): void {
+  const [held] = query(
+    reach,
+    sql`SELECT 1 AS held WHERE EXISTS (SELECT 1 FROM ${FEED} WHERE project IS ${reach.project}) OR (${reach.project} IS NULL AND EXISTS (SELECT 1 FROM ${CASCADES}))`,
+  );
+  if (held !== undefined) keepFeedKey(reach, randomness);
+}
+
+function startFeed(reach: Reach, key: string): void {
   write(
     reach,
     sql`INSERT INTO ${FEED_KEYS} (project, key, last) VALUES (${reach.project}, ${key}, max(

@@ -1,8 +1,9 @@
 // The door a plan's key goes by, which serves only an AI whose adapter writes one of the door's forms.
 import assert from "node:assert/strict";
 import type { KeyDoorId } from "@civicsmith/fleet-keyholder";
+import { type AiList, type ListedPlan, type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type AiList, type ListedPlan, type OwnerGiven, orderAccounts } from "../../contract.ts";
+import { orderAccounts } from "../../contract.ts";
 import { ai, from, KEYS, listOf, plan, reached, SMALL } from "./lists.ts";
 import { refusedWith, value, world } from "./support.ts";
 
