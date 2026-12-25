@@ -142,7 +142,7 @@ export const mentionFrontier = (state: State): FrontierSource => ({
         if (reference === null || n < from) continue;
         if (items.length === most) return true;
         const [drawn] = state.rows(
-          sql`SELECT 1 AS held FROM ${DRAWN} WHERE document = ${document} AND stated = '' AND kind = 'names' AND thing = ${n} LIMIT 1`,
+          sql`SELECT 1 AS held FROM ${DRAWN} WHERE document = ${document} AND stated = '' AND kind = 'names' AND thing = ${n} AND held <> '' LIMIT 1`,
         );
         items.push({
           subject: { kind: "reference", reference, document },

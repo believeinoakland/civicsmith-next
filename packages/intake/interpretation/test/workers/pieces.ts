@@ -1,7 +1,7 @@
 // Readings as the ladder of `found/reading` ends them, made by hand of a few words: a document of pages, some of them
 // read by an engine, missing, or showing a picture; one of paragraphs; and one of rows.
 import type { Unit } from "@civicsmith/found-formats";
-import type { Extent } from "@civicsmith/found-passages";
+import type { ContainerKind, Extent } from "@civicsmith/found-passages";
 import {
   composeChain,
   type FinishedReading,
@@ -12,15 +12,19 @@ import {
 } from "@civicsmith/found-reading";
 import { sha256 } from "@civicsmith/kernel-grammar";
 
-export type Format = "text" | "html" | "delimited" | "pdf";
+export type Format = "text" | "html" | "delimited" | "pdf" | "docx" | "xlsx";
 /** What else is so of a reading: which pages an engine read, which gave no text, and which show a picture nobody read;
  *  the build of the program that read it; and why it was refused whole. */
 export type How = {
   readonly machine?: readonly number[];
   readonly missing?: readonly number[];
+  /** Why those gave none, where it isn't that their reader failed, for which no reading is taken in place of another. */
+  readonly lost?: PageRecord["unread"];
   readonly pictures?: readonly number[];
   readonly build?: string;
   readonly refused?: FinishedReading["stated"];
+  /** The units as a reader of the file gave them, in place of those made here of each text. */
+  readonly units?: readonly Unit[];
 };
 /** Where a page shows its picture. */
 export const PICTURED = [10, 10, 60, 60] as const;
@@ -41,14 +45,39 @@ const producerOf = (isMachine: boolean, build: string): PageProducer =>
 
 const placeOf = (format: Format, n: number): Extent => {
   if (format === "pdf") return { kind: "pdf-page", ref: `p. ${n + 1}`, page: n };
-  if (format === "delimited")
-    return { kind: "sheet-range", ref: `row ${n + 1}`, sheet: "", range: `A${n + 1}:H${n + 1}` };
+  if (isSheet(format))
+    return {
+      kind: "sheet-range",
+      ref: `row ${n + 1}`,
+      sheet: format === "xlsx" ? SHEET : "csv",
+      range: `A${n + 1}:H${n + 1}`,
+    };
   return { kind: "doc-para", ref: `¶${n + 1}`, para: n };
 };
-const CONTAINER = { pdf: "pdf", delimited: "delimited", html: "html", text: "text" } as const;
+/** The sheet of a workbook. */
+export const SHEET = "Budget";
+const CONTAINER = {
+  pdf: "pdf",
+  delimited: "delimited",
+  html: "html",
+  text: "text",
+  docx: "docx",
+  xlsx: "xlsx",
+} as const;
+/** What a place in a document of each format is judged against. */
+const JUDGED: Readonly<Record<Format, ContainerKind>> = {
+  pdf: "pdf",
+  delimited: "spreadsheet",
+  html: "web-page",
+  text: "plain-text",
+  docx: "word-processing",
+  xlsx: "spreadsheet",
+};
+const NO_GRID = { formatRows: null, formatColumns: null, usedRange: null } as const;
+const isSheet = (format: Format): boolean => format === "delimited" || format === "xlsx";
 
 export function readingOf(format: Format, texts: readonly string[], how: How = {}) {
-  const { machine = [], missing = [], pictures = [], build = "b1", refused = null } = how;
+  const { machine = [], missing = [], pictures = [], build = "b1", refused = null, lost = "page-unreadable" } = how;
   const isPaged = format === "pdf";
   const given = texts.map((text, n) => ({ n, text, isRead: text.trim() !== "" && !missing.includes(n) }));
   const read = given.filter(({ isRead }) => isRead);
@@ -84,7 +113,7 @@ export function readingOf(format: Format, texts: readonly string[], how: How = {
             rect,
             areaShare: null,
           })),
-          unread: missing.includes(n) ? "page-unreadable" : null,
+          unread: missing.includes(n) ? lost : null,
           refusal: null,
           pictures: pictures.includes(n) ? [PICTURED] : [],
           unreadPictures: pictures.includes(n) ? 1 : 0,
@@ -94,10 +123,10 @@ export function readingOf(format: Format, texts: readonly string[], how: How = {
       )
     : [];
   const counters = { written: read.length, skipped: 0, owed: 0, failed: missing.length };
-  const units = read.map(
+  const made = read.map(
     ({ n, text }): Unit => ({
       seq: n,
-      kind: format === "delimited" ? "sheet-rows" : "body",
+      kind: isSheet(format) ? "sheet-rows" : "body",
       place: placeOf(format, n),
       text,
       lead: "",
@@ -109,6 +138,7 @@ export function readingOf(format: Format, texts: readonly string[], how: How = {
       lineRows: null,
     }),
   );
+  const units = how.units ?? made;
   const piece: ReadingPiece = {
     n: 0,
     units,
@@ -149,14 +179,15 @@ export function readingOf(format: Format, texts: readonly string[], how: How = {
     facts:
       refused === null
         ? {
-            container: CONTAINER[format] as never,
+            container: JUDGED[format],
             pages: isPaged ? texts.length : null,
             pageBoxes: new Map(isPaged ? texts.map((_, n) => [n, [0, 0, 612, 792] as const]) : []),
-            paragraphs: format === "text" || format === "html" ? texts.length : null,
+            paragraphs: isPaged || isSheet(format) ? null : texts.length,
             slides: null,
             shapes: null,
-            tables: null,
-            sheets: null,
+            tables: format === "docx" ? new Set(units.flatMap(({ cell }) => cell?.table ?? [])).size : null,
+            sheets:
+              format === "xlsx" ? new Map([[SHEET, NO_GRID]]) : isSheet(format) ? new Map([["csv", NO_GRID]]) : null,
             parts: null,
           }
         : null,

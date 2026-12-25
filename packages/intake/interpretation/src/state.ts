@@ -12,6 +12,8 @@
 //   how a part stands, whose turn it is, how often it was tried                                    PART_KIND
 //   why a part is interpreted, and whether its dates were given for that reason                    PART_REASON
 //   what was drawn from a part or a stated name, where it is held, and so whether a name resolved  DRAWN
+//   which files an agenda's links lead to, for the parts that wait for one                         AGENDA_LINK
+//   how the cells of a range stand                                                                 the file, each time
 //   whether a proposal is open, and what each name in it earns                                     PROPOSAL
 //   what a member stated, how they took it up, and whether it was withdrawn                        STATED
 //   whether a stated name is still to be resolved                                                  STATED_OWED
@@ -30,15 +32,24 @@
 //
 // One kind of interpretation of a part (PART_KIND), as the table before `PART_ASK_ID` of the contract has it: `stands`
 // is `waiting`, `done` or `not_done`; `tries` counts what that table counts, and goes back to none with each new
-// `waiting`, but where it says that no try is counted; `taken_until` is the claim of the run at it, and what is
-// written after that instant, or of another reading than the one held, is not kept. Between them the parts of the code
-// move a row so, and nobody else does:
+// `waiting`, but where it says that no try is counted; `taken_until` is the claim of the run at it, by which that run is
+// known: what is written after that instant, under another claim, or of another reading than the one held, is not kept.
+// Between them the parts of the code move a row so, and nobody else does:
 //
-//   opened, cited, asked for, accepted    whoever answers those acts, as the contract's table says; the turn is `asked`
-//   taken, done, not_done, tried again    the two consumers
-//   the text is another, or was cleared   `landKind`, `voidKind`: done and not_done to waiting, the turn `again`
+//   opened, cited, asked for, accepted    `keepPart`, as the contract's table says; the turn is `asked`
+//   the document is not in use or read    a consumer whose turn it was: it is `parked`, and wakes nobody
+//   taken, its try counted                `taken` of the two consumers, before anything is waited for
+//   done, not_done                        `Run.end`, in the commit that finds all it rests on as it was
+//   the run finds something else held     `interpret`: free again, the try taken back
+//   the run died, or a package refused    nobody: its claim runs out; at the third try `interpret` or `taken`: not_done
+//   the text is another, or was cleared   `landKind`, `voidKind`: done and not_done to waiting, the turn `again`; its
+//                                         dates are owed anew to each reason; none is `parked`
 //   a picture's words land                `followPicture`: likewise, of `agenda_files`, and of `no_text` at its place
 //   a file at a link comes into use       the consumer `part-again`: likewise, of `agenda_files`
+//   the document comes into use           the same: its kinds are `parked` no more
+//
+// The dates of a part that is `done` are owed to a request or a finding made since (PART_REASON, `dates_given`): a run
+// gives them, and the part is `done` throughout.
 //
 // A proposal (PROPOSAL): open, until `acceptReading` makes it `taken` or `declineReading` makes it `set_aside`, each for
 // good. A stated reading (STATED): stands, until `withdrawStated` withdraws it, for good. The names of one (STATED_OWED):

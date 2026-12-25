@@ -7,22 +7,10 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../capture"
-    },
-    {
-      "path": "../file-safety"
-    },
-    {
-      "path": "../review"
-    },
-    {
-      "path": "../text"
-    },
-    {
-      "path": "../withholding"
-    },
-    {
       "path": "../../found/formats"
+    },
+    {
+      "path": "../../found/formats-pdf"
     },
     {
       "path": "../../found/jurisdictions"
@@ -77,6 +65,24 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../addresses"
+    },
+    {
+      "path": "../capture"
+    },
+    {
+      "path": "../file-safety"
+    },
+    {
+      "path": "../review"
+    },
+    {
+      "path": "../text"
+    },
+    {
+      "path": "../withholding"
     }
   ]
 }

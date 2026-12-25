@@ -115,7 +115,7 @@ export type FoundHeld = Pick<Found, "type" | "version" | "why" | "ofPart" | "cut
   readonly count: number;
   readonly entered: number;
 };
-const orNull = (value: unknown) => (value === null || value === undefined ? null : String(value));
+export const orNull = (value: unknown) => (value === null || value === undefined ? null : String(value));
 const heldOf = (row: Row): FoundHeld => ({
   type: orNull(row.type),
   version: orNull(row.version),

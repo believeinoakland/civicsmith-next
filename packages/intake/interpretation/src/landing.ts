@@ -4,19 +4,21 @@ import { type Extent, extentCovers } from "@civicsmith/found-passages";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { renumber } from "./drawing.ts";
 import { dropFound, Found, writeFound } from "./found.ts";
 import { judgesNow } from "./kinds.ts";
 import { recordRun } from "./looking.ts";
 import { dropWords, writeWords } from "./names.ts";
+import { AGENDA, keepAgenda } from "./parts.ts";
 import { enteredAt, Landing, runIn, type State, textStands } from "./state.ts";
-import { DRAWN, PART, PART_KIND } from "./tables.ts";
+import { PART, PART_KIND, PART_REASON } from "./tables.ts";
 
 /** Has a kind of interpretation that ended wait once more by itself, its tries counted anew. One that waits already
  *  goes on waiting, with its turn: a run at it finds another reading held, and writes nothing. */
-function waitAgain(state: State, tx: Transaction, part: number, kind: string): void {
+export function waitAgain(state: State, tx: Transaction, part: number, kind: string): void {
   runIn(
     tx,
-    sql`UPDATE ${PART_KIND} SET stands = 'waiting', turn = 'again', since = ${state.instant()}, tries = 0, taken_until = NULL, found = NULL, resolved = NULL, why = NULL, why_owner = NULL WHERE part = ${part} AND kind = ${kind} AND stands <> 'waiting'`,
+    sql`UPDATE ${PART_KIND} SET stands = 'waiting', turn = 'again', parked = 0, since = ${state.instant()}, tries = 0, taken_until = NULL, found = NULL, resolved = NULL, why = NULL WHERE part = ${part} AND kind = ${kind} AND stands <> 'waiting'`,
   );
 }
 type Ended = { readonly part: number; readonly kind: string; readonly place: Extent; readonly why: string | null };
@@ -33,10 +35,14 @@ const ended = (tx: Transaction, document: string): readonly Ended[] =>
 /** The page a place is on, `null` where it is on none, as the whole of a document. */
 const pageOf = (place: Extent): number | null =>
   "page" in place && typeof place.page === "number" ? place.page : null;
-/** What was drawn stays where it is held; which of the things now found it is of, whoever interprets the part anew
- *  says. */
-const unnumber = (tx: Transaction, document: string): void =>
-  void runIn(tx, sql`UPDATE ${DRAWN} SET thing = NULL WHERE document = ${document} AND stated = ''`);
+/** Has the consumers look again at what waited for the document to be read, and has the dates of some parts given anew
+ *  for each reason, from the text that is read now. */
+function wake(tx: Transaction, document: string, isOn: (place: Extent) => boolean): void {
+  runIn(tx, sql`UPDATE ${PART_KIND} SET parked = 0 WHERE document = ${document}`);
+  for (const row of runIn(tx, sql`SELECT part, place FROM ${PART} WHERE document = ${document}`))
+    if (isOn(JSON.parse(String(row.place))))
+      runIn(tx, sql`UPDATE ${PART_REASON} SET dates_given = 0 WHERE part = ${Number(row.part)}`);
+}
 
 const foundOf = (state: State, ctx: Parameters<typeof C.landKind>[2], document: string, given: C.KindFound | null) => {
   if (given !== null) {
@@ -64,11 +70,14 @@ export const landKind: typeof C.landKind = (kinds, tx, ctx, document, given, pag
   const entered = enteredAt(state, document);
   writeFound(own, found, { at, judges: judgesNow().all, entered });
   writeWords(own, { document, entered, stated: "" }, found.things);
-  unnumber(own, document);
-  for (const { part, kind, place } of ended(own, document)) {
+  renumber(own, document, found.things);
+  const isOn = (place: Extent): boolean => {
     const page = pageOf(place);
-    if (pages === null || page === null || pages.includes(page)) waitAgain(state, own, part, kind);
-  }
+    return pages === null || page === null || pages.includes(page);
+  };
+  if (found.type === AGENDA) keepAgenda(state, own, document);
+  for (const { part, kind, place } of ended(own, document)) if (isOn(place)) waitAgain(state, own, part, kind);
+  wake(own, document, isOn);
   recordRun(state, tx, ctx, found, at);
 };
 
@@ -86,6 +95,7 @@ export const voidKind: typeof C.voidKind = (kinds, tx, document: Id<string>) => 
   const own = state.join(tx);
   dropFound(own, document);
   dropWords(own, document, "");
-  unnumber(own, document);
+  renumber(own, document, []);
   for (const { part, kind } of ended(own, document)) waitAgain(state, own, part, kind);
+  wake(own, document, () => true);
 };

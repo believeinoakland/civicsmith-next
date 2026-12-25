@@ -7,9 +7,11 @@ import {
   glyphs,
   type ReadContext,
   type Reading,
+  type SourceRef,
   type Stretch,
 } from "@civicsmith/found-recognisers";
 import type { BodyText } from "@civicsmith/intake-text";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import { READ, WordsLacking } from "./civic.ts";
@@ -18,7 +20,7 @@ import { Found, type StretchKept, type Thing } from "./found.ts";
 import { isOwnText, TextGiven, type UnitGiven } from "./given.ts";
 import { aboutDocument, budgetSheets, contextOf, FileNotHad, kindsFor, readsMarkup } from "./kinds.ts";
 import { Landing, type State } from "./state.ts";
-import { asJson } from "./values.ts";
+import { asJson, isObject } from "./values.ts";
 
 /** Every text a thing found holds. */
 const textsIn = (value: unknown): readonly string[] => {
@@ -77,8 +79,25 @@ function thingOf(entity: Entity, given: TextGiven, leaving: Leaving, machineRead
 }
 
 /** What a reading says of the document whole: all of it but what stands elsewhere. */
-function factsOf({ entities: _, why: _w, at: _a, alsoSatisfies: _s, [READ]: _r, ...facts }: Reading): Thing["facts"] {
-  return asJson(facts) as Thing["facts"];
+function factsOf(
+  { entities: _, why: _w, at: _a, alsoSatisfies: _s, [READ]: _r, ...facts }: Reading,
+  given: TextGiven,
+): Thing["facts"] {
+  return placed(asJson(facts), given) as Thing["facts"];
+}
+/** A fact with each `source` in it as the place it is, since a reader hands back what `locate` answered, which names a
+ *  piece of the text given. */
+function placed(value: JsonValue, given: TextGiven): JsonValue {
+  if (Array.isArray(value)) return value.map((one: JsonValue) => placed(one, given));
+  if (!isObject(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([name, one]) => [
+      name,
+      name === "source" && isObject(one) && (one.kind === "pdf-page" || one.kind === "doc-para")
+        ? asJson(given.pieceOf(one as SourceRef)?.place ?? null)
+        : placed(one as JsonValue, given),
+    ]),
+  );
 }
 
 const isUndetermined = (text: string): boolean => {
@@ -169,7 +188,7 @@ async function foundIn(state: State, ctx: CallContext, document: string, text: B
     ...ran,
     cutAt: given.cutAt,
     machineRead,
-    facts: contacts.leaving(ran.type).facts(factsOf(of.reading)),
+    facts: contacts.leaving(ran.type).facts(factsOf(of.reading, given)),
     things: of.reading.entities.map((entity) => thingOf(entity, given, contacts.leaving(ran.type), machineRead)),
   });
 }

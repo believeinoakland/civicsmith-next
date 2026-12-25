@@ -2131,6 +2131,9 @@ importers:
       '@civicsmith/found-formats':
         specifier: workspace:*
         version: link:../../found/formats
+      '@civicsmith/found-formats-pdf':
+        specifier: workspace:*
+        version: link:../../found/formats-pdf
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
@@ -2152,6 +2155,9 @@ importers:
       '@civicsmith/found-text-chain':
         specifier: workspace:*
         version: link:../../found/text-chain
+      '@civicsmith/intake-addresses':
+        specifier: workspace:*
+        version: link:../addresses
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../capture
@@ -2222,12 +2228,21 @@ importers:
       '@civicsmith/kernel-credentials':
         specifier: workspace:*
         version: link:../../kernel/credentials
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
+      '@civicsmith/substrate-traverse':
+        specifier: workspace:*
+        version: link:../../substrate/traverse
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

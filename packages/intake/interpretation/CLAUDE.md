@@ -69,6 +69,11 @@ The head of `src/state.ts` has which place answers each fact, and the tables of 
 - `ops.ts`: every op declared, with its parser and what the assistant is told of it. `positions.ts`: the opaque positions of every paged read.
 - `saying.ts`: `contentOf`, `contentRead`, `documentsNaming`. `stated.ts`: a stated reading as a search shows it, and whether its document still has its words.
 - `comparing.ts`, `meaning.ts`, `differing.ts`: `compareCaptures`. `assessChange` of `found/recognisers` judges every layer: `comparing.ts` gives it the bytes (of a file that is no web page, its digest in their place) and tells its answer, `meaning.ts` gives it the one kind whose judgment is of the two readings made anew here, and `differing.ts` says whether two texts read alike.
+- `parts.ts`, `asking.ts`: what is kept of a part, how it is shown and in what order; and the acts by which one comes to be interpreted. `interpretFor` is what every one of them goes through. An opening is written as the system's own act, so that nothing says whose it was.
+- `turns.ts`, `running.ts`: the two consumers, what each takes next, and one run under its claim. Whatever a run gives or writes goes through `Run.give` and `Run.write`, which ask anew whether what it rests on is held; a run that must begin once more answers `false`.
+- `drawing.ts`: names and the document's own dates. `renumber` says, as a reading lands, which names drawn before it still gives; `markGone` tells the package that holds the others.
+- `filing.ts`, `links.ts`, `agenda.ts`: an agenda's files. `agenda.ts` says which item a stretch of the text is of, and is pure; `links.ts` where each link stands: an office file's come from `intake/text`, a web page's and a PDF's from the file, a PDF's placed by the words it shows.
+- `cells.ts`, `grid.ts`: the cells of a range or a table, read from the file each time. `bearing.ts`: the parts that hold a purpose's words.
 - `start.ts`, `work.ts`, `forgetting.ts`: the start, the lists of consumers and ops, and what goes with a document.
 
 A kind's version in `civic.ts` goes up whenever what that file makes of a reading could change.
@@ -77,8 +82,8 @@ An item whose code isn't there is bound to `later` (`src/later.ts`), which throw
 
 ## Dependencies
 
-- `intake/text`: the text, and what of it is missing. `intake/capture`, `intake/review`: a document's address and its page's links. `intake/file-safety`: the file and whether it is in use. `intake/withholding`: what must be forgotten.
-- `found/recognisers`, `readers-civic`, `jurisdictions`: the readers of each kind, and what finds telephone numbers and streets. `found/formats`, `passages`, `reading`, `runtime-limits`, `text-chain`: cells, places, limits and chains.
+- `intake/text`: the text, and what of it is missing. `intake/capture`, `intake/review`: a document's address and its page's links. `intake/file-safety`: the file and whether it is in use. `intake/withholding`: what must be forgotten. `intake/addresses`: an address in the form a document is found by.
+- `found/recognisers`, `readers-civic`, `jurisdictions`: the readers of each kind, and what finds telephone numbers and streets. `found/formats`, `passages`, `reading`, `runtime-limits`, `text-chain`: cells, places, limits and chains. `found/formats-pdf`: a PDF's links, and the words each shows.
 - `substrate/entities`, `ties`, `time`: who is given the names, memberships and dates drawn, by ops alone.
 - `slice/looks`: the log of looks. `kernel/work`: the work members are asked for.
 - `kernel/authority`, `grammar`, `ops`, `record`, `scheduler`, `store`: the ops, sight, consumers and storage.

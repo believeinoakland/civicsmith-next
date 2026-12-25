@@ -1,11 +1,20 @@
 // The ops this package declares, each with the parser its arguments enter by: the door uses it for a request, and
 // `work.ts` for a call by another package.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
-import { type CallerClass, declareOp, type LookNature, type ModelUse, type Op, shapes } from "@civicsmith/kernel-ops";
+import {
+  type AuthoredNature,
+  type CallerClass,
+  declareOp,
+  type LookNature,
+  type ModelUse,
+  type Op,
+  type RungOrGround,
+  shapes,
+} from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { wordsOf } from "./names.ts";
-import { type Check, isObject, must, number, orNull, parser, text } from "./values.ts";
+import { type Check, isObject, json, must, number, orNull, parser, text } from "./values.ts";
 
 type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 type Parser<A> = (input: unknown) => Outcome<A, "arguments_malformed">;
@@ -24,6 +33,23 @@ const look = <A, T extends JsonValue, K extends string>(
   return must(declareOp<A, "one", T, K, LookNature>(spec), `the op ${name}`);
 };
 
+/** An act of a member's own session. */
+const act = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+  weight: RungOrGround,
+): Op<A, T, K, AuthoredNature> => {
+  const spec = {
+    ...base,
+    name,
+    classes: ["interface"] as const,
+    nature: "authored",
+    weight: { ...weight, neverUndone: false, effectOutside: false },
+    parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+  } as const;
+  return must(declareOp<A, "one", T, K, AuthoredNature>(spec), `the op ${name}`);
+};
+
 /** What a name is asked by: a key, or a label with a word in it. */
 const names: Check = (value) => {
   if (!isObject(value) || Object.keys(value).length !== 1) return false;
@@ -32,10 +58,27 @@ const names: Check = (value) => {
   return text(label) && wordsOf(label as string).length > 0;
 };
 
+/** What something is for: a question and a project, each `null` where there is none. Whether the call sees them, the act
+ *  judges. */
+const purpose: Check = (value) =>
+  isObject(value) &&
+  Object.keys(value).length === 2 &&
+  [value.question, value.project].every((id) => id === null || (text(id) && id !== ""));
+
 export const PARSE = {
   contentOf: parser<ArgsOf<typeof C.contentOf>>({ document: text, after: orNull(text), limit: number }),
   documentsNaming: parser<ArgsOf<typeof C.documentsNaming>>({ names, after: orNull(text), limit: number }),
   compareCaptures: parser<ArgsOf<typeof C.compareCaptures>>({ before: text, after: text }),
+  interpretedParts: parser<ArgsOf<typeof C.interpretedParts>>({ document: text, after: orNull(text), limit: number }),
+  openPart: parser<ArgsOf<typeof C.openPart>>({ document: text, part: json }),
+  interpretPart: parser<ArgsOf<typeof C.interpretPart>>({ document: text, part: json, for: purpose }),
+  proposedParts: parser<ArgsOf<typeof C.proposedParts>>({
+    document: text,
+    for: purpose,
+    after: orNull(text),
+    limit: number,
+  }),
+  cellsIn: parser<ArgsOf<typeof C.cellsIn>>({ document: text, part: json, fromRow: orNull(number) }),
 };
 
 const said = shapes.text;
@@ -49,7 +92,7 @@ export const contentOf: typeof C.contentOf = look("content_of", PARSE.contentOf,
     limit: shapes.whole("How many things named to answer at most.", { least: 1, most: 50 }),
   }),
 });
-export const documentsNaming: typeof C.documentsNaming = look("documents_naming", PARSE.documentsNaming, {
+export const documentsNaming: typeof C.documentsNaming = look("find_documents_naming", PARSE.documentsNaming, {
   purpose:
     "Finds the documents that name something, newest first, by the key its source gives it or by a name. A document not listed may be unread, so an empty answer says nothing about what other documents name.",
   args: shapes.record("What is named.", {
@@ -76,3 +119,28 @@ export const compareCaptures: typeof C.compareCaptures = look(
   },
   ["scheduler"],
 );
+
+// ---- parts ----
+
+export const interpretedParts: typeof C.interpretedParts = look("interpreted_parts", PARSE.interpretedParts, {
+  purpose:
+    "Lists the parts of a document that are interpreted, or are to be, and how each kind of interpretation stands. What is not listed is whole and searchable, and is not late.",
+  args: shapes.record("Which document, and which page of its parts.", {
+    document: said("The document's id."),
+    after,
+    limit: shapes.whole("How many parts to answer at most.", { least: 1, most: 50 }),
+  }),
+});
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+export const openPart: typeof C.openPart = act("open_part", PARSE.openPart, { rung: null, ground: "machinery" });
+export const interpretPart: typeof C.interpretPart = act("interpret_part", PARSE.interpretPart, { rung: "reversible" });
+export const proposedParts: typeof C.proposedParts = look("proposed_parts", PARSE.proposedParts, null);
+export const cellsIn: typeof C.cellsIn = look("cells_in", PARSE.cellsIn, {
+  purpose:
+    "Reads the cells of an interpreted range of a sheet, or table of a word-processing document, row by row. No row is taken for a header, and no formula is worked out.",
+  args: shapes.record("Which cells.", {
+    document: said("The document's id."),
+    part: shapes.json("The place of the range or the table, exactly as `interpreted_parts` answered it."),
+    fromRow: shapes.orNull(shapes.whole("The row to begin at, which the answer before gave as `nextRow`, or null.")),
+  }),
+});

@@ -78,21 +78,23 @@ export const NAME_WORDS = table(
 
 // ---- the parts interpreted ----
 
-/** A part: its place, as JSON and in its canonical form. */
+/** A part: its place, as JSON and in its canonical form. When it came to be one is not kept, since nobody is told. */
 export const PART = table(
   "part",
   (t) => [
-    sql`CREATE TABLE ${t} (part INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, place TEXT NOT NULL, canonical TEXT NOT NULL, at TEXT NOT NULL, UNIQUE (document, canonical))`,
+    sql`CREATE TABLE ${t} (part INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, place TEXT NOT NULL, canonical TEXT NOT NULL, UNIQUE (document, canonical))`,
   ],
   NEVER,
 );
-/** How one kind of interpretation of a part stands, by the table in `state.ts`. `turn` says whose it is while it waits:
- *  `asked`, the consumer of what somebody waits for, or `again`. `taken_until` is when the claim on its run ends. */
+/** How one kind of interpretation of a part stands, by the table in `state.ts`, and `since` when. `turn` says whose it
+ *  is while it waits: `asked`, the consumer of what somebody waits for, or `again`. `parked` says that its document was
+ *  out of use or not read when its turn came, so that no consumer wakes for it before one of the two has changed.
+ *  `taken_until` is when the claim on its run ends, by which that run is known. */
 export const PART_KIND = table(
   "part_kind",
   (t) => [
-    sql`CREATE TABLE ${t} (part INTEGER NOT NULL, kind TEXT NOT NULL, document TEXT NOT NULL, stands TEXT NOT NULL, turn TEXT NOT NULL, since TEXT NOT NULL, tries INTEGER NOT NULL, taken_until TEXT, found INTEGER, resolved INTEGER, why TEXT, why_owner TEXT, PRIMARY KEY (part, kind)) WITHOUT ROWID`,
-    sql`CREATE INDEX ${t}_waiting ON ${t} (stands, turn, since)`,
+    sql`CREATE TABLE ${t} (part INTEGER NOT NULL, kind TEXT NOT NULL, document TEXT NOT NULL, stands TEXT NOT NULL, turn TEXT NOT NULL, parked INTEGER NOT NULL, since TEXT NOT NULL, tries INTEGER NOT NULL, taken_until TEXT, found INTEGER, resolved INTEGER, why TEXT, PRIMARY KEY (part, kind)) WITHOUT ROWID`,
+    sql`CREATE INDEX ${t}_waiting ON ${t} (stands, parked, turn, since)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   NEVER,
@@ -108,15 +110,18 @@ export const PART_REASON = table(
   ],
   NEVER,
 );
-/** What was drawn from a part and given to the package that holds it: the kind, what tells the same thing in another
- *  reading (`mark`), the id under which it is held there, and the number of the thing it was drawn from in the reading
- *  held, `null` once that reading is another. `stated` is the stated reading a name was resolved from, empty for a part. */
+/** What was drawn from a part and given to the package that holds it: the kind; what tells the same thing in another
+ *  reading (`mark`, a digest); what was given there, as JSON, by which it is told of again, and the place it was drawn
+ *  from; and the id it is held by: a name's entity, empty for one that matched none, a date's own id, or the document
+ *  that a file is. `thing` is the number of the name it was drawn from in the reading held, `null` where that reading no
+ *  longer gives it, and for the other kinds; `gone` whether the package that holds it was told that. `stated` is the
+ *  stated reading a name was resolved from, empty for a part. */
 export const DRAWN = table(
   "drawn",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, part INTEGER, stated TEXT NOT NULL, kind TEXT NOT NULL, mark TEXT NOT NULL, held TEXT NOT NULL, thing INTEGER, gone INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, part INTEGER, stated TEXT NOT NULL, kind TEXT NOT NULL, mark TEXT NOT NULL, given TEXT NOT NULL, place TEXT NOT NULL, held TEXT NOT NULL, thing INTEGER, gone INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document, stated, thing)`,
-    sql`CREATE INDEX ${t}_by_part ON ${t} (part, kind)`,
+    sql`CREATE INDEX ${t}_by_part ON ${t} (part, kind, mark)`,
   ],
   NEVER,
 );

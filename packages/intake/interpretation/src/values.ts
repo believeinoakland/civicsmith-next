@@ -55,3 +55,15 @@ export const limitOf = (value: number, most: number): number =>
 
 /** A reader's value as the JSON it is kept as: what JSON has no form for is left out. */
 export const asJson = (value: unknown): JsonValue => (value === undefined ? null : JSON.parse(JSON.stringify(value)));
+
+/** A list's items by what each goes by, the groups and the items in the order they came in. */
+export function grouped<T, K>(items: Iterable<T>, by: (item: T) => K): Map<K, T[]> {
+  const groups = new Map<K, T[]>();
+  for (const item of items) {
+    const key = by(item);
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, [item]);
+    else group.push(item);
+  }
+  return groups;
+}

@@ -111,6 +111,8 @@ import type {
   WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type { Looks } from "@civicsmith/slice-looks";
+import { interpretCited as interpretCitedImpl } from "./src/asking.ts";
+import { registerPurposeWords as registerPurposeWordsImpl } from "./src/bearing.ts";
 import {
   CLEANED_MAX as CLEANED_MAXImpl,
   INTERPRETATION_PACKAGE as INTERPRETATION_PACKAGEImpl,
@@ -128,9 +130,14 @@ import {
 } from "./src/landing.ts";
 import { later } from "./src/later.ts";
 import {
+  cellsIn as cellsInImpl,
   compareCaptures as compareCapturesImpl,
   contentOf as contentOfImpl,
   documentsNaming as documentsNamingImpl,
+  interpretedParts as interpretedPartsImpl,
+  interpretPart as interpretPartImpl,
+  openPart as openPartImpl,
+  proposedParts as proposedPartsImpl,
 } from "./src/ops.ts";
 import { readAsKind as readAsKindImpl } from "./src/reading.ts";
 import { INTERPRETATION_READINGS as INTERPRETATION_READINGSImpl } from "./src/readings.ts";
@@ -612,7 +619,7 @@ export const interpretedParts: Op<
   AcquisitionPage<InterpretedPart>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed,
   "look"
-> = later("interpretedParts");
+> = interpretedPartsImpl;
 
 /** Takes a document and a part of it a member has open, and has it interpreted where it is not yet, but for its dates,
  *  answering how it stands. What is kept is that the part is interpreted, and never that it was opening it that had it
@@ -627,7 +634,7 @@ export const openPart: Op<
   InterpretedPart,
   ArgumentsMalformed | NotASession | DocumentUnknown | DocumentNotInUse | NoText | PlaceRefused,
   "authored"
-> = later("openPart");
+> = openPartImpl;
 
 /** Takes a document, a part of it (the whole, where that is what is named) and what it is for, and asks for the part
  *  to be interpreted, as the member's act, answering it. A long part is interpreted in the background. Of a document
@@ -649,7 +656,7 @@ export const interpretPart: Op<
   | PlaceRefused
   | PurposeUnknown,
   "authored"
-> = later("interpretPart");
+> = interpretPartImpl;
 
 /** Takes the handle, the context of the call that cited it, or of the citing package's own scheduled call that hands it
  *  over later, a document, the part cited and the finding that cites it, already committed with its edge to the
@@ -669,7 +676,7 @@ export const interpretCited: (
   interpreting: Interpreting,
   ctx: CallContext,
   cited: { readonly document: Id<string>; readonly part: Extent; readonly finding: Id<string> },
-) => Promise<Outcome<true, DocumentUnknown | PlaceOutside, Partial<PlaceFinding>>> = later("interpretCited");
+) => Promise<Outcome<true, DocumentUnknown | PlaceOutside, Partial<PlaceFinding>>> = interpretCitedImpl;
 
 /** A part proposed for interpreting without any machine model: its place, and the words of the question or project
  *  found there. It is a proposal, worked out as it is asked for and kept nowhere, and is interpreted only once a
@@ -693,7 +700,7 @@ export type PurposeWordsRegistered = "purpose_words_registered";
 export const registerPurposeWords: (
   interpreting: Interpreting,
   reader: PurposeWordsReader,
-) => Outcome<true, PurposeWordsRegistered> = later("registerPurposeWords");
+) => Outcome<true, PurposeWordsRegistered> = registerPurposeWordsImpl;
 
 /** The words of the question or project cannot be read. */
 export type WordsUnreadable = "words_unreadable";
@@ -715,7 +722,7 @@ export const proposedParts: Op<
   | WordsUnreadable
   | PositionMalformed,
   "look"
-> = later("proposedParts");
+> = proposedPartsImpl;
 
 /** The part is not interpreted in this copy: nobody has opened it, cited it or asked for it since the copy was made or
  *  put back. */
@@ -773,7 +780,7 @@ export const cellsIn: Op<
   | CellsUnreadable
   | FilesUnavailable,
   "look"
-> = later("cellsIn");
+> = cellsInImpl;
 
 // ---- readings a machine proposes, and readings members state ----
 //

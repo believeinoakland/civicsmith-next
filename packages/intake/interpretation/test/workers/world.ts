@@ -5,7 +5,9 @@
 import assert from "node:assert/strict";
 import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
+import type { DocumentFormat } from "@civicsmith/found-formats";
 import { combine, get } from "@civicsmith/found-jurisdictions";
+import { checkExtentBounds } from "@civicsmith/found-passages";
 import { readPicture } from "@civicsmith/found-reading";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
@@ -28,6 +30,7 @@ import {
   type BodyEnded,
   beginBody,
   bodyText,
+  citedFacts,
   endBody,
   landPicture,
   landPiece,
@@ -41,6 +44,7 @@ import {
   textsHeld,
 } from "@civicsmith/intake-text";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
+import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
 import {
   type Id,
   type Instant,
@@ -67,13 +71,14 @@ import {
   type SessionId,
   serve,
 } from "@civicsmith/kernel-ops";
+import { readPassage, registerPassageReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   type BundleType,
   bindRecordPackage,
   createRecord,
+  heldAndVisible,
   RECORD_PACKAGE,
-  registerEdgeKind,
   registerEveryProjectReader,
   registerProjectReader,
   registerTeamReader,
@@ -103,6 +108,10 @@ import {
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
+import { createEntity, ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import { linksTo, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
+import { registerHypothesisTest, startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
+import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { startCaptureFamily } from "@civicsmith/world-capture";
 import {
@@ -115,6 +124,7 @@ import {
   readAsKind,
   startInterpretation,
 } from "../../contract.ts";
+import { unitsOf } from "./files.ts";
 import { type Format, type How, pictureOf, readingOf } from "./pieces.ts";
 
 export * from "@civicsmith/clock";
@@ -230,7 +240,68 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
   const receipts = holds(PROVENANCE_PACKAGE);
   const provenance = value(startProvenance(receipts.store, recordOf(PROVENANCE_PACKAGE), receipts.ops, clock));
   const reader = { ...holds(READER), record: recordOf(READER) };
-  const linksTo = value(registerEdgeKind(reader.record, "links_to", "A page carries a link to this document."));
+  let text: TextKeeping = NO_TEXT;
+  const profile = get("oakland-alameda" as never) ?? assert.fail("the profile is not held");
+  const place = combine([profile]);
+  if (!place.ok) assert.fail("the jurisdiction's profile does not combine");
+
+  // What is drawn is given to these; `linksTo` is what a page's links are written as.
+  const dimensions = createDimensions();
+  const dimensionOf = (of: PackageDeclaration) => value(bindDimensionPackage(dimensions, of));
+  const jurisdiction = (() => place) as never;
+  const own = holds(ENTITIES_PACKAGE);
+  const isSeen = (ctx: CallContext, document: string) => heldAndVisible(reader.record, ctx, document as never).ok;
+  const entities = value(startEntities(own.store, own.ops, dimensionOf(ENTITIES_PACKAGE), jurisdiction, isSeen, clock));
+  value(
+    registerPassageJudge(
+      entities,
+      async (ctx, passage) => {
+        const read = await readPassage(reader.record, ctx, passage as never, null);
+        return read.ok ? { ok: true, value: { bounds: read.value.bounds } } : (read as never);
+      },
+      (ctx, document) => {
+        const held = heldAndVisible(reader.record, ctx, document);
+        return held.ok && held.value.held === "bundle"
+          ? { inUse: held.value.inUse, heldFor: held.value.heldFor }
+          : { inUse: false, heldFor: null };
+      },
+    ),
+  );
+  value(
+    registerPassageReader(record, ({ document, extent }) => {
+      const facts = citedFacts(text, document);
+      return facts.ok
+        ? checkExtentBounds(extent as never, facts.value.facts)
+        : { citable: false, why: "not_citable_yet" };
+    }),
+  );
+  const traverse = value(startTraverse(holds(TRAVERSE_PACKAGE).ops, dimensionsReader(dimensions)));
+  const ties = value(
+    startTies({
+      ...holds(TIES_PACKAGE),
+      dimension: dimensionOf(TIES_PACKAGE),
+      record: recordOf(TIES_PACKAGE),
+      work: value(bindWorkPackage(work, TIES_PACKAGE.name, [THEME_PLACEMENT_WORK])),
+      entities,
+      traverse,
+      jurisdiction,
+      origin: () => ({ origin: null }),
+      clock,
+    }),
+  );
+  const time = value(
+    startTime({
+      ...holds(TIME_PACKAGE),
+      dimension: dimensionOf(TIME_PACKAGE),
+      record: recordOf(TIME_PACKAGE),
+      work: value(bindWorkPackage(work, TIME_PACKAGE.name, [TIME_WORK_KIND])),
+      entities,
+      jurisdiction,
+      clock,
+    }),
+  );
+  value(registerHypothesisTest(time, () => false));
+
   /** What each address serves; one that isn't here can't be reached. */
   const pages = new Map<string, { readonly type: string; readonly body: Uint8Array }>();
   const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
@@ -296,7 +367,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     attesting,
     signIns,
     looks,
-    linksTo,
+    linksTo: linksTo(ties),
     joined: ((project: Id<string>, member: string) => (IN[member] ?? []).includes(project)) as never,
     owners,
     everyProject,
@@ -367,7 +438,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
   );
   value(registerUseReader(record, useReader(safety)));
   const beneath = { ...base, capturing, withholding, safety };
-  let text: TextKeeping = NO_TEXT;
   let landing: TextLanding | null = null;
   if (given.text) {
     const started = value(
@@ -377,9 +447,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     value(registerTextIndex(text, { take: () => undefined, drop: () => undefined, current: () => undefined }));
     value(registerReadingListener(text, () => undefined));
   }
-  const profile = get("oakland-alameda" as never) ?? assert.fail("the profile is not held");
-  const place = combine([profile]);
-  if (!place.ok) assert.fail("the jurisdiction's profile does not combine");
   const { interpreting, kinds }: { readonly interpreting: Interpreting; readonly kinds: KindLanding } = value(
     startInterpretation({
       ...beneath,
@@ -392,6 +459,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
       view: () => place.view,
     }),
   );
+
   const whole = value(await admitCaller(ops, "scheduler"));
   await startScheduler(scheduler);
 
@@ -435,6 +503,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     }
   }
 
+  /** One firing of the scheduler, and no more. */
+  const once = async (): Promise<void> => assert.deepEqual((await fire(scheduler)).threw, [], "a consumer threw");
+
   // ---- documents ----
 
   /** Each document's digest, as the stand-in for acquisition is told it. */
@@ -465,8 +536,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     return document as Id<string>;
   }
   /** Has a member capture an address that serves this now. */
-  async function capture(address: string, body: string, type = "text/html", who: Who = "ann") {
-    pages.set(address, { type, body: bytesOf(body) });
+  async function capture(address: string, body: string | Uint8Array, type = "text/html", who: Who = "ann") {
+    const bytes = typeof body === "string" ? bytesOf(body) : body;
+    pages.set(address, { type, body: bytes });
     const ended = await done(who, captureAddress, {
       address,
       page: "as_served",
@@ -476,7 +548,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
       signIn: null,
     });
     if (ended.outcome !== "captured") assert.fail(`not captured: ${JSON.stringify(ended)}`);
-    digests.set(ended.document, sha256(bytesOf(body)));
+    digests.set(ended.document, sha256(bytes));
     await settle();
     return ended.document as Id<string>;
   }
@@ -531,6 +603,20 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
       }),
     );
   }
+  /** Reads a document as its own file has it, unit by unit. */
+  async function readFile(document: Id<string>, format: Format & DocumentFormat, file: string | Uint8Array) {
+    const units = await unitsOf(typeof file === "string" ? bytesOf(file) : file, format);
+    return read(
+      document,
+      format,
+      units.map(({ text: words }) => words),
+      { units },
+    );
+  }
+  /** Puts a person, a body or an office in the registry, by the name it goes by. */
+  const entity = async (kind: string, label: string): Promise<string> =>
+    (await done("ann", createEntity, { kind, label, aliases: [] })).entity;
+
   /** Lands the words an engine read in the picture that a page shows beside its text. */
   function picture(document: Id<string>, page: number, words: string): void {
     const own = landing ?? assert.fail("this world reads no text");
@@ -592,10 +678,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     ask,
     done,
     settle,
+    once,
     bring,
     capture,
     judge,
     read,
+    readFile,
+    entity,
     picture,
   };
 }

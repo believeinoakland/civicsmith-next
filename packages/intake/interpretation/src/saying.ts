@@ -128,7 +128,7 @@ function* rowsAfter(state: State, find: string, from: Place): Iterable<Place & {
 /** Whether a name was matched to an entity the team knows. */
 function isResolved(state: State, { document, stated }: Place, n: number): boolean {
   const drawn = state.rows(
-    sql`SELECT 1 AS held FROM ${DRAWN} WHERE document = ${document} AND stated = ${stated} AND kind = 'names' AND thing = ${n} LIMIT 1`,
+    sql`SELECT 1 AS held FROM ${DRAWN} WHERE document = ${document} AND stated = ${stated} AND kind = 'names' AND thing = ${n} AND held <> '' LIMIT 1`,
   );
   return drawn.length > 0;
 }
