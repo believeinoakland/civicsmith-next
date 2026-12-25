@@ -4,7 +4,7 @@
 // random draws with their exact interval. It reads nothing but its arguments: the one hash and the canonical JSON it
 // keys and draws with are the caller's, given as a `Hashing`.
 
-import type { Jurisdiction, Office } from "@civicsmith/found-civil-time";
+import type { CivilPeriodUnit, Jurisdiction, Office } from "@civicsmith/found-civil-time";
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
 import { sameCell as sameCellImpl, sameStated as sameStatedImpl } from "./src/cells.ts";
 import { checkRecipe as checkRecipeImpl, methodVersion as methodVersionImpl } from "./src/check.ts";
@@ -26,6 +26,13 @@ import {
   subtract as subtractImpl,
 } from "./src/figures.ts";
 import { parseFigure as parseFigureImpl } from "./src/parse.ts";
+import {
+  combinings as combiningsImpl,
+  figureStandings as figureStandingsImpl,
+  resolutionOrigins as resolutionOriginsImpl,
+  stateChoices as stateChoicesImpl,
+  statesCounted as statesCountedImpl,
+} from "./src/states.ts";
 
 // ---- exact decimals ----
 
@@ -242,6 +249,119 @@ export const sumRule: readonly (readonly [
   "kind" | "phase" | "stage" | "basis" | "currency" | "period",
   "sum_mixed_kind" | "sum_mixed_stage" | "sum_mixed_basis" | "sum_mixed_currency" | "sum_mixed_period",
 ])[] = sumRuleImpl;
+
+// ---- which figures count, and how they are combined ----
+
+/** What a figure's source says of how settled it is; `undetermined` where it says nothing, never `final`. That a figure
+ *  is wrong is no standing: it is a member's judgment. The source's own words, and their passage, are kept by whoever
+ *  holds the figure. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export type FigureStanding = "partial" | "preliminary" | "final" | "amended" | "undetermined";
+
+/** The standings, in the order a figure mostly passes through them, `undetermined` last. The order ranks nothing: a
+ *  final or a later figure is not by that the right one. */
+export const figureStandings: readonly FigureStanding[] = figureStandingsImpl;
+
+/** The period figures are combined over: a day, a week, a calendar month, quarter or year; a body's fiscal year, the
+ *  body named as its jurisdiction's profile names it (`*` for every body's); or one named by its first and last day
+ *  (`YYYY-MM-DD`), such as an election cycle. */
+// canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
+export type PeriodOver =
+  | { readonly unit: Exclude<CivilPeriodUnit, "fiscal_year" | "named"> }
+  | { readonly unit: "fiscal_year"; readonly body: string }
+  | { readonly unit: "named"; readonly start: string; readonly end: string };
+
+/** At which resolution figures are used: the natural one, each figure standing for its own period as its document has
+ *  it, which holds until a member says otherwise; a period a member asked for; or one that was suggested and that a
+ *  member accepted. A suggestion nobody accepted is no resolution. */
+// canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+export type FigureResolution =
+  { readonly by: "natural" } | { readonly by: "asked" | "accepted"; readonly over: PeriodOver };
+
+/** How a resolution came to apply, in order. */
+export const resolutionOrigins: readonly FigureResolution["by"][] = resolutionOriginsImpl;
+
+/** The way figures of several periods are made one: added up, or the last, the first, the average, the highest or the
+ *  lowest of them taken. */
+// canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
+export type Combining = "sum" | "last" | "first" | "average" | "highest" | "lowest";
+
+/** The ways of combining, in order. */
+export const combinings: readonly Combining[] = combiningsImpl;
+
+/** One state of a figure, as `statesCounted` is given it: its id, the caller's; the figure; its standing; and its place
+ *  in the order of the sources' own dates, a later one the higher number and two of one date the same, or `null` where
+ *  it stands out of order. */
+export interface StateGiven<Id extends string = string> {
+  readonly id: Id;
+  readonly figure: Figure;
+  readonly standing: FigureStanding;
+  readonly place: number | null;
+}
+
+/** Which state of a figure a member chose to count: the latest by the sources' own dates, that of a standing, or one
+ *  state by itself. */
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+export type StateChosen<Id extends string = string> =
+  | { readonly by: "latest" }
+  | { readonly by: "standing"; readonly standing: FigureStanding }
+  | { readonly by: "state"; readonly state: Id };
+
+/** The ways a state is chosen, in order. */
+export const stateChoices: readonly StateChosen["by"][] = stateChoicesImpl;
+
+/** Why a state is left out by a choice: never that it is wrong. */
+export type StateLeftOutCode =
+  /** The latest was chosen, and this one is earlier. */
+  | "earlier_state"
+  /** A standing was chosen, and this one's is another. */
+  | "other_standing"
+  /** Another state was chosen by itself. */
+  | "other_state";
+
+/** Why no state counts yet: a member has to choose, or to choose otherwise. */
+export type StatesWaitCode =
+  /** The states differ and nothing was chosen. */
+  | "choice_needed"
+  /** No state is what was chosen. */
+  | "choice_meets_none"
+  /** More than one state is what was chosen, and they differ. */
+  | "choice_meets_several"
+  /** The latest was chosen, and which of these that is can't be told. */
+  | "latest_untold";
+
+/** The state that counts: its figure is counted once. `alike` are the others that were not left out: they state the
+ *  same amount, and are not counted beside it. */
+export interface StateCounted<Id extends string = string> {
+  readonly ok: true;
+  readonly counts: Id;
+  readonly alike: readonly Id[];
+  readonly leftOut: readonly { readonly state: Id; readonly why: StateLeftOutCode }[];
+}
+
+/** No state counts until a member has chosen: why, and the states to choose among, in the order given and none
+ *  leading: all of them, or for `choice_meets_several` and `latest_untold` those that the choice leaves open. */
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+export interface StatesWait<Id extends string = string> {
+  readonly ok: false;
+  readonly code: StatesWaitCode;
+  readonly among: readonly Id[];
+}
+
+/** Takes the states of one figure, each of an id of its own, and what was chosen or `null`, and returns which one
+ *  counts, or that a member must choose first. It judges no more than that: that the states are of one figure, and in
+ *  what order they stand, is the caller's to say. A choice is held to first; what it leaves counts once where it states
+ *  one amount, and else waits. The latest is told only where no other state may be as late and say another amount. Two
+ *  figures state one amount where they read alike: the same bounds, precision, unit and currency (`1.50` and `1.5`, but
+ *  not `1.5 million` and `1,500,000`). A caller that states no choice shows every state and never leads with one.
+ *  Never throws. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+export const statesCounted: <Id extends string>(
+  states: readonly [StateGiven<Id>, ...StateGiven<Id>[]],
+  chosen: StateChosen<Id> | null,
+) => StateCounted<Id> | StatesWait<Id> | FigureInvalid = statesCountedImpl;
 
 // ---- recipes ----
 
