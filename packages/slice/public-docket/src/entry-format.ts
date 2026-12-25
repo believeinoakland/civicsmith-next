@@ -99,7 +99,7 @@ const order: Shape<CourtOrder> = tagged<CourtOrder, "effect">("effect", {
 });
 
 const caseId: Shape<DocketEntry["case"]> = when((value) => parseId(CASE_KIND, value).ok);
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 const ground: Shape<DeletionGround> = tagged<DeletionGround, "is">("is", {
   court_order: object({ is: word("court_order"), order: object({ case: caseId, entry: ordinal }) }),
   unlawful_to_hold: object({ is: word("unlawful_to_hold") }),
@@ -182,6 +182,10 @@ function misjoined({ entry, previous, edition, body }: DocketEntry): string | nu
   if (body.kind === "copy_deletion" && body.entry >= entry) return "body.entry";
   const captured = "captured" in body && body.captured !== null ? capturedMisjoined(body.captured) : null;
   if (captured !== null) return captured;
+  // Its archived copy would show what goes without one.
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  if (body.kind === "court_order" && !body.captured.carried && body.captured.archived !== null)
+    return "body.captured.archived";
   // A newer edition is newer than the one its entry is about.
   return body.kind === "new_edition" && typeof edition === "number" && body.newer <= edition ? "body.newer" : null;
 }

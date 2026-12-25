@@ -10,7 +10,6 @@ import type {
   Look,
   LookAuthority,
   LookId,
-  LookSubject,
   Looks,
   LooksPage,
   LookUnknown,
@@ -24,11 +23,11 @@ import { authorityOf } from "./check.ts";
 import { LOOKS_PAGE_MAX } from "./declare.ts";
 import { openedOf, readMissing } from "./missing.ts";
 import { accept, refuse } from "./outcome.ts";
-import { lookOf, looksAt, rowOf, type SubjectAt, standingAt } from "./rows.ts";
-import { keyOf, pageLimit, partedOf } from "./shapes.ts";
+import { lookOf, looksAt, rowOf, standingAt } from "./rows.ts";
+import { keyOf, matchOf, pageLimit } from "./shapes.ts";
 import { homesNow, Viewer } from "./sight.ts";
 import { LooksState } from "./state.ts";
-import { LEAD_LOOK, LOOK, LOOK_WORDS, SEEN } from "./tables.ts";
+import { LEAD_LOOK, LOOK, LOOK_FOUND, LOOK_WORDS, SEEN } from "./tables.ts";
 
 /** How many rows a page reads at a time. */
 const BATCH = 100;
@@ -67,7 +66,7 @@ export function* under(viewer: Viewer, authority: LookAuthority, after: Row | nu
             sql`SELECT l.* FROM ${LEAD_LOOK} AS l WHERE l.authority_key = ${key} AND (l.ms, coalesce(l.first_order, l.write_order)) > (${ms}, ${order}) ORDER BY l.ms, coalesce(l.first_order, l.write_order) LIMIT ${BATCH}`,
           )
         : viewer.state.rows(
-            sql`SELECT l.*, s.revisits, s.last_seen, w.words FROM ${LOOK} AS l LEFT JOIN ${SEEN} AS s ON s.look = l.id LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id WHERE l.authority_key = ${key} AND (l.ms, coalesce(l.first_order, l.write_order)) > (${ms}, ${order}) ORDER BY l.ms, coalesce(l.first_order, l.write_order) LIMIT ${BATCH}`,
+            sql`SELECT l.*, s.revisits, s.last_seen, w.words, w.source, f.address AS found, f.source AS found_source FROM ${LOOK} AS l LEFT JOIN ${SEEN} AS s ON s.look = l.id LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id LEFT JOIN ${LOOK_FOUND} AS f ON f.look = l.id WHERE l.authority_key = ${key} AND (l.ms, coalesce(l.first_order, l.write_order)) > (${ms}, ${order}) ORDER BY l.ms, coalesce(l.first_order, l.write_order) LIMIT ${BATCH}`,
           );
     for (const row of rows) {
       const look = lookOf(viewer, row);
@@ -100,12 +99,6 @@ export function looksUnder(
   return accept(pageOf(under(viewer, read.value, from), pageLimit(limit, LOOKS_PAGE_MAX), (look) => look.id));
 }
 
-/** How the looks at a subject are found. */
-export function subjectAt(subject: LookSubject): SubjectAt {
-  const { held, words } = partedOf(subject);
-  return words === null ? { key: keyOf(held) } : { subject: keyOf(held), words };
-}
-
 function askedWithin(asked: readonly unknown[]): void {
   if (asked.length > LOOKS_PAGE_MAX) throw new TypeError(`looks: at most ${LOOKS_PAGE_MAX} subjects are asked at once`);
 }
@@ -123,7 +116,7 @@ export function subjectsLooked(
   const opened = openedOf(state);
   return asked.map(
     ({ subject, entered, trace }) =>
-      standingAt(viewer, level, subjectAt(subject)) ?? {
+      standingAt(viewer, level, matchOf(subject)) ?? {
         looked: false as const,
         missing: readMissing(opened, entered, trace),
       },
@@ -147,7 +140,7 @@ function textStateOf(reading: Look | null, indexing: Look | null): TextState | n
 function textLooks(viewer: Viewer, subject: CaptureSubject): readonly [Look | null, Look | null] {
   let reading: Look | null = null;
   let indexing: Look | null = null;
-  for (const look of looksAt(viewer, "content", subjectAt(subject))) {
+  for (const look of looksAt(viewer, "content", matchOf(subject))) {
     if (look.authority.kind === "extraction") reading ??= look;
     if (look.authority.kind === "derivation") indexing ??= look;
     if (reading !== null && indexing !== null) break;

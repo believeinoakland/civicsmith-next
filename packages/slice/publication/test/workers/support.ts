@@ -2,6 +2,7 @@
 // root starts it, with the one op of credentials it calls answered from a list; a sound case and its files; owners'
 // throwaway keys, whose signatures are made as `ssh-keygen` makes them; and the five steps by which an act crosses.
 import assert from "node:assert/strict";
+import { keepTime, type TestClock, timeless } from "@civicsmith/clock";
 import { contentAddress, readExtent } from "@civicsmith/found-passages";
 import {
   armorDeviceAnswer,
@@ -51,7 +52,6 @@ import {
   type Actor,
   bindEveryScope,
   bindPackage,
-  type Clock,
   type FileStore,
   openFiles,
   openStore,
@@ -73,40 +73,47 @@ import {
   writeFinding,
 } from "@civicsmith/slice-case-document";
 import { type CaseLeg, type ChainFinding, type CitedPassage, type Material } from "@civicsmith/slice-case-facts";
-import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
   appendDocketEntry,
   type CapturedAsSent,
-  type ClearedEdition,
   type ClearedEntry,
-  carryFile,
-  clearEdition,
   clearEntry,
   type DeletionGround,
   type Delivered,
   DOCKET_FORMAT,
   type DocketEntry,
-  drawCaseId,
   type EditionRef,
   type EntryBody,
   type EntryCapture,
-  filesOwed,
+  type EntryFacts,
   nextDocketEntry,
-  nextEdition,
   type OrderEffect,
   type OrderedPart,
+  PUBLIC_DOCKET_PACKAGE,
+  type PublicDocket,
+  type PublicDocketStart,
+  readyEntry,
+  startPublicDocket,
+  verifyDocketEntry,
+  writeDocketEntry,
+} from "@civicsmith/slice-public-docket";
+import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import {
+  type ClearedEdition,
+  carryFile,
+  clearEdition,
+  drawCaseId,
+  filesOwed,
+  nextEdition,
   PUBLICATION_PACKAGE,
   type Publication,
   type PublicationStart,
   type PublishedReceipt,
   publishEdition,
   readyEdition,
-  readyEntry,
   type SignedEdition,
   startPublication,
-  verifyDocketEntry,
   verifyEdition,
-  writeDocketEntry,
 } from "../../contract.ts";
 import type { CasePart } from "../../src/kernel.ts";
 import { CASE_PART } from "../../src/publish.ts";
@@ -422,7 +429,6 @@ export function caseOf(
 
 // ---- the world ----
 
-export type TestClock = Clock & { advance(milliseconds: number): void };
 export const DAY = 24 * 60 * 60_000;
 
 export const actor = (name: string): Actor => value(parseActor(name));
@@ -438,7 +444,9 @@ export type World = {
   readonly clock: TestClock;
   readonly store: Store;
   readonly given: PublicationStart;
+  readonly docketGiven: PublicDocketStart;
   readonly record: RecordHold;
+  readonly docket: PublicDocket;
   readonly publication: Publication;
   readonly scheduler: Scheduler;
   readonly files: FileStore;
@@ -453,6 +461,11 @@ export type World = {
     displayName: string | null;
     owners: Map<string, readonly Actor[]>;
     refusedKeys: Map<string, KeyUnaccepted>;
+    /** What the record says the bytes of each document are, and the documents it says some bytes were cut from. */
+    bytes: Map<string, Sha256Hex>;
+    archives: Map<Sha256Hex, readonly Id<string>[]>;
+    /** When each question was first written in this team's record. */
+    begun: Map<string, Instant>;
     /** Whether the randomness gives the same bytes each time. */
     randomStuck: boolean;
   };
@@ -465,13 +478,7 @@ export async function world(
   bucket: unknown = env.FILES,
   part: CasePart = CASE_PART,
 ): Promise<World> {
-  let at = Date.UTC(2026, 11, 21, 9, 30);
-  const clock: TestClock = {
-    now: () => at,
-    advance(milliseconds) {
-      at += milliseconds;
-    },
-  };
+  const clock = keepTime(Date.UTC(2026, 11, 21, 9, 30));
   const now: World["now"] = {
     team: "harbor-watch" as TeamSlug,
     displayName: "Harbor Watch of Oakland",
@@ -480,6 +487,9 @@ export async function world(
       [OTHER_PROJECT, [ANA_M]],
     ]),
     refusedKeys: new Map(),
+    bytes: new Map(),
+    archives: new Map(),
+    begun: new Map(),
     randomStuck: false,
   };
   const randomness = {
@@ -542,8 +552,23 @@ export async function world(
       60_000,
     ),
   );
-  const files = value(openFiles(bucket, value(parseStoreName(name)), "published"));
+  const files = value(openFiles(timeless(bucket as object), value(parseStoreName(name)), "published"));
+  const projects: PublicationStart["projects"] = (project) => {
+    const owners = now.owners.get(project);
+    return owners === undefined ? null : { owners };
+  };
+  const docketGiven: PublicDocketStart = {
+    store: value(bindPackage(store, PUBLIC_DOCKET_PACKAGE)) as PackageStore,
+    ops: value(bindOpsPackage(ops, PUBLIC_DOCKET_PACKAGE)),
+    clock,
+    team: () => now.team,
+    projects,
+    captures: (documents) => documents.map((one) => now.bytes.get(one) ?? null),
+    containers: (files) => files.map((one) => now.archives.get(one) ?? []),
+  };
+  const docket = startPublicDocket(docketGiven);
   const given: PublicationStart = {
+    docket,
     store: own,
     record,
     ops: publicationOps,
@@ -552,16 +577,31 @@ export async function world(
     clock,
     team: () => now.team,
     displayName: () => now.displayName,
-    projects: (project) => {
-      const owners = now.owners.get(project);
-      return owners === undefined ? null : { owners };
-    },
+    projects,
+    begun: (question) => now.begun.get(question) ?? null,
   };
   const publication = value(part === CASE_PART ? startPublication(given) : startWith(given, part));
   await startScheduler(scheduler);
   const ctx = value(await admitCaller(ops, "ana"));
   const stranger = value(await admitCaller(ops, undefined));
-  return { state, env, clock, store, given, record, publication, scheduler, files, name, ctx, stranger, keys, now };
+  return {
+    state,
+    env,
+    clock,
+    store,
+    given,
+    docketGiven,
+    record,
+    docket,
+    publication,
+    scheduler,
+    files,
+    name,
+    ctx,
+    stranger,
+    keys,
+    now,
+  };
 }
 
 /** Fires the scheduler until the consumer has nothing left to do now. */
@@ -723,7 +763,7 @@ export function entryOf(
   body: EntryBody,
   over: Partial<Omit<DocketEntry, "body">> = {},
 ): DocketEntry {
-  const { entry, previous } = value(nextDocketEntry(w.publication, of));
+  const { entry, previous } = value(nextDocketEntry(w.docket, of));
   return {
     format: DOCKET_FORMAT,
     team: "harbor-watch" as TeamSlug,
@@ -744,10 +784,18 @@ export async function signedEntry(w: World, entry: DocketEntry, by: Actor = ANA_
   return { text, signature: await sign(keyOf(w, by), NS_DOCKET, statement.bytes) };
 }
 
+/** The document that a file no case of a fixture has is of, by its digest. */
+export const documentOfFile = (digest: Sha256Hex): Id<string> => id(`INFO-2026-0099-${digest.slice(0, 12)}`);
+
+/** What the caller says of an entry where a case says nothing: a document of its own for the copy it states. */
+export const factsOf = ({ body }: DocketEntry): EntryFacts => ({
+  brings: "captured" in body && body.captured !== null ? documentOfFile(body.captured.sha256) : null,
+});
+
 /** Verifies an entry and answers what clearing it does. */
-export async function clearingEntry(w: World, entry: DocketEntry, by: Actor = ANA_M) {
-  const verified = await verifyDocketEntry(w.publication, w.ctx, await signedEntry(w, entry, by), by);
-  return clearEntry(w.publication, value(verified), "by_signer");
+export async function clearingEntry(w: World, entry: DocketEntry, by: Actor = ANA_M, facts: Partial<EntryFacts> = {}) {
+  const verified = await verifyDocketEntry(w.docket, w.ctx, await signedEntry(w, entry, by), by);
+  return clearEntry(w.docket, value(verified), "by_signer", { ...factsOf(entry), ...facts });
 }
 
 /** Takes an entry through every step, and returns its number. */
@@ -756,11 +804,12 @@ export async function place(
   of: Id<"CASE">,
   body: EntryBody,
   over: Partial<Omit<DocketEntry, "body">> = {},
+  facts: Partial<EntryFacts> = {},
 ): Promise<number> {
-  const cleared = value(await clearingEntry(w, entryOf(w, of, body, over)));
+  const cleared = value(await clearingEntry(w, entryOf(w, of, body, over), ANA_M, facts));
   await carry(w, cleared);
-  const ready = value(await readyEntry(w.publication, w.ctx, cleared));
-  return value(appendDocketEntry(w.publication, ready)).entry;
+  const ready = value(await readyEntry(w.docket, w.ctx, cleared));
+  return value(appendDocketEntry(w.docket, ready)).entry;
 }
 
 /** Every row of every table the published scope has, as one text, to be searched for what must not be there. */

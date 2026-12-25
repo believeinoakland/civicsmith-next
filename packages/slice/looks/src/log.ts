@@ -41,10 +41,23 @@ import { LOOKS_PAGE_MAX } from "./declare.ts";
 import { keepOpening } from "./missing.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Named, namedBy, namedIn, summed } from "./rows.ts";
-import { json, keyOf, msOf, pageLimit, partedOf, partFits, said } from "./shapes.ts";
-import { homesNow, seenWith } from "./sight.ts";
+import { type Apart, json, keyOf, matchOf, msOf, pageLimit, partedOf, partFits, said } from "./shapes.ts";
+import { homesNow, purgedNow, seenWith } from "./sight.ts";
 import { add, LooksState, runIn } from "./state.ts";
-import { ANSWERED, FEED_PLACE, LEAD_ANSWERED, LEAD_LOOK, LOOK, LOOK_WORDS, MESSAGE, RUN_END, SEEN } from "./tables.ts";
+import {
+  ANSWERED,
+  FEED_PLACE,
+  FORGOTTEN,
+  LEAD_ANSWERED,
+  LEAD_LOOK,
+  LOOK,
+  LOOK_FOUND,
+  LOOK_WORDS,
+  MESSAGE,
+  MESSAGE_FOUND,
+  RUN_END,
+  SEEN,
+} from "./tables.ts";
 
 /** A look as its row is written, whether made on a lead or not: a checked look, or one on a lead, whose subject is the
  *  lead. */
@@ -60,7 +73,7 @@ function homesOf(state: LooksState, look: Written): Readonly<Record<string, read
   return Object.fromEntries(captures.map((capture) => [capture, homesNow(state, capture)]));
 }
 
-/** Writes the row of a look, on a lead or not, and returns its id. A described subject's words are not in it. */
+/** Writes the row of a look, on a lead or not, and returns its id. What stands apart from it is not in it. */
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
 export function writeRow(
   state: LooksState,
@@ -73,6 +86,8 @@ export function writeRow(
   const id = state.drawLookId() as LookId;
   const recordedAt = state.now();
   const text = (value: object | null) => (value === null ? null : canonicalJson(value as unknown as JsonValue));
+  const { subject } = look;
+  const held = subject.kind === "lead" ? { subject, result: look.result } : partedOf({ ...look, subject });
   add(tx, table, {
     id,
     at: look.at,
@@ -82,14 +97,14 @@ export function writeRow(
     level: look.level,
     authority: text(look.authority),
     authority_key: keyOf(look.authority),
-    subject: text(look.subject.kind === "lead" ? look.subject : partedOf(look.subject).held),
+    subject: text(held.subject),
     subject_key: subjectKey ?? id,
     state: look.state,
     governed: look.governed ? 1 : 0,
     condition: look.condition,
     bound: text(look.bound),
     ends_run: 0,
-    result: text(look.result),
+    result: text(held.result),
     change: look.change,
     detail: text(look.detail),
     homes: canonicalJson(homesOf(state, look)),
@@ -102,14 +117,10 @@ export function writeRow(
 const nextPlace = (tx: Transaction): number =>
   Number(runIn(tx, sql`SELECT coalesce(max(place), 0) + 1 AS place FROM ${SEEN}`)[0]?.place);
 
-/** What a subject's equals are found by: its key, or, for one whose words stand apart, those words and the rest of it.
- *  A search of the open web has no equal, so it is found by nothing, and its row is keyed by its own id. */
-// canon:arfq6z — What each level's looks record
-function matched(subject: Checked["subject"]) {
-  if (subject.kind === "web_search") return { key: null, rest: null, words: null };
-  const { held, words } = partedOf(subject);
-  return words === null ? { key: keyOf(held), rest: null, words } : { key: null, rest: keyOf(held), words };
-}
+/** Whether what was taken from a document is not to be kept any more: it was expunged here, or purged. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+const isForgotten = (state: LooksState, tx: Transaction, source: string): boolean =>
+  runIn(tx, sql`SELECT 1 FROM ${FORGOTTEN} WHERE source = ${source}`).length > 0 || purgedNow(state, source);
 
 /** How many rows are read at a time in search of the row a revisit repeats. */
 const BATCH = 50;
@@ -135,7 +146,7 @@ const within = (one: Named, other: Named): boolean =>
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 function lastUnder(state: LooksState, tx: Transaction, look: Checked): Row | null {
-  const { key, rest, words } = matched(look.subject);
+  const { key, rest, words } = matchOf(look.subject);
   const mine = namedIn({ ...look, homes: homesOf(state, look) });
   for (let from = 0; ; from += BATCH) {
     const rows = runIn(
@@ -151,11 +162,13 @@ function lastUnder(state: LooksState, tx: Transaction, look: Checked): Row | nul
   }
 }
 
-/** What was recorded: the answer, the row, and the address a counted look found its subject at that the row does not say. */
+/** What was recorded: the answer, the row, and the address a counted look found its subject at that the row does not say:
+ *  its own (`foundAt`), or one taken from a source (`taken`). */
 type Recorded = {
   readonly answer: LookLogged | LookCounted;
   readonly row: LookId;
   readonly foundAt: string | null;
+  readonly taken: Apart | null;
 };
 
 /** Records a checked look: a routine revisit moves the count of the row it repeats and writes none; every other look
@@ -163,7 +176,13 @@ type Recorded = {
 // canon:5j76j9 — First looks and transitions are logged; a routine revisit that finds nothing changed writes no row
 function record(state: LooksState, tx: Transaction, looker: Looker, look: Checked): Recorded {
   keepOpening(state, tx);
-  const last = look.state === "present" && look.change === "unchanged" ? lastUnder(state, tx, look) : null;
+  const { words, found, ...held } = partedOf(look);
+  const kept = (part: Apart | null) =>
+    part !== null && (part.source === null || !isForgotten(state, tx, part.source)) ? part : null;
+  const [saying, finding] = [kept(words), kept(found)];
+  // A look whose own words are not kept is compared with none: neither a revisit of one nor its answer.
+  const wordless = words !== null && saying === null;
+  const last = !wordless && look.state === "present" && look.change === "unchanged" ? lastUnder(state, tx, look) : null;
   if (last !== null) {
     const row = String(last.id) as LookId;
     const later = last.last_seen === null || look.ms >= Number(last.latest_ms);
@@ -176,22 +195,30 @@ function record(state: LooksState, tx: Transaction, looker: Looker, look: Checke
     );
     answerEarlier(state, tx, look, { id: row, at: look.at, ms: look.ms, row: last });
     const { result } = look;
-    const foundAt = result?.kind === "address" && canonicalJson(result) !== last.result ? result.address : null;
-    return { answer: { logged: "counted", lastSeen }, row, foundAt };
+    const foundAt =
+      found === null && result?.kind === "address" && canonicalJson(result) !== last.result ? result.address : null;
+    const [held] = runIn(tx, sql`SELECT address FROM ${LOOK_FOUND} WHERE look = ${row}`);
+    const taken = finding !== null && finding.text !== held?.address ? finding : null;
+    return { answer: { logged: "counted", lastSeen }, row, foundAt, taken };
   }
-  const { key, rest, words } = matched(look.subject);
-  const { id } = writeRow(state, tx, LOOK, looker, look, key);
-  if (words !== null) add(tx, LOOK_WORDS, { look: id, subject: rest, words });
+  // A row is keyed by its subject where it says the whole of it; else by its own id, as a search of the open web is.
+  const { id } = writeRow(state, tx, LOOK, looker, look, words === null ? matchOf(look.subject).key : null);
+  if (saying !== null)
+    add(tx, LOOK_WORDS, { look: id, subject: keyOf(held.subject), words: saying.text, source: saying.source });
+  if (finding !== null) add(tx, LOOK_FOUND, { look: id, address: finding.text, source: finding.source });
   const place = nextPlace(tx);
   runIn(
     tx,
     sql`INSERT INTO ${SEEN} (look, level, revisits, last_seen, latest_ms, place, written) VALUES (${id}, ${look.level}, 0, NULL, ${look.ms}, ${place}, ${place})`,
   );
+  const answer = { logged: "row", look: id, state: look.state } as const;
+  const recorded = { answer, row: id, foundAt: null, taken: null };
+  if (wordless) return recorded;
   if (look.state === "present") {
     const [row] = runIn(tx, sql`SELECT * FROM ${LOOK} WHERE id = ${id}`);
     if (row !== undefined) answerEarlier(state, tx, look, { id, at: look.at, ms: look.ms, row });
   } else if (look.state !== "partial") answerFromHeld(state, tx, look, { id, ms: look.ms });
-  return { answer: { logged: "row", look: id, state: look.state }, row: id, foundAt: null };
+  return recorded;
 }
 
 // ---- something looked for and found later ----
@@ -222,7 +249,7 @@ function answer(
  *  could not tell, the earliest made first; but for one answered already by a find that whoever sees this one sees. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 function answerEarlier(state: LooksState, tx: Transaction, look: Checked, found: Made & { readonly row: Row }): void {
-  const { key, rest, words } = matched(look.subject);
+  const { key, rest, words } = matchOf(look.subject);
   const levels = JSON.stringify([look.level, alsoAt(look, "documents", "internet")]);
   const earlier = sql`SELECT id FROM ${LOOK} WHERE (subject_key = ${key} OR id IN (SELECT look FROM ${LOOK_WORDS} WHERE words = ${words} AND subject = ${rest})) AND level IN (SELECT value FROM json_each(${levels})) AND state IN ('looked_absent', 'looked_indeterminate') AND ms < ${found.ms} ORDER BY ms, coalesce(first_order, write_order)`;
   const ids = JSON.stringify(runIn(tx, earlier).map((row) => String(row.id)));
@@ -242,7 +269,7 @@ function answerEarlier(state: LooksState, tx: Transaction, look: Checked, found:
  *  as when the look is handed over late, and then with each later one that somebody sees who sees none before it. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 function answerFromHeld(state: LooksState, tx: Transaction, look: Checked, earlier: Omit<Made, "at">): void {
-  const { key, rest, words } = matched(look.subject);
+  const { key, rest, words } = matchOf(look.subject);
   const rows = runIn(
     tx,
     sql`SELECT l.id, l.authority, l.subject, l.result, l.homes, iif(l.ms > ${earlier.ms}, l.at, s.last_seen) AS found_at FROM ${LOOK} AS l JOIN ${SEEN} AS s ON s.look = l.id WHERE (l.subject_key = ${key} OR l.id IN (SELECT look FROM ${LOOK_WORDS} WHERE words = ${words} AND subject = ${rest})) AND l.level IN (${look.level}, ${alsoAt(look, "internet", "documents")}) AND l.state = 'present' AND s.latest_ms > ${earlier.ms} ORDER BY iif(l.ms > ${earlier.ms}, l.ms, s.latest_ms), coalesce(l.first_order, l.write_order)`,
@@ -327,13 +354,16 @@ export const DIGEST_CUT = "address_cut";
 /** The longest message id, in characters. */
 const MESSAGE_MAX = 200;
 
-/** Whether the words of a look handed over again are those held of the row it was recorded as; `true` where none are
- *  held, as once they are expunged. */
-function wordsAgree(state: LooksState, row: string, look: Checked): boolean {
-  const { words } = partedOf(look.subject);
-  if (words === null) return true;
-  const [held] = state.rows(sql`SELECT words FROM ${LOOK_WORDS} WHERE look = ${row}`);
-  return held === undefined || held.words === words;
+/** Whether what stands apart from a look handed over again is what is held of the message, or else of the row it was
+ *  recorded as or counted on; `true` where nothing is held, as once it is expunged. */
+function wordsAgree(state: LooksState, sender: string, message: string, row: string, look: Checked): boolean {
+  const { words, found } = partedOf(look);
+  if (words === null && found === null) return true;
+  const [held] = state.rows(
+    sql`SELECT (SELECT words FROM ${LOOK_WORDS} WHERE look = ${row}) AS words, coalesce((SELECT address FROM ${MESSAGE_FOUND} WHERE sender = ${sender} AND message = ${message}), (SELECT address FROM ${LOOK_FOUND} WHERE look = ${row})) AS found`,
+  );
+  const agrees = (part: Apart | null, its: unknown) => part === null || (its ?? null) === null || its === part.text;
+  return agrees(words, held?.words) && agrees(found, held?.found);
 }
 
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
@@ -355,7 +385,7 @@ export function carryLook(
   );
   if (taken !== undefined)
     return taken.digest === DIGEST_CUT ||
-      (taken.digest === digest && wordsAgree(state, String(taken.look), checked.value))
+      (taken.digest === digest && wordsAgree(state, from.name, message, String(taken.look), checked.value))
       ? accept(json<LookLogged | LookCounted>(taken.answer))
       : refuse("message_reused");
   return state.act(by.by, (tx) => {
@@ -369,6 +399,10 @@ export function carryLook(
       recorded_at: state.now(),
       found_at: recorded.foundAt,
     });
+    if (recorded.taken !== null) {
+      const { text, source } = recorded.taken;
+      add(tx, MESSAGE_FOUND, { sender: from.name, message, address: text, source });
+    }
     return accept(recorded.answer);
   });
 }

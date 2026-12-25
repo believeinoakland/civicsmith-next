@@ -198,7 +198,9 @@ export function checkLook(given: unknown, looker: Looker, nowMs: number): Outcom
   });
 }
 
-/** What of a checked look tells it from another handed over under the same message: everything but the words of its
- *  subject, which are compared where they are still held. */
-export const withoutWords = (look: Checked): JsonValue =>
-  ({ ...look, subject: partedOf(look.subject).held }) as unknown as JsonValue;
+/** What of a checked look tells it from another handed over under the same message: everything but what stands apart from
+ *  its row, which is compared where it is still held. */
+export function withoutWords(look: Checked): JsonValue {
+  const { subject, result } = partedOf(look);
+  return { ...look, subject, result } as unknown as JsonValue;
+}

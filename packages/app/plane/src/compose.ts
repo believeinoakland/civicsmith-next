@@ -38,7 +38,6 @@ import {
 } from "@civicsmith/intake-interpretation";
 import { forgetMemberSignIns, MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
-  heldDocuments,
   newerDocuments,
   originReader,
   REVIEW_PACKAGE,
@@ -52,6 +51,7 @@ import { registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civ
 import {
   heldInConfidence,
   type RestingReader,
+  registerDocumentForgetter,
   registerPublishedReader,
   registerRestingReader,
   startWithholding,
@@ -244,7 +244,13 @@ import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice
 import { IMPORT_PACKAGE, importsResting, startImport } from "@civicsmith/slice-import";
 import { IMPORT_ITEMS, importsStandingBehind } from "@civicsmith/slice-import-arrivals";
 import { INQUIRY_ITEMS, INQUIRY_PACKAGE, INQUIRY_TYPES, startInquiry } from "@civicsmith/slice-inquiry";
-import { LOOKS_PACKAGE, leadsLeftOut, registerEntityReader, startLooks } from "@civicsmith/slice-looks";
+import {
+  forgetLookWords,
+  LOOKS_PACKAGE,
+  leadsLeftOut,
+  registerEntityReader,
+  startLooks,
+} from "@civicsmith/slice-looks";
 import { gatherWorked, NETWORK_PACKAGE, type RowsWorked, startNetwork } from "@civicsmith/slice-network";
 import {
   actsResting,
@@ -266,7 +272,7 @@ import {
 import {
   casesResting,
   PUBLICATION_PACKAGE,
-  placesCarrying,
+  publishedPlaces,
   readPosition,
   restingDocuments,
   startPublication,
@@ -474,7 +480,7 @@ import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { isHypothesis, PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
-import { placeNamed } from "./published.ts";
+import { archivesHolding, digestsOfDocuments, questionBegun } from "./published.ts";
 import { Strangers } from "./strangers.ts";
 
 export type Instance = Awaited<ReturnType<typeof compose>>;
@@ -830,6 +836,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
   // Each keeps something of a document and removes it as the document goes: until all have said how, none is removed.
   const forgetters = [
+    LOOKS_PACKAGE,
     FILE_SAFETY_PACKAGE,
     ACQUISITION_PACKAGE,
     CONTENT_PACKAGE,
@@ -852,6 +859,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       redactor,
       forgetters,
       resting: RESTING.map(({ name }) => name),
+    }),
+  );
+  // Withholding stands on the log of looks, so the log can't register this itself.
+  kept(
+    registerDocumentForgetter(withholding, LOOKS_PACKAGE.name, (...removal) => {
+      kept(forgetLookWords(looks, ...removal));
     }),
   );
   const safety = kept(
@@ -1103,9 +1116,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       active: common.activeMember,
     }),
   );
+  const digests = digestsOfDocuments(reviewing, common.whole);
+  const publicDocket = startPublicDocket({
+    ...holds(PUBLIC_DOCKET_PACKAGE),
+    team,
+    projects: owners,
+    captures: digests,
+    containers: archivesHolding({ provenance, capturing, gathering, digests }),
+  });
   const publication = kept(
     startPublication({
       ...holds(PUBLICATION_PACKAGE),
+      docket: publicDocket,
       record: recordOf(PUBLICATION_PACKAGE),
       files: filesOf("published"),
       team,
@@ -1113,14 +1135,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         publicReadMade === null ? undefined : () => displayNameOf(publicReadMade as PublicRead),
       ),
       projects: owners,
+      begun: questionBegun(own, common.whole),
     }),
   );
-  const publicDocket = startPublicDocket({
-    ...holds(PUBLIC_DOCKET_PACKAGE),
-    team,
-    projects: owners,
-    publication,
-  });
   let stepsMade: Steps | null = null;
   let draftsMade: CaseDrafts | null = null;
   const network = kept(
@@ -1452,12 +1469,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       return said.includes(true) ? true : said.includes(null) ? null : false;
     }),
   );
-  const digests = (documents: readonly Id<string>[]) =>
-    documents.flatMap((_, at) =>
-      at % 200 > 0
-        ? []
-        : heldDocuments(reviewing, common.whole(), documents.slice(at, at + 200)).map((one) => one?.capture ?? null),
-    );
   const { whole: wholeNow } = common;
   // How whatever the record names stands once documents are limited. A norm's fact and a published case are told of by
   // their own readers, and a theme names no document. A slice's rows are given no reader, so they can't be told.
@@ -1506,11 +1517,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
-  kept(
-    registerPublishedReader(withholding, (capture) =>
-      placesCarrying(publication, [capture]).flatMap(({ at }) => at.flatMap(placeNamed)),
-    ),
-  );
+  kept(registerPublishedReader(withholding, publishedPlaces(publication)));
 
   kept(registerPurposeWords(interpreting, purposeWordsReader(reading)));
   kept(registerCited(contents, citedReader(reading)));
@@ -1640,6 +1647,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     acquiring,
     contents,
     bias,
+    publicDocket,
     publication,
     publicRead,
     guides,

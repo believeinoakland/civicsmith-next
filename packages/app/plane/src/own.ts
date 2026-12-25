@@ -68,7 +68,12 @@ import {
   type Operating,
   operationsRebuild,
 } from "@civicsmith/slice-operations";
-import { PUBLIC_DOCKET_PACKAGE, PUBLIC_DOCKET_READINGS } from "@civicsmith/slice-public-docket";
+import {
+  PUBLIC_DOCKET_PACKAGE,
+  PUBLIC_DOCKET_READINGS,
+  type PublicDocket,
+  publicDocketRebuild,
+} from "@civicsmith/slice-public-docket";
 import {
   PUBLIC_READ_PACKAGE,
   PUBLIC_READ_READINGS,
@@ -314,6 +319,7 @@ export const rebuildsOf = (made: {
   readonly acquiring: Acquiring;
   readonly contents: Contents;
   readonly bias: Bias;
+  readonly publicDocket: PublicDocket;
   readonly publication: Publication;
   readonly publicRead: PublicRead;
   readonly guides: Guides;
@@ -333,6 +339,7 @@ export const rebuildsOf = (made: {
   acquisitionRebuild(made.acquiring),
   contentRebuild(made.contents),
   biasRebuild(made.bias),
+  publicDocketRebuild(made.publicDocket),
   publicationRebuild(made.publication),
   publicReadRebuild(made.publicRead),
   guidesRebuild(made.guides),

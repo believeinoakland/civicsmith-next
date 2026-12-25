@@ -20,11 +20,13 @@ import {
   type EditionUnknown,
   type EntryUnknown,
   nextDocketEntry,
+  numbersOf,
   type OrderRef,
   type PositionUnknown,
   type PublishedEntry,
   type PublishedPage,
   type PublishedPosition,
+  readDocketPosition,
 } from "@civicsmith/slice-public-docket";
 import {
   caseFileOf,
@@ -250,7 +252,7 @@ export function casePage(
     matterStake: matterStakeOf(kernel, edition.project),
     editions: editionsListed(kernel, of),
     caseFile: deletedOf(edition) ?? caseFileShown(kernel, edition),
-    docketEntries: docketLength(kernel, of),
+    docketEntries: entryNumbers(kernel, of).length,
   });
 }
 
@@ -334,8 +336,25 @@ function publishedFinding(
 
 // ---- the docket ----
 
-const docketLength = (kernel: Kernel, of: Id<"CASE">): number =>
-  must(nextDocketEntry(kernel.start.docket, of), "a published case's docket").entry - 1;
+/** The numbers of a case's entries held here, oldest first. In a copy put back they may leave some out, and which come
+ *  next may not be known. */
+function entryNumbers(kernel: Kernel, of: Id<"CASE">): readonly number[] {
+  const { docket } = kernel.start;
+  if (numbersOf(docket, of).numbers === "sure") {
+    const { entry: next } = must(nextDocketEntry(docket, of), "a published case's docket");
+    return Array.from({ length: next - 1 }, (_, i) => i + 1);
+  }
+  const numbers: number[] = [];
+  for (let after: PublishedPosition | null = null; ; ) {
+    const page: PublishedPage<PublishedEntry> = must(
+      docketOf(docket, of, after, PUBLIC_PAGE_MOST),
+      "a published case's docket",
+    );
+    numbers.push(...page.items.map(({ entry }) => entry));
+    after = page.next;
+    if (after === null) return numbers;
+  }
+}
 
 /** What every page of a case's docket says of the case: its newest edition's title and the stake in its matter. */
 function caseNamed(kernel: Kernel, of: Id<"CASE">, edition: number) {
@@ -352,7 +371,7 @@ export function docketPage(
 ): Outcome<DocketPage, CaseUnknown | PositionUnknown> {
   const newest = newestOf(kernel, of);
   if (newest === null) return refuse("case_unknown");
-  const position = positionIn({ of: "docketOf", case: of }, after);
+  const position = after === null ? accept(null) : readDocketPosition(of, after);
   if (!position.ok) return position;
   const page = {
     ...headOf(kernel, { at: "docket", case: of, after }),
@@ -406,9 +425,9 @@ export function feedPage(kernel: Kernel, of: Id<"CASE">): Outcome<FeedPage, Case
   const [first] = editions;
   const newest = editions.at(-1);
   if (first === undefined || newest === undefined) return refuse("case_unknown");
-  const last = docketLength(kernel, of);
-  const entries = Array.from({ length: Math.min(last, PUBLIC_PAGE_MOST) }, (_, i) => {
-    const entry = entryAt(kernel, of, last - i);
+  const latestFirst = entryNumbers(kernel, of).slice(-PUBLIC_PAGE_MOST).reverse();
+  const entries = latestFirst.map((number) => {
+    const entry = entryAt(kernel, of, number);
     const { takenBack, copyDeleted } = entry;
     return {
       address: addressOf(kernel, { at: "entry", case: of, entry: entry.entry }),

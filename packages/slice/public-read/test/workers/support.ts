@@ -639,6 +639,10 @@ export const settle = async (w: World): Promise<void> => {
   assert.deepEqual(report.threw, []);
 };
 
+/** The consumers a firing ran, but for the one of `slice/publication` that runs at every firing whatever is due. */
+export const ranOf = async (w: World): Promise<readonly string[]> =>
+  (await fire(w.scheduler)).ran.filter((name) => (name as string) !== "late-archives");
+
 /** Calls an op as the door does: `who` is the credential presented, none being a stranger's. */
 export const ask = async (w: World, op: string, args: object = {}, who: string | undefined = undefined) =>
   (await serve(w.ops, { op, args, credential: who, dryRun: undefined, target: undefined })) as

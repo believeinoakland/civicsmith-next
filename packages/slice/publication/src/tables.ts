@@ -1,6 +1,7 @@
 // The published record's tables, the declaration the composition root binds, and the name its writes are produced under.
-// Every table that says something no signed text says alone is append-only and exported; the four the signed texts and
-// the editions give again are kept for looking up, and travel as that rule.
+// Every table that says something no signed text says alone is exported, and only added to, but for how far the
+// destruction of what was deleted has come; the four that the signed texts and the editions give again are kept for
+// looking up, and travel as that rule.
 
 import { CREDENTIALS_PACKAGE } from "@civicsmith/kernel-credentials";
 import { declareIdKind, type IdKind } from "@civicsmith/kernel-grammar";
@@ -15,6 +16,7 @@ import {
   sql,
   type TableDeclaration,
 } from "@civicsmith/kernel-store";
+import { PUBLIC_DOCKET_PACKAGE } from "@civicsmith/slice-public-docket";
 import { must } from "./outcome.ts";
 
 // canon:dcw5xt — An id carries no count and is never issued again
@@ -79,10 +81,15 @@ export const EDITIONS = published("editions", ["case_id", "edition"], (t) => [
   sql`CREATE INDEX ${t}_by_manifest ON ${t} (manifest)`,
 ]);
 
-/** The signature of each finding of an edition's chain and of each document and observation, in the document's order. */
+/** The signature of each finding of an edition's chain and of each document and observation, in the document's order. The
+ *  row of a document is also what ties the fingerprint an edition stated of it to its id, and it stays when the edition is
+ *  deleted, so that an order goes on naming the document (`documentsStated`). */
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export const SIGNATURES = published("signatures", ["case_id", "edition", "place"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, place INTEGER NOT NULL, of_kind TEXT NOT NULL, named TEXT NOT NULL, id TEXT NOT NULL, sha256 TEXT NOT NULL, signature TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_id ON ${t} (id)`,
+  sql`CREATE INDEX ${t}_by_named ON ${t} (named)`,
 ]);
 
 /** Each finding of a case at one edition, with its role and strength as that case froze them. */
@@ -98,50 +105,6 @@ export const FILES = published("files", ["case_id", "edition", "path"], (t) => [
   sql`CREATE INDEX ${t}_by_sha256 ON ${t} (sha256)`,
 ]);
 
-/** Each public docket entry. `target` is the entry it grants, ends or takes back by, or whose copy it deletes, or the
- *  newer edition it is of;
- *  `captured_named` is the fingerprint stated of what it brings, `captured_sha256` the file it carries of that, another
- *  where it carries a copy made of it; `captured_bytes` is `null` where it carries none. */
-// canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
-export const ENTRIES = published("entries", ["case_id", "entry"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, text_sha256 TEXT NOT NULL, text_bytes INTEGER NOT NULL, signature TEXT NOT NULL, signing_key TEXT NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL, target INTEGER, published_at TEXT NOT NULL, delivered TEXT NOT NULL, captured_named TEXT, captured_sha256 TEXT, captured_bytes INTEGER)`,
-  sql`CREATE INDEX ${t}_by_text ON ${t} (text_sha256)`,
-  sql`CREATE INDEX ${t}_by_captured ON ${t} (captured_sha256)`,
-  sql`CREATE INDEX ${t}_by_named ON ${t} (captured_named)`,
-  sql`CREATE INDEX ${t}_by_target ON ${t} (case_id, target, kind)`,
-]);
-
-/** What an entry put on an edition: a withdrawal; a deletion; or an order, whose parts are named by their places among its
- *  own. */
-// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-export const STAMPS = published("stamps", ["case_id", "edition", "by_case", "by_entry"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, stamp TEXT NOT NULL, places TEXT NOT NULL, at TEXT NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_entry ON ${t} (by_case, by_entry)`,
-]);
-
-/** Each part an order withholds, by its place among the order's parts; it stands until `ENDS` has a row for it. */
-// canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
-export const HOLDS = published("holds", ["order_case", "order_entry", "place"], (t) => [
-  sql`CREATE TABLE ${t} (order_case TEXT NOT NULL, order_entry INTEGER NOT NULL, place INTEGER NOT NULL, effect TEXT NOT NULL, part TEXT NOT NULL)`,
-]);
-
-/** The later entry of the order's own docket that ended a part's hold. */
-export const ENDS = published("ends", ["order_case", "order_entry", "place"], (t) => [
-  sql`CREATE TABLE ${t} (order_case TEXT NOT NULL, order_entry INTEGER NOT NULL, place INTEGER NOT NULL, by_entry INTEGER NOT NULL)`,
-]);
-
-/** What each part of an order reaches in the record as it stood when the order was placed. Nothing published later can
- *  hold what an order withholds, since publishing it is refused, so the reach is found once. `reached` says which
- *  columns speak: an `edition` whole; its `text`; a `field` of it, at a path; a `file` by digest, of an edition or of
- *  any, an edition being named where the part withholds nothing else of it; an `entry`; or `words`, by the digest `wordsDigest` gives them. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export const REACH = published("reach", ["order_case", "order_entry", "seq"], (t) => [
-  sql`CREATE TABLE ${t} (order_case TEXT NOT NULL, order_entry INTEGER NOT NULL, seq INTEGER NOT NULL, place INTEGER NOT NULL, reached TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, at TEXT, sha256 TEXT, names_finding INTEGER NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_edition ON ${t} (case_id, edition)`,
-  sql`CREATE INDEX ${t}_by_sha256 ON ${t} (sha256, reached)`,
-  sql`CREATE INDEX ${t}_by_naming ON ${t} (names_finding)`,
-]);
-
 /** The links added after publication. */
 // canon:zmshqf — A finding signed before its evidence is linked to it once that evidence is published
 export const LINKS = published(
@@ -152,10 +115,18 @@ export const LINKS = published(
   ],
 );
 
-/** Every key that signed an edition or an entry, once. */
+/** Every key that signed an edition, once. */
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 export const KEYS = published("signing_keys", ["signing_key"], (t) => [
   sql`CREATE TABLE ${t} (signing_key TEXT NOT NULL)`,
+]);
+
+/** What an owner said of a finding's numbers: when; since which putting back of a copy, `''` where none was; and the
+ *  versions published that this copy lacks, each by its number and digest, as JSON. Of what was said since one putting
+ *  back the last governs; what was said since an earlier one still tells which number a version has. */
+// canon:6cn64k — A finding serves many cases, and a project may span several
+export const FINDING_NUMBERS = published("finding_numbers", ["finding", "said"], (t) => [
+  sql`CREATE TABLE ${t} (finding TEXT NOT NULL, said INTEGER NOT NULL, put_back TEXT NOT NULL, versions TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
 
 /** What happened, in the order committed. */
@@ -175,25 +146,34 @@ export const ARCHIVED = published("archived", ["case_id", "edition"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, lost TEXT, at TEXT NOT NULL)`,
 ]);
 
-/** That everything an edition deleted for cause held is destroyed. A deleted one with no row here is still owed it. */
+/** What an entry deleted for cause, one row for each such entry (`by_case`, `by_entry`): an edition whole, or the copy
+ *  that another entry of the same docket carried, by that entry and its `file`; the ground, with its order; the key that
+ *  signed the deletion; and how far its destruction has come. It is `owed`, tried at `due` and again after so many
+ *  `failures`; `under_way`, its files destroyed as far as `after`; or `destroyed`, at the instant given. */
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:18rb1g — The marker that says a piece of work is complete is written last
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-export const DESTROYED = published("destroyed", ["case_id", "edition"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, at TEXT NOT NULL)`,
-]);
+export const DELETIONS = must(
+  declareTable({
+    name: "deletions",
+    mode: "mutable",
+    key: [],
+    purge: "exempt",
+    exportClass: "exported",
+    bundleColumn: null,
+    migrations: created((t) => [
+      sql`CREATE TABLE ${t} (by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, case_id TEXT NOT NULL, edition INTEGER, entry INTEGER, file TEXT, ground TEXT NOT NULL, order_case TEXT, order_entry INTEGER, signing_key TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL, due TEXT NOT NULL, failures INTEGER NOT NULL, after TEXT NOT NULL, destroyed_at TEXT, PRIMARY KEY (by_case, by_entry))`,
+      sql`CREATE UNIQUE INDEX ${t}_by_edition ON ${t} (case_id, edition) WHERE edition IS NOT NULL`,
+      sql`CREATE INDEX ${t}_by_state ON ${t} (state, due)`,
+    ]),
+  }),
+  "the table deletions",
+);
 
-/** That the copy an entry carried, deleted for cause by the entry named here, is destroyed. A deletion of one with no row
- *  here is still owed it. */
-// canon:18rb1g — The marker that says a piece of work is complete is written last
-export const COPIES_DESTROYED = published("copies_destroyed", ["case_id", "entry"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, at TEXT NOT NULL)`,
-]);
-
-/** That a deleted edition was destroyed while a litigation hold stood, or could not be asked: which, `in_place` or
- *  `unknown`; the ground; the key that signed the deletion; and when the first of it went so. */
+/** That what an entry deleted was destroyed while a litigation hold stood, or could not be asked: which, `in_place` or
+ *  `unknown`; and when the first of it went so. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const REMOVED_UNDER_HOLD = published("removed_under_hold", ["case_id", "edition"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, project TEXT NOT NULL, ground TEXT NOT NULL, signing_key TEXT NOT NULL, hold TEXT NOT NULL, at TEXT NOT NULL)`,
+export const REMOVED_UNDER_HOLD = published("removed_under_hold", ["by_case", "by_entry"], (t) => [
+  sql`CREATE TABLE ${t} (by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, hold TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
 
 /** What each edition's text names, by id or by a capture's digest, and as what; `fingerprint` marks a document that
@@ -209,28 +189,16 @@ export const RESTS = derived("rests", ["editions", "texts"], (t) => [
   sql`CREATE UNIQUE INDEX ${t}_by_capture ON ${t} (capture, document, case_id, edition, inquiry)`,
 ]);
 
-/** The words somebody wrote that are the whole of a field, of an edition or of an entry, by `wordsDigest`. */
-export const WORDS = derived("words", ["editions", "entries", "texts"], (t) => [
-  sql`CREATE TABLE ${t} (word TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER, entry INTEGER)`,
-  sql`CREATE INDEX ${t}_by_word ON ${t} (word)`,
+/** The words somebody wrote that are the whole of a field of an edition, by `wordsDigest`. */
+export const WORDS = derived("words", ["editions", "texts"], (t) => [
+  sql`CREATE TABLE ${t} (word TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL)`,
+  sql`CREATE UNIQUE INDEX ${t}_by_word ON ${t} (word, case_id, edition)`,
 ]);
 
 /** How far the archives of an edition still owed have come: when its next run is due, when it was last worked on, its
  *  failures in a row, and the step it stands at. Without a row the work begins again. */
 export const ARCHIVING = derived("archiving", ["editions", "archived"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, due TEXT NOT NULL, worked_at TEXT NOT NULL, failures INTEGER NOT NULL, step TEXT, PRIMARY KEY (case_id, edition))`,
-]);
-
-/** How far a deleted edition still owed has come: when its next run is due, its failures in a row, and the last of its
- *  files destroyed. Without a row the work begins again. */
-export const DESTROYING = derived("destroying", ["stamps", "destroyed"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, due TEXT NOT NULL, failures INTEGER NOT NULL, after TEXT NOT NULL, PRIMARY KEY (case_id, edition))`,
-]);
-
-/** When a copy still to be destroyed, by the entry that deleted it, is tried next, and its failures in a row. Without a row
- *  it is tried at once. */
-export const DESTROYING_COPIES = derived("destroying_copies", ["entries", "copies_destroyed"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, due TEXT NOT NULL, failures INTEGER NOT NULL, PRIMARY KEY (case_id, entry))`,
 ]);
 
 /** Each removal of a published file that may still take it: the digest, and until when it may, or `null` while this
@@ -259,27 +227,20 @@ export const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope> = Object.fr
     SIGNATURES,
     FINDINGS,
     FILES,
-    ENTRIES,
-    STAMPS,
-    HOLDS,
-    ENDS,
-    REACH,
     LINKS,
     KEYS,
+    FINDING_NUMBERS,
     MOVES,
     ARCHIVES,
     ARCHIVED,
-    DESTROYED,
-    COPIES_DESTROYED,
+    DELETIONS,
     REMOVED_UNDER_HOLD,
     NAMINGS,
     RESTS,
     WORDS,
     ARCHIVING,
-    DESTROYING,
-    DESTROYING_COPIES,
     DROPPING,
   ]),
   idKinds: Object.freeze([CASE_KIND]),
-  dependsOn: Object.freeze([CREDENTIALS_PACKAGE.name]),
+  dependsOn: Object.freeze([CREDENTIALS_PACKAGE.name, PUBLIC_DOCKET_PACKAGE.name]),
 }) as PackageDeclaration<PublishedScope>;

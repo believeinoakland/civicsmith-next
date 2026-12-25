@@ -25,14 +25,17 @@ import { isObject, type Loose } from "./values.ts";
 /** A published case: its id, its project and its newest edition's number. */
 export type Case = { readonly id: Id<"CASE">; readonly project: Id<string>; readonly newest: number };
 
-/** The case an id from outside names, `null` for one with no published edition. */
+/** The case an id from outside names, `null` for one with no published edition. Its newest edition is the newest held
+ *  here: in a copy put back, the numbers may go on from one that this copy lacks, or not be known yet. */
 export function caseOf(state: DocketState, id: string): Case | null {
+  const of = id as Id<"CASE">;
   const { docket, publication } = state.given;
-  const next = nextDocketEntry(docket, id as Id<"CASE">);
-  if (!next.ok) return null;
-  const newest = next.value.newestEdition;
-  const edition = publishedEdition(publication, { case: id as Id<"CASE">, edition: newest });
-  return edition.ok ? { id: id as Id<"CASE">, project: edition.value.project, newest } : null;
+  const next = nextDocketEntry(docket, of);
+  if (!next.ok && next.code === "case_unknown") return null;
+  const read = (edition: number) => publishedEdition(publication, { case: of, edition });
+  const numbered = next.ok ? read(next.value.newestEdition) : null;
+  const newest = numbered?.ok === true ? numbered : read(editionsOf(publication, of).at(-1)?.edition ?? 0);
+  return newest.ok ? { id: of, project: newest.value.project, newest: newest.value.edition } : null;
 }
 
 export function editionOf(state: DocketState, of: string, edition: number): PublishedEdition | null {
@@ -76,12 +79,14 @@ export function signedFacts(state: DocketState, ref: EditionRef): CaseDocument |
 export const publishedAt = (state: DocketState, { case: of, edition }: EditionRef): Instant | null =>
   editionsOf(state.given.publication, of).find((one) => one.edition === edition)?.publishedAt ?? null;
 
-/** The editions an act names, by number; `null` where the last it names is not the newest. */
-export function editionsNamed(one: Case, named: EditionsNamed): readonly number[] | null {
-  if (typeof named === "number")
-    return Number.isSafeInteger(named) && named >= 1 && named <= one.newest ? [named] : null;
-  return named.through === one.newest ? Array.from({ length: one.newest }, (_, i) => i + 1) : null;
+/** The last edition of a case that an act may name: one an owner found that this copy lacks among them. */
+export function lastEdition(state: DocketState, { id, newest }: Case): number {
+  const next = nextDocketEntry(state.given.docket, id);
+  return next.ok ? next.value.newestEdition : newest;
 }
+/** Whether an act names editions as it may: one of them, by its number, or every one through the last. */
+export const isNamed = (last: number, named: EditionsNamed): boolean =>
+  typeof named === "number" ? Number.isSafeInteger(named) && named >= 1 && named <= last : named.through === last;
 
 export function entryAt(state: DocketState, of: string, entry: number): PublishedEntry | null {
   if (!Number.isSafeInteger(entry) || entry < 1) return null;
