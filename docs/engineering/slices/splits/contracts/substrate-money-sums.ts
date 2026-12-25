@@ -13,11 +13,15 @@
 // - From two documents, and nothing tells them apart (`unsaid` of money's `statesOf`): the sum is undetermined and names
 //   them, until a member says whether they are one payment or two (`sayWhetherSame`).
 // - Said to be two: each counts, until a later act.
-// - Said to be one figure, their amounts equal: it counts once, whatever was chosen.
+// - Said to be one figure, their amounts equal: it counts once, whatever was chosen, by a state that gives its basis,
+//   period and debt part, where one does.
 // - Said to be one figure, their amounts different, and nothing chosen, or a choice that doesn't settle it: the sum
 //   waits, and shows them all, none leading, until a choice is given with the question.
 // - The same, and a choice that settles it: the chosen one counts, and the others are named as left out.
-// - An adjustment of a state that is left out because another amount counts: left out with it.
+// - An adjustment: it counts only while the amount that it adjusts does. It is left out and named, and told alike,
+//   where the fact it adjusts is left out since another amount counts, is withdrawn, or isn't one that the call sees,
+//   unless a state that counts of that fact's figure has the same amount. An adjustment of an adjustment goes with that
+//   one. One of a fact that stands outside what is asked counts.
 // - One withdrawn: it isn't counted, and the figure stands by the states that are left.
 // - One that the call may not see: as if it weren't held, and nothing tells of it; but see the rule on sight.
 // - Any of these in a detector's run, where nobody is there to choose: what would wait or is undetermined makes the
@@ -30,8 +34,9 @@
 // outside it.
 //
 // Rule: sight. A sum is of the facts the call may see, and no caller of an op is told that one was left out for sight.
-// A check or a detector's result that read a fact, or another state of its figure, that the call may not see is
-// withheld whole and not counted.
+// A check or a detector's result that read what the call may not see is withheld whole and not counted: a fact, another
+// state of its figure, the fact that it adjusts, or a fact that is named by an act on any of these. So nobody learns
+// from a result that a member said something of a fact they may not see.
 
 import type {
   Figure,
@@ -87,6 +92,7 @@ import type {
   PositionReader,
   RegistrationRefused,
   SlotClosed,
+  TeamFiscalYearReader,
   TextMalformed,
   VocabularyUnknown,
 } from "@civicsmith/substrate-money";
@@ -110,7 +116,7 @@ export type MoneySums = Branded<object, "MoneySums">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record and the scheduler; the handles
  *  of money, entities, time and traverse; the jurisdiction reader, for the day a week begins on and a body's fiscal
- *  year; the contribute reader; and the clock. */
+ *  year; the team's fiscal-year reader, the same that money is given; the contribute reader; and the clock. */
 export type MoneySumsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -121,6 +127,7 @@ export type MoneySumsStart = {
   readonly time: Time;
   readonly traverse: Traverse;
   readonly jurisdiction: JurisdictionReader;
+  readonly fiscalYear: TeamFiscalYearReader;
   readonly contribute: ContributeReader;
   readonly clock: Clock;
 };
@@ -155,12 +162,15 @@ export declare const registerPositionReader: (sums: MoneySums, reader: PositionR
  *  summation rule and never stored, of the facts that count (rule: which facts a sum counts); and a debt instrument's
  *  schedule, its facts of kind debt grouped by the governing date of the first dated event each concerns, principal and
  *  interest apart. A fact concerning no dated event, or whose event is put off with no new day known, or canceled
- *  (`substrate/time`'s `dateGiven`), is in no row and is answered apart, with why (`DebtService.undated`). Each reads
- *  with the call's sight. A date whose principal or interest the summation rule refuses is answered as that refusal on
- *  its row, with its facts, never as a figure, and the rest of the schedule is answered. A side with no fact the call
- *  may see, or whose events a hub or a bound cut from the walk, is answered as a refusal naming why, never as zero. It
- *  is given no choice, so a side that waits is answered as the refusal `states_to_choose`, or `one_or_two_unsaid`, with
- *  its facts; `contractChecks` takes a choice, and says what is waited for. */
+ *  (`substrate/time`'s `dateGiven`), is in no row and is answered apart, with why (`DebtService.undated`). A figure is
+ *  due once: a state that concerns no dated event goes with the states that do, and isn't told apart; and where the
+ *  states of one figure fall on different dates, equal in amount or not, each of those rows waits (`states_to_choose`),
+ *  naming them. Each reads with the call's sight. A date whose principal or interest the summation rule refuses is
+ *  answered as that refusal on its row, with its facts, never as a figure, and the rest of the schedule is answered. A
+ *  side with no fact the call may see, or whose events a hub or a bound cut from the walk, is answered as a refusal
+ *  naming why, never as zero. It is given no choice, so a side that waits is answered as the refusal
+ *  `states_to_choose`, or `one_or_two_unsaid`, with its facts; `contractChecks` takes a choice, and says what is waited
+ *  for. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
@@ -230,17 +240,19 @@ export type WaitsOn =
   | { readonly why: "period_asked_unread"; readonly over: PeriodOver };
 
 /** A period suggested for a sum, by its unit and its first and last day: the shortest day, week, month, quarter, year
- *  or fiscal year that holds every one of the facts whole, the fiscal year being that of the body their labels name. It
- *  takes effect only once a member gives it back as accepted. */
+ *  or fiscal year that holds every one of the facts whole, the fiscal year being that of the body their labels name.
+ *  Where these name none, it is the one that places them, the team's own, or else that of its profiles where they
+ *  agree, given as a period named by its two days (`named`), as a member may ask for it too. It takes effect only once
+ *  a member gives it back as accepted. */
 // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
 // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
 export type Suggested = { readonly over: PeriodOver; readonly start: string; readonly end: string };
 
 /** A fact that a sum doesn't add, and why, which is never that it is wrong: another state of its figure was chosen
- *  (`earlier_state`, `other_standing`, `other_state`); another state of the same amount is counted (`counted_once`); it
- *  adjusts a state left out because another amount counts (`adjusted_left_out`); or its period goes past an edge of the
- *  one asked for (`period_crosses_edge`), holds the whole of it and more (`period_coarser`), or lies outside it
- *  (`period_outside`). */
+ *  (`earlier_state`, `other_standing`, `other_state`); another state of the same amount is counted (`counted_once`);
+ *  the amount that it adjusts doesn't count (`adjusted_left_out`; rule: which facts a sum counts); or its period goes
+ *  past an edge of the one asked for (`period_crosses_edge`), holds the whole of it and more (`period_coarser`), or
+ *  lies outside it (`period_outside`). */
 // canon:rwz6hm — A coarser figure is never turned into finer ones
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export type LeftOut = {
@@ -266,7 +278,9 @@ export type SumAxis = "kind" | "phase" | "stage" | "basis" | "currency" | "perio
  *    then named. A balance isn't added up over time, so none is suggested for one. Where every fact is left out, it is
  *    no, with nothing named.
  *
- *  Withdrawn facts are never counted. It answers no total: a total is a calculation. */
+ *  Axes and periods are those of the facts that count and of every state of a figure that waits; what one state of a
+ *  figure leaves undetermined beside another that states it refuses nothing. Withdrawn facts are never counted. It
+ *  answers no total: a total is a calculation. */
 // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
 // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
 // canon:rja616 — Transfers between funds are flagged when amounts are summed across a whole city
@@ -312,21 +326,31 @@ export declare const summable: Op<
 export type ReconcileDimension =
   "amount" | "basis" | "period" | "rounding" | "kind" | "phase" | "stage" | "currency" | "parties" | "standing";
 
-/** Two readings set side by side, and which of them is an earlier state of the other (`earlier`), by what a member said
- *  and their sources' own dates (money's `statesOf`), or `null` where neither is or it can't be told. They are
- *  consistent (equal, or equal within the coarser one's precision), or each dimension that differs with the value on
- *  each side: figures stated at the same precision that differ are named `amount`, and `rounding` only where the two
- *  are stated at different precisions and differ beyond the coarser one's. `standing` is named only beside another
- *  dimension, as why they differ: two equal readings are consistent, whatever their standings. Or, where no other
- *  dimension differs but either reading's period is undetermined (`FiscalYearUnread`), undetermined, naming that
- *  reading or both. Never a contradiction, and no event is made to join them. */
+/** How two readings stand to one another, by money's `statesOf`: states of one figure, as a member said, with the one
+ *  that is the earlier by their sources' own dates, or `undetermined` where these don't tell, or one of the two is
+ *  withdrawn; two figures, as a member said, or as what they state or their one document tells; or undetermined, since
+ *  they may state one payment and nobody has said whether they do. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type ReadingsRelated =
+  | { readonly figure: "one"; readonly earlier: MoneyFactId | "undetermined" }
+  | { readonly figure: "two" }
+  | { readonly figure: "undetermined" };
+
+/** Two readings set side by side, and how they stand as states of a figure (`related`). They are consistent (equal, or
+ *  equal within the coarser one's precision), or each dimension that differs with the value on each side: figures
+ *  stated at the same precision that differ are named `amount`, and `rounding` only where the two are stated at
+ *  different precisions and differ beyond the coarser one's. `standing` is named only beside another dimension, as why
+ *  they differ: two equal readings are consistent, whatever their standings. Or, where no other dimension differs but
+ *  either reading's period is undetermined (`FiscalYearUnread`), undetermined, naming that reading or both. Never a
+ *  contradiction, and no event is made to join them. */
 // canon:9yxrmk — Reconciling, of two readings
 // canon:hbjsae — Differing readings are reconciled by naming the dimension that differs, and no event is created to join them
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
 // canon:vg7kd8 — Amounts at different precision are not a contradiction
 // canon:n8e337 — Two readings that disagree are answered with why
 // canon:8ghvb1 — Undetermined is a first-class answer
-export type Reconciled = { readonly earlier: MoneyFactId | null } & (
+export type Reconciled = { readonly related: ReadingsRelated } & (
   | { readonly consistent: true }
   | { readonly consistent: "undetermined"; readonly periodUndetermined: readonly MoneyFactId[] }
   | {
@@ -455,15 +479,17 @@ export type AmountCheckUndetermined =
   | "unit_mismatch"
   | "figure_invalid";
 
-/** An amount check's answer, with what was chosen for its sums and the facts these left out: noticed, nothing noticed,
- *  or undetermined with why (no threshold stated among them), all that its sums wait for, and, where a side's facts
- *  could be added over a longer period, the shortest that serves every such side. */
+/** An amount check's answer, with what was chosen for its sums, the facts that these counted, each side's that was
+ *  summed, and those they left out: noticed, nothing noticed, or undetermined with why (no threshold stated among
+ *  them), all that its sums wait for, and, where a side's facts could be added over a longer period, the shortest that
+ *  serves every such side. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export type AmountCheck = {
   readonly check: AmountCheckName;
   readonly chosen: SumChosen;
+  readonly counted: readonly MoneyFactId[];
   readonly leftOut: readonly LeftOut[];
 } & (
   | { readonly noticed: Noticed }
@@ -646,10 +672,10 @@ export declare const detectors: Op<Record<never, never>, readonly Detector[], ne
  *  noticed, with the number of their evaluations that were undetermined (refused by the summation rule, unsettled by
  *  `found/calc`, or resting on states of one figure that differ in amount, or on facts of which nobody has said whether
  *  they are one payment), counted apart: only from a version whose recorded false-alarm rate is at most 20%, only where
- *  the call may see every input cited; every other result withheld and not counted. A position is the last result's
- *  key, so it tells nothing of those withheld; one naming a result not shown to the call, or no longer raised, is
- *  refused as one never made. A detector evaluates a subject's facts within one kind, phase or stage, basis, currency
- *  and period at a time, as a sum must. */
+ *  the call may see all that the result read (rule: sight); every other result withheld and not counted. A position is
+ *  the last result's key, so it tells nothing of those withheld; one naming a result not shown to the call, or no
+ *  longer raised, is refused as one never made. A detector evaluates a subject's facts within one kind, phase or stage,
+ *  basis, currency and period at a time, as a sum must. */
 // canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites

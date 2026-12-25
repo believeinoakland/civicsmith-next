@@ -9,24 +9,29 @@
 // higher packages know (whether a line may be concerned, how a table was bound, whether an id names a hypothesis) only
 // through the slots below. Its facts carry no project. Team-wide, in the meaning scope.
 //
-// Rule: when two facts are one figure. One payment read from two documents is held as two facts, and only a member
-// says whether they state one figure, each a state of it, or two (`sayWhetherSame`). The machine never does, however
-// alike they are, and of two that nobody spoke of it is undetermined. How two facts stand, and what moves them on:
+// Rule: when two facts are one figure. One payment read from two documents is held as two facts, and only a member says
+// whether they state one figure, each a state of it, or two (`sayWhetherSame`). The machine never does, however alike
+// they are, and of two that nobody spoke of it is undetermined. How two facts stand, and what moves them on:
 // - Nobody has said: until a member's act.
 // - Said to be one figure, or to be two: until a later act says otherwise. The latest governs, and every act is kept.
-// - Each said to be one with a third: linked through it, one figure too, until a later act says that the two are two.
-//   The third then stays with the one it was last said to be one with, and is no state beside the other.
+// - Each said to be one with a third: linked through it, one figure too, unless a later act says that the two are two,
+//   or they aren't alike.
+// - Linked so, and then said to be two, or no longer alike: what was said last holds first, so the third stays with the
+//   one that the later act made it one with. Where one act had said all three to be one, nobody has said which it goes
+//   with: it is linked to neither, until a member says. What that act said of its other facts among themselves still
+//   holds.
 // - One of them withdrawn: it is no state any more, and the figure stands by those that are left, linked as they were.
-// - One of them, or any other fact that the act names, out of the call's sight, as once its document is limited: for
-//   that call nobody has said, and nothing tells that anybody did.
-// - Said to be one, and no longer alike, as when a fiscal year is stated otherwise: as if nobody had said, until they
-//   are alike again.
+// - An act that names a fact out of the call's sight, as once its document is limited: for that call it was never made.
+//   What the acts that it does see say holds, and nothing tells that there was another.
+// - Said to be one, and no longer alike, as when a fiscal year is stated otherwise: the act links them no more, until
+//   they are alike again.
 //
-// Rule: which facts are alike. Those of one kind, phase, stage, basis, currency, debt part and balance class, and of
-// one period, or, where that is undetermined, of one fiscal label and body; of which neither names, as payer or payee,
-// an entity, fund, account or identifier of one space other than the one the other names there; and which adjust
-// nothing, or adjust one fact, or facts that are one figure. A side that isn't stated, or is held only as written,
-// tells nothing apart. So a fact is never alike to an adjustment.
+// Rule: which facts are alike. Those that nothing they state tells apart as readings of one amount: not their kind,
+// phase, stage, basis, currency, period, debt part or balance class; not an entity, fund, account or identifier of one
+// space that both name as payer, or as payee; and not what they adjust, which is nothing, or one fact, or facts that
+// are one figure. What a source leaves open tells nothing apart: a debt part, a class or a side that isn't stated, a
+// side held only as written, a basis that is undetermined, and a period that isn't placed, unless its fiscal label
+// can't name the other's. So a fact is never alike to an adjustment. Every state of a figure is alike to every other.
 
 import type { Figure, FigureStanding } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
@@ -225,12 +230,16 @@ export type BindingKey = Sha256Hex;
  *  held opaque here but for the passage: no new fact is written from a table whose document is not in use, and a search
  *  finds the table's facts by it, and shows them only to a call that sees that document. Absent, datasets names none; a
  *  search by document then misses those facts, and each says that its document's use is undetermined (`FactSource`).
+ *  `standing` is how settled the table's source says its data is as a whole, as datasets holds it now and the call may
+ *  see it; absent, nobody has said. It is read afresh and never copied, so a correction there holds here at once.
  *  `dated` is the date that a member said the table's source was made or given out on, which counts only where the
- *  document states none itself, and orders the states of a figure (`FigureState`). */
+ *  document states none itself, and orders the states of a figure (`FigureState`); without `passage` it does nothing,
+ *  since it is documents that are ordered. */
 export type AdoptedBinding = {
   readonly binding: BindingKey;
   readonly table: TableKey;
   readonly passage?: CitedPassage;
+  readonly standing?: FactStanding;
   readonly dated?: AsJson<DateTime>;
   readonly adoptedBy: Actor;
   readonly at: Instant;
@@ -437,13 +446,18 @@ export type MoneyGrade = { readonly reading: Grade; readonly parties: EndGrades 
 export type FigureAttestation = { readonly by: Actor; readonly at: Instant };
 
 /** How settled a fact's source says that its figure is: the standing, the source's own words, and the passage they
- *  stand in, which lies in the document that the fact rests on, so whoever sees the fact sees it; `null` where they
- *  stand in the table's row that is the fact's source. Or undetermined, never `final`, with why: whoever recorded the
- *  fact found that the source says nothing (`not_stated`); nobody has said (`not_read`); or the row's own column says
- *  something else than a standing's name, which stands in the row (`row_says_other`). That a figure is wrong is no
- *  standing. */
+ *  stand in, in whichever document says it, as a covering letter may; `null` where they stand in the table's row that
+ *  is the fact's source. Or undetermined, never `final`, with why: a member found that the source says nothing, or the
+ *  row's cell for it is empty (`not_stated`); nobody has said (`not_read`); or the row's own column says something else
+ *  than a standing's name, which stands in the row (`row_says_other`). That a figure is wrong is no standing.
+ *
+ *  What members said of the fact (`stateStanding`) holds first, the latest before the earlier; then what it was
+ *  recorded with, or its row says; then what its table's binding says (`AdoptedBinding`). A call that may not see the
+ *  document of a standing's passage is answered by the next that it may see, else `not_read`, and nothing tells that
+ *  there was another. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type FactStanding =
   | {
       readonly standing: Exclude<FigureStanding, "undetermined">;
@@ -451,6 +465,9 @@ export type FactStanding =
       readonly passage: HeldPassage | null;
     }
   | { readonly standing: "undetermined"; readonly why: "not_stated" | "not_read" | "row_says_other" };
+
+/** What a member said of a held fact's standing (`stateStanding`), who and when. */
+export type StandingSaid = { readonly standing: FactStanding; readonly by: Actor; readonly at: Instant };
 
 /** A withdrawal: who, when and why. */
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
@@ -499,15 +516,17 @@ export type MoneyFact = {
   readonly withdrawn: Withdrawal | null;
 };
 
-/** A fact as read, with the signed adjustments of it answered beside it, never netted into it, and the figure it
- *  states, with its other states (`StatesHeld`). */
+/** A fact as read, with the signed adjustments of it answered beside it, never netted into it; the figure it states,
+ *  with its other states; the facts that may state the same payment, of all that the call may see; and what members
+ *  said of its standing since it was recorded, oldest first, as far as the call may see it. */
 // canon:1atyyt — A fact's adjustments are answered beside it, never netted into it
 // canon:5nm0qr — A figure's revision history is evidence
-// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 export type FactRead = {
   readonly fact: MoneyFact;
   readonly adjustments: readonly MoneyFact[];
   readonly states: StatesHeld;
+  readonly mayBeOne: MayBeOne;
+  readonly standings: readonly StandingSaid[];
 };
 
 // ---- what an act or a read is given ----
@@ -568,8 +587,10 @@ export type SourceAsked =
 
 /** A fact's standing as an op is given it, unchecked: `partial`, `preliminary`, `final` or `amended`, with the source's
  *  words and the passage they stand in; or `undetermined` alone, which says that whoever gives it looked, and that the
- *  source says nothing. Where an op takes `null` in its place, nobody has looked. */
-// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+ *  source says nothing. Where an op takes `null` in its place, nobody has looked. Of the four, words that are missing
+ *  or blank are `text_malformed`, and a missing passage is `arguments_malformed`, but for a fact whose source is a
+ *  table's row, where it may be left out for words that stand in that row. Words or a passage beside `undetermined` are
+ *  `arguments_malformed`. */
 export type StandingAsked = {
   readonly standing: string;
   readonly words?: string;
@@ -581,13 +602,13 @@ export type StandingAsked = {
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
 
-/** A reason, a label or words as written are blank or past their limit, or a detector's label, denominator or
- *  derivation uses a word no result says; the detail names it. */
+/** A reason, a label, a standing's words or words as written are blank or past their limit, or a detector's label,
+ *  denominator or derivation uses a word no result says; the detail names it. */
 export type TextMalformed = "text_malformed";
 
 /** A party's words hold what reads as a telephone number or a street address (`found/jurisdictions`' `contactFinder`),
  *  and may be a person's: it is not taken into the record, the party is named without it, and the source keeps it. A
- *  standing's words are judged alike, and the fact is recorded without them. Words that name an organization by its
+ *  standing's words are judged alike, and are quoted without that part. Words that name an organization by its
  *  address are taken, as are those of a party whose entity, fund or account is held and is neither a person nor a
  *  source. A street is told only by the words of the active profiles' language: where they name none, no street is
  *  looked for. */
@@ -638,11 +659,6 @@ export type PassagesUnreadable = "passages_unreadable";
 
 /** Why an act that cites a passage is refused for that passage. */
 export type CitationRefused = PassageUnknown | DocumentNotInUse | PassageOutside | PassagesUnreadable;
-
-/** The passage given for a standing lies in another document than the one the fact rests on, or the binding of the
- *  fact's table names no document, so that it can't be told; the detail names the passage's document (`items`). */
-// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
-export type StandingElsewhere = "standing_elsewhere";
 
 /** A source fact, an adjusted fact or a named fact is not held, or the call's sight may not see it. */
 export type FactUnknown = "fact_unknown";
@@ -740,7 +756,6 @@ export declare const recordFact: Op<
   | BalanceClassRefused
   | SourceNotOne
   | CitationRefused
-  | StandingElsewhere
   | FactUnknown
   | BindingRefused
   | BindingsUnreadable
@@ -776,6 +791,26 @@ export declare const attestFigure: Op<
   "authored"
 >;
 
+/** Takes a fact and its standing, and records what its source says of it, as the caller's act: where nobody had read
+ *  it, it was read wrongly, or its row says it in another word. The latest governs (`FactStanding`), and every one is
+ *  kept; nothing else of the fact changes. It carries no rung, on the ground of an observation. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export declare const stateStanding: Op<
+  { readonly fact: string; readonly standing: StandingAsked },
+  { readonly fact: MoneyFactId; readonly standing: FactStanding },
+  | ArgumentsMalformed
+  | NotAMember
+  | TextMalformed
+  | ContactInText
+  | VocabularyUnknown
+  | CitationRefused
+  | FactUnknown
+  | FactWithdrawn
+  | HypothesisCited
+  | HypothesesUnreadable,
+  "authored"
+>;
+
 /** One row of a bound table, as `substrate/datasets` gives it, unchecked: the row's key (the decimal form of the row
  *  number its sheet gave it, as every `row` below is), and the fact's fields its adopted column roles give, each as the
  *  table holds it, a cell held undetermined left out: `amount`, `currency`, `kind`, `phase`, `stage`, `basis`,
@@ -784,8 +819,8 @@ export declare const attestFigure: Op<
  *  where the binding names a side's fund, `payerFund` or `payeeFund` (the fund's identifier as written) with
  *  `payerFundSpace` or `payeeFundSpace`, resolved as a party is. A cell of `standing` that is a standing's name, but
  *  for case and spacing, is the row's standing, in those words; one that says anything else leaves it undetermined
- *  (`row_says_other`) and refuses no row. */
-// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+ *  (`row_says_other`), an empty one too (`not_stated`), and refuses no row. With no such cell given, the fact has the
+ *  table's (`AdoptedBinding`). */
 export type BoundRow = { readonly row: string; readonly fields: Readonly<Record<string, string>> };
 
 /** Why one row was not written: its payer or payee resolves through no identifier, or a field its column roles give
@@ -814,34 +849,24 @@ export type RowWritten =
 /** More rows than one call takes (500). */
 export type RowsOver = "rows_over";
 
-/** Takes a table, the binding a member adopted for it, how settled the table's source says its data is as a whole
- *  (`null` where nobody has said) and its rows (at most 500), and writes a fact from each row whose payer and payee
- *  each resolve through an identifier, citing its row, attributed to the machine and marked machine-written; a row
- *  already written is listed with its held fact. A row whose own cell says a standing, or anything else in that column,
- *  goes by its cell; every other has the table's. Called by `substrate/datasets` at a member's request, never on its
- *  own; reading a financial document writes nothing by itself. It carries no rung, on the ground of machinery. */
+/** Takes a table, the binding a member adopted for it and its rows (at most 500), and writes a fact from each row whose
+ *  payer and payee each resolve through an identifier, citing its row, attributed to the machine and marked
+ *  machine-written; a row already written is listed with its held fact. Called by `substrate/datasets` at a member's
+ *  request, never on its own; reading a financial document writes nothing by itself. It carries no rung, on the ground
+ *  of machinery. */
 // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
 // canon:pww726 — A ledger stays a captured table, and becomes money facts only at a member's request
 // canon:eme5kh — A check over unread rows is a calculation, and writes money facts only when a member asks
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
 export declare const writeFactsFromTable: Op<
-  {
-    readonly table: string;
-    readonly binding: string;
-    readonly standing: StandingAsked | null;
-    readonly rows: readonly BoundRow[];
-  },
+  { readonly table: string; readonly binding: string; readonly rows: readonly BoundRow[] },
   readonly RowWritten[],
   | ArgumentsMalformed
   | RowsOver
   | BindingRefused
   | BindingsUnreadable
-  | VocabularyUnknown
-  | TextMalformed
-  | ContactInText
-  | CitationRefused
-  | StandingElsewhere
+  | DocumentNotInUse
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
@@ -855,12 +880,25 @@ export declare const writeFactsFromTable: Op<
 // canon:1atyyt — A fact's adjustments are answered beside it, never netted into it
 export declare const readFact: Op<{ readonly fact: string }, FactRead, ArgumentsMalformed | FactUnknown, "look">;
 
+/** Facts that may state the same payment as a fact, by the rule at `StatesAnswered`, though nobody has said whether
+ *  they do: the first 100, in id order, and whether there are more. */
+export type MayBeOne = { readonly facts: readonly MoneyFactId[]; readonly more: boolean };
+
+/** A fact in a list, with the other states of its figure that the call may see, on the page or not, the later first;
+ *  and those of the facts asked for that may state the same payment. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type FactListed = MoneyFact & {
+  readonly otherStates: readonly MoneyFactId[];
+  readonly mayBeOne: MayBeOne;
+};
+
 /** Takes an entity (a party, a fund, or a thing the facts concern), an optional period, kinds and phases (each `null`
  *  for all), whether withdrawn facts are listed, a position and a limit (at most 500), and answers a page of facts, as
  *  the call's sight allows, oldest period first, and in a period the states of one figure together, the latest by their
- *  sources' own dates leading and those out of order last (`FigureState`). A fact whose period is undetermined cannot
- *  be shown to lie outside any period, so it is listed under every period asked, after the placed facts, its period
- *  answered undetermined. It answers facts, never a total. */
+ *  sources' own dates leading and those out of order last (`FigureState`), each naming the others. A fact whose period
+ *  is undetermined cannot be shown to lie outside any period, so it is listed under every period asked, after the
+ *  placed facts, its period answered undetermined; but beside a state of its figure that is placed there, where there
+ *  is one. It answers facts, never a total. */
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 // canon:swmen6 — A total is a calculation, never entered again as a money fact; a read answers facts, never a total
 export declare const moneyOf: Op<
@@ -873,7 +911,7 @@ export declare const moneyOf: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<MoneyFact>,
+  Page<FactListed>,
   ArgumentsMalformed | EntityUnknown | PeriodMalformed | VocabularyUnknown | PositionMalformed,
   "look"
 >;
@@ -939,12 +977,12 @@ export declare const factOf: (
  *  the document its source is in, so what counts is what is left behind: each trail or attribution a member put such a
  *  fact in or left it out of; each standing fact from elsewhere that adjusts such a fact, or concerns an event that
  *  goes with the documents; each fact from elsewhere of which a member said, together with such a fact, whether they
- *  are one figure, where that governs; what cites such a fact outside those projects; and a fund's type that a passage
- *  of the documents states, told by the fund. What governs a check or a detector by such a passage is told by
- *  `substrate/money-sums`' `parametersResting`. It answers `null` where one of these rests on a fact from a table whose
- *  binding names no document. The context, which sees the whole record, only asks what document each table was read
- *  from. The composition root gives the reader to `intake/withholding`'s `registerRestingReader`, and names this
- *  package among `WithholdingStart.resting`. */
+ *  are one figure, where that governs; each whose standing a passage of the documents states; what cites such a fact
+ *  outside those projects; and a fund's type that a passage of the documents states, told by the fund. What governs a
+ *  check or a detector by such a passage is told by `substrate/money-sums`' `parametersResting`. It answers `null`
+ *  where one of these rests on a fact from a table whose binding names no document. The context, which sees the whole
+ *  record, only asks what document each table was read from. The composition root gives the reader to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:m6svhy — A money fact follows its source's visibility
 export declare const factsResting: (money: Money, whole: () => CallContext) => RestingReader;
@@ -1022,8 +1060,8 @@ export declare const flowKind: (money: Money) => RelationshipKindName;
 // ---- facts that state one figure ----
 
 /** What a member said of two facts or more: that they are states of one figure (`same`), or each a figure of its own;
- *  with the reason, who and when. It holds for every two of them, and only for a call that may see them all. */
-// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+ *  with the reason, who and when. It holds for every two of them, as far as no later act says otherwise, and only for a
+ *  call that may see them all (rule: when two facts are one figure). */
 export type SameSaid = {
   readonly facts: readonly MoneyFactId[];
   readonly same: boolean;
@@ -1032,9 +1070,10 @@ export type SameSaid = {
   readonly at: Instant;
 };
 
-/** The facts can't be states of one figure, since two of them aren't alike (rule: which facts are alike); the detail
- *  names the two (`items`) and each thing they differ in, as a fact `axis`: `kind`, `phase`, `stage`, `basis`,
- *  `currency`, `period`, `debt_part`, `balance_class`, `payer`, `payee` or `adjusts`. */
+/** The facts can't be states of one figure, since two of them, or of the facts that are one figure with any of them as
+ *  the call sees it, aren't alike (rule: which facts are alike); the detail names the two (`items`) and each thing they
+ *  differ in, as a fact `axis`: `kind`, `phase`, `stage`, `basis`, `currency`, `period`, `debt_part`, `balance_class`,
+ *  `payer`, `payee` or `adjusts`. */
 export type NotOneFigure = "not_one_figure";
 
 /** Of every two of the facts, as the call sees them, what is asked governs already. */
@@ -1042,8 +1081,9 @@ export type SameStanding = "same_standing";
 
 /** Takes 2 to 100 facts, whether they are states of one figure or each a figure of its own, and the reason, and records
  *  it as the caller's act for every two of them. The latest act governs, and every one is kept (rule: when two facts
- *  are one figure). To be said one, they must be alike; any facts may be said to be two. It says nothing of which is
- *  right, and none of the facts changes. Rung: reversible, by saying otherwise. */
+ *  are one figure). To be said one, they must be alike, with all that is one figure with any of them; any facts may be
+ *  said to be two. It says nothing of which is right, and none of the facts changes. Rung: reversible, by saying
+ *  otherwise. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export declare const sayWhetherSame: Op<
@@ -1053,23 +1093,25 @@ export declare const sayWhetherSame: Op<
   "authored"
 >;
 
-/** One state of a figure: the fact, its figure and its standing; and its place in the order of the sources' own dates,
- *  as `substrate/time`'s `statedOrder` tells it, never of when they were brought in. A state has a higher place than
- *  another only where its source is told to be the later; two of one place can't be told apart, and one that can't be
- *  set in order with the others stands out of order, with `null`, as does one whose source states no date. */
-// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+/** One state of a figure: the fact, its figure and its standing; and its order by the sources' own dates, as
+ *  `substrate/time`'s `statedOrder` tells it of each two documents, never by when they were brought in. `laterThan`
+ *  names every other state whose source is told to be earlier, whatever a third says; of two that don't name each other
+ *  it can't be told. `place` sets them in one row, for `found/calc`'s `statesCounted`: every state of a higher place is
+ *  later than every one of a lower, in as many places as that allows, so two of one place may still be told apart. One
+ *  that is told neither earlier nor later than any other, as where its source states no date or its document isn't
+ *  known, stands out of order, with `null`. */
 export type FigureState = {
   readonly fact: MoneyFactId;
   readonly figure: AsJson<Figure>;
   readonly standing: FactStanding;
   readonly place: number | null;
+  readonly laterThan: readonly MoneyFactId[];
 };
 
 /** The figure that a fact states, as the call sees it (rule: when two facts are one figure): its standing states, the
  *  fact among them unless it is withdrawn, the later first and those out of order last; the facts that a member said
  *  state another figure, with the other states of theirs (`others`); and what members said of any of these, oldest
  *  first. It never says which state counts. */
-// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type StatesHeld = {
   readonly states: readonly FigureState[];
@@ -1079,12 +1121,15 @@ export type StatesHeld = {
 
 /** What `statesOf` answers: for each fact asked, in the order given, the figure it states, or `null` where no such fact
  *  is held or the call may not see it; `unsaid`, the facts asked that may state one payment though nobody has said so,
- *  each group those that hang together so; and `unseen`, whether a fact asked, or another state of its figure, was left
- *  out because the call may not see it. `unseen` is for the package that asks, which tells it to no caller of an op.
+ *  each group those that hang together so; and `unseen`, whether a fact asked, another state of its figure, or a fact
+ *  that an act on any of these names, was left out because the call may not see it. `unseen` is for the package that
+ *  asks, which tells it to no caller of an op.
  *
- *  Two facts may state one payment where they are alike (rule: which facts are alike) and come from two documents, and
- *  where nothing else that both state tells them apart: the words for a side that neither of them names, but for case,
- *  spacing and punctuation; and what they concern, as the call sees it, events, entities and lines each by themselves.
+ *  Two facts may state one payment where every state of the one's figure is alike to every state of the other's (rule:
+ *  which facts are alike), no act that holds says that they are two, and they come from two documents, with nothing
+ *  else that both state to tell them apart: the words for a side that neither of them names, but for case, spacing and
+ *  punctuation; and what they concern, as the call sees it, events, entities and lines each by themselves. So may two
+ *  that an act said to be one and a later one leaves open, whatever tells them apart so and wherever they come from.
  *  Two from tables whose bindings name no document come from two, unless the table is one. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:m3nb22 — A count is a disclosure
@@ -1410,7 +1455,7 @@ export type MoneyProposal =
 export declare const proposeToMoney: Op<
   Proposed<MoneyProposal>,
   { readonly proposal: WorkProposalId },
-  ArgumentsMalformed | ContactInText | CitationRefused | StandingElsewhere | SetUnknown | FactUnknown,
+  ArgumentsMalformed | ContactInText | CitationRefused | SetUnknown | FactUnknown,
   "propose"
 >;
 
@@ -1452,7 +1497,6 @@ export declare const acceptMoneyProposal: Op<
   | StageMismatch
   | PeriodMalformed
   | CitationRefused
-  | StandingElsewhere
   | FactUnknown
   | EntityUnknown
   | HypothesisCited
