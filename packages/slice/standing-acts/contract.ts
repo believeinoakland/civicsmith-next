@@ -665,8 +665,8 @@ export type ActUptake = { readonly from: TakenUp; readonly machine: readonly ("t
  *  Refused, with nothing written, as a member would be: no session of a member who is there; no contribute; fields
  *  that `faults` finds wrong; an address among `addresses` that is closed; a project not seen, or not joined. So no
  *  act runs that no member asked for. That the caller's browser was kept (`intake/fetch`'s `keepBrowser`) is the
- *  package's to see to before it opens the transaction, here and in the two below; without it the act waits
- *  (`browser_unread`). */
+ *  package's to see to before it opens the transaction, here, in `reviseAct` and in `setGoing`; without it the act
+ *  waits (`browser_unread`). */
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:9vkpjy — Every act on a project checks the actor's own position

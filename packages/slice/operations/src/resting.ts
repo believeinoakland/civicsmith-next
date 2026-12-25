@@ -76,8 +76,8 @@ function restingOn(state: OperationsState, rests: RestsOn): readonly { document:
   }
 }
 
-/** Whether something the project sees watches an address: a live watch of its own or of the team's, or what another
- *  package watches for everyone. */
+/** Whether an address is watched for a project, whoever may see by what: by a live watch of its own or of the team's, or
+ *  by what another package watches for everyone. */
 // canon:m3nb22 — A count is a disclosure
 function isWatched(state: OperationsState, project: string, document: string, key: string): boolean {
   const own = [watchAt(state, project, key), watchAt(state, null, key)];
@@ -219,7 +219,8 @@ function named(state: OperationsState, ctx: CallContext, project: Id<string>, do
   const { key } = watched.value;
   const stood = watchAt(state, project, key);
   if (stood !== null && isLive(state, stood)) return { key, source: watchedBy(state, ctx, document, stood.act) };
-  return stood !== null && isTheirStop(stood)
+  // A stop the call may not see is not told: the caller asks anew, as by `watchDocument`.
+  return stood !== null && isTheirStop(stood) && seenAct(state, ctx, stood.act.act, "watch") !== null
     ? { key, source: { document, why: "stopped_by_member" } }
     : { key, document, fit: watched.value };
 }

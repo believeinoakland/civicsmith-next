@@ -262,6 +262,12 @@ export const Cases = casesObject({
       assert.ok(watch.watch === act && stood);
       assert.deepEqual([watch.against, watch.basis, watch.behind.member], [hidden, "asked", "ann"]);
       assert.equal(watch.running.runs, true);
+
+      // Stopped, it is told of to nobody who may not see it, and stands again for the document they name.
+      await w.done("ann", stopAct, { act, reason: null });
+      assert.deepEqual(await fit("ann", [open]), [{ document: open, why: "stopped_by_member" }]);
+      assert.deepEqual(await fit("kit", [open]), [{ document: open, watch: act }]);
+      assert.equal((await w.done("kit", readWatch, { watch: act })).against, open);
     },
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
   // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
