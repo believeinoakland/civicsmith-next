@@ -8,7 +8,7 @@ import { arm } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import { concludeFor, type LegOpened, openFor, readVersion, readyLegs } from "@civicsmith/slice-citing";
+import { armCiting, concludeFor, type LegOpened, openFor, readVersion, readyLegs } from "@civicsmith/slice-citing";
 import { cite } from "@civicsmith/slice-content";
 import { type LegKey, type QuestionId, type SubjectAsked } from "@civicsmith/slice-inquiry";
 import { basesHeld } from "@civicsmith/slice-question-reading";
@@ -179,7 +179,7 @@ export async function takeUpRun(
     if (isAgain) throw new TypeError("contradiction: legs twice made ready were refused as the question opened");
     return takeUpRun(state, ctx, args, true);
   }
-  if (done.ok) await arm(state.given.scheduler);
+  if (done.ok) await armed(state);
   return done;
 }
 const isPosition = (code: string): code is PositionCode =>
@@ -211,6 +211,13 @@ function ofQuestion(eyes: Eyes, id: string): OfQuestion | null {
     question: question.id,
     legs: { a: String(row.leg_a) as LegKey, b: String(row.leg_b) as LegKey },
   };
+}
+
+/** Leaves the alarm armed at what this package's consumer wants, and those that read of the question that was written. */
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+async function armed({ given }: ContradictionState): Promise<void> {
+  await arm(given.scheduler);
+  await armCiting(given.citing);
 }
 
 /** The questions that explored a respect for a question, newest first, of those the call may see. */
@@ -275,7 +282,7 @@ export async function exploreRun(
     runIn(tx, sql`INSERT INTO ${EXPLORED} (question, respect, child) VALUES (${question}, ${args.respect}, ${child})`);
     return accept({ question: child, already: false });
   });
-  if (done.ok) await arm(state.given.scheduler);
+  if (done.ok) await armed(state);
   return done;
 }
 
@@ -462,7 +469,7 @@ export async function concludeRun(
     const reason = reportReason(first.question, done.value.conclusion.claim);
     for (const name of new Set(turnedOut.wrongSubject)) await reportSubject(state, ctx, first.one, name, reason);
   }
-  await arm(state.given.scheduler);
+  await armed(state);
   return done;
 }
 

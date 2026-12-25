@@ -5,28 +5,37 @@
     "rootDir": ".",
     "types": ["@cloudflare/workers-types", "node"]
   },
-  "include": ["*.ts"],
+  "include": ["."],
   "references": [
     {
       "path": "../.."
     },
     {
-      "path": "../../../../fleet/file-scanner"
+      "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../../../tools/world-norms"
+    },
+    {
+      "path": "../../../../../tools/world-published"
     },
     {
       "path": "../../../../found/jurisdictions"
     },
     {
-      "path": "../../../../intake/attestations"
+      "path": "../../../../kernel/dimension"
     },
     {
-      "path": "../../../../intake/fetch"
+      "path": "../../../../kernel/grammar"
     },
     {
-      "path": "../../../../intake/gathering"
+      "path": "../../../../kernel/notice"
     },
     {
-      "path": "../../../../intake/member-sign-ins"
+      "path": "../../../../kernel/ops"
     },
     {
       "path": "../../../../kernel/passages"
@@ -35,46 +44,37 @@
       "path": "../../../../kernel/provenance"
     },
     {
-      "path": "../../../../slice/looks"
+      "path": "../../../../kernel/record"
     },
     {
-      "path": "../../../../substrate/calendar"
+      "path": "../../../../kernel/scheduler"
     },
     {
-      "path": "../../../../substrate/contracts"
+      "path": "../../../../kernel/store"
     },
     {
-      "path": "../../../../substrate/money"
+      "path": "../../../../kernel/work"
     },
     {
-      "path": "../../../../substrate/policies"
+      "path": "../../../../slice/question-keeping"
+    },
+    {
+      "path": "../../../../substrate/entities"
+    },
+    {
+      "path": "../../../../substrate/norms"
     },
     {
       "path": "../../../../substrate/time"
     },
     {
-      "path": "../../../../substrate/traverse"
+      "path": "../../../../kernel/credentials"
     },
     {
-      "path": "../../../../../tools/workers-test/test/workers"
+      "path": "../../../../slice/basis"
     },
     {
-      "path": "../../../../../tools/world-acquisition"
-    },
-    {
-      "path": "../../../../../tools/world-capture"
-    },
-    {
-      "path": "../../../../../tools/world-norms"
-    },
-    {
-      "path": "../../../../../tools/world-analysis"
-    },
-    {
-      "path": "../../../../../tools/world-published"
-    },
-    {
-      "path": "../../../../../tools/world-sources"
+      "path": "../../../../slice/publication"
     }
   ]
 }

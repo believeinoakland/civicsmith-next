@@ -126,6 +126,7 @@ import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
+import { citing, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
 import { content, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
@@ -170,7 +171,7 @@ import {
   importedImportActDid,
   importedMaterialHeld,
 } from "./slice-import.ts";
-import { inquiry, inquiryLegInIn, inquiryNarrowerPartBecause, inquiryQuestionActDid } from "./slice-inquiry.ts";
+import { inquiry } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
@@ -178,6 +179,7 @@ import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
 import { publicationEditionRefusal } from "./slice-publication.ts";
 import { questionKeeping } from "./slice-question-keeping.ts";
+import { questionReading, questionReadingQuestionActDid } from "./slice-question-reading.ts";
 import {
   registers,
   registersAlertNotRunning,
@@ -380,10 +382,12 @@ export const VOCABULARIES = {
   "import.docket-watch.why": importedDocketWatchWhy,
   "import.expunged-place.at": importedExpungedPlaceAt,
   inquiry,
-  "inquiry.question-act.did": inquiryQuestionActDid,
-  "inquiry.narrower-part.because": inquiryNarrowerPartBecause,
-  "inquiry.leg-in.in": inquiryLegInIn,
   "question-keeping": questionKeeping,
+  "question-reading": questionReading,
+  "question-reading.question-act.did": questionReadingQuestionActDid,
+  citing,
+  "citing.narrower-part.because": citingNarrowerPartBecause,
+  "citing.leg-in.in": citingLegInIn,
   looks,
   "looks.frontier-channel": looksFrontierChannel,
   network,

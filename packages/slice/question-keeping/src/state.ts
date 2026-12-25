@@ -21,6 +21,7 @@ import {
 } from "@civicsmith/kernel-record";
 import {
   type Actor,
+  joinTransaction,
   type PackageName,
   type Row,
   read,
@@ -61,6 +62,8 @@ export type Registered = {
 export class State {
   readonly given: C.QuestionKeepingStart;
   registered: Registered | null = null;
+  /** What arms the alarm for the consumers of each package above that reads the feed of questions. */
+  readonly wakes = new Map<PackageName, () => Promise<void>>();
   constructor(given: C.QuestionKeepingStart) {
     this.given = given;
   }
@@ -93,6 +96,8 @@ export class Writing {
   }
 }
 
+/** This package's part of the transaction that another opened: a handle writes its own tables alone. */
+export const joined = (state: State, open: Transaction): Transaction => joinTransaction(open, state.given.store);
 /** Runs a statement in a transaction. */
 export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
 export const keep = (tx: Transaction, name: string, value: string): void =>
