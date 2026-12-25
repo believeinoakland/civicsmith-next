@@ -11,7 +11,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { Datasets, DatasetsStart, RegistrationRefused } from "../contract.ts";
-import { declareTableRun, readTableRun, tablesHeldRun, tableValidOnRun } from "./datasets.ts";
+import { declareTableRun, readTableRun, stateTableDataRun, tablesHeldRun, tableValidOnRun } from "./datasets.ts";
 import * as D from "./declare.ts";
 import { adoptBindingRun, ingestConsumer, readIngestRun, writeMoneyRun } from "./ingest.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -60,6 +60,7 @@ export function startDatasets(
     );
   const provisions = [
     provide(D.declareTable, declareTableRun),
+    provide(D.stateTableData, stateTableDataRun),
     provide(D.readTable, readTableRun),
     provide(D.tablesHeld, tablesHeldRun),
     provide(D.tableValidOn, tableValidOnRun),

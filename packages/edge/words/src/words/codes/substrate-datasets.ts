@@ -28,6 +28,7 @@ const ROLES = [
   "roster_period",
   "crosswalk_from",
   "crosswalk_to",
+  "standing",
 ] as const;
 
 export const datasets = vocabulary<
@@ -51,6 +52,12 @@ export const datasets = vocabulary<
     field_types: "The kinds of column",
     figure_locales: "How a figure's decimals can be marked",
     findings: "What can be found of a thing in a sample",
+    standings: "How settled a source can call its figures",
+    period_units: "The units of a period",
+    vintage: "The time for which the table holds",
+    whole_period: "The period all of the table is of",
+    source_date: "The date of the table's source",
+    words: "The source's own words",
     roles: "Which column holds what",
     payer_fund: "The fund of whoever paid",
     payee_fund: "The fund of whoever was paid",

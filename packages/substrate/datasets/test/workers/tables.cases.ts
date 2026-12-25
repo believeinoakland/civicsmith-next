@@ -8,6 +8,7 @@ import {
   declareTable,
   readTable,
   registerHypothesisTest,
+  stateTableData,
   type Table,
   type TableTaking,
   tablesHeld,
@@ -17,12 +18,17 @@ import {
 import {
   act,
   capture,
+  captured,
   column,
+  day,
   type HeldCapture,
   issued,
   issuedOn,
+  later,
   looked,
   PROJECT_A,
+  page,
+  portEllery,
   refusedWith,
   spreadsheet,
   table,
@@ -439,6 +445,174 @@ export const Cases = casesObject({
           [older, null],
         ],
       );
+    },
+
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  // canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+  "a table is declared with what its source says of its data, and what nobody says is undetermined, never final":
+    async (s) => {
+      const w = await world(s);
+      const address = capture(w, CSV);
+      const none = { standing: null, resolution: null, sourceDate: null };
+      const passage = page(w.fakes.captures.get(address)?.document ?? "");
+      const said = {
+        standing: { standing: "preliminary", words: " Unofficial results ", passage },
+        resolution: { whole: { start: "2025-01-01", end: "2025-03-31" } },
+        sourceDate: { date: day("2025-04-02"), reason: "The clerk's covering letter" },
+      };
+      const held = value(await table(w, CSV, COLUMNS, { capture: address, said })).written;
+      const by = { by: "ann", at: held.at };
+      assert.deepEqual(
+        [held.standing, held.resolution, held.sourceDate],
+        [
+          { standing: "preliminary", words: "Unofficial results", passage, said: by },
+          { whole: { unit: "quarter", start: "2025-01-01", end: "2025-03-31" }, said: by },
+          { ...said.sourceDate, said: by },
+        ],
+      );
+      const silent = value(await table(w, CSV.replace("Acme", "Arch"), COLUMNS)).written;
+      assert.deepEqual(
+        [silent.standing, silent.resolution, silent.sourceDate],
+        [{ standing: "undetermined", why: "not_stated", said: null }, { undetermined: "not_stated", said: null }, null],
+      );
+      // A column that holds each row's period tells the resolution, and one that holds each row's standing holds it alone.
+      const periods = [column("of", "string", { role: "period" }), column("status", "string", { role: "standing" })];
+      const byRow = async (first: string, second: string, columns = periods, over: object | null = null, at = w) => {
+        const csv = `of,status\r\n${first},Final\r\n${second},Unofficial\r\n`;
+        const { standing, resolution } = value(await table(at, csv, columns, { said: over })).written;
+        return [standing, resolution];
+      };
+      const apart = { standing: "undetermined", why: "by_row", said: null };
+      assert.deepEqual(await byRow("2025-01", "2025-02-01/2025-02-28"), [
+        apart,
+        { rows: { unit: "month" }, said: null },
+      ]);
+      assert.deepEqual(await byRow("2025-01", "2025"), [apart, { undetermined: "units_differ", said: null }]);
+      assert.deepEqual(await byRow("2025-01", "2025-02~"), [apart, { undetermined: "cell_unread", said: null }]);
+      // A cell that is undetermined as its column's type states no period, though it reads like one.
+      const typed = [column("of", "date", { role: "period" }), periods[1] as (typeof periods)[number]];
+      assert.deepEqual(await byRow("2025-01", "2025-02", typed), [apart, { undetermined: "cell_unread", said: null }]);
+      const roster = [column("of", "string", { role: "roster_period" }), column("status")];
+      assert.deepEqual((await byRow("2025-01", "2025-02", roster))[1], { rows: { unit: "month" }, said: null });
+      // A member's word goes before the cells', which name no year as a fiscal one.
+      const fiscal = { rows: { unit: "fiscal_year", body: "Port Ellery" } };
+      const [, corrected] = await byRow("2024", "2025", periods, { ...none, resolution: fiscal });
+      assert.deepEqual(corrected, { ...fiscal, said: by });
+      // Where the jurisdiction doesn't say when a week begins, no unit is denied.
+      const weeks = ["2025-01-06/2025-01-12", "2025-01-13/2025-01-19"] as const;
+      const { week_start: _, ...unsaid } = portEllery() as ReturnType<typeof portEllery> & { week_start?: unknown };
+      const bare = await world(s, { profile: () => unsaid as ReturnType<typeof portEllery> });
+      assert.deepEqual((await byRow(...weeks, periods, null, bare))[1], { undetermined: "unit_unknown", said: null });
+      // Declared again, the table held takes what the member says of it now.
+      const settled = { ...none, standing: { ...said.standing, standing: "final" } };
+      const again = value(await table(w, CSV, COLUMNS, { capture: address, said: settled })).written;
+      assert.deepEqual(
+        [again.key, again.standing.standing, again.resolution, again.sourceDate],
+        [held.key, "final", held.resolution, held.sourceDate],
+      );
+      const inverted = { whole: { start: "2025-03-31", end: "2025-01-01" } };
+      assert.deepEqual(await table(w, CSV, COLUMNS, { said: { ...none, resolution: inverted } }), {
+        ok: false,
+        code: "date_malformed",
+        facts: [
+          { name: "field", code: "whole_period", owner: DATASETS_PACKAGE.name },
+          { name: "reason", code: "range_inverted", owner: "@civicsmith/found-civil-time" },
+        ],
+      });
+      for (const [wrong, code] of [
+        [{ ...said, standing: { ...said.standing, standing: "wrong" } }, "vocabulary_unknown"],
+        [{ ...said, sourceDate: { ...said.sourceDate, reason: " " } }, "text_malformed"],
+      ] as const)
+        refusedWith(await table(w, CSV, COLUMNS, { said: wrong }), code);
+    },
+
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "a date a member gives a source orders two tables, and gives way to a date the document states of itself": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const v = vintage("count", "2025-11-04", "2025-11-04");
+    const amended = CSV.replace("Acme", "Arch");
+    const [undated, dated] = [capture(w, CSV), await issued(w, amended, "2025-12-02")];
+    const one = value(await table(w, CSV, COLUMNS, { vintage: v, capture: undated })).written;
+    const other = value(await table(w, amended, COLUMNS, { vintage: v, capture: dated })).written;
+    assert.equal(other.unordered, one.key);
+    const reason = "The clerk's covering letter";
+    const given = (on: string) => ({
+      table: one.key,
+      capture: undated,
+      focus: null,
+      said: { standing: null, resolution: null, sourceDate: { date: day(on), reason } },
+    });
+    const earlier = await wrote(w, stateTableData, given("2025-11-05"));
+    assert.deepEqual([earlier.supersededBy, earlier.unordered], [other.key, null]);
+    const corrected = await wrote(w, stateTableData, given("2026-01-15"));
+    assert.deepEqual([corrected.supersededBy, corrected.unordered], [null, null]);
+    await issuedOn(w, w.fakes.captures.get(undated)?.document ?? "", "2025-11-20");
+    const { table: read } = await looked(w, readTable, { table: one.key, after: null, limit: 1 });
+    assert.deepEqual([read.supersededBy, read.sourceDate?.reason], [other.key, reason]);
+  },
+
+  // canon:sma7zs — A table is declared by a member from a captured source, never by a machine
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "what a source says of a table's data is said later and corrected, the earlier kept for whoever may not see the later":
+    async (s) => {
+      const w = await world(s);
+      const address = capture(w, CSV);
+      const held = value(await table(w, CSV, COLUMNS, { capture: address })).written;
+      const says = (standing: string, document: string) => ({
+        standing: { standing, words: "As the clerk calls them", passage: page(document) },
+        resolution: null,
+        sourceDate: null,
+      });
+      const given = (said: unknown) => ({ table: held.key, capture: address, focus: null, said });
+      const open = w.fakes.captures.get(address)?.document ?? "";
+      const none = { standing: { standing: "undetermined" }, resolution: null, sourceDate: null };
+      const untold = await wrote(w, stateTableData, given(none), w.ctx.bo);
+      assert.equal(untold.standing.said?.by, "bo", "that it can't be told is said by whoever says it");
+      const first = await wrote(w, stateTableData, given(says("partial", open)), w.ctx.bo);
+      assert.deepEqual(
+        [first.key, first.by, first.standing.standing, first.standing.said?.by],
+        [held.key, "ann", "partial", "bo"],
+      );
+      const dated = { standing: null, resolution: { rows: { unit: "day" } }, sourceDate: null };
+      later(w, 1);
+      const hidden = captured(w, true);
+      await wrote(w, stateTableData, given(says("final", hidden)));
+      const { said } = (await wrote(w, stateTableData, given(dated))).resolution;
+      const told = async (ctx: typeof w.ctx.ann) => {
+        const { table: read } = await looked(w, readTable, { table: held.key, after: null, limit: 1 }, ctx);
+        return [read.standing.standing, read.standing.said, read.resolution];
+      };
+      const rows = { rows: { unit: "day" }, said };
+      assert.deepEqual(await told(w.ctx.ann), ["final", said, rows]);
+      assert.deepEqual(await told(w.ctx.bo), ["partial", first.standing.said, rows]);
+      // Saying again what is told already leaves it as whoever said it.
+      later(w, 1);
+      const again = await wrote(w, stateTableData, given(says("partial", open)), w.ctx.bo);
+      assert.deepEqual(again.standing, first.standing);
+      // The same place read again with other types is of the same data, and is told the same of it.
+      const typed = await takeUpTable(w.datasets, w.ctx.ann, {
+        makes: { types: { table: held.key, columns: [column("name"), column("amount"), column("paid")] } },
+        open: () => null,
+        mark: () => ({ ok: true, value: true }),
+      });
+      const reread = await looked(w, readTable, { table: value(typed).made, after: null, limit: 1 });
+      assert.deepEqual([reread.table.standing.standing, reread.table.resolution], ["final", rows]);
+      const back = await wrote(w, stateTableData, given(none));
+      assert.deepEqual(back.standing, {
+        standing: "undetermined",
+        why: "not_stated",
+        said: { by: "ann", at: back.standing.said?.at },
+      });
+      assert.deepEqual(await act(w, stateTableData, given(says("final", hidden)), w.ctx.bo), {
+        ok: false,
+        code: "passage_unknown",
+        items: [hidden],
+      });
+      refusedWith(await act(w, stateTableData, given({ ...none, standing: null })), "arguments_malformed");
+      refusedWith(await act(w, stateTableData, { ...given(none), capture: "0".repeat(64) }), "table_unknown");
     },
 
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
