@@ -13,8 +13,6 @@ import { act, look, OWN_SETTINGS, REASONED } from "./ops.ts";
 import { must } from "./outcome.ts";
 import { byName, either, flag, list, oneOf, orNull, type Read, record, text, whole } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
-import { USE_OPS } from "./use/declare.ts";
-import { USE_TABLES } from "./use/tables.ts";
 import { account, aiId, PAID_USES, planId, recipient, USES } from "./words.ts";
 
 // canon:dcw5xt — An id carries no count and is never issued again
@@ -24,10 +22,10 @@ export const AI_ACCOUNT_ID: IdKind<"AIACCT"> = must(declareIdKind("AIACCT", "opa
 export const AI_ACCOUNTS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "head",
-  tables: Object.freeze([...TABLES, ...USE_TABLES]),
+  tables: TABLES,
   idKinds: Object.freeze([AI_ACCOUNT_ID]),
   dependsOn: Object.freeze([
-    ...["grammar", "store", "ops", "members", "authority", "credentials", "scheduler", "instance"].map((name) =>
+    ...["grammar", "store", "ops", "members", "authority", "credentials", "scheduler"].map((name) =>
       named(`@civicsmith/kernel-${name}`),
     ),
     named("@civicsmith/slice-ai-catalog"),
@@ -183,5 +181,4 @@ export const OPS = {
     "ai_changes",
     record({ of: owner, after: orNull(account as unknown as Read<C.ChangesAfter>), limit: whole(1) }),
   ),
-  ...USE_OPS,
 };

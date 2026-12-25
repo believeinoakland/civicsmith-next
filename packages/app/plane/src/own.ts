@@ -33,6 +33,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-catalog";
+import { AI_USE_PACKAGE, AI_USE_READINGS } from "@civicsmith/slice-ai-use";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
@@ -99,6 +100,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CREDENTIALS_PACKAGE,
   AI_CATALOG_PACKAGE,
   AI_ACCOUNTS_PACKAGE,
+  AI_USE_PACKAGE,
   WEB_SEARCH_PACKAGE,
   PROVENANCE_PACKAGE,
   LOOKS_PACKAGE,
@@ -160,6 +162,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CREDENTIALS_READINGS,
   AI_CATALOG_READINGS,
   AI_ACCOUNTS_READINGS,
+  AI_USE_READINGS,
   WEB_SEARCH_READINGS,
   PROVENANCE_READINGS,
   LOOKS_READINGS,

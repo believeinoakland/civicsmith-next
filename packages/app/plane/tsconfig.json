@@ -137,6 +137,9 @@
       "path": "../../slice/ai-catalog"
     },
     {
+      "path": "../../slice/ai-use"
+    },
+    {
       "path": "../../slice/bias"
     },
     {

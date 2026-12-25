@@ -5,7 +5,6 @@ import { type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccountId,
-  aiAttention,
   aiChanges,
   beginSignIn,
   confirmKeyEntered,
@@ -13,8 +12,7 @@ import {
   finishSignIn,
   type LoanLimit,
   lendAccount,
-  markAttentionSeen,
-  myAi,
+  type OpeningFor,
   openingStatement,
   orderAccounts,
   rankAccounts,
@@ -58,6 +56,15 @@ async function keyInProgram(w: World, session: string, account: AiAccountId) {
   return (await w.done(session, finishSignIn, { signIn })).account;
 }
 
+let callsMade = 0;
+/** Writes that a call carried a statement, what the AI said to it and whether that was an objection. */
+function sent(w: World, account: AiAccountId, whom: OpeningFor, reply: string | null, objected: boolean): void {
+  callsMade += 1;
+  const connecting = w.held.latestConnecting(account) ?? 0;
+  const call = { hold: "hold-1", call: `call-${callsMade}`, at: at(w.now()) };
+  w.note((tx) => w.held.noteOpening(tx, { account, connecting, for: whom, reply, objected, ...call }));
+}
+
 export const Cases = casesObject({
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
   // canon:g9d4dd — A member's own subscription serves only that member
@@ -65,7 +72,7 @@ export const Cases = casesObject({
     state,
   ) => {
     const { w, ann, bob, cyd, account, project, lend, ask, listed } = await lent(state);
-    refusedWith(await ask(cyd, "cyd"), "no_account");
+    refusedWith(await ask("cyd"), "no_account");
     refusedWith(await lend({ toldTheyPay: false }), "payment_not_told");
     refusedWith(await lend({ limit: calls(0) }), "limit_malformed");
     refusedWith(await lend({ limit: calls(1.5) }), "limit_malformed");
@@ -88,83 +95,69 @@ export const Cases = casesObject({
     assert.deepEqual(await listed(), []);
     value(await lend());
     assert.deepEqual(await listed(), [account]);
-    const chosen = value(await ask(cyd, "cyd"));
-    assert.deepEqual([chosen.account, chosen.payer], [account, { kind: "member", member: "bob" }]);
+    const { line, loan } = value(await ask("cyd"));
+    assert.deepEqual([line.account, line.owner], [account, { kind: "member", member: "bob" }]);
+    assert.deepEqual(loan, { limit: calls(2), measurable: true, lender: "bob" });
     // It serves that project's work and no other of a teammate's.
-    assert.equal(value(await w.choose(cyd, w.asked("cyd"))).payer.kind, "team");
+    assert.equal(value(await w.pays("cyd")).line.owner.kind, "team");
   },
 
-  // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
   // canon:mpg6yx — A member can rank the AI accounts available to them
-  "it stands last on the project's list, a change of payer to it is asked, and it keeps its place in each member's order":
-    async (state) => {
-      const { w, ann, bob, cyd, owner, project, account, lend, ask, listed } = await lent(state);
-      const projects = await w.account(ann, owner, { name: "Harbor's" });
-      value(await lend());
-      assert.deepEqual(await listed(), [projects.account, account]);
-      const { hold } = value(await ask(cyd, "cyd"));
-      value(w.trouble(hold, { what: "no_credit" }));
-      const asks = refusedWith(await ask(cyd, "cyd"), "payer_not_agreed");
-      assert.deepEqual((asks.next as { readonly payer: object }).payer, { kind: "member", member: "bob" });
-      const agreed = [{ kind: "member", member: actor("bob") }] as const;
-      assert.equal(value(await ask(cyd, "cyd", { agreed })).account, account);
-      const own = await w.account(cyd, OWN, { name: "Cyd's" });
-      await w.done(cyd, rankAccounts, { accounts: [own.account, account] });
-      const { paying } = await w.look(cyd, myAi, { project });
-      assert.deepEqual(
-        paying.map((line) => line.account),
-        [own.account, projects.account, account],
-      );
-      // For the lender it is their own, wherever the project's own stands.
-      const theirs = await w.look(bob, myAi, { project });
-      assert.deepEqual(
-        theirs.paying.map((line) => line.account),
-        [projects.account, account],
-      );
-      // Any owner of the project may take it off; lent again it is last again.
-      await w.done(ann, orderAccounts, { owner, accounts: [projects.account] });
-      assert.equal((await w.look(cyd, myAi, { project })).paying.length, 2);
-      value(await lend());
-      assert.deepEqual(await listed(), [projects.account, account]);
-    },
+  "it stands last on the project's list, and keeps its place in each member's order": async (state) => {
+    const { w, ann, bob, cyd, owner, project, account, lend, ask, listed } = await lent(state);
+    const projects = await w.account(ann, owner, { name: "Harbor's" });
+    value(await lend());
+    assert.deepEqual(await listed(), [projects.account, account]);
+    assert.equal(value(await ask("cyd")).line.account, projects.account);
+    const own = await w.account(cyd, OWN, { name: "Cyd's" });
+    await w.done(cyd, rankAccounts, { accounts: [own.account, account] });
+    assert.equal(w.paying("cyd", project), "Cyd's Harbor's Bob's key");
+    // For the lender it is their own, wherever the project's own stands, and held to no loan's limit.
+    assert.equal(w.paying("bob", project), "Harbor's Bob's key");
+    const work = { project, part: "ask", use: "ask", unattended: false } as const;
+    assert.equal(w.held.forWork(account, { ...work, member: actor("bob") })?.loan, null);
+    assert.ok(w.held.forWork(account, { ...work, member: actor("cyd") })?.loan);
+    // Any owner of the project may take it off; lent again it is last again.
+    await w.done(ann, orderAccounts, { owner, accounts: [projects.account] });
+    // With no account of the project's among those they ranked, the usual order holds.
+    assert.equal(w.paying("cyd", project), "Harbor's Cyd's");
+    value(await lend());
+    assert.deepEqual(await listed(), [projects.account, account]);
+  },
 
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
-  "closed while a teammate's call runs, the step presents nothing more, and the project's owners are told it left":
-    async (state) => {
-      const { w, ann, bob, cyd, project, account, lend, ask, listed } = await lent(state);
-      refusedWith(await w.act(bob, endLoan, { account, project }), "not_lent");
-      value(await lend());
-      const { hold } = value(await ask(cyd, "cyd"));
-      const mine = value(await ask(bob, "bob")).hold;
-      const presents = async (session: string, which: typeof hold) =>
-        w.seam.credential(await w.admit(session), which, true);
-      value(await presents(cyd, hold));
-      refusedWith(await w.act(cyd, endLoan, { account, project }), "account_absent");
-      assert.deepEqual((await w.done(bob, endLoan, { account, project })).lentTo, []);
-      refusedWith(await presents(cyd, hold), "account_absent");
-      value(await presents(bob, mine));
-      // The call that was out still counts to whoever paid for it.
-      value(w.seam.count(w.made(hold)));
-      refusedWith(await ask(cyd, "cyd"), "no_account");
-      assert.deepEqual(await listed(), []);
-      assert.ok((await w.look(ann, aiAttention, {})).some((one) => one.about === "left_list"));
-      const { changes } = await w.look(bob, aiChanges, { of: OWN, after: null, limit: 9 });
-      assert.deepEqual(
-        changes.map(({ what }) => what).filter((what) => what === "lent" || what === "loan_ended"),
-        ["loan_ended", "lent"],
-      );
-      assert.ok(!JSON.stringify(changes).includes(project));
-    },
+  "closed, it presents nothing more for a teammate's work, and the project's owners are told it left": async (
+    state,
+  ) => {
+    const { w, ann, bob, cyd, project, account, lend, ask, listed } = await lent(state);
+    refusedWith(await w.act(bob, endLoan, { account, project }), "not_lent");
+    value(await lend());
+    const presents = (session: string, who: string) => w.presents(session, account, who, project);
+    value(await presents(cyd, "cyd"));
+    refusedWith(await w.act(cyd, endLoan, { account, project }), "account_absent");
+    assert.deepEqual((await w.done(bob, endLoan, { account, project })).lentTo, []);
+    refusedWith(await presents(cyd, "cyd"), "account_absent");
+    value(await presents(bob, "bob"));
+    refusedWith(await ask("cyd"), "no_account");
+    assert.deepEqual(await listed(), []);
+    assert.ok((await w.waits(ann)).some((one) => one.about === "left_list"));
+    const { changes } = await w.look(bob, aiChanges, { of: OWN, after: null, limit: 9 });
+    assert.deepEqual(
+      changes.map(({ what }) => what).filter((what) => what === "lent" || what === "loan_ended"),
+      ["loan_ended", "lent"],
+    );
+    assert.ok(!JSON.stringify(changes).includes(project));
+  },
 
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
   "a loan ends with the lender's leaving the project or the team, and with the account": async (state) => {
     const made = await lent(state);
     const { w, project, account, lend, ask, listed } = made;
     value(await lend());
-    const { hold } = value(await ask(made.cyd, "cyd"));
+    value(await w.presents(made.cyd, account, "cyd", project));
     await w.done(made.ann, removeParticipant, { project, member: actor("bob"), comment: null });
-    refusedWith(await w.seam.credential(await w.admit(made.cyd), hold, true), "account_absent");
-    refusedWith(await ask(made.cyd, "cyd"), "no_account");
+    refusedWith(await w.presents(made.cyd, account, "cyd", project), "account_absent");
+    refusedWith(await ask("cyd"), "no_account");
     await w.later(DAY);
     await w.fire();
     // Back in the project, they lend anew.
@@ -174,11 +167,11 @@ export const Cases = casesObject({
     value(await lend({}, bob));
     assert.deepEqual(await listed(ann), [account]);
     await w.done(bob, switchAccount, { account, on: false });
-    refusedWith(await ask(cyd, "cyd"), "no_account");
+    refusedWith(await ask("cyd"), "no_account");
     await w.done(bob, switchAccount, { account, on: true });
-    value(await ask(cyd, "cyd"));
+    value(await ask("cyd"));
     await w.leave("bob");
-    refusedWith(await ask(ann, "ann"), "no_account");
+    refusedWith(await ask("ann"), "no_account");
   },
 
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
@@ -186,21 +179,21 @@ export const Cases = casesObject({
     const { w, ann, bob, cyd, project, account, lend, ask, listed } = await lent(state, calls(9));
     value(await lend());
     await w.done(ann, removeParticipant, { project, member: actor("bob"), comment: null });
-    refusedWith(await ask(cyd, "cyd"), "no_account");
+    refusedWith(await ask("cyd"), "no_account");
     await w.join(project, ann, "bob", bob);
-    refusedWith(await ask(cyd, "cyd"), "no_account");
+    refusedWith(await ask("cyd"), "no_account");
     assert.deepEqual(await listed(), []);
     value(await lend());
-    value(await ask(cyd, "cyd"));
+    value(await ask("cyd"));
 
     // Out and back with no step judged between.
     w.pass(1);
     await w.done(ann, removeParticipant, { project, member: actor("bob"), comment: null });
     await w.join(project, ann, "bob", bob);
     assert.deepEqual(await listed(), []);
-    refusedWith(await ask(cyd, "cyd"), "no_account");
+    refusedWith(await ask("cyd"), "no_account");
     value(await lend());
-    value(await ask(cyd, "cyd"));
+    value(await ask("cyd"));
 
     w.pass(1);
     await w.leave("bob");
@@ -211,9 +204,9 @@ export const Cases = casesObject({
     const { account: due } = await w.done(back, reconnectAccount, { account, given, limitsTold: LIMITS });
     w.keys.set(due.keyDue as string, "new");
     assert.deepEqual((await w.done(back, confirmKeyEntered, { account })).lentTo, []);
-    refusedWith(await ask(cyd, "cyd"), "no_account");
+    refusedWith(await ask("cyd"), "no_account");
     value(await lend({}, back));
-    value(await ask(cyd, "cyd"));
+    value(await ask("cyd"));
   },
 
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
@@ -224,17 +217,16 @@ export const Cases = casesObject({
       const list = withPlan(KEYS, { ways, signIn: byProgram("code-pasted") });
       const { w, bob, cyd, project, account, lend, ask, listed } = await lent(state, calls(5), list);
       value(await lend());
-      const { hold } = value(await ask(cyd, "cyd"));
+      value(await w.presents(cyd, account, "cyd", project));
       const which = { for: { account }, way: "program", told: [NORTH], limitsTold: LIMITS };
       const { signIn } = (await w.done(bob, beginSignIn, which as never)) as SignInShown;
       w.programs.gave();
       const { account: signed } = await w.done(bob, finishSignIn, { signIn });
       assert.deepEqual([signed.way, signed.lentTo], ["program", []]);
       refusedWith(await lend(), "not_lendable");
-      refusedWith(await ask(cyd, "cyd"), "no_account");
-      for (const by of [cyd, w.scheduler])
-        refusedWith(await w.seam.credential(await w.admit(by), hold, true), "account_absent");
-      assert.equal(value(await ask(bob, "bob")).account, account);
+      refusedWith(await ask("cyd"), "no_account");
+      for (const by of [cyd, w.scheduler]) refusedWith(await w.presents(by, account, "cyd", project), "account_absent");
+      assert.equal(value(await ask("bob")).line.account, account);
       const ended = async () =>
         (await w.look(bob, aiChanges, { of: OWN, after: null, limit: 20 })).changes.filter(
           ({ what }) => what === "loan_ended",
@@ -248,13 +240,12 @@ export const Cases = casesObject({
       w.published.list = await w.key.sign(next);
       await w.later(DAY);
       await w.fire();
-      const [again, cyds] = [await w.signedIn("bob"), await w.signedIn("cyd")];
-      const { accounts } = await w.look(again, myAi, { project });
+      const { accounts } = await w.mine(await w.signedIn("bob"));
       assert.deepEqual(
         accounts.map((one) => one.lentTo),
         [[], []],
       );
-      refusedWith(await ask(cyds, "cyd"), "no_account");
+      refusedWith(await ask("cyd"), "no_account");
     },
 
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
@@ -271,8 +262,8 @@ export const Cases = casesObject({
           .sort();
       const own = ["ai_program_sign_in", "bob"];
       const theirs = ["ai_program_loan", null];
-      const opens = async (session: unknown, hold: Parameters<typeof w.seam.credential>[1]) => {
-        const { presents } = value(await w.seam.credential(await w.admit(session), hold, true));
+      const opens = async (session: unknown, who = "cyd") => {
+        const { presents } = value(await w.presents(session, account, who, project));
         assert.ok(presents.by === "program");
         return presents.signIn.reveal().signIn;
       };
@@ -282,33 +273,32 @@ export const Cases = casesObject({
       value(await lend());
       assert.deepEqual((await enter()).lentTo.length, 1);
       assert.deepEqual(sealedFor(), [theirs, own]);
-      const { hold } = value(await ask(cyd, "cyd"));
-      const mine = value(await ask(bob, "bob")).hold;
-      for (const by of [cyd, await w.assistant(cyd, project), w.scheduler]) assert.equal(await opens(by, hold), only());
-      assert.equal(await opens(bob, mine), only());
+      value(await ask("cyd"));
+      for (const by of [cyd, await w.assistant(cyd, project), w.scheduler]) assert.equal(await opens(by), only());
+      assert.equal(await opens(bob, "bob"), only());
       value(await lend({ project: yard }));
       assert.deepEqual(sealedFor(), [theirs, own]);
 
       const before = only();
       await enter();
       assert.notEqual(only(), before);
-      assert.deepEqual([await opens(cyd, hold), w.programs.signIns.size], [only(), 1]);
+      assert.deepEqual([await opens(cyd), w.programs.signIns.size], [only(), 1]);
       assert.deepEqual(sealedFor(), [theirs, own]);
 
       await w.done(bob, endLoan, { account, project });
-      refusedWith(await w.seam.credential(await w.admit(cyd), hold, true), "account_absent");
+      refusedWith(await w.presents(cyd, account, "cyd", project), "account_absent");
       assert.deepEqual(sealedFor(), [theirs, own]);
       await w.done(bob, endLoan, { account, project: yard });
       assert.deepEqual(sealedFor(), [own]);
-      assert.equal(await opens(bob, mine), only());
+      assert.equal(await opens(bob, "bob"), only());
       value(await lend());
-      assert.equal(await opens(cyd, value(await ask(cyd, "cyd")).hold), only());
+      assert.equal(await opens(cyd), only());
 
       // A key at the gateway again needs no seal, and the loan goes on.
       const { account: due } = await w.done(bob, reconnectAccount, {
         ...{ account, given: { way: "key" }, limitsTold: LIMITS },
       });
-      assert.equal(await opens(cyd, hold), only());
+      assert.equal(await opens(cyd), only());
       w.keys.set(due.keyDue as string, "new");
       const back = await w.done(bob, confirmKeyEntered, { account });
       assert.deepEqual([back.lentTo.length, sealedFor()], [1, []]);
@@ -359,8 +349,7 @@ export const Cases = casesObject({
     };
     await w.fire();
     assert.equal(again, 1);
-    const { hold } = value(await w.choose(anns, w.asked("ann", { project: yard })));
-    value(await w.seam.credential(await w.admit(anns), hold, true));
+    value(await w.presents(anns, account, "ann", yard));
   },
 
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
@@ -379,7 +368,7 @@ export const Cases = casesObject({
     await takes({ ...withPlan(KEYS, { kind: "barter" as never }), number: 2 });
     await w.done(await w.signedIn("bob"), confirmKeyEntered, { account });
     await takes({ ...listOf(), number: 3 });
-    assert.equal(value(await ask(await w.signedIn("cyd"), "cyd")).account, account);
+    assert.equal(value(await ask("cyd")).line.account, account);
   },
 
   "a key in a program is lent only where it can be sealed for others and what opens it still does": async (state) => {
@@ -388,9 +377,9 @@ export const Cases = casesObject({
     const asked = { account, project, limit: calls(1), toldTheyPay: true };
     const again = await world(state, { sealKey: undefined, session: w.fay, list: KEY_IN_PROGRAM });
     refusedWith(await again.act(bob, lendAccount, asked), "seal_key_missing");
-    w.spoil("sealed");
+    w.spoilSealed();
     refusedWith(await w.act(bob, lendAccount, asked), "secret_unreadable");
-    assert.deepEqual((await w.look(bob, myAi, { project: null })).accounts[0]?.lentTo, []);
+    assert.deepEqual((await w.mine(bob)).accounts[0]?.lentTo, []);
   },
 
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
@@ -422,57 +411,52 @@ export const Cases = casesObject({
     const { w, bob, cyd, account, lend, ask } = await lent(state);
     value(await lend());
     await w.done(bob, removeAccount, { account });
-    refusedWith(await ask(cyd, "cyd"), "no_account");
+    refusedWith(await ask("cyd"), "no_account");
   },
 
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
   "an account's AI that was told it serves one member is told again once it is lent, and once only": async (state) => {
-    const { w, bob, cyd, project, lend, ask } = await lent(state);
-    const { hold } = value(await ask(bob, "bob"));
-    const opening = async () => value(await w.seam.credential(await w.admit(bob), hold, true)).opening;
-    const told = (whom: "one_member" | "group_of_members") =>
-      value(w.seam.count(w.made(hold, { opening: { for: whom, reply: null, objected: false } })));
+    const { w, bob, cyd, project, account, lend } = await lent(state);
+    const opening = async (session = bob, who = "bob") =>
+      value(await w.presents(session, account, who, project)).opening;
+    const told = (whom: OpeningFor) => sent(w, account, whom, null, false);
     assert.equal((await opening())?.for, "one_member");
-    const sent = at(w.now());
+    const first = at(w.now());
     told("one_member");
     assert.equal(await opening(), null);
     value(await lend());
     const statement = openingStatement("group_of_members");
     assert.deepEqual(await opening(), { for: "group_of_members", statement });
-    const theirs = value(await ask(cyd, "cyd")).hold;
-    assert.equal(value(await w.seam.credential(await w.admit(cyd), theirs, true)).opening?.for, "group_of_members");
+    assert.equal((await opening(cyd, "cyd"))?.for, "group_of_members");
     told("group_of_members");
     assert.equal(await opening(), null);
-    const [held] = (await w.look(bob, myAi, { project })).accounts;
-    assert.deepEqual([held?.opening?.for, held?.opening?.sent], ["group_of_members", sent]);
+    const [held] = (await w.mine(bob)).accounts;
+    assert.deepEqual([held?.opening?.for, held?.opening?.sent], ["group_of_members", first]);
   },
 
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
-  "an objection to either statement is told, each once, and neither hides the other": async (state) => {
-    const { w, bob, project, lend, ask } = await lent(state);
-    const { hold } = value(await ask(bob, "bob"));
-    const say = (whom: "one_member" | "group_of_members", reply: string, objected: boolean) =>
-      value(w.seam.count(w.made(hold, { opening: { for: whom, reply, objected } })));
+  "an objection to either statement is told, each by its own connecting and words, and neither hides the other": async (
+    state,
+  ) => {
+    const { w, bob, project, account, lend } = await lent(state);
+    const say = (whom: OpeningFor, reply: string, objected: boolean) => sent(w, account, whom, reply, objected);
     const told = async () =>
-      (await w.look(bob, aiAttention, {})).flatMap((one) => (one.about === "objection" ? [one] : []));
-    const shown = async () => (await w.look(bob, myAi, { project })).accounts[0]?.opening;
+      (await w.waits(bob)).flatMap((one) =>
+        one.about === "objection" ? [[one.connecting, one.opening.for, one.opening.reply]] : [],
+      );
+    const shown = async () => (await w.mine(bob)).accounts[0]?.opening;
     say("one_member", "Not for one.", true);
+    w.pass(1);
     value(await lend());
     say("group_of_members", "Fine", false);
-    const first = await told();
-    assert.deepEqual(
-      first.map(({ opening }) => [opening.for, opening.objected, opening.reply]),
-      [["one_member", true, "Not for one."]],
-    );
+    assert.deepEqual(await told(), [[1, "one_member", "Not for one."]]);
     assert.deepEqual([(await shown())?.for, (await shown())?.objected], ["one_member", true]);
-    assert.equal(value(await w.seam.credential(await w.admit(bob), hold, true)).opening, null);
-    await w.done(bob, markAttentionSeen, { items: first.map(({ item }) => item) });
-    assert.deepEqual(await told(), []);
+    assert.equal(value(await w.presents(bob, account, "bob", project)).opening, null);
     say("group_of_members", "Not for a group.", true);
-    assert.deepEqual(
-      (await told()).map(({ opening }) => [opening.for, opening.reply]),
-      [["group_of_members", "Not for a group."]],
-    );
+    assert.deepEqual(await told(), [
+      [1, "one_member", "Not for one."],
+      [1, "group_of_members", "Not for a group."],
+    ]);
     assert.equal((await shown())?.reply, "Not for a group.");
   },
 

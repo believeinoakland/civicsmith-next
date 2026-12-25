@@ -42,7 +42,7 @@ export const FREE = from<AiPlanId>("south-free");
 export const BUILT_IN = from<AiPlanId>("cloud-built-in");
 export const LARGE = from<AiId>("north-large");
 export const SMALL = from<AiId>("north-small");
-export const SOUTH = from<AiId>("south-one");
+const SOUTH = from<AiId>("south-one");
 export const MINI = from<AiId>("cloud-mini");
 
 export const NORTH = { provider: from<AiProviderId>("north"), host: from<AiProviderId>("north") };
@@ -59,7 +59,6 @@ const stated = <T extends string | boolean | Money | CheckAnswer | readonly Pric
 });
 /** The ways a check is answered. */
 export const MET: CheckAnswer = { met: "yes", exceptions: [] };
-export const UNMET: CheckAnswer = { met: "no", exceptions: [] };
 /** The first program of the catalog whose sign-in ends so. */
 export function programEnding(ends: ProgramFacts["signInEnds"]): ProgramFacts {
   const found = programCatalog.find((one) => one.signInEnds === ends);
@@ -101,15 +100,9 @@ const words = (text: string) => [{ text, page: "https://north.example.com/terms"
 /** What a provider says that allows unattended work. */
 export const ALLOWS = words("Scripts and scheduled jobs are welcome.");
 /** What a plan says that allows unattended work by those ways, on no condition. */
-export const allowedBy = (ways: readonly ConnectWay[]): ListedPlan["unattended"] => [
+const allowedBy = (ways: readonly ConnectWay[]): ListedPlan["unattended"] => [
   { ways: [...ways], answer: "allowed", condition: null, words: ALLOWS },
 ];
-/** What a provider says that rules unattended work out. */
-export const BARS = words("Never while you are away.");
-export const barredBy = (ways: readonly ConnectWay[]): ListedPlan["unattended"] => [
-  { ways, answer: "ruled_out", words: BARS },
-];
-
 const KEY_WAYS = ["key", "key_at_gateway", "federated", "reference"] as const;
 export function plan(given: Partial<ListedPlan> & Pick<ListedPlan, "plan">): ListedPlan {
   return {
@@ -130,7 +123,7 @@ export function plan(given: Partial<ListedPlan> & Pick<ListedPlan, "plan">): Lis
 }
 
 /** What the built-in AI does for nothing in a day: more than any case uses that does not say so. */
-export const FREE_EACH_DAY = dollars("1000");
+const FREE_EACH_DAY = dollars("1000");
 
 /** An adapter as a list names it, saying nothing of whether the AI searches by itself unless a case does. */
 export const adapter = (
@@ -155,8 +148,7 @@ export const reached = (
 
 /** What a case changes of an AI: its fields, or, of an AI asked in one form, the adapter it is asked by on every plan
  *  and what was found of it so asked. */
-export type AiChange = Partial<ListedAi> &
-  Partial<Omit<ListedForm, "adapter">> & { readonly adapter?: AskedBy["adapter"] };
+type AiChange = Partial<ListedAi> & Partial<Omit<ListedForm, "adapter">> & { readonly adapter?: AskedBy["adapter"] };
 
 function changed(held: ListedAi, { adapter: by, parts, typical, ...change }: AiChange): ListedAi {
   const next = { ...held, ...change };

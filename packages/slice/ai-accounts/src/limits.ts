@@ -4,10 +4,12 @@ import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { type Account, servedBy } from "./account.ts";
 import { mostOf, type Unit, unitOf } from "./amounts.ts";
-import type { Used } from "./between.ts";
 import { type Lent, loansOf } from "./loans.ts";
 import { isAbove, ZERO } from "./money.ts";
 import type { AiState } from "./state.ts";
+
+/** What the use of accounts tells of them in one call. */
+export type Used = Awaited<ReturnType<C.UseOfAccounts["used"]>>;
 
 /** The currencies an account's use can be priced in. */
 function currencies(catalog: Catalog.CatalogNow, held: Account): ReadonlySet<string> {

@@ -1073,19 +1073,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "slice/ai-accounts": {
-    between_packages: [
-      "CallCredential",
-      "CallMade",
-      "HoldAbsent",
-      "NotAnswered",
-      "NotThisAccounts",
-      "ProviderTrouble",
-      "QuestionHidden",
-    ],
+    between_packages: ["AccountsHeld", "AccountWaits", "CallCredential", "KeptFromServing"],
+    starting: ["UseRegistered"],
   },
   "slice/ai-catalog": {
     between_packages: ["ChangesFrom", "GatewayByHand", "ListFormatUnknown", "ListMalformed", "SendToService"],
     starting: ["AccountsRegistered"],
+  },
+  "slice/ai-use": {
+    between_packages: ["CallMade", "HoldAbsent", "NotAnswered", "NotThisAccounts", "ProviderTrouble", "QuestionHidden"],
   },
   "slice/basis": {
     between_packages: [

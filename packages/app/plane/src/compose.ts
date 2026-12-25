@@ -159,6 +159,7 @@ import {
   suggestionsReader,
 } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/slice-ai-catalog";
+import { AI_USE_PACKAGE, startAiUse } from "@civicsmith/slice-ai-use";
 import {
   BIAS_BUNDLE,
   BIAS_PACKAGE,
@@ -570,6 +571,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     env.SERVICE_ADDRESS === undefined
       ? null
       : { address: env.SERVICE_ADDRESS, fetch: (address: string, init: RequestInit) => fetch(address, init) };
+  const send = service === null ? null : sendToService(service);
   const aiCatalog = kept(
     startAiCatalog({
       ...holds(AI_CATALOG_PACKAGE),
@@ -578,7 +580,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         fetchList: service === null ? null : listSource(service),
         gateway: fleet.keyholder,
         tester: fleet.tester,
-        send: service === null ? null : sendToService(service),
+        send,
       },
       // With no adapter no AI is offered for any work.
       adapters: [],
@@ -605,8 +607,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         keyholder: fleet.keyholder,
         federated: jsonOf<readonly FederatedAccount[]>(env.FEDERATED_ACCOUNTS, []),
         references: null,
-        send: service === null ? null : sendToService(service),
       },
+    }),
+  );
+  kept(
+    startAiUse({
+      ...holds(AI_USE_PACKAGE),
+      ...common,
+      catalog: aiCatalog,
+      accounts: aiAccounts,
+      projects: owners,
+      send,
     }),
   );
   kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));

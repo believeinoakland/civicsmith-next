@@ -2,15 +2,16 @@
 import type { Held } from "@civicsmith/fleet-keyholder";
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
-import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type Account, accountsBeyondTeam, liveAccount, putPresents } from "./account.ts";
-import { consumer, ranAt } from "./consumers.ts";
 import { DAY_MS, instantOf } from "./instants.ts";
 import { endLeftLoans } from "./loans.ts";
-import { setMark } from "./marks.ts";
+import { type MarkName, mark, setMark } from "./marks.ts";
 import { refused } from "./notes.ts";
+import { must } from "./outcome.ts";
 import {
   closedSignIns,
   endClosed,
@@ -27,6 +28,7 @@ import { putChange } from "./settings.ts";
 import type { AiState } from "./state.ts";
 import { ACCOUNT, LISTED, OPENING, ORDER_RULE, SIGN_IN } from "./tables.ts";
 
+const PHASE = must(parsePhase(0), "the upkeep's phase");
 /** How soon what could not be done is tried again. */
 const RETRY = 15 * 60_000;
 /** How long what is kept outside for a sign-in may stand with nothing naming it yet: longer than beginning one
@@ -35,13 +37,9 @@ const SIGN_IN_GRACE = PLACE_GRACE;
 /** How far the keyholder's clock and this one may stand apart. */
 const CLOCKS_APART = 60_000;
 
-/** What else is done in the same upkeep: when it next has something to do, given when the upkeep last ran, and the
- *  doing. */
-export type Beside = { readonly next: (ran: number | null) => number | null; readonly run: () => void };
-
 /** When there is next something to finish, or `null`. An account that is not the team's, or a project named, has it
  *  look once a day, since nothing tells this package that a member left or a project was purged. */
-function nextUpkeep(state: AiState, beside: Beside, ran: number | null): number | null {
+function nextUpkeep(state: AiState, ran: number | null): number | null {
   const again = (after: number): number => (ran === null ? 0 : ran + after);
   const wants: number[] = [];
   if (state.given.reach.keys !== null)
@@ -54,37 +52,52 @@ function nextUpkeep(state: AiState, beside: Beside, ran: number | null): number 
     state.row(sql`SELECT 1 AS held FROM ${ACCOUNT} WHERE owner <> ${"team"} AND removed_at IS NULL LIMIT 1`) !== null;
   const asks = nextAsking(state);
   if (asks !== null) wants.push(asks);
-  const other = beside.next(ran);
-  if (other !== null) wants.push(other);
   if (isBeyondTeam || projectsNamed(state).length > 0) wants.push(again(DAY_MS));
   return wants.length === 0 ? null : Math.min(...wants);
 }
 
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export const upkeepConsumer = (state: AiState, beside: Beside): ConsumerSpec =>
-  consumer(
-    state,
-    "ai-accounts-upkeep",
-    "upkeep_ran",
-    (_, ran) => nextUpkeep(state, beside, ran),
-    async (_, ctx) => {
-      beside.run();
-      endLeft(state);
-      endLeftLoans(state);
-      dropLapsed(state);
-      for (const { place, due } of strayPlaces(state)) if (due <= state.nowMs()) await emptyPlace(state, place);
-      for (const { secret, made } of straySecrets(state))
-        if (made + SIGN_IN_GRACE <= state.nowMs()) await endSecret(state, ctx, secret);
-      // Among them those a stray secret opened no more, which that ended by their names just now.
-      for (const { named, made } of closedSignIns(state))
-        if (made + SIGN_IN_GRACE <= state.nowMs()) await endClosed(state, named);
-      for (const { name, made } of strayConnections(state))
-        if (made + SIGN_IN_GRACE <= state.nowMs()) await endConnection(state, name);
-      const asks = nextAsking(state);
-      if (asks !== null && asks <= state.nowMs()) await askKeyholder(state);
+export function upkeepConsumer(state: AiState): ConsumerSpec {
+  const when = (now: Instant): Instant | null => {
+    const at = nextUpkeep(state, ranAt(state, "upkeep_ran"));
+    return at === null ? null : instantOf(Math.max(at, Date.parse(now)));
+  };
+  return {
+    name: "ai-accounts-upkeep",
+    phase: PHASE,
+    wake: when,
+    due: when,
+    run: async (ctx) => {
+      // Marked before anything is done, so one that fails or is cut short waits its turn and never keeps the alarm firing.
+      setMark(state, "upkeep_ran", String(state.nowMs()));
+      await runUpkeep(state, ctx);
+      return { endedRows: false };
     },
-  );
+    holdsItself: false,
+  };
+}
+
+const ranAt = (state: AiState, name: MarkName): number | null => {
+  const held = mark(state, name);
+  return held === null ? null : Number(held);
+};
+
+async function runUpkeep(state: AiState, ctx: CallContext): Promise<void> {
+  endLeft(state);
+  endLeftLoans(state);
+  dropLapsed(state);
+  for (const { place, due } of strayPlaces(state)) if (due <= state.nowMs()) await emptyPlace(state, place);
+  for (const { secret, made } of straySecrets(state))
+    if (made + SIGN_IN_GRACE <= state.nowMs()) await endSecret(state, ctx, secret);
+  // Among them those a stray secret opened no more, which that ended by their names just now.
+  for (const { named, made } of closedSignIns(state))
+    if (made + SIGN_IN_GRACE <= state.nowMs()) await endClosed(state, named);
+  for (const { name, made } of strayConnections(state))
+    if (made + SIGN_IN_GRACE <= state.nowMs()) await endConnection(state, name);
+  const asks = nextAsking(state);
+  if (asks !== null && asks <= state.nowMs()) await askKeyholder(state);
+}
 
 const HELD_THERE = sql`SELECT account, connected_at FROM ${ACCOUNT} WHERE connection_name IS NOT NULL AND connection = ${"held"} AND removed_at IS NULL ORDER BY connected_at, account`;
 

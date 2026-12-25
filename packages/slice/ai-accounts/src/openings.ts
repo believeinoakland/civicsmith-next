@@ -1,8 +1,8 @@
 // What the AI of an account is told first, and the record that it was, for each connecting, with whatever it said.
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import type { AccountsHeld } from "../contract.ts";
 import type { Account } from "./account.ts";
-import type { AccountsHeld } from "./between.ts";
 import { loansOf } from "./loans.ts";
 import { keyOf } from "./owners.ts";
 import { MACHINE, type Put, textOrNull } from "./running.ts";
