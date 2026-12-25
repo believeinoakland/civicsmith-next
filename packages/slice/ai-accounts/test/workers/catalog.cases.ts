@@ -9,6 +9,7 @@ import {
   connectAccount,
   orderAccounts,
   ownersAi,
+  reconnectAccount,
   removeAccount,
 } from "../../contract.ts";
 import { BUILT_IN, CLOUD, KEYS, listOf, MINI } from "./lists.ts";
@@ -64,6 +65,9 @@ export const Cases = casesObject({
       const outside = await w.account(w.fay, TEAM);
       const order = async () => (await w.look(w.fay, ownersAi, { of: TEAM })).order.accounts;
       assert.deepEqual(await order(), [outside.account, given.account]);
+      // Connected again by an administrator, it is still the one the team was given.
+      const anew = { account: given.account, given: { way: "built_in" }, limitsTold: [] } as const;
+      assert.equal((await w.done(w.fay, reconnectAccount, anew)).account.connectedBy, null);
       const second = await w.account(w.fay, TEAM);
       assert.deepEqual(await order(), [outside.account, second.account, given.account]);
       await w.done(w.fay, orderAccounts, {

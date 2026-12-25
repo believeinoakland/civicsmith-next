@@ -1,6 +1,6 @@
 // A member's own API account lent to a project: whose work it pays for, by what limit, and how it ends.
 import assert from "node:assert/strict";
-import { removeParticipant } from "@civicsmith/kernel-authority";
+import { reactivateMember, removeParticipant } from "@civicsmith/kernel-authority";
 import { type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -262,6 +262,32 @@ export const Cases = casesObject({
     value(await ask(cyd, "cyd"));
     await w.leave("bob");
     refusedWith(await ask(ann, "ann"), "no_account");
+  },
+
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  "a lender back in the project, or in the team, before the upkeep looked lends anew": async (state) => {
+    const { w, ann, bob, cyd, project, account, lend, ask, listed } = await lent(state, calls(9));
+    value(await lend());
+    await w.done(ann, removeParticipant, { project, member: actor("bob"), comment: null });
+    refusedWith(await ask(cyd, "cyd"), "no_account");
+    await w.join(project, ann, "bob", bob);
+    refusedWith(await ask(cyd, "cyd"), "no_account");
+    assert.deepEqual(await listed(), []);
+    value(await lend());
+    value(await ask(cyd, "cyd"));
+
+    w.pass(1);
+    await w.leave("bob");
+    await w.done(w.fay, reactivateMember, { member: actor("bob") });
+    w.pass(1);
+    const back = await w.signedIn("bob");
+    const given = { way: "key" } as const;
+    const { account: due } = await w.done(back, reconnectAccount, { account, given, limitsTold: LIMITS });
+    w.keys.set(due.keyDue as string, "new");
+    assert.deepEqual((await w.done(back, confirmKeyEntered, { account })).lentTo, []);
+    refusedWith(await ask(cyd, "cyd"), "no_account");
+    value(await lend({}, back));
+    value(await ask(cyd, "cyd"));
   },
 
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it

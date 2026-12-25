@@ -13,6 +13,10 @@ For the builder of `slice/ai-use`, beside what `w3-ai-contracts.md` says:
 
 - `slice/ai-accounts`: these words of the paper wait for `slice/ai-use`'s code: the head's first two paragraphs and the rule "asked within"; the comments of `AiAccountsRoot`, `startAiAccounts` and `AI_PROGRAM_LOAN_PURPOSE`; and `AiAccountsReach` without `send`.
 
+For whoever next changes `kernel/authority`, by the flaw notice `n5k65h8yj` on `JoinedReader`:
+
+- `slice/ai-accounts` `lendAccount`: a lender who left a project and joined it again before the upkeep looked, with no step judged between, isn't told from one who never left, so the loan stands. It takes a reader of since when a member has been joined, which that package hasn't, and then `isThere` in `src/loans.ts`.
+
 ## Must act
 
 - `slice/ai-accounts` `connectAccount`, `reconnectAccount`, `beginSignIn`, `ConnectCode`, `AiAccountsStart` -> none: nobody calls the three acts yet, `app/plane` is brought into step here, and `edge/words` has the door's refusals already.

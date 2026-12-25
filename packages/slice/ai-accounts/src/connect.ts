@@ -15,7 +15,7 @@ import { type Actor, acquireClaim, type Row, releaseClaim, sql } from "@civicsmi
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accountToSet, answered, change, wake } from "./access.ts";
-import { type Account, federatedAs, type Presents, putAccount, putPresents } from "./account.ts";
+import { type Account, federatedAs, liveAccount, type Presents, putAccount, putPresents } from "./account.ts";
 import { catalogNow, hasEnded } from "./catalog.ts";
 import { instantOf } from "./days.ts";
 import { dropLoansOf, endUnlendable, isLent } from "./loans.ts";
@@ -35,7 +35,7 @@ import {
   WITHDRAWN,
   worse,
 } from "./outside.ts";
-import { keyOf, maySet } from "./owners.ts";
+import { keyOf, maySet, memberOf } from "./owners.ts";
 import { emptyPlace, keepPlace, keyForm, newPlace } from "./places.ts";
 import { putChange } from "./settings.ts";
 import { said } from "./shapes.ts";
@@ -211,19 +211,22 @@ async function replaced(
   what: "reconnected" | "key_entered" = "reconnected",
 ): Promise<{ readonly account: C.AiAccount; readonly before: C.AtProvider }> {
   const kind = state.catalog.now().plan(held.plan)?.kind;
+  const still = "connectionName" in presents ? presents.connectionName : null;
   change(state, ctx, held, what, { way: presents.way }, (put) => {
     putPresents(state, put, held.account, presents, ctx.caller);
     // A key still to be entered changes nothing yet.
-    if (!("due" in presents)) endUnlendable(state, put, held, kind, presents.way, ctx.caller);
+    if (!("due" in presents)) {
+      endUnlendable(state, put, held, kind, presents.way, ctx.caller);
+      // The keyholder is about to undo the connection it had, so a sign-in begun for that brings nothing.
+      if (held.connectionName !== still)
+        put(sql`DELETE FROM ${SIGN_IN} WHERE connection_name = ${held.connectionName}`);
+    }
     putTold(state, put, ctx.caller, told);
     also(put);
   });
   let before: C.AtProvider = "nothing";
   if ("due" in presents) await emptyPlace(state, held.keyDue);
-  else {
-    const still = "connectionName" in presents ? presents.connectionName : null;
-    before = (await forgotten(state, ctx, held, still)).atProvider;
-  }
+  else before = (await forgotten(state, ctx, held, still)).atProvider;
   await wake(state);
   return { account: await answered(state, ctx, held.account), before };
 }
@@ -620,6 +623,7 @@ export async function finishSignIn(
     return await connected(state, ctx, made, plan.plan, ended.value, {
       signIn: row.sign_in as C.SignInId,
       told: json<readonly Catalog.Recipient[]>(row.told),
+      was: isAccount(before.value) ? before.value : null,
     });
   } finally {
     releaseClaim(state.store, claim.value);
@@ -636,23 +640,43 @@ async function target(
 }
 const isAccount = (one: C.AccountOwner | Account): one is Account => "account" in one;
 
-/** Connects the account a sign-in was for, the sign-in ending with it. */
+/** The account whose connection the keyholder has just put a new token in use under, in place of the one it held, or
+ *  `null` where the account was removed or connected anew meanwhile, or its member left. */
+function servedAnew(state: AiState, was: Account | null, presents: Presents): Account | null {
+  if (was === null || !("connectionName" in presents) || presents.connectionName !== was.connectionName) return null;
+  const { owner } = was;
+  if (owner.kind === "member" && !memberOf(state, owner.member).active) return null;
+  const now = liveAccount(state, was.account);
+  return now?.generation === was.generation ? now : null;
+}
+
+/** Connects the account a sign-in was for, the sign-in ending with it. `was` is the account as it stood before the
+ *  sign-in was asked to end. */
 async function connected(
   state: AiState,
   ctx: CallContext,
   made: For,
   plan: Catalog.AiPlanId,
   finished: Finished,
-  from: { readonly signIn: C.SignInId; readonly told: readonly Catalog.Recipient[] },
+  from: { readonly signIn: C.SignInId; readonly told: readonly Catalog.Recipient[]; readonly was: Account | null },
 ): Promise<
   Outcome<
     { readonly account: C.AiAccount; readonly before: C.AtProvider },
-    C.AccountCode | Catalog.OwnerCode | C.SignInAbsent | "seal_key_missing"
+    C.AccountCode | Catalog.OwnerCode | C.PlanNotOffered | C.SignInAbsent | "seal_key_missing"
   >
 > {
   const { before, ref } = finished;
   let { presents } = finished;
   let now = await target(state, ctx, made);
+  const over = (put: Put) => put(sql`DELETE FROM ${SIGN_IN} WHERE sign_in = ${from.signIn}`);
+  // The new token serves the account already, so its row says so, whatever became meanwhile of the sign-in or of the
+  // caller's place among the account's owners.
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  const served = servedAnew(state, from.was, presents);
+  if (served !== null) {
+    const done = await replaced(state, ctx, served, presents, from.told, over);
+    return now.ok ? accept({ account: done.account, before: worse(before ?? "may_stay", done.before) }) : now;
+  }
   // Another call may have finished the sign-in while this one waited, or the upkeep dropped it as it lapsed and ended
   // what was kept for it.
   const isOver = () => state.row(sql`SELECT 1 AS held FROM ${SIGN_IN} WHERE sign_in = ${from.signIn}`) === null;
@@ -670,13 +694,12 @@ async function connected(
       return now.ok ? refuse("sign_in_absent") : now;
     }
   }
-  const over = (put: Put) => put(sql`DELETE FROM ${SIGN_IN} WHERE sign_in = ${from.signIn}`);
-  if (isAccount(now.value)) {
-    const done = await replaced(state, ctx, now.value, presents, from.told, over);
-    // The keyholder has said what became of a token of the same connection; of anything else, whoever kept it.
-    const isSame = "connectionName" in presents && presents.connectionName === now.value.connectionName;
-    return accept({ account: done.account, before: isSame ? worse(before ?? "may_stay", done.before) : done.before });
-  }
+  if (isAccount(now.value)) return accept(await replaced(state, ctx, now.value, presents, from.told, over));
+  // The list may have changed while the rest was waited for.
+  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
+  const still = state.catalog.now().plan(plan);
+  if (still === null) return refuse("sign_in_absent");
+  if (hasEnded(still.standing.standing)) return refuse("plan_not_offered");
   const name = "name" in made ? made.name : "";
   const account = connectNew(state, ctx, { owner: now.value, name, plan, presents, told: from.told }, over);
   await wake(state);
