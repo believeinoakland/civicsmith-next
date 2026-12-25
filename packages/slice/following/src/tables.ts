@@ -67,8 +67,8 @@ export const OPEN = table(
 );
 /** A proposal taken up or set aside, whole, with who decided it, when, how it was taken up (`null` for set aside), the
  *  reason a member gave for setting it aside, and the follow it was taken up as. It keeps its number `n` from among the
- *  open ones, so that a list read as far as it goes on. A hold is asked of `bundle`: that follow, or else the project it
- *  was made for. */
+ *  open ones, so that a list read as far as it goes on. A hold is asked of `bundle`, that follow or else the
+ *  project it was made for; and of the whole team where it was made for none. */
 export const DECIDED = table(
   "decided_proposal",
   (t) => [

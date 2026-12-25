@@ -124,7 +124,6 @@ export const Cases = casesObject({
   "what would pause if a member left is what stands with them behind it, a limited policy's watch once a project":
     async (state, env) => {
       const w = world(state, env);
-      await w.presents("ann");
       const ours = await follow(w, register, { project: TIPS });
       const open = await follow(w, register);
       const stopped = await follow(w, register, { project: DUES });
@@ -209,7 +208,6 @@ export const Cases = casesObject({
   // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
   "a copy put back has the day's upkeep done at once, and once": async (state, env) => {
     const w = world(state, env);
-    await w.presents("ann");
     const one = await follow(w, register, { until: "2026-12-23" });
     const document = await captured(w, "https://city.example.gov/policies/12", "Vehicles stay at the yard.");
     await policy(w, document);

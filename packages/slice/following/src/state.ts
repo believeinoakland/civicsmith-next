@@ -23,7 +23,7 @@
 // | whether a subject may be followed | `judgeSubject` of `subjects.ts`, for an act and for a proposal |
 // | what today is for a last day | `today` |
 // | whether a proposal is open, and whether a call may see it | `proposalSeen` of `proposals.ts` |
-// | what a reading's finding is told as, and to whom | `newsOf` of `tellings.ts` |
+// | what a reading's finding is told as, and to whom | `toldBy` of `tellings.ts` |
 
 import { localDay } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome, parseId, sha256 } from "@civicsmith/kernel-grammar";

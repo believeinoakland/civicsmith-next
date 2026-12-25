@@ -63,6 +63,24 @@ export function policyText(state: State, policy: NormId): { readonly text: Infor
   return text === undefined ? null : { text, by: held.value.declaredBy };
 }
 
+/** Whether a policy was withdrawn: its stated end has passed. */
+function isWithdrawn(state: State, policy: NormId): boolean {
+  const force = versionInForce(state.given.norms, OF_THE_TEAM, { norm: policy, date: today(state) });
+  if (!force.ok) return false;
+  const { answer, reason } = force.value.answer;
+  return answer === "not_in_force" && "excludedBy" in reason && reason.excludedBy === "end";
+}
+/** Whether something stands in a policy's place: what superseded it or, where that was withdrawn, what superseded that,
+ *  as far as everybody who sees the policy may see it. */
+function isSuperseded(state: State, policy: NormId, by: NormId | null): boolean {
+  for (let next = by; next !== null && isSeenAsWidely(state, policy, next); ) {
+    if (!isWithdrawn(state, next)) return true;
+    const held = normOf(state.given.norms, OF_THE_TEAM, next);
+    next = held.ok ? held.value.supersededBy : null;
+  }
+  return false;
+}
+
 /** Why a policy has no watch now, or its watch nothing to read; `null` where it is to be watched. */
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 // canon:m3nb22 — A count is a disclosure
@@ -70,15 +88,8 @@ export function policyRests(
   state: State,
   { policy, text }: Pick<PolicyFollowed, "policy" | "text">,
 ): "no_public_address" | "policy_over" | null {
-  const { norms } = state.given;
-  const held = normOf(norms, OF_THE_TEAM, policy);
-  if (!held.ok) return "policy_over";
-  const { supersededBy } = held.value;
-  if (supersededBy !== null && isSeenAsWidely(state, policy, supersededBy)) return "policy_over";
-  const force = versionInForce(norms, OF_THE_TEAM, { norm: policy, date: today(state) });
-  if (force.ok) {
-    const { answer, reason } = force.value.answer;
-    if (answer === "not_in_force" && "excludedBy" in reason && reason.excludedBy === "end") return "policy_over";
-  }
+  const held = normOf(state.given.norms, OF_THE_TEAM, policy);
+  if (!held.ok || isWithdrawn(state, policy) || isSuperseded(state, policy, held.value.supersededBy))
+    return "policy_over";
   return publicAddressOf(state, text) === null ? "no_public_address" : null;
 }

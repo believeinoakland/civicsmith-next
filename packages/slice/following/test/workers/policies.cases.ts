@@ -1,6 +1,7 @@
 // The policies the team holds from public addresses: watched with no member's act, told to whoever sees the policy, and
 // the versions of their published copies.
 import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changeFollow,
@@ -49,8 +50,7 @@ export const Cases = casesObject({
   "a policy from a public address is watched within a day, weekly, as whoever declared it; one without says why":
     async (state, env) => {
       const w = world(state, env);
-      await w.presents("bo");
-      const document = await captured(w, COPY, FIRST);
+      const document = await captured(w, COPY, FIRST, "bo");
       const public12 = await policy(w, document, { who: "bo" });
       const byHand = await policy(w, await given(w, "Handed over at a meeting."), { citation: "Policy 13" });
       const none = async (of: string) => (await watched(w, of)).none;
@@ -117,7 +117,7 @@ export const Cases = casesObject({
 
   // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
   // canon:m3nb22 — A count is a disclosure
-  "a policy superseded ends the watch, but for a successor that somebody who sees the policy may not see": async (
+  "a policy superseded ends the watch until the successor ends, but for one that somebody may not see": async (
     state,
     env,
   ) => {
@@ -128,12 +128,59 @@ export const Cases = casesObject({
     });
     const [{ watch }, { watch: fuel }] = [await watchFor(w, old), await watchFor(w, other)];
     const next = await captured(w, `${COPY}c`, "Vehicles go home with the chief.");
-    await policy(w, next, { citation: "Policy 12A", supersedes: old });
+    await policy(w, next, { citation: "Policy 12A", supersedes: old, until: "2026-12-29" });
     await policy(w, await given(w, "Fuel is free.", [MINE]), { citation: "Policy 14A", supersedes: other, in: [MINE] });
     await w.pass(2 * DAY);
     assert.deepEqual(await did(w, watch), ["made", "ended"]);
     assert.deepEqual(await did(w, fuel), ["made"]);
     assert.equal(watchStands(w.following, fuel as never)?.state, "standing");
+    await w.pass(3 * DAY);
+    assert.deepEqual(await did(w, watch), ["made", "ended", "set_going"]);
+  },
+
+  // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
+  "a policy whose watched text is expunged is watched by another of its texts that is from a public address": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const first = await captured(w, COPY, FIRST);
+    const second = await captured(w, `${COPY}b`, "Fuel is bought on the card.");
+    const { watch } = await watchFor(w, await policy(w, first, { also: second }));
+    await w.done("ann", expungeDocument, {
+      document: first,
+      ground: { ground: "unlawful_to_hold" },
+      reason: "Nobody may hold it.",
+    });
+    await w.pass(2 * DAY);
+    const [now] = (await watched(w, null)).items;
+    assert.deepEqual([now?.watch, now?.address, now?.text, now?.running.runs], [watch, `${COPY}b`, second, true]);
+    assert.deepEqual(await did(w, watch), ["made", "ended", "set_going"]);
+  },
+
+  // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+  // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+  "a watch whose member's browser was never read says so, not since when, and is read once they take it over": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { watch } = await watchFor(w, await policy(w, await captured(w, COPY, FIRST), { who: "bo" }));
+    const [item] = await w.items("ann", FOLLOWING_PACKAGE);
+    assert.deepEqual(
+      [item?.kind.name, item?.summary.code, item?.raised, item?.options.map(({ op }) => op.name)],
+      [
+        "follow_unread",
+        "browser_unread",
+        { at: null, why: "browser_unread" },
+        ["take_over_follow", "read_follow_now", "follow_looks"],
+      ],
+    );
+    await w.done("bo", takeOverFollow, { followed: watch });
+    await w.settle();
+    const [now] = (await watched(w, null)).items;
+    assert.deepEqual([now?.behind.member, now?.running.runs, now?.lastReached !== null], ["bo", true, true]);
+    assert.deepEqual(await w.items("ann", FOLLOWING_PACKAGE), []);
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -207,8 +254,6 @@ export const Cases = casesObject({
 
 /** Has the day's upkeep make a policy's watch, and answers it. */
 async function watchFor(w: World, of: string) {
-  await w.presents("ann");
-  await w.presents("bo");
   await w.pass(2 * DAY);
   return watchOf(w, of);
 }

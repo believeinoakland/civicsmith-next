@@ -52,6 +52,7 @@ export const Cases = casesObject({
       `${SITE}/people/doe-jane/filings`,
       `${SITE}/search?q=obrien,sean`,
       `${SITE}/people/sean/o-brien`,
+      `${SITE}/search?jane+doe=1`,
       `${SITE}/search?name=prince`,
       `${SITE}/prince/filings`,
     ].map(register);

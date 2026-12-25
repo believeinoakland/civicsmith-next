@@ -143,13 +143,23 @@ export const Cases = casesObject({
     const w = world(state, env);
     const ofTips = await taken(w, proposal(TIPS, "taken up for a project"));
     const ofNone = await taken(w, proposal(null, "taken up for none"));
+    const { version } = await readOne(w, ofNone.follow);
+    await w.done("ann", changeFollow, {
+      follow: ofNone.follow,
+      version,
+      subject: subject("vendor"),
+      settings: OPEN_DAILY,
+    });
+    const upNone = await taken(w, proposal(null, "taken up for none too", "vendor_id"));
     const openTips = await held(w, proposal(TIPS, "open for a project"));
     const openNone = await held(w, proposal(null, "open for none"));
+    // A hold on any project covers what is for none, since it can't be told not to.
     const cases = [
       { item: { follow: ofTips.follow }, hold: ofTips.follow, project: TIPS, over: ofTips.follow },
-      { item: { follow: ofNone.follow }, hold: true, project: null, over: null },
+      { item: { proposal: upNone.proposal }, hold: TIPS, project: null, over: null },
+      { item: { follow: ofNone.follow }, hold: TIPS, project: null, over: null },
       { item: { proposal: openTips }, hold: TIPS, project: TIPS, over: TIPS },
-      { item: { proposal: openNone }, hold: true, project: null, over: null },
+      { item: { proposal: openNone }, hold: TIPS, project: null, over: null },
     ] as const;
     for (const { item, hold } of cases) {
       w.here.hold = hold;

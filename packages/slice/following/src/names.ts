@@ -20,12 +20,13 @@ const readings = (words: string): readonly (readonly string[])[] => {
 const inOrder = (words: readonly string[]): string => [...words].sort().join(" ");
 
 /** What of an address counts as asking by a name.
- *  - `words`: every word in it, in which a name of several words may stand scattered;
+ *  - `words`: every word in it, the names of its query's fields among them, in which a name of several words may stand
+ *    scattered;
  *  - `whole`: each value, and each part of the path, as its words in no order, which a name may be as it stands. */
 type Asking = { readonly words: ReadonlySet<string>; readonly whole: ReadonlySet<string> };
-const askingOf = (parts: readonly string[]): Asking => {
+const askingOf = (parts: readonly string[], fields: readonly string[]): Asking => {
   const read = parts.flatMap(readings).filter((words) => words.length > 0);
-  return { words: new Set(read.flat()), whole: new Set(read.map(inOrder)) };
+  return { words: new Set([...read, ...fields.flatMap(readings)].flat()), whole: new Set(read.map(inOrder)) };
 };
 const isAsked = (name: string, { words, whole }: Asking, scattered: boolean): boolean =>
   readings(name).some(
@@ -48,8 +49,8 @@ const addressesOf = (subject: FollowSubject): readonly string[] => {
 export async function asksByName(state: State, ctx: CallContext, subject: FollowSubject): Promise<boolean> {
   const beside = subject.of === "register_query";
   const asked = addressesOf(subject).map((address) => {
-    const { path, query } = askedBy(address);
-    return askingOf(beside ? query : [...path, ...query]);
+    const { path, query, fields } = askedBy(address);
+    return beside ? askingOf(query, []) : askingOf([...path, ...query], fields);
   });
   // A single plain letter is in half of all names, and no name is found by it that another of its words doesn't find.
   const looked = new Set(asked.flatMap(({ words }) => [...words]).filter((word) => /\p{L}/u.test(word)));

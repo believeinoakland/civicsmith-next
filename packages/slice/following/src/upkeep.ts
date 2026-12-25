@@ -4,7 +4,7 @@
 import { filesArrived } from "@civicsmith/intake-capture";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { allocateId, sql } from "@civicsmith/kernel-store";
+import { type Actor, allocateId, sql } from "@civicsmith/kernel-store";
 import type { FollowSettings, PolicyFollowed } from "@civicsmith/slice-follow-readings";
 import { type NormId, normsChangedAfter } from "@civicsmith/substrate-norms";
 import { endPassed } from "./acts.ts";
@@ -84,34 +84,46 @@ function hearOfPolicies(state: State): { readonly isAll: boolean } {
   return { isAll: changes.length < FEED_BATCH };
 }
 
-/** Has a policy's watch stand as the policy does now: made, ended, or set going again. Answers whether it changed. */
+/** What a policy's watch is to read: what it reads, while that text is from a public address, else another text of the
+ *  policy that is; `null` where nothing is to be watched. */
+function readsOf(state: State, policy: NormId, now: PolicyFollowed | null) {
+  const held = policyText(state, policy);
+  if (held === null) return null;
+  const address = publicAddressOf(state, held.text);
+  const other: PolicyFollowed | null = address === null ? null : { of: "policy", policy, address, text: held.text };
+  const reads = now !== null && publicAddressOf(state, now.text) !== null ? now : other;
+  return reads === null || policyRests(state, reads) !== null ? null : { reads, by: held.by };
+}
+
+/** Has a policy's watch stand as the policy does now: made, ended, or set going again, of another text of the policy
+ *  too, once the one it read is gone. Answers whether it changed. */
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 function keepWatch(state: State, policy: NormId): boolean {
   const [watch = null] = keptRows(
     state,
     sql`SELECT * FROM ${FOLLOWED} WHERE kind = 'policy' AND subject_key = ${policy}`,
   ) as readonly KeptPolicy[];
-  if (watch !== null) {
-    const isOver = policyRests(state, watch.reads) !== null;
-    if (isOver === (watch.state === "over")) return false;
-    state.transact(null, (tx) => {
-      if (isOver) moved(state, tx, watch.id, "over", null, { why: "policy_over" });
-      else moved(state, tx, watch.id, "set_going", null, { version: null, from: null });
-      return accept(true);
-    });
-    return true;
-  }
-  const held = policyText(state, policy);
-  if (held === null || policyRests(state, { policy, text: held.text }) !== null) return false;
-  const address = publicAddressOf(state, held.text);
-  if (address === null) return false;
+  const due = readsOf(state, policy, watch?.reads ?? null);
+  if (watch === null) return due !== null && makeWatch(state, due);
+  const isKept = due !== null && due.reads === watch.reads;
+  if (watch.state === "standing" ? isKept : due === null) return false;
+  state.transact(null, (tx) => {
+    if (watch.state === "standing") moved(state, tx, watch.id, "over", null, { why: "policy_over" });
+    if (due !== null) {
+      if (!isKept) runIn(tx, sql`UPDATE ${FOLLOWED} SET reads = ${JSON.stringify(due.reads)} WHERE id = ${watch.id}`);
+      moved(state, tx, watch.id, "set_going", null, { version: null, from: null });
+    }
+    return accept(true);
+  });
+  return true;
+}
+function makeWatch(state: State, { reads, by }: { readonly reads: PolicyFollowed; readonly by: Actor }): true {
   state.transact(null, (tx) => {
     const year = new Date(state.given.clock.now()).getUTCFullYear();
     const id = must(allocateId(tx, POLICY_WATCH_ID, year, null), "a policy watch's id");
-    const reads: PolicyFollowed = { of: "policy", policy, address, text: held.text };
     runIn(
       tx,
-      sql`INSERT INTO ${FOLLOWED} (id, kind, subject_key, project, about, state, reads, settings, until, until_day, member, since, taken) VALUES (${id}, 'policy', ${policy}, NULL, NULL, 'standing', ${JSON.stringify(reads)}, ${JSON.stringify(POLICY_READS)}, NULL, NULL, ${held.by}, ${state.instant()}, NULL)`,
+      sql`INSERT INTO ${FOLLOWED} (id, kind, subject_key, project, about, state, reads, settings, until, until_day, member, since, taken) VALUES (${id}, 'policy', ${reads.policy}, NULL, NULL, 'standing', ${JSON.stringify(reads)}, ${JSON.stringify(POLICY_READS)}, NULL, NULL, ${by}, ${state.instant()}, NULL)`,
     );
     moved(state, tx, id, "made", null, { version: null, from: null });
     return accept(true);

@@ -11,7 +11,7 @@
 // answers a call that may not see one as though it had never been made.
 
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
-import type { AddressCode, OwnHost } from "@civicsmith/intake-fetch";
+import type { AddressCode, Fetching, OwnHost } from "@civicsmith/intake-fetch";
 import type {
   ActiveMemberReader,
   ArgumentsMalformed,
@@ -212,9 +212,9 @@ export const followingRebuild: (following: Following) => OwnerRebuild = followin
 
 /** What following is given at startup: the handle of follow-readings, whose slot it fills; its store handle; its holds
  *  on ops, the record (with `FOLLOW_BUNDLE`), the scheduler, work (with `FOLLOW_WORK`) and the catalog of items (with
- *  `FOLLOWING_ITEMS`); the handles of capture (from which address a policy's text came), standing acts (the pause),
- *  entities, time and the norms core; the reader of the zone the team's days are read in (`null` while it has stated
- *  none, when they are read in UTC); the readers of the contribute capability, of a caller's position in a project, of
+ *  `FOLLOWING_ITEMS`); the handles of fetch (by which the browser of a member who puts themselves behind a follow is
+ *  kept), capture (from which address a policy's text came), standing acts (the pause), entities, time and the norms
+ *  core; the reader of the zone the team's days are read in (`null` while it has stated none, when they are read in UTC); the readers of the contribute capability, of a caller's position in a project, of
  *  a project's owners and of who is active; whether an active profile lists a kind of lawful demand, as `slice/looks`
  *  is given it; the clock; and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -226,6 +226,7 @@ export type FollowingStart = {
   readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
   readonly items: ItemHold;
+  readonly fetching: Fetching;
   readonly capturing: Capturing;
   readonly acts: StandingActs;
   readonly entities: Entities;
@@ -954,11 +955,11 @@ export const standingBehind: (following: Following) => PauseReader = standingBeh
 // ---- what members are told ----
 
 /** What an item about something followed says: how many rows of a register were added, are gone or read otherwise; that
- *  its bytes differ and nobody could tell how; that the page is gone, which may be concealment; or how many policies a
+ *  its text reads otherwise, of a page of which no rows are read here; that its bytes differ and nobody could tell how; that the page is gone, which may be concealment; or how many policies a
  *  portal newly lists of which the reader sees no copy. The last two say how it was derived: by comparing two held
  *  versions, or by two looks a day apart. */
 export type FollowChangedCode =
-  "rows_changed" | "differs_untold" | "removed" | "newly_listed" | "by_comparison" | "by_two_looks";
+  "rows_changed" | "reads_otherwise" | "differs_untold" | "removed" | "newly_listed" | "by_comparison" | "by_two_looks";
 
 /** What an item about a policy's published copy says: that it reads otherwise than before; that its bytes differ and
  *  nobody could tell how; or that it is gone. */

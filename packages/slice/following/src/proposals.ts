@@ -20,7 +20,7 @@ import type { FollowId } from "@civicsmith/slice-follow-readings";
 import { OPERATIONS_PAGE_MAX, REASON_MAX } from "@civicsmith/slice-standing-acts";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { acted, followIn, judgeAsked, judgeWhat } from "./acts.ts";
+import { actedBehind, followIn, judgeAsked, judgeWhat } from "./acts.ts";
 import { proposeFollow } from "./declare.ts";
 import { asksByName } from "./names.ts";
 import { pauseNow } from "./reads.ts";
@@ -46,8 +46,8 @@ export type HeldProposal = {
   readonly isOpen: boolean;
   /** The follow it was taken up as, `null` for none. */
   readonly followed: FollowId | null;
-  /** What a litigation hold is asked of, `null` where any in the team covers it. */
-  readonly bundle: Id<string> | null;
+  /** What a litigation hold is asked of, `null` where any in the team covers it, as it does what is for no project. */
+  readonly over: Id<string> | null;
 };
 const heldIn = (row: Row, isOpen: boolean): HeldProposal => ({
   id: String(row.proposal) as WorkProposalId,
@@ -59,7 +59,7 @@ const heldIn = (row: Row, isOpen: boolean): HeldProposal => ({
   at: String(row.at) as Instant,
   isOpen,
   followed: isOpen || row.followed === null ? null : (String(row.followed) as FollowId),
-  bundle: (isOpen ? row.project : row.bundle) as Id<string> | null,
+  over: (row.project === null || isOpen ? row.project : row.bundle) as Id<string> | null,
 });
 
 /** Whether a call may see all that a proposal names: its project, and the standard a register is about. */
@@ -188,7 +188,7 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
   const taken = must(judgeUptake(FOLLOW_WORK, asked.taken), "how a proposal is taken up, which vouches for nothing");
   const given = taken.uptake === "as_proposed" ? first.value.proposal : taken.content;
   const isByName = await asksByName(state, ctx, given.subject);
-  return acted(state, ctx, (tx) => {
+  return actedBehind(state, ctx, (tx) => {
     const held = toDecide(state, ctx, asked.proposal);
     if (!held.ok) return held;
     const { id, machine, proposal } = held.value;

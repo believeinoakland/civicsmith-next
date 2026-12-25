@@ -1,6 +1,5 @@
 // What a settled reading's finding is told as, and to whom: the one judge of it, for the two kinds of item that tell of
 // changes, and for the package that tells of what neither of them does.
-import type { InformationId } from "@civicsmith/intake-capture";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -49,6 +48,23 @@ export function toldBy(state: State, ctx: CallContext, settled: ReadingSettled):
     news: first === undefined ? compared : [...compared, { by: "by_two_looks", of: [first, ...others] }],
   };
 }
+/** Whether what a settled reading tells the caller holds this one change. An item says a change of its own page, or
+ *  every page that is gone. One of what a portal newly lists says of no page more than its additions; and since it
+ *  names no page, a page counts as told of only where all that every page added is counted in it. */
+// canon:m3nb22 — A count is a disclosure
+function isInNews({ settled, news }: Told, change: Found<"changed" | "removed">): boolean {
+  if (change.found === "removed") return news.some(({ by }) => by === "by_two_looks");
+  if (news.some(({ of }) => of === change)) return true;
+  const listed = news.find((one) => one.by === "by_comparison" && one.of.found === "listed")?.of;
+  if (listed === undefined || !("found" in listed) || listed.found !== "listed") return false;
+  const pages = settled.found.flatMap((one) => (one.found === "changed" ? [one.rows] : []));
+  const added = pages.map((rows) => (rows === null || "why" in rows ? Number.POSITIVE_INFINITY : rows.added));
+  const { rows } = change;
+  const isAdditions =
+    rows !== null && !("why" in rows) && rows.changed === 0 && rows.removed === 0 && rows.undetermined === 0;
+  return isAdditions && added.reduce((sum, one) => sum + one, 0) <= listed.entries;
+}
+
 const removedIn = ({ found }: ReadingSettled): readonly Found<"removed">[] =>
   found.filter((one) => one.found === "removed");
 
@@ -76,12 +92,11 @@ export const changesUntold: typeof C.changesUntold = (following, ctx, followed, 
   for (const settled of settledOf(state, ctx, { id: followed })) {
     const { at, found } = settled;
     if (Date.parse(at) <= Date.parse(since)) continue;
-    const { kept, news } = toldBy(state, ctx, settled);
-    const isDue = (by: News["by"], isFound: boolean) => isFound && !news.some((one) => one.by === by);
-    // What a portal newly lists changes its page too, and one that is read for the first time has changed nothing.
-    const hasChanged = found.some((one) => one.found === "changed") && !isDataset(kept);
-    if (isDue("by_comparison", hasChanged)) untold.push({ at, by: "by_comparison" });
-    if (isDue("by_two_looks", removedIn(settled).length > 0)) untold.push({ at, by: "by_two_looks" });
+    const told = toldBy(state, ctx, settled);
+    const isUntold = (which: "changed" | "removed") =>
+      found.some((one) => one.found === which && !isInNews(told, one as Found<typeof which>));
+    if (!isDataset(told.kept) && isUntold("changed")) untold.push({ at, by: "by_comparison" });
+    if (isUntold("removed")) untold.push({ at, by: "by_two_looks" });
   }
   return untold;
 };
@@ -90,15 +105,16 @@ export const changesUntold: typeof C.changesUntold = (following, ctx, followed, 
 // canon:m3nb22 — A count is a disclosure
 export const toldOtherwise: typeof C.toldOtherwise = (following, ctx, { from, to }) => {
   const state = State.of(following);
-  const isIt = (found: ReadingFound, to: InformationId | null): boolean =>
+  const isIt = (found: ReadingFound): found is Found<"changed" | "removed"> =>
     to === null
       ? found.found === "removed" && found.document === from
       : found.found === "changed" && found.before === from && found.now === to;
   for (const settled of settledOf(state, ctx, { document: from })) {
-    if (!settled.found.some((found) => isIt(found, to))) continue;
-    const { kept, news } = toldBy(state, ctx, settled);
-    if (news.some(({ by }) => by === (to === null ? "by_two_looks" : "by_comparison"))) return true;
-    if (to !== null && isDataset(kept)) return true;
+    const changes = settled.found.filter(isIt);
+    if (changes.length === 0) continue;
+    const told = toldBy(state, ctx, settled);
+    if (changes.some((change) => isInNews(told, change))) return true;
+    if (to !== null && isDataset(told.kept)) return true;
   }
   return false;
 };

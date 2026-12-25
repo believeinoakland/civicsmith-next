@@ -70,7 +70,15 @@ export const FOLLOW_CHANGED: typeof C.FOLLOW_CHANGED = kind({
   class: "noticed",
   setAside: true,
   aboutBody: true,
-  says: ["rows_changed", "differs_untold", "removed", "newly_listed", "by_comparison", "by_two_looks"],
+  says: [
+    "rows_changed",
+    "reads_otherwise",
+    "differs_untold",
+    "removed",
+    "newly_listed",
+    "by_comparison",
+    "by_two_looks",
+  ],
 });
 export const POLICY_CHANGED: typeof C.POLICY_CHANGED = kind({
   name: "policy_changed",
@@ -157,15 +165,16 @@ function documentsOf(news: News): readonly ItemRef[] {
   return news.of.found === "changed" ? [documentRef(news.of.before), documentRef(news.of.now)] : [];
 }
 
-/** What an item says of a follow or of a stated interest. One whose rows couldn't be compared gives no counts. */
+/** What an item says of a follow or of a stated interest. One whose rows weren't compared gives no counts, and says
+ *  whether its text was. */
 function wordsOfFollow(news: News): ItemWords<C.FollowChangedCode> {
   if (news.by === "by_two_looks") return goneWords(news);
   const { of } = news;
   if (of.found === "listed") return { code: "newly_listed", values: { entries: of.entries } };
-  const address = of.found === "changed" ? of.address : null;
-  return of.rows === null || "why" in of.rows
-    ? { code: "differs_untold", values: { address } }
-    : { code: "rows_changed", values: { ...of.rows, address } };
+  if (of.found === "rows") return { code: "rows_changed", values: { ...of.rows, address: null } };
+  const { address, judged, rows } = of;
+  if (rows !== null && !("why" in rows)) return { code: "rows_changed", values: { ...rows, address } };
+  return { code: judged === "undetermined" ? "differs_untold" : "reads_otherwise", values: { address } };
 }
 function wordsOfPolicy(news: News): ItemWords<C.PolicyChangedCode> {
   if (news.by === "by_two_looks") return goneWords(news);
@@ -197,8 +206,9 @@ function changeItems(state: State, ctx: CallContext, { settled, kept, news }: To
   const thing = kept === null ? { kind: interest.kind, id: interest.id } : refOf(kept);
   return news.map((one): Item => {
     const shared = {
-      // What was read, which of its readings, and which of the two things that one reading may tell.
-      key: `${settled.of}:${sha256(settled.reading).slice(0, 32)}:${one.by}`,
+      // What was read, which entry of the feed settled it, since a reading has another for each file released later, and
+      // which of the two things that one entry may tell.
+      key: `${settled.of}:${sha256(`${settled.reading}\n${settled.position}`).slice(0, 32)}:${one.by}`,
       subject,
       instances: [],
       case: caseOf(settled.project),
@@ -341,19 +351,19 @@ function copyItem(state: State, ctx: CallContext, kept: Kept, { running }: Readi
 
 const MEMBERS_CAN_END = ["browser_unread", "body_unread", "address_closed"] as const;
 type MembersCanEnd = (typeof MEMBERS_CAN_END)[number];
-/** Why something is not being read, as an item says it, since when, and what more is told; `null` where nothing of the
- *  kind holds. What keeps it from being asked comes before what its last reading met, and being overdue last. */
+/** Why something is not being read, as an item says it, since when (`null` where that isn't known here), which turn of
+ *  it waits, and what more is told; `null` where nothing of the kind holds. What keeps it from being asked comes before what its last reading met, and being overdue last. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 function unreadBy(why: readonly NotRead[], { running, failing }: ReadingsTold) {
   const { next, overdue } = running;
   const held = MEMBERS_CAN_END.find((one: MembersCanEnd) => why.includes(one));
-  if (held !== undefined) return { code: held, since: next, values: { next } };
+  if (held !== undefined) return { code: held, since: null, turn: next, values: { next } };
   if (failing !== null) {
     const { why: code, since, ...values } = failing;
-    return { code, since, values: { ...values, since } };
+    return { code, since, turn: since, values: { ...values, since } };
   }
-  return overdue ? { code: "overdue" as const, since: next, values: { next } } : null;
+  return overdue ? { code: "overdue" as const, since: next, turn: next, values: { next } } : null;
 }
 function unreadItem(
   state: State,
@@ -366,7 +376,7 @@ function unreadItem(
   if (unread === null || askedOf(state, ctx, [kept.id])[0] === true) return null;
   const { subject, ...rest } = stateOf(state, ctx, kept);
   if (subject === null) return null;
-  const { code, since, values } = unread;
+  const { code, since, turn, values } = unread;
   const on = refOf(kept);
   const { next, overdue } = told.running;
   const words = { code, values } as ItemWords<C.FollowUnreadCode>;
@@ -379,7 +389,7 @@ function unreadItem(
   return {
     ...rest,
     kind: FOLLOW_UNREAD,
-    key: `${kept.id}:${code}:${since ?? ""}`,
+    key: `${kept.id}:${code}:${turn ?? ""}`,
     subject,
     summary: words,
     detail: overdue ? { code: "overdue", values: { next } } : words,

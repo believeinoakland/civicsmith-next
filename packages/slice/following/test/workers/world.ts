@@ -3,7 +3,7 @@
 // the starter of this family rest on this package, so neither can be used here.
 import assert from "node:assert/strict";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import { FETCH_PACKAGE, keepBrowser, registerMandateReader, startFetch } from "@civicsmith/intake-fetch";
+import { FETCH_PACKAGE, registerMandateReader, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
   FILE_SAFETY_PACKAGE,
@@ -238,12 +238,13 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       "a seal key of these cases only, long enough",
     ),
   );
-  /** Every file is found clean. */
+  /** The digests of the files a threat is found in; every other is found clean. */
+  const suspected = new Set<string>();
   const scanner = {
     scan: async (targets: readonly { readonly digest: string }[]) => ({
       ok: true,
       verdicts: targets.map(({ digest }) => ({
-        result: "clean",
+        ...(suspected.has(digest) ? { result: "found", findings: ["Test.Threat"] } : { result: "clean" }),
         digest,
         tool: "clamav",
         engine: "clamav",
@@ -365,6 +366,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     scheduler: own.scheduler,
     work: own.work([FOLLOW_WORK]),
     items: own.items(FOLLOWING_ITEMS),
+    fetching,
     capturing: capture.capturing,
     acts,
     entities,
@@ -381,10 +383,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   };
   const following = value(startFollowing(start));
 
-  /** Has fetch keep a member's browser, as an act of theirs elsewhere has: without one, nothing is asked for them. */
-  const presents = async (who: string): Promise<void> => keepBrowser(fetching, await k.as(who));
-
-  return { ...k, pages, presents, readings, following, norms, capture };
+  return { ...k, pages, suspected, readings, following, norms, capture };
 }
 
 /** How a follow reads where a test says nothing else of it. */
@@ -453,12 +452,15 @@ export async function policy(
     readonly citation?: string;
     readonly supersedes?: string;
     readonly in?: readonly string[];
+    /** Another document its text rests on. */
+    readonly also?: string;
     /** The first and the last day it is in force. */
     readonly from?: string;
     readonly until?: string;
   } = {},
 ): Promise<string> {
-  const text = { document, extent: { kind: "document", ref: "whole" } };
+  const whole = (document: string) => ({ document, extent: { kind: "document", ref: "whole" } });
+  const text = whole(document);
   const on = (day: string | undefined) =>
     day === undefined
       ? { stated: false }
@@ -467,7 +469,7 @@ export async function policy(
     citation: more.citation ?? "Vehicle Policy 12",
     kind: "policy",
     issuer: { name: "The city" },
-    held: { state: "text", text: [text] },
+    held: { state: "text", text: more.also === undefined ? [text] : [text, whole(more.also)] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
     period: { start: on(more.from), end: on(more.until) },
     basis: null,

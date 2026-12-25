@@ -1,7 +1,8 @@
 // What a member does to what is followed. Each act judges inside its transaction, since all may have changed since it was
-// asked; what only waiting answers, whether an address asks by a name, is asked before. The parts that another act, or
+// asked, but for a takeover, which waits for nothing; what only waiting answers, whether an address asks by a name, is asked before. The parts that another act, or
 // another package's transaction, does too take the open transaction and wait for nothing.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
+import { keepBrowser } from "@civicsmith/intake-fetch";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { VersionKey } from "@civicsmith/kernel-record";
@@ -9,6 +10,7 @@ import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   armReadings,
+  type FollowedId,
   type FollowId,
   type FollowSettings,
   type FollowSubject,
@@ -16,7 +18,7 @@ import {
   subjectKey,
 } from "@civicsmith/slice-follow-readings";
 import type { WatchEnd } from "@civicsmith/slice-operations";
-import { REASON_MAX, type TakenUp } from "@civicsmith/slice-standing-acts";
+import { type Behind, REASON_MAX, type TakenUp } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { createRecord, recordOf, reviseRecord, standingInRecord } from "./bundle.ts";
 import { asksByName } from "./names.ts";
@@ -47,6 +49,17 @@ import { accept, isBlank, over, refuse, sizeOf } from "./values.ts";
 export async function armAll(state: State): Promise<void> {
   await arm(state.given.scheduler);
   await armReadings(state.given.readings);
+}
+/** Runs an act that puts the caller behind something followed: their browser is kept first, in a write of its own, since
+ *  what is followed is read as it presents. */
+// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+export async function actedBehind<T, K extends string>(
+  state: State,
+  ctx: CallContext,
+  work: (tx: Transaction) => Outcome<T, K, OffendingItems>,
+): Promise<Outcome<T, K, OffendingItems>> {
+  keepBrowser(state.given.fetching, ctx);
+  return acted(state, ctx, work);
 }
 /** Runs an act as one transaction of the caller's, and arms the alarm where it landed. */
 export async function acted<T, K extends string>(
@@ -214,7 +227,7 @@ export async function followRun(state: State, ctx: CallContext, asked: Asked) {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   const isByName = await asksByName(state, ctx, asked.subject);
-  return acted(state, ctx, (tx) => {
+  return actedBehind(state, ctx, (tx) => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
     const judged = judgeAsked(state, ctx, asked, isByName);
@@ -238,7 +251,7 @@ export async function changeRun(
   const first = followToChange(state, ctx, asked.follow);
   if (!first.ok) return first;
   const isByName = await asksByName(state, ctx, asked.subject);
-  return acted(state, ctx, (tx) => {
+  return actedBehind(state, ctx, (tx) => {
     const held = followToChange(state, ctx, asked.follow);
     if (!held.ok) return held;
     const kept = held.value;
@@ -293,13 +306,15 @@ const isPausedForMember = (state: State, kept: Kept): boolean => {
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
 export async function takeOverRun(state: State, ctx: CallContext, asked: { readonly followed: string }) {
-  return acted(state, ctx, (tx) => {
-    const refused = actRefused(state, ctx);
-    if (refused !== null) return refuse(refused);
-    const kept = seenBy(state, ctx, asked.followed);
-    if (kept === null) return refuse("follow_unknown");
-    if (kept.kind === "follow" && !joins(state, ctx, kept.project)) return refuse("not_joined");
-    if (standsNow(state, kept) !== "standing" || !isPausedForMember(state, kept)) return refuse("follow_standing");
+  const refused = actRefused(state, ctx);
+  if (refused !== null) return refuse(refused);
+  const kept = seenBy(state, ctx, asked.followed);
+  if (kept === null) return refuse("follow_unknown");
+  if (kept.kind === "follow" && !joins(state, ctx, kept.project)) return refuse("not_joined");
+  if (standsNow(state, kept) !== "standing" || !isPausedForMember(state, kept)) return refuse("follow_standing");
+  // Judged before the browser is kept, which alone would end a pause for want of the caller's own; and nothing is waited
+  // for from there to the end of the transaction, so nothing can have changed.
+  return actedBehind<{ readonly followed: FollowedId; readonly behind: Behind }, never>(state, ctx, (tx) => {
     const taken = { ...kept, member: ctx.caller, since: state.instant() };
     runIn(tx, sql`UPDATE ${FOLLOWED} SET member = ${taken.member}, since = ${taken.since} WHERE id = ${kept.id}`);
     moved(state, tx, kept.id, "taken_over", ctx.caller, { version: null, from: null });

@@ -111,7 +111,6 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    await w.presents("ann");
     const { follow } = (await w.done("ann", followSubject, asked(null, LATER))).follow;
     await w.settle();
     // The last minute of that day in Oakland, and the one after it; nothing has run between.

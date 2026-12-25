@@ -1,6 +1,7 @@
 // What members are told of what is followed: what changed, once and to whom; what waits for them; and what isn't read.
 import assert from "node:assert/strict";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import {
   type FollowSettings,
   type FollowSubject,
@@ -74,7 +75,6 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    await w.presents("ann");
     const ours = await follow(w, register);
     const own = await follow(w, register, null);
     const hidden = await follow(w, register, MINE);
@@ -87,7 +87,7 @@ export const Cases = casesObject({
         summary.code,
         basis.derivation?.shown === true && basis.derivation.how.code,
       ]),
-      items.map(() => ["follow_changed", "differs_untold", "by_comparison"]),
+      items.map(() => ["follow_changed", "reads_otherwise", "by_comparison"]),
     );
     const toBo = await w.items("bo", FOLLOWING_PACKAGE);
     assert.deepEqual(
@@ -110,7 +110,6 @@ export const Cases = casesObject({
   // canon:k96jgc — Following watches and captures, and never says what a change means
   "a dataset's difference is no item and no change to be told of": async (state, env) => {
     const w = world(state, env);
-    await w.presents("ann");
     const one = await follow(w, dataset);
     serves(w, VENDORS, "id,name\n1,Acme\n");
     await w.settle();
@@ -135,7 +134,6 @@ export const Cases = casesObject({
   // canon:yhdy2t — One check across many instances is one item with many instances
   "a portal tells how many policies it newly lists, a page at a time and once each": async (state, env) => {
     const w = world(state, env);
-    await w.presents("ann");
     await follow(w, portal);
     await follow(w, register);
     serve(w, PERMITS, page("<p>One permit was given.</p>"));
@@ -160,6 +158,61 @@ export const Cases = casesObject({
     assert.deepEqual(await w.items("ann", FOLLOWING_PACKAGE, 1), items);
   },
 
+  // canon:yjtmcf — Watch mark
+  "a page that no longer lists a policy is told of though another newly lists one in the same reading": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const both = { ...portal, listings: [LISTING, `${LISTING}/2`] } as const;
+    const one = await follow(w, both);
+    serve(w, `${LISTING}/2`, listing(["x", "y"]));
+    serve(w, LISTING, listing(["a"]));
+    await w.settle();
+    await w.pass(DAY);
+    serve(w, `${LISTING}/2`, listing(["x"]));
+    await changed(w, LISTING, listing(["a", "c"]), listing(["a", "c"]));
+    const { settled } = readingsSettledAfter(w.readings, await w.as("ann"), { id: id(one) }, null, 9);
+    const ctx = await w.as("ann");
+    const isTold = settled.flatMap(({ found }) =>
+      found.flatMap((of) =>
+        of.found === "changed"
+          ? [[of.address, toldOtherwise(w.following, ctx, { from: of.before, to: of.now })] as const]
+          : [],
+      ),
+    );
+    assert.deepEqual(
+      new Map(isTold),
+      new Map([
+        [LISTING, true],
+        [`${LISTING}/2`, false],
+      ]),
+    );
+    assert.deepEqual(await untold(w, "ann", one), ["by_comparison"]);
+  },
+
+  // canon:a7gg5j — A hold is released by two different members, each with a reason
+  "a file released after its reading was settled is an item of its own": async (state, env) => {
+    const w = world(state, env);
+    const late = listing(["x"]);
+    w.suspected.add(sha256(new TextEncoder().encode(late)));
+    await follow(w, { ...portal, listings: [LISTING, `${LISTING}/2`] });
+    serve(w, LISTING, listing(["a"]));
+    serve(w, `${LISTING}/2`, late);
+    await w.settle();
+    assert.equal((await w.items("ann", FOLLOWING_PACKAGE)).length, 1);
+    const [held] = (await w.done("ann", standingHolds, { after: null, limit: 9 })).items;
+    for (const who of ["ann", "bo"])
+      await w.done(who, releaseHold, { hold: held?.hold ?? "", reason: "It is a list of links." });
+    await w.pass(DAY);
+    const items = await w.items("ann", FOLLOWING_PACKAGE);
+    assert.deepEqual(
+      items.map(({ summary }) => summary.code),
+      ["newly_listed", "newly_listed"],
+    );
+    assert.equal(new Set(items.map((item) => item.id)).size, 2);
+  },
+
   // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
   // canon:yg0twv — The member asks to be told when a named register changes for them
   "a stated interest that found a change tells its project, with the counts and the look that shows the rows": async (
@@ -167,7 +220,6 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    await w.presents("ann");
     const interest = "IMPORT-2026-0001" as Id<string>;
     const rows = { added: 2, changed: 0, gone: 1, notFound: 0 };
     const behind = { member: "ann", since: BEGINNING, active: true } as never;
@@ -195,8 +247,6 @@ export const Cases = casesObject({
   // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
   "a follow whose member left asks its project's owners, and whoever may take it over sees it": async (state, env) => {
     const w = world(state, env);
-    await w.presents("bo");
-    await w.presents("cy");
     const [ours, open] = [await follow(w, register, TIPS, "bo"), await follow(w, register, null, "bo")];
     serve(w, PERMITS, page("<p>One permit.</p>"));
     await w.settle();
@@ -230,7 +280,6 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    await w.presents("bo");
     const paid = await follow(w, register, TIPS, "bo", { access: "fee" });
     await w.pass(3 * DAY);
     assert.deepEqual(await told(w, "bo"), [
@@ -251,20 +300,7 @@ export const Cases = casesObject({
   "what isn't read says why and what can be done, but not while fetching is paused or whoever is asked about it":
     async (state, env) => {
       const w = world(state, env);
-      const one = await follow(w, register);
-      await w.settle();
-      // No browser of hers was ever read, so nothing can be asked for her.
-      assert.deepEqual(await told(w, "bo"), [
-        {
-          kind: "follow_unread",
-          code: "browser_unread",
-          detail: "browser_unread",
-          of: one,
-          offers: ["take_over_follow", "read_follow_now", "follow_looks"],
-          addressed: "all_who_see",
-        },
-      ]);
-      await w.presents("ann");
+      await follow(w, register);
       await w.pass(3 * DAY);
       const [unread] = await w.items("bo", FOLLOWING_PACKAGE);
       assert.deepEqual([unread?.kind.name, unread?.summary.code], ["follow_unread", "unreachable"]);

@@ -145,8 +145,6 @@ export const Cases = casesObject({
   // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
   "turns that passed with no reading enter the history once it is read again, with why": async (state, env) => {
     const w = world(state, env);
-    await w.presents("bo");
-    await w.presents("ann");
     const follow = await followed(w, "bo", PERMITS);
     await w.settle();
     w.here.members.get("bo")!.active = false;

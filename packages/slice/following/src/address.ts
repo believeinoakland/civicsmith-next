@@ -1,4 +1,4 @@
-// What an address is made of: its host, the parts of its path and the values of its query. Pure.
+// What an address is made of: its host, the parts of its path, and the values and the fields of its query. Pure.
 
 /** The platform's own reader of addresses, the part of it used here. */
 declare const URL: {
@@ -24,21 +24,29 @@ export function unescaped(part: string): string {
   return now;
 }
 
-/** What an address asks: the parts of its path, and the values of its query, one with no name counted as a value. */
-export function askedBy(address: string): { readonly path: readonly string[]; readonly query: readonly string[] } {
+/** What an address asks: the parts of its path; the values of its query, one with no name counted as a value; and the
+ *  names of the query's fields. */
+export function askedBy(address: string): {
+  readonly path: readonly string[];
+  readonly query: readonly string[];
+  readonly fields: readonly string[];
+} {
   const parsed = parsedAs(address);
-  if (parsed === null) return { path: [], query: [] };
+  if (parsed === null) return { path: [], query: [], fields: [] };
   const { pathname, search } = parsed;
-  const values = search
+  const pairs = search
     .slice(1)
     .split("&")
     .filter((pair) => pair !== "")
-    .map((pair) => pair.slice(pair.indexOf("=") + 1).replaceAll("+", " "));
+    .map((pair) => pair.replaceAll("+", " "));
+  const values = pairs.map((pair) => pair.slice(pair.indexOf("=") + 1));
+  const fields = pairs.filter((pair) => pair.includes("=")).map((pair) => pair.slice(0, pair.indexOf("=")));
   return {
     path: pathname
       .split("/")
       .filter((part) => part !== "")
       .map(unescaped),
     query: values.map(unescaped),
+    fields: fields.map(unescaped),
   };
 }

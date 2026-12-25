@@ -74,7 +74,11 @@ function noteHold({ state, tx, ctx, ground, hold }: Expunging, project: string |
   );
 }
 
-function followGone(of: Expunging, { id, project }: KeptFollow) {
+/** What a hold is asked of for a follow: itself, or any in the team where it is for no project. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+const heldBy = ({ id, project }: KeptFollow): Id<string> | null => (project === null ? null : id);
+function followGone(of: Expunging, kept: KeptFollow) {
+  const { id, project } = kept;
   let isAny = false;
   for (const gone of [
     () => versionsGone(of, id),
@@ -88,14 +92,14 @@ function followGone(of: Expunging, { id, project }: KeptFollow) {
   if (!isAny) return refuse("nothing_to_expunge");
   const { state, tx, ctx, ground } = of;
   enter(state, tx, id, "words_expunged", ctx.caller, { ground: ground.ground });
-  noteHold(of, project, project === null ? null : id);
+  noteHold(of, project, heldBy(kept));
   return accept({ expunged: true as const, remains: null });
 }
-function proposalGone(of: Expunging, { id, isOpen, bundle, followed, proposal: { project } }: HeldProposal) {
+function proposalGone(of: Expunging, { id, isOpen, over, followed, proposal: { project } }: HeldProposal) {
   const done = rowsGone(of, isOpen ? OPEN : DECIDED, { proposal: id });
   if (!done.ok) return done;
   if (!done.value) return refuse("nothing_to_expunge");
-  noteHold(of, project, project === null ? null : bundle);
+  noteHold(of, project, over);
   return accept({ expunged: true as const, remains: followed });
 }
 
@@ -107,12 +111,12 @@ function wordsAt(state: State, ctx: CallContext, item: C.FollowWordsItem) {
   if ("proposal" in item) {
     const held = proposalSeen(state, ctx, item.proposal);
     if (held === null) return refuse("nothing_to_expunge");
-    return accept({ over: held.bundle, gone: (of: Expunging) => proposalGone(of, held) });
+    return accept({ over: held.over, gone: (of: Expunging) => proposalGone(of, held) });
   }
   const kept = seenBy(state, ctx, item.follow);
   if (kept === null) return refuse("follow_unknown");
   if (kept.kind === "policy") return refuse("nothing_to_expunge");
-  return accept({ over: kept.id as Id<string>, gone: (of: Expunging) => followGone(of, kept) });
+  return accept({ over: heldBy(kept), gone: (of: Expunging) => followGone(of, kept) });
 }
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
