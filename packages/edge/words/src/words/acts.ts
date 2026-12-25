@@ -1073,11 +1073,11 @@ export const WARNED_ACTS = {
   set_aside_recommendation: ["Set aside", "The recommendation is never taken up. This can never be undone."],
   begin_export: [
     "Take a copy of the record",
-    "Your team's record leaves its Civicsmith with whoever takes the copy. A reduced copy leaves out who your sources are and what is held of them. A complete one holds it locked. Every administrator is told.",
+    "Your team's record leaves its Civicsmith with whoever takes the copy. A reduced copy leaves out who your sources are and what is held of them. A complete one holds it locked, but for what nobody who may see it chose a passphrase for. Every administrator is told.",
   ],
   ask_for_complete_copy: [
     "Ask for a complete copy",
-    "You sign for one copy of your team's record with everything in it. Who your sources are and what is held of them leaves too, locked with passphrases that only the members who may see it choose. Whoever holds the hosting account can then take the copy. What has left can't be called back.",
+    "You sign for one complete copy of your team's record. Who your sources are and what is held of them leaves too, locked with passphrases that only the members who may see it choose. What nobody chose a passphrase for in time stays out, and so do words that may name who gave something, files still waiting in the inbox, the locked parts of an earlier copy, and leads their authors haven't shared. Whoever holds the hosting account can then take the copy. What has left can't be called back.",
   ],
   delete_for_cause: [
     "Delete for cause",

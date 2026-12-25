@@ -1556,17 +1556,14 @@ export const REFUSALS = {
     "The copy is still good for its own day. Start a new one for today.",
   ],
   export_ended: [
-    "The time for taking this copy is over. What you took is still good.",
-    "Start a new copy if you need the rest.",
+    "This copy can't be taken any further: its time is over, or it was ended before that, as when an administrator withdraws a complete one.",
+    "Start a new copy if you still need one.",
   ],
   export_incomplete: ["Part of this copy has not been taken yet.", "Let it finish; the page shows what is left."],
   export_unknown: ["There is no copy of the record by that name.", "Go back to the list of copies."],
   file_altered: ["A file is not the one the copy says it holds, or arrived damaged.", "Take that file again."],
   file_unnamed: ["Nothing in the copy names that file.", "Take the pages of the record first."],
-  kind_unread: [
-    "This is a complete copy, with a team's sources locked in it, and yours can't read that kind.",
-    "Install the newest Civicsmith and try again.",
-  ],
+  kind_unread: ["This copy is of a kind that yours can't read.", "Install the newest Civicsmith and try again."],
   form_unknown: [
     "This copy was made by a release that yours can't read.",
     "Install the newest Civicsmith and try again.",

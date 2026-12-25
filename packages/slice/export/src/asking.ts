@@ -89,6 +89,8 @@ export type Asking = {
   readonly withdrawn: CopyWithdrawn | null;
   readonly export: ExportId | null;
   readonly ends: Instant | null;
+  /** Whether it was signed for here, and not in the Civicsmith that a copy put back here came from. */
+  readonly isHere: boolean;
   readonly stands: Stands;
 };
 
@@ -137,6 +139,7 @@ function askings(state: ExportState, query: Query, limit: number): readonly Aski
       withdrawn: withdrawnOf(row),
       export: row.export as ExportId | null,
       ends: row.ends as Instant | null,
+      isHere: row.here !== null,
       stands: standsOf(row, signed, now),
     };
   });
@@ -172,7 +175,7 @@ const told = (state: ExportState, { signed, withdrawn, export: id, stands }: Ask
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export function letGo(state: ExportState): void {
   for (const one of askings(state, state.query, -1))
-    if (movesOf(one).letsGo && one.export !== null) endParts(state.start.sourceParts, one.export);
+    if (one.isHere && movesOf(one).letsGo && one.export !== null) endParts(state.start.sourceParts, one.export);
 }
 
 // ---- the day ----
@@ -205,7 +208,11 @@ function endOf(state: ExportState, day: string): Instant {
 
 // ---- the acts ----
 
-const isReason = (reason: string): boolean => reason.trim() !== "" && reason.length <= REASON_MAX;
+// What shows a reader something: `copyStatement` holds a reason that is signed to the same.
+const VISIBLE = /[^\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/u;
+
+/** Whether a reason shows something and is no longer than it may be: of signing, of withdrawing and of beginning. */
+export const isReason = (reason: string): boolean => VISIBLE.test(reason) && reason.length <= REASON_MAX;
 
 type Asked = {
   readonly asking: number;
@@ -283,7 +290,10 @@ async function keySigning(
   const carried = keyOfSignature(signature);
   if (!carried.ok) return null;
   const { key } = carried;
-  if (!(await isSignedBy(text, signature, key))) return null;
+  const isSigned = await isSignedBy(text, signature, key);
+  // That says nothing of the signature, so the administrator isn't told that theirs is refused.
+  if (isSigned === null) throw new TypeError("export: this runtime can't check a signature by such a key");
+  if (!isSigned) return null;
   const signing = key as string as SigningKey;
   const standing = await call(state.start.ops, ctx, keyStanding, { member: ctx.caller, key: signing });
   return standing.ok && standing.value.accepted ? key : null;

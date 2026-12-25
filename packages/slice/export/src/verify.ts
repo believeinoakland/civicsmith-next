@@ -635,12 +635,15 @@ async function verdictOf(given: CheckGiven): Promise<ExportVerdict> {
   const check = new Check(given.copy, given.readings);
   const { manifest, fingerprint } = await check.manifest();
   const isComplete = manifest !== null && kindOf(manifest) === "complete";
+  // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+  const isSigned = isComplete ? await isSignedFor(manifest) : null;
   const told = {
     fingerprint,
     unchecked: [
       ...(given.fingerprint === null ? (["fingerprint_unknown"] as const) : []),
       ...(given.expects === null ? (["tables_unknown"] as const) : []),
       ...(isComplete && given.fingerprint === null ? (["signer_unknown"] as const) : []),
+      ...(isComplete && isSigned === null ? (["signature_unjudged"] as const) : []),
       ...(isComplete ? (["parts_sealed"] as const) : []),
     ],
   };
@@ -658,8 +661,7 @@ async function verdictOf(given: CheckGiven): Promise<ExportVerdict> {
     check.texts();
     check.histories();
     await check.files(entries.filter((entry) => entry.entry === "file"));
-    // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-    if (isComplete && !(await isSignedFor(manifest))) check.findings.add("signature_fault");
+    if (isSigned === false) check.findings.add("signature_fault");
     await check.sources(manifest, entries);
     if (check.findings.isEmpty) {
       const verdict = check.remarks.isEmpty ? "verified" : "verified_with_remarks";

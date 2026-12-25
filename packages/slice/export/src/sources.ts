@@ -1,7 +1,7 @@
 // The pages of a complete copy's parts, as they are taken, and how far they are. `intake/source-parts` makes the parts,
 // and settles whether a making stands the first time it is asked after all its pages were given out. So it is asked for
 // a making only while no page of one is kept here, and then as the copy is completed; and never within a transaction,
-// since each of its functions opens its own.
+// since each of its functions opens its own, but for `lockedOwners`, which only tells who is registered.
 import { type PartsMade, partPage, partsMade } from "@civicsmith/intake-source-parts";
 import { type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

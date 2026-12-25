@@ -6,7 +6,14 @@ import { test } from "node:test";
 import { partLocks } from "@civicsmith/found-part-locks";
 import { copyStatement, NS_COPY, NS_RATIFY } from "@civicsmith/found-signatures";
 import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import { COPY_LACKS, type ExportCopy, type ExportManifest, lacksOf, readSourcePage, type SourcePageEntry } from "../contract.ts";
+import {
+  COPY_LACKS,
+  type ExportCopy,
+  type ExportManifest,
+  lacksOf,
+  readSourcePage,
+  type SourcePageEntry,
+} from "../contract.ts";
 import { check, codes, type Draft, draft, found, MAKING, value, written } from "./support.ts";
 
 type Loose = Record<string, JsonValue>;
@@ -146,6 +153,16 @@ test("what was signed is held to the key stated, over the copy's own team, numbe
   for (const team of ["other-team", null]) assert.deepEqual(codes(await check(stating({ team }))), ["signature_fault"]);
   const later = { ...SIGNED, at: "2026-12-23T09:00:00.000Z" };
   assert.equal((await check(stating({ signed: later }))).verdict, "verified", "the instants are not signed");
+});
+
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+test("a machine that can't check such a signature says so, and doesn't blame the copy", async (t) => {
+  const unable = async () => {
+    throw new DOMException("no such algorithm", "NotSupportedError");
+  };
+  for (const name of ["importKey", "verify"] as const) t.mock.method(crypto.subtle, name, unable);
+  const verdict = await check(complete());
+  assert.deepEqual([verdict.verdict, verdict.unchecked], ["verified", ["signature_unjudged", "parts_sealed"]]);
 });
 
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them

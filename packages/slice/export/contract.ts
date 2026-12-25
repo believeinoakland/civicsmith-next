@@ -1265,11 +1265,14 @@ export type RemarkCode = "absent_at_source" | "size_misstated" | "table_unexpect
  *  since, with no fingerprint; or whether every table is stated, and as it should be, with no tables expected. And of a
  *  complete copy: whether the key that signed was an administrator's, and whether it was this copy they signed for
  *  (`signer_unknown`), with no fingerprint, since the copy itself brings the list of the team's keys, the text signed
- *  names no copy, and only the log that states the fingerprint tells both; and, always, what its parts hold, whose they
- *  are, and whether anything stayed out of them (`parts_sealed`). */
+ *  names no copy, and only the log that states the fingerprint tells both; whether the key stated signed it
+ *  (`signature_unjudged`), where the machine that checks can't check a signature by such a key, which is no fault of
+ *  the copy; and, always, what its parts hold, whose they are, and whether anything stayed out of them
+ *  (`parts_sealed`). */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-export type UncheckedCode = "fingerprint_unknown" | "tables_unknown" | "signer_unknown" | "parts_sealed";
+export type UncheckedCode =
+  "fingerprint_unknown" | "tables_unknown" | "signer_unknown" | "signature_unjudged" | "parts_sealed";
 
 /** Where a finding or a remark lies: whichever of these it has. */
 export type CheckPlace = {
@@ -1369,9 +1372,12 @@ export const readManifestPart: (
 ) => Outcome<readonly ManifestEntry[], PartFault> = readManifestPartImpl;
 
 /** Takes a complete copy's manifest, and returns whether what it says was signed is signed by the key it states
- *  (`SignatureFault` where not). Whose key that is, and whether it was this copy they signed for, it can't tell. */
+ *  (`SignatureFault` where not), or `null` where this machine can't check a signature by such a key
+ *  (`signature_unjudged` of `UncheckedCode`). Whose key that is, and whether it was this copy they signed for, it
+ *  can't tell. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-export const isSignedFor: (manifest: Pick<ExportManifest, "team" | "signed">) => Promise<boolean> = isSignedForImpl;
+export const isSignedFor: (manifest: Pick<ExportManifest, "team" | "signed">) => Promise<boolean | null> =
+  isSignedForImpl;
 
 /** Takes entries, and returns how much they list, the pages of a complete copy's parts passed over. */
 export const countEntries: (entries: Iterable<ManifestEntry>) => Omit<ExportCounts, "tables"> = countEntriesImpl;

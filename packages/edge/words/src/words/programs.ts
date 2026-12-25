@@ -318,8 +318,7 @@ export const TEAM_COPY = {
   "found.file_missing": "A file is missing: {what}",
   "found.manifest_malformed": "The copy's list of contents is missing or can't be read.",
   "found.form_unknown": "The copy was made by a release this program can't read.",
-  "found.kind_unread":
-    "The copy says that it is a complete one, with your team's sources locked in it. This program can't check that kind.",
+  "found.kind_unread": "The copy says that it is of a kind this program can't check.",
   "found.manifest_altered": "The list of contents is not the one the fingerprint belongs to.",
   "found.part_fault": "Part of the list of contents is missing or damaged: {what}",
   "found.page_missing": "A page is missing: {what}",
@@ -351,6 +350,8 @@ export const TEAM_COPY = {
     "You gave no fingerprint, so it can't be told whether this is the copy your team took. It is shown with the copy in Civicsmith.",
   "unchecked.signer_unknown":
     "It isn't known whether whoever signed for this complete copy was an administrator of the team, nor whether they signed for this one. Only the team's own list of copies tells both.",
+  "unchecked.signature_unjudged":
+    "This machine can't check the signature that this complete copy was signed for with, so it isn't known whether it matches. Check the copy on another machine.",
   "unchecked.parts_sealed":
     "The locked parts can't be looked into, so it isn't known what they hold, whose they are, or whether anything stayed out of them.",
   "unchecked.tables_unknown":
@@ -361,7 +362,8 @@ export const TEAM_COPY = {
   "refused.readings_unready": "A part of the record can't be read for copying yet.",
   "refused.export_unknown":
     "Your team's Civicsmith has no such copy under way. Use an empty folder to begin a new one.",
-  "refused.export_ended": "The time for taking this copy is over. Use an empty folder to begin a new one.",
+  "refused.export_ended":
+    "This copy can't be taken any further: its time is over, or it was ended before that, as when an administrator withdraws a complete one. Use an empty folder to begin a new one.",
   "refused.files_unavailable": "Your team's files can't be reached just now. Run this again to go on.",
   "refused.restore_unready": "A part of the record can't be put back yet.",
   "refused.copy_not_empty": "That Civicsmith is not new and empty. Install a new one and put the copy back there.",

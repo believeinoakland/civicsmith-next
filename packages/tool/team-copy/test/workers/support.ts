@@ -414,6 +414,7 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "unchecked.fingerprint_unknown": true,
   "unchecked.tables_unknown": true,
   "unchecked.signer_unknown": true,
+  "unchecked.signature_unjudged": true,
   "unchecked.parts_sealed": true,
   "refused.unreachable": true,
   "refused.class_refused": true,

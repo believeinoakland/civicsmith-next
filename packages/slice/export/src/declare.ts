@@ -109,7 +109,9 @@ const parser =
   (input: unknown): Outcome<A, ArgumentsMalformed> => {
     const isWhole =
       isObject(input) &&
-      Object.keys(input).every((name) => Object.hasOwn(fields, name) || more[name]?.(input[name]) === true) &&
+      Object.keys(input).every(
+        (name) => Object.hasOwn(fields, name) || (Object.hasOwn(more, name) && more[name]?.(input[name]) === true),
+      ) &&
       Object.entries(fields).every(([name, judge]) => Object.hasOwn(input, name) && judge(input[name]));
     return isWhole ? { ok: true, value: { ...input } as A } : refuse("arguments_malformed");
   };
@@ -137,10 +139,10 @@ const SESSION: readonly CallerClass[] = ["interface"];
 
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
 const BEGINS: Weight = { rung: "reasoned", neverUndone: false, effectOutside: true };
-// What is handed over was decided when the export was begun, so handing it is no decision of its own.
 // canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 const SIGNS: Weight = { rung: "attested", neverUndone: false, effectOutside: true };
+// What is handed over was decided when the export was begun, so handing it is no decision of its own.
 const HANDS_OVER: Weight = { rung: null, ground: "machinery", neverUndone: false, effectOutside: false };
 
 const authoredOp = <A, T extends JsonValue, C extends string>(

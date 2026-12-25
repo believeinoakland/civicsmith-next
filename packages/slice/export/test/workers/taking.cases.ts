@@ -449,7 +449,12 @@ export const Cases = casesObject({
     const w = await world(s, env);
     refusedWith(await act(w, beginExport, {}), "arguments_malformed");
     refusedWith(await act(w, beginExport, { reason: "Leaving.", to: "elsewhere" }), "arguments_malformed");
-    refusedWith(await act(w, beginExport, { reason: " \n" }), "reason_malformed");
+    const inherited = { reason: "Leaving.", hasOwnProperty: "kind" };
+    refusedWith(await act(w, beginExport, inherited), "arguments_malformed", "a name every object inherits");
+    const proto = JSON.parse('{ "reason": "Leaving.", "__proto__": 1 }');
+    refusedWith(await act(w, beginExport, proto), "arguments_malformed");
+    for (const blank of [" \n", "\u200b\u2060\u00ad"])
+      refusedWith(await act(w, beginExport, { reason: blank }), "reason_malformed");
     refusedWith(await act(w, beginExport, { reason: "x".repeat(1001) }), "reason_malformed");
     value(await act(w, beginExport, { reason: "x".repeat(1000) }));
     const { export: id } = await wrote(w, beginExport, { reason: "Leaving." });

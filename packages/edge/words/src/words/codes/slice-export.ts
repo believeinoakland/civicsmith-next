@@ -65,7 +65,7 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   reduced: "Reduced copy",
   sources: "Who your team's sources are and what is held of them is left out.",
   sources_unlocked:
-    "What is held of a source is left out where nobody who may see it chose a passphrase in time. Whether anything was is never told.",
+    "What is held of a source is left out where nobody who may see it chose a passphrase in time. Only the members it concerns are told whether anything was.",
   giver_words: "Words that members may read and that may name who gave something are left out.",
   waiting_files: "Files still waiting in the inbox are left out.",
   earlier_parts: "The locked parts of an earlier copy that was put back here are left out, opened or not.",
@@ -91,6 +91,8 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   tables_unknown: "It isn't known which parts this copy should have.",
   signer_unknown:
     "You gave no fingerprint, so it can't be told whether an administrator of the team signed for a complete copy, nor whether it was this one.",
+  signature_unjudged:
+    "What was signed for this complete copy can't be checked on this machine, so it isn't known whether its signature matches.",
   parts_sealed:
     "The locked parts can't be looked into, so it isn't known what they hold, whose they are, or whether anything stayed out.",
   absent_at_source: "A file was already missing when the copy was made.",

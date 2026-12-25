@@ -2,7 +2,7 @@
 import { armParts, askForParts } from "@civicsmith/intake-source-parts";
 import type { Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, allocateId, append, type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, allocateId, append, exportPurges, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   AskingAbsent,
   CopySigned,
@@ -20,8 +20,17 @@ import type {
   TableStated,
   TeamCopyKind,
 } from "../contract.ts";
-import { isSignerAccepted, lastAsking, letGo, movesOf, signedOf, sourcesRefused, withdrawnOf } from "./asking.ts";
-import { EXPORT_DAYS, EXPORT_ID, LOG_PAGE, NOTICES_MAX, REASON_MAX } from "./constants.ts";
+import {
+  isReason,
+  isSignerAccepted,
+  lastAsking,
+  letGo,
+  movesOf,
+  signedOf,
+  sourcesRefused,
+  withdrawnOf,
+} from "./asking.ts";
+import { EXPORT_DAYS, EXPORT_ID, LOG_PAGE, NOTICES_MAX } from "./constants.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { keepReadTo, READ_NOTHING, removedSince, sweep } from "./run.ts";
 import { SCOPES } from "./shapes.ts";
@@ -56,7 +65,7 @@ export async function beginExportRun(
       return accept({ export: id as ExportId, kind, signed, ends: ends as Instant, tables: state.allStated() });
     }
   }
-  if (reason.trim() === "" || reason.length > REASON_MAX) return refuse("reason_malformed");
+  if (!isReason(reason)) return refuse("reason_malformed");
   for (const work of state.before) work();
   const begun = state.write<Begun, BeginRefused>(ctx, (tx, query) => {
     if (unreadyIn(state).length > 0) return refuse("readings_unready");
@@ -193,6 +202,27 @@ const WEIGHED = 200;
 /** What an export left out of a member's, with its place in the log. */
 type PlacedLeftOut = { readonly place: number; readonly notice: LeftOutNotice };
 
+const PURGES_READ = 1000;
+
+// When the whole store was purged, the first time first.
+function purgesOfAll(state: ExportState): readonly Instant[] {
+  const at: Instant[] = [];
+  for (let after = 0; ; ) {
+    const { purges, next } = must(exportPurges(state.start.exporter, "head", after, PURGES_READ), "a page of purges");
+    if (purges.length === 0) return at;
+    at.push(...purges.filter(({ form }) => form === "whole").map((one) => one.at));
+    after = next;
+  }
+}
+
+// When an export ended or ends: at its time, or before that as a withdrawal of the complete copy it was, or a purge of
+// the whole store, ended it. A purge at the very instant it began is taken as the earlier of the two.
+function endOfExport(row: Row, purges: readonly Instant[]): Instant {
+  const began = row.began as Instant;
+  const early = [row.withdrawn_at as Instant | null, purges.find((at) => at !== began && reached(at, began)) ?? null];
+  return early.reduce<Instant>((end, at) => (at !== null && reached(end, at) ? at : end), row.ends as Instant);
+}
+
 // What each of some exports left out of the member's, those that left out nothing of theirs passed over.
 function leftOutOf(state: ExportState, member: Actor, exports: readonly Row[]): readonly PlacedLeftOut[] {
   const ids = JSON.stringify(exports.map((row) => row.export));
@@ -204,11 +234,12 @@ function leftOutOf(state: ExportState, member: Actor, exports: readonly Row[]): 
       .map((row) => [`${row.export} ${row.owner} ${row.what}`, row.settled as Instant | null]),
   );
   const now = state.now();
+  const purges = exports.length === 0 ? [] : purgesOfAll(state);
   const told = exports.map((row) => ({
     place: Number(row.write_order),
     export: row.export as ExportId,
     began: row.began as Instant,
-    ends: row.ends as Instant,
+    ends: endOfExport(row, purges),
     leftOut: [] as LeftOutNotice["leftOut"][number][],
   }));
   for (const { owner, what, of } of state.leavesOut) {
@@ -239,7 +270,7 @@ export function newestLeftOut(
   const notices: PlacedLeftOut[] = [];
   for (let before = FIRST; notices.length <= NOTICES_MAX; ) {
     const rows = state.query(
-      sql`SELECT export, began, ends, write_order FROM ${LOG} AS l WHERE write_order < ${before} AND EXISTS (SELECT 1 FROM ${LEFT_OUT} AS o WHERE o.export = l.export) ORDER BY write_order DESC LIMIT ${WEIGHED}`,
+      sql`SELECT l.export, l.began, l.ends, l.write_order, w.at AS withdrawn_at FROM ${LOG} AS l LEFT JOIN ${WITHDRAWALS} AS w ON w.asking = l.asking WHERE l.write_order < ${before} AND EXISTS (SELECT 1 FROM ${LEFT_OUT} AS o WHERE o.export = l.export) ORDER BY l.write_order DESC LIMIT ${WEIGHED}`,
     );
     notices.push(...leftOutOf(state, member, rows));
     if (rows.length < WEIGHED) break;

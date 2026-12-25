@@ -1,7 +1,8 @@
 // What a copy leaves out by its kind.
 import type { ExportManifest, LacksCode, TeamCopyKind } from "../contract.ts";
 
-// Said of every copy of a kind alike: whether anything did stay out is told to nobody.
+// Said of every copy of a kind alike: whether anything did stay out no copy says, and only the members it concerns are
+// told, by `intake/source-parts`.
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const COPY_LACKS: Readonly<Record<TeamCopyKind, readonly LacksCode[]>> = Object.freeze({

@@ -294,7 +294,8 @@ export const Cases = casesObject({
 
       const args = { asking: 1, reason: "It was the wrong week." };
       refusedWith(await act(w, withdrawCompleteCopy, args, "member"), "not_an_administrator");
-      refusedWith(await act(w, withdrawCompleteCopy, { ...args, reason: " " }, "admin"), "reason_malformed");
+      for (const reason of [" ", "\u200b\u2060\u00ad"])
+        refusedWith(await act(w, withdrawCompleteCopy, { ...args, reason }, "admin"), "reason_malformed");
       value(await act(w, withdrawCompleteCopy, args, "admin"));
       const [entry] = (await looked(w, exportLog, { after: null }, "admin")).entries;
       assert.deepEqual(
