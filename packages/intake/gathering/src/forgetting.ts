@@ -141,9 +141,11 @@ const servedAt = ({ retrievedFrom, transport }: ServedWith): readonly string[] =
     ? []
     : [transport.servedFrom, ...transport.redirects.flatMap(({ from, to }): string[] => [from, to])]),
 ];
-/** What is kept of a fetch at an address that was cut back: the route, the shorter address, the status and the instant. */
+/** What is kept of a fetch that asked an address that was cut back, or was led by it: the route, where it ended, the
+ *  status and the instant, with the shorter address in the place of that very one and of no other. */
 function cutServed(served: ServedWith, isIt: (text: unknown) => boolean, kept: string): ServedWith {
   const { transport } = served;
+  const cutBack = (address: string): string => (isIt(address) ? kept : address);
   const cut: Transport | null =
     transport === null
       ? null
@@ -152,12 +154,12 @@ function cutServed(served: ServedWith, isIt: (text: unknown) => boolean, kept: s
           sent: [],
           presented: transport.presented,
           redirects: [],
-          servedFrom: kept,
+          servedFrom: cutBack(transport.servedFrom),
           status: transport.status,
           headers: [],
           at: transport.at,
         };
-  return { ...served, retrievedFrom: kept, transport: cut };
+  return { ...served, retrievedFrom: cutBack(served.retrievedFrom), transport: cut };
 }
 function restIfWhole(state: State, tx: Transaction, document: string): void {
   const [left] = runIn(tx, sql`SELECT 1 FROM ${PART} WHERE document = ${document} AND capture IS NULL AND why IS NULL`);

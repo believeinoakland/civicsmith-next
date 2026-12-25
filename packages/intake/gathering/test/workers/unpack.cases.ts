@@ -74,20 +74,22 @@ function worker(...held: readonly Uint8Array[]) {
         return (listing.ok ? { ...by, ok: true, listing } : { ...by, ...listing }) as never;
       },
       async cut(archive, of, rows) {
-        if (says.cut !== null && says.cut !== "stops") return answer(says.cut);
+        if (says.cut !== null && typeof says.cut !== "string") return answer(says.cut);
         const members = cutPacked(read(archive), of, rows, { windowBytes });
-        return { ...by, ok: true, members: says.cut === "stops" ? stopping(members, says) : members };
+        const isStopped = says.cut === "stops" || says.cut === "breaks off";
+        return { ...by, ok: true, members: isStopped ? stopping(members, says) : members };
       },
     },
   };
   return { large, says, asked };
 }
 
-/** The files being cut, where every call is cut off as it comes to the first of the archive. */
+/** The files being cut, where every call is cut off, or the worker breaks off, as it comes to the first of the archive. */
 async function* stopping(members: ReturnType<typeof cutPacked>, says: { cut: unknown; tried?: number }) {
   for await (const member of members) {
     if (member.row.index === 0) {
       says.tried = (says.tried ?? 0) + 1;
+      if (says.cut === "breaks off") return;
       throw new Error("the call was cut off");
     }
     yield member;
@@ -220,9 +222,13 @@ export const Cases = casesObject({
     const bytes = zstd(tar(files, new Uint8Array()));
     const { large, says, asked } = worker(bytes);
     const w = await world(state, env, large);
-    says.list = { ok: false, code: "reader-busy" };
+    // One that isn't there now, though the installation has one, is asked again as one that doesn't answer.
+    says.list = { ok: false, code: "worker-absent" };
     const archive = await bring(w, "large.tar.zst", bytes);
     await w.settle();
+    assert.equal((await listed(w, archive)).waits?.why, "no_archive_worker");
+    says.list = { ok: false, code: "reader-busy" };
+    await w.pass(HOUR);
     const first = await listed(w, archive);
     assert.equal(first.waits?.why, "needs_memory");
     await w.pass(HOUR);
@@ -233,13 +239,17 @@ export const Cases = casesObject({
     await w.pass(HOUR);
     const between = await listed(w, archive);
     assert.deepEqual([between.waits?.why, between.counts.waiting], ["needs_memory", 2]);
+    // So they do where it breaks off before the first of them, since it first couldn't.
+    says.cut = "breaks off";
+    await w.pass(HOUR);
+    assert.deepEqual((await listed(w, archive)).waits, between.waits);
     says.cut = null;
     await w.pass(HOUR);
     const last = await listed(w, archive);
     assert.deepEqual([last.waits, last.counts.filed], [null, 2]);
     // It is told the archive's key and digest, and nothing else; and lists it once.
     const told = { digest: sha256(bytes), key: `captured/${sha256(bytes)}` };
-    assert.deepEqual(asked, [told, told, told]);
+    assert.deepEqual(asked, [told, told, told, told]);
   },
 
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
@@ -277,7 +287,8 @@ export const Cases = casesObject({
       return asked.length - before;
     };
     assert.equal(await within(24), 3);
-    assert.equal((await listed(w, archive)).refused, null);
+    const { refused, waits } = await listed(w, archive);
+    assert.deepEqual([refused, waits?.why], [null, "stopped_here"]);
     assert.equal(await within(24), 1);
     assert.equal(await within(24), 0);
     says.list = null;
@@ -286,25 +297,40 @@ export const Cases = casesObject({
   },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-  "a file at which each call is cut off is passed over, and the others are cut": async (state, env) => {
-    const files = [
-      { name: "a", data: bytesOf("what stops every call") },
-      { name: "b", data: new Uint8Array() },
-    ];
-    const bytes = zstd(tar(files, new Uint8Array()));
-    const { large, says } = worker(bytes);
+  "a file at which each call is cut off, or the worker breaks off, is passed over, and the others are cut": async (
+    state,
+    env,
+  ) => {
+    const archives = ["stops", "breaks off"].map((cut) => {
+      const files = [
+        { name: "a", data: bytesOf(`what ${cut} each time`) },
+        { name: "b", data: new Uint8Array() },
+      ];
+      return { cut, bytes: zstd(tar(files, new Uint8Array())) };
+    });
+    const { large, says } = worker(...archives.map(({ bytes }) => bytes));
     const w = await world(state, env, large);
-    says.cut = "stops";
-    const archive = await bring(w, "one-stops.tar.zst", bytes);
-    await quarters(w, 12);
-    assert.equal((says as { tried?: number }).tried, 3);
-    assert.deepEqual(standing(await listed(w, archive)), [
-      ["a", "waiting"],
-      ["b", "filed"],
-    ]);
-    says.cut = null;
-    await w.pass(DAY);
-    assert.equal((await listed(w, archive)).counts.filed, 2);
+    for (const [at, { cut, bytes }] of archives.entries()) {
+      Object.assign(says, { cut, tried: 0 });
+      const archive = await bring(w, `${at}.tar.zst`, bytes);
+      await quarters(w, 12);
+      assert.equal((says as { tried?: number }).tried, 3);
+      const left = await listed(w, archive);
+      assert.deepEqual(
+        [standing(left), left.waits?.why],
+        [
+          [
+            ["a", "waiting"],
+            ["b", at === 0 ? "filed" : "already_held"],
+          ],
+          "stopped_here",
+        ],
+      );
+      says.cut = null;
+      await w.pass(DAY);
+      const { counts, waits } = await listed(w, archive);
+      assert.deepEqual([counts.waiting, waits], [0, null]);
+    }
   },
 
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess

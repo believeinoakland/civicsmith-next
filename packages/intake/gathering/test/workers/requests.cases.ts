@@ -1,5 +1,6 @@
 // A request from its asking to its end: every state it goes through, what is counted on the way, and who is told of it.
 import assert from "node:assert/strict";
+import { documentsSeen } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -124,6 +125,26 @@ export const Cases = casesObject({
     await w.stoppedIn(20 * 60_000);
     assert.deepEqual([(await now(w, asked)).state, why(await now(w, asked))], ["refused", "capture_stopped"]);
     assert.equal((await w.looked("cy", PLAN))?.condition, "capture_stopped");
+    // It says so of three in a row, which a failure of the source ends.
+    const other = "https://city.example.org/other.pdf";
+    const between = await ask(w, other);
+    const stops = { ...pdf, stands: "throws" };
+    const fails = { ...pdf, stands: "unreachable" };
+    for (const [passed, next] of [
+      [0, stops],
+      [20 * 60_000, stops],
+      [HOUR, fails],
+      [HOUR, stops],
+      [20 * 60_000, stops],
+      [HOUR, fails],
+      [DAY, stops],
+      [20 * 60_000, stops],
+    ] as const) {
+      w.pages.set(other, next);
+      await w.stoppedIn(passed);
+    }
+    assert.equal(w.sent.filter(({ address }) => address === other).length, 5);
+    assert.equal((await now(w, between)).state, "waiting");
   },
 
   // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
@@ -185,9 +206,18 @@ export const Cases = casesObject({
       );
       assert.equal((await toPause("cy")).length, 1);
       assert.deepEqual(await all(w, "bo"), []);
+      const over = await ask(w, `${PLAN}?over`);
+      await w.done("ann", withdrawCaptureRequest, { request: over.request });
       w.active.delete("ann");
       // It is told at once, and written at the next firing.
       assert.equal((await now(w, open, "bo")).state, "paused");
+      assert.deepEqual(
+        (await w.items("cy")).map(({ subject }) => "id" in subject && subject.id),
+        [open.request],
+      );
+      assert.deepEqual(await w.items("assistant"), []);
+      // One that had ended has nothing to pause, and isn't there for another.
+      assert.equal(await w.refused("bo", takeOverCaptureRequest, { request: over.request }), "request_unknown");
       await w.settle();
       await w.pass(HOUR);
       assert.deepEqual(
@@ -200,7 +230,11 @@ export const Cases = casesObject({
       const taken = await w.done("bo", takeOverCaptureRequest, { request: open.request });
       assert.deepEqual([taken.state, taken.askedBy], ["waiting", { by: "member", member: "bo" }]);
       await w.settle();
-      assert.equal((await now(w, open, "bo")).state, "captured");
+      const { state: at, document } = await now(w, open, "bo");
+      assert.equal(at, "captured");
+      // Its weighing is still of who gave it.
+      const [seen] = documentsSeen(w.capturingHold, await w.as("bo"), [document as Id<string>]);
+      assert.equal(seen?.weighing.by, "ann");
       // What was tried for the member who left stands in their name.
       assert.equal((await w.looked("cy", PLAN))?.state, "present");
       w.active.add("ann");
@@ -345,6 +379,21 @@ export const Cases = casesObject({
     w.pages.set(PICTURE, seal);
     const whole = await w.done("ann", retryCaptureRequest, { request, signIn: login });
     assert.deepEqual([whole.state, whole.outstanding, w.whole(whole.document ?? "")[0]?.partsHeld], ["captured", 0, 1]);
+    // Whoever takes one over is told, as the system finds it, that it needs a sign-in of theirs.
+    w.pages.set(PAGE, {
+      ...page,
+      body: bytesOf(`<!doctype html><p>${"They met. ".repeat(40)}</p><img src="/new.png">`),
+    });
+    w.pages.set("https://city.example.org/new.png", { ...seal, stands: "browser-full" });
+    await w.done("ann", captureAddress, asking(PAGE, { signIn: login }));
+    w.active.delete("ann");
+    const [paused] = (await all(w, "bo", "open")) as [CaptureRequest];
+    assert.equal((await w.done("bo", takeOverCaptureRequest, { request: paused.request })).state, "waiting");
+    await w.settle();
+    assert.deepEqual(
+      (await w.items("bo")).map(({ summary }) => summary.code),
+      ["needs_login"],
+    );
   },
 
   // canon:drdgpk — Supply your own source login so a refused capture can succeed

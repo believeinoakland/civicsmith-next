@@ -18,9 +18,10 @@ import { PACKAGE_NAME, retryCaptureRequest, takeOverCaptureRequest } from "./dec
 import { wholeness } from "./pages.ts";
 import { type Request, requestsOf } from "./requests.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
-import { ENTRY, REQUEST } from "./tables.ts";
+import { ARCHIVE, ENTRY, REQUEST } from "./tables.ts";
 import { isSeenPaused, purposeSeen } from "./told.ts";
 import { accept, must, refuse } from "./values.ts";
+import { leftBehind } from "./working.ts";
 
 const OF_THIS = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as const;
 // An id is never given to another kind: what members did with items is kept under it.
@@ -78,8 +79,10 @@ function saidOf(state: State, ctx: CallContext, r: Request) {
 /** How many parts or files of a document are not held, and won't come. */
 function lackingOf(state: State, document: string): number {
   const parts = wholeness(state.rows, document)?.partsNotHeld ?? [];
+  // Nobody can count the files of an archive that was refused whole: it is one that is lacking.
   const [files] = state.rows(
-    sql`SELECT count(*) AS count FROM ${ENTRY} WHERE document = ${document} AND state = 'not_filed'`,
+    sql`SELECT (SELECT count(*) FROM ${ENTRY} WHERE document = ${document} AND state = 'not_filed')
+      + (SELECT count(*) FROM ${ARCHIVE} WHERE document = ${document} AND state = 'refused') AS count`,
   );
   return parts.reduce((sum, { count }) => sum + count, Number(files?.count));
 }
@@ -164,15 +167,18 @@ export const producers = (state: State): readonly ItemProducerSpec[] => [
     state,
     "requests_paused",
     PAUSED,
-    (_ctx, from) =>
-      requestsOf(
+    (_ctx, from) => {
+      // It is told from when its member left, and written paused at the next firing.
+      const left = JSON.stringify(leftBehind(state, state.rows).map(({ request }) => request));
+      return requestsOf(
         state.rows(
-          sql`SELECT * FROM ${REQUEST} WHERE asked_by = 'member' AND state = 'paused' AND n > ${from} ORDER BY n`,
+          sql`SELECT * FROM ${REQUEST} WHERE asked_by = 'member' AND (state = 'paused' OR request IN (SELECT value FROM json_each(${left}))) AND n > ${from} ORDER BY n`,
         ),
-      ),
+      );
+    },
     // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
     (ctx, r) => {
-      if (!isSeenPaused(state, ctx, r)) return null;
+      if (ctx.class !== "interface" || !isSeenPaused(state, ctx, r)) return null;
       const said = { code: "asker_left", values: { address: r.address, member: r.member } } as const;
       return {
         kind: PAUSED,

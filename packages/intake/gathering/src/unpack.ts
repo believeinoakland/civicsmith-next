@@ -9,6 +9,7 @@ import { type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-gramma
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
 import { type ArchiveFormat, archiveFormat, rangesOf } from "./archives.ts";
 import type { Work } from "./consumers.ts";
 import { withoutEnding } from "./entries.ts";
@@ -53,7 +54,7 @@ function first(
   const [row] = rows(
     sql`SELECT a.*, b.until, b.until IS NULL OR b.until <= ${now} AS due FROM ${ARCHIVE} a JOIN ${SOUND} s ON s.document = a.document
       LEFT JOIN ${BEGUN} b ON b.document = a.document AND b.work = 'open'
-      WHERE (a.state = 'waiting' AND (a.waits IN ('not_opened', 'needs_memory') OR (a.waits = 'no_archive_worker' AND ${isWorker} = 1)))
+      WHERE (a.state = 'waiting' AND (a.waits IN ('not_opened', 'needs_memory', 'stopped_here') OR (a.waits = 'no_archive_worker' AND ${isWorker} = 1)))
         OR (a.state = 'listed' AND EXISTS (SELECT 1 FROM ${ENTRY} e WHERE e.document = a.document AND e.state = 'waiting'))
       ORDER BY due DESC, CASE WHEN due THEN a.since ELSE b.until END, a.document LIMIT 1`,
   );
@@ -63,12 +64,14 @@ function first(
 }
 
 /** Counts a piece of work as begun. From the third time that it was cut off on, it isn't taken up again for a day, then
- *  two, and so on, whatever becomes of this call; until then it is held off as `until` says. */
+ *  two, and so on, whatever becomes of this call; until then it is held off as `until` says. Answers whether it is let be
+ *  so. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-function count(state: State, tx: Transaction, document: string, work: string, until: Instant | null): void {
+function count(state: State, tx: Transaction, document: string, work: string, until: Instant | null): boolean {
   const over = begin(tx, document, work) - CUT_OFF;
   const then = over < 0 ? until : state.from((over + 1) * DAY);
   runIn(tx, sql`UPDATE ${BEGUN} SET until = ${then} WHERE document = ${document} AND work = ${work}`);
+  return over >= 0;
 }
 
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
@@ -95,7 +98,9 @@ function take(state: State, ctx: CallContext): Archive | null {
   const taken = state.transact(ctx, (tx) => {
     const next = first(state, rowsIn(tx));
     if (next?.due !== true) return refuse("none");
-    count(state, tx, next.archive.document, OPEN, state.from(CLAIM));
+    const { document } = next.archive;
+    // Nothing would be written of a call that is cut off, so why the archive waits after it is written now.
+    if (count(state, tx, document, OPEN, state.from(CLAIM))) waitFor(state, tx, document, "stopped_here");
     return accept(next.archive);
   });
   return taken.ok ? taken.value : null;
@@ -109,20 +114,18 @@ async function work(state: State, ctx: CallContext, archive: Archive, stop: numb
   state.transact(ctx, (tx) => accept(end(state, tx, document, stopped)));
 }
 
+/** Writes why an archive waits: since now, or since it first did for that. */
+const waitFor = (state: State, tx: Transaction, document: string, why: C.ArchiveWaits["why"]): void =>
+  void runIn(
+    tx,
+    sql`UPDATE ${ARCHIVE} SET state = 'waiting', waits = ${why}, since = CASE WHEN waits = ${why} THEN since ELSE ${state.instant()} END WHERE document = ${document}`,
+  );
 /** Writes how a call at an archive ended, and gives up its claim. `null` where nothing stopped it. */
 function end(state: State, tx: Transaction, document: string, stopped: Stopped | null): void {
-  const now = state.instant();
-  const [archive] = runIn(tx, sql`SELECT waits, since FROM ${ARCHIVE} WHERE document = ${document}`);
+  const [archive] = runIn(tx, sql`SELECT waits FROM ${ARCHIVE} WHERE document = ${document}`);
   ended(tx, document, OPEN);
-  // Its document was removed meanwhile.
-  if (archive === undefined) return;
-  const wait = (why: string, large: boolean): void => {
-    const since = archive.waits === why ? String(archive.since) : now;
-    runIn(
-      tx,
-      sql`UPDATE ${ARCHIVE} SET state = 'waiting', waits = ${why}, since = ${since}, large = max(large, ${large ? 1 : 0}) WHERE document = ${document}`,
-    );
-  };
+  // Its document was removed meanwhile; or its bytes were found unsound, and then what was read of them says nothing.
+  if (archive === undefined || archive.waits === "file_unsound") return;
   switch (stopped?.stopped) {
     case undefined: {
       // What is left was cut off too often: the archive is taken up again when the first of that may be.
@@ -131,8 +134,9 @@ function end(state: State, tx: Transaction, document: string, stopped: Stopped |
         sql`SELECT min(coalesce(c.until, '')) AS at FROM ${ENTRY} e LEFT JOIN ${BEGUN} c ON c.document = e.document AND c.work = 'cut:' || e.place
           WHERE e.document = ${document} AND e.state = 'waiting'`,
       );
-      if (left?.at != null && left.at !== "") holdOff(tx, document, OPEN, String(left.at) as Instant);
-      return;
+      if (left?.at == null || left.at === "") return;
+      waitFor(state, tx, document, "stopped_here");
+      return holdOff(tx, document, OPEN, String(left.at) as Instant);
     }
     case "no_archive":
       runIn(tx, sql`DELETE FROM ${ARCHIVE} WHERE document = ${document}`);
@@ -149,13 +153,17 @@ function end(state: State, tx: Transaction, document: string, stopped: Stopped |
       return;
     // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
     case "unsound":
-      return wait("file_unsound", false);
+      return waitFor(state, tx, document, "file_unsound");
+    // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
     case "unreached":
+      waitFor(state, tx, document, "stopped_here");
       return holdOff(tx, document, OPEN, state.from(HOUR));
     // canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
     case "waits":
-      wait(stopped.why, true);
-      if (stopped.why === "needs_memory") holdOff(tx, document, OPEN, state.from(HOUR));
+      waitFor(state, tx, document, stopped.why);
+      runIn(tx, sql`UPDATE ${ARCHIVE} SET large = 1 WHERE document = ${document}`);
+      // A worker that this installation has, and that isn't there now, is asked again as one that doesn't answer.
+      holdOff(tx, document, OPEN, state.from(HOUR));
   }
 }
 
@@ -182,6 +190,9 @@ async function opened(state: State, ctx: CallContext, archive: Archive): Promise
   if (found.stopped !== null) return found;
   const { entries, tar, large } = found;
   const written = state.transact(ctx, (tx) => {
+    const [now] = runIn(tx, sql`SELECT waits FROM ${ARCHIVE} WHERE document = ${document}`);
+    // What was read proved meanwhile not to be the file's bytes.
+    if (now?.waits === "file_unsound") return refuse("unsound");
     for (const entry of entries) write(tx, document, entry);
     const [row] = runIn(
       tx,
@@ -192,7 +203,7 @@ async function opened(state: State, ctx: CallContext, archive: Archive): Promise
     holdOff(tx, document, OPEN, state.from(CLAIM));
     return accept(archiveFrom(row));
   });
-  return written.ok ? written.value : { stopped: "no_archive" };
+  return written.ok ? written.value : { stopped: written.code === "unsound" ? "unsound" : "no_archive" };
 }
 const TOO_DEEP: Stopped = {
   stopped: "refused",
@@ -284,7 +295,8 @@ async function cutBy(
   state.transact(ctx, (tx) => {
     runIn(
       tx,
-      sql`UPDATE ${ARCHIVE} SET state = 'listed', waits = NULL WHERE document = ${document} AND waits IS NOT 'file_unsound'`,
+      // Why it waited, and since when, stands beside that until a file of it is settled: it may wait on for the same.
+      sql`UPDATE ${ARCHIVE} SET state = 'listed' WHERE document = ${document} AND waits IS NOT 'file_unsound'`,
     );
     // From here a call that is cut off counts against the file it was at, so that the others are still cut.
     return accept(holdOff(tx, document, OPEN, state.from(CLAIM)));
@@ -306,7 +318,8 @@ async function cutBy(
         continue;
       }
       if (one !== "done") {
-        settle(place, () => {});
+        // One at which the worker breaks off stays counted, as one at which a call is cut off, so that the others are cut.
+        if (by.means === "here" || one !== "source-unreadable") settle(place, () => {});
         if (one === "gone") return null;
         if (one === "too_deep") return TOO_DEEP;
         if (one === "files_unavailable") return { stopped: "unreached" };
@@ -314,6 +327,15 @@ async function cutBy(
         // The worker broke off. What it had given is filed, and it is asked for the rest at once.
         return settled > 0 ? null : { stopped: "waits", why: "needs_memory" };
       }
+      if (settled === 0)
+        state.transact(ctx, (tx) =>
+          accept(
+            runIn(
+              tx,
+              sql`UPDATE ${ARCHIVE} SET waits = NULL WHERE document = ${document} AND waits IS NOT 'file_unsound'`,
+            ),
+          ),
+        );
       settled += 1;
     }
   } finally {

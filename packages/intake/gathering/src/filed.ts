@@ -72,7 +72,8 @@ export function filingOf(call: Call, r: Request, source: Source, shown: Shown | 
     mediaType: shown === null ? observed.mediaType : "text/html",
     observed: observationOf(call, r, source, shown),
     transport: { through, sent, presented, redirects, servedFrom, status, headers, at },
-    weighing: r.weighing === null ? null : { ...r.weighing, by: onBehalfOf },
+    // Whoever takes a request over gives it no weighing: it is the first asker's still.
+    weighing: r.weighing === null ? null : { ...r.weighing, by: r.firstMember ?? onBehalfOf },
     purpose: r.purpose,
     asked: r.by === "member" ? r.asked : null,
     member: onBehalfOf === call.ctx.caller ? null : onBehalfOf,
