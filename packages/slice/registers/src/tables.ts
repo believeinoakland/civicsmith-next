@@ -30,33 +30,41 @@ const never = { exportClass: "never" } as const;
 
 /** Data that files hold: a part of a register and what is covered, by its first and last day, or as it stands (`span`).
  *  `keyed` is the key its rows are known by, `NULL` while it has none. */
-export const DATA = table("data", (t) => [
+const data = (t: Creating): readonly Statement[] => [
   sql`CREATE TABLE ${t} (data INTEGER PRIMARY KEY, register TEXT NOT NULL, part TEXT NOT NULL, span TEXT NOT NULL, covers TEXT NOT NULL, keyed TEXT, UNIQUE (register, part, span))`,
-]);
-/** Every file read. `same` tells it among those of its part. What was read of it and what a member said of it stand
- *  apart, so that what they said can be taken back; `why` is a reason given for a lesser file. `document` goes with it. */
-export const FILE = table("file", (t) => [
+];
+export const DATA = table("data", data);
+/** Every file by which something goes. `same` tells it among those of its part. What was read of it and what a member
+ *  said of it stand apart, so that what they said can be taken back; `why` is a reason given for a lesser file.
+ *  `document` goes with it. Its number `n`, as that of its data, is drawn, since numbers given in turn would tell by
+ *  their gaps of files that only a hidden project read. */
+const file = (t: Creating): readonly Statement[] => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, file TEXT NOT NULL UNIQUE, register TEXT NOT NULL, part TEXT NOT NULL, same TEXT NOT NULL, data INTEGER NOT NULL, confirmed TEXT, dated TEXT NOT NULL, dated_by TEXT, standing TEXT NOT NULL, standing_by TEXT, why TEXT, came TEXT NOT NULL, at TEXT NOT NULL, address TEXT, changed TEXT, document TEXT, arrival TEXT, inside TEXT, bytes INTEGER NOT NULL, sha256 TEXT NOT NULL, whole TEXT NOT NULL, UNIQUE (register, part, same))`,
   sql`CREATE INDEX ${t}_by_data ON ${t} (data)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-]);
+];
+export const FILE = table("file", file);
+/** The files by which nothing goes, and data that no other file holds: only a hidden project's reading found one as it
+ *  was, or something is still being kept of it. Each goes to the table above as something goes by it. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export const FILE_ALONE = table("file_alone", file, forAdministrators);
+export const DATA_ALONE = table("data_alone", data, forAdministrators);
 /** What members said of a file, each time whole, the last of them standing. `page` is the document that the words quoted
- *  in it stand in, with which it goes. */
+ *  in it stand in, with which it goes. For administrators alone, since one of a file by which nothing goes would tell of
+ *  that file. */
 export const SETTLED = table(
   "settled",
   (t) => [
     sql`CREATE TABLE ${t} (write_order INTEGER PRIMARY KEY, file INTEGER NOT NULL, n INTEGER NOT NULL, said TEXT NOT NULL, page TEXT, reason TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, UNIQUE (file, n))`,
   ],
-  { mode: "append-only", key: ["file", "n"], bundleColumn: "page" },
+  { mode: "append-only", key: ["file", "n"], bundleColumn: "page", ...forAdministrators },
 );
-/** The files by which something goes, each with its place among those of its data, `NULL` out of order. One that isn't
- *  here only a hidden project's reading found as it was, so it leaves for administrators alone. */
-// canon:2x4bv8 — Why the evidence is shared and the thinking is not
-export const PLACED = table(
-  "placed",
-  (t) => [sql`CREATE TABLE ${t} (file INTEGER PRIMARY KEY, place INTEGER)`],
-  forAdministrators,
-);
+/** The files by which something goes, each with its place among those of its data, `NULL` out of order. `nth` grows with
+ *  each by which something came to go, and that is what tells which of two was brought in first: a hidden project's
+ *  earlier look at a file tells nobody anything, so it takes no place from another. */
+export const PLACED = table("placed", (t) => [
+  sql`CREATE TABLE ${t} (file INTEGER PRIMARY KEY, place INTEGER, nth INTEGER NOT NULL)`,
+]);
 /** The better files of the same data that were held as a file came in, or as it was last dated or its standing said. */
 export const LESSER = table(
   "lesser",
@@ -169,11 +177,12 @@ export const BAR = table(
 /** What is left of a row removed: the ground, by whom and when; the places it stood at, each a kept file and a line, and
  *  the files it was read from; `ended`, `NULL` while a file still has to give way; and how far the count of removals had
  *  come (`fed`), by which `UNDER_HOLD` goes on in a copy put back, and which tells of no hold since every step of every
- *  removal counts. `into_row` is the row that the id named, where it named another. */
+ *  removal counts. `into_row` is the row that the id named, where it named another. `giving` names the kept file's
+ *  document that gives way for it, from that being written until the document goes in the same commit. */
 export const REMOVED = table(
   "removed",
   (t) => [
-    sql`CREATE TABLE ${t} (row TEXT PRIMARY KEY, register TEXT NOT NULL, ground TEXT NOT NULL, reason TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, ended TEXT, places TEXT NOT NULL, files TEXT NOT NULL, fed INTEGER NOT NULL, into_row TEXT)`,
+    sql`CREATE TABLE ${t} (row TEXT PRIMARY KEY, register TEXT NOT NULL, ground TEXT NOT NULL, reason TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, ended TEXT, places TEXT NOT NULL, files TEXT NOT NULL, fed INTEGER NOT NULL, into_row TEXT, giving TEXT)`,
   ],
   forAdministrators,
 );
@@ -192,12 +201,17 @@ export const UNDER_HOLD = table(
 export const HELD = table("held", (t) => [
   sql`CREATE TABLE ${t} (register TEXT PRIMARY KEY, changed TEXT, described TEXT, use_limit TEXT)`,
 ]);
-/** How big a part proved, by the reading that read it whole, and whether that changed what is held. */
-export const PROVED = table("proved", (t) => [
-  sql`CREATE TABLE ${t} (register TEXT NOT NULL, part TEXT NOT NULL, reading TEXT NOT NULL, bytes INTEGER NOT NULL, rows INTEGER NOT NULL, at TEXT NOT NULL, changed INTEGER NOT NULL, PRIMARY KEY (register, part, reading))`,
-]);
+/** How big a part proved, by the reading that read it whole: of one that changed what is held; and, for administrators
+ *  alone, of any other, which is told to nobody but who sees that reading. */
+// canon:m3nb22 — A count is a disclosure
+const proved = (t: Creating): readonly Statement[] => [
+  sql`CREATE TABLE ${t} (register TEXT NOT NULL, part TEXT NOT NULL, reading TEXT NOT NULL, bytes INTEGER NOT NULL, rows INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (register, part, reading))`,
+];
+export const PROVED = table("proved", proved);
+export const PROVED_ALONE = table("proved_alone", proved, forAdministrators);
 /** Rows of a part that are being moved, in parts: to where files now stand, to be known by another key, or to be marked
- *  since a document they stood in was expunged (`Job` of `moving.ts`), one of each kind at most. `upto` is the last row that was moved. */
+ *  since a document they stood in was expunged; or files given again are to say what they said (`Job` of `moving.ts`).
+ *  One of each kind at most. `upto` is the last row that was moved. */
 export const JOB = table("job", (t) => [
   sql`CREATE TABLE ${t} (register TEXT NOT NULL, part TEXT NOT NULL, kind TEXT NOT NULL, job TEXT NOT NULL, upto TEXT NOT NULL, PRIMARY KEY (register, part, kind))`,
 ]);
@@ -214,7 +228,9 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATA,
+  DATA_ALONE,
   FILE,
+  FILE_ALONE,
   SETTLED,
   PLACED,
   LESSER,
@@ -237,6 +253,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   UNDER_HOLD,
   HELD,
   PROVED,
+  PROVED_ALONE,
   JOB,
   MARK,
   KEPT,

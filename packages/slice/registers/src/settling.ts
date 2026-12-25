@@ -4,7 +4,7 @@ import { readExtent } from "@civicsmith/found-passages";
 import { type DocumentUnknown, REASON_MAX } from "@civicsmith/intake-capture";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, Op } from "@civicsmith/kernel-ops";
-import { readPassage } from "@civicsmith/kernel-passages";
+import { type DocumentNotInUse, readPassage } from "@civicsmith/kernel-passages";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { append, sql } from "@civicsmith/kernel-store";
@@ -12,17 +12,20 @@ import { REGISTERS_PAGE_MAX, registerOf } from "@civicsmith/slice-register-list"
 import type { ReasonMalformed } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import {
+  changeFile,
   dataNoted,
   displaced,
   documentsLimited,
   type FileRow,
   fileAt,
+  fileNamed,
   filesHeld,
   filesOf,
   isTold,
   judgeLesser,
   orderIn,
   placedAs,
+  placedWith,
   spanOf,
   tellFile,
   worldOf,
@@ -32,7 +35,7 @@ import type { World } from "./history.ts";
 import { jobStep } from "./jobs.ts";
 import { type Job, jobOf, leaveMoves } from "./moving.ts";
 import { actRefused, bump, isBeingKept, numberAt, positionAt, runIn, type State } from "./state.ts";
-import { DATA, FILE, SETTLED } from "./tables.ts";
+import { DATA, SETTLED } from "./tables.ts";
 import { accept, byText, coded, isBlank, jsonOf, limitOf, must, refuse, said, sizeOf, there } from "./values.ts";
 
 type ArgsOf<O> = O extends Op<infer A, infer _T extends JsonValue, infer _C, infer _N> ? A : never;
@@ -53,7 +56,7 @@ function listed(files: readonly FileRow[], placesFor: (data: number) => World): 
       byText(spanOf(b.covers).split("/").reverse().join("/"), spanOf(a.covers).split("/").reverse().join("/")) ||
       rank(a) - rank(b) ||
       (placesFor(b.data).get(b.n) ?? 0) - (placesFor(a.data).get(a.n) ?? 0) ||
-      b.n - a.n,
+      files.indexOf(b) - files.indexOf(a),
   );
 }
 export async function filesRun(
@@ -66,21 +69,22 @@ export async function filesRun(
   const known = registerOf(state.given.list, ctx, register);
   if (known === null) return refuse("register_unknown");
   const files = filesHeld(state, register, part);
-  if (part !== null && files.length === 0 && !known.parts.some((one) => one.part === part))
-    return refuse("part_unknown", { facts: [said("part", part)] });
   const places = new Map<number, World>();
   const placesFor = (data: number): World => {
     const held = places.get(data) ?? worldOf(state, data);
     places.set(data, held);
     return held;
   };
-  const all = listed(files, placesFor);
+  const all = listed(files, placesFor).filter((file) => isTold(state, ctx, file, placesFor(file.data)));
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  if (part !== null && all.length === 0 && !known.parts.some((one) => one.part === part))
+    return refuse("part_unknown", { facts: [said("part", part)] });
   const list = jsonOf(["files", register, part]);
   const from = after === null ? accept(null) : numberAt(state, list, after);
   if (!from.ok) return from;
   const begins = from.value === null ? 0 : all.findIndex(({ n }) => n === from.value) + 1;
   const limit = limitOf(args.limit, REGISTERS_PAGE_MAX);
-  const told = all.slice(begins).filter((file) => isTold(state, ctx, file, placesFor(file.data)));
+  const told = all.slice(begins);
   const items = told.slice(0, limit);
   const last = items.at(-1);
   return accept({
@@ -107,7 +111,13 @@ async function misstatedIn(
   state: State,
   ctx: CallContext,
   { covers, date, standing }: C.FileSettled,
-): Promise<Outcome<true, C.FileMisstated | ReasonMalformed | DocumentUnknown | C.DocumentLimited, OffendingItems>> {
+): Promise<
+  Outcome<
+    true,
+    C.FileMisstated | ReasonMalformed | DocumentUnknown | DocumentNotInUse | C.DocumentLimited,
+    OffendingItems
+  >
+> {
   if (covers.covers === "period") {
     const { start, end } = covers.period;
     if (!isCalendarDate(start) || !isCalendarDate(end) || start > end) return misstated("period");
@@ -131,9 +141,11 @@ async function misstatedIn(
     null,
   );
   if (!read.ok && read.code === "passage_unknown") return refuse("document_unknown");
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  if (!read.ok) return refuse("document_not_in_use");
   // Every reader of the file is told where its standing stands, so the page is one they all may read.
   if (documentsLimited(state, document) !== false) return refuse("document_limited");
-  return read.ok && read.value.holds === false ? misstated("place") : accept(true);
+  return read.value.holds === false ? misstated("place") : accept(true);
 }
 
 /** The most steps of moving rows that a member's own act waits for; `register-rows` does the rest. */
@@ -162,7 +174,8 @@ export async function settleRun(
     if (isBeingKept(state, register, part) || jobOf(state, register, part) !== null) return refuse("file_being_kept");
     const at = state.instant();
     const by = ctx.caller;
-    const to = dataNoted(state, tx, register, { part, covers: settled.covers });
+    const counts = worldOf(state, file.data).has(n);
+    const to = dataNoted(state, tx, register, { part, covers: settled.covers }, counts);
     const { date, standing } = settled;
     const datedBy =
       date === null ? file.datedBy : date === "withdrawn" ? null : ({ dated: "member", ...date, by, at } as const);
@@ -179,7 +192,6 @@ export async function settleRun(
 
     const datas = [...new Set([file.data, to])];
     const before = new Map(datas.map((data) => [data, worldOf(state, data)]));
-    const counts = before.get(file.data)?.has(n) === true;
     const times = state.one(sql`SELECT count(*) AS times FROM ${SETTLED} WHERE file = ${n}`);
     must(
       append(tx, SETTLED, {
@@ -198,9 +210,10 @@ export async function settleRun(
       }),
       "what was said of a file",
     );
-    runIn(
+    changeFile(
       tx,
-      sql`UPDATE ${FILE} SET data = ${to}, confirmed = ${jsonOf({ by, at })}, dated_by = ${orNull(datedBy)}, standing_by = ${orNull(standingBy)}, why = ${orNull(why)} WHERE n = ${n}`,
+      (table) =>
+        sql`UPDATE ${table} SET data = ${to}, confirmed = ${jsonOf({ by, at })}, dated_by = ${orNull(datedBy)}, standing_by = ${orNull(standingBy)}, why = ${orNull(why)} WHERE n = ${n}`,
     );
     // The same data as another settlement or reading called it keeps its first name; one nobody holds rows of has the key of its part.
     runIn(
@@ -211,6 +224,7 @@ export async function settleRun(
       const after = new Map(
         datas.map((data) => {
           const stood = there(before.get(data), "where the files stood");
+          // In the order they were brought in, which a file keeps that covers something else now.
           return [data, placedAs(filesOf(state, data).filter((one) => one.n === n || stood.has(one.n)))];
         }),
       );
@@ -240,8 +254,7 @@ export async function settleRun(
       }
       if (date !== null || standing !== null || to !== file.data) judgeLesser(state, tx, n, is);
     } else if (date !== null || standing !== null || to !== file.data) {
-      const world = worldOf(state, to);
-      judgeLesser(state, tx, n, placedAs(filesOf(state, to).filter((one) => one.n === n || world.has(one.n))));
+      judgeLesser(state, tx, n, placedWith(state, to, worldOf(state, to), there(fileAt(state, n), "the file")));
     }
     bump(tx, register, part);
     return accept({ n, register, part });
@@ -258,7 +271,6 @@ const orderOf = (world: World): string =>
     [...world].sort(([a, x], [b, y]) => (x ?? 0) - (y ?? 0) || a - b).map(([file, place]) => [file, place === null]),
   );
 export function seenFile(state: State, ctx: CallContext, asked: string): FileRow | null {
-  const row = state.one(sql`SELECT n FROM ${FILE} WHERE file = ${asked}`);
-  const file = row === null ? null : fileAt(state, Number(row.n));
+  const file = fileNamed(state, asked);
   return file !== null && isTold(state, ctx, file, worldOf(state, file.data)) ? file : null;
 }

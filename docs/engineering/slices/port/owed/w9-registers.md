@@ -10,10 +10,15 @@ The second of the three pieces of the registers; it lands with the others in the
 - `slice/registers`, what is read of rows: the search, `readRow`, `rowsBetween`, `citeDifference`, `citeRow`, `extractOf`, `matchRow`, `removeRow`, both feeds, `keptFileOf`, `rowPlaces`, `rowsNamed`, `registersResting`, the forgetter and the rebuild.
 - `slice/registers`: `nrn5g6s3d` (`Searched.unsearched`), `n1h7danhm` (the marks), `nnpdkxr3q` (`rowsBetween`, `citeDifference`) and `RowRemovedAlready` of `ndq3mkvfv`: written. `ne3tezdp4`, `nkd028mj3`, `ns51gq5c6`, `n29z840w1`: the rest of them that is this package's.
 - `slice/registers`, `9pvqmf` and item 777: of a better file that only a hidden project's reading knows, whoever is told of that file reads that no reason was given yet, and everybody else that none is needed (`WhyLesser`).
+- `slice/registers`: a member who sees an import is told every file it read, whichever of its readings that was, and `sourceFileOf` answers as the call is told it, of the register it names (`ImportsSeen`).
+- `slice/registers`, `2x4bv8`: the files by which nothing goes, and what was said of files before, leave in an export for administrators alone (`REGISTERS_PACKAGE`), as the sizes that a reading which changed nothing proved.
 - `slice/register-list`: the comment of `forgetStatedWords` says that the hold's check is asked of the whole store.
 
 ## Owed by others
 
+- `slice/register-imports`: `ImportsSeen` answers with each import `has`, whether a reading is one of its own, one that is under way or ended early too; and `sourceFileOf` takes the call and the register before the file.
+- `slice/register-imports`: a file its source said is unchanged, where another file came between, is set against the rows by `register-rows` after `noteRead`; until then `partStands` answers `null`.
+- `intake/capture`, by the flaw notice on `recordSourceStatus` raised with this unit: a document that is `modified` already and changes again flags nobody, so whoever cites a second row of a kept file isn't told. `slice/registers` calls it at each change, and needs no change once it flags.
 - `slice/register-imports`: calls `partStands`, `rowsMeeting`, `setAgainstHeld` and `keepRows` with no transaction open; the first may write (it finds what the profiles changed, and begins to know rows by another key).
 - `slice/register-imports`: `came` has a covered row though the filter doesn't ask for it; `dropped` has only lines that are not in `came`, else a key is taken to stand twice.
 - `slice/register-imports`: where a file takes another's place, `partStands` answers `null` after `markRows` until `register-rows` has moved those rows, so it is asked before `keepRows` too, which else answers `compared_stale`.
@@ -24,5 +29,7 @@ The second of the three pieces of the registers; it lands with the others in the
 
 ## Must act
 
+- `slice/registers` `ImportsSeen`, `sourceFileOf`, `settleFile` -> none: their one user, `slice/register-imports`, is written after them on this family's branches, as "Owed by others" says; `settleFile` can answer `document_not_in_use`, which has its words.
+- `slice/registers` `REGISTERS_PACKAGE` -> none: which rows leave for administrators alone.
 - `slice/register-list` `forgetStatedWords` -> none: only its words changed.
 - `slice/registers` `WhyLesser` -> none: its words changed, on a branch whose one user isn't written yet.

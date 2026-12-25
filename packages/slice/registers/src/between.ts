@@ -5,89 +5,19 @@ import { sql } from "@civicsmith/kernel-store";
 import { REGISTERS_PAGE_MAX } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
 import { ROWS_ANSWER_MAX } from "./bounds.ts";
-import { dateOf, type FileRow, filesOf, orderIn, placedAs, tellFile, worldOf } from "./files.ts";
-import { type Did, until, type World } from "./history.ts";
-import { alikeIn, covers, hasSaidAll, type Pass, type RowRow, rowOf, spoke } from "./moving.ts";
+import { dateOf, type FileRow, filesOf, orderIn, tellFile, worldOf } from "./files.ts";
+import { alikeIn, type RowRow, rowOf } from "./moving.ts";
 import { laterOf } from "./order.ts";
 import { bytesOf, historyIn, registerRows, type Shelf, shelfFor, versionOf, worldIn } from "./rows.ts";
 import { seenFile } from "./settling.ts";
 import { numberAt, positionAt, type State } from "./state.ts";
-import { PASS, ROW, SAY, SETTLED } from "./tables.ts";
+import { PASS, ROW, SAY } from "./tables.ts";
 import { cellsOf } from "./texts.ts";
 import { accept, jsonOf, limitOf, refuse, there } from "./values.ts";
+import { passSeen, type Word, wordsOf } from "./words.ts";
 
 type ArgsOf<O> = O extends Op<infer A, infer _T extends JsonValue, infer _C, infer _N> ? A : never;
 type AnswerOf<O> = O extends Op<infer _A, infer T, infer K, infer _N> ? Outcome<T, K, OffendingItems> : never;
-
-/** What a file says of a row, by which text where it has it (`null` where that went with an expunged document); and
- *  whether that is told to every member. */
-export type Word = { readonly did: Exclude<Did, "unkept">; readonly text: number | null; readonly isOpen: boolean };
-
-/** What tells the word of one file on the rows of a shelf: of the readings that every member may know, and with a call
- *  of those that call sees. */
-export function wordsOf(shelf: Shelf, file: FileRow, ctx: CallContext | null): (row: RowRow) => Word | null {
-  const { state, ready } = shelf;
-  const seen = new Set(state.importsSeen(ctx, file.register).map(({ last }) => last?.reading as string | undefined));
-  const isSeen = (pass: Pass): boolean =>
-    pass.open || (ctx !== null && (seen.has(pass.reading) || state.askedOf(pass.reading, file.sha256)?.open === true));
-  let own: World | null = null;
-  /** Where the file stands: as every member may know, or where it would were it one by which something goes. */
-  const worldWith = (world: World): World => {
-    if (world.has(file.n)) return world;
-    own ??= placedAs([...filesOf(state, file.data).filter((one) => world.has(one.n)), file]);
-    return own;
-  };
-  return (row) => {
-    const said = ready.says.get(row.n) ?? [];
-    const written = said.find((say) => say.file === file.n && say.did !== "unkept");
-    if (written !== undefined) return { did: written.did as Word["did"], text: written.text, isOpen: true };
-    const world = worldIn(shelf, row);
-    if (world.has(file.n) && spoke(state, ready, row, file.n)) return asBefore(said, world, file.n, true);
-    const passes = (ready.passes.get(file.data)?.get(file.n) ?? []).filter(isSeen).sort((a, b) => +b.open - +a.open);
-    for (const pass of passes) {
-      if (row.came < pass.listed) {
-        if (pass.open || row.known > pass.upto || !covers(state, ready, row.n, pass, file.sha256)) continue;
-        const itself = worldWith(world);
-        const word = hasMovedSince(state, row, file, itself, pass.listed)
-          ? null
-          : asBefore(said, itself, file.n, false);
-        if (word !== null) return word;
-      } else if (hasSaidAll(pass)) {
-        // It was compared to its end before the row came in, and would have brought it had it had it.
-        const isWhole = pass.every && pass.keyed && pass.speaks === "whole" && !isKeyMet(state, row, file.n);
-        if (isWhole) return { did: "gone", text: null, isOpen: pass.open };
-        if (covers(state, ready, row.n, pass, file.sha256)) return { did: "not_found", text: null, isOpen: pass.open };
-      }
-    }
-    return null;
-  };
-}
-/** That a file found a row as it stood just before it. */
-function asBefore(said: Parameters<typeof until>[0], world: World, file: number, isOpen: boolean): Word | null {
-  const place = world.get(file) ?? null;
-  if (place === null) return null;
-  const { did, text } = until(said, world, place);
-  return did === null || did === "unkept" ? null : { did, text: did === "reads" ? text : null, isOpen };
-}
-/** Whether anything before a file was said, or put elsewhere, since it was compared by a reading of which nothing is
- *  written: how the row stood then can't be told any more. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-function hasMovedSince(state: State, row: RowRow, file: FileRow, world: World, listed: string): boolean {
-  const place = world.get(file.n) ?? null;
-  const since = state.rows(sql`SELECT file FROM ${SAY} WHERE row = ${row.n} AND at >= ${listed}`);
-  if (since.some((say) => place === null || (world.get(Number(say.file)) ?? 0) < place)) return true;
-  const inData = JSON.stringify([...world.keys()]);
-  return (
-    state.one(
-      sql`SELECT 1 AS held FROM ${SETTLED} WHERE at >= ${listed} AND file IN (SELECT value FROM json_each(${inData})) LIMIT 1`,
-    ) !== null
-  );
-}
-/** Whether a file has other rows of the same key, so that it can't tell that this one is gone. */
-const isKeyMet = (state: State, row: RowRow, file: number): boolean =>
-  state.one(
-    sql`SELECT 1 AS held FROM ${ROW} r JOIN ${SAY} s ON s.row = r.n WHERE r.data = ${row.data} AND r.known = ${row.known} AND r.n <> ${row.n} AND s.file = ${file} AND s.did = 'reads' LIMIT 1`,
-  ) !== null;
 
 /** What a row did from one file to another, by what each says of it; `null` where that is nothing, or can't be told. */
 export function didBetween(
@@ -148,11 +78,15 @@ function candidates(state: State, a: FileRow, b: FileRow): (after: number) => re
       .map(rowOf);
 }
 
+type Words = ReturnType<typeof wordsOf>;
 type Between = { readonly row: RowRow; readonly did: C.RowBetween["did"]; readonly first: Word; readonly second: Word };
 /** Which of some rows differ between two files as a call may know it. */
 export function differing(shelf: Shelf, ctx: CallContext, a: FileRow, b: FileRow, rows: readonly RowRow[]): Between[] {
   const alike = alikeIn(shelf.ready.texts);
-  const [first, second] = [wordsOf(shelf, a, ctx), wordsOf(shelf, b, ctx)];
+  const [first, second] = [a, b].map((file) => wordsOf(shelf, file, passSeen(shelf.state, file, ctx))) as [
+    Words,
+    Words,
+  ];
   return rows.flatMap((row) => {
     if (historyIn(shelf, row).runs.length === 0) return [];
     const [one, other] = [first(row), second(row)];

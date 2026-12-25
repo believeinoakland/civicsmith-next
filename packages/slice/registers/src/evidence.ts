@@ -12,7 +12,7 @@ import { describedNow } from "@civicsmith/slice-register-list";
 import { addIdentifier } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { rowAsked } from "./asked.ts";
-import { differing, othersOf, pairSeen, standsTo, wordsOf } from "./between.ts";
+import { differing, othersOf, pairSeen, standsTo } from "./between.ts";
 import { ROWS_ANSWER_MAX } from "./bounds.ts";
 import { cellShown } from "./cells.ts";
 import { fileAt } from "./files.ts";
@@ -21,9 +21,10 @@ import { alikeIn, rowOf } from "./moving.ts";
 import { oneRow, shelved } from "./reading.ts";
 import { columnAt, fileIn, historyIn, lettersOf, placeAt, SHEET, type Shelf, shelfFor, thenIn } from "./rows.ts";
 import { actRefused, rowsIn, State } from "./state.ts";
-import { FILE, KEPT_FILE, MEANT, PLACED, ROW, SAY, TEXT } from "./tables.ts";
+import { FILE, FILE_ALONE, KEPT_FILE, MEANT, ROW, SAY, TEXT } from "./tables.ts";
 import { cellsOf, closedFor, type KeptRow, keptAt, keptOfRow, type TextRow, textRow } from "./texts.ts";
 import { accept, headingForm, refuse, there } from "./values.ts";
+import { wordsOf } from "./words.ts";
 
 type ArgsOf<O> = O extends Op<infer A, infer _T extends JsonValue, infer _C, infer _N> ? A : never;
 type AnswerOf<O> = O extends Op<infer _A, infer T, infer K, infer _N> ? Outcome<T, K, OffendingItems> : never;
@@ -167,7 +168,7 @@ export const extractOf: typeof C.extractOf = async (registers, ctx, document, pl
   const itself = there(fileAt(state, text.file), "the file");
   const { runs } = historyIn(shelf, held);
   const says = othersOf(state, held.data, text.file).flatMap((file): C.RowExtract["says"] => {
-    const word = wordsOf(shelf, file, null)(held);
+    const word = wordsOf(shelf, file, ({ open }) => open)(held);
     if (word === null) return [];
     const isSo = word.text !== null && alike(word.text, text.n);
     return [
@@ -263,9 +264,7 @@ export const keptFileOf: typeof C.keptFileOf = (registers, document) => {
 /** The registers whose rows stand in a document, or came from it. */
 function registersOf(state: State, document: Id<string>): readonly string[] {
   const kept = state.rows(sql`SELECT register FROM ${KEPT_FILE} WHERE document = ${document}`);
-  const source = state.rows(
-    sql`SELECT DISTINCT f.register FROM ${FILE} f JOIN ${PLACED} p ON p.file = f.n WHERE f.document = ${document}`,
-  );
+  const source = state.rows(sql`SELECT DISTINCT register FROM ${FILE} WHERE document = ${document}`);
   const meant = state
     .rows(sql`SELECT register, sha256 FROM ${MEANT}`)
     .filter(({ sha256 }) =>
@@ -338,11 +337,13 @@ export const registersResting: typeof C.registersResting = (registers) => {
       (list) =>
         sql`SELECT DISTINCT k.document FROM ${KEPT_FILE} k JOIN ${FILE} f ON f.n = k.file WHERE k.document IS NOT NULL AND k.stands <> 'gone' AND f.document IN (SELECT value FROM json_each(${list}))`,
     );
-    const meant = rowsIn(
-      ask,
-      documents,
-      (list) =>
-        sql`SELECT DISTINCT f.document FROM ${MEANT} m JOIN ${FILE} f ON f.n = m.file WHERE f.document IN (SELECT value FROM json_each(${list}))`,
+    const meant = [FILE, FILE_ALONE].flatMap((file) =>
+      rowsIn(
+        ask,
+        documents,
+        (list) =>
+          sql`SELECT DISTINCT f.document FROM ${MEANT} m JOIN ${file} f ON f.n = m.file WHERE f.document IN (SELECT value FROM json_each(${list}))`,
+      ),
     );
     return [...kept, ...meant].map(({ document }) => String(document) as Id<string>);
   };

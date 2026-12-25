@@ -6,12 +6,12 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type ExpungeGround, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { amends, isAlike, keyCells, knownBy } from "./cells.ts";
-import { worldOf } from "./files.ts";
+import { filesOf, worldOf } from "./files.ts";
 import { asksNothing, type CellOf, meets } from "./filter.ts";
-import { type Did, historyOf, type Say, TOLD, until, type World } from "./history.ts";
+import { type Did, historyOf, type Say, TOLD, type Until, until, type World } from "./history.ts";
 import { bump, numberOrNull, parsed, rowsIn, runIn, type State, tell, textOrNull } from "./state.ts";
-import { DATA, FILE, JOB, KEPT_FILE, PASS, ROW, SAY, TEXT } from "./tables.ts";
-import { cellsOf, keptAt, type TextRow, textsAt } from "./texts.ts";
+import { DATA, JOB, KEPT_FILE, PASS, ROW, SAY, TEXT } from "./tables.ts";
+import { cellsOf, closedFor, keptAt, type TextRow, textsAt } from "./texts.ts";
 import { accept, digestOf, grouped, headingForm, jsonOf, there } from "./values.ts";
 
 export type RowRow = {
@@ -51,6 +51,7 @@ export const rowsKnown = (state: State, data: number, known: readonly string[]):
 /** One reading of a file, as `pass` has it. */
 export type Pass = {
   readonly file: number;
+  readonly sha: string;
   readonly reading: string;
   readonly data: number;
   readonly open: boolean;
@@ -61,10 +62,12 @@ export type Pass = {
   readonly upto: string;
   readonly owed: number;
 };
-export const passesOf = (state: State, data: number): Map<number, Pass[]> =>
-  grouped(
+export function passesOf(state: State, data: number): Map<number, Pass[]> {
+  const shas = new Map(filesOf(state, data).map(({ n, sha256 }) => [n, sha256]));
+  return grouped(
     state.rows(sql`SELECT * FROM ${PASS} WHERE data = ${data}`).map((row) => ({
       file: Number(row.file),
+      sha: shas.get(Number(row.file)) ?? "",
       reading: String(row.reading),
       data: Number(row.data),
       open: Number(row.open) === 1,
@@ -77,6 +80,7 @@ export const passesOf = (state: State, data: number): Map<number, Pass[]> =>
     })),
     ({ file }) => file,
   );
+}
 /** That a file was compared to its end. */
 export const ENDED = "~";
 /** That a file was compared to its end and every row it brought was kept, so that what it hasn't is known. */
@@ -131,9 +135,9 @@ export async function readied(
 
 /** Whether a reading's filter asks for a row, by any version held of it: `every` row there is, or one whose cells meet
  *  it. Of a row whose files are all out of use nothing is read. */
-export function covers(state: State, ready: Ready, row: number, pass: Pass, sha: string): boolean {
+export function covers(state: State, ready: Ready, row: number, pass: Pass): boolean {
   if (pass.every) return true;
-  const filter = state.askedOf(pass.reading, sha)?.filter;
+  const filter = state.askedOf(pass.reading, pass.sha)?.filter;
   if (filter === undefined) return false;
   if (asksNothing(filter)) return true;
   return (ready.says.get(row) ?? []).some(({ text }) => {
@@ -141,19 +145,51 @@ export function covers(state: State, ready: Ready, row: number, pass: Pass, sha:
     return cells !== null && meets(filter, cells) === true;
   });
 }
-const shaOf = (state: State, file: number): string =>
-  String(state.one(sql`SELECT sha256 FROM ${FILE} WHERE n = ${file}`)?.sha256 ?? "");
 /** Whether a file is told to have found a row as it stood, though nothing is written of it: by a reading that every
- *  member may know, which listed the row, held already then, and compared it. */
+ *  member may know, which listed the row, held already then, and compared it. One that found it otherwise, though that
+ *  isn't kept yet, says nothing until it is. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export const spoke = (state: State, ready: Ready, row: RowRow, file: number): boolean =>
+  !(ready.says.get(row.n) ?? []).some((say) => say.file === file && say.did === "unkept") &&
   (ready.passes.get(row.data)?.get(file) ?? []).some(
-    (pass) =>
-      pass.open &&
-      row.came < pass.listed &&
-      row.known <= pass.upto &&
-      covers(state, ready, row.n, pass, shaOf(state, file)),
+    (pass) => pass.open && row.came < pass.listed && row.known <= pass.upto && covers(state, ready, row.n, pass),
   );
+/** What a file that has a place is told to say of a row, written or not; `null` where it says nothing. */
+export function wordOf(state: State, ready: Ready, row: RowRow, file: number, world: World): Until | null {
+  const says = ready.says.get(row.n) ?? [];
+  const written = says.find((say) => say.file === file && say.did !== "unkept");
+  if (written !== undefined) return { did: written.did, text: written.text, standing: null };
+  const place = world.get(file) ?? null;
+  return place !== null && spoke(state, ready, row, file) ? until(says, world, place) : null;
+}
+/** By which of some keys a file has a row held, but for one row, as some of its readings tell: of those it can't tell
+ *  that a row is gone. Asked of readings that asked for every row there is, so that no cell need be read. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function keysMet(
+  state: State,
+  data: number,
+  file: number,
+  known: readonly string[],
+  world: World,
+  passes: readonly Pass[],
+  but: number | null = null,
+): ReadonlySet<string> {
+  const rows = rowsKnown(state, data, known).filter(({ n }) => n !== but);
+  const says = saysOf(
+    state,
+    rows.map(({ n }) => n),
+  );
+  const ready: Ready = {
+    says,
+    texts: new Map(),
+    passes: new Map([[data, new Map([[file, passes]])]]),
+    cells: new Map(),
+  };
+  const has = (row: RowRow): boolean =>
+    (says.get(row.n) ?? []).some((say) => say.file === file && say.did === "unkept") ||
+    wordOf(state, ready, row, file, world)?.did === "reads";
+  return new Set(rows.filter(has).map((row) => row.known));
+}
 
 // ---- a row moved ----
 
@@ -194,28 +230,22 @@ export function writeSay(m: Pick<Moving, "tx" | "ready" | "at">, row: number, sa
   );
 }
 
-/** The one function that moves a row. What files said of it stays theirs: before one comes, goes or takes another place,
- *  what it said of the row by nothing being written, and what the next to speak said so, is written. Then the row stands
- *  as all of them say in the order they have now; and where its last version or its standing is another by it, that is
- *  told, its files are modified at their source, and nothing else is. */
-// canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
-// canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
-export function restate(
-  m: Moving,
+/** Writes what a file said of a row by nothing being written, where it did; whether it says anything. */
+export function writeImplied(
+  m: Pick<Moving, "state" | "tx" | "ready" | "at">,
   row: RowRow,
-  { before, after, changed, finding, isNew }: Move,
-): readonly C.RowMoved["did"][] {
-  const { state, tx, ready } = m;
-  const saysNow = (): readonly Say[] => ready.says.get(row.n) ?? [];
-  const isWritten = (file: number): boolean => saysNow().some((say) => say.file === file && say.did !== "unkept");
-  const settle = (file: number): boolean => {
-    if (isWritten(file)) return true;
-    const place = before.get(file) ?? null;
-    if (place === null || !spoke(state, ready, row, file)) return false;
-    const was = until(saysNow(), before, place);
-    if (was.did !== null) writeSay(m, row.n, { file, did: was.did, text: was.did === "reads" ? was.text : null });
-    return true;
-  };
+  file: number,
+  world: World,
+) {
+  const says = m.ready.says.get(row.n) ?? [];
+  if (says.some((say) => say.file === file && say.did !== "unkept")) return true;
+  const was = wordOf(m.state, m.ready, row, file, world);
+  if (was === null) return false;
+  if (was.did !== null) writeSay(m, row.n, { file, did: was.did, text: was.did === "reads" ? was.text : null });
+  return true;
+}
+/** Writes what the files that move said of a row by nothing being written, and what the next to speak after each did. */
+function writeSaid(m: Moving, row: RowRow, { before, after, changed, finding }: Omit<Move, "isNew">): void {
   const nextAfter = (world: World, file: number): void => {
     const place = world.get(file) ?? null;
     if (place === null) return;
@@ -223,13 +253,24 @@ export function restate(
       ([other, at]) => at !== null && at > place && !changed.includes(other) && other !== finding?.file,
     );
     next.sort(([, a], [, b]) => (a as number) - (b as number));
-    for (const [other] of next) if (settle(other)) return;
+    for (const [other] of next) if (writeImplied(m, row, other, before)) return;
   };
-  if (!isNew) {
-    for (const file of changed) settle(file);
-    for (const file of changed) nextAfter(before, file);
-    for (const file of finding === null ? changed : [...changed, finding.file]) nextAfter(after, file);
-  }
+  for (const file of changed) writeImplied(m, row, file, before);
+  for (const file of changed) nextAfter(before, file);
+  for (const file of finding === null ? changed : [...changed, finding.file]) nextAfter(after, file);
+}
+
+/** The one function that moves a row. What files said of it stays theirs: before one comes, goes or takes another place,
+ *  what it said of the row by nothing being written, and what the next to speak said so, is written. Then the row stands
+ *  as all of them say in the order they have now; and where its last version or its standing is another by it, that is
+ *  told, its files are modified at their source, and nothing else is. */
+// canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
+// canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+export function restate(m: Moving, row: RowRow, move: Move): readonly C.RowMoved["did"][] {
+  const { state, tx, ready } = m;
+  const { after, finding, isNew } = move;
+  const saysNow = (): readonly Say[] => ready.says.get(row.n) ?? [];
+  if (!isNew) writeSaid(m, row, move);
   const alike = alikeIn(ready.texts);
   if (finding !== null) {
     const place = after.get(finding.file) ?? null;
@@ -239,7 +280,8 @@ export function restate(
       was.did === finding.did &&
       (finding.did !== "reads" || (was.text !== null && finding.text !== null && alike(was.text, finding.text)));
     const isUntold = !finding.isOpen || spoke(state, ready, row, finding.file);
-    if (isWritten(finding.file) || !isSame || !isUntold)
+    const isWritten = saysNow().some((say) => say.file === finding.file && say.did !== "unkept");
+    if (isWritten || !isSame || !isUntold)
       writeSay(m, row.n, { file: finding.file, did: finding.did, text: finding.text });
   }
   const history = historyOf(saysNow(), after, alike);
@@ -286,7 +328,9 @@ function markModified(m: Moving, row: number, world: World, shown: number, isCha
 /** What is left to do to the rows of a part, in the order they are known in. `files`: some files stand elsewhere, so
  *  each row is moved from where they stood (`stood`, whole for each data concerned) to where they stand; `moved` is a
  *  file that covers something else since; `done` the rows moved ahead of their turn. `key`: each row is to be known by
- *  another key, the last place being a row's number. `bar`: documents were expunged, and the rows that stood in each,
+ *  another key, the last place being a row's number; first, while `isCut`, what files whose reading was cut said of rows
+ *  by nothing being written is written, since how far each came was told by the old key. `given`: files that their
+ *  source gave again, each to say what the first of the same bytes said (`src/given.ts`). `bar`: documents were expunged, and the rows that stood in each,
  *  one after another, get their marks (`Barring`). */
 export type Job =
   | {
@@ -297,8 +341,16 @@ export type Job =
       readonly source: boolean;
       readonly done: readonly string[];
     }
-  | { readonly job: "key"; readonly key: readonly string[] }
+  | { readonly job: "given"; readonly of: readonly GivenAgain[] }
+  | { readonly job: "key"; readonly key: readonly string[]; readonly isCut: boolean }
   | { readonly job: "bar"; readonly of: readonly Barring[] };
+/** A file that its source gave again (`file`), the file of the same bytes it gave before (`as`), and by which reading. */
+export type GivenAgain = {
+  readonly file: number;
+  readonly as: number;
+  readonly reading: string;
+  readonly open: boolean;
+};
 /** A document that was expunged: a kept file, or one that rows were read from; on what ground, by whom and when. */
 export type Barring = {
   readonly kept: number | null;
@@ -417,15 +469,23 @@ function recover(
 ): readonly RowRow[] {
   const { tx, ready, register, at } = m;
   const alike = alikeIn(ready.texts);
-  const textOf = (row: RowRow): number | null => {
-    const text = (ready.says.get(row.n) ?? []).find((say) => say.file === file && say.did === "reads")?.text ?? null;
-    return text !== null && ready.texts.get(text)?.file === file ? text : null;
-  };
+  const textOf = (row: RowRow): number | null =>
+    (ready.says.get(row.n) ?? []).find((say) => say.file === file && say.did === "reads")?.text ?? null;
+  const hasOthers = (row: RowRow): boolean =>
+    (ready.says.get(row.n) ?? []).some(
+      (say) => say.file !== file && say.did === "reads" && say.text !== null && move(row).after.has(say.file),
+    );
   const other = group.filter((row) => row.data === to);
   const taken = new Set<number>();
   const settled = new Set<number>();
   const here = group.filter((row) => row.data === from && row.into === null);
-  const going = here.filter((row) => textOf(row) !== null);
+  // What the files that stay said of a row by nothing being written stays theirs, and counts as they do.
+  for (const row of here) writeSaid(m, row, move(row));
+  // What was kept from the file goes; and a row that it alone had, by a text kept from one that left before it.
+  const going = here.filter((row) => {
+    const text = textOf(row);
+    return text !== null && (ready.texts.get(text)?.file === file || !hasOthers(row));
+  });
   for (const row of going) {
     settled.add(row.n);
     const text = textOf(row) as number;
@@ -434,10 +494,7 @@ function recover(
       free.find((one) => textOf(one) === text) ??
       free.find((one) => one.shown !== null && alike(one.shown, text)) ??
       (going.length === 1 && free.length === 1 ? free[0] : undefined);
-    const stands = move(row).after;
-    const hasOthers = (ready.says.get(row.n) ?? []).some(
-      (say) => say.file !== file && say.did === "reads" && say.text !== null && stands.has(say.file),
-    );
+    const isElsewhere = hasOthers(row);
     const finding = { file, did: "reads", text, isOpen: true } as const;
     let goes: number | null = null;
     if (target !== undefined) {
@@ -446,12 +503,12 @@ function recover(
       if (target.into !== null) runIn(tx, sql`UPDATE ${ROW} SET into_row = NULL WHERE n = ${target.n}`);
       restate(m, target, { ...move(target), finding });
       goes = target.n;
-    } else if (hasOthers) {
+    } else if (isElsewhere) {
       const made = newRow(m, to, row.known, at);
       writeSay(m, made.n, finding);
       restate(m, made, { ...move(row, to), finding: null, isNew: true });
     }
-    if (hasOthers) {
+    if (isElsewhere) {
       restate(m, row, move(row));
       continue;
     }
@@ -462,6 +519,14 @@ function recover(
     tell(tx, register, row.row, "period_corrected", at);
   }
   return group.filter((row) => !settled.has(row.n));
+}
+/** The row that one names now, and that any it names does (`RowId`). */
+// canon:nnapet — The store is accretive
+export function rootOf(state: State, row: RowRow): RowRow {
+  let now = row;
+  while (now.into !== null)
+    now = rowOf(there(state.one(sql`SELECT * FROM ${ROW} WHERE n = ${now.into}`), "the row that an id names"));
+  return now;
 }
 /** A row that comes in, of which nothing is said yet. */
 export function newRow(
@@ -480,10 +545,17 @@ export function newRow(
 }
 
 /** Rows known by another key from now on: each by its cells as it is shown, and one whose cells don't tell the key is
- *  looked for no more. */
+ *  looked for no more. A file that is still judged, or whose index is still made, is waited for: `false`, having done
+ *  nothing, where the team's files can't be reached. */
 // canon:nnapet — The store is accretive
-export async function rekeyStep(state: State, standing: Standing, job: Extract<Job, { job: "key" }>): Promise<void> {
+export async function rekeyStep(
+  state: State,
+  ctx: CallContext,
+  standing: Standing,
+  job: Extract<Job, { job: "key" }>,
+): Promise<boolean> {
   const { register, part } = standing;
+  if (job.isCut) return await cutStep(state, ctx, standing, job);
   const rows = state
     .rows(
       sql`SELECT r.* FROM ${ROW} r JOIN ${DATA} d ON d.data = r.data WHERE d.register = ${register} AND d.part = ${part} AND r.n > ${Number(standing.upto)} ORDER BY r.n LIMIT ${AT_A_TIME}`,
@@ -498,6 +570,11 @@ export async function rekeyStep(state: State, standing: Standing, job: Extract<J
     state,
     [...shown.values()].map(({ kept }) => kept),
   );
+  const isUnreached = (text: TextRow): boolean => {
+    const kept = files.get(text.kept);
+    return cells.get(text.n) === null && kept !== undefined && closedFor(state, kept) === null;
+  };
+  if (job.key.length > 0 && [...shown.values()].some(isUnreached)) return false;
   state.transact(null, (tx) => {
     if (!isStill(state, standing)) return accept(false);
     const at = state.instant();
@@ -535,5 +612,48 @@ export async function rekeyStep(state: State, standing: Standing, job: Extract<J
     bump(tx, register, part);
     return accept(true);
   });
+  return true;
+}
+/** Writes what files whose reading was cut said of some rows by nothing being written, and in the end that such a
+ *  reading tells no more of any. */
+async function cutStep(state: State, ctx: CallContext, standing: Standing, job: Extract<Job, { job: "key" }>) {
+  const { register, part, upto } = standing;
+  const data = state
+    .rows(sql`SELECT data FROM ${DATA} WHERE register = ${register} AND part = ${part}`)
+    .map((row) => Number(row.data));
+  const cut = new Map(
+    data.map((one) => [
+      one,
+      [...passesOf(state, one)].flatMap(([file, all]) =>
+        all.some(({ open, upto: last }) => open && last !== ENDED && last !== "") ? [file] : [],
+      ),
+    ]),
+  );
+  const isAny = [...cut.values()].some((files) => files.length > 0);
+  const rows = !isAny
+    ? []
+    : state
+        .rows(
+          sql`SELECT * FROM ${ROW} WHERE data IN (SELECT value FROM json_each(${JSON.stringify(data)})) AND n > ${Number(upto)} AND into_row IS NULL AND frozen = 0 ORDER BY n LIMIT ${AT_A_TIME}`,
+        )
+        .map(rowOf);
+  const ready = await readied(state, rows, data);
+  state.transact(ctx, (tx) => {
+    if (!isStill(state, standing)) return accept(false);
+    const m = { state, tx, ready, at: state.instant() };
+    for (const row of rows)
+      for (const file of cut.get(row.data) ?? []) writeImplied(m, row, file, worldOf(state, row.data));
+    const last = rows.at(-1);
+    if (last !== undefined) setJob(tx, register, part, job, String(last.n));
+    else {
+      runIn(
+        tx,
+        sql`UPDATE ${PASS} SET upto = '' WHERE upto <> ${ENDED} AND data IN (SELECT value FROM json_each(${JSON.stringify(data)}))`,
+      );
+      setJob(tx, register, part, { ...job, isCut: false }, "0");
+    }
+    return accept(true);
+  });
+  return true;
 }
 export const keyDigest = (key: readonly string[]): string => digestOf(key.map(headingForm));

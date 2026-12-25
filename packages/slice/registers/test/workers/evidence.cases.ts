@@ -240,7 +240,14 @@ export const Cases = casesObject({
     assert.deepEqual(names((await changed("bo")).map(({ row }) => row)), ["Ben Stone"]);
     importsOf(w).seen = (ctx) =>
       ctx.caller === "ann"
-        ? [{ parts: null, filter: EVERY, last: { reading: hidden.reading, at: hidden.file.listed } }]
+        ? [
+            {
+              parts: null,
+              filter: EVERY,
+              last: { reading: hidden.reading, at: hidden.file.listed },
+              has: (one) => one === hidden.reading,
+            },
+          ]
         : [];
     assert.deepEqual((await changed("ann")).map(({ row, citable }) => [written(row.latest, 0), citable]).toSorted(), [
       ["Ada Lane", false],
@@ -261,7 +268,14 @@ export const Cases = casesObject({
     assert.equal(await why("ann"), "none_needed");
     importsOf(w).seen = (ctx) =>
       ctx.caller === "ann"
-        ? [{ parts: null, filter: EVERY, last: { reading: better.reading, at: better.file.listed } }]
+        ? [
+            {
+              parts: null,
+              filter: EVERY,
+              last: { reading: better.reading, at: better.file.listed },
+              has: (one) => one === better.reading,
+            },
+          ]
         : [];
     assert.deepEqual([await why("ann"), await why("bo")], ["none_given", "none_needed"]);
   },

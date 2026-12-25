@@ -4,13 +4,12 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { joinTransaction, sql } from "@civicsmith/kernel-store";
 import { describedNow, forgetStatedWords, type RegisterUse } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
-import { displace, takePlace } from "./comparing.ts";
-import { dateOf, type FileRow, fileAt, filesHeld, noteFile } from "./files.ts";
-import { ENDED } from "./moving.ts";
+import { dateOf, type FileRow, fileAt, fileNamed, filesHeld } from "./files.ts";
+import { noteGiven } from "./given.ts";
 import { laterOf } from "./order.ts";
-import { bump, isHeld, runIn, State, tell, textOrNull } from "./state.ts";
-import { DATA, DESCRIBED, FILE, FOUND, HELD, PASS, PROVED, ROW } from "./tables.ts";
-import { accept, grouped, jsonOf, refuse } from "./values.ts";
+import { isHeld, runIn, State, tell, textOrNull } from "./state.ts";
+import { DATA, DESCRIBED, FOUND, HELD, PASS, PROVED, PROVED_ALONE, ROW } from "./tables.ts";
+import { accept, byText, grouped, jsonOf, refuse } from "./values.ts";
 
 function newsOf(state: State, register: string) {
   const now = describedNow(state.given.list, register as C.RegisterId);
@@ -47,11 +46,12 @@ export function noteDescribed(state: State, register: string): void {
 export const useOf = (state: State): RegisterUse => ({
   held: (ctx, register) => {
     const seen = state.importsSeen(ctx, register);
-    const readings = new Set(seen.map(({ last }) => last?.reading as string | undefined));
+    const isSeen = state.readingsSeen(ctx, register);
+    const provedIn = (table: typeof PROVED) => state.rows(sql`SELECT * FROM ${table} WHERE register = ${register}`);
     const proved = grouped(
-      state
-        .rows(sql`SELECT * FROM ${PROVED} WHERE register = ${register} ORDER BY at`)
-        .filter((row) => Number(row.changed) === 1 || readings.has(String(row.reading))),
+      [...provedIn(PROVED), ...provedIn(PROVED_ALONE).filter(({ reading }) => isSeen(String(reading)))].sort((a, b) =>
+        byText(String(a.at), String(b.at)),
+      ),
       ({ part }) => String(part),
     );
     const changed = textOrNull(state.one(sql`SELECT changed FROM ${HELD} WHERE register = ${register}`)?.changed);
@@ -123,45 +123,15 @@ export const noteRead: typeof C.noteRead = (registers, open, { reading, register
     if (file === undefined || !isPartsSize(state, file)) continue;
     runIn(
       tx,
-      sql`INSERT INTO ${PROVED} (register, part, reading, bytes, rows, at, changed) VALUES (${register}, ${part}, ${reading}, ${bytes}, ${rows}, ${at}, ${hasChanged ? 1 : 0}) ON CONFLICT (register, part, reading) DO NOTHING`,
+      sql`INSERT INTO ${hasChanged ? PROVED : PROVED_ALONE} (register, part, reading, bytes, rows, at) VALUES (${register}, ${part}, ${reading}, ${bytes}, ${rows}, ${at}) ON CONFLICT (register, part, reading) DO NOTHING`,
     );
   }
-  for (const given of unchanged) noteGivenAgain(state, tx, reading, given, at);
+  for (const given of unchanged) {
+    const file = fileNamed(state, given);
+    if (file === null) throw new TypeError("registers: the file said to be unchanged was never read");
+    noteGiven(state, tx, reading, file, at);
+  }
 };
-
-/** A file its source said is unchanged is another file that it gave then, of the same bytes, by which every row stands as
- *  the one before it had it. What a member said that it covers and of its standing is said of the same bytes; what they
- *  said of its date is said of the first. */
-function noteGivenAgain(
-  state: State,
-  tx: Parameters<typeof takePlace>[1],
-  reading: C.ReadingId,
-  given: C.SourceFileId,
-  at: Instant,
-): void {
-  const row = state.one(sql`SELECT n FROM ${FILE} WHERE file = ${given}`);
-  const file = row === null ? null : fileAt(state, Number(row.n));
-  if (file === null) throw new TypeError("registers: the file said to be unchanged was never read");
-  const { n: before, register, part, data } = file;
-  const n = noteFile(state, tx, register, {
-    from: { ...file.from, arrival: null, document: null, at },
-    data: { part, covers: file.covers },
-    confirmed: file.confirmed,
-    dated: { dated: "served", on: at },
-    standing: file.standingBy ?? file.standing,
-    reason: null,
-    speaks: "whole",
-    listed: at,
-  });
-  const isOpen = state.askedOf(reading, file.sha256)?.open === true;
-  runIn(
-    tx,
-    sql`INSERT INTO ${PASS} (file, reading, data, open, speaks, every, keyed, listed, upto, owed) SELECT ${n}, ${reading}, data, ${isOpen ? 1 : 0}, speaks, every, keyed, ${at}, ${ENDED}, owed FROM ${PASS} WHERE file = ${before} ORDER BY listed DESC LIMIT 1 ON CONFLICT (file, reading) DO NOTHING`,
-  );
-  if (!isOpen) return bump(tx, register, part);
-  const { before: stood, changed } = takePlace(state, tx, register, part, n);
-  if (changed.length > 0) displace(state, tx, { register, part, data, before: stood, changed, done: [] });
-}
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const forgetNamedWords: typeof C.forgetNamedWords = (registers, open, register, ground, by, hold) => {

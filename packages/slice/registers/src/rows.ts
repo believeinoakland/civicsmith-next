@@ -13,7 +13,7 @@ import { cellShown } from "./cells.ts";
 import { type FileRow, fileAt, nameFile, sourceOf, tellFile, worldOf } from "./files.ts";
 import type { CellOf } from "./filter.ts";
 import { type History, historyOf, type Run, type World } from "./history.ts";
-import { alikeIn, type Ready, type RowRow, readied, rowOf, spoke, worldFor } from "./moving.ts";
+import { alikeIn, type Ready, type RowRow, readied, rootOf, rowOf, spoke, worldFor } from "./moving.ts";
 import { numberAt, numberOrNull, positionAt, State } from "./state.ts";
 import { DATA, DESCRIBED, FOUND, KEPT_FILE, MEANT, ROW, TEXT } from "./tables.ts";
 import { cellsOf, closedFor, type KeptRow, keptAt, type TextRow, textsAt } from "./texts.ts";
@@ -135,12 +135,18 @@ function speaksLast(shelf: Shelf, row: RowRow, history: History): number {
 }
 
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
-function amendmentOf(state: State, row: RowRow, text: TextRow): C.RowAmendment {
+function amendmentOf(state: State, row: RowRow, text: TextRow, world: World): C.RowAmendment {
+  // Files out of order come after those that have a place, as they were brought in.
+  const beside = [...world.keys()];
+  const orderOf = (file: number): number =>
+    world.get(file) ?? beside.length + (world.has(file) ? beside.indexOf(file) + 1 : beside.length + 1);
   const shown = (entry: string): readonly { readonly row: C.RowId; readonly nth: number | null }[] =>
-    state
-      .rows(
-        sql`SELECT r.row, t.nth, t.file, t.file_line FROM ${TEXT} t JOIN ${ROW} r ON r.shown = t.n WHERE t.entry = ${entry} AND r.data = ${row.data} AND r.into_row IS NULL AND r.n <> ${row.n} ORDER BY t.file, t.file_line`,
-      )
+    [
+      ...state.rows(
+        sql`SELECT r.row, t.nth, t.file, t.file_line FROM ${TEXT} t JOIN ${ROW} r ON r.shown = t.n WHERE t.entry = ${entry} AND r.data = ${row.data} AND r.into_row IS NULL AND r.n <> ${row.n}`,
+      ),
+    ]
+      .sort((a, b) => orderOf(Number(a.file)) - orderOf(Number(b.file)) || Number(a.file_line) - Number(b.file_line))
       .map((one) => ({ row: String(one.row) as C.RowId, nth: numberOrNull(one.nth) }));
   const by = shown(row.known).filter(({ nth }) => nth === null);
   if (text.entry === null) return { of: null, by: by.map((one) => one.row) };
@@ -205,7 +211,7 @@ export async function registerRows(shelf: Shelf, rows: readonly RowRow[]): Promi
           ? { standing: "stands" }
           : { standing: row.standing, since: there(row.since, "since when") as Instant },
       asOf: nameFile(fileIn(shelf, speaksLast(shelf, row, history))),
-      amendment: amendmentOf(state, row, there(shelf.ready.texts.get(run.text), "a text")),
+      amendment: amendmentOf(state, row, there(shelf.ready.texts.get(run.text), "a text"), worldIn(shelf, row)),
       matches: await matchesOf(state, ctx, version),
       useLimit: describedNow(state.given.list, register)?.useLimit ?? null,
     });
@@ -249,13 +255,13 @@ export const rowsOfReading: typeof C.rowsOfReading = async (registers, ctx, read
   const most = limitOf(limit, REGISTERS_PAGE_MAX);
   const found = state
     .rows(
-      sql`SELECT f.n AS place, f.before, f.text, r.* FROM ${FOUND} f JOIN ${ROW} o ON o.n = f.row JOIN ${ROW} r ON r.n = coalesce(o.into_row, o.n) WHERE f.reading = ${reading} AND f.did = ${which} AND f.n > ${from.value} AND r.shown IS NOT NULL ORDER BY f.n LIMIT ${most + 1}`,
+      sql`SELECT f.n AS place, f.before, f.text, r.* FROM ${FOUND} f JOIN ${ROW} r ON r.n = f.row WHERE f.reading = ${reading} AND f.did = ${which} AND f.n > ${from.value} AND r.shown IS NOT NULL ORDER BY f.n LIMIT ${most + 1}`,
     )
     .map((row) => ({
       place: Number(row.place),
       before: numberOrNull(row.before),
       text: numberOrNull(row.text),
-      row: rowOf(row),
+      row: rootOf(state, rowOf(row)),
     }));
   const whole = found.slice(0, most);
   const others = whole.flatMap(({ before, text }) => [
@@ -308,4 +314,5 @@ export const rowsOfReading: typeof C.rowsOfReading = async (registers, ctx, read
   return accept({ items, next: isCut || found.length > most ? positionAt(state, list, last) : null });
 };
 
-export const sourceFileOf: typeof C.sourceFileOf = (registers, file) => sourceOf(State.of(registers), file);
+export const sourceFileOf: typeof C.sourceFileOf = (registers, ctx, register, file) =>
+  sourceOf(State.of(registers), ctx, register, file);

@@ -29,14 +29,15 @@ import {
 import { describedNow, registerRead } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
 import { amends, type Cells, type Column, cellsKept, comparedOf, keptColumns, leftOut } from "./cells.ts";
-import { cellsAsRead, displace, notBarred, noteFound, type ToKeep, takePlace, toKeep } from "./comparing.ts";
-import { dataHeld, fileAt, fileHeld, filesOf, judgeLesser, noteFile, placedAs, worldOf } from "./files.ts";
+import { asPlaced, cellsAsRead, displace, notBarred, noteFound, type ToKeep, takePlace, toKeep } from "./comparing.ts";
+import { dataHeld, fileAt, fileHeld, judgeLesser, noteFile } from "./files.ts";
 import { putStream, streamOf } from "./filing.ts";
 import { asksNothing, meets } from "./filter.ts";
 import type { World } from "./history.ts";
 import {
   hasSaidAll,
   jobOf,
+  keysMet,
   type Moving,
   newRow,
   passesOf,
@@ -47,7 +48,7 @@ import {
   writeSay,
 } from "./moving.ts";
 import { barKey, barsOf, bump, isBeingKept, markOf, noteChanged, parsed, rowsIn, runIn, State } from "./state.ts";
-import { AREA, BAR, DESCRIBED, KEPT_FILE, LET_GO, MEANT, PASS, PUT_BY, ROW, TEXT } from "./tables.ts";
+import { AREA, BAR, DESCRIBED, KEPT_FILE, LET_GO, MEANT, PASS, PUT_BY, ROW, SAY, TEXT } from "./tables.ts";
 import { accept, jsonOf, must, refuse, there, utf8 } from "./values.ts";
 
 type Refused =
@@ -260,6 +261,7 @@ async function putRowsBy(state: State, _ctx: CallContext, keep: C.RowsKeep, colu
   let group: ToKeep[] = [];
   const put = (): void => {
     const { taken } = notBarred(state, register, part, group);
+    const behind = says(group.flatMap(({ row, known }) => (row === null ? [known] : [])));
     const isTaken = new Set(taken);
     state.transact(null, (tx) => {
       for (const one of group) {
@@ -281,7 +283,7 @@ async function putRowsBy(state: State, _ctx: CallContext, keep: C.RowsKeep, colu
           fileLine: one.line,
           compared: comparedOf(cells),
           amends: amends(columns, cells.cells, read.key),
-          behind: one.row === null ? says(columns, cells) : null,
+          behind: one.row === null ? behind(columns, cells, one.known) : null,
         };
         begins += bytes.length;
         noteAreas(tx, cells, told);
@@ -321,14 +323,8 @@ function noteAreas(tx: Transaction, { at, view }: Cells, told: Set<string>): voi
 // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
 function behindOf(state: State, register: string, source: C.FileToPlace) {
   const data = dataHeld(state, register, source.data);
-  if (data === null) return () => null;
-  const held = fileHeld(state, register, source.data.part, source.from);
-  const world = worldOf(state, data);
-  const n = held?.n ?? Number.MAX_SAFE_INTEGER;
-  const itself = held ?? { n, dated: source.dated, datedBy: null, from: source.from };
-  const after: World = world.has(n)
-    ? world
-    : placedAs([...filesOf(state, data).filter((one) => world.has(one.n)), itself]);
+  if (data === null) return () => () => null;
+  const { n, after } = asPlaced(state, data, fileHeld(state, register, source.data.part, source.from), source);
   const place = after.get(n) ?? null;
   const later = [...after]
     .filter(([file, at]) => file !== n && at !== null && (place === null || at > place))
@@ -339,16 +335,27 @@ function behindOf(state: State, register: string, source: C.FileToPlace) {
       .filter((pass) => pass.open && hasSaidAll(pass))
       .map((pass) => ({
         ...pass,
-        filter: state.askedOf(pass.reading, fileAt(state, file)?.sha256 ?? "")?.filter ?? null,
+        filter: state.askedOf(pass.reading, pass.sha)?.filter ?? null,
       })),
   );
-  return (columns: readonly Column[], cells: Cells): PutBy["behind"] => {
-    for (const { file, every, speaks, keyed, filter } of speaking) {
-      if (every && keyed && speaks === "whole") return { file, did: "gone" };
-      if (every || (filter !== null && (asksNothing(filter) || meets(filter, cellsAsRead(columns, cells)) === true)))
-        return { file, did: "not_found" };
-    }
-    return null;
+  const isWhole = ({ every, keyed, speaks }: (typeof speaking)[number]): boolean =>
+    every && keyed && speaks === "whole";
+  /** What they say of some rows that nobody held, told by these; a row of a key that a file has is not gone by it. */
+  return (known: readonly string[]) => {
+    const met = new Map(
+      speaking
+        .filter(isWhole)
+        .map((pass) => [pass.file, keysMet(state, data, pass.file, known, after, passes.get(pass.file) ?? [])]),
+    );
+    return (columns: readonly Column[], cells: Cells, itself: string): PutBy["behind"] => {
+      for (const pass of speaking) {
+        const { file, every, filter } = pass;
+        if (isWhole(pass) && met.get(file)?.has(itself) === false) return { file, did: "gone" };
+        if (every || (filter !== null && (asksNothing(filter) || meets(filter, cellsAsRead(columns, cells)) === true)))
+          return { file, did: "not_found" };
+      }
+      return null;
+    };
   };
 }
 
@@ -501,7 +508,13 @@ async function hold(state: State, ctx: CallContext, meant: Meant, document: Info
         sql`SELECT r.* FROM ${PUT_BY} p JOIN ${ROW} r ON r.row = json_extract(p.keep, '$.row') WHERE p.reading = ${reading} AND p.file_no = ${fileNo}`,
       )
       .map(rowOf);
-    const ready = await readied(state, versionsOf, [data]);
+    // Rows that came in as this file was read, and were gone by it: its key stands there on a row that is kept now.
+    const notGone = state
+      .rows(
+        sql`SELECT r.* FROM ${ROW} r JOIN ${SAY} s ON s.row = r.n AND s.file = ${file} AND s.did = 'gone' WHERE r.data = ${data} AND r.into_row IS NULL AND r.frozen = 0 AND r.known IN (SELECT json_extract(keep, '$.known') FROM ${PUT_BY} WHERE reading = ${reading} AND file_no = ${fileNo} AND json_extract(keep, '$.row') IS NULL)`,
+      )
+      .map(rowOf);
+    const ready = await readied(state, [...versionsOf, ...notGone], [data]);
     const held = new Map<string, RowRow>(versionsOf.map((row) => [row.row, row]));
     const done = state.transact(ctx, (tx) => {
       if (markOf(state, register, part) !== mark) return accept(null);
@@ -516,6 +529,10 @@ async function hold(state: State, ctx: CallContext, meant: Meant, document: Info
       const kept = Number(made?.n);
       const described = describedAs(state, tx, register);
       const m: Moving = { state, tx, ctx, register, at, source: true, ready, modified: new Set() };
+      for (const row of notGone) {
+        const finding = { file, did: "not_found", text: null, isOpen: true } as const;
+        restate(m, row, { before, after, changed, finding, isNew: true });
+      }
       const counts = { added: 0, changed: 0, behind: 0 };
       for (let line = 0; ; ) {
         const page = runIn(

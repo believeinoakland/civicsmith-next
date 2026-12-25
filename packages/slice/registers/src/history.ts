@@ -7,7 +7,7 @@ import type { RowStanding } from "../contract.ts";
  *  and hasn't kept yet, of which the file says nothing until then. */
 export type Did = "reads" | "gone" | "not_found" | "unkept";
 export type Say = { readonly file: number; readonly did: Did; readonly text: number | null };
-/** The files by which something goes, of one data: each one's place, `null` out of order. */
+/** The files by which something goes, of one data, in the order it came to: each one's place, `null` out of order. */
 export type World = ReadonlyMap<number, number | null>;
 type Stands = Exclude<RowStanding["standing"], "not_read">;
 
@@ -30,8 +30,12 @@ export const TOLD: Readonly<Record<Stands, Readonly<Record<Stands, "gone" | "not
     not_found: { stands: "came_back", gone: "gone", not_found: null },
   });
 
-/** What the files up to a place say together: the text it reads as last, and what the last of them says. */
-export type Until = { readonly did: Did | null; readonly text: number | null };
+/** What the files up to a place say together: the text it reads as last, what the last of them says, and how the row
+ *  stands by all of them, `null` where none speaks. */
+export type Until = { readonly did: Did | null; readonly text: number | null; readonly standing: Stands | null };
+/** How a row stands after what one more file says of it. */
+export const standsAfter = (standing: Stands | null, did: Exclude<Did, "unkept">): Stands =>
+  STANDS[standing ?? "stands"][did];
 
 const placed = (says: readonly Say[], world: World): readonly (Say & { readonly place: number })[] =>
   says
@@ -46,7 +50,9 @@ export function until(says: readonly Say[], world: World, place: number | null):
   const before = placed(says, world).filter((say) => place === null || say.place < place);
   const last = before.at(-1);
   const read = before.findLast(({ did, text }) => did === "reads" && text !== null);
-  return { did: last?.did ?? null, text: read?.text ?? null };
+  let standing: Stands | null = null;
+  for (const { did } of before) standing = standsAfter(standing, did as Exclude<Did, "unkept">);
+  return { did: last?.did ?? null, text: read?.text ?? null, standing };
 }
 
 /** One version of a row (`RowVersion`): its text, the first file in order that has it so, and where it stands. */
@@ -67,15 +73,16 @@ export function historyOf(says: readonly Say[], world: World, alike: (a: number,
   let standing: Stands = "stands";
   const runs: { text: number; from: number }[] = [];
   for (const { did, text, file } of inOrder) {
-    standing = STANDS[standing][did as Exclude<Did, "unkept">];
+    standing = standsAfter(standing, did as Exclude<Did, "unkept">);
     if (did !== "reads" || text === null) continue;
     const last = runs.at(-1);
     if (last === undefined || !alike(last.text, text)) runs.push({ text, from: file });
   }
   const last = runs.at(-1)?.text ?? null;
+  const broughtIn = [...world.keys()];
   const beside = says
     .filter(({ file, did }) => did === "reads" && world.get(file) === null)
-    .sort((a, b) => a.file - b.file)
+    .sort((a, b) => broughtIn.indexOf(a.file) - broughtIn.indexOf(b.file))
     .flatMap(({ text, file }) => (text === null || (last !== null && alike(last, text)) ? [] : [{ text, from: file }]))
     .filter((one, at, all) => all.findIndex(({ text }) => text === one.text) === at);
   return {

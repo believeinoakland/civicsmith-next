@@ -143,8 +143,8 @@ import { startRegisters as startRegistersImpl } from "./src/start.ts";
 
 /** What this package declares to the store and to ops: its name, the corpus, its tables and its dependencies. Exported
  *  are the files read, with what each covers, its date, its standing, why it came in beside a better one and who said
- *  so; the marks left where a row was removed, and which file was read only by projects others may not see, for
- *  administrators alone; how big each register proved and when; and of each row what no file says: its id, the place of
+ *  so; the marks left where a row was removed, what was said of a file before, and the files read only by projects
+ *  others may not see, for administrators alone; how big each register proved and when; and of each row what no file says: its id, the place of
  *  each version among the files, how it stands and since when, which reading found it so, and what was filled in of its
  *  addresses. Its cells are not: they are made again from the files kept, which are exported as every document is,
  *  whoever they name. Never exported are the indexes, a file still being kept, and who removed a row under a hold. No
@@ -461,6 +461,7 @@ export const settleFile: Op<
   | CapabilityMissing
   | SourceFileUnknown
   | DocumentUnknown
+  | DocumentNotInUse
   | DocumentLimited
   | FileMisstated
   | ReasonMalformed
@@ -1058,11 +1059,16 @@ export type FileToPlace = {
   readonly listed: Instant;
 };
 
-/** Takes the handle and a file as a reading knows it, and answers it as members are told it now, as a member has
- *  settled it since: the one place that says what a file is and where it came from, for a row, a reading and an
+/** Takes the handle, a call, a register and a file as a reading knows it, and answers it as that call is told it now, as a
+ *  member has settled it since: the one place that says what a file is and where it came from, for a row, a reading and an
  *  extract. Of a document that is one arrival, the last by a fetch when it is read, else the first: its address is what
  *  capture says of it at each telling, and the rest stays as it was noted. */
-export const sourceFileOf: (registers: Registers, file: FileToPlace) => SourceFile = sourceFileOfImpl;
+export const sourceFileOf: (
+  registers: Registers,
+  ctx: CallContext,
+  register: RegisterId,
+  file: FileToPlace,
+) => SourceFile = sourceFileOfImpl;
 
 /** What tells a row among those of its part: a digest of its key, or, where it has none, of its kept cells. Rows of one
  *  `RowKnown` are told apart by their cells (`RowId`). It is a text, all of one length, and rows are compared in its
@@ -1421,8 +1427,8 @@ export const forgetNamedWords: (
 
 // ---- the slot ----
 
-/** Answers the imports of a register that the call may see: each one's parts, `null` for all, its filter, and its last
- *  reading that ended whole, `null` for none. The package that fills this applies the sight, since it alone knows whose
+/** Answers the imports of a register that the call may see: each one's parts, `null` for all, its filter, its last
+ *  reading that ended whole, `null` for none, and whether a reading is one of its own (`has`). The package that fills this applies the sight, since it alone knows whose
  *  an import is. It waits for nothing. */
 // canon:m3nb22 — A count is a disclosure
 export type ImportsSeen = (
@@ -1432,6 +1438,7 @@ export type ImportsSeen = (
   readonly parts: readonly string[] | null;
   readonly filter: RowFilter;
   readonly last: { readonly reading: ReadingId; readonly at: Instant } | null;
+  readonly has: (reading: ReadingId) => boolean;
 }[];
 
 /** Answers by what filter a reading asked a file, by its SHA-256, narrowed to the number where the file is an answer

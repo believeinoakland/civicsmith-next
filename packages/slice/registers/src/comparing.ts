@@ -25,26 +25,28 @@ import {
   displaced,
   type FileRow,
   fileAt,
+  fileCounts,
   fileHeld,
-  filesOf,
   judgeLesser,
   noteFile,
-  placedAs,
+  placedWith,
   standingNow,
   worldOf,
   writePlaces,
 } from "./files.ts";
 import { asksNothing, meets, normalFilter } from "./filter.ts";
 import { noteDescribed } from "./held.ts";
-import { historyOf, type Say, until, type World } from "./history.ts";
+import { historyOf, type Say, standsAfter, until, type World } from "./history.ts";
 import {
   alikeIn,
   covers,
   ENDED,
   jobOf,
   keyDigest,
+  keysMet,
   leaveMoves,
   type Moving,
+  passesOf,
   type Ready,
   type RowRow,
   readied,
@@ -57,7 +59,7 @@ import {
   writeSay,
 } from "./moving.ts";
 import { barKey, barsOf, bump, isBeingKept, markOf, noteChanged, rowsIn, runIn, State } from "./state.ts";
-import { BAR, DATA, FILLED, FOUND, KEPT_FILE, PASS, ROW, SETTLED } from "./tables.ts";
+import { BAR, DATA, DATA_ALONE, FILLED, FOUND, KEPT_FILE, PASS, ROW, SETTLED } from "./tables.ts";
 import { cellsOf, keptAt, textsAt } from "./texts.ts";
 import { accept, digestOf, grouped, headingForm, jsonOf, limitOf, refuse, there } from "./values.ts";
 
@@ -116,7 +118,7 @@ export const partStands: typeof C.partStands = (registers, read, part, file) => 
   );
   if (otherwise !== null) {
     state.transact(null, (tx) => {
-      setJob(tx, register, part, { job: "key", key: read.key }, "0");
+      setJob(tx, register, part, { job: "key", key: read.key, isCut: true }, "0");
       bump(tx, register, part);
       return accept(true);
     });
@@ -207,8 +209,10 @@ type Plan = {
   readonly isStale: boolean;
   readonly items: readonly Item[];
   readonly fills: readonly Fill[];
-  /** Rows that came in behind this file since its own were listed, and that it doesn't have. */
+  /** Rows that came in since this file's own were listed, some of which it may have. */
   readonly late: readonly RowRow[];
+  /** What tells the rows of this stretch that came or were dropped. */
+  readonly knowns: ReadonlySet<string>;
   readonly ready: Ready;
 };
 /** A row to be kept, as `keepRows` takes it back. */
@@ -220,17 +224,13 @@ export type ToKeep = {
 };
 export const toKeep = (keep: C.RowToKeep): ToKeep => JSON.parse(keep) as ToKeep;
 
-/** The file a stretch is of, as it is held or would be: its number, which is past every other's where it isn't held
- *  yet; and where the files of its data stand with it, whether or not anything goes by it. */
+/** The file a stretch is of, as it is held or would be, by a number that no file has: and where the files of its data
+ *  stand with it, whether or not anything goes by it. */
 const NOT_YET = Number.MAX_SAFE_INTEGER;
-type Placed = { readonly n: number; readonly held: FileRow | null; readonly before: World; readonly after: World };
-function placedWith(state: State, data: number | null, held: FileRow | null, file: C.FileToPlace): Placed {
-  const before: World = data === null ? new Map() : worldOf(state, data);
-  const n = held?.n ?? NOT_YET;
-  if (before.has(n)) return { n, held, before, after: before };
-  const others = data === null ? [] : filesOf(state, data).filter((one) => before.has(one.n));
-  const itself = held ?? { n, dated: file.dated, datedBy: null, from: file.from };
-  return { n, held, before, after: placedAs([...others, itself]) };
+export function asPlaced(state: State, data: number | null, held: FileRow | null, file: C.FileToPlace) {
+  const itself = held ?? { n: NOT_YET, dated: file.dated, datedBy: null, from: file.from };
+  const world: World = data === null ? new Map() : worldOf(state, data);
+  return { n: itself.n, after: placedWith(state, data, world, itself) };
 }
 export const setAgainstHeld: typeof C.setAgainstHeld = async (registers, _ctx, stretch) => {
   const state = State.of(registers);
@@ -240,15 +240,16 @@ export const setAgainstHeld: typeof C.setAgainstHeld = async (registers, _ctx, s
   const mark = markOf(state, register, part);
   const data = dataHeld(state, register, file.data);
   const held = fileHeld(state, register, part, file.from);
-  const placed = placedWith(state, data, held, file);
+  const placed = asPlaced(state, data, held, file);
   const place = placed.after.get(placed.n) ?? null;
 
   const came = notBarred(state, register, part, stretch.came);
-  const cells = new Map(came.taken.map((one) => [one, cellsKept(one.kept)]));
-  const knowns = [...stretch.came, ...stretch.covered].map(({ known }) => known).concat(stretch.dropped);
+  const cells = new Map(stretch.came.map((one) => [one, cellsKept(one.kept)]));
+  const knownsCome = [...stretch.came.map(({ known }) => known), ...stretch.dropped];
+  const knowns = [...knownsCome, ...stretch.covered.map(({ known }) => known)];
   const all = data === null ? [] : rowsKnown(state, data, knowns).filter((row) => row.into === null && !row.frozen);
-  const late = data === null || upTo !== null || place === null ? [] : latecomers(state, data, file.listed, all);
-  const ready = await readied(state, [...all, ...late], data === null ? [] : [data]);
+  const late = data === null || upTo !== null || place === null ? [] : latecomers(state, data, file.listed);
+  const ready = await readied(state, unique([...all, ...late]), data === null ? [] : [data]);
   const lateTexts = late.flatMap(({ n }) =>
     (ready.says.get(n) ?? []).flatMap(({ text }) => ready.texts.get(text ?? -1) ?? []),
   );
@@ -262,6 +263,11 @@ export const setAgainstHeld: typeof C.setAgainstHeld = async (registers, _ctx, s
   const keep: ToKeep[] = [];
   const covered = new Set(stretch.covered.map(({ row }) => row));
   const cameBy = grouped(came.taken, ({ known }) => known);
+  const isTaken = new Set(came.taken);
+  const barredBy = grouped(
+    stretch.came.filter((one) => !isTaken.has(one)),
+    ({ known }) => known,
+  );
   const allBy = grouped(stretch.came, ({ known }) => known);
   const droppedBy = grouped(stretch.dropped, (known) => known);
   const heldBy = grouped(all, ({ known }) => known);
@@ -271,53 +277,69 @@ export const setAgainstHeld: typeof C.setAgainstHeld = async (registers, _ctx, s
   const metAt = (row: RowRow) => {
     const says = ready.says.get(row.n) ?? [];
     const own = says.find((say) => say.file === placed.n && say.did !== "unkept") ?? null;
+    const isUnkept = says.some((say) => say.file === placed.n && say.did === "unkept");
     const history = historyOf(says, placed.after, alike);
     if (place === null) {
       const latest = history.runs[0]?.text ?? null;
-      return { own, before: { did: null, text: latest }, next: null, isLast: false } as const;
+      const before = { did: null, text: latest, standing: history.standing };
+      return { own, isUnkept, before, next: null, beside: [], isLast: false } as const;
     }
     const before = until(says, placed.after, place);
+    // Of a row that no file in order has, the texts that those out of order have.
+    const beside = history.runs.every(({ order }) => order === "out_of_order")
+      ? history.runs.map(({ text }) => text)
+      : [];
     const later = [...placed.after]
       .filter(([, at]) => at !== null && at > place)
       .sort(([, a], [, b]) => (a ?? 0) - (b ?? 0));
     for (const [other] of later) {
       const said = says.find((say) => say.file === other && say.did !== "unkept");
-      if (said !== undefined) return { own, before, next: said, isLast: false } as const;
+      if (said !== undefined) return { own, isUnkept, before, next: said, beside, isLast: false } as const;
       if (spoke(state, ready, row, other))
-        return { own, before, next: { ...before, file: other }, isLast: false } as const;
+        return { own, isUnkept, before, next: { ...before, file: other }, beside, isLast: false } as const;
     }
-    return { own, before, next: null, isLast: true } as const;
+    return { own, isUnkept, before, next: null, beside, isLast: true } as const;
   };
   /** Whether nothing need be written for it to be told that this file found a row as it stood. */
   const isImplied = (row: RowRow): boolean => row.came < file.listed && covered.has(row.row);
 
-  const pair = (row: RowRow, one: C.RowArrived): void => {
-    const { own, before, next, isLast } = metAt(row);
+  const pair = (row: RowRow, one: C.RowArrived, isBarred = false): void => {
+    const { own, isUnkept, before, next, beside, isLast } = metAt(row);
     const reads = (text: number | null): boolean => text !== null && same(one, text);
     const say = (text: number | null, ifOpen = false): void => {
       items.push({ row, did: "reads", text, ifOpen });
       counts.held += 1;
     };
-    const shown = [own?.text ?? null, before.text, next?.text ?? null].find(reads) ?? null;
+    const shown = [own?.text ?? null, before.text, next?.text ?? null, ...beside].find(reads) ?? null;
     if (shown !== null)
       fills.push(...fillsOf(there(cells.get(one), "its cells"), there(ready.texts.get(shown), "a text")));
     if (own !== null && own.did === "reads" && reads(own.text)) counts.held += 1;
     else if (reads(before.text) && (place === null || before.did === "reads")) {
-      if (own === null && place !== null && isImplied(row)) counts.held += 1;
+      if (own === null && !isUnkept && place !== null && isImplied(row)) counts.held += 1;
       else say(before.text, own === null);
     } else if (reads(before.text)) say(before.text);
     else if (next !== null && next.did === "reads" && reads(next.text)) say(next.text);
-    else {
+    // It is held so beside the others already, which is kept no second time.
+    else if (beside.some(reads))
+      say(beside.find(reads) ?? null, own === null && before.did === null && row.standing === "stands");
+    else if (isBarred) {
+      // It reads otherwise, by what may not come in again: of that nothing is kept or said.
+      if (own === null) items.push({ row, did: "unkept", text: null, ifOpen: false });
+      counts.held += 1;
+    } else {
       keep.push({ row: row.row, known: one.known, line: one.line, kept: one.kept });
-      if (own === null) items.push({ row, did: "unkept", text: null, ifOpen: true });
+      if (own === null) items.push({ row, did: "unkept", text: null, ifOpen: false });
       counts[isLast ? "changed" : "behind"] += 1;
     }
   };
   const missing = (row: RowRow, isTold: boolean): void => {
     const did = isTold ? "gone" : "not_found";
-    const { own, before, isLast } = metAt(row);
-    const isSame = own === null ? place !== null && before.did === did : own.did === did;
-    if (!isSame) items.push({ row, did, text: null, ifOpen: false });
+    const { own, isUnkept, before, isLast } = metAt(row);
+    const isSame = own === null ? !isUnkept && place !== null && before.did === did : own.did === did;
+    // Where the row stands as it stood, nothing moves by it: that is written only of a reading every member may know.
+    const isAsItWas =
+      own === null && (before.standing === null || standsAfter(before.standing, did) === before.standing);
+    if (!isSame) items.push({ row, did, text: null, ifOpen: isAsItWas });
     const isMoved = !isSame && isLast && row.standing !== did && row.standing !== "gone";
     if (isMoved || (isLast && did === "gone" && row.standing === "not_found"))
       counts[isTold ? "gone" : "notFound"] += 1;
@@ -359,6 +381,19 @@ export const setAgainstHeld: typeof C.setAgainstHeld = async (registers, _ctx, s
         keep.push({ row: null, known: other.known, line: other.line, kept: other.kept });
         counts.added += 1;
       }
+    // A row under a key that may not come in again is there all the same, so it isn't missed: one of another year may be
+    // held under that key.
+    const passed = new Set(barredBy.get(known) ?? []);
+    for (const agrees of [true, false])
+      for (const other of unmet) {
+        if (!covered.has(other.row)) continue;
+        const texts = (ready.says.get(other.n) ?? []).flatMap(({ text }) => (text === null ? [] : [text]));
+        const itself = [...passed].find((one) => !agrees || texts.some((text) => same(one, text)));
+        if (itself === undefined) continue;
+        passed.delete(itself);
+        unmet.delete(other);
+        pair(other, itself, true);
+      }
     // 3. What did not come, where this file speaks for it.
     for (const other of unmet)
       if (covered.has(other.row)) missing(other, file.speaks === "whole" && read.key.length > 0 && stood === 0);
@@ -378,6 +413,7 @@ export const setAgainstHeld: typeof C.setAgainstHeld = async (registers, _ctx, s
     items,
     fills,
     late,
+    knowns: new Set(knownsCome),
     ready: { ...ready, cells: new Map([...ready.cells, ...lateCells]) },
   };
   state.memo.set(compared, plan);
@@ -404,13 +440,11 @@ export function notBarred<T extends { readonly known: string; readonly kept: C.R
   const taken = came.filter((_, at) => !(bars[at] as readonly string[]).some((bar) => stands.has(bar)));
   return { taken, passedOver: came.length - taken.length };
 }
-const latecomers = (state: State, data: number, listed: string, met: readonly RowRow[]): readonly RowRow[] => {
-  const known = new Set(met.map(({ n }) => n));
-  return state
+const latecomers = (state: State, data: number, listed: string): readonly RowRow[] =>
+  state
     .rows(sql`SELECT * FROM ${ROW} WHERE data = ${data} AND came >= ${listed} AND into_row IS NULL AND frozen = 0`)
-    .map(rowOf)
-    .filter(({ n }) => !known.has(n));
-};
+    .map(rowOf);
+const unique = (rows: readonly RowRow[]): readonly RowRow[] => [...new Map(rows.map((row) => [row.n, row])).values()];
 
 /** Whether a row that came reads as a text held. One kept by other columns than the register has now is compared by
  *  those both have, whose cells are read first where what came lacks one of them. */
@@ -478,15 +512,33 @@ export const markRows: typeof C.markRows = (registers, open, ctx, reading, compa
   const n = noteFile(state, tx, register, file);
   const { data } = there(fileAt(state, n), "the file");
   runIn(tx, sql`UPDATE ${DATA} SET keyed = ${keyDigest(read.key)} WHERE data = ${data} AND keyed IS NULL`);
+  // No row is held of data that nothing goes by, so none is known there by another key.
+  runIn(tx, sql`UPDATE ${DATA_ALONE} SET keyed = ${keyDigest(read.key)} WHERE data = ${data}`);
   const { isOpen, isEvery, filter } = notePass(state, tx, reading, plan, n, data, compared.keep.length);
 
   const items = plan.items.filter(({ ifOpen }) => isOpen || !ifOpen);
   const isKeyed = read.key.length > 0;
-  if (isOpen && plan.upTo === null)
+  if (isOpen && plan.upTo === null && plan.late.length > 0) {
+    const isWhole = file.speaks === "whole" && isKeyed && asksNothing(filter);
+    const world = placedWith(state, data, worldOf(state, data), there(fileAt(state, n), "the file"));
+    const passes = passesOf(state, data).get(n) ?? [];
+    // Of a key that the file has on another row it can't tell that this one is gone; `keepRows` says so of one it adds.
+    const met = isWhole
+      ? keysMet(
+          state,
+          data,
+          n,
+          plan.late.map(({ known }) => known),
+          world,
+          passes,
+        )
+      : null;
+    const paired = new Set(plan.items.map(({ row }) => row.n));
     for (const row of plan.late) {
       const says = ready.says.get(row.n) ?? [];
       const pass = {
         file: n,
+        sha: file.from.sha256,
         reading,
         data,
         open: true,
@@ -497,15 +549,18 @@ export const markRows: typeof C.markRows = (registers, open, ctx, reading, compa
         upto: ENDED,
         owed: 0,
       };
-      if (says.some((say) => say.file === n) || !covers(state, ready, row.n, pass, file.from.sha256)) continue;
-      const did = file.speaks === "whole" && isKeyed && asksNothing(filter) ? "gone" : "not_found";
-      items.push({ row, did, text: null, ifOpen: true });
+      if (paired.has(row.n) || says.some((say) => say.file === n) || !covers(state, ready, row.n, pass)) continue;
+      const isGone = met !== null && !met.has(row.known) && !plan.knowns.has(row.known);
+      items.push({ row, did: isGone ? "gone" : "not_found", text: null, ifOpen: true });
     }
+  }
   const counts = isOpen || items.some(({ did }) => did !== "unkept");
   const { before, after, changed } = counts
     ? takePlace(state, tx, register, part, n)
     : { before: worldOf(state, data), after: worldOf(state, data), changed: [] };
-  if (!wasHeld) judgeLesser(state, tx, n, after.has(n) ? after : new Map([...after, [n, null]]));
+  // One that a hidden project's reading noted is judged again as something goes by it, by the files held then.
+  if (!wasHeld || (after.has(n) && !before.has(n)))
+    judgeLesser(state, tx, n, placedWith(state, data, after, there(fileAt(state, n), "the file")));
 
   const m: Moving = { state, tx, ctx, register, at, source: true, ready, modified: new Set() };
   for (const { row, did, text } of items) {
@@ -529,7 +584,7 @@ export const markRows: typeof C.markRows = (registers, open, ctx, reading, compa
   if (isOpen) for (const fill of plan.fills) writeFill(tx, fill, at);
   if (changed.length > 0)
     displace(state, tx, { register, part, data, before, changed, done: items.map(({ row }) => row.row) });
-  if (items.length > 0) noteChanged(tx, register, at);
+  if (counts && items.length > 0) noteChanged(tx, register, at);
   if (items.length > 0 || !wasHeld || before !== after) bump(tx, register, part);
   return accept(true);
 };
@@ -560,13 +615,15 @@ function notePass(
 /** Gives a file its place among those by which something goes, and answers where they stood and stand, and which others
  *  lost or gained a place by it. */
 export function takePlace(state: State, tx: Moving["tx"], register: string, part: string, n: number) {
-  const { data } = there(fileAt(state, n), "the file");
+  const file = there(fileAt(state, n), "the file");
+  const { data } = file;
   const before = worldOf(state, data);
-  if (before.has(n)) return { before, after: before, changed: [] };
-  const after = placedAs(filesOf(state, data).filter((one) => one.n === n || before.has(one.n)));
+  if (before.has(n)) return { data, before, after: before, changed: [] };
+  const after = placedWith(state, data, before, file);
+  fileCounts(tx, file);
   writePlaces(tx, before, after);
   bump(tx, register, part);
-  return { before, after, changed: displaced(before, after) };
+  return { data, before, after, changed: displaced(before, after) };
 }
 /** Leaves the rows of files that lost or gained a place to be moved, but for those moved here. */
 export function displace(

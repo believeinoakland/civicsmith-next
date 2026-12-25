@@ -2,7 +2,7 @@
 import type { ExpungeGround } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type RowRow, rowOf } from "./moving.ts";
+import { type RowRow, rootOf, rowOf } from "./moving.ts";
 import { parsed, type State, textOrNull } from "./state.ts";
 import { REMOVED, ROW } from "./tables.ts";
 import { accept, coded, refuse, said } from "./values.ts";
@@ -30,10 +30,8 @@ export function removedAs(state: State, id: string): Removed | null {
 /** The row that an id names, by whatever period its data is held under now. */
 // canon:nnapet — The store is accretive
 export function rowHeld(state: State, id: string): RowRow | null {
-  const row = state.one(
-    sql`SELECT r.* FROM ${ROW} o JOIN ${ROW} r ON r.n = coalesce(o.into_row, o.n) WHERE o.row = ${id}`,
-  );
-  return row === null ? null : rowOf(row);
+  const row = state.one(sql`SELECT * FROM ${ROW} WHERE row = ${id}`);
+  return row === null ? null : rootOf(state, rowOf(row));
 }
 export const removedAlready = ({ ground, at }: Pick<Removed, "ground" | "at">) =>
   refuse("row_removed", { facts: [coded("ground", ground.ground), said("at", at)] });

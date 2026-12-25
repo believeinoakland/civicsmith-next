@@ -8,7 +8,8 @@
 //   what a file says of itself                       `dated` and `standing` of `file`, as it was first read
 //   what a member said of it                         `dated_by`, `standing_by`, `confirmed`, `why` of `file`; before: `settled`
 //   where a file stands among the others             `placesOf` of `src/order.ts` alone, kept in `placed`
-//   whether anything goes by a file                  that it stands in `placed`
+//   whether anything goes by a file                  that it stands in `placed`; then it is in `file`, else in `file_alone`
+//   which of two files was brought in first          `nth` of `placed`: as something came to go by it
 //   which files were the better as a file came in    `lesser`
 //   by whose reading a file was read, and how far    `pass`
 //   what a file says of a row                        `say`, or where nothing is written `spoke` of `src/moving.ts`; to a
@@ -32,7 +33,6 @@ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
-  type HoldAnswer,
   parseActor,
   type Row,
   read,
@@ -69,9 +69,6 @@ export class State {
   seen: C.ImportsSeen | null = null;
   asked: C.AskedOfFile | null = null;
   readonly released: ReturnType<typeof useReader>;
-  /** What this call takes out of a document that gives way in the same commit, by the document: `forgetting.ts` hands it
-   *  the transaction and what the litigation hold's check answered. */
-  readonly giving = new Map<string, (tx: Transaction, hold: HoldAnswer) => void>();
   /** What was worked out for a caller and is asked for again by the very value it was given. */
   readonly memo = new WeakMap<object, unknown>();
   constructor(given: C.RegistersStart) {
@@ -126,6 +123,17 @@ export class State {
     } catch {
       return [];
     }
+  }
+  /** Which readings are of an import that a call sees. */
+  readingsSeen(ctx: CallContext | null, register: string): (reading: string) => boolean {
+    const seen = this.importsSeen(ctx, register);
+    return (reading) => {
+      try {
+        return seen.some(({ has }) => has(reading as C.ReadingId));
+      } catch {
+        return false;
+      }
+    };
   }
   askedOf(reading: string, sha: string): ReturnType<C.AskedOfFile> | null {
     if (this.asked === null) return null;

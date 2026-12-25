@@ -4,12 +4,12 @@ import { type When } from "@civicsmith/found-civil-time";
 import { documentFacts } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Row, type Statement, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { World } from "./history.ts";
 import { goesBy, isBetter, placesOf } from "./order.ts";
 import { parsed, runIn, type State, textOrNull } from "./state.ts";
-import { DATA, FILE, LESSER, PASS, PLACED } from "./tables.ts";
+import { DATA, DATA_ALONE, FILE, FILE_ALONE, LESSER, PASS, PLACED } from "./tables.ts";
 import { digestOf, jsonOf } from "./values.ts";
 
 // ---- the data a file holds ----
@@ -19,21 +19,34 @@ import { digestOf, jsonOf } from "./values.ts";
 export const spanOf = (covers: C.FileCovers): string =>
   covers.covers === "as_it_stands" ? "as_it_stands" : `${covers.period.start}/${covers.period.end}`;
 export function dataHeld(state: State, register: string, of: C.DataOf): number | null {
-  const row = state.one(
-    sql`SELECT data FROM ${DATA} WHERE register = ${register} AND part = ${of.part} AND span = ${spanOf(of.covers)}`,
+  const [row] = [DATA, DATA_ALONE].flatMap((table) =>
+    state.rows(
+      sql`SELECT data FROM ${table} WHERE register = ${register} AND part = ${of.part} AND span = ${spanOf(of.covers)}`,
+    ),
   );
-  return row === null ? null : Number(row.data);
+  return row === undefined ? null : Number(row.data);
 }
-/** The data, noted where it is new. */
-export function dataNoted(state: State, tx: Transaction, register: string, of: C.DataOf): number {
+/** The data, noted where it is new; `counts` where something goes by the file it is noted for. */
+export function dataNoted(state: State, tx: Transaction, register: string, of: C.DataOf, counts: boolean): number {
   const held = dataHeld(state, register, of);
-  if (held !== null) return held;
-  const [made] = runIn(
+  if (held !== null) {
+    if (counts) dataCounts(tx, held);
+    return held;
+  }
+  const data = numberDrawn(state);
+  runIn(
     tx,
-    sql`INSERT INTO ${DATA} (register, part, span, covers) VALUES (${register}, ${of.part}, ${spanOf(of.covers)}, ${jsonOf(of.covers)}) RETURNING data`,
+    sql`INSERT INTO ${counts ? DATA : DATA_ALONE} (data, register, part, span, covers) VALUES (${data}, ${register}, ${of.part}, ${spanOf(of.covers)}, ${jsonOf(of.covers)})`,
   );
-  return Number(made?.data);
+  return data;
 }
+/** Data that something goes by from now on stands where every member may know of it. */
+function dataCounts(tx: Transaction, data: number): void {
+  runIn(tx, sql`INSERT INTO ${DATA} SELECT * FROM ${DATA_ALONE} WHERE data = ${data}`);
+  runIn(tx, sql`DELETE FROM ${DATA_ALONE} WHERE data = ${data}`);
+}
+/** A number that tells nothing of those given before it, and below any that `src/comparing.ts` sets aside. */
+const numberDrawn = (state: State): number => Number.parseInt(state.drawn().slice(0, 12), 16);
 
 // ---- a file ----
 
@@ -84,22 +97,65 @@ const fileOf = (row: Row): FileRow => ({
     of: String(row.whole) as C.SourceFile["of"],
   },
 });
-export function fileAt(state: State, n: number): FileRow | null {
-  const row = state.one(sql`SELECT f.*, d.covers FROM ${FILE} f JOIN ${DATA} d ON d.data = f.data WHERE f.n = ${n}`);
-  return row === null ? null : fileOf(row);
+const TABLES_OF = [
+  [FILE, DATA],
+  // The data may be held by a file that counts too, and then stands among those.
+  [FILE_ALONE, DATA],
+  [FILE_ALONE, DATA_ALONE],
+] as const;
+/** Files, whether or not something goes by them, in the order something came to; then those by which nothing does, as
+ *  they were read. */
+function filesWhere(
+  state: State,
+  statement: (file: TableDeclaration, data: TableDeclaration, placed: TableDeclaration) => Statement,
+): readonly FileRow[] {
+  const nth = (row: Row): number => (row.nth === null || row.nth === undefined ? Number.MAX_VALUE : Number(row.nth));
+  return TABLES_OF.flatMap(([file, data]) => state.rows(statement(file, data, PLACED)))
+    .sort((a, b) => Math.sign(nth(a) - nth(b)) || (String(a.at) < String(b.at) ? -1 : 1))
+    .map(fileOf);
 }
+export const fileAt = (state: State, n: number): FileRow | null =>
+  filesWhere(
+    state,
+    (file, data) =>
+      sql`SELECT f.*, d.covers, NULL AS nth FROM ${file} f JOIN ${data} d ON d.data = f.data WHERE f.n = ${n}`,
+  )[0] ?? null;
+/** The file of an id. */
+export const fileNamed = (state: State, id: string): FileRow | null =>
+  filesWhere(
+    state,
+    (file, data) =>
+      sql`SELECT f.*, d.covers, NULL AS nth FROM ${file} f JOIN ${data} d ON d.data = f.data WHERE f.file = ${id}`,
+  )[0] ?? null;
 export const filesHeld = (state: State, register: string, part: string | null): readonly FileRow[] =>
-  state
-    .rows(
-      sql`SELECT f.*, d.covers FROM ${FILE} f JOIN ${DATA} d ON d.data = f.data WHERE f.register = ${register} AND (${part} IS NULL OR f.part = ${part}) ORDER BY f.n`,
-    )
-    .map(fileOf);
+  filesWhere(
+    state,
+    (file, data, placed) =>
+      sql`SELECT f.*, d.covers, p.nth FROM ${file} f JOIN ${data} d ON d.data = f.data LEFT JOIN ${placed} p ON p.file = f.n WHERE f.register = ${register} AND (${part} IS NULL OR f.part = ${part})`,
+  );
 export const filesOf = (state: State, data: number): readonly FileRow[] =>
-  state
-    .rows(
-      sql`SELECT f.*, d.covers FROM ${FILE} f JOIN ${DATA} d ON d.data = f.data WHERE f.data = ${data} ORDER BY f.n`,
-    )
-    .map(fileOf);
+  filesWhere(
+    state,
+    (file, of, placed) =>
+      sql`SELECT f.*, d.covers, p.nth FROM ${file} f JOIN ${of} d ON d.data = f.data LEFT JOIN ${placed} p ON p.file = f.n WHERE f.data = ${data}`,
+  );
+/** The files read from a document. */
+export const filesFrom = (state: State, document: string): readonly FileRow[] =>
+  filesWhere(
+    state,
+    (file, data) =>
+      sql`SELECT f.*, d.covers, NULL AS nth FROM ${file} f JOIN ${data} d ON d.data = f.data WHERE f.document = ${document}`,
+  );
+/** Changes what is held of a file, wherever it stands. */
+export function changeFile(tx: Transaction, statement: (file: TableDeclaration) => Statement): void {
+  for (const table of [FILE, FILE_ALONE]) runIn(tx, statement(table));
+}
+/** Something goes by a file from now on. */
+export function fileCounts(tx: Transaction, { n, data }: Pick<FileRow, "n" | "data">): void {
+  dataCounts(tx, data);
+  runIn(tx, sql`INSERT INTO ${FILE} SELECT * FROM ${FILE_ALONE} WHERE n = ${n}`);
+  runIn(tx, sql`DELETE FROM ${FILE_ALONE} WHERE n = ${n}`);
+}
 
 /** Whether this program read a file at its source itself, so that when it was given is its date. */
 const isGiven = (from: Pick<C.FileReadFrom, "arrival">): boolean => from.arrival === null;
@@ -107,12 +163,12 @@ const isGiven = (from: Pick<C.FileReadFrom, "arrival">): boolean => from.arrival
  *  source when that gave it too; and of a document when its source last changed it. */
 const sameAs = (from: C.FileReadFrom): string =>
   digestOf([from.inside, from.sha256, isGiven(from) ? ["given", from.at] : ["changed", from.changed]]);
-export function fileHeld(state: State, register: string, part: string, from: C.FileReadFrom): FileRow | null {
-  const row = state.one(
-    sql`SELECT f.*, d.covers FROM ${FILE} f JOIN ${DATA} d ON d.data = f.data WHERE f.register = ${register} AND f.part = ${part} AND f.same = ${sameAs(from)}`,
-  );
-  return row === null ? null : fileOf(row);
-}
+export const fileHeld = (state: State, register: string, part: string, from: C.FileReadFrom): FileRow | null =>
+  filesWhere(
+    state,
+    (file, data) =>
+      sql`SELECT f.*, d.covers, NULL AS nth FROM ${file} f JOIN ${data} d ON d.data = f.data WHERE f.register = ${register} AND f.part = ${part} AND f.same = ${sameAs(from)}`,
+  )[0] ?? null;
 
 export const datedNow = (file: Pick<FileRow, "dated" | "datedBy">): C.FileDate => file.datedBy ?? file.dated;
 export const standingNow = (file: Pick<FileRow, "standing" | "standingBy">): C.FileStanding =>
@@ -122,29 +178,43 @@ export const dateOf = (file: Pick<FileRow, "dated" | "datedBy" | "from">): When 
 
 // ---- where a file stands ----
 
-/** Where the files of one data stand now, as the table has it. */
+/** Where the files of one data stand now, as the table has it, in the order something came to go by them. */
 export const worldOf = (state: State, data: number): World =>
   new Map(
     state
-      .rows(sql`SELECT p.file, p.place FROM ${PLACED} p JOIN ${FILE} f ON f.n = p.file WHERE f.data = ${data}`)
+      .rows(
+        sql`SELECT p.file, p.place FROM ${PLACED} p JOIN ${FILE} f ON f.n = p.file WHERE f.data = ${data} ORDER BY p.nth`,
+      )
       .map(({ file, place }) => [Number(file), place === null ? null : Number(place)]),
   );
-/** Where they would stand were these the files by which something goes. */
-export const placedAs = (files: readonly Pick<FileRow, "n" | "dated" | "datedBy" | "from">[]): World =>
-  placesOf(files.map((file) => ({ n: file.n, on: dateOf(file) })));
+/** Where they would stand were these the files by which something goes, given in the order it came to. */
+export function placedAs(files: readonly Pick<FileRow, "n" | "dated" | "datedBy" | "from">[]): World {
+  const places = placesOf(files.map((file, at) => ({ n: at, on: dateOf(file) })));
+  return new Map(files.map(({ n }, at) => [n, places.get(at) ?? null]));
+}
+/** Where the files of some data would stand with one more, or stand with it. */
+export function placedWith(
+  state: State,
+  data: number | null,
+  world: World,
+  file: Parameters<typeof placedAs>[0][number],
+) {
+  if (world.has(file.n)) return world;
+  return placedAs([...(data === null ? [] : filesOf(state, data)).filter(({ n }) => world.has(n)), file]);
+}
 /** The files whose place another file's coming, going or date took or gave: all others keep their order. */
 export const displaced = (before: World, after: World): readonly number[] =>
   [...after].flatMap(([file, place]) => {
     const was = before.get(file);
     return was !== undefined && (was === null) !== (place === null) ? [file] : [];
   });
+/** Writes where files stand; one that is new among them comes after all others in the order they were brought in. */
 export function writePlaces(tx: Transaction, before: World, after: World): void {
-  for (const file of before.keys()) if (!after.has(file)) runIn(tx, sql`DELETE FROM ${PLACED} WHERE file = ${file}`);
   for (const [file, place] of after)
-    if (before.get(file) !== place)
+    if (!before.has(file) || before.get(file) !== place)
       runIn(
         tx,
-        sql`INSERT INTO ${PLACED} (file, place) VALUES (${file}, ${place}) ON CONFLICT (file) DO UPDATE SET place = excluded.place`,
+        sql`INSERT INTO ${PLACED} (file, place, nth) SELECT ${file}, ${place}, coalesce(max(nth), 0) + 1 FROM ${PLACED} WHERE true ON CONFLICT (file) DO UPDATE SET place = excluded.place`,
       );
 }
 
@@ -172,22 +242,23 @@ export function noteFile(state: State, tx: Transaction, register: string, file: 
   const held = fileHeld(state, register, file.data.part, file.from);
   if (held !== null) {
     if (held.why === null && file.reason !== null)
-      runIn(tx, sql`UPDATE ${FILE} SET why = ${jsonOf(file.reason)} WHERE n = ${held.n}`);
+      changeFile(tx, (table) => sql`UPDATE ${table} SET why = ${jsonOf(file.reason)} WHERE n = ${held.n}`);
     return held.n;
   }
   const { from } = file;
-  const data = dataNoted(state, tx, register, file.data);
+  const data = dataNoted(state, tx, register, file.data, false);
+  const n = numberDrawn(state);
   const isBy = file.dated.dated === "member";
   const standingBy = file.standing.by === null ? null : jsonOf(file.standing);
-  const [made] = runIn(
+  runIn(
     tx,
-    sql`INSERT INTO ${FILE} (file, register, part, same, data, confirmed, dated, dated_by, standing, standing_by, why, came, at, address, changed, document, arrival, inside, bytes, sha256, whole)
-      VALUES (${`file_${state.drawn().slice(0, 24)}`}, ${register}, ${file.data.part}, ${sameAs(from)}, ${data}, ${file.confirmed === null ? null : jsonOf(file.confirmed)},
+    sql`INSERT INTO ${FILE_ALONE} (n, file, register, part, same, data, confirmed, dated, dated_by, standing, standing_by, why, came, at, address, changed, document, arrival, inside, bytes, sha256, whole)
+      VALUES (${n}, ${`file_${state.drawn().slice(0, 24)}`}, ${register}, ${file.data.part}, ${sameAs(from)}, ${data}, ${file.confirmed === null ? null : jsonOf(file.confirmed)},
         ${jsonOf(isBy ? readDate(from) : file.dated)}, ${isBy ? jsonOf(file.dated) : null},
         ${standingBy === null ? jsonOf(file.standing) : UNDETERMINED}, ${standingBy}, ${file.reason === null ? null : jsonOf(file.reason)},
-        ${from.came}, ${from.at}, ${from.address}, ${from.changed}, ${from.document}, ${from.arrival}, ${from.inside}, ${from.bytes}, ${from.sha256}, ${from.of}) RETURNING n`,
+        ${from.came}, ${from.at}, ${from.address}, ${from.changed}, ${from.document}, ${from.arrival}, ${from.inside}, ${from.bytes}, ${from.sha256}, ${from.of})`,
   );
-  return Number(made?.n);
+  return n;
 }
 const UNDETERMINED = jsonOf({ standing: "undetermined", words: null, passage: null, by: null });
 /** The date of a file that a member dated before it was first noted, as it would be without their word: what is known of
@@ -197,16 +268,16 @@ const readDate = ({ arrival, at }: C.FileReadFrom): C.FileDate =>
 
 // ---- what is told of a file ----
 
-/** Whether a file is told to a call: something goes by it; or the call sees a reading of it, being the last of an
- *  import it sees, or one of an import that every member may see now. */
+/** Whether a file is told to a call: something goes by it; or the call sees a reading of it, as one of an import it sees,
+ *  or that every member may see now. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export function isTold(state: State, ctx: CallContext, file: FileRow, places: World): boolean {
   if (places.has(file.n)) return true;
   const readings = state
     .rows(sql`SELECT reading FROM ${PASS} WHERE file = ${file.n}`)
     .map(({ reading }) => String(reading));
-  const seen = new Set(state.importsSeen(ctx, file.register).map(({ last }) => last?.reading as string | undefined));
-  return readings.some((reading) => seen.has(reading) || state.askedOf(reading, file.sha256)?.open === true);
+  const isSeen = state.readingsSeen(ctx, file.register);
+  return readings.some((reading) => isSeen(reading) || state.askedOf(reading, file.sha256)?.open === true);
 }
 
 type Known = Pick<
@@ -253,19 +324,18 @@ export function orderIn(places: World, n: number): C.FileOrder | null {
   if (place === null) return "out_of_order";
   return [...places.values()].some((other) => other !== null && other > place) ? "earlier" : "last";
 }
-/** Why a file came in beside a better one: the reason, or that none was given where a better one is told to this call;
- *  with no call, to every member. */
-function whyOf(state: State, ctx: CallContext | null, file: FileRow, places: World): C.WhyLesser {
+/** Why a file came in beside a better one: the reason, or that none was given where a better one is told to this call. */
+function whyOf(state: State, ctx: CallContext, file: FileRow, places: World): C.WhyLesser {
   if (file.why !== null) return file.why;
   const better = state.rows(sql`SELECT than FROM ${LESSER} WHERE file = ${file.n}`).map(({ than }) => Number(than));
   const isKnown = better.some((n) => {
     if (places.has(n)) return true;
-    const other = ctx === null ? null : fileAt(state, n);
-    return ctx !== null && other !== null && isTold(state, ctx, other, places);
+    const other = fileAt(state, n);
+    return other !== null && isTold(state, ctx, other, places);
   });
   return isKnown ? "none_given" : "none_needed";
 }
-export const tellFile = (state: State, ctx: CallContext | null, file: FileRow, places: World): C.SourceFile =>
+export const tellFile = (state: State, ctx: CallContext, file: FileRow, places: World): C.SourceFile =>
   toldOf(state, file, { file: file.file, order: orderIn(places, file.n), why: whyOf(state, ctx, file, places) });
 export const nameFile = (told: C.SourceFile): C.FileNamed => ({
   file: told.file,
@@ -278,15 +348,11 @@ export const documentsLimited = (state: State, document: string): boolean | null
   return facts === null ? null : facts.limitedTo !== null;
 };
 
-/** A file as a reading knows it, as members are told it now: as it is held, or, before it is, as it would be, by an id
- *  that names no file yet. Two registers may have read one document as a part of one name; of these the last is told. */
-export function sourceOf(state: State, file: C.FileToPlace): C.SourceFile {
-  const same = sameAs(file.from);
-  const row = state.one(
-    sql`SELECT n FROM ${FILE} WHERE part = ${file.data.part} AND same = ${same} ORDER BY n DESC LIMIT 1`,
-  );
-  const held = row === null ? null : fileAt(state, Number(row.n));
-  if (held !== null) return tellFile(state, null, held, worldOf(state, held.data));
+/** A file of a register as a reading knows it, as a call is told it now: as it is held, or, before it is, as it would be,
+ *  by an id that names no file yet. */
+export function sourceOf(state: State, ctx: CallContext, register: string, file: C.FileToPlace): C.SourceFile {
+  const held = fileHeld(state, register, file.data.part, file.from);
+  if (held !== null) return tellFile(state, ctx, held, worldOf(state, held.data));
   const known = {
     part: file.data.part,
     covers: file.data.covers,
@@ -299,7 +365,7 @@ export function sourceOf(state: State, file: C.FileToPlace): C.SourceFile {
     whole: file.from.of,
   };
   return toldOf(state, known, {
-    file: `file_${same}` as C.SourceFileId,
+    file: `file_${sameAs(file.from)}` as C.SourceFileId,
     order: null,
     why: file.reason ?? "none_needed",
   });

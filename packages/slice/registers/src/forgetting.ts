@@ -14,10 +14,10 @@ import {
 import type { FileStanding } from "@civicsmith/slice-register-list";
 import { bar, leaveBarring } from "./barring.ts";
 import { giveWayToMembers, letFileGo } from "./copies.ts";
-import { fileAt } from "./files.ts";
+import { changeFile, fileAt, filesFrom } from "./files.ts";
 import { type Barring, jobOf } from "./moving.ts";
 import { bump, moveKept, noteChanged, parsed, runIn, type State } from "./state.ts";
-import { FILE, KEPT_FILE, MEANT, PUT_BY, SETTLED } from "./tables.ts";
+import { KEPT_FILE, MEANT, PUT_BY, REMOVED, SETTLED, UNDER_HOLD } from "./tables.ts";
 import { keptOfRow } from "./texts.ts";
 import { jsonOf, must } from "./values.ts";
 
@@ -29,15 +29,32 @@ export const forgetter =
   (state: State): DocumentForgetter =>
   (open, document, ground, by, hold) => {
     const tx = joinTransaction(open, state.given.store);
-    // A file that a member's removal of a row gives up: its copy stands in its place already.
-    const giving = state.giving.get(document);
-    if (giving !== undefined) return giving(tx, hold);
+    if (isGivingWay(tx, document, hold)) return;
     const going = { ground, by, at: state.instant() };
     forgetKept(state, tx, document, going);
     forgetSource(state, tx, document, going);
     forgetWords(state, tx, document, going, hold);
   };
 type Going = Pick<Barring, "ground" | "by" | "at">;
+
+/** Whether a member's removal of a row gives the file up in this very commit: its copy stands in its place already, and
+ *  what is left is to note, for the package that keeps the holds, that it gave way under one. Every step takes a number,
+ *  held or not. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+function isGivingWay(tx: Transaction, document: string, hold: HoldAnswer): boolean {
+  const [giving] = runIn(tx, sql`SELECT row, ground, by_actor, at FROM ${REMOVED} WHERE giving = ${document}`);
+  if (giving === undefined) return false;
+  const { row = null, by_actor: by = null, at = null } = giving;
+  const [last] = runIn(tx, sql`SELECT coalesce(max(fed), 0) AS fed FROM ${REMOVED}`);
+  const position = Number(last?.fed ?? 0) + 1;
+  runIn(tx, sql`UPDATE ${REMOVED} SET fed = ${position}, giving = NULL WHERE row = ${row}`);
+  if (hold.stands !== false)
+    runIn(
+      tx,
+      sql`INSERT INTO ${UNDER_HOLD} (position, row, over, ground, by_actor, at, hold) VALUES (${position}, ${row}, ${document}, ${parsed<ExpungeGround>(giving.ground).ground}, ${by}, ${at}, ${hold.stands === true ? "in_place" : "unknown"})`,
+    );
+  return true;
+}
 
 const barLater = (state: State, tx: Transaction, register: string, part: string, one: Barring): void => {
   leaveBarring(tx, jobOf(state, register, part, "bar"), register, part, one);
@@ -100,14 +117,13 @@ function forgetMeant(state: State, tx: Transaction, document: string): void {
 /** A document that rows were read from: the file keeps its place, its date, its fingerprint and what it said, without
  *  the document and any words of it; and the rows that stood in it come in by no later file. */
 function forgetSource(state: State, tx: Transaction, document: string, going: Going): void {
-  for (const { n } of runIn(tx, sql`SELECT n FROM ${FILE} WHERE document = ${document}`)) {
-    const file = fileAt(state, Number(n));
-    if (file === null) continue;
+  for (const file of filesFrom(state, document)) {
     const { dated, standing, standingBy } = file;
     const isOwn = (one: FileStanding | null): boolean => one !== null && one.passage?.in !== "document";
-    runIn(
+    changeFile(
       tx,
-      sql`UPDATE ${FILE} SET document = NULL, inside = NULL, dated = ${jsonOf(dated.dated === "stated" ? { ...dated, words: null } : dated)}, standing = ${jsonOf(isOwn(standing) ? wordless(standing) : standing)}, standing_by = ${standingBy === null ? null : jsonOf(isOwn(standingBy) ? wordless(standingBy) : standingBy)} WHERE n = ${file.n}`,
+      (table) =>
+        sql`UPDATE ${table} SET document = NULL, inside = NULL, dated = ${jsonOf(dated.dated === "stated" ? { ...dated, words: null } : dated)}, standing = ${jsonOf(isOwn(standing) ? wordless(standing) : standing)}, standing_by = ${standingBy === null ? null : jsonOf(isOwn(standingBy) ? wordless(standingBy) : standingBy)} WHERE n = ${file.n}`,
     );
     barLater(state, tx, file.register, file.part, { ...going, kept: null, file: file.n });
   }
@@ -127,7 +143,10 @@ function forgetWords(
     if (file === null) continue;
     const { standingBy } = file;
     if (standingBy?.passage?.in === "document" && standingBy.passage.document === document)
-      runIn(tx, sql`UPDATE ${FILE} SET standing_by = ${jsonOf(wordless(standingBy))} WHERE n = ${file.n}`);
+      changeFile(
+        tx,
+        (table) => sql`UPDATE ${table} SET standing_by = ${jsonOf(wordless(standingBy))} WHERE n = ${file.n}`,
+      );
     bump(tx, file.register, file.part);
   }
   const gone = expunge(tx, SETTLED, { page: document }, ground, by, hold);

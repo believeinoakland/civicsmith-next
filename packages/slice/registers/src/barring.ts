@@ -4,7 +4,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import { fileAt, worldOf } from "./files.ts";
-import { historyOf, until } from "./history.ts";
+import { historyOf } from "./history.ts";
 import {
   AT_A_TIME,
   alikeIn,
@@ -21,7 +21,7 @@ import {
   type Standing,
   saysOf,
   setJob,
-  spoke,
+  wordOf,
   worldFor,
 } from "./moving.ts";
 import { barKey, barsOf, bumpAll, moveKept, noteChanged, parsed, rowsIn, runIn, type State, tell } from "./state.ts";
@@ -60,7 +60,10 @@ export function bar(
 
 /** Takes a row out of every table but the places its cells still stand at, and answers the ids that named it. */
 export function takeOut(tx: Transaction, row: RowRow): readonly string[] {
-  const named = runIn(tx, sql`SELECT n, row FROM ${ROW} WHERE n = ${row.n} OR into_row = ${row.n}`);
+  const named = runIn(
+    tx,
+    sql`WITH RECURSIVE named(n) AS (SELECT ${row.n} UNION SELECT r.n FROM ${ROW} r JOIN named ON r.into_row = named.n) SELECT n, row FROM ${ROW} WHERE n IN (SELECT n FROM named)`,
+  );
   for (const { n = null } of named) {
     runIn(tx, sql`DELETE FROM ${SAY} WHERE row = ${n}`);
     runIn(tx, sql`DELETE FROM ${FOUND} WHERE row = ${n}`);
@@ -213,12 +216,8 @@ async function stoodIn(state: State, file: number, upto: string): Promise<{ text
   const ready = await readied(state, rows, [data]);
   const world = worldOf(state, data);
   const stood = rows.map((row) => {
-    const said = ready.says.get(row.n) ?? [];
-    const own = said.find((say) => say.file === file && say.did !== "unkept");
-    const place = world.get(file) ?? null;
-    const found =
-      own ?? (place !== null && spoke(state, ready, row, file) ? until(said, world, place) : { did: null, text: null });
-    const text = found.did === "reads" && found.text !== null ? ready.texts.get(found.text) : undefined;
+    const found = wordOf(state, ready, row, file, world);
+    const text = found?.did === "reads" && found.text !== null ? ready.texts.get(found.text) : undefined;
     return { row, known: row.known, texts: text === undefined ? [] : [text] };
   });
   stood.sort((a, b) => (a.known < b.known ? -1 : 1));

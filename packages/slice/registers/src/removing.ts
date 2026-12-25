@@ -6,7 +6,7 @@ import { giveWayToCopy } from "@civicsmith/intake-withholding";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, Op } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { type HoldAnswer, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
+import { joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type Removed, removedAlready, removedAs, rowHeld } from "./asked.ts";
 import { bar, dropTexts, type Going, loseTexts, type Place, takeOut } from "./barring.ts";
@@ -175,12 +175,13 @@ async function giveUp(state: State, ctx: CallContext, of: GivingUp): Promise<Out
     const tx = joinTransaction(open, state.given.store);
     const going: Going = { state, tx, ctx, register, part, ground, by: ctx.caller, at };
     begin(going, work, reason);
+    // By this the forgetter, which this very commit calls next, knows whose act it is.
+    runIn(tx, sql`UPDATE ${REMOVED} SET giving = ${document} WHERE row = ${row}`);
     giveWay(tx, kept, texts, filed, copy);
     dropTexts(going, texts);
     noteChanged(tx, register, at);
     bumpAll(tx, register);
   };
-  state.giving.set(document, (tx, hold) => noteHold(tx, row, document, of, ctx, at, hold));
   try {
     const given = await giveWayToCopy(
       state.given.withholding,
@@ -194,8 +195,6 @@ async function giveUp(state: State, ctx: CallContext, of: GivingUp): Promise<Out
   } catch (fault) {
     if (fault instanceof Stale) return null;
     throw fault;
-  } finally {
-    state.giving.delete(document);
   }
 }
 /** At the first commit the row gets its mark and goes from every answer; at each, the removal is on the ground given
@@ -221,25 +220,6 @@ function begin(going: Going, { row, places, files, begins }: Work, reason: strin
     );
   // Of a period corrected, another row may have the very cells.
   loseTexts(going, begins.texts);
-}
-/** Notes for the package that keeps the holds that a file gave way under one. Every step takes a number, held or not. */
-function noteHold(
-  open: Transaction,
-  row: string,
-  over: string,
-  { ground }: GivingUp,
-  ctx: CallContext,
-  at: string,
-  hold: HoldAnswer,
-): void {
-  const [last] = runIn(open, sql`SELECT coalesce(max(fed), 0) AS fed FROM ${REMOVED}`);
-  const position = Number(last?.fed ?? 0) + 1;
-  runIn(open, sql`UPDATE ${REMOVED} SET fed = ${position} WHERE row = ${row}`);
-  if (hold.stands === false) return;
-  runIn(
-    open,
-    sql`INSERT INTO ${UNDER_HOLD} (position, row, over, ground, by_actor, at, hold) VALUES (${position}, ${row}, ${over}, ${ground.ground}, ${ctx.caller}, ${at}, ${hold.stands === true ? "in_place" : "unknown"})`,
-  );
 }
 
 function told(state: State, ctx: CallContext, { row, places, files }: Work, { ground }: Removed): C.RowRemoved {

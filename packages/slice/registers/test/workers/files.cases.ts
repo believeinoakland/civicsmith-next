@@ -254,7 +254,14 @@ export const Cases = casesObject({
     // Whoever sees the import is told the file, and that nothing goes by it.
     importsOf(w).seen = (ctx) =>
       ctx.caller === "ann"
-        ? [{ parts: null, filter: EVERY, last: { reading: hidden.reading, at: hidden.file.listed } }]
+        ? [
+            {
+              parts: null,
+              filter: EVERY,
+              last: { reading: hidden.reading, at: hidden.file.listed },
+              has: (one) => one === hidden.reading,
+            },
+          ]
         : [];
     assert.deepEqual(
       (await filesOf(w, read, "ann")).map(({ order }) => order),
@@ -475,7 +482,7 @@ export const Cases = casesObject({
       const date = { on: dayOf("2020-01-01"), reason: "The clerk says so." };
       const late = await reads(w, read, csv("Ada Lane,130.00,F-1"), { document, on: "2030-01-01" });
       assert.equal(written((await rowNamed(w, first, "Ada Lane")).latest), "130.00");
-      const { file } = sourceFileOf(registersOf(w), late.file);
+      const { file } = sourceFileOf(registersOf(w), await w.as("bo"), read.register, late.file);
       await w.done("ann", settleFile, {
         file,
         said: { covers: late.file.data.covers, date, standing: null },
@@ -568,7 +575,7 @@ export const Cases = casesObject({
       assert.notEqual(first.kept?.document, document);
       const [file] = await filesOf(w, read);
       assert.equal(file?.document, document);
-      assert.equal(sourceFileOf(registersOf(w), first.file).file, file?.file);
+      assert.equal(sourceFileOf(registersOf(w), await w.as("bo"), read.register, first.file).file, file?.file);
 
       const registers = registersOf(w);
       const ctx = await w.as(SCHEDULER);

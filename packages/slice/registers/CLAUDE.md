@@ -39,15 +39,17 @@ Rules a change must keep:
 - `src/order.ts`: the place of a file (`placesOf`), and which of two is the better. `src/history.ts`: `STANDS` and `TOLD`, the tables of a row, and its versions by what files said of it. Both pure.
 - `src/cells.ts`, `src/filter.ts`: a row cut down, compared and read; a filter's one form, and whether a row meets it. Both pure.
 - `src/files.ts`: which file this is, and what is told of it. `src/settling.ts`: the files listed, and what a member says of one.
-- `src/moving.ts`: `restate`, the one function that moves a row; and the jobs that move the rows of a part in parts, whose steps `src/jobs.ts` does.
+- `src/moving.ts`: `restate`, the one function that moves a row; and the jobs that move the rows of a part in parts, whose steps `src/jobs.ts` does. `src/given.ts`: a file that its source gave again.
 - `src/comparing.ts`: which row is which, and a stretch marked. `src/keeping.ts`: rows kept as a file. `src/filing.ts`: bytes among the derived files.
 - `src/texts.ts`: a row's cells read from its file. `src/searched.ts`: a file's index, the bounds of its blocks. `src/rows.ts`: rows as they are answered.
-- `src/asked.ts`: the row an id names. `src/reading.ts`: a row with its versions, and rows by their ids. `src/search.ts`: the search. `src/between.ts`: what a file says of a row to a call, and two files side by side.
+- `src/asked.ts`: the row an id names. `src/reading.ts`: a row with its versions, and rows by their ids. `src/search.ts`: the search. `src/words.ts`: what a file says of a row, to a call. `src/between.ts`: two files side by side.
 - `src/evidence.ts`: citing, the extract, a match, and what other packages ask of a kept file. `src/feeds.ts`: both feeds.
 - `src/barring.ts`: `loseTexts`, the one function by which rows lose cells, and every mark. `src/removing.ts`: `removeRow`. `src/copies.ts`: a kept file that gives way to a copy. `src/forgetting.ts`: a document expunged.
 - `src/held.ts`: what is held of a register as a whole, and the slot. `src/consumer.ts`: `register-rows`. `src/start.ts`, `src/declare.ts`, `src/readings.ts`: as they are named; the last has what is done once a copy is put back too.
 
-What a file says of a row is written only where it differs from the file before it in order. Whoever takes a file out, puts one in or moves one first writes what it and the next to speak had said by nothing being written: `restate` does so, and nobody else writes `say` but for a row that comes in.
+What a file says of a row is written only where it differs from the file before it in order. Whoever takes a file out, puts one in or moves one first writes what it and the next to speak had said by nothing being written: `restate` does so, and nobody else writes `say` but for a row that comes in, a file given again, and what a cut reading found, before its key is another. `unkept` there is no word: the file has the row otherwise than anything held, or can't be asked.
+
+A file by which nothing goes stands in `file_alone`, for administrators alone, and goes to `file` with the first thing that goes by it (`takePlace`); its number tells nothing, and which of two came first is `nth` of `placed`.
 
 A row's cells are read from the derived copy of its kept file, by the bytes `text` gives, and only while file safety has the captured document released and the index is ready.
 

@@ -91,7 +91,11 @@ test("a row stands by every file in order, and each line of the tables is met", 
     ["out_of_order"],
   );
   // What a reading found otherwise and hasn't kept is said by nobody yet.
-  assert.deepEqual(until(says(["reads", "unkept"], [10, null]), world, null), { did: "reads", text: 10 });
+  assert.deepEqual(until(says(["reads", "unkept"], [10, null]), world, null), {
+    did: "reads",
+    text: 10,
+    standing: "stands",
+  });
 });
 
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
