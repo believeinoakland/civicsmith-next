@@ -1,4 +1,6 @@
 // The handlers of what a team settles as it is set up. Every value is read from the store at the moment asked.
+
+import { get } from "@civicsmith/found-jurisdictions";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import {
   type DryRunMismatch,
@@ -90,7 +92,19 @@ export function provideSetup(
         deadlineRules,
         async () => {
           const { places, given } = chosenPlaces(recordedChoice(store) ?? []);
-          return { ok: true, value: { places, rules: given === null ? [] : rulesOf(given) } };
+          return {
+            ok: true,
+            value: {
+              places,
+              rules:
+                given === null
+                  ? []
+                  : rulesOf(
+                      given,
+                      given.view.profiles.flatMap((id) => get(id) ?? []),
+                    ),
+            },
+          };
         },
         null,
         null,

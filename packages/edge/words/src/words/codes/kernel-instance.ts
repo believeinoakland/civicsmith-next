@@ -17,7 +17,7 @@ type Met = Codes<
   | At<Instance.TurnToContact, "how">
   | At<Instance.OpenSpan, "day">
   | At<Instance.RuleAppliesTo, "what">
-  | Instance.RuleFact
+  | At<Instance.RuleDifference, "fact">
   | At<Instance.DeadlineRule, "binds">
   | At<Instance.DeadlineRule, "time.units">
   | At<Instance.DeadlineRule, "time.count">

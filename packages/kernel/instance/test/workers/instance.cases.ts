@@ -1141,13 +1141,19 @@ export const Cases = casesObject({
         onlyOn: null,
         changes: null,
         withheld: [],
+        passedOver: [],
       });
       assert.deepEqual(of("records_response").changes, {
         from: "2027-01-01",
         amount: null,
         count: "business",
         citation: "Cal. Gov. Code § 7922.535(a), as amended by Stats. 2026, ch. 899",
-        basis: "2026-12-23 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip",
+        bases: [
+          {
+            profile: "oakland-alameda",
+            basis: "2026-12-23 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip",
+          },
+        ],
       });
       const reply = of("examiner_reply");
       assert.deepEqual(reply.appliesTo, { what: "claim" });

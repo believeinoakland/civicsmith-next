@@ -378,11 +378,43 @@ export const placesToTurnTo: Op<
 export type RuleAppliesTo =
   { readonly what: "claim" } | { readonly what: "action_kind"; readonly kind: string; readonly label: string };
 
-/** A fact of a deadline rule on which the places chosen differ: what the rule is called (`label`), how much time it gives
- *  (`time`), which way it runs (`direction`), what it is counted from (`countedFrom`), the weekdays it is for (`onlyOn`),
- *  how its text changes (`changes`), whom it binds (`binds`), or something else of the rule, which the list doesn't
- *  carry and the count of a date may need. */
-export type RuleFact = "label" | "time" | "direction" | "counted_from" | "weekdays" | "change" | "binds" | "else";
+/** How much time a deadline rule gives. `count` says which days count, where the profile says it of a rule in days. */
+export type RuleTime = { readonly amount: number; readonly units: PeriodUnit; readonly count: DayCount | null };
+
+/** What a deadline rule is counted from, and, where that is an act of another office, which one. */
+export type RuleStart = {
+  readonly start: PeriodStart;
+  readonly office: { readonly role: string; readonly body: string } | null;
+};
+
+/** How the text of a deadline rule changes: the day (`YYYY-MM-DD`) from which it reads otherwise, the amount and the count
+ *  of days it then has, each `null` where it stays as it was, the citation of the later text, and what that text rests on,
+ *  for each place that gives it. */
+export type RuleChange = {
+  readonly from: string;
+  readonly amount: number | null;
+  readonly count: DayCount | null;
+  readonly citation: string;
+  readonly bases: readonly PlaceBasis[];
+};
+
+/** What one place says of a fact, and what the entry it stands in rests on there. */
+export type PlaceSays<T> = PlaceBasis & { readonly says: T };
+
+/** A fact of a deadline rule on which the places chosen differ, and what each place that states it says, in the order
+ *  chosen: what the rule is called (`label`), how much time it gives (`time`), which way it runs (`direction`), what it is
+ *  counted from (`countedFrom`), the weekdays it is for (`onlyOn`), how its text changes (`changes`), or whom it binds
+ *  (`binds`). `else` is something else of the rule, which the list doesn't carry and the count of a date may need: each
+ *  place then says the law in which its rule is to be read. */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+export type RuleDifference =
+  | { readonly fact: "label" | "else"; readonly places: readonly PlaceSays<string>[] }
+  | { readonly fact: "time"; readonly places: readonly PlaceSays<RuleTime>[] }
+  | { readonly fact: "direction"; readonly places: readonly PlaceSays<PeriodDirection>[] }
+  | { readonly fact: "counted_from"; readonly places: readonly PlaceSays<RuleStart>[] }
+  | { readonly fact: "weekdays"; readonly places: readonly PlaceSays<readonly OpenSpan["day"][]>[] }
+  | { readonly fact: "change"; readonly places: readonly PlaceSays<RuleChange>[] }
+  | { readonly fact: "binds"; readonly places: readonly PlaceSays<DutyHolder>[] };
 
 /** A deadline rule of the places chosen, as a member reads it to choose one. It is not the rule itself: when its days are
  *  moved, extended or stopped, at what hour they end, and what follows when it is missed are not told here, and a date is
@@ -392,16 +424,19 @@ export type RuleFact = "label" | "time" | "direction" | "counted_from" | "weekda
  *    it; for programs, not for a reader.
  *  - `label`: what the profile calls it.
  *  - `binds`: whose duty it is, the public body's or, as `group`, the team's.
- *  - `time`: how much time it gives. `count` says which days count, where the profile says it of a rule in days.
+ *  - `time`: how much time it gives.
  *  - `direction`: whether the time runs forward from what it is counted from, or backward.
- *  - `countedFrom`: what it is counted from, and, where that is an act of another office, which one.
+ *  - `countedFrom`: what it is counted from.
  *  - `onlyOn`: the weekdays on one of which what it is counted from has to fall for the rule to apply.
- *  - `changes`: the day (`YYYY-MM-DD`) from which its text reads otherwise, the amount and the count of days it then has,
- *    each `null` where it stays as it was, the citation of the later text, and that text's own basis.
+ *  - `changes`: how its text changes from a later day.
  *  - `citation`: the law it stands in, as the profile cites it; citations that profiles give differently are joined by
  *    `; `.
- *  - `bases`: what it rests on.
- *  - `withheld`: the facts on which the places chosen differ. Each is `null` here, whole, and no place's is chosen.
+ *  - `bases`: what it rests on. That one place's was read from the law and another's ruled on shows here alone: the rule
+ *    is the same.
+ *  - `withheld`: the facts on which the places chosen differ, with what each says. Each is `null` here, whole, and no
+ *    place's is chosen.
+ *  - `passedOver`: the rules that the places give under the same key for something else, each by what it applies to, its
+ *    citation and what it rests on. The acts that take the key go by this rule, so none of those can be chosen.
  *
  *  A `null` that `withheld` doesn't name is a fact no profile gives: it is shown as not said, never as a usual value. */
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
@@ -412,29 +447,25 @@ export type DeadlineRule = {
   readonly label: string | null;
   readonly appliesTo: RuleAppliesTo;
   readonly binds: DutyHolder | null;
-  readonly time: { readonly amount: number; readonly units: PeriodUnit; readonly count: DayCount | null } | null;
+  readonly time: RuleTime | null;
   readonly direction: PeriodDirection | null;
-  readonly countedFrom: {
-    readonly start: PeriodStart;
-    readonly office: { readonly role: string; readonly body: string } | null;
-  } | null;
+  readonly countedFrom: RuleStart | null;
   readonly onlyOn: readonly OpenSpan["day"][] | null;
-  readonly changes: {
-    readonly from: string;
-    readonly amount: number | null;
-    readonly count: DayCount | null;
-    readonly citation: string;
-    readonly basis: string;
-  } | null;
+  readonly changes: RuleChange | null;
   readonly citation: string;
   readonly bases: readonly PlaceBasis[];
-  readonly withheld: readonly RuleFact[];
+  readonly withheld: readonly RuleDifference[];
+  readonly passedOver: readonly {
+    readonly appliesTo: RuleAppliesTo;
+    readonly citation: string;
+    readonly bases: readonly PlaceBasis[];
+  }[];
 };
 
 /** Takes nothing, and answers the names of the places chosen that this release holds, and their deadline rules, in the
  *  order the places were chosen: so a team that chose no place is told from one whose places give no rule. Each key stands
  *  once. Where one key is given to rules for two things, the rule listed is the first, which is the one the acts that take
- *  the key go by. That somebody looked is kept nowhere. Admitted to a member's session. */
+ *  the key go by, and it names the others. That somebody looked is kept nowhere. Admitted to a member's session. */
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 export const deadlineRules: Op<
   Record<never, never>,
@@ -445,8 +476,9 @@ export const deadlineRules: Op<
 
 /** A kind of proceeding of the places chosen: its key (`kind`), as `substrate/judgments`' `register_proceeding` takes it,
  *  for programs; what the profile calls it; the kind of forum it is held in; and what it rests on. Where the places
- *  chosen give one key two meanings, it stands once, `differs` is `true`, and neither meaning is told; that act refuses
- *  such a kind, so a screen says that the places differ on it and doesn't offer it. */
+ *  chosen give one key two meanings, it stands once, `differs` is `true`, and `meanings` tells each with what it rests on,
+ *  in the order chosen, none taken as the kind's own; that act refuses such a kind, so a screen says that the places differ
+ *  on it, by what each calls it, and doesn't offer it. */
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
 export type ProceedingKind =
@@ -457,7 +489,15 @@ export type ProceedingKind =
       readonly forum: ForumKind;
       readonly bases: readonly PlaceBasis[];
     }
-  | { readonly kind: string; readonly differs: true; readonly bases: readonly PlaceBasis[] };
+  | {
+      readonly kind: string;
+      readonly differs: true;
+      readonly meanings: readonly {
+        readonly label: string;
+        readonly forum: ForumKind;
+        readonly bases: readonly PlaceBasis[];
+      }[];
+    };
 
 /** Takes nothing, and answers the names of the places chosen that this release holds, and the kinds of proceeding they
  *  list, in the order the places were chosen: so a team that chose no place is told from one whose places list none. That
