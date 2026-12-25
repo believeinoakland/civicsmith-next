@@ -1244,6 +1244,7 @@ export const proposeToObligations: Op<
   Proposed<ObligationsProposal>,
   { readonly proposal: WorkProposalId },
   | ArgumentsMalformed
+  | TextMalformed
   | PassageUnknown
   | DocumentNotInUse
   | PassagesUnreadable

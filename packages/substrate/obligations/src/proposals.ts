@@ -162,6 +162,7 @@ export async function proposeRun(
 ): Answer<
   { readonly proposal: WorkProposalId },
   | "arguments_malformed"
+  | "text_malformed"
   | CitationCode
   | "norm_unknown"
   | "clause_unknown"
@@ -173,6 +174,8 @@ export async function proposeRun(
   if (!args.ok) return args;
   const proposal = await judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
+  if (isMachine(ctx) === 0 && memberReason(proposal.why) === null)
+    return refuse("text_malformed", textTold("reason", proposal.why));
   const fields = proposal.fields as ObligationFields;
   if (fields.focus !== null && !state.joined(ctx, fields.focus)) return refuse("focus_refused");
   const cited = await judgeCitations(state, ctx, [...namedIn(fields).passages, proposal.from], matterDocument(fields));
