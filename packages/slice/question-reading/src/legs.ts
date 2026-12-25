@@ -38,17 +38,22 @@ export async function readLeg(look: Look, held: HeldLeg, about: readonly Subject
 function factsOf(look: Look, held: HeldLeg, earns: Earns, asked: For): LegFacts {
   const { target, role, ground, hunch } = held;
   const counts = countsFor(target, earns.now, earns.occurrence);
-  const withheld = asked.audience === "public" ? withheldAs(look, target, earns) : null;
+  const withheld = asked.audience === "public" ? withheldAs(look, target, earns) : { as: null, told: true };
+  const bounds = ownBounds(held, earns, counts);
+  // Where the case may rest on a source it withholds and nobody can tell, no letter is claimed for it.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const untold: readonly Bound[] =
+    withheld.told || bounds.capture.length === 0 ? [] : [{ kind: "input", letter: null }];
   return {
     kind: target.kind,
     role,
     ground,
     hunch,
-    own: ownBounds(held, earns, counts),
+    own: { ...bounds, capture: [...bounds.capture, ...untold] },
     testimony: earns.testimony && counts !== "nothing",
     inherits: inheritsFrom(earns.now),
-    credit: creditOf(target, withheld, asked),
-    sourceWithheld: withheld,
+    credit: creditOf(target, withheld.as, asked),
+    sourceWithheld: withheld.as,
     independentOf: [],
     applied: held.applied.map((one) => ({ statement: one.statement.statement, effect: one.effect })),
   };
@@ -128,29 +133,39 @@ function inheritsFrom(now: Now): LegFacts["inherits"] {
 }
 
 /** What a leg is taken from where its source may not be named in public. Of several documents, the first of `document`
- *  and `shown_genuine` that any of them is. */
+ *  and `shown_genuine` that any of them is. `told`: whether the record can tell that it is no worse. */
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
-function withheldAs(look: Look, target: LegTarget, earns: Earns): WithheldAs | null {
+type Withheld = { readonly as: WithheldAs | null; readonly told: boolean };
+function withheldAs(look: Look, target: LegTarget, earns: Earns): Withheld {
   const { given, whole } = look.state;
-  if (earns.relaysUnnamed) return "account";
-  const all = documentsUnder(look, target, earns).flatMap((document): readonly WithheldAs[] => {
+  if (earns.relaysUnnamed) return { as: "account", told: true };
+  const under = documentsUnder(look, target, earns);
+  let as: WithheldAs | null = null;
+  for (const document of under.documents) {
     const rests = restsOf(given.sources, whole, document, "public");
-    if (!rests.ok) return ["document"];
-    if (rests.value === "no_source" || rests.value === "named") return [];
-    return must(isShownGenuine(given.sources, whole, document), "a document just read")
-      ? ["shown_genuine"]
-      : ["document"];
-  });
-  return all.includes("document") ? "document" : (all[0] ?? null);
+    if (rests.ok && (rests.value === "no_source" || rests.value === "named")) continue;
+    if (!rests.ok || !must(isShownGenuine(given.sources, whole, document), "a document just read"))
+      return { as: "document", told: true };
+    as = "shown_genuine";
+  }
+  return { as, told: under.whole };
 }
 /** The documents that what a leg names is taken from: a passage's own, those a law or an occurrence stands in, and
- *  those that hold the figures a calculation was made of. */
-function documentsUnder(look: Look, target: LegTarget, earns: Earns): readonly Id<string>[] {
-  if (target.kind === "content") return parseId(OBSERVATION_ID, target.document).ok ? [] : [target.document];
-  if (target.kind === "calculation") return calculationFrom(look.state, target.calculation).documents;
-  return target.kind === "standard" || target.kind === "occurrence"
-    ? earns.rows.filter((row) => row !== earns.startedBy)
-    : [];
+ *  those that a calculation's inputs were taken from; and whether they are all of them. */
+function documentsUnder(
+  look: Look,
+  target: LegTarget,
+  earns: Earns,
+): { readonly documents: readonly Id<string>[]; readonly whole: boolean } {
+  if (target.kind === "calculation") {
+    const { documents, spoken } = calculationFrom(look.state, target.calculation);
+    return { documents, whole: spoken === null };
+  }
+  if (target.kind === "content")
+    return { documents: parseId(OBSERVATION_ID, target.document).ok ? [] : [target.document], whole: true };
+  const isText = target.kind === "standard" || target.kind === "occurrence";
+  return { documents: isText ? earns.rows.filter((row) => row !== earns.startedBy) : [], whole: true };
 }
 
 /** The level at which whoever stands behind a leg is credited. Where a source is withheld and nobody vouches for them,

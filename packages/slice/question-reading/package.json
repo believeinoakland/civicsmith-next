@@ -60,6 +60,7 @@
     "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
+    "@civicsmith/substrate-datasets": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-policies": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",

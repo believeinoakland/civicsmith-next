@@ -132,6 +132,9 @@
       "path": "../../../../substrate/contracts"
     },
     {
+      "path": "../../../../substrate/datasets"
+    },
+    {
       "path": "../../../../substrate/entities"
     },
     {

@@ -5,10 +5,13 @@ import { DEPTH_BOUND, type LegTarget } from "@civicsmith/slice-basis";
 import { recordObservation } from "@civicsmith/slice-content";
 import { receiveDrawings } from "@civicsmith/slice-inquiry";
 import type { HeldLeg, HeldVersion } from "@civicsmith/slice-question-keeping";
-import { createCalculation } from "@civicsmith/substrate-analysis";
+import { createCalculation, type InputRef } from "@civicsmith/substrate-analysis";
+import { freezeSet, freezeUses } from "@civicsmith/substrate-datasets";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { declareNorm } from "@civicsmith/substrate-norms";
+import { declareObligation, linkUse } from "@civicsmith/substrate-obligations";
 import { recordLine } from "@civicsmith/substrate-organisations";
+import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   basisRead,
@@ -24,6 +27,7 @@ import { at, bytesOf, type CallerName, DUES, MINE, TIPS, value } from "./callers
 import { para, using } from "./support.ts";
 import { world } from "./world.ts";
 
+const DAY = { value: "2026-11-01", precision: "day", zone: "America/Los_Angeles" } as const;
 const LEASE = "The Board met on Monday.\n\nAcme Dredging signed the lease.\n\nNothing else was done.\n";
 const begin = async (state: DurableObjectState, env: Parameters<typeof world>[1]) => {
   const w = await world(state, env);
@@ -357,6 +361,94 @@ export const Cases = casesObject({
       const asked = { question: id, version: null, asPublished: true };
       const published = (await t.done("ann", strengthOf, asked)).axes.capture.legs.find((one) => one.leg === leg.leg);
       assert.equal(published?.sourceWithheld, true);
+    },
+
+  // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a count is marked in a published case by a withheld source's paper beneath it, and claims no letter there where its papers can't all be told":
+    async (state, env) => {
+      const t = await begin(state, env);
+      const document = await t.read("The clerk may waive a fee.\n", "https://port.example.org/fees");
+      const { id } = await t.asked("Were fees waived?");
+      const counts = async (ref: InputRef) => {
+        const count = await t.done("ann", createCalculation, {
+          question: "How many?",
+          terms: { counts: "acts", population: null, definition: null, measuresOn: null },
+          period: { value: "2026", precision: "edtf", zone: "America/Los_Angeles" },
+          kind: "count",
+          inputs: [{ name: "a", ref }],
+          recipe: null,
+          threshold: null,
+          methodNote: null,
+          evidenceOf: [],
+          focus: null,
+        });
+        const { leg } = await t.cited(id, t.cites({ kind: "calculation", calculation: count.id }));
+        const read = async (asPublished: boolean) => {
+          const { axes } = await t.done("ann", strengthOf, { question: id, version: null, asPublished });
+          const said = axes.capture.legs.find((one) => one.leg === leg);
+          return [said?.state, said?.sourceWithheld];
+        };
+        return [await read(false), await read(true)];
+      };
+      const set = await t.done("ann", freezeSet, { query: "Papers", ids: [document], focus: null });
+      // A set of ids has no letter of its own, and is marked all the same.
+      assert.deepEqual(await counts({ set: set.key }), [
+        ["undetermined", false],
+        ["undetermined", true],
+      ]);
+
+      const law = await t.done("ann", declareNorm, {
+        citation: "Rule 4",
+        kind: "ordinance",
+        issuer: { name: "Port" },
+        held: { state: "text", text: [{ document, extent: para(0) }] },
+        copy: { declared: "official", saysOfItself: [], currentThrough: null },
+        period: { start: { stated: false }, end: { stated: false } },
+        basis: null,
+        supersedes: null,
+        reason: "It binds the port.",
+        inquiry: null,
+        restrictedTo: null,
+        detail: null,
+      });
+      const clerk = await t.done("ann", createEntity, { kind: "office", label: "The Port Clerk", aliases: [] });
+      const { obligation } = await t.done("ann", declareObligation, {
+        clause: "may waive a fee",
+        fields: {
+          modality: "power",
+          obligor: clerk.entity,
+          obligee: null,
+          actingFor: null,
+          performance: { act: "Waive a fee", moneyFacts: [], reaches: [] },
+          source: { kind: "norm", norm: law.id, path: null },
+          commitsTo: null,
+          trigger: { kind: "date", date: DAY },
+          due: { basis: "window", date: null },
+          exceptions: [],
+          enforcer: null,
+          observers: [],
+          matter: null,
+          reported: [],
+          delegation: null,
+          reviews: null,
+          focus: null,
+        },
+      });
+      const waived = await t.done("ann", holdEvent, {
+        kind: "waiver",
+        status: "scheduled",
+        attestation: { testimony: { basis: "I was there.", date: DAY } },
+        where: null,
+        concerns: [clerk.entity],
+        within: null,
+      });
+      await t.done("ann", linkUse, { obligation, event: waived.id, linked: true, reason: "It cites the rule." });
+      const uses = await t.done("ann", freezeUses, { office: null, from: null, to: null, focus: null });
+      assert.deepEqual(await counts({ table: uses.table.key }), [
+        ["counted", false],
+        ["undetermined", false],
+      ]);
     },
 
   // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg

@@ -10,16 +10,15 @@ Written in three parts, one after another on one branch.
 - `slice/question-reading`: "`chainOf`, `strengthOf`, `basisRead` and the letters are that reading, filtered once for the caller": the letters come of the same walk.
 - `slice/question-reading`: "`asideActsOf` pages oldest first and the history newest first: read it whole, then merge"; and "`question-letters` goes upward from a question as many steps as a reading goes down" (`w8-inquiry-contracts.md`).
 - `slice/question-reading`: its comment on why a question was set aside names `NobodyActed` of `slice/inquiry` (`w8-inquiry.md`).
+- `slice/question-reading`, `sp-6.md`: `connectionsOf` and `restsOn` are taken up by that page's lines; one case shows that a count over a withheld source's paper is marked in a published case, and that one whose papers can't all be told claims no letter there.
+- `slice/question-keeping`, `slice/citing`, `slice/question-reading`, `ny0mfpkfk`: the line that a suggestion was set aside or expunged keeps which one, and to whom it was limited (`SuggestionActed`), and is told to those alone who may see it; `questionHistory` asks the reader that `registerSuggestedVersions` was given while the suggestion stands.
 - `slice/inquiry`: "how many questions name somebody, in the caller's sight" (`p14-subjects-1.md`): `questionsNaming`.
 
 ## Owed by others
 
 - `slice/public-docket`, `slice/publication`, with wave 10's ground: a leg on an edition deleted whole or under an order says nothing of it here, since neither is a condition any longer; the stamps go with that unit.
-- `substrate/ties`, `connectionsOf` (flaw notice `nf6my22qp`): it refuses the scheduler's context, by which everything about a leg is read alike for everybody. So a document's connections are read through `kernel/dimension`, which doesn't say where a derivation was cut: a passage whose connection was left out by the pair bound is told `none_held`, not `undetermined`. Once the op admits that context, `connectionsRead` of `src/earns.ts` calls it.
 - `slice/citing`: its tests' world gives `startQuestionReading` the handle of `kernel/provenance` once this branch is merged into it.
 - `app/plane`, `edge/words`, `tools/world-questions`, with claude/w8-question-family: under "For whoever starts it" below.
-- `substrate/analysis`: it doesn't tell which documents the tables, sets, draws and facts of money behind a calculation were taken from. So a calculation made of a withheld source's table isn't marked so in a published case (`0ntazy`, `qbvmsv`), nor said to share its origin; one made of cited figures is. *Recommendation:* `gradeFactsOf` answers those documents (flaw notice `n7gpqaq3p`).
-- `slice/question-keeping`, `ActSaid` (flaw notice `ny0mfpkfk`): the line that a suggestion was set aside or expunged doesn't say which. So `questionHistory` leaves it out by the project of the run alone, and somebody who may not see what the suggestion rests on still reads that one was set aside, by whom and when. *Recommendation:* the line holds the proposal's id and to whom it was limited; `slice/citing` writes both, and `actsSeen` of `src/history.ts` judges by them.
 
 ## Decided here
 

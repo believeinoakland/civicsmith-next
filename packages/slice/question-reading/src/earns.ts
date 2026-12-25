@@ -5,21 +5,15 @@ import { contentAddress, type Extent, extentRelation } from "@civicsmith/found-p
 import { canonicalChain, derivationCap } from "@civicsmith/found-text-chain";
 import { gradeOf } from "@civicsmith/intake-capture";
 import { citedFacts } from "@civicsmith/intake-text";
-import {
-  type Grade,
-  NEIGHBOURS_PAGE_MAX,
-  type NeighboursCursor,
-  type NeighboursPage,
-  neighbours,
-  type Relationship,
-} from "@civicsmith/kernel-dimension";
+import type { Grade } from "@civicsmith/kernel-dimension";
 import { type GradeLetter, type Id, parseId, sha256 } from "@civicsmith/kernel-grammar";
+import { call } from "@civicsmith/kernel-ops";
 import type { Bound, BoundKind, LegTarget } from "@civicsmith/slice-basis";
 import { type Content, earnedBy, OBSERVATION_ID, portionEarns } from "@civicsmith/slice-content";
 import type { Subject } from "@civicsmith/slice-question-keeping";
-import { type CitedPassage, mentionsOf } from "@civicsmith/substrate-entities";
+import { type CitedPassage, mentionsOf, type Page } from "@civicsmith/substrate-entities";
 import { type OccurrenceRead, occurrenceAt } from "@civicsmith/substrate-obligations";
-import { TIES_PACKAGE } from "@civicsmith/substrate-ties";
+import { type Connection, connectionsOf } from "@civicsmith/substrate-ties";
 import type * as C from "../contract.ts";
 import { type Now, nowOf, type OccurrenceNow } from "./now.ts";
 import type { State } from "./state.ts";
@@ -28,7 +22,7 @@ import { must, orNull } from "./values.ts";
 /** What one call has read already of the documents its legs share. It ends with the call. */
 export class Look {
   readonly state: State;
-  readonly connections = new Map<string, ReturnType<typeof connectionsRead>>();
+  readonly connections = new Map<string, Awaited<ReturnType<typeof connectionsRead>>>();
   constructor(state: State) {
     this.state = state;
   }
@@ -280,7 +274,7 @@ async function byConnection(
     why,
   });
   if (piece.document === subject.document) return told("established", "A");
-  const all = look.connections.get(piece.document) ?? connectionsRead(look.state, piece.document);
+  const all = look.connections.get(piece.document) ?? (await connectionsRead(look.state, piece.document));
   look.connections.set(piece.document, all);
   const { found, allFound } = all;
   let best: GradeLetter | null = null;
@@ -295,23 +289,22 @@ async function byConnection(
   if (best !== null) return told("established", best);
   return told(untoldOne ? "undetermined" : outside ? "outside_the_passage" : "none_held");
 }
-/** Every connection of a document, and whether all of them are here. They are read of the dimension that keeps them, as a
- *  body's lines are, since the ops of ties refuse the call that sees the whole record. That read leaves out what a
- *  theme's machine only guesses. */
-function connectionsRead(
+/** The most connections one page of ties' answers. */
+const CONNECTIONS = 5000;
+/** Every connection of a document, and whether none was left out: a derivation that was cut may have left out any. A
+ *  document that is held no longer has none. */
+async function connectionsRead(
   state: State,
   node: Id<string>,
-): { readonly found: readonly Relationship[]; readonly allFound: boolean } {
-  const found: Relationship[] = [];
+): Promise<{ readonly found: readonly Connection[]; readonly allFound: boolean }> {
+  const found: Connection[] = [];
   let allFound = true;
-  for (let after: NeighboursCursor | null = null; ; ) {
-    const ask = { node, kinds: null, at: null, after, limit: NEIGHBOURS_PAGE_MAX };
-    const page: NeighboursPage = must(
-      neighbours(state.given.dimensions, state.whole, TIES_PACKAGE.name, ask),
-      "a document's connections",
-    );
+  for (let after: string | null = null; ; ) {
+    const read = await call(state.given.ops, state.whole, connectionsOf, { of: node, after, limit: CONNECTIONS });
+    if (!read.ok && read.code === "end_unknown") return { found: [], allFound: true };
+    const page: Page<Connection> & { readonly truncated: boolean } = must(read, "a document's connections");
     found.push(...page.items);
-    allFound &&= page.hub === null;
+    allFound &&= !page.truncated;
     if (page.next === null) return { found, allFound };
     after = page.next;
   }

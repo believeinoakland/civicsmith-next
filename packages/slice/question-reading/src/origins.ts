@@ -26,7 +26,7 @@ import {
   type OriginKind,
 } from "@civicsmith/slice-basis";
 import { OBSERVATION_ID, observationsNamed } from "@civicsmith/slice-content";
-import { calculationForCase } from "@civicsmith/substrate-analysis";
+import { calculationForCase, gradeFactsOf } from "@civicsmith/substrate-analysis";
 import type { Norm } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import type { LegRead } from "./legs.ts";
@@ -129,8 +129,8 @@ function accountOf(state: State, observation: Id<string>): Taken {
   };
 }
 
-/** A calculation's inputs, down through those that are calculations. What a table, a set, a draw or facts of money
- *  were taken from in turn its owner doesn't tell, so with one of them nobody can say whose word it is. */
+/** A calculation's inputs, down through those that are calculations, and the documents they were taken from. Where
+ *  those are not all told, nobody can say whose word it is, and `spoken` is `false`. */
 export function calculationFrom(state: State, calculation: Id<string>): Pick<Taken, "from" | "documents" | "spoken"> {
   const origins: From[] = [];
   const documents = new Set<Id<string>>();
@@ -138,25 +138,24 @@ export function calculationFrom(state: State, calculation: Id<string>): Pick<Tak
   const seen = new Set<Id<string>>([calculation]);
   for (const id of seen) {
     origins.push(from("calculation", id));
+    const graded = orNull(gradeFactsOf(state.given.analysis, state.whole, id));
+    for (const one of graded?.restsOn() ?? []) {
+      told &&= one.whole;
+      for (const document of one.documents) documents.add(document);
+    }
     const read = orNull(calculationForCase(state.given.analysis, state.whole, id));
-    if (read === null) {
+    if (graded === null || read === null) {
       told = false;
       continue;
     }
     const { inputs, threshold } = read.calculation;
     for (const { ref } of inputs) {
-      if ("figure" in ref) documents.add(ref.cites.document);
-      else if ("calculation" in ref) seen.add(ref.calculation);
-      else {
-        told = false;
-        if ("table" in ref) origins.push(from("table", ref.table));
-        else if ("set" in ref) origins.push(from("table", ref.set));
-        else if ("draw" in ref) origins.push(from("table", ref.draw));
-      }
+      if ("calculation" in ref) seen.add(ref.calculation);
+      else if ("table" in ref) origins.push(from("table", ref.table));
+      else if ("set" in ref) origins.push(from("table", ref.set));
+      else if ("draw" in ref) origins.push(from("table", ref.draw));
     }
-    if (threshold !== null && "cites" in threshold) documents.add(threshold.cites.document);
-    else if (threshold !== null) origins.push(from("standard", threshold.norm));
-    if (read.workbook !== null) documents.add(read.workbook.document);
+    if (threshold !== null && "norm" in threshold) origins.push(from("standard", threshold.norm));
   }
   return { from: origins, documents: [...documents], spoken: told ? null : false };
 }
