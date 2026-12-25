@@ -44,7 +44,7 @@ On paper, for the units that write the code to make true. The notices are closed
 **`slice/projects`**
 
 - `nbp0kcj25` (C8): `setCondition`, `watchWork`.
-- `nyj7mze7j` (C16): `startFrom`, `bringJournal`. The reason given for a step holds for anything that only the first project's members could see, so nothing limited to it alone is brought either; the caller, who has joined it, is told that something was left there (`keptThere`).
+- `nyj7mze7j` (C16): `startFrom`, `bringJournal`. Bob, item 760: what only the first project's members can see is brought too, still limited; another member reads that something is withheld. `keptThere` is gone.
 - `n54cfz117` (`7jqj2r`, item 606): `expungeFromProject`.
 - C3: `lifecycleReader` of `kernel/authority`, made since; the table before `ClosedAs`. C5, item 521 (1) (c): the table before `ProgressState`, `InstanceRead.discharged`. C6: `Instance.weakest` of `substrate/calendar`, made since. C7: `StepListed.ended` of `slice/steps`, `WaitShown.ended` and `waits` of `questionsChangedAfter`, made since: `WorkGoesOn`. C9: `AmountWanted`. C13: `restingReader`, `concernsReader`.
 - C14: `expungeFromProject`, by `askStanceWords` and `askJournalWords` first and `expungeStanceWords` and `expungeJournalWords` after. A stop between two packages leaves words gone in the one and held in the other; the same act goes on.
@@ -111,7 +111,7 @@ Every item of `main`'s contract that a paper keeps under its name and whose word
   - *Stances:* `teamDefaultBarReader`; `importReader` to `slice/import-lens`; `findingsUnderLens` to `slice/bias`. It takes out `recordOf(CASE_DRAFTS_PACKAGE)`, which binds the record in projects' scope until then. The scheduler's context as `whole`.
   - *Journal:* `joinedSinceReader`, `ownMatterReader`; `PROJECT_JOURNAL_TEAM_TEXTS` to `slice/find`; `projectsTimeline` to `substrate/time`. `registerConfidential` waits for a package that counts such material.
   - *Projects:* `lifecycleReader`, `stakeReader`, `projectFence`; to packages beneath, `focusReader` and `PROJECTS_TEAM_TEXTS` to `slice/find`, `standingReader` to `slice/standing-acts`, `restingReader` to `slice/operations`, `concernsReader` to `substrate/organisations`, `factsReader` to `slice/register-imports`, `openGapReader` and `measurements` to `slice/aspirations`, `projectPurposeWords` to `intake/interpretation`, `objectiveReader` to `slice/looks`, `stakeWatcher` to `kernel/authority`. Which bundles of a project cite what (`src/above.ts`).
-- `edge/words`, with each landing: the ops, codes and items of the piece under its own package. New beside today's contract: `hunch_uncleared` and `question_over` of `conclude`, `milestones` as a thing flagged, `not_said`, what was left in the first project (`keptThere`), what found no room (`noRoom`), which project it was begun from (`begunFrom`), a stage held with no record (`discharged`), a statement that counts for nothing (`idle`), `stance_unchanged` of `applyInProject`, a flag's cause that nobody can be told (`untold`), and whether anybody looked, `undetermined`; and the facts `act`, `leg`, `milestone`, `progression`, `stage`.
+- `edge/words`, with each landing: the ops, codes and items of the piece under its own package. New beside today's contract: `hunch_uncleared` and `question_over` of `conclude`, `milestones` as a thing flagged, `not_said`, what found no room (`noRoom`), which project it was begun from (`begunFrom`), a stage held with no record (`discharged`), a statement that counts for nothing (`idle`), `stance_unchanged` of `applyInProject`, a flag's cause that nobody can be told (`untold`), and whether anybody looked, `undetermined`; and the facts `act`, `leg`, `milestone`, `progression`, `stage`.
 - **The plan of the splits, for the coordinator:**
   - `splits/ORDER.md`, the row of wave 12: the two jobs beside contracts and pieces are the names and the users, below; the job beneath, above, is one more: 1 + 3 + 3. The table of the likeliest to be compacted: `project-stances`, contract 88, and `projects`, contract 84, measured; their writing parts where their checkers part. "How a split goes", point 4: "In that of `projects`, each piece lands by itself, from the lowest up."
   - `splits/README.md`, the row of projects: `project-stances` 86 (88 bound, two checkers), `project-journal` 66 (68 bound), `projects` 82 (84 bound, two checkers), measured on the contracts.
@@ -156,7 +156,7 @@ For whoever writes the code, by piece. There is no code of today's to open.
 
 No user changes after the code, since none has any.
 
-- **Asked of Bob,** `q45jh8qfz`: whether what only the first project's members can see is left out of a project begun from it (`8q1yq0`). It is decided as recommended and written so in the papers; his answer governs. Who is told that a member removed their own checked words under a litigation hold isn't asked: `5qbxm3` says it.
+- **Answered by Bob,** `q45jh8qfz`, against what was decided meanwhile: what only the first project's members can see is brought (item 760). The papers have it. Who is told that a member removed their own checked words under a litigation hold isn't asked: `5qbxm3` says it.
 
 ## For the canon
 

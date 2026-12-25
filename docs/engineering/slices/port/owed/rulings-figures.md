@@ -33,7 +33,7 @@ Items [713](../../../../harvest/rulings/713.md) (the files of a register), [714]
 - `slice/contradiction` (paper): `Respect` (`slice-contradiction.ts:455-465`) and `RESPECTS` (`:470`) *lack* `standing`; `SideShown` (`:294-310`) has the document's date but no standing. `superseded` as a kind of error (`:549`) goes: an earlier state isn't the wrong side (`gkan9r`). At 87.3 KB this paper is measured again, and cut if it passes 90.
 - `slice/contradiction-acts` (paper): `TurnedOut` (`slice-contradiction-acts.ts:804-823`, `error` at `:822`) likewise; `sayOneIsWrong` (`:657-673`) stands. On `main` both are still in `packages/slice/contradiction/contract.ts:895-898` and `:1450-1455`.
 - `slice/success-records` (paper): `figures` (`slice-success-records.ts:227`, `:268`) show no resolution or standing.
-- `slice/determinations` (paper): `DidAsked` and what is read of it (`slice-determinations.ts:464-470`) and `FigureRead` (`:965`) likewise. Its cut waits for Bob (`qm1wzm2jx`).
+- `slice/determinations` (paper): `DidAsked` and what is read of it (`slice-determinations.ts:464-470`) and `FigureRead` (`:965`) likewise. Bob has agreed to its cut (item 762 (b)).
 - `edge/words`: the words for the standings, the ways of combining, the new refusals and the suggestion.
 
 ## Owed by others: the files of a register (713)
