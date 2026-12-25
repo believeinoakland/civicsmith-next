@@ -30,15 +30,24 @@ Rules a change must keep:
 2. Nothing here waits. Each item can stand in an open transaction, and one that joins a transaction reads and judges in it.
 3. Each table of states stands once as data, in `src/states.ts`, whose head says which one place answers each fact. No other test on a state is written.
 4. A version is called by its number everywhere but in `version.name`.
+5. A refusal is given before anything is written. What the record refuses after that is a defect, and throws.
+6. The record keeps the reason of a change of state and of an opening for good, so it is given the act's name, never a member's words.
 
 ## How it is built
 
 - `src/states.ts`: the tables of what an act may do and sets off, and of how a version counts.
 - `src/tables.ts`: the storage, and why each table is one.
 - `src/document.ts`: a question's document, `bundle.md` with `held.json` beside it, and the edges it owes.
-- `src/rows.ts`: `save` writes the rows beside the document and answers what the document is to hold.
+- `src/rows.ts`: `planned` answers what the document is to hold and the statements that write the rows beside it, and writes nothing.
+- `src/write.ts`, `src/open.ts`, `src/expunge.ts`: the three ways a question is written. `src/judge.ts` is what they judge alike; `src/effects.ts` lands the document, and writes the history, what is told and the record's flags.
 - `src/state.ts`: who may see a question, and reading one whole (`shaped`).
 - `src/targets.ts`, `src/persons.ts`, `src/checks.ts`, `src/start.ts`, `src/readings.ts`, `src/declare.ts`: as they are named.
+
+The parts of a division are made with no edge to the question divided, and get it once the division has flagged what rests there: made with it, each would be flagged by the act that made it.
+
+The deferral the system makes is a mechanical write, which may change the state alone. So who set a question aside, when and why is read from its history, and which package concludes it stands in a row.
+
+A document of the earlier types `focus` and `problem`, and one held as `published`, is read, and an act on it throws.
 
 The record's gate takes a revision of a question whose leg names something gone, or something the caller may not see, so nobody need be able to see what they carry on.
 

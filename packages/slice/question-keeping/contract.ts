@@ -64,6 +64,8 @@ import {
   TEXT_MAX as TEXT_MAXImpl,
   textJudged as textJudgedImpl,
 } from "./src/declare.ts";
+import { expungeHeld as expungeHeldImpl } from "./src/expunge.ts";
+import { limitWhenMade as limitWhenMadeImpl, openHeld as openHeldImpl } from "./src/open.ts";
 import { personsHeld as personsHeldImpl } from "./src/persons.ts";
 import { QUESTION_KEEPING_READINGS as QUESTION_KEEPING_READINGSImpl } from "./src/readings.ts";
 import { startQuestionKeeping as startQuestionKeepingImpl } from "./src/start.ts";
@@ -73,6 +75,7 @@ import {
   targetLimit as targetLimitImpl,
   targetsSeen as targetsSeenImpl,
 } from "./src/targets.ts";
+import { writeHeld as writeHeldImpl } from "./src/write.ts";
 
 // ---- binding ----
 
@@ -944,14 +947,14 @@ export type HeldAct = {
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 // canon:hhkkv6 — The basis is a directed acyclic graph, enforced at every write
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
-export declare const writeHeld: (
+export const writeHeld: (
   writing: HeldQuestionsWriter,
   tx: Transaction,
   ctx: CallContext,
   before: HeldQuestion,
   next: HeldNext,
   act: HeldAct,
-) => Outcome<HeldQuestion, WriteRefused, OffendingItems>;
+) => Outcome<HeldQuestion, WriteRefused, OffendingItems> = writeHeldImpl;
 /** Why a question is not written. */
 export type WriteRefused =
   | QuestionMoved
@@ -973,11 +976,11 @@ export type WriteRefused =
  *  returns to whom a question made there would be limited, as `openHeld` settles it: what its legs are judged by
  *  before it is made. It applies no sight. */
 // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
-export declare const limitWhenMade: (
+export const limitWhenMade: (
   held: HeldQuestions,
   project: Id<string> | null,
   surfaced: boolean,
-) => readonly Id<string>[] | null;
+) => readonly Id<string>[] | null = limitWhenMadeImpl;
 
 /** A question to be made: its words, with the mark of a machine's draft; what it is about; the requirement it asks
  *  about, or `null`, judged already; the persons in no public role the member means to name; the project it is asked
@@ -1013,7 +1016,7 @@ export type HeldOpening = {
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:7xjzw9 — A published child names its parent and its siblings
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
-export declare const openHeld: (
+export const openHeld: (
   writing: HeldQuestionsWriter,
   tx: Transaction,
   ctx: CallContext,
@@ -1022,7 +1025,7 @@ export declare const openHeld: (
   { readonly question: HeldQuestion; readonly already: boolean },
   TextMalformed | SubjectUnknown | PersonUnacknowledged | InstanceUnknown,
   OffendingItems
->;
+> = openHeldImpl;
 
 /** Something a question holds and shows now that no other act takes away, and so is expunged where it stands: a
  *  version, or a suggested one by its proposal's id, held or set aside; a wait, whole; why the machine surfaced the
@@ -1057,7 +1060,7 @@ export type ChangedFirst = "changed_first";
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const expungeHeld: (
+export const expungeHeld: (
   writing: HeldQuestionsWriter,
   tx: Transaction,
   ctx: CallContext,
@@ -1073,7 +1076,7 @@ export declare const expungeHeld: (
   HeldQuestion,
   QuestionMoved | NothingThere | ChangedFirst | VersionConcludedOn | GroundIncomplete | HoldInPlace | HoldUnknown,
   OffendingItems
->;
+> = expungeHeldImpl;
 
 // ---- the record's flag on a question ----
 

@@ -10,7 +10,7 @@ import { parseActor, transact } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { registerChecks } from "./checks.ts";
 import { INQUIRY_TYPES, PRODUCED_BY } from "./declare.ts";
-import { askedIn, drawStampKey, heldOf, STAMP_KEY, State, viewOf, Writing } from "./state.ts";
+import { askedIn, drawStampKey, heldOf, STAMP_KEY, State, takenUpBy, viewOf, Writing } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -22,7 +22,8 @@ const MEANINGS = {
 } as const;
 
 /** Who may open a limited question to the team: its asker; or, once they have left, an owner of a project it is limited
- *  to. The record asks it of every release, and `writeHeld` before one, for its own code. */
+ *  to; and nobody while nobody has asked it. The record asks it of every release, and `writeHeld` before one, for its
+ *  own code. */
 // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 export function mayOpen(
@@ -31,7 +32,8 @@ export function mayOpen(
   askedBy: C.HeldQuestion["askedBy"],
   limited: readonly Parameters<C.QuestionKeepingStart["owners"]>[0][],
 ): boolean {
-  if (askedBy !== null && state.given.activeMember(askedBy)) return askedBy === ctx.caller;
+  if (askedBy === null) return false;
+  if (state.given.activeMember(askedBy)) return askedBy === ctx.caller;
   return limited.some((project) => state.given.owners(project)?.active.includes(ctx.caller) ?? false);
 }
 
@@ -63,7 +65,10 @@ export const startQuestionKeeping: typeof C.startQuestionKeeping = (start) => {
       registerFileReferences(record, name, () => null),
       registerReleaseJudge(record, name, (ctx, question, limited) => {
         const view = viewOf(state, ctx, question);
-        return view !== null && mayOpen(state, ctx, heldOf(state, ctx, view).askedBy, limited);
+        return (
+          view !== null &&
+          mayOpen(state, ctx, heldOf(state, ctx, view).askedBy ?? takenUpBy(state, question as C.QuestionId), limited)
+        );
       }),
     ];
     for (const one of registered) if (!one.ok) return from("record", one.code);

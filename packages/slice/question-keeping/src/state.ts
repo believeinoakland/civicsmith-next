@@ -19,14 +19,23 @@ import {
   readOwnFile,
   wholeRestriction,
 } from "@civicsmith/kernel-record";
-import { type PackageName, type Row, read, run, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  type Actor,
+  type PackageName,
+  type Row,
+  read,
+  run,
+  type Statement,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import { compositionDigest, type Leg } from "@civicsmith/slice-basis";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { INQUIRY_ID, INQUIRY_TYPES, stateAs } from "./declare.ts";
 import { basisOf, HELD_PATH, type Held, type Marks, readHeld } from "./document.ts";
-import { ASKED_IN, INSTANCE, KEPT, LEG, QUESTION, SURFACED, VERSION, WAIT } from "./tables.ts";
+import { ACT, ACT_WORDS, ASKED_IN, INSTANCE, KEPT, LEG, QUESTION, SURFACED, VERSION, WAIT } from "./tables.ts";
 import { legKeyOf } from "./targets.ts";
 import { must, orNull, parsed } from "./values.ts";
 
@@ -110,6 +119,20 @@ export function askedIn(state: State, question: C.QuestionId): Id<string> | null
 const learns = (state: State, ctx: CallContext, project: Id<string>): boolean =>
   state.given.fence(ctx, project) === "open";
 
+/** Who becomes the asker of a question that a call asks and nobody had asked: the member in whose own private matter it
+ *  was surfaced, else whoever calls. */
+// canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
+export function askerOf(state: State, question: C.QuestionId, caller: Actor): Actor {
+  const [row] = state.rows(sql`SELECT matter_of FROM ${SURFACED} WHERE question = ${question}`);
+  return (orNull(row?.matter_of) as Actor | null) ?? caller;
+}
+/** Whom taking a surfaced question up made its asker, or `null`: what its document says too, once the act that did so has
+ *  written it. */
+export function takenUpBy(state: State, question: C.QuestionId): Actor | null {
+  const [row] = state.rows(sql`SELECT taken_by FROM ${SURFACED} WHERE question = ${question}`);
+  return row?.taken_by == null ? null : askerOf(state, question, String(row.taken_by) as Actor);
+}
+
 // ---- versions, by number ----
 
 export type VersionRow = {
@@ -164,6 +187,25 @@ export function stoodOf(state: State, row: Row): C.LegStood | null {
     compared: parsed<JsonValue>(row.compared),
   };
 }
+/** How what a leg names stood, as a line of the history keeps it: the version a question stood on by its number. */
+export function packed(state: State, target: C.HeldLeg["target"], stood: C.LegStood): string {
+  const { cited, ...rest } = stood;
+  const v =
+    cited?.version != null && target.kind === "inquiry" ? versionNumber(state, target.inquiry, cited.version) : null;
+  return JSON.stringify({
+    ...rest,
+    cited: cited === null ? null : { v, gone: cited.versionExpunged, strength: cited.strength },
+  });
+}
+export function unpacked(state: State, target: C.HeldLeg["target"], text: string): C.LegStood {
+  const { cited, ...rest } = JSON.parse(text) as Omit<C.LegStood, "cited"> & {
+    readonly cited: { v: number | null; gone: boolean; strength: C.CitedReading["strength"] } | null;
+  };
+  if (cited === null) return { ...rest, cited };
+  const { v, gone, strength } = cited;
+  const version = v === null || target.kind !== "inquiry" ? null : versionName(state, target.inquiry, v);
+  return { ...rest, cited: { version, versionExpunged: gone || (v !== null && version === null), strength } };
+}
 const waitsOf = (state: State, question: string): readonly C.HeldWait[] =>
   state.rows(sql`SELECT * FROM ${WAIT} WHERE question = ${question} ORDER BY n`).map(
     (row) =>
@@ -181,6 +223,18 @@ const waitsOf = (state: State, question: string): readonly C.HeldWait[] =>
         ended: orNull(row.ended),
       }) as C.HeldWait,
   );
+
+/** Who set a question aside that stands so, when and why, as its history has it: the reason goes with the words of its
+ *  past acts, and a deferral of the system's own writes nothing of the document but its state. */
+function asideOf(state: State, question: string, stands: C.QuestionState): C.HeldQuestion["aside"] {
+  if (stands !== "deferred" && stands !== "dismissed") return null;
+  const [row] = state.rows(
+    sql`SELECT a.by_actor, a.at, w.reason FROM ${ACT} AS a LEFT JOIN ${ACT_WORDS} AS w ON w.place = a.place WHERE a.question = ${question} AND a.did = 'set_aside' ORDER BY a.place DESC LIMIT 1`,
+  );
+  return row === undefined
+    ? null
+    : { by: orNull(row.by_actor) as Actor | null, at: String(row.at) as Instant, reason: orNull(row.reason) };
+}
 
 /** How many of the instances a question was raised from are shown. */
 const INSTANCES_SHOWN = 200;
@@ -288,8 +342,6 @@ const older = (view: BundleView): Held => {
       legLeftBehind: false,
     })),
     conclusion: null,
-    concludedBy: null,
-    aside: null,
     dividedInto: [],
     reopened: null,
   };
@@ -349,6 +401,7 @@ export function shaped(state: State, ctx: CallContext, view: BundleView): C.Held
   const on = concluded === null ? null : versions[held.versions.findIndex(({ v }) => v === concluded.v)];
   const { v: _, ...conclusion } = concluded ?? { v: 0 };
   const asked = askedIn(state, question);
+  const [row] = state.rows(sql`SELECT concluded_by FROM ${QUESTION} WHERE question = ${question}`);
   const whole: Omit<C.HeldQuestion, "seen"> = {
     id: question,
     words: String(view.fields.title),
@@ -375,8 +428,8 @@ export function shaped(state: State, ctx: CallContext, view: BundleView): C.Held
       concluded === null || on === undefined || on === null
         ? null
         : ({ ...conclusion, version: on.name, adopted: on.claim === concluded.claim } as C.ConclusionMade),
-    concludedBy: held.concludedBy,
-    aside: held.aside,
+    concludedBy: orNull(row?.concluded_by) as C.HeldQuestion["concludedBy"],
+    aside: asideOf(state, question, stateAs(view.state)),
     dividedInto: held.dividedInto,
     waits: waitsOf(state, question),
     published: publishedOf(state, question, held.reopened),

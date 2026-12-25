@@ -15,6 +15,19 @@ import { LEG_NAMES } from "./tables.ts";
 export const legKeyOf: typeof C.legKeyOf = (target, role) =>
   sha256(canonicalJson({ role, target } as unknown as JsonValue)) as string as C.LegKey;
 
+const thingOf = (target: LegTarget): string => canonicalJson(target as unknown as JsonValue);
+/** Tells of a target whether the question holds that thing as a hunch: whether a leg on it, in either role, live or
+ *  withdrawn, has the mark. */
+// canon:crekvg — Clearing a hunch means the case still holds without it
+export function hunchesOf({
+  live,
+  withdrawn,
+}: Pick<C.HeldQuestion, "live" | "withdrawn">): (target: LegTarget) => boolean {
+  const marked = [...live.legs, ...withdrawn.map(({ leg }) => leg)].filter(({ hunch }) => hunch);
+  const things = new Set(marked.map(({ target }) => thingOf(target)));
+  return (target) => things.size > 0 && things.has(thingOf(target));
+}
+
 /** The ids a target names, each of which the leg has an edge to, and by all of which it is seen: a connection by both
  *  its ends, since its own id names no row; an occurrence by its obligation; a published finding by its case. */
 export function namedBy(target: LegTarget): readonly Id<string>[] {
@@ -93,6 +106,11 @@ export const targetsSeen: typeof C.targetsSeen = (held, ctx, targets) => {
   const state = State.of(held);
   return targets.map(({ target, stood }) => targetSeen(state, ctx, target, stood));
 };
+
+/** Whether everybody who reads what is limited to `readers` may read what is limited to `limited`. */
+// canon:wtjztg — The evidence stays shared, with named exceptions
+export const readByAll = (readers: readonly Id<string>[] | null, limited: C.TargetLimit): boolean =>
+  limited === null || (limited !== "purged" && readers !== null && readers.every((one) => limited.includes(one)));
 
 /** Every text in an answer that could be an id. */
 function* idsIn(value: unknown): Generator<Id<string>> {

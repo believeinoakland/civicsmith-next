@@ -29,11 +29,13 @@ const table = (
   );
 
 /** What is asked across questions: a question's state, the norm of its requirement, what a package opened it for and
- *  the question it was divided from, each written with the document that holds it. `n` is the order they were made. */
+ *  the question it was divided from, each written with the document that holds it. `n` is the order they were made.
+ *  `concluded_by` stands here alone: a package hands a question back in a call that is no member's, and such a call
+ *  writes no document that a member has written. */
 export const QUESTION = table(
   "question",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, question TEXT NOT NULL UNIQUE, state TEXT NOT NULL, norm TEXT, opened_by TEXT, opened_of TEXT, parent TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, question TEXT NOT NULL UNIQUE, state TEXT NOT NULL, norm TEXT, opened_by TEXT, opened_of TEXT, parent TEXT, concluded_by TEXT)`,
     sql`CREATE INDEX ${t}_opened ON ${t} (opened_of, opened_by)`,
     sql`CREATE INDEX ${t}_parent ON ${t} (parent)`,
   ],
@@ -50,11 +52,12 @@ export const ASKED_IN = table(
 );
 /** How the machine raised a question. `same_as` is the digest of its words as they were surfaced, by which the same one
  *  is found again; it goes with the words. `over_project` says that the run was over a project, so that in a copy put
- *  back, which no longer knows which, `run` and `why` are told to nobody. */
+ *  back, which no longer knows which, `run` and `why` are told to nobody. `matter_of` is the member in whose own private
+ *  matter it was surfaced, who becomes its asker whoever asks it. */
 export const SURFACED = table(
   "surfaced",
   (t) => [
-    sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, run TEXT, over_project INTEGER NOT NULL, why TEXT, same_as TEXT, taken_by TEXT, taken_at TEXT, reworded INTEGER)`,
+    sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, run TEXT, over_project INTEGER NOT NULL, why TEXT, same_as TEXT, taken_by TEXT, taken_at TEXT, reworded INTEGER, matter_of TEXT)`,
     sql`CREATE INDEX ${t}_same ON ${t} (same_as)`,
   ],
   { key: ["question"] },
@@ -76,12 +79,13 @@ export const SUBJECT = table(
   { key: ["question", "subject"] },
 );
 /** A version by its number in its question: its name; its digest as it was written; and for one the assistant
- *  suggested, its proposal, its run, the project that run was over and how it was taken up. `gone`: it was expunged, and
- *  its name is held only while a version derived from it stands (`namesGone`). */
+ *  suggested, its proposal, its run, the project that run was over and how it was taken up. `from_v` is the number of the
+ *  one it was derived from, which stays though that one is gone. `gone`: it was expunged, and its name is held only
+ *  while a version derived from it stands (`namesGone`). */
 export const VERSION = table(
   "version",
   (t) => [
-    sql`CREATE TABLE ${t} (question TEXT NOT NULL, v INTEGER NOT NULL, name TEXT, digest TEXT, gone INTEGER NOT NULL, proposal TEXT, run TEXT, over TEXT, uptake TEXT, PRIMARY KEY (question, v)) WITHOUT ROWID`,
+    sql`CREATE TABLE ${t} (question TEXT NOT NULL, v INTEGER NOT NULL, name TEXT, digest TEXT, from_v INTEGER, gone INTEGER NOT NULL, proposal TEXT, run TEXT, over TEXT, uptake TEXT, PRIMARY KEY (question, v)) WITHOUT ROWID`,
   ],
   { key: ["question", "v"] },
 );
@@ -117,7 +121,8 @@ export const WAIT = table(
   { key: ["wait"] },
 );
 /** The history: who did what, and when. The words an act left, which can be expunged, are `act_words`'; `worded` says
- *  that there were some, so that a line without them reads as one they were removed from. */
+ *  that there were some, so that a line without them reads as one they were removed from. `stood` calls the version that
+ *  a cited question stood on by its number (`packed` of `state.ts`), since a name can be expunged. */
 export const ACT = table(
   "act",
   (t) => [

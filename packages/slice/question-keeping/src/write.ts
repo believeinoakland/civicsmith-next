@@ -1,0 +1,344 @@
+// The one way to write a question that is held. Everything is judged before anything is written, against the question as
+// it is read again within the act's transaction; what an act may change and sets off is its row of `ACTS`.
+import type { Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { releaseRestriction } from "@civicsmith/kernel-record";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { INQUIRY, SUBJECTS_MAX, textJudged } from "./declare.ts";
+import { type EdgeOwed, edgesOf } from "./document.ts";
+import { doneBy, filesOf, flagOthers, land, line, restingOn, tell, tooLong } from "./effects.ts";
+import { basisSound, limitedBeneath, never, same, shown, unacknowledged, versionSound } from "./judge.ts";
+import { planned, type Standing } from "./rows.ts";
+import { mayOpen } from "./start.ts";
+import { askerOf, editionsHaving, heldOf, runIn, type State, shaped, versionNumber, viewOf, Writing } from "./state.ts";
+import { ACTS, refusedAs } from "./states.ts";
+import { QUESTION, SURFACED } from "./tables.ts";
+import { accept, must, refuse } from "./values.ts";
+
+type Told = C.QuestionChanged["what"];
+
+/** A subject as one text, by which two are compared. */
+export const subjectKey = (one: C.SubjectAsked): string => ("entity" in one ? one.entity : one.document);
+
+/** Whether an act takes a leg out of its set of reasons, or parts the sets otherwise: a leg that stays has another set
+ *  than it had, or a set has fewer legs. One that a leg moves to a narrower passage keeps as many. */
+// canon:ddfese — A finding in a published case is reopened before it is divided or regrouped, and is never set down
+function regroups(was: C.HeldBasis, is: C.HeldBasis): boolean {
+  const now = new Map(is.legs.map(({ leg, ground }) => [leg, ground]));
+  const count = ({ legs }: C.HeldBasis, label: string) => legs.filter(({ ground }) => ground === label).length;
+  return (
+    was.legs.some(({ leg, ground }) => now.has(leg) && now.get(leg) !== ground) ||
+    was.grounds.some(({ label }) => count(is, label) < count(was, label))
+  );
+}
+
+/** What was held already keeps who did it and when; what the act adds is the caller's, now. */
+function stamped<T extends { readonly by: Actor; readonly at: Instant }>(
+  held: readonly T[],
+  given: readonly T[],
+  keyOf: (one: T) => string,
+  by: Actor,
+  at: Instant,
+): readonly T[] {
+  const had = new Map(held.map((one) => [keyOf(one), one]));
+  return given.map((one) => {
+    const { by: whose, at: when } = had.get(keyOf(one)) ?? { by, at };
+    return { ...one, by: whose, at: when };
+  });
+}
+
+/** The versions after an act: which are new, which moved, and each that moved with who moved it. */
+function versionsAfter(
+  was: C.HeldQuestion,
+  given: C.HeldNext["versions"],
+  { did, said }: C.HeldAct,
+  by: Actor,
+  at: Instant,
+): { readonly versions: C.HeldQuestion["versions"]; readonly changed: readonly string[] } {
+  if (given === undefined) return { versions: was.versions, changed: [] };
+  const mayDiffer = did === "version_moved" ? "state" : did === "version_hidden" ? "hidden" : null;
+  const plain = ({ state: _, hidden: __, moved: ___, ...rest }: C.HeldVersion) => rest;
+  const moved = { by, at, reason: said.reason ?? null };
+  const changed: string[] = [];
+  const versions = was.versions.map((version, place): C.HeldVersion => {
+    const next = given[place];
+    if (next === undefined || !same(plain(version), plain(next)))
+      throw new Error("question-keeping: a version is written otherwise than it was");
+    never(version.state !== next.state && mayDiffer !== "state", "an act moves a version that is not its to move");
+    never(version.hidden !== next.hidden && mayDiffer !== "hidden", "an act hides a version that is not its to hide");
+    if (version.state === next.state) return { ...version, hidden: next.hidden };
+    changed.push(version.name);
+    return { ...version, state: next.state, moved };
+  });
+  const taken = new Set([...versions.map(({ name }) => name), ...was.namesGone]);
+  for (const version of given.slice(was.versions.length)) {
+    never(mayDiffer !== null, "an act on a version adds another");
+    versionSound(version, taken, did === "suggestion_taken_up");
+    taken.add(version.name);
+    changed.push(version.name);
+    versions.push({ ...version, moved: did === "suggestion_taken_up" ? moved : null });
+  }
+  return { versions, changed };
+}
+
+/** The waits after an act. None is taken away, and one that ended is as it was. */
+// canon:fa7ast — Dated waits on an inquiry, each saying what, from whom and by when
+function waitsAfter(
+  was: C.HeldQuestion["waits"],
+  given: C.HeldNext["waits"],
+  ends: boolean,
+  by: Actor,
+  at: Instant,
+): C.HeldQuestion["waits"] {
+  const held = new Map(was.map((wait) => [wait.wait, wait]));
+  if (given !== undefined)
+    never(!was.every(({ wait }) => given.some((one) => one.wait === wait)), "a wait is left out");
+  return (given ?? was).map((next): C.HeldWait => {
+    const before = held.get(next.wait);
+    if (before !== undefined && before.ended !== null) {
+      never(!same(before, next), "a wait that ended is changed");
+      return before;
+    }
+    const looked =
+      next.looked === null || same(next.looked, before?.looked ?? null) ? next.looked : { ...next.looked, by, at };
+    const ended = ends || next.ended !== null ? at : null;
+    return before === undefined ? { ...next, setBy: by, looked, ended } : { ...before, by: next.by, looked, ended };
+  });
+}
+
+/** Names the parent on each part of a division, once the division has flagged what rests on the parent: a part made
+ *  with its edge would be flagged by the act that makes it. */
+// canon:7xjzw9 — A published child names its parent and its siblings
+function joinParts(state: State, tx: Transaction, ctx: CallContext, parts: readonly C.QuestionId[], now: Instant) {
+  for (const part of parts) {
+    const view = viewOf(state, ctx, part);
+    if (view === null) throw new Error("question-keeping: a part of a division is not held");
+    const held = heldOf(state, ctx, view);
+    const question = shaped(state, ctx, view);
+    const edges: readonly EdgeOwed[] = edgesOf(question, held.origin.from === "division" ? held.origin.parent : null);
+    const files = filesOf(state, view, question, { fields: {}, held, edges }, { did: "asked", ctx, now });
+    land(state, tx, ctx, { bundle: view.id, base: view.version }, files);
+  }
+}
+
+// canon:343836 — A write over a stale base is never silently applied
+// canon:c9dcdt — State and its transitions are legal for the type
+// canon:tkrc1g — A version is frozen once written, and editing makes a new version
+// canon:hhkkv6 — The basis is a directed acyclic graph, enforced at every write
+// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+export const writeHeld: typeof C.writeHeld = (writing, tx, ctx, before, next, act) => {
+  const state = Writing.of(writing);
+  const { did, said } = act;
+  const row = ACTS[did];
+  const fields = (Object.keys(next) as (keyof C.HeldNext)[]).filter((field) => next[field] !== undefined);
+  never(!fields.every((field) => row.changes.includes(field)), `${did} doesn't change ${fields.join(", ")}`);
+
+  const view = viewOf(state, ctx, before.id);
+  if (view === null) return refuse("question_moved");
+  never(view.type !== INQUIRY, "a document of an earlier type is only read");
+  const was = shaped(state, ctx, view);
+  // What the stamp leaves out is compared where the act writes it: two members may set a wait at once.
+  if (was.seen !== before.seen || !fields.every((field) => same(was[field], before[field])))
+    return refuse("question_moved");
+  const { id } = was;
+  const now = state.instant();
+  const by = ctx.caller;
+
+  // ---- the move ----
+  const to = next.state ?? (row.to === null ? was.state : row.to.length === 1 ? row.to[0] : undefined);
+  if (to === undefined || (row.to === null ? to !== was.state : !row.to.includes(to)))
+    throw new Error(`question-keeping: ${did} leads to no such state`);
+  const refused = refusedAs(did, was, to);
+  if (refused !== null) return refuse(refused);
+  if (was.published === "locked" && next.live !== undefined && regroups(was.live, next.live))
+    return refuse("in_published_case");
+
+  const asks = row.asks && was.askedBy === null;
+  const askedBy = asks ? askerOf(state, id, by) : was.askedBy;
+  never(next.limitedTo !== undefined && next.limitedTo !== null, "a question is limited to nobody else");
+  const opens = next.limitedTo === null && was.limitedTo !== null;
+  never(did === "made_team_question" && !opens, "a question seen by the team is opened to it");
+  if (opens && !mayOpen(state, ctx, askedBy, was.limitedTo ?? [])) return refuse("not_the_asker");
+  const limited = opens ? null : was.limitedTo;
+
+  // ---- what it is to be ----
+  // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
+  let came = false;
+  const freed = <T extends C.HeldLeg>(leg: T): T => {
+    const applied = opens ? leg.applied.filter(({ project }) => project === null) : leg.applied;
+    if (applied.length < leg.applied.length) came = true;
+    return { ...leg, applied };
+  };
+  const freedAll = <T extends C.HeldBasis>(basis: T): T => ({ ...basis, legs: basis.legs.map(freed) });
+  const after = versionsAfter(was, next.versions, act, by, now);
+  const past = <T extends { readonly leg: C.HeldLeg; readonly by: Actor; readonly at: Instant }>(
+    held: readonly T[],
+    given: readonly T[] | undefined,
+  ): readonly T[] =>
+    stamped(held, given ?? held, ({ leg, at }) => `${leg.leg}/${at}`, by, now).map((one) => ({
+      ...one,
+      leg: freed(one.leg),
+    }));
+  const live = freedAll(next.live ?? was.live);
+  const withdrawn = past(was.withdrawn, next.withdrawn);
+  const cleared = past(was.cleared, next.cleared);
+  const structure =
+    next.structure == null || same(next.structure, was.structure)
+      ? next.structure === undefined
+        ? was.structure
+        : next.structure
+      : { by, at: now };
+  const about =
+    next.about === undefined
+      ? was.about
+      : stamped(was.about, next.about, ({ subject }) => subjectKey(subject), by, now);
+  const waits = waitsAfter(was.waits, next.waits, row.endsWaits, by, now);
+
+  let versions = after.versions.map(freedAll);
+  let changed = after.changed;
+  let { conclusion } = was;
+  if (did === "concluded") {
+    if (next.conclusion == null) throw new Error("question-keeping: a question is concluded with no conclusion");
+    const { version: name, digest } = next.conclusion;
+    const on = versions.find((version) => version.name === name);
+    if (on === undefined || on.digest !== digest)
+      throw new Error("question-keeping: a question is concluded on a version it doesn't hold");
+    conclusion = { ...next.conclusion, by, at: now };
+    if (on.state !== "accepted") {
+      const moved = { by, at: now, reason: said.reason ?? null };
+      versions = versions.map((version) => (version === on ? { ...version, state: "accepted", moved } : version));
+      changed = [name];
+    }
+  } else if (row.to !== null) {
+    never(next.conclusion != null, `${did} makes no conclusion`);
+    conclusion = null;
+  } else if (next.conclusion !== undefined) {
+    const { applied: _, ...stays } = was.conclusion ?? { applied: [] };
+    const { applied, ...is } = next.conclusion ?? { applied: [] };
+    never(was.conclusion === null || !same(stays, is), "a conclusion is written otherwise than it was made");
+    conclusion = was.conclusion === null ? null : { ...was.conclusion, applied };
+  }
+  const stoodOn = was.conclusion?.version;
+  if (did === "version_moved" && stoodOn !== undefined && changed.includes(stoodOn))
+    return refuse("version_concluded_on", { facts: [{ name: "version", value: stoodOn }] });
+  if (did === "version_moved" && changed.length === 0) return refuse("state_unchanged");
+
+  // ---- what rests on it, and what it rests on ----
+  // canon:gse9ge — Retirement is refused while a live edge cites the item
+  const retired = to !== was.state && (to === "dismissed" || to === "divided");
+  if (retired) {
+    const resting = [...restingOn(state, id, ctx)].flatMap(([from, supports]) => (supports ? [from] : []));
+    if (resting.length > 0) return refuse("rested_on", { items: resting });
+  }
+  if (opens || next.live !== undefined || next.versions !== undefined) {
+    const beneath = limitedBeneath(state, limited, { live, versions });
+    if (beneath.length > 0) {
+      const items = shown(state, ctx, beneath);
+      return refuse("rests_on_limited", items.length > 0 ? { items } : {});
+    }
+  }
+  // ---- whom it names ----
+  const words = next.words ?? was.words;
+  const reworded = words !== was.words;
+  const had = new Set(was.about.map(({ subject }) => subjectKey(subject)));
+  const named = about.map(({ subject }) => subject).filter((one) => asks || !had.has(subjectKey(one)));
+  const persons = unacknowledged(state, ctx, asks || reworded ? words : "", named, act.acknowledged);
+  if (persons.length > 0) return refuse("person_unacknowledged", { items: persons });
+
+  // ---- what no act comes to ----
+  if (reworded) must(textJudged(words, "question"), "a question's words");
+  never(
+    about.length > SUBJECTS_MAX || new Set(about.map(({ subject }) => subjectKey(subject))).size !== about.length,
+    "a question has too many subjects, or one twice",
+  );
+  if (next.live !== undefined) basisSound(live, { live, withdrawn }, limited);
+  for (const version of versions.slice(was.versions.length)) basisSound(version, { live, withdrawn }, limited);
+  const parts = did === "divided" ? (next.dividedInto ?? []).map(({ question }) => question) : [];
+  if (did === "divided") {
+    const made = state.rows(sql`SELECT question FROM ${QUESTION} WHERE parent = ${id}`).map((one) => one.question);
+    // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
+    never(
+      parts.length < 2 || new Set(parts).size !== parts.length || !parts.every((part) => made.includes(part)),
+      "a question is divided into less than two made as its parts",
+    );
+  }
+
+  // ---- written ----
+  const document = heldOf(state, ctx, view);
+  const moved = to !== was.state;
+  const standing: Standing = {
+    ...was,
+    words,
+    drafted: next.drafted === undefined ? was.drafted : next.drafted,
+    state: to,
+    origin: document.origin,
+    about,
+    limitedTo: limited,
+    askedBy,
+    live,
+    structure,
+    withdrawn,
+    cleared,
+    versions,
+    conclusion,
+    concludedBy: next.concludedBy === undefined ? was.concludedBy : next.concludedBy,
+    dividedInto: next.dividedInto ?? was.dividedInto,
+    waits,
+    reopened: did === "reopened" ? editionsHaving(state, id) : document.reopened,
+  };
+  const plan = planned(state, standing, document);
+  const files = filesOf(state, view, standing, plan, { did, ctx, now });
+  if (tooLong(files)) return refuse("question_over");
+  for (const statement of plan.statements) runIn(tx, statement);
+  if (asks)
+    runIn(
+      tx,
+      sql`UPDATE ${SURFACED} SET taken_by = ${by}, taken_at = ${now}, reworded = ${reworded ? 1 : 0} WHERE question = ${id}`,
+    );
+  // The rows say who asked it, by which the record lets them open it; and its document may then let a project's
+  // statements go. The record keeps the reason for good, so it is given the act alone.
+  if (opens) must(releaseRestriction(state.given.record, tx, ctx, { bundle: id, reason: did }), "an opening");
+  if (did !== "handed_back") land(state, tx, ctx, { bundle: id, base: view.version }, files);
+
+  // ---- set off ----
+  const differs: Readonly<Record<Told, boolean>> = {
+    state: moved,
+    words: reworded,
+    conclusion: !same(was.conclusion, conclusion),
+    basis: came || !same([was.live, was.structure, was.withdrawn, was.cleared], [live, structure, withdrawn, cleared]),
+    subjects: did === "subjects_tied",
+    version: changed.length > 0,
+    waits: !same(was.waits, waits),
+    flagged: false,
+    version_expunged: false,
+  };
+  const told = (Object.keys(differs) as Told[]).filter(
+    (what) => row.tells[what] === "always" || (row.tells[what] === "if_changed" && differs[what]),
+  );
+  const ownConclusion = conclusion !== null;
+  if (
+    row.flags.some(
+      ({ on, unless }) => (on === "act" || told.includes(on)) && !(unless === "own_conclusion" && ownConclusion),
+    )
+  )
+    flagOthers(state, tx, ctx, id, { retired, at: now });
+  joinParts(state, tx, ctx, parts, now);
+  for (const what of told)
+    if (what !== "version") tell(tx, id, what, null, now);
+    else for (const name of changed) tell(tx, id, what, versionNumber(state, id, name), now);
+  if (did !== "handed_back")
+    line(
+      state,
+      tx,
+      id,
+      did,
+      { ...said, words: reworded ? was.words : null },
+      {
+        by: doneBy(ctx),
+        at: now,
+        v: said.version == null ? null : versionNumber(state, id, said.version),
+      },
+    );
+  return accept(shaped(state, ctx, viewOf(state, ctx, id) ?? view));
+};

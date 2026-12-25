@@ -28,13 +28,16 @@ function unchanged(state: State, subject: CheckSubject, was: QuestionBasis, is: 
   const freed = !subject.limited;
   const same = (before: BasisVersion, after: BasisVersion): boolean => {
     const derivedFrom = after.derivedFrom === null && gone.has(before.derivedFrom ?? "") ? null : before.derivedFrom;
-    const left = (at: number) => new Set(after.legs[at]?.applied.map((one) => JSON.stringify(one)) ?? []);
-    const legs = freed
-      ? before.legs.map((leg, at) => ({
-          ...leg,
-          applied: leg.applied.filter((one) => left(at).has(JSON.stringify(one))),
-        }))
-      : before.legs;
+    // One statement may stand twice on a leg, by the team's lens and by the project's, so each that is left counts once.
+    const kept = (applied: BasisVersion["legs"][number]["applied"], at: number) => {
+      const left = after.legs[at]?.applied.map((one) => JSON.stringify(one)) ?? [];
+      return applied.filter((one) => {
+        const place = left.indexOf(JSON.stringify(one));
+        if (place >= 0) left.splice(place, 1);
+        return place >= 0;
+      });
+    };
+    const legs = freed ? before.legs.map((leg, at) => ({ ...leg, applied: kept(leg.applied, at) })) : before.legs;
     return compositionDigest({ ...before, derivedFrom, legs }) === compositionDigest(after);
   };
   return was.versions.every((before) => {

@@ -12,6 +12,7 @@
 //   whether a call sees what a leg names       `targetsSeen` of `targets.ts`
 //   how what a leg names stood                 the leg's row
 //   whether it is a published finding's        `slice/publication`, against the editions kept at the last reopening
+//   why, when and by whom it was set aside    its last line in the history (`asideOf` of `state.ts`)
 //   what an act did, and what was removed      `act`, and whether its `act_words` still stand
 import type * as C from "../contract.ts";
 
@@ -22,7 +23,7 @@ const STANDING = ANY.filter((state) => state !== "divided");
 
 /** What one act may do and sets off. */
 export type ActRow = {
-  /** The states it may be made in; in any other it is refused by that state's own code (`REFUSED_IN`). */
+  /** The states it may be made in; in any other it is refused by that state's own code (`refusedAs`). */
   readonly from: readonly C.QuestionState[];
   /** The states it may leave the question in; `null` where it moves none. */
   readonly to: readonly C.QuestionState[] | null;
@@ -124,7 +125,7 @@ export const ACTS: Readonly<Record<Did, ActRow>> = {
     to: ["concluded"],
     asks: true,
     endsWaits: true,
-    changes: ["state", "conclusion", "versions"],
+    changes: ["state", "conclusion"],
     tells: { state: "always", conclusion: "always", version: "if_changed", waits: "if_changed" },
     flags: flags("act"),
   },
@@ -169,14 +170,32 @@ export const ACTS: Readonly<Record<Did, ActRow>> = {
   },
 };
 
-/** The code an act is refused with in a state that its row doesn't have. An open question is refused `state_unchanged`
- *  where it is to be set aside or asked again, and `nothing_to_reopen` where it is to be reopened. */
-export const REFUSED_IN = {
+const REFUSED_IN = {
   divided: "question_divided",
   deferred: "question_aside",
   dismissed: "question_aside",
   concluded: "conclusion_stands",
-} as const satisfies Partial<Record<C.QuestionState, string>>;
+  open: "state_unchanged",
+  surfaced: "state_unchanged",
+} as const satisfies Record<C.QuestionState, C.WriteRefused>;
+/** The code an act is refused with where its row doesn't have the question as it stands, or `null`: by its state, by
+ *  whether it was asked, and as a finding of a published case. */
+// canon:c9dcdt — State and its transitions are legal for the type
+// canon:z7fmf4 — A published finding cannot be set down
+export function refusedAs(
+  did: C.HeldAct["did"],
+  { state, askedBy, published }: Pick<C.HeldQuestion, "state" | "askedBy" | "published">,
+  to: C.QuestionState,
+): C.WriteRefused | null {
+  const row = ACTS[did];
+  if (!row.from.includes(state)) return REFUSED_IN[state];
+  // Taking up is asking. One that was asked and then set aside is reopened.
+  if (did === "taken_up" && askedBy !== null) return "question_aside";
+  if (did === "reopened" && state === "open") return published === "locked" ? null : "nothing_to_reopen";
+  if (row.to !== null && to === state) return "state_unchanged";
+  if (row.published === "never" && published !== "never") return "published_finding";
+  return row.published === "locked" && published === "locked" ? "in_published_case" : null;
+}
 
 type Edges = "none" | "severed" | "confirmed" | "gone";
 /** The table at `VersionState`: what may come after each state, the status of its legs' edges, and how it counts. */

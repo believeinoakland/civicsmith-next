@@ -20,6 +20,12 @@
       "path": "../../../../slice/basis"
     },
     {
+      "path": "../../../../slice/publication"
+    },
+    {
+      "path": "../../../../kernel/credentials"
+    },
+    {
       "path": "../../../../kernel/dimension"
     },
     {

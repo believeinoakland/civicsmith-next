@@ -61,8 +61,6 @@ export type Held = {
         readonly falsifier: Falsifier;
       })
     | null;
-  readonly concludedBy: C.HeldQuestion["concludedBy"];
-  readonly aside: C.HeldQuestion["aside"];
   readonly dividedInto: C.HeldQuestion["dividedInto"];
   /** Every edition that had the finding as it was last reopened; `null` where that never was. */
   readonly reopened: readonly EditionRef[] | null;

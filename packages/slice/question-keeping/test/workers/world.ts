@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { keepTime, START, timeless } from "@civicsmith/clock";
 import { combine, get } from "@civicsmith/found-jurisdictions";
+import { CREDENTIALS_PACKAGE, keyStanding } from "@civicsmith/kernel-credentials";
 import {
   bindDimensionPackage,
   createDimensions,
@@ -14,6 +15,7 @@ import {
   type Id,
   type Instant,
   instantAt,
+  type Outcome,
   parseObjectTypeName,
   type TeamSlug,
   writeDocument,
@@ -23,6 +25,7 @@ import {
   bindOpsPackage,
   type CallContext,
   createOps,
+  provideOp,
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
@@ -55,17 +58,22 @@ import {
   parseStoreName,
   purge,
   registerHoldCheck,
+  type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity, ENTITIES_PACKAGE, startEntities } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { startPublishedFamily } from "@civicsmith/world-published";
+import { newKey, paperOf, publishCase, soundCase } from "@civicsmith/world-published/publishers";
 import {
+  type HeldQuestion,
   INQUIRY_TYPES,
   QUESTION_KEEPING_PACKAGE,
   type QuestionKeepingStart,
   startQuestionKeeping,
 } from "../../contract.ts";
+import { State, shaped, viewOf } from "../../src/state.ts";
 
 export function value<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
@@ -76,7 +84,13 @@ export function value<T>(
 export const id = (text: string): Id<string> => text as Id<string>;
 export const TIPS = id("PROJ-2026-aaaaaaaaaaaaaaaa");
 export const DUES = id("PROJ-2026-bbbbbbbbbbbbbbbb");
-const PROJECTS: Readonly<Record<string, readonly string[]>> = { [TIPS]: ["ann", "bo"], [DUES]: ["ann", "cy"] };
+/** Bo's own matter: hidden, and joined by nobody else. */
+export const MINE = id("PROJ-2026-cccccccccccccccc");
+const PROJECTS: Readonly<Record<string, readonly string[]>> = {
+  [TIPS]: ["ann", "bo"],
+  [DUES]: ["ann", "cy"],
+  [MINE]: ["bo"],
+};
 
 const DOCUMENT_ID = value(declareIdKind("INFO", "opaque", null, false));
 const EVENT_ID = value(declareIdKind("EVT", "opaque", null, false));
@@ -102,7 +116,9 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const name = value(parseStoreName("oakland-team"));
   const store = value(openStore(state.storage, name, clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
-  value(registerHoldCheck(store, async () => false));
+  /** Whether a litigation hold stands, which a test sets. */
+  const law: { hold: boolean } = { hold: false };
+  value(registerHoldCheck(store, async () => law.hold));
   const at = (): Instant => instantAt(clock.now(), "millisecond");
 
   const ops = createOps<string, string>(clock);
@@ -112,7 +128,9 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       value:
         who === "scheduler"
           ? { caller: "scheduler" as Actor, class: "scheduler", actsFor: null, session: null }
-          : { caller: who as Actor, class: "interface", actsFor: who as Actor, session: `s-${who}` as never },
+          : who === "assistant"
+            ? { caller: "assistant" as Actor, class: "assistant", actsFor: "ann" as Actor, session: null }
+            : { caller: who as Actor, class: "interface", actsFor: who as Actor, session: `s-${who}` as never },
     })),
   );
   value(
@@ -131,8 +149,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     })),
   );
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
-  const owners = (project: Id<string>) =>
-    project in PROJECTS ? { owners: ["ann" as Actor], active: ["ann" as Actor] } : null;
+  const owners = (project: Id<string>) => {
+    const by = [(project === MINE ? "bo" : "ann") as Actor];
+    return project in PROJECTS ? { owners: by, active: by } : null;
+  };
   const record = createRecord(clock, randomness);
   const team = () => "oakland-team" as TeamSlug;
   value(registerTeamReader(record, team));
@@ -217,7 +237,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   );
 
   const files = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
-  const { publication } = startPublishedFamily({
+  const { docket, publication } = startPublishedFamily({
     holds: (of) => ({
       store: value(bindPackage(store, of)),
       ops: value(bindOpsPackage(ops, of)),
@@ -249,11 +269,22 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     hidden: (project) => (project in PROJECTS ? { hidden: true, lastHidden: null } : null),
     owners,
     activeMember: () => true,
-    ownMatter: () => false,
+    ownMatter: (project) => project === MINE,
     clock,
     randomness,
     whole: () => whole ?? assert.fail("the whole record was asked for before it was started"),
   };
+  // The one key there is is taken as the signer's.
+  const key = await newKey();
+  value(
+    provideOp(
+      value(bindOpsPackage(ops, CREDENTIALS_PACKAGE)),
+      keyStanding,
+      async () => ({ ok: true, value: { accepted: true, why: null } }),
+      null,
+      null,
+    ),
+  );
   const { held, writing } = value(startQuestionKeeping(start));
   whole = value(await admitCaller(ops, "scheduler"));
 
@@ -264,10 +295,29 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     writing,
     start,
     as,
+    law,
     rows,
     lines,
     HOLDS,
     EDUCATED,
+    /** Does an act on questions in a transaction of its own. A refusal undoes it, as a caller's does. */
+    act: <T, C extends string>(who: CallContext, work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> =>
+      transact(own.store, { ...attributed, actor: who.caller }, work),
+    /** The question as the call sees it held now. */
+    read(ctx: CallContext, question: Id<string>): HeldQuestion {
+      const at = State.of(held);
+      const view = viewOf(at, ctx, question) ?? assert.fail(`${question} is not held, or not seen`);
+      return shaped(at, ctx, view);
+    },
+    /** Publishes a case, or its next edition, of which the question is the one finding. */
+    async publish(question: Id<string>, of?: Id<"CASE">): Promise<Id<"CASE">> {
+      clock.advance(1000);
+      const all = { docket, publication, clock, team: team() };
+      const paper = paperOf(id("INFO-2026-pppppppppppppppp"));
+      const doc = soundCase(all, of ?? value(drawCaseId(publication)), { project: TIPS, question, papers: [paper] });
+      await publishCase(all, { ctx: await as("ann"), member: "ann" as Actor, key }, doc);
+      return doc.case;
+    },
     /** Keeps a document that the members of some projects alone may see, or everybody. */
     async document(limited: readonly Id<string>[] | null): Promise<Id<string>> {
       const ann = await as("ann");

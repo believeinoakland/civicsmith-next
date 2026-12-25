@@ -15,3 +15,8 @@ export const parsed = <T>(value: unknown): T | null =>
   value === null || value === undefined ? null : (JSON.parse(String(value)) as T);
 export const written = (value: unknown): string | null =>
   value === null || value === undefined ? null : JSON.stringify(value);
+
+/** The platform's own encoder, of which nothing else here is used. */
+declare const TextEncoder: new () => { encode(text: string): Uint8Array };
+/** How many bytes a text takes in UTF-8. */
+export const bytesIn = (text: string): number => new TextEncoder().encode(text).length;
