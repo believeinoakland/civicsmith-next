@@ -44,7 +44,7 @@ New in `intake/file-safety`, for `intake/safe-views` alone: `FileToView`, `fileT
 
 ## Met
 
-- `qy191a3bt` (item 762), its first job. The question is marked applied when the entries below are folded.
+- `qy191a3bt` (item 762), its first job. The entries below are folded (`ctr2svfaj`): `5e6awq` is `intake/safe-views`, `9td2dh` `intake/file-tools`; the question is marked applied.
 - `intake/file-safety`, "`AsData` makes of a branded text …": not met. It stays as it is; there is room for it once both pieces have landed.
 - `intake/file-safety`, "A feed that tells of a file found unfit before it was ever in use": needs nothing, as the row says.
 - The notices `n41hcwv30` (`j69h1r`) and `n3qwpa0pc` (`pv4be6`) were read, asked nothing here, and are no longer among the package's open ones. Two came since, and stay open for the first job, below.
@@ -127,7 +127,7 @@ Changed with this unit: the head, the sizes and the order in `splits/file-safety
 
 ## For the canon
 
-By the architecture role, once this has merged and before a piece lands. No rule changes.
+Folded on 25 December 2026 (`ctr2svfaj`, items 762 and 775). No rule changes.
 
 - New, in `ywmjnp`, after `jz11mv`: a package, title "`intake/safe-views`: the inert view in which a file is looked at". Body: "The safe view of a document's file, held or in use, and of a file that waits in the inbox: page images, a picture drawn again, cached cell values or plain characters. It says nothing of whether a file may be used, and shows what `intake/file-safety` answers beside it. That package gives it the files as they are, and no other package has them so." Why: "What anyone may look at before a verdict stands apart from what says the verdict."
 - New, in `ywmjnp`, after that: a package, title "`intake/file-tools`: the outside security tools a team chooses". Body: "The catalog a team chooses its file safety tools from; adding, testing and removing one, with its keys, its budget and what was used of it; the lists by which web addresses are looked up; and the hourly figures for log tools. It is the one door by which anything reaches an outside tool, and asks as a file is about to go whether the tool is on, has budget and may have it. What a tool answers is judged by `intake/file-safety`." Why: "One door that asks everything once more before it sends is the only way to be sure that nothing leaves the team for a tool that was turned off."

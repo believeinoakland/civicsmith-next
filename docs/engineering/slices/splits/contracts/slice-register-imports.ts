@@ -625,7 +625,10 @@ export type ReadingCut =
  *  then is anything stored; the file as served is known by its fingerprint and not held. What is kept is delimited text
  *  with the source's headings and its cells as `Cell` has them, in files of at most `KEPT_FILE_MAX`, each a capture
  *  with its receipt, held until file safety releases it. A row held already as it stands is not stored again. A row
- *  gone is marked and never removed.
+ *  gone is marked and never removed. While a packed file is read, the place to go on from (`ReadFrom` of
+ *  `found/register-files`) holds up to 32 KB of its text as the source wrote it. It stands in a working table that
+ *  nothing lists, searches or exports, each over the one before, and is deleted as the reading ends, is stopped or is
+ *  expunged.
  *
  *  **What a kept file tells.** Its name and its receipt say the register, by its id where a member named it, its part,
  *  the columns left out, the source file and when, and that it is part of that file: never the filter, the project or
@@ -914,7 +917,8 @@ export type NothingToExpunge = "nothing_to_expunge";
  *  import goes; each row has the address that was asked, which may hold a number of the filter; it is shown to whoever
  *  could see the import, and to nobody else. So do the attempts of `intake/fetch`, which name the address and no
  *  member, project or act. A mark stays, with the ground, by whom and when, and the reason is kept for good, so it
- *  never holds what was removed. Under a litigation hold the confidential ground is refused, and the others proceed,
+ *  never holds what was removed, and one that begins with a web address, which might be a paid result's and nothing
+ *  more, is refused (`reason_malformed`). Under a litigation hold the confidential ground is refused, and the others proceed,
  *  the mark saying that a hold stood (`registerWordsExpungedUnderHold`): a hold on the import or its project, and any
  *  hold in the team for a register or an import for the team. A lawful demand only of a kind an active profile lists.
  *  Admitted to a session of a member who holds contribute and, for an import of a project, has joined it; rung:

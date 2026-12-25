@@ -1,5 +1,5 @@
 {
- "reason": "Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, \"There's no need for Civicsmith to support this situation.\"): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules as Bob's answer to qr37stc50 leaves them.",
+ "reason": "Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, \"There's no need for Civicsmith to support this situation.\"): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772).",
  "source": "docs/harvest/rulings/734.md",
  "ops": [
   {
@@ -82,8 +82,8 @@
   {
    "op": "edit",
    "key": "693q64",
-   "body": "Where a document in a published edition is unlawful to possess, an owner of the project may destroy that document in the team's copy, and it alone. The edition stays readable, with a note of what was done and why, and its conclusions aren't changed. Its fingerprint for that document stays, so that a reader can see that something was there; the edition can never again be checked whole. The captured copy that an entry of the case's docket carries may be destroyed on the same ground; the entry itself stays. A signed docket entry gives the ground. Before the owner acts, Civicsmith tells them what goes, and that the edition can't be checked whole afterward. It tells them too that destroying reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to elsewhere; and that the hosting provider may be able, for a time, to restore what was destroyed.",
-   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. A court's order is no ground any more. Everything else stands as it was, until his answer to qr37stc50."
+   "body": "Where a document in a published edition is unlawful to possess, an owner of the project may destroy that document in the team's copy, and it alone, but for any table or figure made from it, which goes too. The edition stays readable, with a note of what was done and why, and its conclusions aren't changed. Its fingerprint for that document stays, so that a reader can see that something was there; the edition can never again be checked whole. The captured copy that an entry of the case's docket carries may be destroyed on the same ground; the entry itself stays. A signed docket entry gives the ground. Before the owner acts, Civicsmith tells them what goes, and that the edition can't be checked whole afterward. It tells them too that destroying reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to elsewhere; and that the hosting provider may be able, for a time, to restore what was destroyed.",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. A court's order is no ground any more. Everything else stands as it was, by his answer to qr37stc50 (item 772), which says too that a table or figure made from the document goes with it."
   },
   {
    "op": "edit",
@@ -216,6 +216,12 @@
    "key": "9q422r",
    "document": "docs/harvest/HARVEST-MAP.md",
    "locator": "§6 item 734"
+  },
+  {
+   "op": "source",
+   "key": "693q64",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 772"
   }
  ]
 }
