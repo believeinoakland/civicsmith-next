@@ -3,7 +3,7 @@
 import { documentFacts } from "@civicsmith/intake-capture";
 import { derivedRelationshipId, type RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, OutsideBound, RefusedWhy } from "@civicsmith/kernel-ops";
+import type { CallContext, RefusedWhy } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import { type Leg, type LegTarget, readLegTarget } from "@civicsmith/slice-basis";
@@ -186,13 +186,13 @@ async function placed(
   const piece = await cite(state.given.contents, ctx, document, place);
   if (piece.ok) return accept({ kind: "content", document: piece.value.document, address: piece.value.address });
   if (piece.code === "document_unknown") return refuse("target_unknown");
-  const { bounds } = piece;
-  const outside = bounds !== undefined && "code" in bounds ? (bounds as unknown as OutsideBound) : undefined;
+  const { outside, facts } = piece;
   const held = heldAndVisible(state.given.record, ctx, document);
   const heldFor = held.ok && held.value.held === "bundle" ? held.value.heldFor : null;
   return refuse(piece.code, {
     items: [document],
     ...(outside === undefined ? {} : { outside }),
+    ...(facts === undefined ? {} : { facts }),
     ...(piece.code === "document_not_in_use" && heldFor !== null ? { heldFor } : {}),
   });
 }

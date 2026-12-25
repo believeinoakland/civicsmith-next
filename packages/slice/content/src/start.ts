@@ -21,6 +21,7 @@ import type {
   CitedReaderRegistered,
   ContentStart,
   Contents,
+  CopiesGivenInPart,
   PlaceFinding,
   RegistrationRefused,
 } from "../contract.ts";
@@ -48,7 +49,11 @@ type Detail = { readonly package?: string; readonly packageCode?: string };
 type ProvisionCode = OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch;
 
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-export function startContent(start: ContentStart): Outcome<Contents, RegistrationRefused | ProvisionCode, Detail> {
+export function startContent(
+  start: ContentStart,
+): Outcome<Contents, CopiesGivenInPart | RegistrationRefused | ProvisionCode, Detail> {
+  const forCopies = [start.derived, start.capturing, start.scheduler].filter((given) => given !== undefined);
+  if (forCopies.length === 1 || forCopies.length === 2) return refuse("copies_given_in_part");
   const state = new ContentState(start);
   const handle: object = state;
   const contents = handle as Contents;
@@ -61,17 +66,14 @@ export function startContent(start: ContentStart): Outcome<Contents, Registratio
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
 function register(state: ContentState, contents: Contents): Detail | null {
-  const { acquiring, record, scheduler, withholding } = state.given;
-  const each: readonly (readonly [string, () => Registered])[] = [
+  const { record, text, withholding } = state.given;
+  const each: (readonly [string, () => Registered])[] = [
     ["kernel-record", () => registerReleaseJudge(record, OBSERVATION_TYPE, observing.releaseJudge(state))],
     // An account names nothing that a reader of it may not see: whom it relays is asked of the member as the team may
     // know them.
     ["kernel-record", () => registerFileReferences(record, OBSERVATION_TYPE, () => [])],
     ["kernel-record", () => registerFocusReader(record, OBSERVATION_TYPE, (_, keptTo) => accept(keptTo ?? []))],
-    [
-      "intake-acquisition",
-      () => registerReadingListener(acquiring, (tx, changed) => readingChanged(state, tx, changed)),
-    ],
+    ["intake-text", () => registerReadingListener(text, (tx, changed) => readingChanged(state, tx, changed))],
     [
       "intake-withholding",
       () =>
@@ -80,8 +82,9 @@ function register(state: ContentState, contents: Contents): Detail | null {
           if (!forgotten.ok) throw new TypeError(`content: a document was not forgotten (${forgotten.code})`);
         }),
     ],
-    ["kernel-scheduler", () => registerConsumer(scheduler, copiesConsumer(state))],
   ];
+  if (state.isCopying)
+    each.push(["kernel-scheduler", () => registerConsumer(state.copies().scheduler, copiesConsumer(state))]);
   for (const [name, attempt] of each) {
     const done = attempt();
     if (!done.ok) return { package: `@civicsmith/${name}`, packageCode: done.code };
@@ -92,15 +95,15 @@ function register(state: ContentState, contents: Contents): Detail | null {
 export const registerCited = (contents: Contents, reader: CitedReader): Outcome<true, CitedReaderRegistered> =>
   fill(contents, "cited", reader, "cited_reader_registered");
 
-/** What of a refusal goes past an op: the thing acted on; the bound a place lies outside; and why a document is out of
- *  use, `null` where it is not. */
+/** What of a refusal goes past an op: the thing acted on; what is wrong with a place; and why a document is out of use,
+ *  `null` where it is not. */
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-function told(refusal: PlaceFinding, on: string, heldFrom: string | null): OffendingItems {
-  const { bounds } = refusal;
+function told({ outside, facts }: PlaceFinding, on: string, heldFrom: string | null): OffendingItems {
   return {
     ...(heldFrom === null ? {} : { heldFor: heldFrom }),
     ...(on === "" ? {} : { items: [on as Id<string>] }),
-    ...(bounds === undefined ? {} : { outside: bounds }),
+    ...(outside === undefined ? {} : { outside }),
+    ...(facts === undefined ? {} : { facts }),
   };
 }
 
@@ -157,6 +160,11 @@ function provide(state: ContentState): ProvisionCode | null {
     if (!provided.ok) refusals.push(provided.code);
   };
 
+  // An op of a copy asks for what makes copies before any other guard, which could answer as if the act could be done.
+  const copying = () => {
+    state.copies();
+    return null;
+  };
   const session = (ctx: CallContext) => (ownSession(ctx) ? null : ("not_a_session" as const));
   const contributes = (ctx: CallContext) => (state.given.contribute(ctx) ? null : ("capability_missing" as const));
   const seen = (ctx: CallContext, document: string) =>
@@ -221,15 +229,15 @@ function provide(state: ContentState): ProvisionCode | null {
 
   // ---- photos, and how a document travels ----
 
-  op(D.photoMarks, [session], null, (ctx, args) => marks.photoMarks(state, ctx, args));
-  op(D.markPhoto, [session, seen], onDocument, (ctx, args) => marks.markPhoto(state, ctx, args));
+  op(D.photoMarks, [copying, session], null, (ctx, args) => marks.photoMarks(state, ctx, args));
+  op(D.markPhoto, [copying, session, seen], onDocument, (ctx, args) => marks.markPhoto(state, ctx, args));
   op(
     D.withdrawMark,
-    [session, (ctx, one) => marks.whyNotUnmarked(state, ctx, one)],
+    [copying, session, (ctx, one) => marks.whyNotUnmarked(state, ctx, one)],
     ({ mark: one }) => one,
     (ctx, args) => marks.withdrawMark(state, ctx, args),
   );
   op(D.originalShown, [session], null, (ctx, args) => originalShown(state, ctx, args));
-  op(D.howItTravels, [session], null, (ctx, args) => howItTravels(state, ctx, args));
+  op(D.howItTravels, [copying, session], null, (ctx, args) => howItTravels(state, ctx, args));
   return refusals[0] ?? null;
 }

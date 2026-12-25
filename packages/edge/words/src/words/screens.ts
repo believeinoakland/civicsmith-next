@@ -4183,6 +4183,7 @@ export const SCREEN_WORDS = {
   "screen.places.office-look-means": {
     en: "Shows the offices of your team's record whose names hold these words.",
   },
+  "screen.places.office-named": { en: "Named by a member" },
   "screen.places.office-none": { en: "No office of your team's record has these words in its name." },
   "screen.places.offices": { en: "Offices and seats" },
   "screen.places.offices-fill": { en: "Fill in the offices again" },

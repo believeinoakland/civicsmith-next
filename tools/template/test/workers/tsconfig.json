@@ -15,6 +15,9 @@
       "path": "../../../world-capture"
     },
     {
+      "path": "../../../world-acquisition"
+    },
+    {
       "path": "../../../world-norms"
     },
     {

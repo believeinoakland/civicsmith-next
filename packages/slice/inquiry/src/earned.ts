@@ -196,7 +196,7 @@ export class Reading {
     about: readonly Subject[],
     asked: Asked,
   ): Promise<Partial<LegRead>> {
-    const { contents, acquiring, record } = this.state.given;
+    const { contents, text, record } = this.state.given;
     const { document, address } = target;
     const untold: readonly Bound[] = [{ kind: "document_capture", letter: null }];
     const [piece = null] = contentNamed(contents, this.ctx, [target]);
@@ -213,8 +213,12 @@ export class Reading {
         condition("out_of_use", null, [document, held.value.held === "bundle" ? held.value.heldFor : ""]),
       );
     if (piece.stale && !piece.current) {
-      const reading = citedFacts(acquiring, document);
-      conditions.push(condition("read_again", null, [document, reading.ok ? reading.value.reading : null]));
+      const read = citedFacts(text, document);
+      conditions.push(
+        read.ok
+          ? condition("read_again", null, [document, read.value.reading])
+          : condition("text_cleared", null, [document]),
+      );
     }
     const { through, relies } = isOut ? { through: [], relies: [] } : await this.#through(piece, about);
     const best = through.reduce<GradeLetter | null>((so, one) => stronger(so, one.letter), null);
@@ -431,10 +435,10 @@ export class Reading {
    *  `null` where either cannot be told. */
   // canon:z92465 — A leg citing content may claim no more than the weaker of the capture grade and the derivation cap
   #passage(passage: CitedPassage): GradeLetter | null {
-    const { capturing, acquiring } = this.state.given;
+    const { capturing, text } = this.state.given;
     const grade = gradeOf(capturing, this.ctx, passage.document);
     const extent = readExtent(passage.extent);
-    const read = citedFacts(acquiring, passage.document);
+    const read = citedFacts(text, passage.document);
     if (!grade.ok || !extent.ok || !read.ok || read.value.chain === null) return null;
     const cap = derivationCap(read.value.chain, extent.extent).letter;
     return cap === null ? null : weakerGrade(rank(cap), rank(grade.value.letter)).letter;

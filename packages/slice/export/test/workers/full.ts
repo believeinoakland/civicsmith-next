@@ -13,6 +13,7 @@ import {
   sha256,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
+import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
   bindOpsPackage,
@@ -94,7 +95,14 @@ import {
   TIME_WORK_KIND,
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
-import { EXPORT_PACKAGE, EXPORT_READINGS, type Exporting, registerOwnerReadings, startExport } from "../../contract.ts";
+import {
+  EXPORT_ITEMS,
+  EXPORT_PACKAGE,
+  EXPORT_READINGS,
+  type Exporting,
+  registerOwnerReadings,
+  startExport,
+} from "../../contract.ts";
 import { pkg, type TestClock, testClock, value, type World } from "./support.ts";
 
 export const ZONE = "America/Los_Angeles";
@@ -238,7 +246,6 @@ export async function fullWorld(
       ...shared(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS),
       time,
       money,
-      contribute: () => true,
       cover: () => null,
     }),
   );
@@ -256,10 +263,12 @@ export async function fullWorld(
       clock,
     }),
   );
+  const catalog = createItemCatalog();
   const start = {
     store: value(bindPackage(database, EXPORT_PACKAGE)),
     ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)),
     exporter: value(nameExporter(database, EXPORT_PACKAGE.name)),
+    items: value(bindItemPackage(catalog, EXPORT_PACKAGE.name, EXPORT_ITEMS)),
     captured: value(openFiles(env.FILES, name, "captured")),
     published: value(openFiles(env.FILES, name, "published")),
     imported: value(openFiles(env.FILES, name, "imported")),
@@ -296,7 +305,7 @@ export async function fullWorld(
     member: ann,
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
-  return { clock, database, probe: docs.store, exporting, start, caller, ctx, ann, docs };
+  return { clock, database, probe: docs.store, catalog, exporting, start, caller, ctx, ann, docs };
 }
 
 export const READINGS = [
