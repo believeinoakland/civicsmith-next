@@ -2,10 +2,19 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { normsResting, recordForce, recordKnownThrough, withdrawFact } from "../../contract.ts";
+import {
+  normsResting,
+  recordForce,
+  recordKnownThrough,
+  roleKinds,
+  withdrawFact,
+  writeRelation,
+} from "../../contract.ts";
 import {
   attestedEvent,
   captured,
+  event,
+  hiddenEvent,
   norm,
   on,
   PROJECT_A,
@@ -13,6 +22,7 @@ import {
   portion,
   released,
   UNSTATED,
+  value,
   type World,
   whole,
   world,
@@ -81,5 +91,31 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), []);
     const open = await released(w, whole(doc));
     assert.deepEqual(resting(w, doc), [open.id]);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a fact nobody outside the projects sees, for an event it names, leaves nothing behind": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const text = captured(w);
+    const policy = await norm(w, { kind: "policy", citation: "HSO 4/21" }, text);
+    const law = await norm(w);
+    const carriesOut = async (event: string) =>
+      value(
+        await writeRelation(w.layers.policies, w.ctx.ann, {
+          kind: roleKinds(w.norms).implements as never,
+          from: { norm: policy.id, path: null },
+          to: { norm: law.id, path: null },
+          cites: whole(text),
+          effective: { event: event as never },
+          detail: { lone: whole(doc) } as never,
+          reason: "It says so.",
+          proposal: null,
+        }),
+      );
+    await carriesOut((await hiddenEvent(w)).id);
+    assert.deepEqual(resting(w, doc), []);
+    await carriesOut((await event(w)).id);
+    assert.deepEqual(resting(w, doc), [policy.id]);
   },
 });

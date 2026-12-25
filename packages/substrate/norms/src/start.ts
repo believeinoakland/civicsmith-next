@@ -1,5 +1,5 @@
 // Starting the core: its bundle's checks and its fact id kind registered with `kernel/record`, its ops provided,
-// and its handle made, open for the layers' kinds; and the slot the composition root fills before the first call.
+// and its handle made, open for the layers' kinds.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,
@@ -12,31 +12,14 @@ import {
 } from "@civicsmith/kernel-ops";
 import { registerCheck, registerFileReferences, registerFocusReader, registerRowKind } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
-import { bindsAtRun, whomItBindsRun } from "./binding.ts";
 import { normFormed, normNeverRevised, supersededOnce } from "./checks.ts";
 import * as D from "./declare.ts";
 import { declareNormRun } from "./declare-norm.ts";
-import {
-  declareBenchmarkRun,
-  factSeen,
-  holdPortionRun,
-  recordAdoptionRun,
-  recordForceRun,
-  recordImpositionRun,
-  recordKnownThroughRun,
-  withdrawFactRun,
-} from "./facts.ts";
+import { factSeen, holdPortionRun, recordForceRun, recordKnownThroughRun, withdrawFactRun } from "./facts.ts";
 import { normFileReferences } from "./file-references.ts";
 import { inForceAtRun } from "./inforce.ts";
 import { accept, refuse } from "./outcome.ts";
-import {
-  acceptNormsProposalRun,
-  proposalsRun,
-  proposeToNormsRun,
-  readProposalRun,
-  setAsideNormsProposalRun,
-} from "./proposals.ts";
-import { normsInRun, readNormRun, versionsOfRun } from "./reads.ts";
+import { namesOfNormsRun, normsInRun, versionsOfRun } from "./reads.ts";
 import { relationsOfRun } from "./relations.ts";
 import { NormsState } from "./state.ts";
 
@@ -79,7 +62,7 @@ export function startNorms(
   if (!focus.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: focus.code });
   const held: object = state;
   const norms = held as C.Norms;
-  const provide = <A, T extends JsonValue, Codes extends string, N extends "look" | "authored" | "propose">(
+  const provide = <A, T extends JsonValue, Codes extends string, N extends "look" | "authored">(
     op: Op<A, T, Codes, N>,
     run: Run<T>,
   ) =>
@@ -95,22 +78,12 @@ export function startNorms(
     provide(D.holdPortion, holdPortionRun),
     provide(D.recordForce, recordForceRun),
     provide(D.relationsOf, relationsOfRun),
-    provide(D.recordAdoption, recordAdoptionRun),
-    provide(D.recordImposition, recordImpositionRun),
-    provide(D.declareBenchmark, declareBenchmarkRun),
-    provide(D.bindsAt, bindsAtRun),
-    provide(D.whomItBinds, whomItBindsRun),
     provide(D.recordKnownThrough, recordKnownThroughRun),
     provide(D.inForceAt, inForceAtRun),
     provide(D.withdrawFact, withdrawFactRun),
-    provide(D.proposeToNorms, proposeToNormsRun),
-    provide(D.acceptNormsProposal, acceptNormsProposalRun),
-    provide(D.setAsideNormsProposal, setAsideNormsProposalRun),
-    provide(D.readProposal, readProposalRun),
-    provide(D.proposals, proposalsRun),
-    provide(D.readNorm, readNormRun),
     provide(D.normsIn, normsInRun),
     provide(D.versionsOf, versionsOfRun),
+    provide(D.namesOfNorms, namesOfNormsRun),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;
@@ -120,13 +93,4 @@ export function startNorms(
     return refuse(provided.code);
   }
   return accept(norms);
-}
-
-/** Registers the commitments reader, while none is and no call has been served. */
-// canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
-export function registerCommitmentsReader(norms: C.Norms, reader: C.CommitmentsReader): Outcome<true, C.SlotClosed> {
-  const state = NormsState.of(norms);
-  if (state.commitments !== null || state.served) return refuse("slot_closed");
-  state.commitments = reader;
-  return accept(true);
 }

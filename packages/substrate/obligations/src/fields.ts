@@ -617,9 +617,10 @@ async function tiedTo(state: ObligationsState, ctx: CallContext, organisation: s
   return false;
 }
 
-/** For a person named obligor under a held law or order, whether it binds them on the day, as the norms core answers
- *  it from the record (by issue, adoption, incorporation or a held law's imposition; otherwise undetermined for a law,
- *  with why); `null` for any other obligor or source, and where the core does not answer for the call. */
+/** For a person named obligor under a held law or order, whether it binds them on the day, as
+ *  `substrate/norm-binding` answers it from the record (by issue, adoption, incorporation or a held law's imposition;
+ *  otherwise undetermined for a law, with why); `null` for any other obligor or source, and where that does not answer
+ *  for the call. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
@@ -638,9 +639,9 @@ export function obligorBinding(
 }
 
 /** Whether the obligor may owe the obligation: an office or a public body; a person only where the source is a held
- *  law or order the norms core does not answer as not binding them; an organisation outside government only where it
- *  names the public body it acts for, a line or the source's issuer ties it to that body, its own policy is not the
- *  source, and an enforcer is named. A refusal says which of these it is, by what the call may see alone. */
+ *  law or order `substrate/norm-binding` does not answer as not binding them; an organisation outside government only
+ *  where it names the public body it acts for, a line or the source's issuer ties it to that body, its own policy is
+ *  not the source, and an enforcer is named. A refusal says which of these it is, by what the call may see alone. */
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 // canon:8ghvb1 — Undetermined is a first-class answer

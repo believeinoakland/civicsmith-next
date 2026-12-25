@@ -1189,7 +1189,7 @@ export const datedFactOf: (time: Time, ctx: CallContext, id: DatedFactId) => Dat
 /** Takes the handle, the call's context and an event's id from outside, and answers the documents its attestations
  *  cite that the call may see (each dated fact's own passage and the passage stating the happening), each once, in
  *  id order; an attestation by a source's row or a member's testimony cites none. Or refuses as `eventOf` does. Read
- *  by the norms core, which checks that an event given as an adopting act holds the passage cited. */
+ *  by `substrate/norm-binding`, which checks that an event given as an adopting act holds the passage cited. */
 // canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
 export const eventDocuments: (
   time: Time,

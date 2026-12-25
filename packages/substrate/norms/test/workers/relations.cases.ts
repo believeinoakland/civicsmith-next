@@ -10,7 +10,6 @@ import {
   type LayerHold,
   NORMS_PACKAGE,
   type Norm,
-  readNorm,
   relationsAt,
   relationsOf,
   releaseNorm,
@@ -27,7 +26,10 @@ import {
   norm,
   PROJECT_A,
   portion,
+  readOf,
+  refusedTelling,
   refusedWith,
+  toldPart,
   value,
   type World,
   whole,
@@ -94,10 +96,10 @@ export const Cases = casesObject({
     refusedWith(await relate(w, law, "amends", a, b, { to: { norm: "STD-2026-9999", path: null } }), "norm_unknown");
     refusedWith(await relate(w, law, "amends", a, b, { from: { norm: a.id, path: "9" } }), "portion_unknown");
     const ends = await relate(w, w.layers.policies, "implements", a, b);
-    refusedWith(ends, "relation_ends_refused");
+    refusedTelling(ends, "relation_ends_refused", [toldPart("field", "from")]);
     assert.equal(!ends.ok && ends.end, "from");
     const toEnd = await relate(w, w.layers.policies, "implements", policy, code);
-    refusedWith(toEnd, "relation_ends_refused");
+    refusedTelling(toEnd, "relation_ends_refused", [toldPart("field", "to")]);
     assert.equal(!toEnd.ok && toEnd.end, "to");
     refusedWith(await relate(w, law, "refers_to", a, a), "relation_self");
     refusedWith(await relate(w, law, "refers_to", a, b, { cites: whole(other) }), "relation_uncited");
@@ -107,7 +109,9 @@ export const Cases = casesObject({
     refusedWith(await relate(w, law, "amends", a, b, { effective: { date: "2025-02-30" } }), "date_malformed");
     refusedWith(await relate(w, law, "amends", a, b, { reason: " " }), "text_malformed");
     const detail = await relate(w, w.layers.standards, "incorporates", a, code);
-    refusedWith(detail, "detail_refused");
+    refusedTelling(detail, "detail_refused", [
+      { name: "reason", code: "edition_missing", owner: "@civicsmith/substrate-standards" },
+    ]);
     assert.equal(!detail.ok && detail.layerCode, "edition_missing");
     refusedWith(await relate(w, law, "refers_to", a, b, { detail: { x: 1 } }), "detail_not_taken");
     const portionToItself = await relate(w, law, "refers_to", a, a, { from: { norm: a.id, path: "1" } });
@@ -292,10 +296,21 @@ export const Cases = casesObject({
     refusedWith(releaseNorm(w.layers.policies, w.ctx.ann, release), "release_not_owner");
     refusedWith(releaseNorm(w.layers.policies, w.ctx.bo, release), "norm_unknown");
     refusedWith(releaseNorm(w.layers.policies, w.ctx.sessionless, release), "not_a_member");
-    refusedWith(releaseNorm(w.layers.policies, w.ctx.ada, { ...release, reason: " " }), "text_malformed");
+    refusedTelling(releaseNorm(w.layers.policies, w.ctx.ada, { ...release, reason: " " }), "text_malformed", [
+      toldPart("field", "reason"),
+    ]);
+    // The record takes one sentence, shorter than norms' other reasons and on one line.
+    const long = { ...release, reason: "a".repeat(501) };
+    refusedTelling(releaseNorm(w.layers.policies, w.ctx.ada, long), "text_malformed", [
+      toldPart("field", "reason"),
+      { name: "size", value: 501 },
+      { name: "bound", value: 500 },
+    ]);
+    const lines = { ...release, reason: "The order\nwas published." };
+    refusedTelling(releaseNorm(w.layers.policies, w.ctx.ada, lines), "text_malformed", [toldPart("field", "reason")]);
     const released = value(releaseNorm(w.layers.policies, w.ctx.ada, release));
     assert.deepEqual([released.norm, released.by], [policy.id, "ada"]);
-    const read = value(await act(w, readNorm, { norm: policy.id }, w.ctx.bo));
+    const read = await readOf(w, policy.id, w.ctx.bo);
     assert.equal(read.norm.notPublic, null);
     refusedWith(releaseNorm(w.layers.policies, w.ctx.ada, release), "release_unrestricted");
     const open = await norm(w, { kind: "policy", citation: "HSO 5/21" });
