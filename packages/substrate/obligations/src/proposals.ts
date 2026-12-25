@@ -29,7 +29,7 @@ import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { kindOf } from "./declare.ts";
 import { type FieldCode, judgeProposed } from "./fields.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { idText, isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
+import { idText, isObject, json, keysAre, memberReason, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { textTold } from "./told.ts";
@@ -253,7 +253,11 @@ export async function acceptRun(
   const clause = memberText(content.clause);
   if (clause === null) return refuse("text_malformed", textTold("clause_named", content.clause));
   const at = passage(content.from);
-  if (at === null || memberText(content.why) === null) return refuse("arguments_malformed");
+  const why = memberText(content.why);
+  if (at === null || why === null) return refuse("arguments_malformed");
+  // Why it was proposed is the proposer's; what a member wrote in its place is a reason of their own, kept with how they
+  // took it up.
+  if (why !== held.why && memberReason(why) === null) return refuse("text_malformed", textTold("reason", why));
   if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
   const read = await judgeCitations(state, ctx, [at]);
   if (!read.ok) return read;
@@ -283,10 +287,12 @@ export async function setAsideObligationsProposalRun(
   state: ObligationsState,
   ctx: CallContext,
   given: unknown,
-): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "proposal_unknown"> {
+): Answer<ProposalSetAside, "arguments_malformed" | "text_malformed" | "not_a_member" | "proposal_unknown"> {
   const args = parseSettingAside(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
+  const { reason } = args.value;
+  if (reason !== null && memberReason(reason) === null) return refuse("text_malformed", textTold("reason", reason));
   const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || !(await seen(state, ctx, json<ObligationsProposal>(row.proposal))))
     return refuse("proposal_unknown");

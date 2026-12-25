@@ -1321,7 +1321,7 @@ export const acceptObligationsProposal: Op<
 export const setAsideObligationsProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | TextMalformed | NotAMember | ProposalUnknown,
   "authored"
 > = setAsideObligationsProposalImpl;
 

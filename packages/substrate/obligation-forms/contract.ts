@@ -255,7 +255,8 @@ export type InForceRead =
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
-/** A reason, a clause's naming, an act's words or a statement is blank or past its limit; the detail names it. */
+/** A reason, a clause's naming, an act's words or a statement is blank or past its limit, or a member's reason begins with
+ *  a web address; the detail names it. */
 export type TextMalformed = "text_malformed";
 /** A modality, source kind, trigger kind, basis kind, state or place is not one of its list; the detail names the
  *  list. */

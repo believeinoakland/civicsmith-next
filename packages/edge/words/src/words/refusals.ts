@@ -3064,6 +3064,13 @@ const NORM_TEXT_MALFORMED = [
   "Write something, shorten it, or put a word of your own before the address. Nothing is ever cut off for you.",
 ] as const satisfies RefusalPair;
 
+/** A member's text, refused by a package that also refuses a reason that begins with a web address, since nothing there
+ *  can cut it later. */
+const REASON_TEXT_MALFORMED = [
+  "The text is empty, longer than fits, or is a reason that begins with a web address.",
+  "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",
+] as const satisfies RefusalPair;
+
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
@@ -3199,6 +3206,7 @@ export const OWNERS_REFUSALS = {
   },
   obligations: {
     matter_unknown: ["There is no such proceeding or document that you can see.", "Choose it again."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   organisations: {
     line_unknown: [

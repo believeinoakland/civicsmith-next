@@ -21,7 +21,7 @@ import { tell } from "./feed.ts";
 import { type FieldCode, hypothesisFence, judgeFields, ruleHeld } from "./fields.ts";
 import { fieldsOf, matterKey, obligationRow, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { canonical, idText, isObject, isWords, memberText, text } from "./shapes.ts";
+import { canonical, idText, isObject, isWords, memberReason, memberText, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
 import { OBLIGATION, RUN, VERSION } from "./tables.ts";
 import { textTold } from "./told.ts";
@@ -178,7 +178,7 @@ export async function reviseRun(
   const args = parseRevise(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const changes = args.value.changes;
   if (!isObject(changes) || Object.keys(changes).some((key) => !Object.hasOwn(FIELD_KEYS, key)))
@@ -236,7 +236,7 @@ export async function withdrawRun(
   const args = parseWithdraw(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const held = seenHeld(state, ctx, args.value.obligation);
   if (held === null) return refuse("obligation_unknown");

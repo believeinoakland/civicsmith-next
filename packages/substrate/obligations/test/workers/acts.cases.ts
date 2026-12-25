@@ -628,6 +628,12 @@ export const Cases = casesObject({
     const n = await norm(w);
     const id = await declared(w, fields(clerk, n));
     refusedWith(await act(w, withdrawObligation, { obligation: id, reason: "" }), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(
+      await act(w, withdrawObligation, { obligation: id, reason: "https://paid.example/search?q=clerk shows it" }),
+      "text_malformed",
+      "a reason that begins with a web address, which nothing could cut later",
+    );
     refusedWith(await act(w, withdrawObligation, { obligation: "DUT-x", reason: "r" }), "obligation_unknown");
     refusedWith(await act(w, withdrawObligation, { obligation: id }), "arguments_malformed");
     const done = await wrote(w, withdrawObligation, { obligation: id, reason: "the ordinance was repealed" });

@@ -4,6 +4,7 @@ By [`obligations.md`](../../splits/obligations.md) (item 770 (b)). 32 of the 150
 
 ## Met
 
+- `substrate/obligations`: the flaw `nrh3zb8ea`, and with it its line in [`sp-2.md`](sp-2.md). Revising or withdrawing an obligation, matching an occurrence, linking a use of a power and setting a proposal aside refuse a member's reason that begins with a web address (`text_malformed`), by the one `memberReason`; so does taking a proposal up, where the member wrote anew why it is proposed. Why the assistant proposes something is not judged so.
 - `substrate/obligations`, `substrate/obligation-forms`: the row of `qfs76g4mf` in [`bob-25-dec-late.md`](bob-25-dec-late.md).
 
 ## For the records job
@@ -13,4 +14,4 @@ By [`obligations.md`](../../splits/obligations.md) (item 770 (b)). 32 of the 150
 
 ## Must act
 
-- `substrate/obligations` * -> none: every item is as it was, those that moved passed on from `substrate/obligation-forms`; `bindingReader` names the package whose slot it fills.
+- `substrate/obligations` * -> none: every item is as it was, those that moved passed on from `substrate/obligation-forms`; `bindingReader` names the package whose slot it fills. `setAsideObligationsProposal` may refuse a reason too (`text_malformed`), whose words are in `edge/words`, and no screen offers it yet.

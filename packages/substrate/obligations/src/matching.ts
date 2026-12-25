@@ -12,7 +12,7 @@ import { hypothesisFence } from "./fields.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
 import { triggerNamed } from "./named.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { idText, memberText, text } from "./shapes.ts";
+import { idText, memberReason, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
 import { MATCH } from "./tables.ts";
 import { textTold } from "./told.ts";
@@ -51,7 +51,7 @@ export async function matchRun(
   if (a.payment !== null && (a.payment.length === 0 || a.payment.some((one) => idText(one) === null)))
     return refuse("arguments_malformed");
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(a.reason);
+  const reason = memberReason(a.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", a.reason));
   const fence = hypothesisFence(state, [a.event, a.payment, a.occurrence, reason]);
   if (fence !== null) return fence;
