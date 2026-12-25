@@ -128,7 +128,7 @@ import {
   startCredentials,
 } from "@civicsmith/kernel-credentials";
 import { dimensionsReader } from "@civicsmith/kernel-dimension";
-import { type Id } from "@civicsmith/kernel-grammar";
+import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import {
   INSTANCE_PACKAGE,
   installInstance,
@@ -224,6 +224,7 @@ import {
   CONTENT_PACKAGE,
   memberAccounts,
   OBSERVATION,
+  OBSERVATION_ID,
   observationText,
   passageReader,
   registerCited,
@@ -390,6 +391,7 @@ import {
   registerHypothesisTest as analysisHypotheses,
   calculationsOutside,
   occurrenceEvidence,
+  registerAccountTest,
   registerSuggestionsReader,
   startAnalysis,
 } from "@civicsmith/substrate-analysis";
@@ -1776,6 +1778,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)),
     () => registerProceedingReader(obligations, (ctx, proceeding) => proceedingOf(judgments, ctx, proceeding).ok),
     () => registerSuggestionsReader(analysis, suggestionsReader(aiAccounts)),
+    () => registerAccountTest(analysis, (id) => parseId(OBSERVATION_ID, id).ok),
     () => registerTextOriginCheck(policies, "member_account", memberAccounts(contents)),
     () => registerTeamDescription(bias, teamDescriptionReader(instance)),
     () => registerMeasure(bias, LATE_STAGE, lateStage(calendar)),
