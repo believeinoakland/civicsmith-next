@@ -34,8 +34,8 @@ import {
   proposalForm,
   textRead,
 } from "./proposed.ts";
-import { runIn, type State, seesDocument, seesPurpose, soundAt, textStands } from "./state.ts";
-import { digestAt, inUse, placeHeld, statedShown, writeStated } from "./stated.ts";
+import { isTold, runIn, type State, seesDocument, seesPurpose, textStands } from "./state.ts";
+import { digestAt, placeHeld, statedShown, writeStated } from "./stated.ts";
 import { PROPOSAL, PROPOSAL_TEXT, READING_ASK } from "./tables.ts";
 import { accept, must, refuse, shows, writtenOf } from "./values.ts";
 
@@ -126,11 +126,6 @@ const sentOf = (state: State, proposal: string): C.ReadingProposal =>
 const isSeen = (state: State, ctx: CallContext, row: Row): boolean =>
   seesDocument(state, ctx, String(row.document)) &&
   seesPurpose(state, ctx, { question: orNull(row.for_question), project: orNull(row.for_project) } as Purpose);
-/** Whether what a proposal quotes may be told now: its document is in use, and its bytes were not found altered since,
- *  unless it was read anew. */
-const isTold = (state: State, ctx: CallContext, document: string, at: string): boolean =>
-  inUse(state, ctx, document).ok && (soundAt(state, document, at) || textStands(state, ctx, document).ok);
-
 function shownOf(state: State, ctx: CallContext, row: Row): C.ReadingProposed {
   const id = String(row.proposal) as WorkProposalId;
   const proposal = sentOf(state, id);

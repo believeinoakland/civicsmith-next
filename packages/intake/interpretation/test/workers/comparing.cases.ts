@@ -18,9 +18,9 @@ const DIRECTORY = (phone: string) => [
 
 type Read = { readonly words: readonly string[]; readonly how?: How } | null;
 /** Two captures of one address, each of bytes of its own, read as documents of pages, or not at all. */
-async function two(w: World, before: Read, after: Read, format: Format = "pdf") {
+async function two(w: World, before: Read, after: Read, format: Format = "pdf", at = AT) {
   const captured = async (file: string, read: Read) => {
-    const document = await w.capture(AT, file, "application/pdf");
+    const document = await w.capture(at, `${file} of ${at}`, "application/pdf");
     if (read !== null) await w.read(document, format, read.words, read.how);
     w.clock.advance(DAY);
     return document;
@@ -86,14 +86,11 @@ export const Cases = casesObject({
   "two that read alike are unchanged only where no text of either is missing": async (state, env) => {
     const w = await world(state, env, { text: true });
     const words = [HEAD, PAVING, "Adjournment"];
-    const alike = await two(w, { words }, { words });
-    const change = await alike.shown();
+    const change = await (await two(w, { words }, { words })).shown();
     assert.deepEqual([change.verdict, change.meaningful, change.pages], ["unchanged", false, []]);
     assert.equal(change.confirmed?.kind, "type_confirmed");
-    const how = { missing: [2], lost: "nothing-read" } as const;
-    await w.read(alike.earlier, "pdf", words, how);
-    await w.read(alike.later, "pdf", words, how);
-    const missing = await alike.shown();
+    const read = { words, how: { missing: [2] } };
+    const missing = await (await two(w, read, read, "pdf", `${AT}/part`)).shown();
     assert.deepEqual([missing.verdict, missing.meaningful, missing.pages], ["undetermined", null, null]);
     assert.equal(missing.trail.at(-1)?.note, "reader_undecided");
   },
@@ -107,6 +104,37 @@ export const Cases = casesObject({
       [change.verdict, change.meaningful, change.changes, change.typeWhy, change.pages],
       ["changed", null, [], "agenda_unread", null],
     );
+    assert.equal(change.trail.at(-1)?.detail.textMissing, true);
+  },
+  // canon:cjsybp — The contracts are substance, membership and unmonitorable
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  "of a record any change of its words is told, and none where a page of it was only not read": async (state, env) => {
+    const w = await world(state, env, { text: true });
+    const report = (cost: string) => [
+      "AGENDA REPORT\n\nTO: City Administrator\nFROM: Jane Doe\nSUBJECT: Paving contract\nDATE: January 6, 2026\nCity Administrator Approval\nDate: Jan 6, 2026\n\nRECOMMENDATION\nStaff Recommends That The City Council Adopt A Resolution Awarding.\n\nBACKGROUND\nx",
+      `FISCAL IMPACT\nThe cost is ${cost}. See Resolution No. 89123 C.M.S.`,
+    ];
+    const before = { words: report("$100,000") };
+    const change = await (await two(w, before, { words: report("$900,000") })).shown();
+    assert.deepEqual([change.type, change.verdict, change.meaningful], ["staff_report", "changed", true]);
+    assert.deepEqual(change.changes, [{ type: "substance_changed", significance: "significant", detail: {} }]);
+    const missing = await (await two(w, before, { ...before, how: { missing: [1] } }, "pdf", `${AT}/part`)).shown();
+    assert.deepEqual([missing.verdict, missing.meaningful, missing.changes], ["changed", null, []]);
+    assert.equal(missing.trail.at(-1)?.detail.textMissing, true);
+  },
+  // canon:r63ywg — Every result of a change check carries a trail saying where the reasoning stopped
+  "words that differ outside a list's entries are told, and no kind is said to have judged what none did": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env, { text: true });
+    const at = (hour: string) => ({ words: [`${HEAD}\n${hour}`, PAVING] });
+    const moved = await (await two(w, at("1:00 PM City Hall"), at("6:00 PM Library"))).shown();
+    assert.deepEqual([moved.verdict, moved.changes, moved.pages], ["routine", [], [0]]);
+    assert.equal(moved.trail.at(-1)?.detail.wordsDiffer, true);
+    const words = ["Nothing in particular is written here."];
+    const plain = await (await two(w, { words }, { words }, "pdf", `${AT}/plain`)).shown();
+    assert.deepEqual([plain.verdict, plain.type, plain.why], ["unchanged", null, "type_undecided"]);
   },
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
   "a change that may rest on words a machine read says so": async (state, env) => {

@@ -60,10 +60,10 @@ The head of `src/state.ts` has which place answers each fact, and the tables of 
 
 - `declare.ts`, `tables.ts`, `values.ts`, `platform.ts`: the declaration, the tables, the shared shapes, and what of the runtime is used.
 - `state.ts`: the state that the handle is, the other object that the hold is, transactions, and `textStands`, the one judge of whether a call may be told of a document.
-- `contacts.ts`: where telephone numbers and streets are left out, and by which what is proposed or stated is refused.
+- `contacts.ts`: where telephone numbers and streets are left out, and by which what is proposed or stated is refused. `found/jurisdictions`' finder answers a number and a street right after it as one stretch, which is parted here.
 - `given.ts`: the text a reader is given, made of a document's units, and the places its offsets stand at.
 - `kinds.ts`, `civic.ts`: every kind of document, `found/recognisers`' and, made content types here, `found/readers-civic`'s. The registry is made anew for each document, since some kinds are read by its address, a page's markup or a sheet's cells.
-- `judging.ts`, `reading.ts`: `judgeKind` and `readAsKind`. A kind that goes by a page's markup is never read from the page's words, which would tell of nothing found.
+- `judging.ts`, `reading.ts`: `judgeKind` and `readAsKind`. Where a machine read some of the text, the reader is run once more over the rest alone: what it finds there too is the publisher's own. A kind that goes by a page's markup is never read from the page's words, which would tell of nothing found.
 - `found.ts`, `names.ts`: what was found, as it is kept, and the words that names are found by. Both are cut into rows, or one row a document and word, so that a long list lands in one transaction.
 - `landing.ts`: `landKind`, `followPicture`, `voidKind`. `looking.ts`: the looks, and the frontier of the meaning level. `told.ts`: `kindsTold`.
 - `ops.ts`: every op declared, with its parser and what the assistant is told of it. `positions.ts`: the opaque positions of every paged read.

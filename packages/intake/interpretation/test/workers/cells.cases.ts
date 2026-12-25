@@ -105,5 +105,10 @@ export const Cases = casesObject({
       [2, 2, "100", null],
     ]);
     assert.deepEqual((await shown(w, document, { ...table, cell: "B2" })).cells, [[2, 2, "100", null]]);
+    // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+    await w.readFile(document, "docx", docxOf(["Before", "After"]));
+    await w.settle();
+    const { items } = await w.done("ann", interpretedParts, { document, after: null, limit: 9 });
+    assert.deepEqual(items[0]?.kinds[0], { kind: "cells", state: { stands: "not_done", why: "place_gone" } });
   },
 });

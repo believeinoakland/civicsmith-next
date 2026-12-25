@@ -1,6 +1,6 @@
 // Which of an agenda's files belong to which of its items: read from where their links stand, and given to
 // `substrate/ties` as machine work.
-import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
+import { canonicalExtent, type Extent, extentCovers } from "@civicsmith/found-passages";
 import { arrivalsOf, documentFacts, documentsAt } from "@civicsmith/intake-capture";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { passageParts } from "@civicsmith/intake-text";
@@ -60,25 +60,31 @@ function lineEnds(runs: Runs, [element, run, offset]: Spot): Spot {
 type Items = {
   readonly stretches: readonly Stretch[];
   readonly places: ReadonlyMap<number, Extent>;
+  /** Each item's number as the document has it, by which a place on a page says which of them is meant. */
+  readonly keys: ReadonlyMap<number, string>;
   readonly runs: Runs;
 };
 /** `null` where a place of them is none on a page or in a paragraph, so that nothing can be placed among them. */
 function agendaItems(run: Run): Items | null {
-  const kept: { readonly item: number; readonly stretch: StretchKept }[] = [];
-  for (const { n, thing } of thingsHeld(run.state, run.document, 0))
-    for (const stretch of thing.stretches ?? []) kept.push({ item: n, stretch });
+  const kept: { readonly item: number; readonly stretch: StretchKept; readonly subject: boolean }[] = [];
+  const keys = new Map<number, string>();
+  for (const { n, thing } of thingsHeld(run.state, run.document, 0)) {
+    const subject = (thing.facts.subject ?? null) !== null;
+    for (const stretch of thing.stretches ?? []) kept.push({ item: n, stretch, subject });
+    if (thing.key !== null) keys.set(n, thing.key);
+  }
   const keyed = new Set(kept.flatMap(({ stretch }) => elementOf(stretch.keyed.place) ?? []));
   const runs = runsOf(run, keyed);
   const places = new Map<number, Extent>();
   const stretches: Stretch[] = [];
-  for (const { item, stretch } of kept) {
+  for (const { item, stretch, subject } of kept) {
     const at = spotAt(stretch.keyed);
     if (at === null) return null;
     if (!places.has(item)) places.set(item, stretch.keyed.place);
     const [opens, ends] = [spotAt(stretch.opens), spotAt(stretch.ends)];
-    stretches.push({ item, opens, keyed: at, lineEnds: lineEnds(runs, at), ends });
+    stretches.push({ item, opens, keyed: at, lineEnds: lineEnds(runs, at), ends, subject });
   }
-  return { stretches, places, runs };
+  return { stretches, places, keys, runs };
 }
 
 /** Whether text of a page or a paragraph is missing, or may be: a picture there that nobody read has words too. */
@@ -117,11 +123,28 @@ function fileOf(run: Run, { address, target }: LinkAt): Id<string> | null {
 /** A link of an item's. */
 type Tied = { readonly link: LinkAt; readonly item: number; readonly address: string };
 /** The place that says of which item a file is: the line of the item's number, a paragraph of its own; or, of a page,
- *  where nothing says where on it that line stands, the link's own rectangle. */
-const basisOf = ({ link, item }: Tied, places: Items["places"]): Extent => {
+ *  where nothing says where on it that line stands, the link's own rectangle, whose written form gives the number. */
+const basisOf = ({ link, item }: Tied, { places, keys }: Pick<Items, "places" | "keys">): Extent => {
   const at = places.get(item) as Extent;
-  return at.kind === "pdf-page" && link.place !== null ? link.place : at;
+  if (at.kind !== "pdf-page" || link.place === null) return at;
+  const key = keys.get(item);
+  return key === undefined ? link.place : { ...link.place, ref: `${link.place.ref} \u00b7 ${key}` };
 };
+/** Whether a link stands in the part; `undefined` where it may, as one whose own place on a page isn't told. */
+function isInPart(run: Run, read: PartRead, { place, after, range }: LinkAt): boolean | undefined {
+  if (read.isWhole) return true;
+  const at = place ?? after;
+  if (at === null) return undefined;
+  const part = run.place;
+  if (part.kind !== "pdf-page" || at.kind !== "pdf-page") return read.holds(at);
+  if (at.page !== part.page) return false;
+  if (part.rect !== undefined) return at.rect === undefined ? undefined : extentCovers(part, at);
+  if (part.run === undefined) return true;
+  // A run of a page's words: the link is where its own words stand among them.
+  const [from, to] = range === null ? [0, AT_END] : [range[0][1], range[1][1]];
+  if (part.run < from || part.run > to) return false;
+  return from === to || undefined;
+}
 /** How many memberships are given at once. */
 const AT_ONCE = 100;
 
@@ -134,6 +157,10 @@ export async function drawFiles(run: Run): Promise<boolean> {
   const items = why === null ? agendaItems(run) : null;
   const tied: Tied[] = [];
   let isUnread = why === null && items === null;
+  /** Whether all the links there are were looked at; and those that a file given before may still be linked by: of an
+   *  address that couldn't be told, or that may stand outside the part. */
+  let isListed = why !== null;
+  const untold: { readonly link: LinkAt; readonly item: number | undefined }[] = [];
   if (items !== null) {
     const text = run.text();
     const isPaged = text.reading.profile.format.format === "pdf";
@@ -146,21 +173,23 @@ export async function drawFiles(run: Run): Promise<boolean> {
     // The file was waited for, and the document may have been read again.
     run.text();
     isUnread = !all;
+    isListed = all;
     const isWeb = text.reading.profile.format.format === "html";
     const itemAt = itemsOf(items.stretches, { isWeb, isGap: gapsOf(run, read, isPaged) });
     for (const link of links) {
-      const at = link.place ?? link.after;
-      const isHere = at === null ? read.isWhole : read.holds(at) || (isPaged && elementOf(at) === elementOf(run.place));
-      if (!isHere) continue;
+      const isHere = isInPart(run, read, link);
+      if (isHere === false) continue;
       // One that the file ties to no place may be any item's.
       const item = link.range === null ? (items.stretches.length === 0 ? null : undefined) : itemAt(link.range);
       if (item === null) continue;
-      if (item === undefined || link.address === null) isUnread = true;
-      else tied.push({ link, item, address: link.address });
+      if (isHere === true && item !== undefined && link.address !== null)
+        tied.push({ link, item, address: link.address });
+      else isUnread = true;
+      if (isHere === undefined || link.address === null) untold.push({ link, item });
     }
   }
-  const places: Items["places"] = items?.places ?? new Map();
-  const markOf = (one: Tied): string => sha256(JSON.stringify([canonicalExtent(basisOf(one, places)), one.address]));
+  const among = items ?? { places: new Map<number, Extent>(), keys: new Map<number, string>() };
+  const markOf = (one: Tied): string => sha256(JSON.stringify([canonicalExtent(basisOf(one, among)), one.address]));
   const filesNow = () =>
     tied.flatMap((one) => {
       const file = fileOf(run, one.link);
@@ -170,22 +199,30 @@ export async function drawFiles(run: Run): Promise<boolean> {
   for (let from = 0; from < files.length; from += AT_ONCE) {
     const some = files.slice(from, from + AT_ONCE).map(({ one, file }) => ({
       mark: markOf(one),
-      place: basisOf(one, places),
+      place: basisOf(one, among),
       held: file as string,
-      given: { item: document, file, basis: { document, extent: basisOf(one, places) } } as unknown as JsonValue,
+      given: { item: document, file, basis: { document, extent: basisOf(one, among) } } as unknown as JsonValue,
       thing: null,
     }));
     await run.give(recordFileMemberships, { memberships: some.map(({ given }) => given) });
     run.write((tx) => writeDrawn(run, tx, some));
   }
   const still = new Set(tied.map(markOf));
+  /** Whether a link that couldn't be told may be the one a file was given by before. One that was read, and that two items
+   *  may hold, is tied to neither now, so what it gave before is given no longer. */
+  const mayBe = (place: Extent, held: string): boolean =>
+    untold.some(({ link, item }) => {
+      if (link.address !== null) return fileOf(run, link) === held;
+      if (link.place !== null && place.kind === "pdf-page") return extentCovers(link.place, place);
+      const at = item === undefined ? undefined : among.places.get(item);
+      return at === undefined || canonicalExtent(at) === canonicalExtent(place);
+    });
   if (why === null || why === "place_gone" || why === "no_text")
-    if (!isUnread)
-      // A link that couldn't be read or placed this time says nothing of whether its file still belongs there.
+    if (isListed)
       await markGone(
         run,
         read,
-        (mark) => still.has(mark),
+        ({ mark, place, held }) => still.has(mark) || mayBe(place, held),
         (rows) => run.give(markFileMembershipsStale, { memberships: rows.map(({ given }) => given) }),
       );
   const found = new Set(tied.map((one) => JSON.stringify([one.item, one.address]))).size;

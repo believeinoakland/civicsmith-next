@@ -270,6 +270,16 @@ function shownOf(assessed: Assessed, around: Around): C.ChangeShown {
   return beside === null ? shown : settled(shown, beside, sides);
 }
 
+/** An answer whose trail ends in what its verdict doesn't say: that text of either is missing, where a change is told all
+ *  the same; and that words outside the entries of a list differ, where no entry does. */
+// canon:r63ywg — Every result of a change check carries a trail saying where the reasoning stopped
+function withTold(shown: C.ChangeShown, { sameWords }: Beside, lacks: boolean): C.ChangeShown {
+  const isUntold = shown.verdict === "routine" && shown.changes.length === 0 && !sameWords;
+  const told = { ...(lacks ? { textMissing: true } : {}), ...(isUntold ? { wordsDiffer: true } : {}) };
+  const last = shown.trail.at(-1);
+  if (last === undefined || Object.keys(told).length === 0) return shown;
+  return { ...shown, trail: [...shown.trail.slice(0, -1), { ...last, detail: { ...last.detail, ...told } }] };
+}
 /** The verdict in view of what of either was not read. */
 // canon:5etp4n — The failure asymmetry governs every default: when uncertain, be noisy
 function settled(shown: C.ChangeShown, beside: Beside, { before, after }: Both<Side>): C.ChangeShown {
@@ -279,6 +289,8 @@ function settled(shown: C.ChangeShown, beside: Beside, { before, after }: Both<S
       ? {
           ...shown,
           verdict: "unchanged",
+          // Where nothing of a kind judged it, the two were found to read alike, and why is that no kind could say.
+          why: shown.confirmed !== null ? shown.why : shown.type === null ? "type_undecided" : "reader_undecided",
           typeWhy: shown.confirmed === null ? null : shown.typeWhy,
           confirmed: shown.confirmed ?? {
             kind: "same_substance",
@@ -290,7 +302,7 @@ function settled(shown: C.ChangeShown, beside: Beside, { before, after }: Both<S
     (alike.verdict === "unchanged" && [before, after].some(isPartial)) ||
     (alike.verdict === "routine" && [before, after].some(lacksText));
   const picturesDiffer = beside.picturesDiffer && (alike.verdict === "unchanged" || alike.verdict === "routine");
-  if (!textMissing && !picturesDiffer) return alike;
+  if (!textMissing && !picturesDiffer) return withTold(alike, beside, [before, after].some(lacksText));
   const detail = { ...(textMissing ? { textMissing } : {}), ...(picturesDiffer ? { picturesDiffer } : {}) };
   return {
     ...alike,

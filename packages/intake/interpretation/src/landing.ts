@@ -90,6 +90,8 @@ export const followPicture: typeof C.followPicture = (kinds, tx, document, pictu
     const isThere = why === "no_text" && (extentCovers(place, picture) || extentCovers(picture, place));
     if (kind === "agenda_files" || isThere) waitAgain(state, own, part, kind);
   }
+  // A name may be stated at the place of the picture.
+  releaseOwed(own, document);
 };
 
 export const voidKind: typeof C.voidKind = (kinds, tx, document: Id<string>) => {

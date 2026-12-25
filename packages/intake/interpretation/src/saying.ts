@@ -1,7 +1,7 @@
 // What a document says: what its kind's reader found, a page of it at a time, and which documents name something.
 import type { Extent } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
-import { ACQUISITION_PAGE_MAX, ASSISTANT_READS, textsHeld } from "@civicsmith/intake-text";
+import { ACQUISITION_PAGE_MAX, ASSISTANT_READS } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
@@ -125,10 +125,11 @@ function* rowsAfter(state: State, find: string, from: Place): Iterable<Place & {
   }
 }
 
-/** Whether a name was matched to an entity the team knows. */
-function isResolved(state: State, { document, stated }: Place, n: number): boolean {
+/** Whether a name was matched to an entity the team knows, at whichever place of its document: it is one name however
+ *  often it stands there. */
+function isResolved(state: State, { document, stated }: Place, { key, label }: Pick<Thing, "key" | "label">): boolean {
   const drawn = state.rows(
-    sql`SELECT 1 AS held FROM ${DRAWN} WHERE document = ${document} AND stated = ${stated} AND kind = 'names' AND thing = ${n} AND held <> '' LIMIT 1`,
+    sql`SELECT 1 AS held FROM ${DRAWN} WHERE document = ${document} AND stated = ${stated} AND kind = 'names' AND held <> '' AND json_extract(given, '$.key') IS ${key} AND json_extract(given, '$.name') IS ${label} LIMIT 1`,
   );
   return drawn.length > 0;
 }
@@ -137,14 +138,13 @@ function namingOf(state: State, ctx: CallContext, at: Place, n: number): C.Docum
   const document = at.document as C.DocumentNaming["document"];
   const text = textStands(state, ctx, document);
   const complete = text.ok ? text.value.complete : null;
-  const resolved = isResolved(state, at, n);
   if (at.stated !== "") {
-    // A member's word stands whether or not the text is read now, but not while the document is out of use.
-    const [held] = textsHeld(state.given.text, ctx, [document]);
-    const one = held === null || held === "held" ? null : statedName(state, ctx, at.stated, n);
+    // A member's word stands whether or not the text is read now, but not while its quote may not be told.
+    const one = statedName(state, ctx, at.stated, n);
     if (one === null) return null;
     const { kind, key, label } = one.name;
     const named = { kind, key, label, machineRead: one.machineRead };
+    const resolved = isResolved(state, at, one.name);
     return { document, complete, named, place: one.place && shown(one.place), resolved, stated: one.stated };
   }
   if (!text.ok || foundHeld(state, document) === null) return null;
@@ -152,6 +152,7 @@ function namingOf(state: State, ctx: CallContext, at: Place, n: number): C.Docum
     const { kind, key, label, machineRead, places } = thing;
     const [place = null] = places;
     const named = { kind, key, label, machineRead };
+    const resolved = isResolved(state, at, thing);
     return { document, complete, named, place: place && shown(place), resolved, stated: null };
   }
   return null;

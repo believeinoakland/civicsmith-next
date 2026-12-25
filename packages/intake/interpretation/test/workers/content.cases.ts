@@ -13,6 +13,8 @@ const agenda = (...items: readonly (readonly [string, string])[]) =>
 const APPEAL = agenda(
   ["Appeal by Jane Doe, 1234 Elm Street, call (510) 555-1234", "25-0456"],
   ["Street paving", "25-0457"],
+  ["Jane Doe 510 555 0199 1234 Elm Street", "25-0458"],
+  ["Jane Doe 510-555-0199 1234 Elm Street", "25-0459"],
 );
 const DIRECTORY = [
   "Staff Directory",
@@ -37,12 +39,17 @@ export const Cases = casesObject({
         [told.type, told.why, told.ofPart, told.factsMachineRead],
         ["meeting_agenda", null, false, false],
       );
-      const [appeal, paving] = told.items;
+      const [appeal, paving, ...parted] = told.items;
       assert.deepEqual([appeal?.key, appeal?.machineRead], ["25-0456", false]);
       assert.match(String(appeal?.label), /Jane Doe, 1234 Elm Street/);
       assert.deepEqual(appeal?.facts.leftOut, ["phone"]);
       assert.equal(appeal?.places[0]?.kind, "doc-para");
       assert.equal(paving?.facts.leftOut, undefined);
+      // A street that follows a number with nothing between them is told apart from it.
+      assert.deepEqual(
+        parted.map(({ label, facts }) => [label, facts.leftOut]),
+        parted.map(() => ["Jane Doe 1234 Elm Street", ["phone"]]),
+      );
       const people = await w.bring(DIRECTORY);
       await w.read(people, "text", DIRECTORY);
       const staff = await w.done("ann", contentOf, { document: people, ...first });
@@ -50,9 +57,37 @@ export const Cases = casesObject({
       assert.equal(staff.items.length, 5);
       assert.doesNotMatch(JSON.stringify([told, staff]), /555-1234/);
       assert.doesNotMatch(JSON.stringify(staff), /Elm/);
-      const all = [staff.facts.leftOut, ...staff.items.map(({ facts }) => facts.leftOut)].flat();
-      assert.ok(all.includes("phone") && all.includes("street_address"));
+      for (const one of [{ facts: staff.facts }, ...staff.items])
+        assert.deepEqual(one.facts.leftOut, ["phone", "street_address"]);
+      const posts = [", 1234 Elm Street, (510) 555-1234", "", "", "", ""];
+      const roster = ["Staff Roster", ...posts.map((more, n) => `Jane ${"ABCDE"[n]}oe, City Clerk${more}`)].join("\n");
+      const post = await w.bring(roster);
+      await w.read(post, "text", roster);
+      const listed = await w.done("ann", contentOf, { document: post, ...first });
+      assert.equal(listed.type, "staff_roster");
+      assert.deepEqual(
+        [listed, ...listed.items].map(({ facts }) => facts.leftOut),
+        [["phone", "street_address"], ["phone", "street_address"], undefined, undefined, undefined, undefined],
+      );
     },
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  "a thing named in the publisher's own text is not told as a machine's for a scanned page beside it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env, { text: true });
+    const staff = "Doe Lee Young Marsh Holt"
+      .split(" ")
+      .map((name) => `Jane ${name}, City Clerk, ${name}@oaklandca.gov`);
+    const pages = [["Staff Directory", ...staff].join("\n"), "Jane Roe, City Clerk, Roe@oaklandca.gov"];
+    const document = await w.bring("two pages");
+    await w.read(document, "pdf", pages, { machine: [1] });
+    const { items } = await w.done("ann", contentOf, { document, ...first });
+    assert.deepEqual(
+      items.map(({ machineRead }) => machineRead),
+      [false, false, false, false, false, true],
+    );
+  },
   // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
   "a document says why nothing was read of it, waits until it is read, and is not told to who may not see it": async (
     state,

@@ -40,14 +40,15 @@ export const parser =
       ? accept(input as A)
       : refuse("arguments_malformed");
 
-/** Every text in a JSON value, the names of its parts included. */
-export function* textsIn(value: unknown): Iterable<string> {
-  if (typeof value === "string") yield value;
-  else if (Array.isArray(value)) for (const one of value) yield* textsIn(one);
+/** Every text in a JSON value, the names of its parts included; and, where asked, each number as it is written, since a
+ *  telephone's may be sent as one. */
+export function* textsIn(value: unknown, numbers = false): Iterable<string> {
+  if (typeof value === "string" || (numbers && typeof value === "number")) yield String(value);
+  else if (Array.isArray(value)) for (const one of value) yield* textsIn(one, numbers);
   else if (isObject(value))
     for (const [name, one] of Object.entries(value)) {
       yield name;
-      yield* textsIn(one);
+      yield* textsIn(one, numbers);
     }
 }
 /** Named facts whose every text can be held. */

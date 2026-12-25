@@ -137,18 +137,23 @@ export const mentionFrontier = (state: State): FrontierSource => ({
     const take = (document: Id<string>, from: number): boolean => {
       const met = new Set<string>();
       const entered = foundHeld(state, document)?.at ?? null;
+      // A name is one subject, whichever of its places it was looked up at.
+      const matched = new Set(
+        state
+          .rows(
+            sql`SELECT DISTINCT json_extract(given, '$.text') AS reference FROM ${DRAWN} WHERE document = ${document} AND stated = '' AND kind = 'names' AND held <> ''`,
+          )
+          .map((row) => String(row.reference)),
+      );
       for (const { n, thing } of thingsHeld(state, document, 0)) {
         const reference = isFirst(met, thing);
         if (reference === null || n < from) continue;
         if (items.length === most) return true;
-        const [drawn] = state.rows(
-          sql`SELECT 1 AS held FROM ${DRAWN} WHERE document = ${document} AND stated = '' AND kind = 'names' AND thing = ${n} AND held <> '' LIMIT 1`,
-        );
         items.push({
           subject: { kind: "reference", reference, document },
           entered: entered as Instant | null,
           // Only a name that was matched left anything beside the log.
-          trace: drawn === undefined ? "positive_only" : "held",
+          trace: matched.has(reference) ? "held" : "positive_only",
           ...through(document),
         });
         last = `${document} ${n}`;

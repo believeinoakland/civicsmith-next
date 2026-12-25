@@ -2,6 +2,7 @@
 // again by itself. Both read what is due anew from the tables each time, so a run that died is taken up like any other.
 import type { Extent } from "@civicsmith/found-passages";
 import { type SafetyFeedPosition, useChangesAfter } from "@civicsmith/intake-file-safety";
+import { passageParts } from "@civicsmith/intake-text";
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -28,6 +29,7 @@ const DAY = 24 * 60 * MINUTE;
 /** How long a run holds a kind of a part: longer than the platform lets one call run. */
 // canon:amzw46 — A claim carries its time and expires by itself
 const CLAIM = 20 * MINUTE;
+/** How often a kind of a part is tried before that is told, or, of what is done, before it is tried once a day alone. */
 const TRIES = 3;
 /** The most parts one run of a consumer takes, and how long it goes on taking them. */
 const BATCH = 20;
@@ -36,9 +38,9 @@ const LASTS = 30 * SECOND;
 // ---- what is due ----
 
 /** What waits for a consumer: what waits its turn, unless its document was out of use or not read when that came; and,
- *  of what is done, the dates that a request or a finding made since is owed. */
+ *  of what is done, the dates that a request or a finding made since is owed, which waits since that was made. */
 const waiting = (turn: Turn) =>
-  sql`SELECT k.part AS n, k.kind, k.document, k.since, k.tries, k.taken_until, p.place, (SELECT r.by_actor FROM ${PART_REASON} r WHERE r.part = k.part AND r.how = 'asked' ORDER BY r.at, r.reason LIMIT 1) AS asker FROM ${PART_KIND} k JOIN ${PART} p ON p.part = k.part WHERE k.parked = 0 AND ((k.stands = 'waiting' AND k.turn = ${turn}) OR (${turn} = 'asked' AND k.stands = 'done' AND k.kind = 'dates' AND EXISTS (SELECT 1 FROM ${PART_REASON} o WHERE o.part = k.part AND o.dates_given = 0)))`;
+  sql`SELECT k.part AS n, k.kind, k.document, k.stands, k.tries, k.taken_until, p.place, CASE k.stands WHEN 'done' THEN (SELECT min(s.at) FROM ${PART_REASON} s WHERE s.part = k.part AND s.dates_given = 0) ELSE k.since END AS since, (SELECT r.by_actor FROM ${PART_REASON} r WHERE r.part = k.part AND r.how = 'asked' AND (k.stands <> 'done' OR r.dates_given = 0) ORDER BY r.at, r.reason LIMIT 1) AS asker FROM ${PART_KIND} k JOIN ${PART} p ON p.part = k.part WHERE k.parked = 0 AND ((k.stands = 'waiting' AND k.turn = ${turn}) OR (${turn} = 'asked' AND k.stands = 'done' AND k.kind = 'dates' AND EXISTS (SELECT 1 FROM ${PART_REASON} o WHERE o.part = k.part AND o.dates_given = 0)))`;
 /** Something that waits, free or held by a run: one kind of a part; or the names of a stated reading, which are its
  *  member's as a part is that of whoever asked for it. `n` tells it from any other of its sort. */
 type Waiting = {
@@ -49,7 +51,7 @@ type Waiting = {
   readonly takenUntil: string | null;
   readonly asker: string | null;
 } & (
-  | { readonly of: "part"; readonly kind: C.InterpretKind; readonly place: Extent }
+  | { readonly of: "part"; readonly kind: C.InterpretKind; readonly place: Extent; readonly isDone: boolean }
   | { readonly of: "stated"; readonly stated: string }
 );
 type PartWaiting = Extract<Waiting, { readonly of: "part" }>;
@@ -67,6 +69,7 @@ const partsWaiting = (state: State, turn: Turn): readonly Waiting[] =>
     of: "part",
     kind: String(row.kind) as C.InterpretKind,
     place: JSON.parse(String(row.place)),
+    isDone: row.stands === "done",
   }));
 const statedWaiting = (state: State): readonly Waiting[] =>
   state
@@ -133,33 +136,54 @@ const change = (state: State, work: (tx: Transaction) => void): void =>
     return accept(true);
   });
 
-/** Takes a kind of a part under a claim, its try counted, since a run that dies can't count its own; `null` where nothing
- *  can be done now, or it was tried as often as anything is. */
-function taken(state: State, ctx: CallContext, one: PartWaiting): Run | null {
+/** Changes the row of a kind of a part, unless another run took it, or it was moved on, since what is due was looked up;
+ *  and says whether it did. */
+function changeDue(
+  state: State,
+  { n, kind, tries, takenUntil, isDone }: PartWaiting,
+  work: (tx: Transaction) => void,
+): boolean {
+  let isDue = false;
+  change(state, (tx) => {
+    const [row] = runIn(
+      tx,
+      sql`SELECT stands, tries, taken_until FROM ${PART_KIND} WHERE part = ${n} AND kind = ${kind}`,
+    );
+    isDue =
+      row?.stands === (isDone ? "done" : "waiting") &&
+      Number(row.tries) === tries &&
+      orNull(row.taken_until) === takenUntil;
+    if (isDue) work(tx);
+  });
+  return isDue;
+}
+/** Takes a kind of a part under a claim, its try counted, since a run that dies can't count its own; or answers whether
+ *  anything became of it, where nothing can be done now, it was tried as often as anything is, or it is due no more. The
+ *  dates owed to a new reason of a part that is done leave it done, and are tried once a day after that. */
+function taken(state: State, ctx: CallContext, one: PartWaiting): Run | boolean {
   const reading = readingOf(state, ctx, one);
-  const { n: part, kind, document, place, tries } = one;
-  if (reading === null) {
+  const { n: part, kind, document, place, tries, isDone } = one;
+  if (reading === null)
     // Whoever puts the document in use, or lands its text, has it looked at again.
-    change(
+    return changeDue(
       state,
+      one,
       (tx) => void runIn(tx, sql`UPDATE ${PART_KIND} SET parked = 1 WHERE part = ${part} AND kind = ${kind}`),
     );
-    return null;
-  }
-  const until = instantAt(state.given.clock.now() + CLAIM, "millisecond");
-  if (tries >= TRIES) {
-    change(state, (tx) => endsUndone(tx, state.instant(), one, "reader-ended"));
-    return null;
-  }
-  change(
+  if (tries >= TRIES && !isDone)
+    return changeDue(state, one, (tx) => endsUndone(tx, state.instant(), one, "reader-ended"));
+  const lasts = isDone && tries + 1 >= TRIES ? DAY : CLAIM;
+  const until = instantAt(state.given.clock.now() + lasts, "millisecond");
+  const isTaken = changeDue(
     state,
+    one,
     (tx) =>
       void runIn(
         tx,
         sql`UPDATE ${PART_KIND} SET taken_until = ${until}, tries = ${tries + 1} WHERE part = ${part} AND kind = ${kind}`,
       ),
   );
-  return new Run({ state, ctx, part, kind, document, place, reading, until });
+  return isTaken && new Run({ state, ctx, part, kind, document, place, reading, until });
 }
 const endsUndone = (
   tx: Transaction,
@@ -174,9 +198,13 @@ const endsUndone = (
 
 /** Counts the cells of a range or a table, which are read anew each time they are shown. */
 async function countCells(run: Run): Promise<boolean> {
-  const { place } = run;
+  const { state, ctx, document, place } = run;
   if (!isGrid(place)) throw new TypeError("interpretation: a part that is no range has no cells");
-  const read = await cellsAt(run.state, run.ctx, run.document, run.text(), place);
+  const text = run.text();
+  // Until a first reading has ended, nothing says that a table isn't still to come.
+  const there = text.stands === "read" ? passageParts(state.given.text, ctx, document, place) : null;
+  if (there?.ok === false && there.code === "place_outside") return run.end({ why: "place_gone" });
+  const read = await cellsAt(state, ctx, document, text, place);
   if (read.ok) return run.end({ found: read.value.length, resolved: null });
   if (read.code !== "cells_unreadable") throw new Unanswered(read.code);
   return run.end({ why: (read.reason ?? read.code) as never });
@@ -190,7 +218,7 @@ const DRAWS: Readonly<Record<C.InterpretKind, (run: Run) => Promise<boolean>>> =
 
 /** Interprets one kind of a part, and says whether that ended. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-async function interpret(run: Run, tries: number): Promise<boolean> {
+async function interpret(run: Run, { tries, isDone }: PartWaiting): Promise<boolean> {
   const { state, part, kind, until } = run;
   /** Changes the row as long as it is this run's. */
   const mine = (work: (tx: Transaction) => void) =>
@@ -202,7 +230,8 @@ async function interpret(run: Run, tries: number): Promise<boolean> {
     while (!(await DRAWS[kind](run)));
     return true;
   } catch (failure) {
-    if (failure instanceof NotHeld) {
+    // It is no try where the document went out of use, or its text is another now, whatever that made the run meet.
+    if (!run.isTextHeld()) {
       mine(
         (tx) =>
           void runIn(
@@ -212,10 +241,11 @@ async function interpret(run: Run, tries: number): Promise<boolean> {
       );
       return false;
     }
-    // Whatever else ended it, it stays taken until its claim runs out, and is then tried again.
+    // Whatever else ended it, it stays taken until its claim runs out, and is then tried again. Where another run has
+    // taken it since, nothing of this one is kept; and what is done stays done, whatever a new reason of it meets.
+    if (failure instanceof NotHeld || isDone || tries + 1 < TRIES) return false;
     const code =
       failure instanceof Unanswered ? failure.code : failure instanceof FileNotHad ? "files_unavailable" : null;
-    if (tries < TRIES) return false;
     mine((tx) => endsUndone(tx, state.instant(), { n: part, kind }, code ?? "reader-ended"));
     return true;
   }
@@ -234,8 +264,7 @@ async function runParts(state: State, ctx: CallContext, turn: Turn): Promise<boo
         continue;
       }
       const run = taken(state, ctx, one);
-      if (run === null) hasEnded = true;
-      else if (await interpret(run, one.tries + 1)) hasEnded = true;
+      if (typeof run === "boolean" ? run : await interpret(run, one)) hasEnded = true;
     }
   }
   return hasEnded;

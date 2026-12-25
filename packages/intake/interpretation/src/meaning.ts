@@ -49,6 +49,8 @@ export type Beside = {
   /** Whether they have words and the same ones; never of two pages that differ in more than furniture, whose markup says
    *  what their words don't. */
   readonly alike: boolean;
+  /** Whether their words are the same ones, whatever their markup says. */
+  readonly sameWords: boolean;
   readonly pages: readonly number[] | null;
   /** Whether words were read in pictures of both, and differ. */
   readonly picturesDiffer: boolean;
@@ -91,8 +93,10 @@ export async function readBoth(
   const [one, other] = [taken(before), taken(after)];
   const hasWords = one.given.text.trim() !== "" && other.given.text.trim() !== "";
   const isPaged = before.text.reading.pages !== null && after.text.reading.pages !== null;
+  const sameWords = readAlike(unitsOf(before), unitsOf(after));
   const beside: Beside = {
-    alike: !byMarkup && hasWords && readAlike(unitsOf(before), unitsOf(after)),
+    alike: !byMarkup && hasWords && sameWords,
+    sameWords,
     pages: isPaged && !lacksText(before) && !lacksText(after) ? pagesDiffering(unitsOf(before), unitsOf(after)) : null,
     picturesDiffer: one.pictures !== "" && other.pictures !== "" && one.pictures !== other.pictures,
     machineRead: [one, other].some(({ given }) => given.pieces.some((piece) => piece.machineRead)),
@@ -159,7 +163,8 @@ export function kindOfBoth(
   const telling = new Telling(view, type);
   const readings = [before.ran.of?.reading, after.ran.of?.reading] as const;
   const reader = isOneKind ? after.ran.of?.reader : undefined;
-  const isListInPart = kind.watching === "membership" && (before.ran.ofPart || after.ran.ofPart);
+  // What was only not read is told as neither gone nor changed, whatever the kind is watched for.
+  const isInPart = before.ran.ofPart || after.ran.ofPart;
   const base = {
     key: type ?? GENERIC.key,
     version: reader?.version ?? GENERIC.version,
@@ -178,15 +183,23 @@ export function kindOfBoth(
       ...(machineRead ? { machineRead: true } : {}),
     },
   });
-  /** What the kind judges, a difference in the words left out alone being told as one of an entry. */
+  /** What the kind judges. Where it finds nothing changed though the two don't read alike, one watched for its substance
+   *  is told to have changed; and of a list, a difference in the words left out alone is told as one of an entry. */
   const judged = (ctx: AssessContext): Assessment | null => {
     const [was, now] = readings;
-    if (reader?.assess === undefined || was === undefined || now === undefined || isListInPart) return null;
+    if (reader?.assess === undefined || was === undefined || now === undefined || isInPart) return null;
     const assessed = told(reader.assess(was, now, ctx));
     if (alike || assessed.meaningful === null || assessed.changes.length > 0) return assessed;
     const leftOut = telling.leftOutDiffers(before.given.text, after.given.text);
+    const detail = { ...(leftOut.length > 0 ? { leftOut } : {}), ...(machineRead ? { machineRead: true } : {}) };
+    // canon:cjsybp — The contracts are substance, membership and unmonitorable
+    if (kind.watching === "substance") {
+      const only = change("substance_changed", detail);
+      const { significance } = only;
+      return { ...assessed, meaningful: true, changes: [only], significance, why: "substance_changed_undescribed" };
+    }
     if (leftOut.length === 0) return assessed;
-    const only = change("item_changed", { leftOut, ...(machineRead ? { machineRead: true } : {}) });
+    const only = change("item_changed", detail);
     return { ...assessed, changes: [only], significance: only.significance };
   };
 
@@ -208,8 +221,10 @@ export function kindOfBoth(
     };
   if (type === null)
     return { ...base, parse, assess: (was, now, ctx) => told(GENERIC.assess?.(was, now, ctx) ?? same()) };
-  if (isListInPart)
-    return { ...base, parse, assess: () => ({ ...NONE, meaningful: null, why: UNREAD[type] ?? "rows_unread" }) };
+  if (isInPart) {
+    const why = kind.watching === "membership" ? (UNREAD[type] ?? "rows_unread") : "substance_changed_undescribed";
+    return { ...base, parse, assess: () => ({ ...NONE, meaningful: null, why }) };
+  }
   if ([before, after].some(({ ran }) => ran.why === "no_reader")) return base;
   return {
     ...base,

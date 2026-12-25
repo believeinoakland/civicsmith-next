@@ -78,6 +78,12 @@ export function keepPart(
     );
     runIn(tx, sql`UPDATE ${PART_KIND} SET turn = 'asked', parked = 0 WHERE part = ${part} AND kind = ${kind}`);
   }
+  // The dates of a part that is done may be waiting for another try, an earlier reason having been refused them. A run that
+  // is at them yields to the one that gives them for this reason too, and what both give is held once.
+  runIn(
+    tx,
+    sql`UPDATE ${PART_KIND} SET taken_until = NULL, tries = 0 WHERE part = ${part} AND kind = 'dates' AND stands = 'done'`,
+  );
   if (why.how === "cited")
     runIn(
       tx,

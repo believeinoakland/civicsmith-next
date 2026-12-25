@@ -50,6 +50,11 @@ export class Run {
     this.until = of.until;
   }
 
+  /** Whether the document may be told of, and its text is the one the run began with. */
+  isTextHeld(): boolean {
+    const text = textStands(this.state, this.ctx, this.document);
+    return text.ok && text.value.reading.reading === this.reading;
+  }
   /** What the document's text is, as long as it is the one the run began with and the claim stands. */
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
   text() {
@@ -154,6 +159,14 @@ export function partRead(run: Run): PartRead {
       )
     );
   };
+  // A reader's things stand at a page and not at a spot on it, as the text of a table there is its page's; so a
+  // rectangle holds what its page names, and not nothing.
+  const isOnPage = (at: Extent): boolean =>
+    place.kind === "pdf-page" &&
+    place.rect !== undefined &&
+    at.kind === "pdf-page" &&
+    at.rect === undefined &&
+    at.page === place.page;
   const why = (): PartRead["why"] => {
     if (!read.ok && read.code === "place_outside") return "place_gone";
     if (units.length === 0) return "no_text";
@@ -165,7 +178,7 @@ export function partRead(run: Run): PartRead {
     why: why(),
     found,
     isWhole,
-    holds: (at) => isWhole || own.has(canonicalExtent(at)) || extentCovers(place, at),
+    holds: (at) => isWhole || own.has(canonicalExtent(at)) || extentCovers(place, at) || isOnPage(at),
     givenAll,
   };
 }
@@ -204,7 +217,7 @@ const MARKED = 500;
 export async function markGone(
   run: Run,
   { givenAll }: PartRead,
-  isStill: (mark: string, thing: number | null) => boolean,
+  isStill: (drawn: Pick<Drawn, "mark" | "place" | "held" | "thing">) => boolean,
   tell: (rows: readonly { readonly given: JsonValue; readonly held: string }[]) => Promise<unknown>,
 ): Promise<void> {
   const { state, part, kind, document } = run;
@@ -224,7 +237,7 @@ export async function markGone(
       held: String(row.held),
       thing: row.thing === null ? null : Number(row.thing),
     }))
-    .filter(({ mark, thing, place }) => !isStill(mark, thing) && givenAll(place) && !isGivenElsewhere(mark));
+    .filter((row) => !isStill(row) && givenAll(row.place) && !isGivenElsewhere(row.mark));
   for (let from = 0; from < gone.length; from += MARKED) {
     const some = gone.slice(from, from + MARKED);
     await tell(some);
