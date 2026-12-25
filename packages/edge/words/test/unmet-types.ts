@@ -1343,6 +1343,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     names: ["PublishedList"],
   },
+  "slice/question-keeping": {
+    starting: ["RegistrationRefused"],
+    between_packages: ["HeldAct", "HeldFlagEvent", "HeldQuestion", "QuestionChanged", "TargetLimit"],
+  },
   "slice/registers": {
     starting: ["RegistrationRefused"],
     names: ["RegistersConsumer"],

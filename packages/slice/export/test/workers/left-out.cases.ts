@@ -2,7 +2,7 @@
 // own it left out, and to nobody else.
 import assert from "node:assert/strict";
 import { compareInstants } from "@civicsmith/kernel-grammar";
-import { bindPackage, SAYS_NOTHING } from "@civicsmith/kernel-store";
+import { bindPackage, parseStoreName, purge, SAYS_NOTHING } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   beginExport,
@@ -16,7 +16,9 @@ import {
   readingsUnready,
   registerLeftOut,
   registerOwnerReadings,
+  withdrawCompleteCopy,
 } from "../../contract.ts";
+import { OWNER, signedFor } from "./signing.ts";
 import {
   act,
   BULK,
@@ -24,11 +26,13 @@ import {
   DAY,
   Holder,
   looked,
+  type Options,
   PROBE,
   pkg,
   queued,
   refusedWith,
   remove,
+  TABLES,
   type TestClock,
   table,
   testClock,
@@ -55,17 +59,21 @@ const leavingOut = (leads: readonly Lead[], settledBy: string = BULK.name): Owne
     }),
 });
 
+const HELD = table("held", "leaves_locked", ["key"], "key TEXT PRIMARY KEY, words TEXT");
+/** What a complete copy can be signed for with. */
+const LOCKED: Options = { tables: [...TABLES, HELD], locked: [OWNER] };
+
 const told = (w: World, who: Who) => looked(w, leftOutNotices, {}, who);
 const counts = async (w: World, who: Who) =>
   (await told(w, who)).notices.flatMap((one) => one.leftOut.map(({ count, settled }) => [count, settled]));
 
 /** A world with two leads of the member's and one of the administrator's, all private. */
-async function leading(s: DurableObjectState, env: { readonly FILES: R2Bucket }, name: string) {
+async function leading(s: DurableObjectState, env: { readonly FILES: R2Bucket }, name: string, more: Options = {}) {
   const clock: TestClock = testClock();
   const written = clock.now();
   const mine: Lead = { by: "member", written, shared: null };
   const leads: Lead[] = [mine, { by: "member", written, shared: null }];
-  const w = await world(s, env, { name, clock, leavesOut: [leavingOut(leads)] });
+  const w = await world(s, env, { ...more, name, clock, leavesOut: [leavingOut(leads)] });
   clock.advance(1000);
   return { w, clock, leads, mine };
 }
@@ -231,6 +239,35 @@ export const Cases = casesObject({
       ],
     );
   },
+
+  // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+  "an export withdrawn, or ended by a purge of the whole store, is told as ended then, by what it left out then":
+    async (s, env) => {
+      const ending: Readonly<Record<string, (w: World) => Promise<unknown>>> = {
+        complete: async (w) =>
+          value(await act(w, withdrawCompleteCopy, { asking: 1, reason: "Not this week." }, "admin")),
+        reduced: async (w) => value(await purge(w.database, value(parseStoreName("left-early")), { form: "whole" })),
+      };
+      for (const [kind, end] of Object.entries(ending)) {
+        await s.storage.deleteAll();
+        const { w, clock, leads } = await leading(s, env, "left-early", LOCKED);
+        if (kind === "complete") await signedFor(w);
+        await wrote(w, beginExport, { reason: "Leaving.", kind });
+        clock.advance(1000);
+        await end(w);
+        clock.advance(1000);
+        for (const lead of leads) lead.shared = clock.now();
+        clock.advance(1000);
+        const { notices } = await told(w, "member");
+        assert.deepEqual(
+          notices.map((one) => [one.ends, one.leftOut[0]?.count]),
+          [["2026-12-22T09:30:02.000Z", 2]],
+          kind,
+        );
+        const codes = (await queued(w, "member")).map((one) => one.summary.code);
+        assert.deepEqual(codes, ["left_out"], kind);
+      }
+    },
 
   // canon:ztvy8h — The export notice is bounded to the newest entries
   "a member is told of the newest to the bound, and that there are more only where those left out theirs": async (

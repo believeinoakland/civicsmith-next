@@ -445,6 +445,14 @@ export const ACTS = {
     "They are added to the copy. They say that something was removed, never what.",
   ],
   take_export_page: ["Take a page", "The page is added to the copy."],
+  take_source_page: [
+    "Take a page of the locked parts",
+    "The page is added to the copy as it is locked. Nobody who takes the copy can read it.",
+  ],
+  withdraw_complete_copy: [
+    "Withdraw this complete copy",
+    "It can't be begun or finished any more. What was already taken of it stays with whoever took it, with every locked part closed. Your reason stands in the list of copies.",
+  ],
   take_export_rendering: ["Take it in another format", "It is made from the record as it stands now."],
   hold_selection: ["Choose these", "Your choice is kept for a few minutes, for you alone."],
   read_selection: ["Show what I chose", "You see what of it you can see now."],
@@ -1065,7 +1073,11 @@ export const WARNED_ACTS = {
   set_aside_recommendation: ["Set aside", "The recommendation is never taken up. This can never be undone."],
   begin_export: [
     "Take a copy of the record",
-    "Your team's record leaves its Civicsmith with whoever takes the copy, without who your sources are and what is held of them. Every administrator is told.",
+    "Your team's record leaves its Civicsmith with whoever takes the copy. A reduced copy leaves out who your sources are and what is held of them. A complete one holds it locked, but for what nobody who may see it chose a passphrase for. Every administrator is told.",
+  ],
+  ask_for_complete_copy: [
+    "Ask for a complete copy",
+    "You sign for one complete copy of your team's record. Who your sources are and what is held of them leaves too, locked with passphrases that only the members who may see it choose. What nobody chose a passphrase for in time stays out, and so do words that may name who gave something, files still waiting in the inbox, the locked parts of an earlier copy, and leads their authors haven't shared. Whoever holds the hosting account can then take the copy. What has left can't be called back.",
   ],
   delete_for_cause: [
     "Delete for cause",
