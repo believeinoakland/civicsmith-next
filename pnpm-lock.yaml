@@ -864,6 +864,9 @@ importers:
       '@civicsmith/tool-team-copy':
         specifier: workspace:*
         version: link:../../tool/team-copy
+      '@civicsmith/ui-feed':
+        specifier: workspace:*
+        version: link:../../ui/feed
     devDependencies:
       '@civicsmith/fleet-archive-worker':
         specifier: workspace:*

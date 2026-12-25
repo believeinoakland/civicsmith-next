@@ -687,32 +687,40 @@ export const checksOf: Op<
 // ---- the feed's own items ----
 
 /** The kinds the feed raises itself: a task, and what packages below `kernel/notice` hold and cannot raise, each read
- *  from its owner as the feed is read, and none kept here. */
+ *  from its owner as the feed is read, and none kept here. The values said here to come with a code are always given;
+ *  one that may be `null` is said so, and no sentence asks for it. */
 export const FEED_ITEMS: {
   /** A document whose issuer nobody has determined. To whoever has the task; its door is `determine_authority`, then
-   *  `forward_task` and `put_task_aside`. */
+   *  `forward_task` and `put_task_aside`. `detail` gives `from` and `note`: who passed it on and what they wrote with it,
+   *  each `null` for one that nobody did. */
   // canon:y0cd3w — An undetermined authority raises a task
   readonly authorityUndetermined: ItemKind<"undetermined" | "detail" | "from_receipt">;
-  /** A check asked for: to those it reached until one takes it, then to that one. */
+  /** A check asked for: to those it reached until one takes it, then to that one. Its values are `by`, `expertise` and
+   *  `note`, which may be `null`; of `from_owner`, `by`. */
   readonly checkAsked: ItemKind<"asked" | "taken_by_you" | "from_owner">;
-  /** A check nobody has taken, told to the owner who asked. A Status item. */
+  /** A check nobody has taken, told to the owner who asked. A Status item. Its values are `expertise` and `reached`; of
+   *  `from_owner`, `by`. */
   readonly checkUntaken: ItemKind<"untaken" | "from_owner">;
-  /** Somebody asks to join a project: to its owners. Its door is `answer_request`. */
+  /** Somebody asks to join a project: to its owners. Its door is `answer_request`. Its values are `member`, `project`, its
+   *  name, and `comment`, which may be `null`; of `from_request`, `member`. */
   readonly joinAsked: ItemKind<"asks_to_join" | "from_request">;
   /** Somebody is proposed as administrator or as a project's owner, or an administrator's or owner's removal is proposed:
-   *  to each who must still act, whom its tally names. It says how many of how many. */
+   *  to each who must still act, whom its tally names. It says how many of how many. Its values are `who`, a member or the cover of somebody
+   *  to be invited, `by`, `acted` and `needed`, and for an owner `project`; of `standing`, `acted`, `needed`, `eligible` and
+   *  `awaited`, the members' names in one line. */
   // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
   readonly ballotOpen: ItemKind<
     "administrator_proposed" | "administrator_removal" | "owner_proposed" | "owner_removal" | "standing"
   >;
   /** An expertise a member declared and nobody confirmed: to the administrators. A Status item, since it gates
-   *  nothing. */
+   *  nothing. Its values are `member` and `expertise`; of `from_member`, `member`. */
   readonly expertiseDeclared: ItemKind<"declared" | "from_member">;
   /** A project none of whose owners is active: to its joined members and the administrators. A Status item, since only an
-   *  administrator can act on it, by its door `rescue_project`, and its members are to know. */
+   *  administrator can act on it, by its door `rescue_project`, and its members are to know. Its value is `project`, the name. */
   readonly projectOwnerless: ItemKind<"no_active_owner" | "from_project">;
   /** A signing key waiting for approval: to every administrator. Its door is `set_key_status`. A Status item, since that
-   *  act is open to the operator too, and a To-do is resolved by a member alone. */
+   *  act is open to the operator too, and a To-do is resolved by a member alone. Its values are `member`, `by`, who registered it, and `form`, the
+   *  key's kind; of `from_member`, `member`. */
   // canon:t9ncqh — A signing key is registered only to an enrolled, active member
   readonly keyPending: ItemKind<"pending" | "from_member">;
 } = FEED_ITEMSImpl;

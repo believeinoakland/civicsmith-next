@@ -76,6 +76,7 @@ import type * as Standards from "@civicsmith/substrate-standards";
 import type * as Ties from "@civicsmith/substrate-ties";
 import type * as Time from "@civicsmith/substrate-time";
 import type * as Traverse from "@civicsmith/substrate-traverse";
+import type * as Feed from "@civicsmith/ui-feed";
 import type { Codes, OwnRefusals, RefusalPair, RefusedBy } from "../bind.ts";
 
 /** What the ops of each package refuse with. */
@@ -149,7 +150,8 @@ type OfOps =
   | RefusedBy<typeof Standards>
   | RefusedBy<typeof Ties>
   | RefusedBy<typeof Time>
-  | RefusedBy<typeof Traverse>;
+  | RefusedBy<typeof Traverse>
+  | RefusedBy<typeof Feed>;
 
 /** What is refused before an op runs: by the door, by admission, and by whoever resolves a caller and their sight. */
 type OfTheDoor = Codes<
@@ -3034,6 +3036,24 @@ export const REFUSALS = {
   file_withheld: ["A court order withholds this file.", "The docket says which."],
   file_deleted: ["This file was published and has since been deleted.", "The docket says why."],
   file_lost: ["This file was published, and can't be found any more.", "Tell the team that published it."],
+  check_taken: ["Another member has taken this check already.", "There is nothing more to do here."],
+  nobody_to_ask: [
+    "No other member who may see this has given that as their field.",
+    "Choose another field, or ask a member yourself.",
+  ],
+  recipient_unfit: [
+    "That member can't be given this: they are not active, or may not see what it is about.",
+    "Choose another member.",
+  ],
+  task_anothers: ["This is not yours to do. It is with the member named here.", "Ask them, or an administrator."],
+  task_resolved: ["This was done already.", "Open it to see who did it and when."],
+  task_unknown: ["There is no such thing to do that you can see.", "Go back to your list."],
+  to_do_not_muted: [
+    "Something to do can't be muted, since somebody is waiting for it.",
+    "Do it, pass it on, or put off its question or project.",
+  ],
+  until_malformed: ["That is not a day, or not a time.", "Choose a day from the calendar."],
+  until_passed: ["That day has begun already, or that time has passed.", "Choose a later day."],
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 
 /** The codes by which a package means something else than the others do, by its folder's name. */
@@ -3109,6 +3129,9 @@ export const OWNERS_REFUSALS = {
   },
   export: {
     part_unknown: ["This export has no part of that number.", "Go back to the export to see its parts."],
+  },
+  feed: {
+    case_unknown: ["There is no such question or project that you can see.", "Go back to your list."],
   },
   "file-safety": {
     hold_unknown: ["There is no such held file that you can see.", "Go back to the list of held files."],
@@ -3215,6 +3238,7 @@ export const OWNERS_REFUSALS = {
   credentials: OwnRefusals<typeof Credentials>;
   docket: OwnRefusals<typeof Docket>;
   export: OwnRefusals<typeof Export>;
+  feed: OwnRefusals<typeof Feed>;
   "file-safety": OwnRefusals<typeof FileSafety>;
   find: OwnRefusals<typeof Find>;
   following: OwnRefusals<typeof Following>;

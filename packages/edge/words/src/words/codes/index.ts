@@ -198,6 +198,7 @@ import { time, timeRole, timeSequenceBy, timeStageReadingState } from "./substra
 import { traverse } from "./substrate-traverse.ts";
 import { browserCapture } from "./tool-browser-capture.ts";
 import { caseChecker, caseCheckerUnmet } from "./tool-case-checker.ts";
+import { feed, feedAnswered, feedOrder } from "./ui-feed.ts";
 
 export const VOCABULARIES = {
   agent,
@@ -400,6 +401,9 @@ export const VOCABULARIES = {
   "time.sequence.by": timeSequenceBy,
   traverse,
   "case-checker": caseChecker,
+  feed,
+  "feed.order": feedOrder,
+  "feed.answered": feedAnswered,
 } as const;
 
 export type VocabularyName = keyof typeof VOCABULARIES;
