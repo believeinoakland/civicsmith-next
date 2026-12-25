@@ -873,8 +873,8 @@ export const READING_WORK: WorkKind<ReadingWork, ReadingProposal> = READING_WORK
 /** Takes what is sought of a document, and asks for that work, answering the request's id, by which what it brings is
  *  found (`openReadingProposals`). It goes to the members' list of work, where a member does it or hands it to the
  *  assistant by starting a run; nothing here starts one. Where the program ends before it answers, the request may stand
- *  in that list all the same, and no proposal that answers it is then told as answering it (`ReadingProposed`). Admitted
- *  to a session of a member who holds contribute. Rung: reversible. */
+ *  in that list all the same, and what answers it is told as answering it (`ReadingProposed`). Admitted to a session of a
+ *  member who holds contribute. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:0z3x76 — What the assistant may propose in extraction
 export const askForReading: Op<
@@ -981,8 +981,8 @@ export const proposeReading: Op<
 
 /** A proposed reading not yet decided: as the work kernel shapes one, with what each name earns, and the cap its chain
  *  computes, `null` for parts to interpret. Who proposed it is given for a member's alone: that a machine did is always
- *  said, and which run never, whoever asks. The request it answers is given to who made that request and was answered
- *  its id (`askForReading`), and is `null` to any other. */
+ *  said, and which run never, whoever asks. The request it answers is given to who made that request (`askForReading`),
+ *  and is `null` to any other. */
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export type ReadingProposed = Omit<OpenProposal<ReadingProposal>, "by"> & {
