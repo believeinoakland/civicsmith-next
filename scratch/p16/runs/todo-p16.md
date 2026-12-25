@@ -268,3 +268,9 @@ Written after 670 merged. It replaces every older line above on what waits for w
 - 676 failed ci (slice/public-read), mend running. land-w5-sources started. Then 406 closes unmerged once source-parts (3c) isn't part of it: see ORDER.md.
 - 678 (looks-403) merging ahead of 676; then 403 shows merged or closes; its description says it waits for 676: no longer so.
 - 678 merged; 676's mend pushed, merging.
+- 676 MERGED; 401 closed unmerged, 403 merged through 678.
+- wave10-pieces-1-docket-users started 14:15: returns 'WAITS TO LAND: the canon fold (fold-529-w10-docket-1-inbox-WAITS.json)': ask Arch to apply it, then land.py wave10-pieces-1-docket-users <unit>.
+- 680 (w5-sources) merging; then 406 closes unmerged.
+- fc-match-reasons: mend of n0bhe129h (build-fc-match-reasons.js), then lands after 680.
+- 681 (fd-time) merging.
+- 680, 681 merged; 406 closed unmerged. wave5-pieces-3c-source-parts started 14:35. Held left: 405, 407, 410.

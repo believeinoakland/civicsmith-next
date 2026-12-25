@@ -13,7 +13,7 @@ One unit of wave 5 of the splits (harvest map §6 items 525, 528, 529, 532, 556 
 ## How it was checked
 
 - `pnpm check` passed on `intake/inbox`, `intake/sources`, `edge/words` and `app/plane`, and the whole was type-checked. Three checkers who wrote none of it then read it: all they found is mended, with tests.
-- MERGE-LINE
+- `main` was merged in with 678, without a conflict, and `app/plane`, `edge/words` and `ui/intake`, which both sides changed, passed `pnpm check` again. The key lists agree with the canon. A trial merge with 676, which changes some of the same files, had no conflict: whichever merges second merges the other in.
 - Not tested: opening the parts of a real complete copy, since nothing makes one yet; the tests hand the rows from one Civicsmith to another.
 
 ## Contract changes, and who must act
@@ -47,24 +47,23 @@ Passed by, each for the reason given:
 - `kernel/record` (words in edges and in the history of states; this keeps none there): `n41zqmz2g`, `n0bhe129h`
 - `slice/action`: `nrc1mh7ag`, `nneeqyyyj`
 - `slice/case-document`: `nacsc5zn1`, `npm2gc6pc`
-- `slice/case-drafts` (only comments change there): `ny036h6wr`, `nhaf189te`, `n4wt9zenx`, `nk27zmq85`
+- `slice/case-drafts` (only comments change there): `ny036h6wr`, `nhaf189te`, `n4wt9zenx`, `nk27zmq85`, `ndgrh5hw6`, `np65r1p8t`, `n85qy7cwj`, `nbqknprqm`
 - `slice/case-facts`: `njmxs004w`, `nce1g47p3`
 - `slice/case-judging`: `ntq7z3j2m`
 - `slice/content`: `nnvqx8dy3`
 - `slice/contradiction`: `n0febwv3y`, `np4yqcjs2`, `nvjy63jwf`, `n8r6sp0a0`
-- `slice/docket` (only two comments change there; wave 10 writes it anew): `nc2c5ew9c`, `nw64wzkr0`, `ng4vytzhb`, `ne7b6y98g`, `nmkxs8sep`, `nc11kfe82`, `nk6kedcxf`, `n6qvcnjc7`
+- `slice/docket` (only two comments change there; wave 10 writes it anew): `nc2c5ew9c`, `nw64wzkr0`, `ng4vytzhb`, `ne7b6y98g`, `nmkxs8sep`, `nc11kfe82`, `nk6kedcxf`, `n6qvcnjc7`, `n0hpsbvde`, `n5cqa3wqb`, `n5e0wt0r1`, `n74nm8zmk`, `n94a77hjq`, `nab5ntm9r`, `naw8jef0m`, `ng4reptpa`, `ng6t9m0y6`, `ngn8kckds`, `nj9dh2yzk`, `nrfdfpwrn`, `ntsgh90b4`, `nv5nq3h98`, `nvctm8q8h`, `nyfgf1s8y`
 - `slice/export` (complete and reduced copies, which it doesn't make yet): `n3f7kadte`, `ng9whkjat`, `nmdz5sztv`
 - `slice/filings`: `nycr84pmv`, `nn26qb5gn`, `nd769mwqm`, `npkrne1nr`, `n4n4mt5xs`, `nb42zqkk4`, `nhhkz177h`, `n5vtqatjy`
 - `slice/following`: `n115fsra4`, `n78qx3m7p`, `nakhwgshs`, `nvxazjeqv`, `npsqh258p`, `nm7bt8c7x`
 - `slice/import`: `nwyam7e8z`
 - `slice/inquiry`: `nwzbapbnm`, `nwn652cc4`, `n0x4kyta4`, `nsebscrpg`, `nh6bnf90p`, `nc31fb0qs`, `nb2csc3hn`, `nv84d3xgn`, `nhcsqv9qm`, `n67v3w6ae`, `np5jffa8d`
-- `slice/looks`: `njkw330j4`, `npn44n0kg`
 - `slice/network`: `nhznt452y`
 - `slice/operations`: `n5ae0wmy8`, `npecr7ev7`, `nka9vbk56`, `nhdkf31v4`, `naj2pg6qt`
 - `slice/projects`: `njmekaycm`, `ndqwb1yt1`
 - `slice/public-read` (court orders and deletion in the published record): `njxj772mg`, `nacj7yq2f`
-- `slice/publication` (the same; the unit claude/w5-publication and the next): `nsge677kq`, `n66wnxbqy`, `n8a83rg7f`, `n2vk7fsz0`, `n4v0831jb`, `njm2e91yz`, `n7h0qgxn4`
-- `slice/registers`: `n5xgxk5p4`, `neef2n7at`, `new10q472`, `nrn5g6s3d`, `n2363re3q`, `nz270fskv`, `n1h7danhm`, `nxtynbw0y`, `ndq3mkvfv`
+- `slice/publication` (the same; the unit claude/w5-publication and the next): `n2vk7fsz0`, `njm2e91yz`, `n7h0qgxn4`
+- `slice/registers`: `n5xgxk5p4`, `new10q472`, `nrn5g6s3d`, `n2363re3q`, `nz270fskv`, `n1h7danhm`, `nxtynbw0y`, `ndq3mkvfv`
 - `slice/restore` (putting a complete copy back, likewise): `n049b2t3n`, `neqnpx95g`
 - `substrate/datasets`: `nxshjf5ht`
 - `substrate/entities`: `nxztk9rnq`
