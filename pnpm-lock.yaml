@@ -2188,6 +2188,9 @@ importers:
       '@civicsmith/fleet-archive-worker':
         specifier: workspace:*
         version: link:../../fleet/archive-worker
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
       '@civicsmith/found-formats':
         specifier: workspace:*
         version: link:../../found/formats
@@ -8465,6 +8468,9 @@ importers:
       '@civicsmith/kernel-passages':
         specifier: workspace:*
         version: link:../../kernel/passages
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -8505,9 +8511,6 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
-      '@civicsmith/kernel-provenance':
-        specifier: workspace:*
-        version: link:../../kernel/provenance
       '@civicsmith/substrate-calendar':
         specifier: workspace:*
         version: link:../calendar
@@ -8690,6 +8693,9 @@ importers:
       '@civicsmith/kernel-passages':
         specifier: workspace:*
         version: link:../../kernel/passages
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -8718,9 +8724,6 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
-      '@civicsmith/kernel-provenance':
-        specifier: workspace:*
-        version: link:../../kernel/provenance
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
@@ -8812,6 +8815,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -9822,6 +9828,9 @@ importers:
       '@civicsmith/kernel-passages':
         specifier: workspace:*
         version: link:../../kernel/passages
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record

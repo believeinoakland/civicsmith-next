@@ -44,7 +44,7 @@ import { connectionGrade, connectionOf, seen, standingConnection, writeConnectio
 import type { AttachArgs, FileMembershipsArgs, JudgeFileArgs, JudgeSharedArgs } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule } from "./rules.ts";
-import { documentId, heldBound, isObject, keyOf, memberText, PROSE_MAX, passage } from "./shapes.ts";
+import { documentId, heldBound, isObject, keyOf, memberReason, passage } from "./shapes.ts";
 import { isMember, runIn, type TiesState, text } from "./state.ts";
 import { CONNECTION, FILE_JUDGMENT, SHARED } from "./tables.ts";
 import { textTold } from "./told.ts";
@@ -377,7 +377,7 @@ export async function judgeFileRun(
   if (held === null) return refuse("connection_unknown");
   if (args.verdict !== "confirmed" && args.verdict !== "rejected") return refuse("verdict_unknown");
   const verdict = args.verdict;
-  const reason = memberText(args.reason, PROSE_MAX);
+  const reason = memberReason(args.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.reason));
   return transact(state.store, state.attribution(ctx), (tx) => {
     const [count] = runIn(tx, sql`SELECT count(*) AS n FROM ${FILE_JUDGMENT} WHERE connection = ${held.id}`);

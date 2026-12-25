@@ -3101,6 +3101,7 @@ export const OWNERS_REFUSALS = {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
     finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   authority: {
     nothing_to_expunge: [
@@ -3156,6 +3157,7 @@ export const OWNERS_REFUSALS = {
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
     set_unknown: ["There is no such set or sample that you can see.", "Go back to the list of sets."],
     ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   entities: {
     text_malformed: REASON_TEXT_MALFORMED,
@@ -3211,6 +3213,10 @@ export const OWNERS_REFUSALS = {
       "Choose one of the letters offered for received copies.",
     ],
     part_unknown: ["The page has no such part.", "Open the page again and choose a part it shows."],
+    words_malformed: [
+      "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
+      "Write something, shorten it, put it on a single line, or say why before you give the address.",
+    ],
   },
   import: {
     not_accepted: ["A finding named here is not accepted, or no longer.", "Reload the page to see which are."],
@@ -3221,6 +3227,7 @@ export const OWNERS_REFUSALS = {
   },
   "interest-checks": {
     check_unknown: ["There is no such check, or no such version of it.", "Choose one from the list of checks."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   interpretation: {
     words_malformed: [
@@ -3325,6 +3332,7 @@ export const OWNERS_REFUSALS = {
       "Place it there yourself if you now think it belongs.",
     ],
     rule_unknown: ["There is no such rule for finding connections.", "Choose one from the list."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   time: {
     text_malformed: REASON_TEXT_MALFORMED,

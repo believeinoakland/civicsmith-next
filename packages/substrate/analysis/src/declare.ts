@@ -36,6 +36,7 @@ import {
   type DocumentNotInUse,
   type FigureLocale,
   type TableUnknown,
+  type TextMalformed,
 } from "@civicsmith/substrate-datasets";
 import type * as C from "../contract.ts";
 import { modelUses } from "./model-uses.ts";
@@ -372,6 +373,7 @@ export const proposeToAnalysis: typeof C.proposeToAnalysis = must(
     "one",
     { readonly proposal: WorkProposalId },
     | ArgumentsMalformed
+    | TextMalformed
     | C.SuggestionsOff
     | TableUnknown
     | CaptureUnknown

@@ -649,7 +649,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "WaitingFilesRegistered"],
   },
   "intake/gathering": {
-    starting: ["NamedRequestsRegistered", "RunReaderRegistered"],
+    starting: ["HeldLaterRegistered", "NamedRequestsRegistered", "ReasonKeptRegistered", "RunReaderRegistered"],
     names: ["StandingOrder"],
   },
   "intake/interpretation": {

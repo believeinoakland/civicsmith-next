@@ -1,5 +1,6 @@
 // Sweeps: who puts one in force, what a run does with its listing pages and their links, and what may need a look.
 import assert from "node:assert/strict";
+import { registerHeldLater } from "@civicsmith/intake-gathering";
 import { heldDocument, setAsideDocuments } from "@civicsmith/intake-review";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { stopAct } from "@civicsmith/slice-standing-acts";
@@ -28,6 +29,7 @@ import {
   SITE,
   sweep,
   TIPS,
+  value,
   WEEK,
   type World,
   world,
@@ -136,7 +138,7 @@ export const Cases = casesObject({
     assert.deepEqual(fetched(run), [["agenda-1.txt", "first", true]]);
     assert.equal(run.skipped.already_held, 1);
     const passed = await w.done("ann", sweepPassedOver, { sweep: name, run: 1, after: null, limit: 5 });
-    assert.deepEqual(passed.items, [{ address: at("agenda-2.txt"), from: LIST, why: "already_held" }]);
+    assert.deepEqual(passed.items, [{ address: at("agenda-2.txt"), from: LIST, why: "already_held", held: null }]);
     const filed = String(run.fetched[0]?.document);
     const document = await w.done("ann", heldDocument, { document: filed });
     assert.deepEqual([document.state, document.limitedTo], ["collected", null]);
@@ -169,6 +171,46 @@ export const Cases = casesObject({
     assert.equal(await w.refused("cy", sweepPassedOver, { sweep: name, run: 1, after: null, limit: 5 }), "act_unknown");
     assert.equal(await w.refused("ann", sweepRuns, { sweep: name, after: "?", limit: 5 }), "position_malformed");
     assert.equal(await w.refused("cy", sweepRuns, { sweep: name, after: null, limit: 5 }), "act_unknown");
+  },
+  // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+  // canon:m3nb22 — A count is a disclosure
+  "a link is passed over for a better document that the whole team may see, and fetched where only some may": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    serve(w, "count.txt", "tally.txt");
+    // An icon may come before the words that say what a link leads to.
+    const links = [
+      [at("count.txt"), "PDF"],
+      [at("count.txt"), "count.txt"],
+      [at("tally.txt"), "tally.txt"],
+    ] as const;
+    w.pages.set(LIST, { type: "text/html", body: linksPage(...links) });
+    const [open, limited] = [await w.read("Certified results."), await w.read("Certified tally.")];
+    await w.limit("ann", limited, [TIPS]);
+    const later: Readonly<Record<string, string>> = { "count.txt": open, "tally.txt": limited };
+    value(
+      registerHeldLater(w.start.gathering, async (whom, words) => {
+        const document = whom === "ann" ? later[words] : undefined;
+        return document === undefined ? [] : [{ document: document as never, standing: "final", words: "Certified" }];
+      }),
+    );
+    // Its listing page and one link: the one passed over takes nothing of the budget.
+    const { sweep: name } = await inForce(w, { budget: { perRun: 2, backlog: 100 } });
+    await w.settle();
+    const [run] = await runs(w, name);
+    assert.deepEqual(fetched(run), [["tally.txt", "first", true]]);
+    assert.deepEqual([run?.skipped.later_held, run?.skipped.budget_spent], [1, 0]);
+    const passed = async () =>
+      (await w.done("bo", sweepPassedOver, { sweep: name, run: 1, after: null, limit: 5 })).items;
+    const link = { address: at("count.txt"), from: LIST, why: "later_held" };
+    assert.deepEqual(await passed(), [{ ...link, held: { document: open, standing: "final", words: "Certified" } }]);
+    // It is told no more to whoever may see it no longer; and since it isn't the whole team's any more, the next run fetches.
+    await w.limit("ann", open, [DUES]);
+    assert.deepEqual(await passed(), [{ ...link, held: null }]);
+    await w.pass(DAY + HOUR);
+    assert.deepEqual(fetched((await runs(w, name))[0]), [["count.txt", "first", true]]);
   },
   // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
   // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first

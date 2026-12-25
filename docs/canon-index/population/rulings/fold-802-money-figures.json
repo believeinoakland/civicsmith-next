@@ -1,0 +1,19 @@
+{
+ "reason": "Harvest map §6 item 802: pull request #778 built the standing of a money fact, the linking of the states of its figure, the choice of which standing counts and the period asked for in sums of money; one entry said that none of it is built.",
+ "source": "docs/harvest/HARVEST-MAP.md",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "nj9e72",
+   "title": "Outside money, a fact's standing and the linking of its states are not built, nor is a resolution or a standing chosen for a calculation",
+   "body": "A table says how settled its data as a whole is, its period and its natural resolution. A document says the period and the standing of the data it holds, and which other documents hold the same data in a later or an earlier state. A money fact holds its standing, and the earlier and later states of its figure are linked; which standing counts, and the period over which amounts are combined, can be chosen for a sum of money. That the facts of the other dimensions have a standing and linked states, and that a calculation goes by the standing and the resolution a member chooses for it, is ruled and not built. A calculation groups rows only by the exact value of a cell, and counts and adds up only. A money fact taken from a table has no standing from that table yet. No screen yet offers the choice of a standing or a period for a sum of money, or asks whether two amounts are one payment.",
+   "note": "Item 802, pull request #778 (docs/engineering/slices/port/owed/fg-money-sums.md and fg-money.md, For the canon): built for money facts and their sums; calculations, the other dimensions, the standing of a table's rows and the screens are still to come."
+  },
+  {
+   "op": "source",
+   "key": "nj9e72",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 802"
+  }
+ ]
+}

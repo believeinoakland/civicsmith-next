@@ -37,7 +37,7 @@ Rules a change must keep:
 
 ## Dependencies
 
-- `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record` (whether a document is seen), `kernel/scheduler` (the run)
+- `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record` (whether a document is seen), `kernel/provenance` (whether a reason begins with a web address), `kernel/scheduler` (the run)
 - `found/civil-time`, for an order, and its days
 - `substrate/organisations` (lines and sectors), `substrate/time` (events, and whether an id is a hypothesis), `substrate/money` (facts), `substrate/entities`
 
