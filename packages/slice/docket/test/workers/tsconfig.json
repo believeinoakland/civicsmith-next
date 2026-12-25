@@ -32,9 +32,6 @@
       "path": "../../../../found/signatures"
     },
     {
-      "path": "../../../../intake/acquisition"
-    },
-    {
       "path": "../../../../intake/capture"
     },
     {
@@ -147,6 +144,9 @@
     },
     {
       "path": "../../../../../tools/world-analysis"
+    },
+    {
+      "path": "../../../../../tools/world-acquisition"
     },
     {
       "path": "../../../../../tools/world-capture"
