@@ -23,6 +23,11 @@ Written whole on `claude/w4-capture`, by three writers one after another, and me
 - `app/plane`: `startCapture` with `CaptureStart`, after `startCapturedFiles` and `startAttestations`, its record hold bound with `INFORMATION`; `captureHold` to gathering, review and withholding alone; `CAPTURE_READINGS` with the export; `captureRebuild` after `capturedFilesRebuild` and before those of gathering and review; `registerPaidReader` with the reader of `intake/sources`; `waitingFiles` to `intake/sources` alone. One and the same reader of `intake/file-safety` goes to `registerFileUse` and the record's `registerUseReader`.
 - `edge/words`: nobody meets `follows_filing_registered`, `paid_reader_registered` or `registration_refused`. `retirement_cited`, `restriction_cited`, `public_not_limited` and the record's other refusals of a limiting reach members by the acts of `intake/review` and `intake/withholding` alone, and are worded there.
 
+## Owed by this package
+
+- `intake/capture`, the letter of a file cut from an archive, or of a page's part, once a purge of that archive or page alone has cleared it (`eamk94`): the arrival keeps what the other's last arrival left, and not a mark of a paid result made since, so the file then has a letter one rank too high. An expunging keeps the mark. *Recommended:* the arrival keeps which arrivals of the other its letter could rest on (the document, by whom, the instant and the letter of each), and goes on asking `PaidReader` of them: the marks are exempt from a purge (`xvmk0h`), and the reader of `intake/sources` looks at them before it looks at the arrival. Only tests purge one bundle today.
+- `intake/capture`, the table `note` (a stranger's words): it stays `never` until `qs50tj6m6` is answered, by which such words travel in a complete copy or don't.
+
 ## Must act
 
 - `intake/capture` limitDocuments -> none: it takes more than it did, and only `intake/withholding` uses it, which lands with it.
