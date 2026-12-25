@@ -313,7 +313,7 @@ export const Cases = casesObject({
       [...state.storage.sql.exec(`SELECT * FROM "${w.table("counting")}" WHERE filter LIKE '%harbor%'`)],
       [],
     );
-    // What was asked stands in the log under the count and the import, and goes with the import, the plan gone by then.
+    // What was asked of the source stays in the log of looks, under the import and under a count whose plan is gone.
     const logged = () =>
       state.storage.sql
         .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_looks%'")
@@ -322,14 +322,15 @@ export const Cases = casesObject({
         .join();
     await w.pass(WEEK + 2 * DAY);
     assert.deepEqual([...state.storage.sql.exec(`SELECT * FROM "${w.table("plan")}"`)], []);
-    assert.ok(logged().includes(unread.plan) && logged().includes("7755"));
+    const before = logged();
+    assert.ok(before.includes(unread.plan) && before.includes("7755"));
     await w.done("ann", expungeRegisterWords, {
       of: { import: byNumber.import },
       ground: { ground: "unlawful_to_hold" },
       reason: "It names a source.",
     });
     assert.ok(!travels().includes("7755"));
-    assert.ok(logged().includes(unread.plan) && !logged().includes("7755"));
+    assert.equal(logged(), before);
     assert.deepEqual([...state.storage.sql.exec(`SELECT * FROM "${w.table("counting_file")}"`)], []);
   },
 

@@ -1566,11 +1566,10 @@ export type RegisterWordsItem = { readonly register: string } | { readonly impor
 export type NothingToExpunge = "nothing_to_expunge";
 /** Takes words members wrote here, a ground and a reason, and removes them. Of a register: every version of what was said
  *  of it before the one that stands. Of an import: the import itself, with its filter, its history and its turns, which
- *  no answer then tells of, with every address the log of looks says was asked for it or for a count of the same filter,
- *  whoever's plan it was; the rows it brought in stay. A mark stays, with the ground, by whom and when, and the reason
+ *  no answer then tells of; the rows it brought in stay, and so do the addresses that the log of looks says were asked of
+ *  the register, a number of the filter in them included. A mark stays, with the ground, by whom and when, and the reason
  *  is kept for good, so it never holds what was removed, nor begins with a web address (`reason_malformed`). Under a litigation hold the confidential ground is refused, and
- *  the others proceed: a hold on the register's own entry; for an import any hold in the team, since a count belongs to
- *  nothing a hold names. A lawful demand only of a kind an active profile lists. Admitted to a session of a member who
+ *  the others proceed; a lawful demand only of a kind an active profile lists. Admitted to a session of a member who
  *  holds contribute and, for an import of a project, has joined it; it cannot be taken back. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged

@@ -30,7 +30,7 @@ import {
   together,
   toldOf,
 } from "./describing.ts";
-import { filterDigest, filterFault, filterKey, isEverything, NO_FILTER, unanswerable } from "./filter.ts";
+import { filterFault, filterKey, isEverything, NO_FILTER, unanswerable } from "./filter.ts";
 import { Cleaner } from "./keeping.ts";
 import { type Came, cameRead, type Held, heldRead, match } from "./matching.ts";
 import { BY_CALLER, documentFault } from "./naming.ts";
@@ -50,7 +50,7 @@ import { indexOf, passedIn, segmentsOf } from "./segments.ts";
 import { mayJoinIn, seesHeldProject, seesRow } from "./sight.ts";
 import { fromAddress, fromDocument, type OpenFile } from "./source.ts";
 import { asked, type RegistersState, runIn } from "./state.ts";
-import { COUNTED, COUNTING, IMPORT, PLAN, READING } from "./tables.ts";
+import { COUNTING, IMPORT, PLAN, READING } from "./tables.ts";
 import { FILTER_LIMITS, json, msOf, numberOrNull, PLAN_KEPT, RUN_MS, written } from "./values.ts";
 import { notWatched, unwatchable } from "./watching.ts";
 
@@ -420,11 +420,7 @@ export async function planImport(
     } as const;
     const reading = by === "count" ? begin(state, tx, beginning) : null;
     // A count's own id is its plan's, by which fetch is directed.
-    if (reading !== null) {
-      runIn(tx, sql`UPDATE ${COUNTING} SET id = ${plan} WHERE reading = ${reading}`);
-      const digest = filterDigest(filterKey(given.filter));
-      runIn(tx, sql`INSERT INTO ${COUNTED} (plan, filter_digest) VALUES (${plan}, ${digest})`);
-    }
+    if (reading !== null) runIn(tx, sql`UPDATE ${COUNTING} SET id = ${plan} WHERE reading = ${reading}`);
     runIn(
       tx,
       sql`INSERT INTO ${PLAN} (plan, by, made_ms, project, asked, figures, described, reading) VALUES (${plan}, ${ctx.caller}, ${state.now()}, ${given.for === "team" ? null : given.for.project}, ${written(given)}, ${written(figures)}, ${written(described)}, ${reading})`,

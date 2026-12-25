@@ -23,7 +23,6 @@ import {
   expungeWords,
   forgetLookWords,
   LOOKS_PACKAGE,
-  type LookAuthority,
   type LookGiven,
   type LookId,
   readLead,
@@ -564,34 +563,52 @@ export const Cases = casesObject({
     },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-  "the address asked of a register goes with the import, cut back before or not, and that of one watched too": async (
-    s,
-  ) => {
-    const w = await sweeping(s);
-    const authority = { kind: "register", act: id("RIMP-1") } as const;
-    const watched: LookAuthority = { kind: "follow", act: authority.act };
-    for (const kind of ["register", "follow"]) show(w, `${kind} RIMP-1`, "ann");
-    const [asked, short] = ["https://data.example.gov/rows?licence=4417", "https://data.example.gov/rows"];
-    const look = logged(w, absent(w, { authority, subject: at(asked), state: "present", result: at(asked) }));
-    const again = logged(w, absent(w, { authority, subject: at("https://data.example.gov/rows?licence=52") }));
-    const weekly = absent(w, { authority: watched, subject: at(asked), state: "present", result: at(asked) });
-    const later = logged(w, weekly);
-    value(
-      await askHold(w.intakeStore, { form: "whole" }, (hold) =>
-        inTx(w, (tx) => cutLookAddress(w.looks, tx, w.ctx.ann, { address: asked, kept: short, hold })),
-      ),
-    );
-    const cut = value(readLook(w.looks, w.ctx.ann, look));
-    const { subject } = cut;
-    assert.equal(subject.kind === "cut_address" && subject.address, short);
-    assert.deepEqual(cut.result, subject);
-    assert.ok(!rowsHeld(s).includes("4417"));
-    value(await forget(w, "RIMP-1"));
-    for (const one of [look, again, later]) assert.deepEqual(value(readLook(w.looks, w.ctx.ann, one)).subject, GONE);
-    for (const one of [look, later]) assert.deepEqual(value(readLook(w.looks, w.ctx.ann, one)).result, GONE);
-    assert.ok(!rowsHeld(s).includes("data.example.gov"));
-  },
+  "an address taken from a document goes with it, cut back before or not; one asked for an import or a follow stays when that act goes":
+    async (s) => {
+      const w = await sweeping(s);
+      const { document } = capture(w, "complaint");
+      const [asked, short] = ["https://data.example.gov/rows?licence=4417", "https://data.example.gov/rows"];
+      const other = at("https://data.example.gov/rows?licence=52");
+      const under = (authority: LookGiven["authority"]) => [
+        logged(w, absent(w, { authority, subject: at(asked), state: "present", result: at(asked) })),
+        logged(w, absent(w, { authority, subject: other })),
+      ];
+      const read = (looks: readonly LookId[]) =>
+        looks.map((look) => {
+          const { subject, result } = value(readLook(w.looks, w.ctx.ann, look));
+          return [subject, result];
+        });
+      const linked = under({ kind: "link", document });
+      const acts = (["register", "follow"] as const).map((kind) => {
+        const act = kind === "register" ? "RIMP-1" : "FOLLOW-1";
+        show(w, `${kind} ${act}`, "ann");
+        return { act, looks: under({ kind, act: id(act) }) };
+      });
+      value(
+        await askHold(w.intakeStore, { form: "whole" }, (hold) =>
+          inTx(w, (tx) => cutLookAddress(w.looks, tx, w.ctx.ann, { address: asked, kept: short, hold })),
+        ),
+      );
+      const cut = read(linked);
+      const subject = cut[0]?.[0];
+      assert.equal(subject?.kind === "cut_address" && subject.address, short);
+      assert.deepEqual(cut, [
+        [subject, subject],
+        [other, null],
+      ]);
+      assert.ok(!rowsHeld(s).includes("4417"));
+      value(await forget(w, document));
+      assert.deepEqual(read(linked), [
+        [GONE, GONE],
+        [GONE, null],
+      ]);
+      for (const { act, looks } of acts) {
+        value(await forget(w, act));
+        assert.deepEqual(read(looks), cut, act);
+      }
+    },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "under a hold what was taken from a document stays on the confidential ground, and goes on another": async (s) => {

@@ -117,7 +117,7 @@ export function writeRow(
 const nextPlace = (tx: Transaction): number =>
   Number(runIn(tx, sql`SELECT coalesce(max(place), 0) + 1 AS place FROM ${SEEN}`)[0]?.place);
 
-/** Whether what was taken from a document or an import is not to be kept any more: it was expunged here, or purged. */
+/** Whether what was taken from a document is not to be kept any more: it was expunged here, or purged. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 const isForgotten = (state: LooksState, tx: Transaction, source: string): boolean =>
   runIn(tx, sql`SELECT 1 FROM ${FORGOTTEN} WHERE source = ${source}`).length > 0 || purgedNow(state, source);

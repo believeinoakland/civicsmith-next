@@ -151,7 +151,7 @@ const common = (row: Row, authority: LookAuthority) => ({
 });
 
 /** What stands apart from a row, as the call is told it: `null` once it is gone, and, with `withheld`, while the document
- *  it was taken from is out of use. An act is no document: who may see it answers for the whole look. */
+ *  it was taken from is out of use. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 function told(
   viewer: Viewer,
@@ -161,9 +161,7 @@ function told(
 ): { readonly text: string | null; readonly withheld?: true } {
   const [held, from] = [textOrNull(row[text] ?? null), textOrNull(source ?? null)];
   if (held === null || from === null) return { text: held };
-  const authority = json<LookAuthority>(row.authority);
-  const isAct = "act" in authority && authority.act === from;
-  return isAct || viewer.inUse(from) ? { text: held } : { text: null, withheld: true };
+  return viewer.inUse(from) ? { text: held } : { text: null, withheld: true };
 }
 
 /** An address of a row, as the call is told it. */

@@ -1,7 +1,7 @@
 // Looks' tables, in the corpus scope. A row of the log is never changed and holds no words: those a described subject
 // was looked for in, a reference's own, and those a looker or a lead's author wrote stand in tables of their own, so
-// that expunging them removes no row of the log. So does an address taken from a document or a register's import. Any
-// other address is in the row itself: cut back, its row gives way to one with the shorter address, of the same id. Only
+// that expunging them removes no row of the log. So does an address taken from a document. Any other
+// address is in the row itself: cut back, its row gives way to one with the shorter address, of the same id. Only
 // the three tables of what is taken name a bundle, its source, so that a purge of that one clears what was taken from it;
 // no other purge but that of the whole store clears a row here.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
@@ -81,7 +81,7 @@ export const SEEN = table(
 /** What a look's subject says apart from its row, by the look: the words a described one was looked for in, a
  *  reference's own, or an address taken from a source, one cut back as `apartOf` writes it; none once they are gone, and
  *  never those a run searched with (`run_words`). `subject` is the subject as its row holds it, without them, so two
- *  looks are at one subject when both columns agree. `source` is the document or the act they were taken from, `null` for
+ *  looks are at one subject when both columns agree. `source` is the document they were taken from, `null` for
  *  a described one's, which are the looker's own, and for a reference recorded before the column was there, since a row once
  *  added is never changed. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
@@ -112,7 +112,7 @@ export const LOOK_FOUND = table(
   ]),
 );
 
-/** Each document and import whose words were expunged here, so that a look handed over later is recorded without them. It
+/** Each document whose words were expunged here, so that a look handed over later is recorded without them. It
  *  leaves with an export, or a look handed over in a copy put back would bring them in again. */
 export const FORGOTTEN = table(
   "forgotten",

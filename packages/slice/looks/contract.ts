@@ -6,18 +6,17 @@
 // packages above it know (who may see a run or a sweep, what is known to exist, what could now be read better) reaches
 // it through the slots below. Team-wide, in the corpus scope.
 //
-// Rule: what is taken from a source. Some of what a look says belongs to a document or to a register's import, its
-// source: a reference, to the document that mentions it; the address of a look made under a link, an extraction or a
-// derivation from one document, as its subject or as what it found, to that document; and that of a look made under the
-// bringing in of a register, or under something followed, as a watched import is, to that act, since it may hold what was
-// asked for. It is kept apart from the look's row and goes with its source, by an expunging (`forgetLookWords`) or a purge: from then on no table or index holds it,
-// nothing is compared with it, and a look handed over later is recorded without it. The look stays, with everything else
+// Rule: what is taken from a source. Some of what a look says belongs to a document, its source: a reference,
+// to the document that mentions it; and the address of a look made under a link, an extraction or a derivation from one
+// document, as its subject or as what it found, to that document. It is kept apart from the look's row and goes with its
+// source, by an expunging (`forgetLookWords`) or a purge: from then on no table or index holds it, nothing is compared
+// with it, and a look handed over later is recorded without it. The look stays, with everything else
 // it says and the looks it answered or was answered by, and reads `null` there. While the document is not released for
 // use, or was removed from the live record, no call is told it, the scheduler's and the operator's included: it reads
 // `null` and `withheld`, and comes back with the document. Whoever asks how a subject stands by giving those very words
-// is still answered that it was looked at. Any other address is the look's own and stays: a document's, at which it was
-// captured, among them. A passage stays named by its place in its document. No expunging or
-// purge of a source reaches what a look took from it before looks kept the source beside it: such an address is told as
+// is still answered that it was looked at. Any other address is the look's own and stays in its row: one the team asked under
+// any act (`UnderAct`), when that act is expunged or purged too; and a document's, at which it was captured. A passage
+// stays named by its place in its document. No expunging or purge of a source reaches what a look took from it before looks kept the source beside it: such an address is told as
 // any other; such a reference is withheld as said here, and its words go by `expungeWords`.
 
 import type { SearchLevel } from "@civicsmith/kernel-dimension";
@@ -105,14 +104,14 @@ import { startLooks as startLooksImpl } from "./src/start.ts";
 
 /** What looks declares to the store and to ops: its name, the corpus scope, its tables, the lead's id kind and its
  *  dependencies. The log's own rows are append-only and name no bundle, so only a purge of the whole store clears
- *  them; what was taken from a document or an import stands in tables of its own, whose rows name it, so that a purge of
- *  that one clears them (rule: what is taken from a source). No look is written into a bundle. Every lead, whom it was shared with and why, the looks made on it, their
- *  words and which of them were answered stand in tables that are never exported. Of a lead shared with a project the
+ *  them; what was taken from a document stands in tables of its own, whose rows name it, so that a purge of that one
+ *  clears them (rule: what is taken from a source). No look is written into a bundle. Every lead, whom it was shared
+ *  with and why, the looks made on it, their words and which of them were answered stand in tables that are never exported. Of a lead shared with a project the
  *  same rows stand a second time, from the moment it is first shared, in one table that is; so a private lead leaves
  *  with no export, and nothing exported tells that one is held. Neither the last position of the feed of answered looks
  *  is exported, nor when looks was first started here until a row that is exported is written: starting looks leaves
  *  every table that is exported empty, so that a team's copy can be put back; nor what `wordsExpungedUnderHold` tells.
- *  Everything else is exported, the ids of the sources whose words were expunged among it, so that a look handed over in
+ *  Everything else is exported, the ids of the documents whose words were expunged among it, so that a look handed over in
  *  a copy put back is recorded without them too. No table holds the words a run searched with: the log refuses a look that gives them as
  *  words (`run_words`), and whoever gives one promises that nothing else of it carries them (`WebSearchSubject`). */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
@@ -220,8 +219,8 @@ export type ActAuthorityKind = "run" | "sweep" | "watch" | "follow" | "request" 
 // canon:7senfn — Authority, for a look
 export const ACT_AUTHORITY_KINDS: readonly ActAuthorityKind[] = ACT_AUTHORITY_KINDSImpl;
 
-/** A look made because of an act another package keeps. An address under a `register` or a `follow` is that act's (rule:
- *  what is taken from a source). */
+/** A look made because of an act another package keeps. An address asked under one is the look's own, and stays when the
+ *  act is expunged or purged (rule: what is taken from a source). */
 export type UnderAct = { readonly kind: ActAuthorityKind; readonly act: Id<string> };
 /** A look at an address because a held document links to it: that document, whose own the address is (rule: what is taken
  *  from a source). */
@@ -312,8 +311,7 @@ export type WebSearchSubject = { readonly kind: "web_search"; readonly engine: F
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type CutAddress = { readonly kind: "cut_address"; readonly address: string; readonly was: string };
 
-/** An address as it is read: `null` where it was taken from a document or a register's import and is gone with it, cut
- *  back before or not; and, with `withheld`, while that document is out of use (rule: what is taken from a source). */
+/** An address as it is read: `null` where it was taken from a document and is gone with it, cut back before or not; and, with `withheld`, while that document is out of use (rule: what is taken from a source). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type AddressSeen = {
@@ -1116,18 +1114,16 @@ export const expungeWords: Op<
   "authored"
 > = expungeWordsImpl;
 
-/** Takes the handle, the open transaction of the package that expunges a document or a register's import, which it joins,
- *  that document's or import's id, the ground, the member, and what the litigation hold's check answered of it or of the
- *  whole store; and removes from everything kept here what was taken from it, whoever looked (rule: what is taken from a
+/** Takes the handle, the open transaction of the package that expunges a document, which it joins, that document's id,
+ *  the ground, the member, and what the litigation hold's check answered of it or of the whole store; and removes from everything kept here what was taken from it, whoever looked (rule: what is taken from a
  *  source), leaving a tombstone for each table, which names the source alone; or refuses, and the caller then removes
  *  nothing. A look not made on its account keeps its words and its address, though it be at the same one. Where nothing
  *  is held it answers the same, and a look handed over later is still recorded without what was taken from it; called
  *  again it does nothing. While a hold stands, or it cannot be told, the confidential ground is refused. It tells no
  *  one: `wordsExpungedUnderHold` has no word of it, since the package whose act it is tells of that act. The composition
- *  root gives it to capture for its documents (`registerDocumentForgetter`), where a refusal is thrown; `slice/registers`
- *  calls it as an import is expunged, and with it each plan whose count asked by the same filter, a plan being an act
- *  under `register` that is no bundle, so that the hold is asked of the whole store. Internal: it applies no sight and judges no caller. It works only when the
- *  caller's transaction is open in the corpus scope: passing any other is a defect and throws. */
+ *  root gives it to `intake/withholding` (`registerDocumentForgetter`), where a refusal is thrown. Nothing calls it for
+ *  an act, whose addresses stay. Internal: it applies no sight and judges no caller. It works only when the caller's
+ *  transaction is open in the corpus scope: passing any other is a defect and throws. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log

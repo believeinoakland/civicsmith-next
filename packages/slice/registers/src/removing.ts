@@ -21,12 +21,10 @@ import {
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import { forgetLookWords } from "@civicsmith/slice-looks";
 import type { ImportId, RegisterWordsItem, RowId, RowRemoved } from "../contract.ts";
 import { BEGINNING, RecordReader, recordWritten } from "./delimited.ts";
 import { namedRow } from "./describing.ts";
 import { hurry, letGo, readHeld } from "./files.ts";
-import { filterDigest } from "./filter.ts";
 import type { Place } from "./ids.ts";
 import { seenImport } from "./importing.ts";
 import { digestsOf, heldRead, keyOf, looseOf } from "./matching.ts";
@@ -41,7 +39,6 @@ import { add, RegistersState, runIn } from "./state.ts";
 import {
   BARRED,
   BARRING,
-  COUNTED,
   COUNTING_FILE,
   FILE,
   GONE,
@@ -403,9 +400,7 @@ export async function expungeRegisterWords(
   const fault = groundFault(state, ground, reason);
   if (fault !== null) return refuse(fault);
   const bundle = id as Id<string>;
-  // What was asked for an import was asked for the counts of its filter too, which belong to no bundle.
-  const over = "register" in of ? ({ form: "bundle", bundle } as const) : ({ form: "whole" } as const);
-  return await askHold(state.given.store, over, (hold) =>
+  return await askHold(state.given.store, { form: "bundle", bundle }, (hold) =>
     state.commit(ctx.caller, (tx) => {
       const held = holdFault(ground, hold);
       if (held !== null) return refuse(held);
@@ -450,14 +445,4 @@ function forgetImport(
     sql`UPDATE ${FILE} SET address = NULL, source = NULL, asks = NULL WHERE answers = 1 AND reading IN (SELECT reading FROM ${READING} WHERE import = ${id})`,
   );
   runIn(tx, sql`UPDATE ${READING} SET filter = '{}', import = NULL WHERE import = ${id}`);
-  // And the log of looks, under the import and under each count of the same filter, whose plan may be gone by now.
-  const counted = runIn(
-    tx,
-    sql`DELETE FROM ${COUNTED} WHERE filter_digest = ${filterDigest(String(row.filter_key))} RETURNING plan`,
-  );
-  for (const act of [id, ...counted.map(({ plan }) => String(plan))])
-    must(
-      forgetLookWords(state.given.looks, tx, act as Id<string>, ground, ctx.caller, hold),
-      "the forgetting of what was asked of a source",
-    );
 }

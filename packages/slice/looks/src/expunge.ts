@@ -1,5 +1,5 @@
 // Expunging the words kept beside the log: a lead's and its reasons for sharing, one look's, or those kept with every
-// look withheld because it names something purged; and what was taken from a document or an import, as that goes. The
+// look withheld because it names something purged; and what was taken from a document, as that goes. The
 // rows that say who looked, when and what was found stay.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
