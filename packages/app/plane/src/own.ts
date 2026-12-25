@@ -69,7 +69,7 @@ import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
-import { CALENDAR_PACKAGE } from "@civicsmith/substrate-calendar";
+import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, ENTITIES_READINGS } from "@civicsmith/substrate-entities";
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
@@ -162,6 +162,7 @@ export const READINGS: readonly OwnerReadings[] = [
   ENTITIES_READINGS,
   TIES_READINGS,
   TIME_READINGS,
+  CALENDAR_READINGS,
   FETCH_READINGS,
   ATTESTATIONS_READINGS,
   CAPTURE_READINGS,
@@ -199,6 +200,7 @@ export const RESTING: readonly Declared[] = [
   ENTITIES_PACKAGE,
   TIES_PACKAGE,
   TIME_PACKAGE,
+  CALENDAR_PACKAGE,
   MONEY_PACKAGE,
   ORGANISATIONS_PACKAGE,
   NORMS_PACKAGE,
@@ -246,6 +248,7 @@ export const rebuildsOf = (made: {
   readonly everyProject: EveryProjectReader;
   readonly randomness: Randomness;
   readonly time: Time;
+  readonly calendar: Calendar;
   readonly looks: Looks;
   readonly capturing: Capturing;
   readonly acquiring: Acquiring;
@@ -261,6 +264,7 @@ export const rebuildsOf = (made: {
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
+  calendarRebuild(made.calendar),
   looksRebuild(made.looks),
   captureRebuild(made.capturing),
   acquisitionRebuild(made.acquiring),

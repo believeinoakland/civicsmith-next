@@ -148,7 +148,7 @@ function correcting({ path, governing }: LocalFact): ViewPart {
   const name = `correct-${path}`;
   return fold(
     name,
-    codeWord("time", "correct"),
+    codeWord("calendar", "correct"),
     form(
       field({
         name,
@@ -161,7 +161,7 @@ function correcting({ path, governing }: LocalFact): ViewPart {
         "acts",
         act(OPS.actOnLocalFact, {
           key: "correct",
-          label: codeWord("time", "correct"),
+          label: codeWord("calendar", "correct"),
           args: ({ typed, reason }) => {
             const value = valueFrom(told.is, typed(name));
             return value === null
@@ -178,7 +178,7 @@ function correcting({ path, governing }: LocalFact): ViewPart {
 const onFact = (path: string, by: "confirm" | "dispute"): View =>
   act(OPS.actOnLocalFact, {
     key: by,
-    label: codeWord("time", by),
+    label: codeWord("calendar", by),
     ...(by === "dispute" && { tone: "quiet" as const }),
     args: ({ reason }) => ({ path, act: by, value: null, how: reason }),
   });
@@ -203,7 +203,13 @@ const factRow = (fact: LocalFact): View => {
             "screen.due-date.fact-said",
             list(
               acts.map(({ act: did, by, at, how }) =>
-                together(said(codeWord("time", did)), called(` · ${by} · `), moment(at), called(": "), written(how)),
+                together(
+                  said(codeWord("calendar", did)),
+                  called(` · ${by} · `),
+                  moment(at),
+                  called(": "),
+                  written(how),
+                ),
               ),
             ),
           ),

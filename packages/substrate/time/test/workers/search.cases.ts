@@ -1,5 +1,5 @@
-// What time answers to a search, through the dimensions' registry: its events, relations, dated facts, recurrences and
-// progressions, matched by words, entities, documents, days and fields, each condition three-valued, under the call's
+// What time answers to a search, through the dimensions' registry: its events, relations and dated facts,
+// matched by words, entities, documents, days and fields, each condition three-valued, under the call's
 // sight, in pages and in an order asked for, counted alike; and which of its records cite a passage.
 import assert from "node:assert/strict";
 import {
@@ -19,7 +19,6 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addParticipant,
   attest,
-  declareProgression,
   holdEvent,
   mergeEvents,
   recordDatedFacts,
@@ -64,24 +63,12 @@ const counted = (w: World, ask: Partial<CountAsk>, ctx: CallContext = w.ctx.ann)
 const shown = (item: FindItem | undefined, part: string) =>
   item?.shown.filter((one) => one.part === part).map((one) => one.value);
 
-const FLOW = {
-  key: "award",
-  name: "Contract award",
-  follows: [],
-  stages: [
-    { key: "bid", name: "Sealed bid", after: [], holds: "any", timing: null, required: "always" },
-    { key: "vote", name: "Council vote", after: ["bid"], holds: "one", timing: null, required: "always" },
-  ],
-  basis: null,
-  revises: null,
-};
-
 export const Cases = casesObject({
   // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
   "time declares its record types and the fields a search may ask": async (s) => {
     const w = await world(s);
     const entry = dimensions(w.reader).find((one) => one.owner === TIME);
-    assert.deepEqual(entry?.recordTypes, ["event", "event_relation", "dated_fact", "recurrence", "progression"]);
+    assert.deepEqual(entry?.recordTypes, ["event", "event_relation", "dated_fact"]);
     assert.deepEqual(
       entry?.find?.fields.map((field) => [field.name, field.holds, field.sortable]),
       [
@@ -421,7 +408,6 @@ export const Cases = casesObject({
       const held: string[] = [];
       for (const date of ["2026-03-01", null, "2026-01-01", "2026-03-01", "2026-02-01"])
         held.push((await event(w, "meeting", date)).id);
-      await wrote(w, declareProgression, FLOW);
       const walked = (order: FindAsk["order"]) => {
         const out: string[] = [];
         let after: FindCursor | null = null;
@@ -434,14 +420,16 @@ export const Cases = casesObject({
         }
         return assert.fail("the pages never ended");
       };
-      const flow = "progression:award";
       const [first, none, january, second, february] = held as [string, string, string, string, string];
+      // It has neither a when nor a status, so it comes last in either order.
+      const attestation = testimony("It was said.");
+      const relation = (await wrote(w, relateEvents, { from: first, to: none, kind: "authorizes", attestation })).id;
       const march = [first, second].sort();
-      assert.deepEqual(walked(null), [...held].sort().concat(flow));
-      const last = [none, flow];
+      assert.deepEqual(walked(null), [...held].sort().concat(relation));
+      const last = [none, relation];
       assert.deepEqual(walked({ field: "when", descending: false }), [january, february, ...march, ...last]);
       assert.deepEqual(walked({ field: "when", descending: true }), [...march, february, january, ...last]);
-      assert.deepEqual(walked({ field: "kind", descending: false }), [...held].sort().concat(flow));
+      assert.deepEqual(walked({ field: "status", descending: false }), [...held].sort().concat(relation));
       for (const [order, after] of [
         [null, "nowhere"],
         [{ field: "when", descending: false }, "0:x"],

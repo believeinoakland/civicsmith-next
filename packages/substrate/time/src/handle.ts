@@ -32,7 +32,7 @@ import {
 import { attestationIdSeen, eventView, hypothesisFence, standing } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
-import { TimeState } from "./state.ts";
+import { type KindNames, TimeState } from "./state.ts";
 import { teamTimeOf } from "./team-time.ts";
 
 const NAME = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
@@ -43,6 +43,9 @@ function fillOnce(state: TimeState, filled: boolean, fill: () => void): Outcome<
   fill();
   return accept(true);
 }
+
+/** The names of time's kinds; giving them closes no slot, since they are asked at startup. */
+export const eventKinds = (time: Time): KindNames => TimeState.of(time).names();
 
 export function registerTimelineSource(
   time: Time,

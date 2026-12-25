@@ -1317,7 +1317,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "SlotClosed"],
   },
   "substrate/calendar": {
-    starting: ["RegistrationRefused"],
+    starting: ["RegistrationRefused", "SlotClosed"],
+    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight"],
+    names: ["CalendarField", "CalendarPart", "CalendarRecordType"],
   },
   "substrate/contracts": {
     starting: ["RegistrationRefused"],
@@ -1365,7 +1367,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/time": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
-    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight"],
     names: ["TimeField", "TimePart", "TimeRecordType"],
   },
   "tool/case-checker": {

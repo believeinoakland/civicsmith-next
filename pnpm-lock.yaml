@@ -5879,9 +5879,6 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
-      '@civicsmith/substrate-traverse':
-        specifier: workspace:*
-        version: link:../../substrate/traverse
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -6486,15 +6483,33 @@ importers:
 
   packages/substrate/calendar:
     dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
+      '@civicsmith/found-query':
+        specifier: workspace:*
+        version: link:../../found/query
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -6514,6 +6529,18 @@ importers:
         specifier: workspace:*
         version: link:../traverse
     devDependencies:
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -6741,9 +6768,6 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../time
-      '@civicsmith/substrate-traverse':
-        specifier: workspace:*
-        version: link:../traverse
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -6897,9 +6921,6 @@ importers:
       '@civicsmith/kernel-scheduler':
         specifier: workspace:*
         version: link:../../kernel/scheduler
-      '@civicsmith/substrate-traverse':
-        specifier: workspace:*
-        version: link:../traverse
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -7119,9 +7140,6 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../time
-      '@civicsmith/substrate-traverse':
-        specifier: workspace:*
-        version: link:../traverse
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -7186,9 +7204,6 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../time
-      '@civicsmith/substrate-traverse':
-        specifier: workspace:*
-        version: link:../traverse
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -7268,9 +7283,6 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
-      '@civicsmith/found-jurisdictions':
-        specifier: workspace:*
-        version: link:../../found/jurisdictions
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
@@ -7283,9 +7295,6 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
-      '@civicsmith/kernel-notice':
-        specifier: workspace:*
-        version: link:../../kernel/notice
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
@@ -7307,10 +7316,13 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../entities
+    devDependencies:
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../traverse
-    devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

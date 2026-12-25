@@ -94,17 +94,17 @@ function stepRow(flow: Definition, names: Names, reading: StageReading): View {
       strong(titleOf(flow, reading.stage)),
       stage === undefined
         ? null
-        : together(said("screen.timeline.required"), called(": "), said(codeWord("time", stage.required))),
+        : together(said("screen.timeline.required"), called(": "), said(codeWord("calendar", stage.required))),
       stage === undefined ? null : comesAfter(flow.stages, stage),
     ),
-    end: tag(codeWord("time.stage-reading.state", reading.state), {
+    end: tag(codeWord("calendar.stage-reading.state", reading.state), {
       as: finds(reading) ? "attention" : reading.state === "present" ? "good" : "plain",
     }),
     beneath: [
       ...reading.placed.map((id) => placedIn(names, id)),
       reading.placed.length === 0 ? said("screen.timeline.none-in-step") : null,
       reading.due === null ? null : together(said("screen.timeline.expected-by"), gapless, dayTold(reading.due)),
-      reading.why === null ? null : undetermined(said(codeWord("time", reading.why))),
+      reading.why === null ? null : undetermined(said(codeWord("calendar", reading.why))),
       reading.state === "overdue" ? noticed() : null,
       reading.over ? said("screen.timeline.step-over") : null,
       reading.unchecked === undefined ? null : undetermined(said("screen.subject.unchecked")),
@@ -208,7 +208,7 @@ function finding(flow: Definition, { version, decisions }: Instance, reading: St
     words: together(
       titleOf(flow, reading.stage),
       called(": "),
-      said(codeWord("time.stage-reading.state", reading.state)),
+      said(codeWord("calendar.stage-reading.state", reading.state)),
     ),
     beneath: [
       reading.due === null ? null : together(said("screen.timeline.expected-by"), gapless, dayTold(reading.due)),
@@ -217,7 +217,7 @@ function finding(flow: Definition, { version, decisions }: Instance, reading: St
         .filter(({ stage }) => stage === reading.stage)
         .map(({ decision, by, at, reason, current }) =>
           together(
-            said(codeWord("time", decision)),
+            said(codeWord("calendar", decision)),
             called(` · ${by} · `),
             moment(at),
             called(": "),
