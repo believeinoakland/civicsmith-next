@@ -20,7 +20,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { holderGone, holdersYet, keepBeside } from "./remains.ts";
-import { actRefused, factsOf, isSeen, nextNumber, runIn, type State } from "./state.ts";
+import { actRefused, factsOf, isSeen, keep, nextNumber, runIn, type State } from "./state.ts";
 import { APPROVAL, CANDIDATE, COPY_REFUSED, PUBLISHED_IN, REDACTION, REMOVED } from "./tables.ts";
 import { accept, isSaid, isWords, must, refuse } from "./values.ts";
 
@@ -80,6 +80,7 @@ export function remove(
   const at = state.instant();
   const row = { n: removal, document, ground: JSON.stringify(ground), by_actor: by, at, hold: stood };
   must(append(tx, REMOVED, row), "a removal");
+  keep(tx, "removed", at);
   places.forEach((place, i) => {
     must(append(tx, PUBLISHED_IN, { removal, i, document, place: JSON.stringify(place) }), "a place in public");
   });

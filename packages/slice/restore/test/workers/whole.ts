@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type ProfileId } from "@civicsmith/found-jurisdictions";
 import { ATTESTATIONS_PACKAGE, ATTESTATIONS_READINGS, startAttestations } from "@civicsmith/intake-attestations";
+import { type Capturing, useJudged } from "@civicsmith/intake-capture";
 import {
   FETCH_PACKAGE,
   FETCH_READINGS,
@@ -299,6 +300,7 @@ export type Whole = Omit<World, "ctx" | "probe"> & {
     readonly publication: PackageStore;
   };
   readonly provenance: ReturnType<typeof provenanceOf>;
+  readonly capturing: Capturing;
   readonly reviewing: Reviewing;
 };
 const provenanceOf = (...given: Parameters<typeof startProvenance>) => value(startProvenance(...given));
@@ -717,6 +719,7 @@ export async function whole(
     installed: () => void value(installClaim(members.root, ONE_TIME)),
     stores: { docs, notes, publication: published.store },
     provenance,
+    capturing: captureFamily.capturing,
     reviewing,
   };
 }
@@ -910,7 +913,10 @@ async function given(w: Whole, ctx: CallContext): Promise<string> {
     ...{ purpose: { question: null, project: null }, limitedTo: null },
   });
   await made(w, ctx, putUploadPart, { upload, index: 0, bytes });
-  return (await made(w, ctx, finishUpload, { upload })).document;
+  const { document } = await made(w, ctx, finishUpload, { upload });
+  // Whoever judges files, which isn't started here, says so once it is.
+  useJudged(w.capturing, [document]);
+  return document;
 }
 
 /** The team, and a row or more of every package that rebuilds tables of its own; answers the project and the lead. */

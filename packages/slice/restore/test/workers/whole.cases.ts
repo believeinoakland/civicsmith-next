@@ -17,6 +17,9 @@ import { filled, made, PASSWORD, WEEK, whole } from "./whole.ts";
 /** The packages that work over tables of their own once a copy is put back. */
 const REBUILDING = [
   "intake-capture",
+  "intake-captured-files",
+  "intake-gathering",
+  "intake-review",
   "kernel-record",
   "slice-bias",
   "slice-guides",
@@ -38,23 +41,31 @@ const NEVER_LEFT = [
   "head__kernel_members__invitations",
   "meaning__slice_bias__position_key",
 ];
-/** How far work on the clock had come, which begins again: a document of capture's is marked due, and what is made of it
- *  is made again. */
+/** How far work on the clock had come, which begins again: a page's plan, what is made of a document and its links are
+ *  made again. */
 const BEGUN_AGAIN = [
-  "corpus__intake_capture__companion",
-  "corpus__intake_capture__digest",
-  "corpus__intake_capture__document",
-  "corpus__intake_capture__link",
-  "corpus__intake_capture__sweep",
+  "corpus__intake_gathering__plan",
+  "corpus__intake_review__companion",
+  "corpus__intake_review__derived_file",
+  "corpus__intake_review__digest",
+  "corpus__intake_review__link",
+  "corpus__intake_review__making",
   "head__slice_network__positions",
   "meaning__slice_bias__pass",
   "published__slice_publication__archiving",
 ];
-/** Capture's files, each given again to whoever judges files, under the next number and with no upload that keeps it. */
+/** The captured files, each given again to whoever judges files, and each document due again, under the next number; how
+ *  far the feeds of both were read; and the upload that kept a file, which stays behind. */
 const GIVEN_AGAIN = [
-  "corpus__intake_capture__file",
-  "corpus__intake_capture__file_given",
+  "corpus__intake_capture__due",
   "corpus__intake_capture__last_number",
+  "corpus__intake_captured_files__begun",
+  "corpus__intake_captured_files__file",
+  "corpus__intake_captured_files__given",
+  "corpus__intake_captured_files__kept",
+  "corpus__intake_captured_files__last_position",
+  "corpus__intake_gathering__kept",
+  "corpus__intake_review__kept",
 ];
 /** When a timestamp service was last asked, which the new copy asks for itself. */
 const ASKED_AGAIN = ["corpus__intake_fetch__allowance"];

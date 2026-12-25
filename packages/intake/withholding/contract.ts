@@ -799,7 +799,8 @@ export const expungedUnderHold: (
  *  `expungeDocument` answered at the removal (`DocumentExpunged.removals`, read by `removalHolders`). It is for
  *  `intake/sources`, whose item that brought the document in gives up what its sender sent, and which tells whoever may
  *  act on an item that still holds the bytes; and for the packages that must tell where else what was removed still
- *  stands, as in a published case. Internal: it applies no sight. */
+ *  stands, as in a published case. Each removal leaves the alarm at hand once its opener has armed it, so a reader's
+ *  consumer that asks this feed for its wake is run then. Internal: it applies no sight. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers

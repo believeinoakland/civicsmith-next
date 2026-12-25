@@ -1,5 +1,7 @@
 // The consumer that clears what is kept beside a removal once nothing holds the bytes any longer. A holder may go by an
-// act of its own, by a purge, or by the inbox letting a file go, so all that is kept is looked at once a day.
+// act of its own, by a purge, or by the inbox letting a file go, so all that is kept is looked at once a day. It is due
+// at once after each removal too, whether or not anything is kept, so that a firing asks every other consumer then:
+// those that read `documentsGone` are of packages above, whose alarm nothing here can arm.
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { clearIfDone, keptAfter } from "./remains.ts";
@@ -13,11 +15,14 @@ const BATCH = 100;
 
 const later = (from: Instant, by: number): Instant => instantAt(Date.parse(from) + by, "millisecond");
 
-/** When a run is wanted: once a claim ends; at once where a round is under way; else a day after the last one. */
+/** When a run is wanted: once a claim ends; at once after a removal, or where a round is under way; else a day after the
+ *  last one. */
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 function wanted(state: State, now: Instant): Instant | null {
-  if (keptAfter(state, 0, 1).length === 0) return null;
   const until = state.kept("until");
+  if (state.kept("removed") !== null) return (until as Instant | null) ?? now;
+  if (keptAfter(state, 0, 1).length === 0) return null;
   if (until !== null) return until as Instant;
   const looked = state.kept("looked");
   return state.kept("reached") !== null || looked === null ? now : later(looked as Instant, DAY);
@@ -37,6 +42,7 @@ export const clearConsumer = (state: State): ConsumerSpec => ({
       const until = state.kept("until");
       if (until !== null && until > now) return accept(false);
       keep(tx, "until", later(now, CLAIM));
+      keep(tx, "removed", null);
       return accept(true);
     });
     if (!must(claimed, "a claim")) return { endedRows: false };

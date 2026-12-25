@@ -2448,13 +2448,13 @@ export const SCREEN_WORDS = {
   "screen.watched.yield": { en: "Its last run brought in {filed}, where {usual} is usual." },
   "screen.watched.your-words": { en: "Your own words" },
   // `ui/document`
-  "screen.document.account-stayed-behind": {
-    en: "The words and the signature of this account were left out of the copy that your team's record was put back from.",
-  },
   "screen.document.a-document": { en: "a document" },
   "screen.document.a-hunch": { en: "a hunch" },
   "screen.document.a-question": { en: "A question" },
   "screen.document.a-subject": { en: "Somebody or something your team follows" },
+  "screen.document.account-stayed-behind": {
+    en: "The words and the signature of this account were left out of the copy that your team's record was put back from.",
+  },
   "screen.document.about-arrival": { en: "Say more about this" },
   "screen.document.about-arrival-means": { en: "Opens a form for who gave it, and for a result from a paid service." },
   "screen.document.about-the-file": { en: "See the file and its safety checks" },

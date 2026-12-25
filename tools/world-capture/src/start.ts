@@ -54,7 +54,12 @@ import {
   WITHHOLDING_READINGS,
   type WithholdingActs,
 } from "@civicsmith/intake-withholding";
-import type { ActiveMemberReader, ContributeReader, EveryProjectReader, JoinedReader } from "@civicsmith/kernel-authority";
+import type {
+  ActiveMemberReader,
+  ContributeReader,
+  EveryProjectReader,
+  JoinedReader,
+} from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { PackageOps } from "@civicsmith/kernel-ops";
