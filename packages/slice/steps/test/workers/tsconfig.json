@@ -23,6 +23,9 @@
       "path": "../../../../intake/attestations"
     },
     {
+      "path": "../../../../intake/capture"
+    },
+    {
       "path": "../../../../intake/fetch"
     },
     {
@@ -78,6 +81,9 @@
     },
     {
       "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/world-capture"
     },
     {
       "path": "../../../../../tools/world-norms"

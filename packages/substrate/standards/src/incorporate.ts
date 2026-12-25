@@ -69,7 +69,7 @@ export async function incorporateRun(
     case "passages_unreadable":
     case "text_malformed":
     case "detail_refused":
-      // An op's refusal has no place for a layer's own code, so the edition's stays with the core's answer.
+      // What is wrong with the edition, a code of standards' own, is among the facts the core tells.
       return refuse(written.code, whyOf(written));
     default:
       // A claimed referential kind takes no effective date or event, and standards' validator takes every detail.

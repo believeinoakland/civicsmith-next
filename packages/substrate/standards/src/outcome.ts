@@ -8,12 +8,13 @@ export const refuse = <C extends string, D extends object = Record<never, never>
   ({ ok: false, code, ...detail }) as Refused<C, D>;
 
 /** What one of the core's refusals says beyond its code, for the act that answers that refusal as its own: the document
- *  it concerns, why that document is held, and the bound a passage lies outside. */
+ *  it concerns, why that document is held, the bound a passage lies outside, and the facts it tells of its own. */
 // canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
-export const whyOf = ({ items, heldFor, outside }: OffendingItems): OffendingItems => ({
+export const whyOf = ({ items, heldFor, outside, facts }: OffendingItems): OffendingItems => ({
   ...(items === undefined ? {} : { items }),
   ...(heldFor === undefined ? {} : { heldFor }),
   ...(outside === undefined ? {} : { outside }),
+  ...(facts === undefined ? {} : { facts }),
 });
 
 /** Returns an outcome's value; a refusal where none can arise is a defect and throws. */

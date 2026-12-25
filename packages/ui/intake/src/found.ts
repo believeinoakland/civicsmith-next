@@ -1,7 +1,7 @@
 // What a look at a watched address found, in words, wherever it is told.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { Look } from "@civicsmith/slice-operations";
+import type { Look, Watch } from "@civicsmith/slice-operations";
 import type { PauseNow } from "@civicsmith/slice-standing-acts";
 import {
   called,
@@ -70,6 +70,45 @@ export function foundWords({ found }: Pick<Look, "found">): View {
     case "not_sent":
       return together(op(found.found), space, because(found.why));
   }
+}
+
+/** What the last look found, where it brought nothing that can be read: why the address isn't being read. */
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+export function unreadWhy(last: Look | null): View | null {
+  switch (last?.found.found) {
+    case "refused":
+    case "unreachable":
+    case "held_back":
+    case "not_followed":
+    case "not_taken":
+    case "not_sent":
+      return foundWords(last);
+    case "indeterminate":
+      // Of these two something was read, and only the comparing failed.
+      return last.found.why === "version_removed" || last.found.why === "other_address" ? null : foundWords(last);
+    default:
+      return null;
+  }
+}
+
+/** How many looks in a row brought nothing that can be read, and since when; those the team's own Civicsmith held back
+ *  or broke off are counted apart. */
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export function failingTold(failing: Watch["failing"]): View | null {
+  if (failing === null || (failing.times === 0 && failing.heldBack === 0)) return null;
+  const { times, since, heldBack } = failing;
+  const from = together(space, moment(since), called("."));
+  const held = together(space, said("screen.watched.failing-held-means"));
+  if (times === 0)
+    return together(said({ key: "screen.watched.failing-held-alone", values: { count: heldBack } }), from, held);
+  return together(
+    said({ key: "screen.watched.failing", values: { count: times } }),
+    from,
+    heldBack === 0
+      ? null
+      : together(space, said({ key: "screen.watched.failing-held", values: { count: heldBack } }), held),
+  );
 }
 
 /** One look: when it was, why it was made, what it found, and what of the page it could not tell. */

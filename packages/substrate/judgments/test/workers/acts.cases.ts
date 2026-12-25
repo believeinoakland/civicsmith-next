@@ -4,7 +4,16 @@ import assert from "node:assert/strict";
 import { acceptNormsProposal, proposeToNorms } from "@civicsmith/substrate-norm-binding";
 import { type Norm, relationsAt, withdrawFact } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { LINK_KINDS, linkJudgment, recordTreatment, TREATMENTS } from "../../contract.ts";
+import {
+  checkCitations,
+  LINK_KINDS,
+  linkJudgment,
+  readJudgment,
+  recordTreatment,
+  registerProceeding,
+  stillStanding,
+  TREATMENTS,
+} from "../../contract.ts";
 import {
   act,
   captured,
@@ -351,5 +360,55 @@ export const Cases = casesObject({
         assert.deepEqual(refused, refusedOver(second(later)?.document ?? ""));
         assert.deepEqual(written.written.placeUndetermined, [{ ...second(later), ...UNCHECKED }]);
       }
+    },
+
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  // canon:s4bj31 — A judgment's link is refused when its source is not a judgment
+  "a refusal says which of the norms named is no judgment, whether a part was named or left out, which text it is about, and what the core's own refusal tells":
+    async (s) => {
+      const w = await world(s);
+      const lower = await decision(w, "2010-05-01");
+      const later = await decision(w, "2012-01-01");
+      const statute = await law(w, "12", "statute");
+      const field = (code: string) => ({ name: "field", code });
+      const reason = (code: string) => ({ name: "reason", code });
+      const refusal = async (outcome: ReturnType<typeof act>, code: string, ...facts: readonly object[]) =>
+        assert.deepEqual(await outcome, { ok: false, code, facts });
+
+      const link = linkArgs("interprets", statute, statute.id);
+      await refusal(act(w, linkJudgment, link), "not_a_judgment", field("link_source"));
+      const good = treatArgs("reversed", lower.id, later);
+      const onStatute = { decision: { norm: statute.id, path: null } };
+      const byStatute = { by: statute.id, cites: second(statute) };
+      const treat = (over: Record<string, unknown>) => act(w, recordTreatment, { ...good, ...over });
+      await refusal(treat(onStatute), "not_a_judgment", field("earlier_decision"));
+      await refusal(treat(byStatute), "not_a_judgment", field("later_decision"));
+      const both = [field("earlier_decision"), field("later_decision")];
+      await refusal(treat({ ...onStatute, ...byStatute }), "not_a_judgment", ...both);
+      const asked = { decision: statute.id, path: null, date: "2020-01-01" };
+      await refusal(act(w, stillStanding, asked), "not_a_judgment", field("decision"));
+      await refusal(act(w, readJudgment, { norm: statute.id }), "not_a_judgment", field("decision"));
+      const part = { decision: { norm: lower.id, path: "3" } };
+      await refusal(treat(part), "treatment_path_refused", reason("path_given"));
+      await refusal(treat({ treatment: "modified" }), "treatment_path_refused", reason("path_missing"));
+
+      const facet = { proceeding: "x", forum: "x", kind: "x", caption: null };
+      const register = (number: string, description: string, why: string) =>
+        act(w, registerProceeding, { ...facet, number, description, reason: why });
+      const past = (size: number, bound: number) => [
+        { name: "size", value: size },
+        { name: "bound", value: bound },
+      ];
+      await refusal(register(" ", "x", "x"), "text_malformed", field("number"));
+      await refusal(register("1", "🏛".repeat(301), "x"), "text_malformed", field("description"), ...past(301, 300));
+      await refusal(register("1", "x", "x".repeat(2001)), "text_malformed", field("reason"), ...past(2001, 2000));
+      const long = act(w, checkCitations, { text: "x".repeat(100_001) });
+      await refusal(long, "text_malformed", field("cited_text"), ...past(100_001, 100_000));
+
+      const norms = { owner: "@civicsmith/substrate-norms" };
+      await refusal(treat({ reason: "" }), "text_malformed", { ...field("reason"), ...norms });
+      const own = { owner: "@civicsmith/substrate-judgments" };
+      const stay = treat({ treatment: "stayed", until: null });
+      await refusal(stay, "detail_refused", { ...reason("until_malformed"), ...own });
     },
 });

@@ -1,5 +1,5 @@
-// What file safety's exported rows name, for whoever sends an export and whoever receives one: its notes and holds name
-// a file as capture's own rows do, so nothing a check follows is said here.
+// What file safety's exported rows name, for whoever sends an export and whoever receives one: each names a file as
+// capture's own rows do, so nothing a check follows is said here.
 import { type OwnerReadings, SAYS_NOTHING } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./names.ts";
 import { TABLES } from "./tables.ts";

@@ -140,6 +140,35 @@ export const Cases = casesObject({
     refusedWith(await define({ denominator: "HYP-2026-0003" }), "hypothesis_cited");
   },
 
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  "a refused check says which text it is about, its size and limit, and which word of its condition is off its list":
+    async (s) => {
+      const w = await world(s);
+      const good = { check: null, name: "x", condition: DOOR, denominator: "y", reason: "It is so." };
+      const refusal = async (over: Record<string, unknown>, code: string, field: string, ...more: readonly object[]) =>
+        assert.deepEqual(await act(w, defineCheck, { ...good, ...over }), {
+          ok: false,
+          code,
+          facts: [{ name: "field", code: field }, ...more],
+        });
+      const past = (size: number, bound: number) => [
+        { name: "size", value: size },
+        { name: "bound", value: bound },
+      ];
+      await refusal({ name: " " }, "text_malformed", "name");
+      await refusal({ name: "x".repeat(401) }, "text_malformed", "name", ...past(401, 400));
+      await refusal({ denominator: "" }, "text_malformed", "denominator");
+      await refusal({ reason: "x".repeat(2001) }, "text_malformed", "reason", ...past(2001, 2000));
+      const off = (over: Record<string, unknown>, field: string) =>
+        refusal({ condition: { ...DOOR, ...over } }, "vocabulary_unknown", field);
+      await off({ from: { line: "knows", sector: null } }, "from_line");
+      await off({ to: { line: "holds", sector: "guild" } }, "to_sector");
+      await off({ from: { eventRole: "payer" } }, "from_event_role");
+      await off({ to: { money: "bribe", side: "payer" } }, "to_money");
+      await off({ to: { money: "gift", side: "giver" } }, "to_side");
+      await off({ join: ["contracts_with", "knows"] }, "join");
+    },
+
   "until the hypothesis test is registered a check is refused hypotheses_unreadable; outside a session not_a_member":
     async (s) => {
       const w = await world(s, { hypothesisTest: false });

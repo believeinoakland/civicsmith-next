@@ -204,7 +204,7 @@ function secondWordItem(state: SafetyState, ctx: CallContext, hold: Hold): Item 
 // ---- a listed address ----
 
 function listedItem(state: SafetyState, ctx: CallContext, row: Row): Item | null {
-  const file = fileOf(row);
+  const file = fileOf(state, row);
   const captor = arrivalsOf(state.given.capturing, file.document)[0]?.by ?? null;
   if (captor !== ctx.caller || !sees(state, ctx, file.document)) return null;
   const document = documentRef(file.document);
