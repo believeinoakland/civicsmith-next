@@ -208,8 +208,8 @@ export function thingsDrawn(read: DrawnRead, turned: Turned, turn: (turned: Turn
   );
 }
 
-/** The samples drawn from one table or set, or all of them, each leading to its page. What the member may not see isn't told of, and the
- *  words are the same whether or not there is any. */
+/** The samples drawn from one table or set, or all of them, each leading to its page. What the member may not see isn't
+ *  told of, and the words are the same whether or not there is any. */
 // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
 export const drawsListed = (
   reading: Reading<Page<DrawMade>>,

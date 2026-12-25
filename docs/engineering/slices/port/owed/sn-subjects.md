@@ -18,4 +18,5 @@ Nothing.
 - `ui/subjects` * -> none: the comments of People, Person and Calculation say what is new on them; `ui/interface` only lists its screens.
 - `substrate/analysis` `Recompute`, `Workbook` -> none: `ui/subjects` and `edge/words`, which alone read them, are brought into step here.
 - `substrate/datasets` `Table`, `drawsHeld` -> none: `ui/subjects` is brought into step here; `ui/find` and `substrate/analysis` read neither a table's capture nor its extent.
+- `substrate/datasets` `TableTaking` -> none: it says that a table of uses is refused `capture_unknown`, as it was already, and `substrate/analysis` passes that on.
 - `substrate/datasets` `Estimate` -> none: a canon title it cites was reworded.

@@ -927,8 +927,9 @@ export const supersessionSeen: (datasets: Datasets, ctx: CallContext, supersessi
 
 /** A proposal of a table being taken up. What it makes: a table from `declareTable`'s arguments; or, with other
  *  columns, the held table the call sees, from its capture and extent, with its header, its vintage and the project it
- *  names. `open`, which answers why the proposal can no longer be decided, or `null`. And `mark`, which marks it as
- *  taken up, given the transaction and the table's key. */
+ *  names; a frozen table of uses, which has neither, is refused `capture_unknown`. `open`, which answers why the
+ *  proposal can no longer be decided, or `null`. And `mark`, which marks it as taken up, given the transaction and the
+ *  table's key. */
 export type TableTaking<C extends string> = {
   readonly makes:
     | { readonly table: unknown }

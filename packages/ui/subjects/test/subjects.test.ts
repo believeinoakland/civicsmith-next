@@ -2286,7 +2286,7 @@ test("a sample is drawn from the set as it is frozen by the same press, with the
   });
   assert.deepEqual(frozen, [{ query: "Reports closed within seven days", ids: ["MNY-1", "MNY-2"], focus: null }]);
   assert.deepEqual(sent, { set: "c".repeat(64), n: 1, seed: "oct-5", question: "Was it paid?", focus: null });
-  // No list has a sample of such a set, so its own page opens, whose address leads back to it.
+  // Nothing that this page is of lists a sample of such a set, so its own page opens.
   draw.then({ written: { key: SAMPLE.key } });
   assert.ok(page.gone.length === 1 && page.gone[0]?.includes(`draw-${SAMPLE.key}`));
 });

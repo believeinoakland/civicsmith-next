@@ -563,6 +563,8 @@ function givenByTypes(
   if (!Array.isArray(columns)) return refuse("arguments_malformed");
   const row = key === null ? null : tableRow(state, ctx, key);
   if (row === null) return refuse("table_unknown");
+  // A frozen table of uses was read from no capture, so there is none to read again.
+  if (row.document === null) return refuse("capture_unknown");
   return {
     capture: text(row.capture),
     extent: json<SourceExtent>(row.extent),

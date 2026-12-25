@@ -338,12 +338,20 @@ export async function drawsHeldRun(
   if (args.value.after !== null && from === null) return refuse("position_malformed");
   let before = from === null ? Number.MAX_SAFE_INTEGER : Number(from.write_order);
   const found: Row[] = [];
+  // Many draws may be made from one set or table, whose every id is judged, so each is judged once.
+  const frames = new Map<string, boolean>();
+  const isFrameSeen = (frame: string): boolean => {
+    const isSeen = frames.get(frame) ?? frameSeen(state, ctx, frame);
+    frames.set(frame, isSeen);
+    return isSeen;
+  };
   // One more than the page is looked for, so that a next page is told of only where the call sees something on it.
   while (found.length <= limit) {
     const rows = state.rows(
       sql`SELECT * FROM ${DRAW} WHERE write_order < ${before} ORDER BY write_order DESC LIMIT ${DRAWS_MAX}`,
     );
-    for (const row of rows) if (found.length <= limit && drawRow(state, ctx, text(row.key)) !== null) found.push(row);
+    for (const row of rows)
+      if (found.length <= limit && drawSeen(state, ctx, row) && isFrameSeen(text(row.frame))) found.push(row);
     const last = rows.at(-1);
     if (last === undefined) break;
     before = Number(last.write_order);
@@ -442,8 +450,9 @@ function quotient(count: number, of: number): string {
 }
 
 /** Answers the estimate over a draw's visits with the visits: the share of judged items found yes, the exact interval
- *  for the set at the confidence, the estimated count never rounded to a whole one, what was counted apart by reason, the items in
- *  tension and the assumption, at testimony's grade. A draw the call may not see whole is answered as absent. */
+ *  for the set at the confidence, the estimated count never rounded to a whole one, what was counted apart by reason,
+ *  the items in tension and the assumption, at testimony's grade. A draw the call may not see whole is answered as
+ *  absent. */
 // canon:5cz5s7 — A population estimate is answered only over a recorded draw, with its exact interval
 // canon:5wzt0c — Items that could not be judged are counted apart by reason, never as no and never as zero
 // canon:tzemsc — An estimate over visits states its assumption in words, takes testimony's grade, and is refused with no item judged

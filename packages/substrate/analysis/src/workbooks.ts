@@ -1045,8 +1045,7 @@ const notesOf = (state: AnalysisState, calculation: string, what: string) =>
   state.rows(sql`SELECT * FROM ${WORKBOOK_NOTE} WHERE calculation = ${calculation} AND what = ${what} ORDER BY seq`);
 
 /** Answers a workbook as read: its bindings and their comparisons, its recomputes latest last and which was kept with its
- *  acceptance, its lint with the notes
- *  members recorded, its method notes, its second checks and its grade facts. */
+ *  acceptance, its lint with the notes members recorded, its method notes, its second checks and its grade facts. */
 // canon:wsb20m — Workbook
 // canon:2r71bh — Nothing about a workbook is a gate
 // canon:daq5hh — Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
