@@ -4,7 +4,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { actRefused, add, among, factsOf, isSeen, positionAt, positionRead, State } from "./state.ts";
+import { actRefused, add, addressIn, among, factsOf, isSeen, positionAt, positionRead, State } from "./state.ts";
 import { ASIDE_ACT } from "./tables.ts";
 import { accept, isWords, limitOf, refuse } from "./values.ts";
 
@@ -64,7 +64,8 @@ const move =
         const items = args.documents.filter((document) => judge(state, document) === first) as Id<string>[];
         return refuse(first, { items });
       }
-      if (!isWords(args.reason, WORDS_MAX)) return refuse("words_malformed");
+      const isPast = args.documents.some((document) => addressIn(state, ctx, document, args.reason) === "cut");
+      if (!isWords(args.reason, WORDS_MAX) || isPast) return refuse("words_malformed");
       const at = state.instant();
       for (const document of args.documents) {
         add(tx, ASIDE_ACT, document, { act, by_actor: ctx.caller, at, reason: args.reason });

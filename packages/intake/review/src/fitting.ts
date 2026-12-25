@@ -1,8 +1,8 @@
 // What `intake/withholding` calls down as a document is limited, opened, expunged, or has its address cut back.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
-import { type AddressShortened, setDocumentEdge, withdrawLinks } from "@civicsmith/intake-capture";
+import { type AddressShortened, cutEdgeWords, setDocumentEdge, withdrawLinks } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { isSameAddress } from "@civicsmith/kernel-provenance";
+import { isCutBack, isSameAddress } from "@civicsmith/kernel-provenance";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import { type Actor, append, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -99,21 +99,35 @@ const SAID = [
   [FURNITURE, "reason"],
   [RELEASED_TOGETHER, "alike"],
 ] as const;
-/** Puts the shorter address in the place of the longer wherever words kept of the document are that one and nothing
- *  more. A sentence that holds it stays as its author wrote it. A row that is only ever added goes with a tombstone,
- *  and one of its key takes its place. */
+/** Puts the shorter address in the place of the longer wherever words kept here are that one and nothing more, given
+ *  with whatever document, seen by the call or not. Where another's public capture keeps the longer whole, only what is
+ *  kept of a document cut is reached. A sentence that holds it stays as its author wrote it. A row that is only ever
+ *  added goes with a tombstone, and one of its key takes its place. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-function cutWords(tx: Transaction, document: string, cut: AddressShortened, by: Actor, hold: HoldAnswer): void {
+function cutWords(tx: Transaction, cut: AddressShortened, by: Actor, hold: HoldAnswer): void {
   const isIt = (words: unknown): boolean => words !== cut.kept && isSameAddress(String(words), cut.address);
-  for (const [table, column] of SAID)
-    for (const { write_order: _, ...row } of runIn(tx, sql`SELECT * FROM ${table} WHERE document = ${document}`)) {
+  // The host stands in every spelling of the address but an international one, and few rows hold it.
+  const host = /^https?:\/\/(?:[^/?#]*@)?([^/?#:]*)/.exec(normalizeAddress(cut.address))?.[1] ?? "";
+  const word = host.includes("xn--") ? "" : host;
+  const isAll = cut.wholeElsewhere ? 0 : 1;
+  const documents = JSON.stringify(cut.documents);
+  for (const [table, column] of SAID) {
+    const rows =
+      column === "alike"
+        ? sql`SELECT * FROM ${table} WHERE document IN (SELECT value FROM json_each(${documents})) OR (${isAll} = 1 AND instr(lower(replace(alike, ' ', '')), ${word}) > 0)`
+        : sql`SELECT * FROM ${table} WHERE document IN (SELECT value FROM json_each(${documents})) OR (${isAll} = 1 AND instr(lower(replace(reason, ' ', '')), ${word}) > 0)`;
+    for (const { write_order: _, ...row } of runIn(tx, rows)) {
       if (!isIt(row[column])) continue;
+      const document = row.document ?? null;
       const key = row.n === undefined ? { document } : { document, n: row.n };
       must(expunge(tx, table, key, { ground: "confidential" }, by, hold), "the cut of what a member said");
       must(append(tx, table, { ...row, [column]: cut.kept }), "what a member said, cut");
     }
-  for (const row of runIn(tx, sql`SELECT * FROM ${SUGGESTION} WHERE document = ${document}`)) {
+  }
+  const suggested = sql`SELECT * FROM ${SUGGESTION} WHERE document IN (SELECT value FROM json_each(${documents})) OR (${isAll} = 1 AND instr(lower(replace(reason || connects, ' ', '')), ${word}) > 0)`;
+  for (const row of runIn(tx, suggested)) {
     const connects = JSON.parse(String(row.connects)) as string[];
+    if (!isIt(row.reason) && !connects.some(isIt)) continue;
     const kept = connects.map((one) => (isIt(one) ? cut.kept : one));
     const reason = isIt(row.reason) ? cut.kept : String(row.reason);
     runIn(
@@ -121,6 +135,20 @@ function cutWords(tx: Transaction, document: string, cut: AddressShortened, by: 
       sql`UPDATE ${SUGGESTION} SET reason = ${reason}, connects = ${JSON.stringify(kept)} WHERE suggestion = ${row.suggestion ?? null}`,
     );
   }
+}
+
+/** The reason of a match that is the longer address and nothing more, cut back; `null` for any other. The record takes
+ *  only a shorter one, and an address written without its scheme, or with characters that the shorter encodes, may be no
+ *  longer than that: it is then cut where it says no more than the shorter does, a login left out. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+function reasonCut(reason: string, { address, kept }: AddressShortened): string | null {
+  if (!isSameAddress(reason, address) || isCutBack(kept, reason)) return null;
+  if (kept.length < reason.length) return kept;
+  let own = reason.replace(/[?#].*$/s, "").replace(/^([a-z]+:\/\/)?[^/@]*@/i, "$1");
+  const isShort = () => isCutBack(kept, own) || (/\s/.test(own) && isSameAddress(own, kept));
+  while (own !== "" && !isShort()) own = own.slice(0, -1);
+  own = own.trim();
+  return own.length < reason.length ? own : null;
 }
 
 /** The page's copy and links are made anew, since an address that they resolved against the page's own holds what was
@@ -132,8 +160,9 @@ export const cutReviewed: typeof C.cutReviewed = (handle, open, ctx, cut, hold) 
   const address = normalizeAddress(cut.address);
   for (const { document } of runIn(tx, sql`SELECT DISTINCT document FROM ${LINK} WHERE compared = ${address}`))
     fitVerdicts(state, tx, String(document));
+  cutWords(tx, cut, ctx.caller, hold);
   for (const document of cut.documents) {
-    cutWords(tx, document, cut, ctx.caller, hold);
+    cutEdgeWords(state.given.captureHold, tx, ctx, state.matches, document, (words) => reasonCut(words, cut), hold);
     for (const table of [FOLDER, BESIDE, COMPANION, LINK])
       runIn(tx, sql`DELETE FROM ${table} WHERE document = ${document}`);
     dueAnew(state, tx, document);

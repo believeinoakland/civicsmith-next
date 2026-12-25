@@ -28,7 +28,7 @@ import { readBundle } from "@civicsmith/kernel-record";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { limitedAmong, limitedWithin, reached, withAll } from "./made-from.ts";
-import { factsOf, isSeen, isSession, State } from "./state.ts";
+import { addressIn, factsOf, isSeen, isSession, State } from "./state.ts";
 import { CANDIDATE, REDACTION } from "./tables.ts";
 import { accept, isLine, isReason, isSaid, isWords, limitOf, must, refuse } from "./values.ts";
 
@@ -85,14 +85,15 @@ async function each<K extends string, T extends JsonValue>(
   state: State,
   ctx: CallContext,
   documents: readonly string[],
-  isReason: boolean,
+  reason: { readonly given: string; readonly isKept: boolean },
   judge: (document: Document) => readonly Document[] | K,
   write: (tx: Transaction, documents: readonly Document[]) => void,
   answer: (documents: readonly Document[]) => T,
 ): Promise<Outcome<readonly ItemOutcome<T, K>[], "not_a_session" | "words_malformed">> {
   const done = state.transact(ctx, (tx) => {
     if (!isSession(ctx)) return refuse("not_a_session");
-    if (!isReason) return refuse("words_malformed");
+    const isAddress = documents.some((document) => addressIn(state, ctx, document, reason.given) !== null);
+    if (!reason.isKept || isAddress) return refuse("words_malformed");
     const judged = (documents as readonly Document[]).map((item) => ({ item, found: judge(item) }));
     const all = new Set(judged.flatMap(({ found }) => (typeof found === "string" ? [] : found)));
     if (all.size > 0) write(tx, [...all]);
@@ -124,7 +125,7 @@ export const openRun = (
     state,
     ctx,
     documents,
-    isLine(reason, REASON_MAX) && isReason(reason),
+    { given: reason, isKept: isLine(reason, REASON_MAX) && isReason(reason) },
     (document) => {
       const refused = notHeld(state, ctx, document);
       if (refused !== null) return refused;
@@ -147,7 +148,7 @@ export const handRun = (
     state,
     ctx,
     documents,
-    isWords(reason, WORDS_MAX) && isReason(reason),
+    { given: reason, isKept: isWords(reason, WORDS_MAX) && isReason(reason) },
     (document) => {
       const refused = notHeld(state, ctx, document);
       if (refused !== null) return refused;

@@ -56,6 +56,9 @@
       "path": "../../found/redaction"
     },
     {
+      "path": "../../found/part-locks"
+    },
+    {
       "path": "../../intake/acquisition"
     },
     {
@@ -96,6 +99,9 @@
     },
     {
       "path": "../../intake/withholding"
+    },
+    {
+      "path": "../../intake/source-parts"
     },
     {
       "path": "../../kernel/authority"

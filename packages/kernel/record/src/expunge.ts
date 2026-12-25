@@ -56,8 +56,8 @@ const holdsRows = (reach: Reach, table: TableDeclaration, bundle: string): boole
 // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 const DELETES_EDITIONS: readonly ExpungeGround["ground"][] = ["court_order", "unlawful_to_hold"];
 
-/** Whether the caller may expunge on that ground of a bundle of the hold's package, live or deleted, before any hold is
- *  weighed. */
+/** Whether the caller may expunge on that ground of a bundle of the hold's package that it sees, live or deleted, before
+ *  any hold is weighed. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export function expungeable(
@@ -65,12 +65,24 @@ export function expungeable(
   reach: Reach,
   ctx: CallContext,
   bundle: Id<string>,
+  ground: ExpungeGround,
+): Outcome<true, BundleUnknown | TypeNotOwned | ExpungingUnauthored | EditionsStand> {
+  if (!visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) return refuse("bundle_unknown");
+  return expungeableUnseen(hold, reach, ctx, bundle, ground);
+}
+
+/** The same of a bundle that the caller may not see, for an act that tells its package's own code nothing of it. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export function expungeableUnseen(
+  hold: Hold,
+  reach: Reach,
+  ctx: CallContext,
+  bundle: Id<string>,
   { ground }: ExpungeGround,
 ): Outcome<true, BundleUnknown | TypeNotOwned | ExpungingUnauthored | EditionsStand> {
   const type = bundleRow(reach, bundle)?.type ?? deletedType(reach, bundle);
-  if (type === null || !visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) {
-    return refuse("bundle_unknown");
-  }
+  if (type === null) return refuse("bundle_unknown");
   if (hold.typeOf(type) === null) return refuse("type_not_owned");
   if (ctx.class !== "interface") return refuse("expunging_unauthored");
   if (reach.scope === "published" && !DELETES_EDITIONS.includes(ground)) return refuse("editions_stand");

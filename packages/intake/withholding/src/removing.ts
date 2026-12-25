@@ -20,7 +20,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { holderGone, holdersYet, keepBeside } from "./remains.ts";
-import { actRefused, factsOf, isSeen, keep, nextNumber, runIn, type State } from "./state.ts";
+import { actRefused, addressIn, factsOf, isSeen, keep, nextNumber, runIn, type State } from "./state.ts";
 import { APPROVAL, CANDIDATE, COPY_REFUSED, PUBLISHED_IN, REDACTION, REMOVED } from "./tables.ts";
 import { accept, isReason, isSaid, isWords, must, refuse } from "./values.ts";
 
@@ -140,7 +140,9 @@ export async function expungeRun(state: State, ctx: CallContext, args: Expunging
     if (isIncomplete(args.ground)) return refuse("ground_incomplete");
     if (args.ground.ground === "lawful_demand" && !state.given.demandKnown(args.ground.demandKind))
       return refuse("demand_kind_unlisted");
-    return areWords(args.ground, args.reason) && isReason(args.reason) ? accept(true) : refuse("words_malformed");
+    const isAddress = addressIn(state, ctx, args.document, args.reason) !== null;
+    if (!areWords(args.ground, args.reason) || !isReason(args.reason) || isAddress) return refuse("words_malformed");
+    return accept(true);
   };
   const first = judge();
   if (!first.ok) return first;

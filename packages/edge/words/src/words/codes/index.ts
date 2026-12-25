@@ -63,6 +63,7 @@ import {
   reviewPageLinkPartition,
   reviewVerdictBasis,
 } from "./intake-review.ts";
+import { sourceParts } from "./intake-source-parts.ts";
 import {
   sources,
   sourcesConsentDoubtHolds,
@@ -277,6 +278,7 @@ export const VOCABULARIES = {
   "file-safety.original-opens.after": fileSafetyOriginalOpensAfter,
   "file-safety.deeper-check.ended.result": fileSafetyDeeperCheckEndedResult,
   inbox,
+  "source-parts": sourceParts,
   sources,
   "sources.consent-doubt.holds": sourcesConsentDoubtHolds,
   "sources.source-entry.detail": sourcesSourceEntryDetail,
