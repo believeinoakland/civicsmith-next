@@ -148,25 +148,21 @@ export const CHOICE = table(
 );
 
 /** Each event's when, rebuilt from its governing attestation in the transaction of every change to it: the governing
- *  attestation and the when (as JSON), both `null` where none states a date; and `days`, every day its attestations give
- *  (as JSON), in the order in which they govern, the first by one a call may see being its when (`null` in one held before
- *  they were kept). One held before a choice of a purged attestation came to count for nothing is handed to the rebuild a
- *  purge asks for, by naming that attestation. */
+ *  attestation and the when (as JSON), both `null` where none states a date; `days`, every day its attestations give (as
+ *  JSON), in the order in which they govern, the first by one a call may see being its when; and the first and the last
+ *  day that any of those covers, each in its own zone (`daysCovered`), both `null` where none states a date, by which a
+ *  read of some days passes over the events that lie in none of them for anybody. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export const WHEN = table(
   "event_when",
   "exported",
   "mutable",
   [],
   null,
-  created((t) => [sql`CREATE TABLE ${t} (event TEXT PRIMARY KEY, governing TEXT, value TEXT)`])
-    .concat({
-      step: 2,
-      statements: (t) => [
-        sql`UPDATE ${t} SET governing = p.attestation FROM (SELECT c.event, c.attestation, max(c.seq) FROM ${CHOICE} c JOIN ${ATTESTATION} a ON a.id = c.attestation AND a.event = c.event GROUP BY c.event) p JOIN ${ATTESTATION} a ON a.id = p.attestation WHERE p.event = ${t}.event AND a.form = 'dated_fact' AND a.dated_fact NOT IN (SELECT id FROM ${DATED_FACT})`,
-      ],
-    })
-    .concat({ step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN days TEXT`] }),
+  created((t) => [
+    sql`CREATE TABLE ${t} (event TEXT PRIMARY KEY, governing TEXT, value TEXT NOT NULL, days TEXT NOT NULL, first_day TEXT, last_day TEXT)`,
+  ]),
   ["attestation", "choice", "dated_fact"],
 );
 

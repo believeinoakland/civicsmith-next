@@ -503,6 +503,29 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:84kats — An imprecise date is held as a band, graded, and never guessed
+  "events before the year 0 and after 9999 come in the order of their whens, and a page that ends on one is taken up from its next":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      const dates = ["../1985", "-0050", "-0044-03-15", "-0044-04-01", "0044", "2026", "Y17000", "Y100000", null];
+      const held = new Map<string, string | null>();
+      for (const written of [...dates].reverse()) {
+        const date = written === null ? null : { value: written, precision: "edtf", zone: "UTC" };
+        held.set((await event(w, "meeting", date, [council])).id, written);
+      }
+      const read: (string | null | undefined)[] = [];
+      let after: string | null = null;
+      do {
+        const page: { readonly items: readonly { readonly id: string }[]; readonly next: string | null } = value(
+          await act(w, eventsFor, { entity: council, kinds: null, from: null, to: null, after, limit: 1 }),
+        );
+        read.push(...page.items.map((one) => held.get(one.id)));
+        after = page.next;
+      } while (after !== null && read.length <= dates.length);
+      assert.deepEqual(read, dates);
+    },
+
   // canon:2jtrhx — Who was sent or shown something is stated as "sent to", "copied" or "present", never "knew"
   // canon:aat24v — How far events reach: six rungs
   "who was sent, copied or present, and an entity's statements in order": async (s) => {
