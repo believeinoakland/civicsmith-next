@@ -1,7 +1,9 @@
 // Material another package brings: what a member pulls from the inbox, a file of another team's published case, and the
 // kept part of a public register's file.
 import {
+  type AlreadyHeld,
   CAPTURE_LIMITS,
+  type Captured,
   type DocumentFiling,
   fileDocument,
   judgeFiling,
@@ -9,20 +11,23 @@ import {
 } from "@civicsmith/intake-capture";
 import { keptFiles } from "@civicsmith/intake-captured-files";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { Actor } from "@civicsmith/kernel-store";
+import type { Actor, Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { statedBy } from "./arrivals.ts";
 import { fileKept, PLAIN } from "./filing.ts";
+import { handOn, reasonBy } from "./later.ts";
 import { NOT_READ, type Told } from "./slot.ts";
 import { actRefused, State } from "./state.ts";
 import { FILING_CODES } from "./uploads.ts";
-import { accept, only, refuse } from "./values.ts";
+import { accept, only, reasonOf, refuse } from "./values.ts";
 
 // canon:t9mq2k — Pulling admits a knock's material as a held capture and commits the member to nothing more
 export const admitPulled: typeof C.admitPulled = (handle, tx, ctx, pulled) => {
   const state = State.of(handle);
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
+  const why = reasonOf(pulled.reason);
+  if (!why.ok) return why;
   const { captureHold } = state.given;
   const ready = waitingReady(captureHold, pulled.capture);
   if (ready === null) return refuse("file_not_waiting");
@@ -42,7 +47,9 @@ export const admitPulled: typeof C.admitPulled = (handle, tx, ctx, pulled) => {
     },
   };
   const filed = fileDocument(captureHold, tx, ctx, ready, filing);
-  return filed.ok ? filed : only(filed, PULLED_CODES, "a pulled file");
+  if (!filed.ok) return only(filed, PULLED_CODES, "a pulled file");
+  handOn(state, tx, filed.value.document, reasonBy(state, why.value, ctx.caller));
+  return filed;
 };
 // A sender's receipt that is the caller's own handle can be no receipt the doorbell gave.
 const PULLED_CODES = [...FILING_CODES.filter((code) => code !== "capturer_as_source"), "held_openly"] as readonly (
@@ -78,6 +85,7 @@ async function broughtIn<K extends string>(
   bytes: AsyncIterable<Uint8Array>,
   judge: () => K | null,
   codes: readonly K[],
+  then: (tx: Transaction, filed: Captured | AlreadyHeld) => void = () => {},
 ) {
   const first = () => {
     const refused = judge();
@@ -100,7 +108,7 @@ async function broughtIn<K extends string>(
     if (code === "digest_mismatch") throw new TypeError("gathering: a file was held to a digest nobody gave");
     return refuse(code, came);
   }
-  const filed = await fileKept(state, ctx, kept.value, told, filing, first, () => {});
+  const filed = await fileKept(state, ctx, kept.value, told, filing, first, then);
   if (filed.ok) return filed;
   if (filed.code === "files_unavailable") return refuse(filed.code);
   return refusal(filed);
@@ -143,8 +151,18 @@ const IMPORT_CODES = [
 const gone = (state: State, member: Actor) => (state.given.activeMember(member) === true ? null : "member_gone");
 
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-export const admitRegisterPart: typeof C.admitRegisterPart = async (handle, ctx, observed, file, name, member) => {
+export const admitRegisterPart: typeof C.admitRegisterPart = async (
+  handle,
+  ctx,
+  observed,
+  file,
+  name,
+  member,
+  reason,
+) => {
   const state = State.of(handle);
+  const why = reasonOf(reason);
+  if (!why.ok) return why;
   const filing: DocumentFiling = {
     ...PLAIN,
     name,
@@ -155,6 +173,9 @@ export const admitRegisterPart: typeof C.admitRegisterPart = async (handle, ctx,
     heldOpenly: "answer",
   };
   // The part is delimited text and nothing else, so nothing in it is looked for.
-  return broughtIn(state, ctx, filing, NOT_READ, file, () => gone(state, member), REGISTER_CODES);
+  const judge = () => gone(state, member);
+  return broughtIn(state, ctx, filing, NOT_READ, file, judge, REGISTER_CODES, (tx, { document }) => {
+    handOn(state, tx, document, reasonBy(state, why.value, member));
+  });
 };
 const REGISTER_CODES = ["member_gone", "document_unknown", "observation_malformed"] as const;

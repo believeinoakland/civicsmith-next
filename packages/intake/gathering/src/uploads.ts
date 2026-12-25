@@ -10,10 +10,11 @@ import { addressOf } from "./address.ts";
 import { filingOf } from "./arrivals.ts";
 import { type AnswerOf, type ArgsOf, UPLOAD_PART_BYTES } from "./declare.ts";
 import { fileKept } from "./filing.ts";
+import { handOn, type Reason, reasonBy } from "./later.ts";
 import { LARGEST } from "./nothing.ts";
 import { actRefused, runIn, State, sessionRefused } from "./state.ts";
 import { UPLOAD } from "./tables.ts";
-import { accept, only, refuse } from "./values.ts";
+import { accept, only, reasonOf, refuse } from "./values.ts";
 
 const DAY = 24 * 60 * 60_000;
 /** An upload with nothing new for so long is dropped. */
@@ -26,6 +27,7 @@ type Upload = {
   readonly filing: DocumentFiling;
   readonly capture: Sha256Hex | null;
   readonly touched: string;
+  readonly reason: Reason | null;
 };
 const uploadFrom = (row: Row): Upload =>
   ({
@@ -35,6 +37,7 @@ const uploadFrom = (row: Row): Upload =>
     filing: JSON.parse(String(row.filing)),
     capture: row.state === "whole" ? row.capture : null,
     touched: row.touched,
+    reason: row.reason === null ? null : { words: row.reason, by: row.member, at: row.reason_at },
   }) as Upload;
 /** An upload of the caller's own, the only way to one: another's is not there for them. */
 function own(state: State, ctx: CallContext, upload: string): Upload | null {
@@ -74,6 +77,9 @@ export async function beginRun(
   if (refused !== null) return refuse(refused);
   // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
   if (stated.bytes > CAPTURE_LIMITS[LARGEST]) return refuse(`over_limit_${LARGEST}` as const);
+  const why = reasonOf(stated.reason);
+  if (!why.ok) return why;
+  const reason = reasonBy(state, why.value, ctx.caller);
   const files = keptFiles(state.given.fileHold);
   const begun = await files.begin(stated.sha256 as Sha256Hex, stated.bytes);
   const upload = state.drawn(16) as C.UploadId;
@@ -87,7 +93,7 @@ export async function beginRun(
     const { bytes } = stated;
     runIn(
       tx,
-      sql`INSERT INTO ${UPLOAD} (upload, member, begun, bytes, filing, state, touched) VALUES (${upload}, ${ctx.caller}, ${begun}, ${bytes}, ${JSON.stringify(filing.value)}, 'open', ${state.instant()})`,
+      sql`INSERT INTO ${UPLOAD} (upload, member, begun, bytes, filing, state, touched, reason, reason_at) VALUES (${upload}, ${ctx.caller}, ${begun}, ${bytes}, ${JSON.stringify(filing.value)}, 'open', ${state.instant()}, ${reason?.words ?? null}, ${reason?.at ?? null})`,
     );
     return accept(true);
   });
@@ -217,7 +223,10 @@ export async function finishRun(
       if (now !== null) return refuse(now);
       return own(state, ctx, upload) === null ? refuse("upload_unknown") : accept(true);
     },
-    (tx) => end(state, tx, upload),
+    (tx, { document }) => {
+      handOn(state, tx, document, one.reason);
+      end(state, tx, upload);
+    },
   );
   // The rest was judged as the upload began, and nothing that happens since can change it.
   return filed.ok ? filed : only(filed, FINISH_CODES, "an upload's filing");

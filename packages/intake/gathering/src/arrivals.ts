@@ -105,7 +105,7 @@ export const statedBy = (
     weighing,
     purpose,
     limitedTo,
-  }: Omit<C.FileStated, "sha256" | "bytes" | "arrival">,
+  }: Omit<C.FileStated, "sha256" | "bytes" | "arrival" | "reason">,
 ) => ({
   // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
   name,

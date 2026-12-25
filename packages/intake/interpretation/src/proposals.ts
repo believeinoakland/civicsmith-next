@@ -330,10 +330,13 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
   return accept({ taken: "stated" as const, reading });
 }
 
-export function declineRun(state: State, ctx: CallContext, { proposal, reason }: SettingAside) {
+export function declineRun(state: State, ctx: CallContext, { proposal, reason: given }: SettingAside) {
   if (ctx.session === null) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   if (openSeen(state, ctx, proposal) === null) return refuse("proposal_unknown");
+  const judged = given === null ? accept(null) : reasonOf(given);
+  if (!judged.ok) return judged;
+  const reason = judged.value;
   const at = state.instant();
   state.transact(ctx, (tx) => {
     decide(tx, ctx, at, proposal, { stands: "set_aside", reason });

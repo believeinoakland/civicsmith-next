@@ -21,6 +21,7 @@ import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-
 import type { UnderAct } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { CAPTURE_REQUEST_ID } from "./declare.ts";
+import type { Reason } from "./later.ts";
 import type { LookOwed } from "./looked.ts";
 import { giveUpParts, type RenderKept } from "./pages.ts";
 import { nextNumber, type Rows, rowsIn, runIn, type State } from "./state.ts";
@@ -103,6 +104,8 @@ export type Request = {
   arrival: ArrivalId | null;
   /** Whether it was ever signed in, though its place is another now or none. */
   readonly wasSigned: boolean;
+  /** Why its member brings the document in, until that is handed on. */
+  reason: Reason | null;
 };
 
 const parsed = <T>(value: unknown): T | null => (value === null ? null : JSON.parse(String(value)));
@@ -150,6 +153,7 @@ function requestFrom(row: Row): Request {
     toldByItem: Number(row.told_by_item) === 1,
     arrival: row.arrival,
     wasSigned: Number(row.was_signed) === 1,
+    reason: row.reason === null ? null : { words: row.reason, by: row.reason_by, at: row.reason_at },
   } as unknown as Request;
 }
 /** The requests a statement over their table finds. */
@@ -176,6 +180,7 @@ export type Asked = Pick<
   | "archives"
   | "place"
   | "expires"
+  | "reason"
 >;
 /** Writes a new request, waiting its turn from now on. */
 export function newRequest(state: State, tx: Transaction, asked: Asked): Request {
@@ -184,13 +189,15 @@ export function newRequest(state: State, tx: Transaction, asked: Asked): Request
   const request = must(composeId(CAPTURE_REQUEST_ID, Number(now.slice(0, 4)), state.drawn(8), null), "a request's id");
   const { address, by, member, run, act, look, page, weighing, purpose, archiveSave, formats, archives, expires } =
     asked;
+  const { reason } = asked;
   runIn(
     tx,
     sql`INSERT INTO ${REQUEST} (request, n, address, asked_by, member, run, act_kind, act, look_kind, look_act, asked_at, page,
-        classification, criticality, question, project, archive_save, formats, archives, state, since, until, doing, expires)
+        classification, criticality, question, project, archive_save, formats, archives, state, since, until, doing, expires, reason, reason_by, reason_at)
       VALUES (${request}, ${nextNumber(tx, "requests")}, ${address}, ${by}, ${member}, ${run}, ${act?.kind ?? null}, ${act?.act ?? null},
         ${look?.kind ?? null}, ${look?.act ?? null}, ${now}, ${page}, ${weighing?.classification ?? null}, ${weighing?.criticality ?? null},
-        ${purpose.question}, ${purpose.project}, ${archiveSave}, ${json(formats)}, ${archives}, 'waiting', ${now}, ${now}, 'fetching', ${expires})`,
+        ${purpose.question}, ${purpose.project}, ${archiveSave}, ${json(formats)}, ${archives}, 'waiting', ${now}, ${now}, 'fetching', ${expires},
+        ${reason?.words ?? null}, ${reason?.by ?? null}, ${reason?.at ?? null})`,
   );
   const made = requestOf(rowsIn(tx), request);
   if (made === null) throw new TypeError("gathering: a request that was written is not held");
@@ -207,7 +214,8 @@ export function write(tx: Transaction, r: Request): void {
       attempted = ${r.attempted}, file = ${json(r.held)}, visit = ${r.visit}, document = ${r.document}, confirmed = ${r.confirmed},
       served = ${json(r.served)}, refusal = ${json(r.refusal)}, expires = ${r.expires}, ended = ${r.ended},
       looks = ${r.looks.length === 0 ? null : json(r.looks)}, told_by_item = ${r.toldByItem ? 1 : 0},
-      arrival = ${r.arrival}, was_signed = ${r.wasSigned || r.place !== null ? 1 : 0} WHERE request = ${r.request}`,
+      arrival = ${r.arrival}, was_signed = ${r.wasSigned || r.place !== null ? 1 : 0},
+      reason = ${r.reason?.words ?? null}, reason_by = ${r.reason?.by ?? null}, reason_at = ${r.reason?.at ?? null} WHERE request = ${r.request}`,
   );
 }
 

@@ -226,6 +226,39 @@ export const Cases = casesObject({
       await w.entity("body", CITY);
       assert.deepEqual(await none({}), []);
     },
+  // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  "a title stands for the data it names whole, and is as settled as the one standing it says": async (durable, env) => {
+    const w = await world(durable, env, { text: true });
+    await w.entity("institution", CITY);
+    await w.entity("body", `${CITY} Schools`);
+    const certified = await held(w, "Certified Statement of the Vote", "final");
+    const partial = await held(w, "First precincts", "partial");
+    const rest = `votes cast in the ${CITY}, November 3, 2026`;
+    const found = (one: DataState["state"], other: DataState["state"]) => [
+      [certified, one, "undetermined"],
+      [partial, other, "undetermined"],
+    ];
+    const none = found("undetermined", "undetermined").reverse();
+    for (const [titled, expected] of [
+      [`Unofficial ${rest}`, found("later", "undetermined")],
+      ["UNOFFICIAL RESULTS: Votes  Cast (city of harborview) november 3, 2026", found("later", "undetermined")],
+      [`Not yet certified: ${rest}`, found("later", "undetermined")],
+      [`Certified ${rest}`, found("undetermined", "earlier").reverse()],
+      // No standing, and two.
+      [rest, none],
+      [`Final unofficial ${rest}`, none],
+      // Each part lacking, or another in its place.
+      [`Unofficial ballots in the ${CITY}, November 3, 2026`, []],
+      ["Unofficial votes cast, November 3, 2026", []],
+      [`Unofficial votes cast in the ${CITY}`, []],
+      [`Unofficial votes cast in the ${CITY} Schools, November 3, 2026`, []],
+      [`Unofficial votes cast in the ${CITY}, November 3, 2026-27`, []],
+      [`Unofficial ${rest}, District 4`, []],
+      [`Unofficial ${rest} (%)`, []],
+    ] as const)
+      assert.deepEqual(brief(await states(w, "ann", { titled })), expected, titled);
+  },
   // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
   "of two settled states, and of two unsettled ones, the later is told by the documents' dates alone": async (
     durable,
@@ -260,7 +293,8 @@ export const Cases = casesObject({
     const first = await held(w, "Unofficial results", "preliminary");
     await dated(w, first, "2026-11-04");
     const cy = await w.as("cy");
-    const asked = [{ document: first }, described("preliminary")] as const;
+    const titled = `Unofficial votes cast, ${CITY}, November 3, 2026`;
+    const asked = [{ document: first }, described("preliminary"), { titled }] as const;
     const before = asked.map((one) => statesOfData(w.interpreting, cy, one));
     const hidden = await held(w, "Certified Statement of the Vote", "final", [TIPS]);
     await dated(w, hidden, "2026-12-01");

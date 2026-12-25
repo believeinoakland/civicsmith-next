@@ -10,6 +10,9 @@
       "path": "../../fleet/archive-worker"
     },
     {
+      "path": "../../found/calc"
+    },
+    {
       "path": "../../found/formats"
     },
     {

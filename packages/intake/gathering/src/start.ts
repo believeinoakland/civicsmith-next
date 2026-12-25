@@ -100,3 +100,15 @@ export const registerRunReader: typeof C.registerRunReader = (handle, reader) =>
   state.runs = reader;
   return accept(true);
 };
+export const registerHeldLater: typeof C.registerHeldLater = (handle, reader) => {
+  const state = State.of(handle);
+  if (state.heldLater !== null) return refuse("held_later_registered");
+  state.heldLater = reader;
+  return accept(true);
+};
+export const registerReasonKept: typeof C.registerReasonKept = (handle, keeper) => {
+  const state = State.of(handle);
+  if (state.reasonKept !== null) return refuse("reason_kept_registered");
+  state.reasonKept = keeper;
+  return accept(true);
+};

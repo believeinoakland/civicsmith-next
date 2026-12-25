@@ -149,6 +149,8 @@ const ARRIVAL: Check = either(
   record({ came: oneOf("in_person"), madeAt: text, deviceOrSetting: text, custody: text, attestation: text }),
 );
 const UPLOAD = record({ upload: text });
+/** What a member may give or leave out. */
+const REASON = { reason: orNull(text) };
 const PAGES_AS = ["as_served", "as_seen"] as const satisfies readonly C.PageAs[];
 const PAGE_AS: Check = oneOf(...PAGES_AS);
 const CAPTURE = {
@@ -169,18 +171,21 @@ export const ENTRY_STATES = ["filed", "already_held", "not_filed", "no_file", "w
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   beginUpload: parser<ArgsOf<typeof C.beginUpload>>(
-    record({
-      sha256: digest,
-      bytes: count,
-      name: orNull(text),
-      mediaType: orNull(text),
-      arrival: ARRIVAL,
-      evidence: oneOf("recording", "witness_account", "document"),
-      letter: text,
-      weighing: WEIGHING,
-      purpose: PURPOSE,
-      limitedTo: orNull(listOf(text)),
-    }),
+    record(
+      {
+        sha256: digest,
+        bytes: count,
+        name: orNull(text),
+        mediaType: orNull(text),
+        arrival: ARRIVAL,
+        evidence: oneOf("recording", "witness_account", "document"),
+        letter: text,
+        weighing: WEIGHING,
+        purpose: PURPOSE,
+        limitedTo: orNull(listOf(text)),
+      },
+      REASON,
+    ),
   ),
   putUploadPart: parser<ArgsOf<typeof C.putUploadPart>>(record({ upload: text, index: count, bytes: file })),
   finishUpload: parser<ArgsOf<typeof C.finishUpload>>(UPLOAD),
@@ -194,10 +199,17 @@ export const PARSE = {
       purpose: PURPOSE,
     }),
   ),
-  captureAddress: parser<ArgsOf<typeof C.captureAddress>>(record({ ...CAPTURE, signIn: orNull(MEMBER_SIGN_IN) })),
-  askForCapture: parser<ArgsOf<typeof C.askForCapture>>(record(CAPTURE)),
+  captureAddress: parser<ArgsOf<typeof C.captureAddress>>(
+    record({ ...CAPTURE, signIn: orNull(MEMBER_SIGN_IN) }, REASON),
+  ),
+  askForCapture: parser<ArgsOf<typeof C.askForCapture>>(record(CAPTURE, REASON)),
   requestCapture: parser<ArgsOf<typeof C.requestCapture>>(
-    record({ address: text, page: PAGE_AS, signIn: orNull(record({ place: PLACE, opening: text })) }),
+    record({
+      address: text,
+      words: orNull(text),
+      page: PAGE_AS,
+      signIn: orNull(record({ place: PLACE, opening: text })),
+    }),
   ),
   captureRequests: parser<ArgsOf<typeof C.captureRequests>>(
     record({ which: oneOf(...WHICH), after: orNull(text), limit: number }),
@@ -246,9 +258,12 @@ export const captureAddress: typeof C.captureAddress = act("capture_address", PA
 export const askForCapture: typeof C.askForCapture = act("ask_for_capture", PARSE.askForCapture, true);
 export const requestCapture: typeof C.requestCapture = propose("request_capture", PARSE.requestCapture, {
   purpose:
-    "Asks the system to capture a public address you found word for word in what was fetched in this run or in a document you read, or one made from such an address by changing only a date or a short number. The system fetches it; read what came of it with capture_requests.",
+    "Asks the system to capture a public address you found word for word in what was fetched in this run or in a document you read, or one made from such an address by changing only a date or a short number. The system fetches it; read what came of it with capture_requests. Where the team already holds the same data in a later or more final state, nothing is asked for and you are told which document has it: tell your member, who may bring the other in with a reason.",
   args: shapes.record("What to capture.", {
     address: shapes.text("The address, as you found it."),
+    words: shapes.orNull(
+      shapes.text("The title or the link's words by which you found it, as the source has them, or null for none."),
+    ),
     page: shapes.word(
       "as_served for the document as the source sends it, or as_seen for a page as a visitor's browser shows it.",
       PAGES_AS,
