@@ -11,6 +11,7 @@ import { CAPTURE_PACKAGE, CAPTURE_READINGS, type Capturing, captureRebuild } fro
 import { FETCH_PACKAGE, FETCH_READINGS } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
 import { GATHERING_PACKAGE } from "@civicsmith/intake-gathering";
+import { INBOX_PACKAGE } from "@civicsmith/intake-inbox";
 import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
 import { REVIEW_PACKAGE } from "@civicsmith/intake-review";
 import { SOURCES_PACKAGE } from "@civicsmith/intake-sources";
@@ -53,6 +54,7 @@ import {
   type Operating,
   operationsRebuild,
 } from "@civicsmith/slice-operations";
+import { PUBLIC_DOCKET_PACKAGE, PUBLIC_DOCKET_READINGS } from "@civicsmith/slice-public-docket";
 import {
   PUBLIC_READ_PACKAGE,
   PUBLIC_READ_READINGS,
@@ -73,7 +75,9 @@ import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-s
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
 import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
+import { DATASETS_PACKAGE, DATASETS_READINGS } from "@civicsmith/substrate-datasets";
 import { ENTITIES_PACKAGE, ENTITIES_READINGS } from "@civicsmith/substrate-entities";
+import { INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS } from "@civicsmith/substrate-interest-checks";
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE } from "@civicsmith/substrate-law";
 import { MONEY_PACKAGE, MONEY_READINGS } from "@civicsmith/substrate-money";
@@ -81,6 +85,7 @@ import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substra
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS } from "@civicsmith/substrate-organisations";
+import { PATTERNS_PACKAGE, PATTERNS_READINGS } from "@civicsmith/substrate-patterns";
 import { POLICIES_PACKAGE } from "@civicsmith/substrate-policies";
 import { STANDARDS_PACKAGE } from "@civicsmith/substrate-standards";
 import { TIES_PACKAGE, TIES_READINGS } from "@civicsmith/substrate-ties";
@@ -120,10 +125,12 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   FILE_SAFETY_PACKAGE,
   ACQUISITION_PACKAGE,
   CONTENT_PACKAGE,
+  INBOX_PACKAGE,
   SOURCES_PACKAGE,
   MONEY_PACKAGE,
   CONTRACTS_PACKAGE,
   ORGANISATIONS_PACKAGE,
+  INTEREST_CHECKS_PACKAGE,
   NORMS_PACKAGE,
   NORM_BINDING_PACKAGE,
   LAW_PACKAGE,
@@ -131,8 +138,11 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   JUDGMENTS_PACKAGE,
   POLICIES_PACKAGE,
   OBLIGATIONS_PACKAGE,
+  DATASETS_PACKAGE,
   ANALYSIS_PACKAGE,
+  PATTERNS_PACKAGE,
   BIAS_PACKAGE,
+  PUBLIC_DOCKET_PACKAGE,
   PUBLICATION_PACKAGE,
   NETWORK_PACKAGE,
   PUBLIC_READ_PACKAGE,
@@ -181,12 +191,16 @@ export const READINGS: readonly OwnerReadings[] = [
   MONEY_READINGS,
   CONTRACTS_READINGS,
   ORGANISATIONS_READINGS,
+  INTEREST_CHECKS_READINGS,
   NORMS_READINGS,
   NORM_BINDING_READINGS,
   JUDGMENTS_READINGS,
   OBLIGATIONS_READINGS,
+  DATASETS_READINGS,
   ANALYSIS_READINGS,
+  PATTERNS_READINGS,
   BIAS_READINGS,
+  PUBLIC_DOCKET_READINGS,
   PUBLICATION_READINGS,
   NETWORK_READINGS,
   PUBLIC_READ_READINGS,

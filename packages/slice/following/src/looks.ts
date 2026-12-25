@@ -139,7 +139,7 @@ export function hasChanged(state: FollowingState, ctx: CallContext, row: Row): b
 }
 
 /** When a source was last reached, and how many readings in a row reached nothing that could be read, those the team's
- *  own pacing held back counted apart. */
+ *  own pacing held back, or its own browser or copy stopped at, counted apart. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 export function reachedBy(state: FollowingState, ctx: CallContext, row: Row): Pick<Follow, "lastReached" | "failing"> {

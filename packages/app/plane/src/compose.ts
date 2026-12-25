@@ -28,7 +28,7 @@ import {
   useReader,
 } from "@civicsmith/intake-file-safety";
 import { GATHERING_PACKAGE, startGathering } from "@civicsmith/intake-gathering";
-import { SOURCES_ITEMS, waitingFile } from "@civicsmith/intake-inbox";
+import { INBOX_PACKAGE, SOURCES_ITEMS, startInbox, waitingFile } from "@civicsmith/intake-inbox";
 import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpretation";
 import { forgetMemberSignIns, MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
@@ -241,6 +241,7 @@ import {
   registerRestingSources,
   startOperations,
 } from "@civicsmith/slice-operations";
+import { PUBLIC_DOCKET_PACKAGE, startPublicDocket } from "@civicsmith/slice-public-docket";
 import {
   claimedHost,
   displayNameOf,
@@ -345,6 +346,11 @@ import {
   registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
+import {
+  registerPositionReader as checksPositions,
+  INTEREST_CHECKS_PACKAGE,
+  startInterestChecks,
+} from "@civicsmith/substrate-interest-checks";
 import { JUDGMENTS_PACKAGE, proceedingOf, proceedingsResting, startJudgments } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE, startLaw } from "@civicsmith/substrate-law";
 import {
@@ -883,7 +889,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       secretKey: env.KNOCK_KEY,
     }),
   );
-  kept(registerWaitingFiles(safety, (ctx, item) => waitingFile(sources, ctx, item)));
+  const inbox = kept(
+    startInbox({
+      ...holds(INBOX_PACKAGE),
+      ...common,
+      record: recordOf(INBOX_PACKAGE),
+      sources,
+      capturing,
+      gathering,
+      withholding,
+    }),
+  );
+  kept(registerWaitingFiles(safety, (ctx, item) => waitingFile(inbox, ctx, item)));
 
   // ---- the substrate ----
 
@@ -908,6 +925,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   const organisations = kept(
     startOrganisations({ ...dimensional(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS), ...common, time, money }),
+  );
+  const checks = kept(
+    startInterestChecks({
+      ...holds(INTEREST_CHECKS_PACKAGE),
+      ...common,
+      record: recordOf(INTEREST_CHECKS_PACKAGE),
+      entities,
+      time,
+      money,
+      organisations,
+    }),
   );
   const norms = kept(
     startNorms({ ...dimensional(NORMS_PACKAGE, [NORMS_WORK_KIND], [NORM_BUNDLE]), ...common, provenance, time }),
@@ -995,6 +1023,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       projects: owners,
     }),
   );
+  const publicDocket = startPublicDocket({
+    ...holds(PUBLIC_DOCKET_PACKAGE),
+    team,
+    projects: owners,
+    publication,
+  });
   let stepsMade: Steps | null = null;
   let draftsMade: CaseDrafts | null = null;
   const network = kept(
@@ -1085,6 +1119,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(OPERATIONS_PACKAGE),
       ...common,
       ...intake,
+      gathering,
+      reviewing,
+      withholding,
       record: recordOf(OPERATIONS_PACKAGE, OPERATIONS_BUNDLES),
       work: workOf(OPERATIONS_PACKAGE, [STANDING_WORK]),
       items: itemsOf(OPERATIONS_PACKAGE, OPERATIONS_ITEMS),
@@ -1095,6 +1132,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(FOLLOWING_PACKAGE),
       ...common,
       ...intake,
+      gathering,
+      reviewing,
+      withholding,
       record: recordOf(FOLLOWING_PACKAGE, [FOLLOW_BUNDLE]),
       work: workOf(FOLLOWING_PACKAGE, [FOLLOW_WORK]),
       items: itemsOf(FOLLOWING_PACKAGE, FOLLOWING_ITEMS),
@@ -1327,6 +1367,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => moneyPositions(money, position),
     () => registerBindingResolver(money, bindingResolver(analysis)),
     () => organisationsPositions(organisations, position),
+    () => checksPositions(checks, position),
     () => registerBindingReader(organisations, bindingReader(obligations)),
     () => registerRosterSource(organisations, "analysis", rosterSource(analysis)),
     () => registerSourceReader(organisations, sourceReader(sources)),

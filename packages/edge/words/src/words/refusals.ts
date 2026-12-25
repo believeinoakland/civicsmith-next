@@ -65,6 +65,7 @@ import type * as Calendar from "@civicsmith/substrate-calendar";
 import type * as Contracts from "@civicsmith/substrate-contracts";
 import type * as Datasets from "@civicsmith/substrate-datasets";
 import type * as Entities from "@civicsmith/substrate-entities";
+import type * as InterestChecks from "@civicsmith/substrate-interest-checks";
 import type * as Judgments from "@civicsmith/substrate-judgments";
 import type * as Law from "@civicsmith/substrate-law";
 import type * as Money from "@civicsmith/substrate-money";
@@ -142,6 +143,7 @@ type OfOps =
   | RefusedBy<typeof Contracts>
   | RefusedBy<typeof Datasets>
   | RefusedBy<typeof Entities>
+  | RefusedBy<typeof InterestChecks>
   | RefusedBy<typeof Judgments>
   | RefusedBy<typeof Law>
   | RefusedBy<typeof Money>
@@ -3003,6 +3005,9 @@ export const OWNERS_REFUSALS = {
   inquiry: {
     nothing_to_reopen: ["This question is already open.", "There is nothing more to do."],
   },
+  "interest-checks": {
+    check_unknown: ["There is no such check, or no such version of it.", "Choose one from the list of checks."],
+  },
   looks: {
     part_unknown: ["That is not a part of the list of places nobody has looked.", "Choose one of the parts offered."],
   },
@@ -3017,7 +3022,6 @@ export const OWNERS_REFUSALS = {
     matter_unknown: ["There is no such proceeding or document that you can see.", "Choose it again."],
   },
   organisations: {
-    check_unknown: ["There is no such check, or no such version of it.", "Choose one from the list of checks."],
     fact_unknown: ["There is no such fact about this person that you can see.", "Open the person's page."],
     line_unknown: [
       "There is no such position, membership or tie that you can see.",
@@ -3080,6 +3084,7 @@ export const OWNERS_REFUSALS = {
   following: OwnRefusals<typeof Following>;
   import: OwnRefusals<typeof Import>;
   inquiry: OwnRefusals<typeof Inquiry>;
+  "interest-checks": OwnRefusals<typeof InterestChecks>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
   norms: OwnRefusals<typeof Norms>;

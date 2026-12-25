@@ -692,6 +692,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Look at what this page shows now before you try again. If it happens again, tell an administrator of your team.",
   },
   // What the frame and the kit say of the design's own parts.
+  "screen.shell.ask-again-from": { en: "It can be asked again from" },
   "screen.shell.assistant-short": { en: "Assistant" },
   "screen.shell.block-quiet": { en: "nothing needs you here" },
   "screen.shell.cannot-wait": { en: "What can't wait" },

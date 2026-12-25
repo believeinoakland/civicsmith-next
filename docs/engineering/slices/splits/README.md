@@ -51,6 +51,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is b
 
 - **`slice/action`:** cut into four at once, or only if its written contract passes 90 KB? *Recommended:* the second; it costs one contract job if it fails.
 - **`follows` in the order of what is due** (`following.md`): *recommended,* `follow-readings` gives the order and `following` filters it.
+- **`analysis`, `publication` and `sources` share their users,** so these are brought into step by one chain of three jobs for all three, before any of their code moves: six of the nine worlds stand in all three lists (`ORDER.md`, wave 5).
 - **The slot between `public-docket` and `publication`** is written out in full, and was read, in their contracts (549): 9.3 KB with its types.
 - **`intake/file-safety`** (96,925 bytes) and **`slice/assistant`** (95,324) are close to the limit, and both are asked for more. Measure them before anything is added.
 - **What each divided feed of removals under a hold becomes:** `litigation-holds` is given more feeds by the root, one for each piece that expunges. *Recommended:* leave it; each is one line in `app/plane`.

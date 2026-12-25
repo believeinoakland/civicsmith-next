@@ -40,15 +40,15 @@ export function* looksAt(state: FollowingState, followed: string, key: string, b
   }
 }
 
-/** Whether what could not be told was the source's answer: that the team's own browser stopped is none. */
+/** Whether what could not be told was the source's answer: that the team's own browser or copy stopped is none. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 const isAnswered = (row: Row): boolean => {
   const found = foundOf(row);
-  return found.found === "indeterminate" && found.why !== "browser_stopped";
+  return found.found === "indeterminate" && found.why !== "browser_stopped" && found.why !== "capture_stopped";
 };
 
 /** What a look reached: something that can be read; nothing that can, whatever the source did; nothing, since our own
- *  pacing held it back; or it says nothing of the source, or nothing yet. */
+ *  pacing held it back or our own browser or copy stopped at it; or it says nothing of the source, or nothing yet. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
 export function reachOf(row: Row): "read" | "unread" | "held" | "silent" {
@@ -64,7 +64,7 @@ export function reachOf(row: Row): "read" | "unread" | "held" | "silent" {
     case "not_sent":
       return "silent";
     case "indeterminate":
-      return isAnswered(row) ? "unread" : "silent";
+      return isAnswered(row) ? "unread" : "held";
     case "waiting":
       return row.document === null ? "silent" : "read";
     default:

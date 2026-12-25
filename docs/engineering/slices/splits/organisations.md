@@ -18,7 +18,7 @@
 |---|---|---|---|---|
 | `substrate/organisations` | Lines between bodies, offices and people; who held a post; members’ declared ties and their disclosure; sectors; where an office comes from, and whether an administrator confirmed it; what the assistant proposes | **86** (90 bound) | the rest | nothing |
 | `substrate/people` | Identity claims; person facts; a person as of a date; the protected link from a source. 5 tables, and one of what was removed | **30** (32 bound) | `identity.ts`, `people.ts` and parts of others | `substrate/organisations` |
-| `substrate/interest-checks` | The checks and their versions, their switch in each project, their gate, what they noticed, whom they counted and where a run was cut short. 7 tables, a `run` of its own among them | **17** (18 bound) | 55 KB | `substrate/organisations` |
+| `substrate/interest-checks` | The checks and their versions, their switch in each project, their gate, what they noticed and whom they counted. 6 tables, a `run` of its own among them | **17** (18 bound) | 55 KB | `substrate/organisations` |
 
 KB are thousands of bytes. Source is judged by file, roughly.
 
@@ -116,7 +116,7 @@ By the drawing in two, before `substrate/people` was cut out: which 35 items wen
 ### `substrate/interest-checks`
 
 - *ids:* `CHECK_ID`, `CheckId`
-- *interest checks (whole):* `CheckEnd`, `CheckCondition`, `InterestCheck`, `CheckNoticed`, `CheckCut`, `CheckUnknown`, `ConditionRefused`, `NotAContributor`, `PositionsUnreadable`, `GateMalformed`, `defineCheck`, `switchCheck`, `recordCheckGate`, `interestChecks`, `checkResults`
+- *interest checks (whole):* `CheckEnd`, `CheckCondition`, `InterestCheck`, `CheckNoticed`, `CheckUnknown`, `ConditionRefused`, `NotAContributor`, `PositionsUnreadable`, `GateMalformed`, `defineCheck`, `switchCheck`, `recordCheckGate`, `interestChecks`, `checkResults`
 - *Divided; the bytes that go here:* `startOrganisations` 300, `EXPORT_CLASSES` 150
 - *Written again here, for this piece's own part, bytes:* ORGANISATIONS_PACKAGE 300, Organisations 200, OrganisationsStart 650, RegistrationRefused 197, startOrganisations 700, SlotClosed 223, registerPositionReader 700, registerHypothesisTest 500, EXPORT_CLASSES 300, ORGANISATIONS_READINGS 450
 - *Sum:* assigned 9,170 + opening 700 + imports 874 + written again 4,220 + new 0 = **14,964**

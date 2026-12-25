@@ -1,9 +1,10 @@
 // The readers the composition root gives other packages: who keeps custody, whether the caller is the founder or holds
-// contribute, whether a member is active or contributes, their cover, and when they last left. Each is read from the
-// record at every call.
+// contribute, whether a member is active or contributes, every active member, a member's cover, and when they last left.
+// Each is read from the record at every call.
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
   ActiveMemberReader,
+  ActiveMembersReader,
   ContributeReader,
   Cover,
   CoverReader,
@@ -37,6 +38,11 @@ export function founderReader(root: MembersRoot): FounderReader {
 export function activeMemberReader(root: MembersRoot): ActiveMemberReader {
   const auth = Members.of(root);
   return (member) => auth.member(member)?.active === true;
+}
+
+export function activeMembersReader(root: MembersRoot): ActiveMembersReader {
+  const auth = Members.of(root);
+  return () => auth.activeMembers();
 }
 
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together

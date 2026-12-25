@@ -5,6 +5,7 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!test/**/{body,court,reading,reading-others,telling}.{test,cases}.ts"
       ]
@@ -13,6 +14,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{by-name,closing,court,declared,enduring,expunging,following,interests,marks,meetings,plans,policies,portal,proposing,reaching,reading,reading-others,rebuilt,rows,shapes,telling}.{test,cases}.ts"
@@ -22,6 +24,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{body,by-name,closing,declared,enduring,expunging,following,interests,marks,meetings,plans,policies,portal,proposing,reaching,reading,reading-others,rebuilt,rows,shapes,telling}.{test,cases}.ts"
@@ -31,6 +34,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{body,by-name,closing,court,declared,enduring,expunging,following,interests,marks,meetings,plans,policies,portal,proposing,reaching,reading-others,rebuilt,rows,shapes,telling}.{test,cases}.ts"
@@ -40,6 +44,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{body,by-name,closing,court,declared,enduring,expunging,following,interests,marks,meetings,plans,policies,portal,proposing,reaching,reading,rebuilt,rows,shapes,telling}.{test,cases}.ts"
@@ -49,6 +54,7 @@
       "dependsOn": ["beneath"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
         "!test/**/{body,by-name,closing,court,declared,enduring,expunging,following,interests,marks,meetings,plans,policies,portal,proposing,reaching,reading,reading-others,rebuilt,rows,shapes}.{test,cases}.ts"

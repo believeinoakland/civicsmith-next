@@ -24,6 +24,7 @@ type Met = Codes<
   | At<Gathering.NotCaptured, "outcome">
   | At<Gathering.NotCaptured, "why">
   | Gathering.BrowserStopped
+  | Gathering.CaptureStopped
   | Gathering.FormatNotTaken
   | Gathering.RequestState
   | Withholding.NotLimited
@@ -111,6 +112,8 @@ export const capture = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     drive_not_a_document: "This is a folder on Google Drive, or no document.",
     drive_shell: "Google Drive showed its own page in place of the document.",
     browser_stopped: "Your team's browser stopped three times on this page, so it was given up.",
+    capture_stopped:
+      "Civicsmith stopped three times while working on this address, so it was given up. Its source may well have answered.",
     format_not_taken: "The file is of a kind that was not asked for.",
     working: "Under way",
     refused: "Nothing was brought in",
