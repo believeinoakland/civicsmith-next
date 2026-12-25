@@ -200,7 +200,8 @@ export const filesOf = ({ edition, caseFile }: CasePage): View =>
             ),
         caseFile.filesDeleted.length === 0
           ? null
-          : together(
+          : layout(
+              "stack",
               layout("note", said("screen.published.files-deleted")),
               list(
                 caseFile.filesDeleted.map(({ path, by }) =>

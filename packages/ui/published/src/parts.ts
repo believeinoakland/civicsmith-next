@@ -96,7 +96,7 @@ export const laterNote = (later: LaterMissing | null): View | null =>
     ? null
     : paragraph(
         changed(codeWord("public-docket", later.numbers)),
-        called(". "),
+        called(" "),
         sentences(
           said("screen.published.later-means"),
           later.numbers === "to_compare"
