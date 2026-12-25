@@ -5784,7 +5784,7 @@ export const SCREEN_WORDS = {
   },
   "screen.calculation.over-from": { en: "The first day of the period" },
   "screen.calculation.over-help": {
-    en: "A figure for a longer period is never divided. One that crosses the edge of the period you choose is left out and named.",
+    en: "A calculation comes to one figure, so what it counts must lie in one such period: twelve months in one year, but not in each month. A figure for a longer period is never divided. One that crosses the edge of the period you choose is left out and named.",
   },
   "screen.calculation.over-is": { en: "Period they are taken over" },
   "screen.calculation.over-kept": { en: "As before:" },
