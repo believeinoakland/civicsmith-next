@@ -200,10 +200,33 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
               rule: text("The rule's key in the jurisdiction's deadlines."),
               office: orNull(text("The entity id of the office whose calendar counts; null for the trigger's.")),
             }),
+            record(
+              "A day that a law or an order states itself: the one it rests on, or another held one that is named.",
+              {
+                basis: word("Always rule.", ["rule"]),
+                statedBy: word("Always law.", ["law"]),
+                norm: orNull(
+                  text(
+                    "The id of the held law or order that states it; null where it is the source, a law or an order.",
+                  ),
+                ),
+                date: orNull(dateTime("The day; null for the trigger's.")),
+                cites: passage("The passage of the law or the order that states it."),
+              },
+            ),
             record("The body's own stated date.", {
               basis: word("Always commitment.", ["commitment"]),
               date: orNull(dateTime("The date; null for the trigger's.")),
               cites: passage("The passage that states it."),
+            }),
+            record("A day that a report recommends or a contract states, which no law sets.", {
+              basis: word("Always commitment.", ["commitment"]),
+              statedBy: word("report only for a source that is a recommendation; contract only for a clause.", [
+                "report",
+                "contract",
+              ]),
+              date: orNull(dateTime("The day; null for the trigger's.")),
+              cites: passage("The passage of the report or the contract that states it."),
             }),
             record("The team's own date.", {
               basis: word("Always window.", ["window"]),
