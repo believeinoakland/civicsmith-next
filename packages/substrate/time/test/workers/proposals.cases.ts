@@ -6,6 +6,7 @@ import {
   acceptTimeProposal,
   datedFactsFor,
   eventsFor,
+  markDatedFactsStale,
   openTimeProposals,
   proposeToTime,
   readEvent,
@@ -31,6 +32,27 @@ import {
 const PUBLISHED = { value: "2026-12-02", precision: "day", zone: "America/Los_Angeles" };
 
 export const Cases = casesObject({
+  // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  "taking up a proposal of a date that its document's last reading no longer gives leaves the date marked stale":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const { id } = await datedFact(w, doc, "2026-11-04");
+      await wrote(w, markDatedFactsStale, { document: doc, facts: [id] });
+      const read = async () => value(await act(w, datedFactsFor, { document: doc }));
+      const [marked] = await read();
+      assert.ok(marked?.stale !== undefined);
+      const proposal = { datedFact: { passage: marked.passage, kind: marked.kind, value: marked.value } };
+      const asked = { request: requestId(1), proposal };
+      const proposed = value(await act(w, proposeToTime, asked, w.ctx.assistant)).proposal;
+      const taken = await wrote(w, acceptTimeProposal, { proposal: proposed, taken: { uptake: "as_proposed" } });
+      assert.equal(taken.made, id, "the date held already");
+      assert.deepEqual(
+        (await read()).map((fact) => fact.stale),
+        [marked.stale],
+      );
+    },
+
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
   // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
   // canon:6kg9g3 — Who does what in time and events: the member, the system and the assistant

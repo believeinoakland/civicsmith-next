@@ -4,6 +4,7 @@
 
 - `substrate/time`: the new reads of [`substrate-time.ts`](../../splits/contracts/substrate-time.ts), word for word: `teamTime` with `TeamTime`, `TeamEvent` and `TeamDocument`, `eventListed`, `attestationSeen`, `eventGrade`, `noHypothesisCited`. Its three sections "reading events", "time as the whole team sees it" and "reads for the packages above" now stand on `main`, but for `eventsResting` and `eventKinds`, which keep today's words until calendar's part leaves them.
 - `substrate/time`: the flaws `n7tfaedzg` (`Event.putOff`) and `namzcrbh7` (the governing attestation's grade in `relationOf` and `neighboursOf`), each with its test in `test/workers/team.cases.ts`.
+- `substrate/time`: the flaw `n800w5111`: taking up a proposal of a date marked stale leaves the mark, which only `recordDatedFacts` takes away; its test is in `test/workers/proposals.cases.ts`.
 - `substrate/time`: a limited document no longer changes what a call that may not see it is told of an event's day or of its being put off, after a source's row is read again, a status, a merge or a split: a status that puts an event off keeps everything that gave its day then and the statuses before it, and a merge keeps the kept event's day for every call. A choice of an attestation whose document was purged counts for nothing, so the choice before it governs. Three tables have a migration step (`attestation`, `event_when`, `event_stated`), each tested against the shape before.
 - `substrate/time`: found on the way and mended: `Event.aliases` left out an event merged into one that was itself merged since; and `placed_in_stage` left out of a walk an event placed before it was merged. The walk gives the id the event stands under.
 
@@ -18,7 +19,7 @@ For the builder of `substrate/calendar`, who moves `packages/substrate/time/src/
 - Five of time's cases still prove both, since one start, one dimension or one copy covers both: the kinds and the slots in `start.cases.ts`, the record types and the pages in `search.cases.ts`, and the copy put back in `rebuilt.cases.ts`. One of `calendar/scan.cases.ts` ("as held before this release") writes time's own tables to stand for data held before a release, which calendar's package can't do.
 - The requirement notice `nj4eqstbz` (`vh3ss6`: an item taken out of a stage) and the flaw `nyxxf5yaz` (`overdueRaised`) ask something of calendar's code, and are not met here.
 
-For the next unit of `substrate/time`: the flaws `n6kdt9e6v` and `n800w5111`, and the sections of the paper not named above.
+For the next unit of `substrate/time`: the flaw `n6kdt9e6v` (it needs a table beside the append-only `dated_fact`, and the paper's words for `recordDatedFacts`), and the sections of the paper not named above.
 
 ## Must act
 
