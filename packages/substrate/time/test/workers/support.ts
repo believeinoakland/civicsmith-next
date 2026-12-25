@@ -590,6 +590,7 @@ export function document(w: World, restricted = false, cites: readonly string[] 
             },
             { held: "large", path: "capture.bin", sha256: sha256("captured"), bytes: 1000 },
           ],
+          capture: "capture.bin",
           resolves: [],
         });
         if (!landed.ok) return { ok: false as const, code: landed.code };

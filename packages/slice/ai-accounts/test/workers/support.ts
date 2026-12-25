@@ -3,7 +3,7 @@
 // outside; and members, projects and accounts made through the contracts.
 import assert from "node:assert/strict";
 import type { AiTester, Started } from "@civicsmith/fleet-ai-tester";
-import { type ConnectionName, keyholderLimits, type Receipt } from "@civicsmith/fleet-keyholder";
+import { type ConnectionName, type GatewayProvider, keyholderLimits, type Receipt } from "@civicsmith/fleet-keyholder";
 import type { PassMarks } from "@civicsmith/found-ai-gate";
 import {
   AUTHORITY_PACKAGE,
@@ -246,6 +246,12 @@ export async function world(
     /** Done while a place is being emptied. */
     meanwhile: async () => {},
   };
+  /** How the team's gateway is told of its own AIs, and what it was to forget. */
+  const ownAis = {
+    tells: "ok" as "ok" | "gateway-not-granted" | "gateway-unavailable",
+    forgets: "ok" as "ok" | "gateway-not-granted",
+    forgotten: [] as string[],
+  };
   const formLapses = () => at(now + 10 * MINUTE);
   const programs = fakePrograms(clock);
   const holder = fakeKeyholder(clock);
@@ -292,6 +298,17 @@ export async function world(
     federated: [],
     references: async ({ store: where }) => where === "vault",
     fetchList: async () => published.list,
+    gateway: {
+      tellGateway: async ({ name }) =>
+        ownAis.tells === "ok"
+          ? { ok: true, gateway: `custom-${name}` as GatewayProvider }
+          : { ok: false, code: ownAis.tells },
+      forgetAtGateway: async (name) => {
+        if (ownAis.forgets !== "ok") return { ok: false, code: ownAis.forgets };
+        ownAis.forgotten.push(`custom-${name}`);
+        return { ok: true };
+      },
+    },
     tester: {
       start: async (test) => {
         if (tests.refuses !== null) return { ok: false, code: tests.refuses };
@@ -637,6 +654,7 @@ export async function world(
     root,
     secrets,
     seam,
+    ownAis,
     keys,
     gateway,
     programs,

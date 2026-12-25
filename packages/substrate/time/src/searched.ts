@@ -36,7 +36,7 @@ import { hopGrade } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
 import { boundIn, json, text, uncheckedParts } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import { ATTESTATION, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION, STALE, STATED } from "./tables.ts";
+import { ATTESTATION, CONCERN, DATED_FACT, EARNED, EVENT, PARTICIPANT, RELATION, STALE, STATED } from "./tables.ts";
 
 /** Time's record types in its own order, which a position numbers, calendar's numbered on from them. */
 const TYPES: readonly TimeRecordType[] = ["event", "event_relation", "dated_fact"];
@@ -352,7 +352,7 @@ class Look {
   /** The dated facts the call may see, each drawn by who first drew it for something the call may see, and then. */
   *#facts(after: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
-      sql`SELECT *, id AS key, (SELECT s.marked_at FROM ${STALE} s WHERE s.fact = id) AS stale FROM ${DATED_FACT} WHERE id > ${from} AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
+      sql`SELECT *, id AS key, (SELECT s.marked_at FROM ${STALE} s WHERE s.fact = id) AS stale, (SELECT g.grade FROM ${EARNED} g WHERE g.fact = id) AS earned FROM ${DATED_FACT} WHERE id > ${from} AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
       if (!this.#state.sees(this.#ctx, text(row.document))) continue;
       const when = {
@@ -360,7 +360,7 @@ class Look {
         precision: text(row.precision) as DateTime["precision"],
         zone: text(row.zone),
       };
-      const grade = json<Grade>(row.grade);
+      const grade = json<Grade>(row.earned ?? row.grade);
       const drawing = this.#drawing(row);
       yield this.#searched("dated_fact", text(row.id), {
         fields: {

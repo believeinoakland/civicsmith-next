@@ -10,7 +10,9 @@ import {
   type Body,
   FETCH_PACKAGE,
   fetchAddress,
+  forgetIndexRows,
   keepBrowser,
+  keepIndexRows,
   reachabilityOf,
 } from "../../contract.ts";
 import { headerIn, type Page, type Sent } from "./internet.ts";
@@ -20,6 +22,7 @@ import {
   bounds,
   DAY,
   HOUR,
+  id,
   MINUTE,
   named,
   PAGE,
@@ -561,7 +564,7 @@ export const Cases = casesObject({
   },
 
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not
-  "only the index rows of an address a document is held from leave with an export, saying nothing of when they were read":
+  "only the index rows of an address a document is held from leave with an export, saying nothing of when they were read, and none once it is gone":
     async (state) => {
       const w = await world(state);
       w.net.on(INDEX, indexed([{ stamp: "20200101000000", digest: "A" }]));
@@ -569,24 +572,16 @@ export const Cases = casesObject({
       const other = "https://clerk.example.org/x";
       value(await archiveRows(w.fetching, ctx, named(), at(Date.UTC(2021, 0, 1))));
       value(await archiveRows(w.fetching, ctx, named(other), at(START)));
-      const { document } = w.capture(ctx, "minutes", {
-        route: "direct",
-        locator: { locator: "address", address: PAGE },
-        fetch: {
-          retrievedFrom: PAGE,
-          onBehalfOf: ctx.caller,
-          directedBy: { directed: "none" },
-          signedInAs: null,
-        },
-        servedBy: "records.example.gov",
-        hostAlone: true,
-        otherOrigins: [],
-      });
+      const document = id("DOC-2026-0001");
+      w.inTx((tx) => keepIndexRows(w.fetching, tx, document, PAGE));
       // What is read of it later leaves too.
       w.net.on(INDEX, indexed([{ stamp: "20220101000000", digest: "B" }]));
       value(await archiveRows(w.fetching, ctx, named(), at(START)));
       const exporter = value(nameExporter(w.store, FETCH_PACKAGE.name));
-      const rows = value(exportRows(exporter, "corpus", FETCH_PACKAGE.name, "held_index_row", null, 100)).rows;
+      const leaving = () =>
+        value(exportRows(exporter, "corpus", FETCH_PACKAGE.name, "held_index_row", null, 100)).rows.map((held) => ({
+          ...held,
+        }));
       const row = {
         document,
         archive: "web.archive.org",
@@ -595,12 +590,16 @@ export const Cases = casesObject({
         media_type: "text/html",
         revisit: 0,
       };
-      assert.deepEqual(
-        rows.map((held) => ({ ...held })),
-        [
-          { ...row, archived_at: "20200101000000", digest: "A" },
-          { ...row, archived_at: "20220101000000", digest: "B" },
-        ],
-      );
+      assert.deepEqual(leaving(), [
+        { ...row, archived_at: "20200101000000", digest: "A" },
+        { ...row, archived_at: "20220101000000", digest: "B" },
+      ]);
+      // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+      w.inTx((tx) => forgetIndexRows(w.fetching, tx, document));
+      w.clock.advance(DAY);
+      w.net.on(INDEX, indexed([{ stamp: "20261222120000", digest: "C" }]));
+      const later = value(await archiveRows(w.fetching, ctx, named(), at(w.clock.now())));
+      assert.equal(later.rows.length, 3);
+      assert.deepEqual(leaving(), []);
     },
 });

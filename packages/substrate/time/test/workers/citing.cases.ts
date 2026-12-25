@@ -6,11 +6,14 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptTimeProposal,
   addParticipant,
+  askForDate,
   attest,
   chooseGoverning,
   type DatedFactId,
   datedFactsFor,
+  type Event,
   holdEvent,
+  holdEventFound,
   openTimeProposals,
   proposeToTime,
   readEvent,
@@ -54,6 +57,18 @@ async function citing(w: World, doc: string) {
         document: doc,
         requestedBy: request,
         facts: [{ passage, kind: "adopted", value: "2026-12-02", method: "read" }],
+      }),
+    askForDate: () => act(w, askForDate, { passage, kind: "signed", value: "2026-12-02", method: "read" }),
+    holdEventFound: () =>
+      act(w, holdEventFound, {
+        kind: "vote",
+        status: "scheduled",
+        passage: onPage(doc, 2),
+        date: { passage, kind: "hearing", value: "2026-12-02", method: "read" },
+        directness: "direct",
+        where: null,
+        concerns: [],
+        within: null,
       }),
     holdEvent: () =>
       act(w, holdEvent, { kind: "vote", status: "scheduled", attestation, where: null, concerns: [], within: null }),
@@ -127,8 +142,12 @@ export const Cases = casesObject({
       [
         ["meeting", undefined],
         ["adopted", UNCHECKED],
+        ["signed", UNCHECKED],
+        ["hearing", UNCHECKED],
       ],
     );
+    const { attestations } = written.holdEventFound as Event;
+    assert.deepEqual(attestations[0]?.unchecked, UNCHECKED);
     const read = value(await act(w, readEvent, { event: a.id }));
     assert.deepEqual(
       read.attestations.map((one) => ["testimony" in one.by, one.unchecked]),

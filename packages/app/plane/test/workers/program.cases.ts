@@ -1,5 +1,6 @@
 // The program over a case's own object: how it starts, how it is asked, and what is refused before any package is asked.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readingsUnready } from "@civicsmith/slice-export";
 import { restoreUnready } from "@civicsmith/slice-restore";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -25,6 +26,29 @@ const passes = (milliseconds: number) => new Promise((resolve) => setTimeout(res
 /** Asks for a file of a kind, by whatever is given in the place of what it is asked by. */
 const fileOf = (ask: Awaited<ReturnType<typeof started>>["ask"], kind: string, asked: object, headers = {}) =>
   ask(`${PATHS.files}/${kind}?asked=${encodeURIComponent(JSON.stringify(asked))}`, { headers });
+
+/** What stands in for the fleet's scanner, which finds nothing in any file. */
+async function findingNothing(given: RequestInfo, init?: RequestInit): Promise<Response> {
+  const request = new Request(given, init);
+  if (new URL(request.url).pathname !== "/scan")
+    return Response.json({ ok: false, code: "route-unknown", build: null });
+  const { targets } = (await request.json()) as { readonly targets: readonly { readonly digest: string }[] };
+  const now = new Date().toISOString();
+  const verdicts = targets.map(({ digest }) => ({
+    result: "clean",
+    digest,
+    tool: "clamav",
+    engine: "clamav",
+    engineFamily: ["clamav"],
+    engineVersion: "1.0",
+    signatures: { main: 1, daily: 2, bytecode: 3, published: now },
+    definitionsAt: null,
+    scannedAt: now,
+    latencyMs: 5,
+    reference: null,
+  }));
+  return Response.json({ ok: true, verdicts });
+}
 
 const FRAMED = { "content-type": "application/x-civicsmith-ask" };
 type Written<T> = { readonly written: T };
@@ -61,10 +85,6 @@ export const Cases = casesObject({
     assert.deepEqual(await refusal(await post(`"${"x".repeat(17 * 1024 * 1024)}"`)), [413, "request_too_large"]);
     const line = JSON.stringify({ op: "knock", args: { note: "x".repeat(1024 * 1024) }, bytesAt: ["file"] });
     assert.deepEqual(await refusal(await post(`${line}\nbytes`, FRAMED)), [413, "request_too_large"]);
-    assert.deepEqual(await refusal(await post({}, {}, PATHS.items)), malformed);
-    // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-    assert.deepEqual(await refusal(await post({ after: "x", limit: 5 }, {}, PATHS.items)), malformed, "of no producer");
-    assert.deepEqual(await refusal(await post({ producer: 7, limit: 5 }, {}, PATHS.items)), malformed);
     assert.deepEqual(await refusal(await ask(PATHS.offered)), malformed);
     const document = "INFO-none";
     const lacking: Readonly<Record<keyof FileAskedOf, readonly object[]>> = {
@@ -246,7 +266,6 @@ export const Cases = casesObject({
     });
     const each: readonly (readonly [string, RequestInit])[] = [
       [PATHS.ask, posted({ op: "own_facts", args: {} })],
-      [PATHS.items, posted({ limit: 5 })],
       [PATHS.offered, { method: "POST" }],
       [file, {}],
       [PATHS.signInPage, {}],
@@ -262,6 +281,110 @@ export const Cases = casesObject({
           const isNone = path.startsWith("/api/") && authorization !== `Bearer ${OPERATOR}`;
           assert.equal(counted, isNone ? 1 : 0, `${path} ${authorization} ${repeats}`);
         }
+  },
+
+  // canon:vm9by6 — The ancestors: every question and project reached upward by basis legs and citations, to a depth of six
+  // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+  "a document's task reaches a member's feed under the questions that rest on it, by their own words": async (
+    state,
+    env,
+  ) => {
+    const { post, store } = await started(state, env, {
+      CLAIM,
+      PROFILES: '["oakland-alameda"]',
+      FILE_SCANNER: { fetch: findingNothing } as never,
+    });
+    const claim = { oneTime: CLAIM, handle: "fay", password: PASSWORD };
+    assert.ok((await told(await post({ op: "claim", args: claim }))).ok);
+    const enter = async (handle: string): Promise<string> => {
+      const entered = await post({ op: "sign_in", args: { handle, password: PASSWORD } });
+      return entered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+    };
+    const fay = await enter("fay");
+    const does = async <T>(op: string, args: object, file: string | null = null, cookie = fay): Promise<T> => {
+      const line = JSON.stringify({ op, args, password: PASSWORD, ...(file === null ? {} : { bytesAt: ["bytes"] }) });
+      const said = await told(
+        file === null ? await post(line, { cookie }) : await post(`${line}\n${file}`, { ...FRAMED, cookie }),
+      );
+      assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
+      const value = said.value as { readonly written?: unknown };
+      return (value.written ?? value) as T;
+    };
+    await does("record_team", { team: "harbor-watch" });
+    const bytes = "The Board approved the lease.\n";
+    const { upload } = await does<{ upload: string }>("begin_upload", {
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+      bytes: bytes.length,
+      name: "minutes.txt",
+      mediaType: null,
+      arrival: { came: "given", from: "a clerk at the counter", where: null },
+      evidence: "document",
+      letter: "B",
+      weighing: { classification: "fact", criticality: "supporting" },
+      purpose: { question: null, project: null },
+      limitedTo: null,
+    });
+    await does("put_upload_part", { upload, index: 0 }, bytes);
+    const { document } = await does<{ document: string }>("finish_upload", { upload });
+    // Nothing cites a file before it is scanned and read, which takes as many firings as it takes.
+    const isRead = async () => {
+      const { state } = await does<{ state: { text: string; complete?: string } }>("text_of", { document });
+      return state.text === "read" && state.complete === "whole";
+    };
+    for (let fired = 0; fired < 100 && !(await isRead()); fired += 1) {
+      await store.alarm();
+      await passes(100);
+    }
+    const asks = { project: null, about: [], requirement: null, acknowledged: [], drafted: null };
+    const ask = async (question: string, project: string | null = null) =>
+      (await does<{ question: string }>("open_question", { question, ...asks, project })).question;
+    const cite = (question: string, rests: object) =>
+      does("cite_leg", {
+        question,
+        rests,
+        role: "supports",
+        stated: { capture: null, connection: null },
+        hunch: false,
+        note: null,
+        drafted: null,
+        limited: false,
+      });
+    const below = await ask("Was the lease put to a vote?");
+    const above = await ask("Did the Board keep to its own rules?");
+    await cite(below, { document, place: null });
+    await cite(above, { target: { kind: "inquiry", inquiry: below } });
+    // A question in a project of fay's that nobody else can see rests on the document too.
+    const { project } = await does<{ project: string }>("create_project", { name: "Mine", sight: null });
+    const kept = await ask("Who gave me this?", project);
+    await cite(kept, { document, place: null });
+    const { secret } = await does<{ secret: string }>("invite_member", { cover: "Bo", capabilities: ["contribute"] });
+    assert.ok(
+      (await told(await post({ op: "enroll", args: { invitation: secret, handle: "bo", password: PASSWORD } }))).ok,
+    );
+    type Homes = {
+      readonly cases: readonly { readonly id: string; readonly title: string; readonly depth: number }[];
+      readonly unknown: readonly string[];
+    };
+    const homes = async (cookie: string) => {
+      const asked = { order: "usual", class: "to_do", after: null, limit: 10 };
+      const { items } = await does<{ items: readonly { subject: object; homes: Homes }[] }>(
+        "read_feed",
+        asked,
+        null,
+        cookie,
+      );
+      const [item, ...others] = items;
+      assert.deepEqual([item?.subject, others], [{ kind: "document", id: document, title: "minutes.txt" }, []]);
+      const { cases = [], unknown = [] } = item?.homes ?? {};
+      return { cases: cases.map(({ id, title, depth }) => [id, title, depth]).sort(), unknown };
+    };
+    const open = [
+      [below, "Was the lease put to a vote?", 1],
+      [above, "Did the Board keep to its own rules?", 2],
+    ];
+    // The founder is given no task, so with no other administrator it is anybody's.
+    assert.deepEqual(await homes(await enter("bo")), { cases: [...open].sort(), unknown: ["out_of_sight"] });
+    assert.deepEqual(await homes(fay), { cases: [...open, [kept, "Who gave me this?", 1]].sort(), unknown: [] });
   },
 
   "a program missing what it needs to start says so to every request, and changes nothing": async (state, env) => {

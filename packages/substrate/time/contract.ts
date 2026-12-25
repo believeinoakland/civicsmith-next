@@ -3,9 +3,10 @@
 // sequence, a happening's "when" and timelines on read; holds declared flows (progressions, connection rules among
 // them as two-stage progressions in one table) and the stages real documents and events are placed in, deriving
 // missing and overdue stages on read; holds members' confirmation of the local calendar and offices, and bodies'
-// recurrences; and supplies the due date and calendar other dimensions' duties are counted on. Every day computation
-// is `found/civil-time`'s. It walks organisations' lines through `substrate/traverse`, and reads what higher packages
-// and slices know only through the slots below. Everything it holds is team-wide, in the meaning scope.
+// recurrences; supplies the due date and calendar other dimensions' duties are counted on; and holds what the
+// assistant proposes of them until a member decides. Every day computation is `found/civil-time`'s. It walks
+// organisations' lines through `substrate/traverse`, and reads what higher packages and slices know only through the
+// slots below. Everything it holds is team-wide, in the meaning scope.
 
 import type {
   BasisKind,
@@ -104,6 +105,7 @@ import {
   acceptTimeProposal as acceptTimeProposalImpl,
   addParticipant as addParticipantImpl,
   aliasAct as aliasActImpl,
+  askForDate as askForDateImpl,
   attest as attestImpl,
   chooseGoverning as chooseGoverningImpl,
   correctParticipant as correctParticipantImpl,
@@ -111,6 +113,7 @@ import {
   EVENT_ID as EVENT_IDImpl,
   eventForAct as eventForActImpl,
   eventsFor as eventsForImpl,
+  holdEventFound as holdEventFoundImpl,
   holdEvent as holdEventImpl,
   importSourceRows as importSourceRowsImpl,
   markDatedFactsStale as markDatedFactsStaleImpl,
@@ -217,9 +220,11 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what time is given (its work hold already bound with `TIME_WORK_KIND`); registers its event id kind as a row
  *  kind with `kernel/record` (an event is held while time holds it, standing or absorbed), its relationship kinds, its
- *  read and what it answers to a search (`TimeRecordType`, `TimeField`) with `kernel/dimension`, and the consumer
- *  `overdue-scan` with `kernel/scheduler` (it raises, once each, the stages and expected documents that came overdue on
- *  the local day since its last firing, idempotently); provides every op below; and returns the handle, or refuses.
+ *  read and what it answers to a search (`TimeRecordType`, `TimeField`) with `kernel/dimension`, and with
+ *  `kernel/scheduler` the consumer `overdue-scan` (it raises, once each, the stages and expected documents that came
+ *  overdue on the local day since its last firing, idempotently) and the consumer `when-rebuild` (it rebuilds,
+ *  idempotently, each event's when that rested on a dated fact since purged with its document, and sets off the cascade
+ *  over the event); provides every op below; and returns the handle, or refuses.
  *  Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const startTime: (
@@ -444,6 +449,57 @@ export type NotAMember = "not_a_member";
 /** The caller is not an administrator of the team. */
 export type NotAnAdministrator = "not_an_administrator";
 
+// ---- what time's acts take from outside ----
+
+/** A date as every act of time's takes it: a day, a minute or a second written plainly (`YYYY-MM-DD`,
+ *  `YYYY-MM-DDTHH:MM`, `YYYY-MM-DDTHH:MM:SS`), read in the jurisdiction's zone; an instant, in seconds and ending in
+ *  `Z`; or a date-time with its precision and zone, an EDTF band among them. This type and those after it only name
+ *  what an act takes as `unknown`: each act still judges what it is given, and refuses what is not of its shape. */
+export type DateGiven = string | AsJson<DateTime>;
+
+/** A date as a member reads it in a document, as `askForDate` takes it and `holdEventFound` takes its `date`: the
+ *  passage that states it, its kind, the date, and how it was read. */
+export type DateReadGiven = {
+  readonly passage: CitedPassage;
+  readonly kind: DatedFactKind;
+  readonly value: DateGiven;
+  readonly method: string;
+};
+
+/** One of the `facts` of `recordDatedFacts`: with the capture letter the reading earns, absent or `null` for
+ *  undetermined. */
+export type DatedFactGiven = DateReadGiven & { readonly grade?: "A" | "B" | "C" | null };
+
+/** An attestation as an act takes it, as `AttestedBy` says, `directness` being `direct` where absent. `setStatus` and
+ *  `setWhere` also take the id of one the event holds. */
+export type AttestationGiven =
+  | {
+      readonly datedFact: DatedFactId;
+      readonly passage: CitedPassage | null;
+      readonly directness?: "direct" | "reported";
+    }
+  | {
+      readonly testimony: { readonly basis: string; readonly date?: DateGiven | null };
+      readonly directness?: "direct" | "reported";
+    };
+
+/** One of the `rows` of `importSourceRows`, as a source publishes it: its status is `scheduled` where absent, and any
+ *  other part absent is none. The other acts take where an event took place as `Where` has it. */
+export type SourceRowGiven = {
+  readonly system: string;
+  readonly key: string;
+  readonly kind: EventKind;
+  readonly date: DateGiven | null;
+  readonly status?: EventStatus;
+  readonly where?: string | null;
+  readonly within?: string | null;
+  readonly participants?: readonly {
+    readonly entity: EntityId;
+    readonly role: Role;
+    readonly vote?: string | null;
+  }[];
+};
+
 // ---- dated facts ----
 
 /** A dated fact's kind, a closed list. */
@@ -464,11 +520,13 @@ export type DatedFactKind =
 /** A dated fact's id. Made only by time. */
 export type DatedFactId = Branded<string, "DatedFactId">;
 
-/** One thing a dated fact was drawn for: what asked for the document, a finding that cites it or a member's request; or
- *  the proposal a member took up, told where that proposal answers no request, or one the call may see, and to the
- *  member who took it up. */
+/** One thing a dated fact was drawn for: what asked for the document, a finding that cites it (an event held from it by
+ *  `holdEventFound` among them) or a member's request; the proposal a member took up, told where that proposal answers
+ *  no request, or one the call may see, and to the member who took it up; or the member who asked for the date
+ *  themselves (`askForDate`), told to that member alone. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
-export type DrawnFor = { readonly asked: Id<string> } | { readonly proposal: WorkProposalId };
+export type DrawnFor =
+  { readonly asked: Id<string> } | { readonly proposal: WorkProposalId } | { readonly member: Actor };
 
 /** A document's own stated date: which document and which passage, its kind, its value with its precision and zone
  *  (an imprecise date a band, never a guessed day), how it was read, and its grade on the capture scale. It is never
@@ -494,15 +552,16 @@ export type DatedFact = {
 /** The document was not cited or requested by a member: no dated fact is drawn from it. */
 export type DocumentNotRequested = "document_not_requested";
 
-/** Takes a document, what it was asked for, and the dates the slice that reads documents drew from it (each `{ passage,
- *  kind, value, method, grade }`: a passage of the document, the kind, the date with its precision and zone or written
- *  plainly in the jurisdiction's zone, how it was read, and the capture letter or `null`), and holds them as dated
- *  facts; one already held is answered, not held twice, and keeps each thing it was drawn for. What asked is something
- *  the call must see: a bundle other than the document with a standing edge to it, as a finding that cites it holds; or
- *  a row, as a member's request to interpret a part of it is, which the record can only say is held and seen, so that
- *  it is of this document is the caller's word. Drawn only for a document a member cites or requests, which is released
- *  for use. The scheduler is admitted, since that slice reads what a member asked for in the background. It carries no
- *  rung, on the ground of machinery. */
+/** Takes a document, what it was asked for, and the dates the slice that reads documents drew from it (each
+ *  `{ passage, kind, value, method, grade }`: a passage of the document, the kind, the date with its precision and zone
+ *  or written plainly in the jurisdiction's zone, how it was read, and the capture letter or `null`), and holds them as
+ *  dated facts; one already held is answered, not held twice, and keeps each thing it was drawn for; and where its
+ *  grade was undetermined, it takes a letter then given, with how it was read, and so does every attestation resting on
+ *  it. What asked is something the call must see: a bundle other than the document with a standing edge to it, as a
+ *  finding that cites it holds; or a row, as a member's request to interpret a part of it is, which the record can only
+ *  say is held and seen, so that it is of this document is the caller's word. Drawn only for a document a member cites
+ *  or requests, which is released for use. The scheduler is admitted, since that slice reads what a member asked for in
+ *  the background. It carries no rung, on the ground of machinery. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
 export const recordDatedFacts: Op<
@@ -511,6 +570,19 @@ export const recordDatedFacts: Op<
   ArgumentsMalformed | CitationRefused | PassageUnknown | DateMalformed | DocumentNotRequested,
   "authored"
 > = recordDatedFactsImpl;
+
+/** Takes a date as the member reads it in a document released for use (`DateReadGiven`), and holds it as a dated fact
+ *  for the member who asks, though nothing of theirs cites the document: their asking is what it is drawn for
+ *  (`DrawnFor`). Its grade is undetermined until `recordDatedFacts` gives the same date at the same passage with a
+ *  letter. One already held is answered with the grade it has, not held twice, and one that is stale stays marked. It
+ *  carries no rung, on the ground of an observation. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+export const askForDate: Op<
+  { readonly passage: unknown; readonly kind: string; readonly value: unknown; readonly method: string },
+  DatedFact,
+  ArgumentsMalformed | CitationRefused | NotAMember | PassageUnknown | DateMalformed,
+  "authored"
+> = askForDateImpl;
 
 /** Takes a document and the ids of dated facts it holds (at most 500), and marks as stale those that a new reading of
  *  it no longer gives, saying how many it marked: one the document does not hold, or that is marked already, is passed
@@ -585,12 +657,12 @@ export type EventStatus = "scheduled" | "canceled" | "postponed" | "rescheduled"
 export type AttestationId = Branded<string, "AttestationId">;
 
 /** What an attestation rests on: a captured document's dated fact, cited and its date never copied, with the passage
- *  that states the happening (its status, a participant or a relation; `null` where the dated fact's own passage
- *  does), which never gives the when; a source's own row with the source's identifier; or a member's testimony with
- *  its stated basis. A captured document attests only through a dated fact, drawn first by `recordDatedFacts`. An
- *  act given an attestation from outside takes `{ datedFact, passage }` or `{ testimony: { basis, date } }` (the date
- *  the testimony states, or `null`), either with `directness` (`direct` by default); a source's row attests only
- *  through `importSourceRows`. */
+ *  that states the happening (its status, a participant or a relation; `null` where the dated fact's own passage does),
+ *  which never gives the when; a source's own row with the source's identifier; or a member's testimony with its stated
+ *  basis. A captured document attests only through a dated fact, drawn first (`recordDatedFacts`, `askForDate`) or with
+ *  the event (`holdEventFound`). An act given an attestation from outside takes `{ datedFact, passage }` or
+ *  `{ testimony: { basis, date } }` (the date the testimony states, or `null`), either with `directness` (`direct` by
+ *  default); a source's row attests only through `importSourceRows`. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export type AttestedBy =
@@ -755,6 +827,44 @@ export const holdEvent: Op<
   | DateMalformed,
   "authored"
 > = holdEventImpl;
+
+/** Takes a happening a member found in a document, such as an agenda or minutes: the passage that states it, the date
+ *  that gives its when, whether the document states the happening directly or only reports it (`directness`, `direct`
+ *  or `reported`, as `Attestation` has it), and the rest as `holdEvent` takes it; and holds the event as the member's
+ *  act, attested by that document. The date is one the same document states: the id of a dated fact held of it, or the
+ *  date as the member reads it there (`DateReadGiven`), held as a dated fact as `askForDate` holds it, in the event's
+ *  own transaction. Either is then drawn for the event, which cites the document (`DrawnFor`). It carries no rung, on
+ *  the ground of an observation. */
+// canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
+// canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+export const holdEventFound: Op<
+  {
+    readonly kind: string;
+    readonly status: string;
+    readonly passage: unknown;
+    readonly date: unknown;
+    readonly directness: string;
+    readonly where: unknown;
+    readonly concerns: readonly string[];
+    readonly within: string | null;
+  },
+  Event,
+  | ArgumentsMalformed
+  | CitationRefused
+  | NotAMember
+  | VocabularyUnknown
+  | PassageUnknown
+  | PartUnknown
+  | EntityUnknown
+  | TextMalformed
+  | EventUnknown
+  | HypothesisCited
+  | HypothesesUnreadable
+  | WhenStale
+  | DateMalformed,
+  "authored"
+> = holdEventFoundImpl;
 
 /** Takes an event and a further attestation, and adds it, rebuilding the event's when in the same transaction. It
  *  carries no rung, on the ground of an observation. */

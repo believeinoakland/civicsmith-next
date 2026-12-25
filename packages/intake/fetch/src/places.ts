@@ -2,24 +2,26 @@
 // opens one for a single call or a run, and what of it is to be destroyed. What is remembered is the browser's own to
 // keep and to open; nothing here opens it alone.
 import type { Opening, OwnerName, SiteName } from "@civicsmith/fleet-browser";
-import { type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   BrowserRefusal,
+  Fetching,
   LoginAbsent,
   LoginKind,
   LoginOtherHost,
   NotRemembered,
   OpeningOver,
   SecretOther,
+  SignedInThrough,
   SignIn,
   SourcePlace,
 } from "../contract.ts";
 import { hostName } from "./address.ts";
 import { accept, refuse } from "./outcome.ts";
 import { browserRefusal, secretRefusal } from "./outlet.ts";
-import { type FetchState, runIn } from "./state.ts";
+import { FetchState, runIn } from "./state.ts";
 import { FORGETTING, HELD_PLACE, LOGIN, OPENING, OWNER, SIGN_IN } from "./tables.ts";
 
 export type Whose = SourcePlace["whose"];
@@ -222,4 +224,46 @@ export function mayUseTeams(state: FetchState, ctx: CallContext, member: Actor):
   } catch {
     return false;
   }
+}
+
+// ---- the places a document came through ----
+
+const holdPlace = (tx: Transaction, document: string, member: string, site: string, whose: string): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${HELD_PLACE} (document, member, site, whose) VALUES (${document}, ${member}, ${site}, ${whose}) ON CONFLICT DO NOTHING`,
+  );
+
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export function keepDocumentPlace(
+  fetching: Fetching,
+  tx: Transaction,
+  document: Id<string>,
+  through: SignedInThrough,
+): void {
+  const own = joinTransaction(tx, FetchState.of(fetching).store);
+  if ("document" in through) {
+    for (const row of runIn(
+      own,
+      sql`SELECT member, site, whose FROM ${HELD_PLACE} WHERE document = ${through.document}`,
+    ))
+      holdPlace(own, document, String(row.member), String(row.site), String(row.whose));
+    return;
+  }
+  const site = hostName(through.place.site);
+  if (site === null) throw new TypeError("fetch: a place a document came through names no site");
+  holdPlace(own, document, through.member, site, through.place.whose);
+}
+
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export function forgetPlacesOf(fetching: Fetching, tx: Transaction, document: Id<string>): void {
+  const state = FetchState.of(fetching);
+  const own = joinTransaction(tx, state.store);
+  for (const row of runIn(own, sql`SELECT member, site, whose FROM ${HELD_PLACE} WHERE document = ${document}`)) {
+    const member = String(row.member) as Actor;
+    const owner = ownerOf(state, member);
+    if (owner !== null)
+      forgetPlaceIn(state, own, { owner, member }, { site: String(row.site), whose: String(row.whose) });
+  }
+  runIn(own, sql`DELETE FROM ${HELD_PLACE} WHERE document = ${document}`);
 }

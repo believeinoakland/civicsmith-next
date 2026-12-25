@@ -1,14 +1,16 @@
 // What this package asks of the catalog, and what accounts do in the catalog's acts: a list taken may end loans and
-// brings the built-in AI, whose account the team is given; and a team's own AI removed takes the accounts on its plan.
+// brings the built-in AI, whose account the team is given; a team's own AI removed takes the accounts on its plan; and
+// one the gateway knows by another name has the keys given for it entered again.
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import { wake } from "./access.ts";
-import { type Account, accountsOnPlan, heldAccount, putAccount } from "./account.ts";
+import { type Account, accountsOnPlan, heldAccount, putAccount, putRefused } from "./account.ts";
 import { putRemoved } from "./connect.ts";
 import { endLoansBy } from "./loans.ts";
 import { mark, putMark } from "./marks.ts";
 import { forgotten } from "./outside.ts";
 import { TEAM } from "./owners.ts";
+import { emptyPlace, isEmptied } from "./places.ts";
 import { putChange, setting } from "./settings.ts";
 import { type AiState, MACHINE, type Put } from "./state.ts";
 import { ACCOUNT_NAME_MAX } from "./words.ts";
@@ -63,8 +65,9 @@ export function giveBuiltIn(state: AiState, put: Put, plans: readonly Catalog.Li
 
 // ---- in the catalog's acts ----
 
-/** What accounts do as a list is taken or a team's own AI removed. What those removed presented is no more in their
- *  rows, so it is done away with in the same turn as they went; what an act cut short leaves, the upkeep finds. */
+/** What accounts do as a list is taken, a team's own AI removed, or its name at the gateway corrected. What those
+ *  concerned presented is no more in their rows, so it is done away with in the same turn as it went; what an act cut
+ *  short leaves, the upkeep finds. */
 export function onPlans(state: AiState): Catalog.AccountsOnPlans {
   let leaving: readonly Account[] = [];
   return {
@@ -78,15 +81,27 @@ export function onPlans(state: AiState): Catalog.AccountsOnPlans {
         leaving = accountsOnPlan(state, plan);
         for (const held of leaving) putRemoved(state, put, held, by, aiName);
       }),
+    // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+    doorChanged: (tx, { plan, by }) =>
+      state.join(tx, (put) => {
+        leaving = accountsOnPlan(state, plan).filter((held) => putRefused(state, put, held));
+        for (const held of leaving) putChange(state, put, held.owner, by, "connection_refused", held.account, null);
+      }),
     settled: async (ctx: CallContext | null) => {
       const gone = leaving;
       leaving = [];
       for (const held of gone) {
         const now = heldAccount(state, held.account);
-        // A transaction that was undone removed none of them.
-        if (ctx !== null && now !== null && now.removed !== null) await forgotten(state, ctx, held);
+        if (ctx === null || now === null) continue;
+        if (now.removed !== null) await forgotten(state, ctx, held);
+        // The transaction may have been undone, and the account have changed since: of one that stands, only a place it
+        // has no more is emptied.
+        else
+          for (const place of [held.keyDue, held.place])
+            if (place !== now.place && place !== now.keyDue) await emptyPlace(state, place);
       }
       await wake(state);
     },
+    keysGone: (plan) => isEmptied(state, plan),
   };
 }

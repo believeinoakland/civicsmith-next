@@ -99,7 +99,7 @@ async function placed(
     case "key_at_gateway":
       return state.given.reach.keys === null
         ? refuse("key_store_unavailable")
-        : accept({ presents: { way: "key_at_gateway", due: await newPlace(state, by) }, give: null });
+        : accept({ presents: { way: "key_at_gateway", due: await newPlace(state, by, plan.plan) }, give: null });
     case "federated":
       return federatedAs(state, owner, given.name)?.provider === plan.provider
         ? accept({ presents: { way: "federated", federated: given.name }, give: null })
@@ -116,10 +116,19 @@ async function placed(
   }
 }
 
-/** Why what was readied can be presented no longer, or `null`: a place that took too long was emptied meanwhile, and a
- *  federated account serves one account of this copy's. */
-function overtaken(state: AiState, presents: Presents, by: C.AiAccountId | null): GivenCode | null {
-  if ("due" in presents) return keepPlace(state, presents.due) ? null : "key_store_unavailable";
+/** Why what was readied for a plan can be presented no longer, or `null`: a place that took too long was emptied
+ *  meanwhile, a key for the door the plan had then would go by none it has now, and a federated account serves one
+ *  account of this copy's. */
+function overtaken(
+  state: AiState,
+  presents: Presents,
+  { plan, keyDoor }: Catalog.ListedPlan,
+  by: C.AiAccountId | null,
+): GivenCode | null {
+  if ("due" in presents) {
+    const isSameDoor = JSON.stringify(state.catalog.now().plan(plan)?.keyDoor) === JSON.stringify(keyDoor);
+    return isSameDoor && keepPlace(state, presents.due) ? null : "key_store_unavailable";
+  }
   if (!("federated" in presents)) return null;
   const other = state.row(
     sql`SELECT 1 AS held FROM ${ACCOUNT} WHERE federated = ${presents.federated} AND removed_at IS NULL AND account <> ${by ?? ""}`,
@@ -163,7 +172,7 @@ export async function connectAccount(
   // A team's own AI may have been removed while the rest was waited for, and its plan with it.
   const still = planFor(state.catalog.now(), args.plan, args.given.way, true);
   if (!still.ok) return still;
-  const no = overtaken(state, presents, null);
+  const no = overtaken(state, presents, plan.value, null);
   if (no !== null) return refuse(no);
   const account = connectNew(state, ctx, { owner: stillMay.value, name, plan: args.plan, presents, told: args.told });
   await wake(state);
@@ -246,7 +255,7 @@ export async function reconnectAccount(
   const { presents, give } = readied.value;
   const now = await accountToSet(state, ctx, args.account);
   if (!now.ok) return now;
-  const no = overtaken(state, presents, args.account);
+  const no = overtaken(state, presents, plan.value, args.account);
   if (no !== null) return refuse(no);
   return accept({ account: (await replaced(state, ctx, now.value, presents, [])).account, give });
 }

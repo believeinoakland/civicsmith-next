@@ -335,8 +335,9 @@ export type AccountCode = ArgumentsMalformed | NotASession | AccountAbsent | Not
 // ---- an account ----
 
 /** Whether an account can present itself to its provider: it can; it waits for its key to be entered; its provider no
- *  longer honors what it presents, or its sign-in ended, so it is invalid and serves nothing until its owner connects
- *  it again; or it is the built-in AI, which needs nothing. */
+ *  longer honors what it presents, its sign-in ended, or an administrator corrected the gateway's name for the team's
+ *  own AI it is on, so it is invalid and serves nothing until its owner connects it again; or it is the built-in AI,
+ *  which needs nothing. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type Connection = "held" | "awaited" | "refused" | "not_needed";
 
@@ -740,7 +741,7 @@ export const removeAccount: Op<
 
 // ---- an account's settings ----
 
-/** The account has nothing to present yet, or its provider refused it, so it cannot be turned on. */
+/** The account has nothing to present yet, or has to be connected again (`Connection`), so it cannot be turned on. */
 export type NotConnected = "not_connected";
 /** Its provider may read and train on what is sent, and the warning as it now stands was not accepted. */
 // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
@@ -1266,13 +1267,14 @@ export type AttentionItem = Branded<string, "AttentionItem">;
  *  an account to connect again, `since` it was found to be so, for a federated one the start at which the deployment
  *  named it no more; one with no credit left at its provider; an account stopped; a warning that changed, or that a
  *  plan gained after the account was turned on, `since` the list that says so was taken; the list grown old, or no
- *  usable list at all; or re-testing switched off. What is told once has an `item` and is answered until the caller
- *  marks it seen: an alert reached; that an account's AI objected when told how the account is used, while use goes
- *  on, though the account was connected again or removed since; an AI or a plan that lapsed or ends on a day, among
- *  those an account of theirs serves; another model that answered than the one listed; a term that takes effect
- *  soon; an opened account that left a list of theirs; an account removed with the team's own AI it served; or a
- *  team test finished. Of an account that left a list neither which it was nor why or when is said, so a project
- *  that was hidden is not given away. */
+ *  usable list at all; a team's own AI whose name at the gateway an administrator is to give; or re-testing switched
+ *  off. What is told once has an `item` and is answered until the caller marks it seen: an alert reached; that an
+ *  account's AI objected when told how the account is used, while use goes on, though the account was connected again
+ *  or removed since; an AI or a plan that lapsed or ends on a day, among those an account of theirs serves; another
+ *  model that answered than the one listed; a term that takes effect soon; an opened account that left a list of
+ *  theirs; an account removed with the team's own AI it served; what Civicsmith made at the gateway for an AI since
+ *  removed, and could not take away; or a team test finished. Of an account that left a list neither which it was nor
+ *  why or when is said, so a project that was hidden is not given away. */
 // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
@@ -1283,6 +1285,7 @@ export type AttentionItem = Branded<string, "AttentionItem">;
 // canon:7fj7wj — Regular re-tests cover only the AIs teams use, within a monthly cap, and an administrator may switch them off
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 // canon:m8v6tg — A refusal never names a project the caller cannot see
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export type AiAttention =
   | {
       readonly about: "exploring";
@@ -1350,6 +1353,13 @@ export type AiAttention =
       readonly about: "account_removed";
       readonly item: AttentionItem;
       readonly removed: RemovedAccount;
+      readonly aiName: string;
+    }
+  | { readonly about: "gateway_name"; readonly ai: AiId }
+  | {
+      readonly about: "left_at_gateway";
+      readonly item: AttentionItem;
+      readonly gateway: GatewayProvider;
       readonly aiName: string;
     }
   | { readonly about: "list_old"; readonly fetched: Instant | null }
