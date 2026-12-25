@@ -61,9 +61,12 @@ const NICK = `(?:["“][\\p{L}]+["”])`;
 /** The roster words of the jurisdiction's language. */
 export function rosterWords(j: Jurisdiction): RosterWords {
   const PARTICLE = languagePiece(j, "name_particles");
-  const SUFFIX = `(?:,?\\s+${languagePiece(j, "name_suffixes")})`;
+  const suffixes = languagePiece(j, "name_suffixes");
+  const SUFFIX = `(?:,?\\s+${suffixes})`;
+  // A suffix is never taken for one more word of the name, which would leave its full stop behind.
+  const NEXT = `(?!${suffixes}(?![\\p{L}\\p{N}]))${WORD}`;
   // Two to four name words, optionally one quoted nickname and one generational suffix.
-  const NAME_SRC = `${WORD}(?:\\s+(?:${PARTICLE}\\s+)?(?:${NICK}\\s+)?${WORD}){1,3}${SUFFIX}?`;
+  const NAME_SRC = `${WORD}(?:\\s+(?:${PARTICLE}\\s+)?(?:${NICK}\\s+)?${NEXT}){1,3}${SUFFIX}?`;
   const ext = languagePiece(j, "extension_words");
   // A phone number in any numbering plan: one written with its country code (`+` and groups of digits), or a local
   // number of three digits and four, by a separator or a space, with its area code before it in parentheses or as
@@ -190,14 +193,18 @@ export function hasNameSpan(rw: RosterWords, s: string): boolean {
   return found;
 }
 
-/** Whether the whole string, trimmed and a trailing comma or semicolon aside, is one name-shaped span. */
-export function isName(rw: RosterWords, s: string): boolean {
+/** The one name-shaped span a whole string is, trimmed and without the comma or semicolon that set off what stood after
+ *  it, or null. A comma inside the name, before its suffix, stays. */
+export function wholeName(rw: RosterWords, s: string): string | null {
   const t = String(s)
     .trim()
     .replace(/[,;]+$/, "")
     .trim();
-  return !!t && rw.nameWhole.test(t) && cut(rw, t) === t;
+  return !!t && rw.nameWhole.test(t) && cut(rw, t) === t ? t : null;
 }
+
+/** Whether the whole string is one name-shaped span, as `wholeName` reads it. */
+export const isName = (rw: RosterWords, s: string): boolean => wholeName(rw, s) !== null;
 
 /** The leading name-shaped span of a string, or null. */
 export function leadingName(rw: RosterWords, s: string): string | null {

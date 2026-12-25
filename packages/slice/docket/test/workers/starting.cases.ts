@@ -19,7 +19,7 @@ export const Cases = casesObject({
     assert.deepEqual(C.startDocket(given), {
       ok: false,
       code: "registration_refused",
-      package: "intake/sources",
+      package: "intake/inbox",
       packageCode: "inbox_kind_taken",
     });
     assert.throws(() => C.docketMovedAfter({} as C.Docket, null, 1), TypeError);

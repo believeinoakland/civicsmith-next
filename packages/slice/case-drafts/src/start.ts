@@ -54,14 +54,14 @@ export const startCaseDrafts: typeof C.startCaseDrafts = (start) => {
     refuse("registration_refused", { package: name, packageCode: refused.code });
 
   // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
-  const inbox = bindInboxKind(start.sources, {
+  const inbox = bindInboxKind(start.inbox, {
     name: READING_KIND,
     bounds: READING_BOUNDS,
     bytesMax: 0,
     discardable: true,
     seen: (ctx, about) => entered(state, ctx, readAbout(about).project) !== null,
   });
-  if (!inbox.ok) return refusedBy("intake/sources", inbox);
+  if (!inbox.ok) return refusedBy("intake/inbox", inbox);
   state.inbox = inbox.value;
   const told = registerItemProducer(start.items, producer(state));
   if (!told.ok) return refusedBy("kernel/notice", told);

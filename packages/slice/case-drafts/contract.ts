@@ -20,7 +20,7 @@
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
-import type { ArrivalBounds, InboxId, Removed } from "@civicsmith/intake-inbox";
+import type { ArrivalBounds, Inbox, InboxId, Removed } from "@civicsmith/intake-inbox";
 import type { Sources } from "@civicsmith/intake-sources";
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
@@ -189,8 +189,8 @@ export type DemandKindReader = () => readonly string[];
 export type CoverReader = (member: Actor) => string | null;
 
 /** What case-drafts is given at startup: its store handle, which names no project yet; its holds on ops, the scheduler,
- *  work, bound with `DRAFTING_WORK`, and items, bound with `CASE_DRAFTS_ITEMS`; the handles of capture, of sources,
- *  whose inbox holds what a reader sends, of inquiry, bias, the published record and the public door, which stamps a
+ *  work, bound with `DRAFTING_WORK`, and items, bound with `CASE_DRAFTS_ITEMS`; the handles of capture, of the
+ *  inbox, which holds what a reader sends, of sources, of inquiry, bias, the published record and the public door, which stamps a
  *  file; authority's readers; the reader of a member's cover, for the file they save; the team's jurisdiction, in whose
  *  zone a day is read, and by which a telephone number or a street address is told in a name; the kinds of lawful demand
  *  its profiles list; the clock and the randomness every secret is drawn from. */
@@ -202,6 +202,7 @@ export type CaseDraftsStart = {
   readonly work: WorkHold;
   readonly items: ItemHold;
   readonly capturing: Capturing;
+  readonly inbox: Inbox;
   readonly sources: Sources;
   readonly inquiries: Inquiries;
   readonly bias: Bias;

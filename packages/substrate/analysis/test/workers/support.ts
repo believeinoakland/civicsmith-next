@@ -113,7 +113,6 @@ import {
   registerLayer,
 } from "@civicsmith/substrate-norms";
 import {
-  bindingReader,
   commitmentsReader,
   declareObligation,
   linkUse,
@@ -135,7 +134,6 @@ import {
   registerRosterSource,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
-import { registerBindingReader } from "@civicsmith/substrate-people";
 import {
   POLICIES_PACKAGE,
   type Policies,
@@ -638,7 +636,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerBindingResolver(money, bindingResolver(analysis)));
   value(registerRosterSource(organisations, "analysis", rosterSource(analysis)));
   value(registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)));
-  value(registerBindingReader(organisations, bindingReader(obligations)));
   value(registerCommitmentsReader(bindings, commitmentsReader(obligations)));
   value(registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)));
   await startScheduler(scheduler);

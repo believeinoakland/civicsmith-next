@@ -69,17 +69,23 @@ type Answered<F extends (...args: never[]) => Promise<unknown>> =
       : never
     : never;
 
+/** The export a folder holds, and whether it was begun by this run, which then said its kind. */
+type Held = { readonly id: string; readonly isBegunNow: boolean };
+
 class Taker {
   readonly #session: Session;
   readonly #civicsmith: Civicsmith;
   readonly #folder: CopyFolder;
   readonly #export: string;
+  /** Whether the kind of the copy is still to be said. */
+  #isKindUnsaid: boolean;
 
-  constructor(session: Session, civicsmith: Civicsmith, folder: CopyFolder, id: string) {
+  constructor(session: Session, civicsmith: Civicsmith, folder: CopyFolder, { id, isBegunNow }: Held) {
     this.#session = session;
     this.#civicsmith = civicsmith;
     this.#folder = folder;
     this.#export = id;
+    this.#isKindUnsaid = !isBegunNow;
   }
 
   /** The code answered is one of those the round is begun again for; any other ends the program. */
@@ -92,7 +98,14 @@ class Taker {
   }
 
   async progress() {
-    const shape = { completed: "any", tables: "list", uncarried: "list", markers: "list", renderings: "list" } as const;
+    const shape = {
+      kind: "text",
+      completed: "any",
+      tables: "list",
+      uncarried: "list",
+      markers: "list",
+      renderings: "list",
+    } as const;
     const asked = await ask(this.#civicsmith, exportProgress, { export: this.#export }, shape);
     return this.#answer(asked) ?? this.#session.refused("unreachable");
   }
@@ -161,7 +174,9 @@ class Taker {
   /** Takes every page still to be taken, and destroys those of tables that no longer travel. */
   // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
   async pages(torn: ReadonlySet<string>): Promise<boolean> {
-    const { completed, tables, uncarried, markers } = await this.progress();
+    const { kind, completed, tables, uncarried, markers } = await this.progress();
+    if (this.#isKindUnsaid) this.#session.kind(kind);
+    this.#isKindUnsaid = false;
     // A copy completed is not taken apart: it holds what the record no longer does, and only another is without it.
     if (completed !== null && (tables.some((one) => one.removed) || markers.some((one) => one.stale)))
       return this.#session.end(2, "program.outdated");
@@ -300,7 +315,7 @@ async function takingIn(
   civicsmith: Civicsmith,
   folder: CopyFolder,
   { address, reason }: TakeAsked,
-): Promise<string> {
+): Promise<Held> {
   const noted = await readText(folder, TAKING);
   if (noted.ok) {
     let taking: Partial<Taking> | null;
@@ -311,17 +326,18 @@ async function takingIn(
     }
     if (taking?.from !== address || typeof taking.export !== "string") return session.end(2, "program.folder_other");
     session.say("program.goes_on", { what: taking.export });
-    return taking.export;
+    return { id: taking.export, isBegunNow: false };
   }
   if (noted.code === "copy_unreadable") return session.end(2, "program.copy_unreadable");
   if ((await folder.size(MANIFEST)) !== null) return session.end(2, "program.folder_other");
-  const begun = await ask(civicsmith, beginExport, { reason }, { export: "text", ends: "text" });
+  const begun = await ask(civicsmith, beginExport, { reason }, { export: "text", kind: "text", ends: "text" });
   if (!begun.ok) return session.refused(begun.code);
-  const { export: id, ends } = begun.value;
+  const { export: id, kind, ends } = begun.value;
   const taking: Taking = { from: address, export: id };
   await session.kept(folder.write(TAKING, encode(canonicalJson(taking))));
   session.say("program.begun", { what: id, ends });
-  return id;
+  session.kind(kind);
+  return { id, isBegunNow: true };
 }
 
 /** What to take again for what a check found: every table of the package a torn row or history is of, since a text or a
@@ -345,8 +361,8 @@ function tornBy(verdict: ExportVerdict, tables: readonly Place[]): ReadonlySet<s
 export async function take(session: Session, path: string, asked: TakeAsked): Promise<ProgramStatus> {
   const civicsmith = await session.connect(asked.address);
   const folder = await session.folder(path, true);
-  const id = await takingIn(session, civicsmith, folder, asked);
-  const taker = new Taker(session, civicsmith, folder, id);
+  const held = await takingIn(session, civicsmith, folder, asked);
+  const taker = new Taker(session, civicsmith, folder, held);
   let torn: ReadonlySet<string> = new Set();
   let last: ExportVerdict | null = null;
   for (let round = 0; round < ROUNDS; round += 1) {
@@ -368,12 +384,13 @@ export async function take(session: Session, path: string, asked: TakeAsked): Pr
     const { renderings } = await taker.progress();
     const again = renderings.filter((one) => one.removed).map((one) => one.format);
     for (const format of new Set([...asked.formats, ...again])) await taker.rendering(format);
-    session.say("program.completed", { what: id });
+    session.say("program.completed", { what: held.id });
     session.verdict(last);
-    await session.leftOut(copyIn(folder));
+    await session.describe(copyIn(folder));
     return 0;
   }
   if (last === null || last.verdict !== "not_verified") return session.end(2, "program.restless");
   session.verdict(last);
+  await session.describe(copyIn(folder));
   return 1;
 }

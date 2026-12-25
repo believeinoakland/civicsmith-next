@@ -4,21 +4,16 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptOrganisationsProposal,
-  claimIdentity,
-  identityOf,
   linesOf,
   openOrganisationsProposals,
-  personFactsOf,
   proposeToOrganisations,
   readLine,
   recordLine,
-  recordPersonFact,
   sectorsOf,
   setSector,
 } from "../../contract.ts";
 import {
   act,
-  days,
   document,
   entity,
   line,
@@ -33,30 +28,14 @@ import {
   wrote,
 } from "./support.ts";
 
-type Cast = { readonly pat: string; readonly kim: string; readonly office: string; readonly town: string };
+type Cast = { readonly pat: string; readonly office: string; readonly town: string };
 
 const cast = async (w: World): Promise<Cast> => ({
   pat: await entity(w, "person", "Pat Lee"),
-  kim: await entity(w, "person", "Kim Ray"),
   office: await entity(w, "office", "Town Clerk"),
   town: await entity(w, "body", "Town of Harbor"),
 });
 
-const named = (c: Cast, a: unknown, b: unknown) => ({
-  a: c.pat,
-  b: c.kim,
-  kind: "same_as",
-  basis: { name: { a, b, directory: false } },
-  grade: "C",
-  note: "One name.",
-});
-const born = (c: Cast, cites: unknown) => ({
-  person: c.pat,
-  kind: "locality",
-  value: "Harbor",
-  valid: days(null, null),
-  cites,
-});
 const proposedLine = (c: Cast, doc: string) => ({
   line: { kind: "holds", from: c.pat, to: c.office, role: null, capacity: "elected", passage: onPage(doc) },
 });
@@ -64,26 +43,18 @@ const proposedPerson = (doc: string) => ({ person: { label: "Jo Park", passage: 
 const proposing = (w: World, proposal: unknown) =>
   act(w, proposeToOrganisations, { request: null, proposal }, w.ctx.assistant);
 
-/** Every act of organisations' that takes a passage, each citing the document given beside one that is in use. */
-const acts = (w: World, c: Cast, doc: string, good: string): Readonly<Record<string, () => Promise<unknown>>> => ({
+/** Every act of organisations' that takes a passage, each citing the document given. */
+const acts = (w: World, c: Cast, doc: string): Readonly<Record<string, () => Promise<unknown>>> => ({
   "a line": () => act(w, recordLine, lineArgs(c.pat, c.office, { basis: { passage: onPage(doc) } })),
   "a sector": () => act(w, setSector, { entity: c.town, sector: "government", basis: onPage(doc) }),
-  "a claim's first passage": () => act(w, claimIdentity, named(c, onPage(doc), onPage(good))),
-  "a claim's second passage": () => act(w, claimIdentity, named(c, onPage(good), onPage(doc))),
-  "a corroborated claim": () =>
-    act(w, claimIdentity, {
-      ...named(c, null, null),
-      basis: { corroborated: { a: onPage(good), b: onPage(doc), fact: { a: "LIN-2026-a", b: "LIN-2026-b" } } },
-    }),
-  "a person fact": () => act(w, recordPersonFact, born(c, onPage(doc))),
   "a proposed line": () => proposing(w, proposedLine(c, doc)),
   "a proposed person": () => proposing(w, proposedPerson(doc)),
 });
 
 /** Every act's answer: refused with the code, naming the document where `items`, or done where the code is `null`. */
 async function each(w: World, doc: string, code: string | null, why?: object): Promise<void> {
-  const [c, good] = [await cast(w), document(w)];
-  for (const [what, run] of Object.entries(acts(w, c, doc, good))) {
+  const c = await cast(w);
+  for (const [what, run] of Object.entries(acts(w, c, doc))) {
     const answer = (await run()) as { readonly ok: boolean; readonly code?: string; readonly items?: unknown };
     assert.equal(answer.ok ? null : answer.code, code, what);
     if (why !== undefined) assert.deepEqual(answer, { ok: false, code, items: [doc], ...why }, what);
@@ -141,19 +112,14 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const c = await cast(w);
-      const [doc, told] = [document(w), document(w)];
+      const doc = document(w);
       w.inside.set(doc, null);
       const marked = { ...onPage(doc), ...UNCHECKED };
       const held = await line(w, c.pat, c.office, { basis: { passage: onPage(doc) } });
       await wrote(w, setSector, { entity: c.town, sector: "government", basis: onPage(doc) });
-      await wrote(w, claimIdentity, named(c, onPage(doc), onPage(told)));
-      await wrote(w, recordPersonFact, born(c, onPage(doc)));
       w.heldFor.set(doc, "threat_found");
       assert.deepEqual((await looked(w, readLine, { line: held })).basis, { passage: marked });
       assert.deepEqual((await looked(w, sectorsOf, { entity: c.town }))[0]?.basis, marked);
-      assert.deepEqual((await looked(w, personFactsOf, { person: c.pat }))[0]?.cites, marked);
-      const { claims } = await looked(w, identityOf, { person: c.pat });
-      assert.deepEqual(claims[0]?.basis, { name: { a: marked, b: onPage(told), directory: false } });
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -179,7 +145,7 @@ export const Cases = casesObject({
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   "a document put out of use while an act waits is not cited by it, whichever act it is": async (s) => {
     const w = await world(s);
-    const [c, doc, good] = [await cast(w), document(w), document(w)];
+    const [c, doc] = [await cast(w), document(w)];
     for (const proposal of [proposedLine(c, doc), proposedPerson(doc)]) await proposing(w, proposal);
     const open = await looked(w, openOrganisationsProposals, { request: null, after: null, limit: 10 });
     heldWhileJudged(w, doc);
@@ -187,7 +153,7 @@ export const Cases = casesObject({
       `uptake ${n}`,
       () => act(w, acceptOrganisationsProposal, { proposal: id, taken: { uptake: "as_proposed" } }),
     ]);
-    for (const [what, run] of Object.entries({ ...acts(w, c, doc, good), ...Object.fromEntries(uptakes) })) {
+    for (const [what, run] of Object.entries({ ...acts(w, c, doc), ...Object.fromEntries(uptakes) })) {
       w.heldFor.delete(doc);
       assert.deepEqual(
         await run(),

@@ -59,6 +59,23 @@ async function seated(w: World) {
 }
 
 export const Cases = casesObject({
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  "no telephone number is taken into a line's title, and a title that only resembles an address is": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
+    const titled = (title: string) =>
+      act(w, recordLine, lineArgs(pat, office, { title, basis: { passage: onPage(doc) } }));
+    refusedWith(await titled("Clerk, tel. 555-0100"), "phone_in_text");
+    for (const title of [
+      "Clerk of the Harbor",
+      "Judge, Department 5 Superior Court",
+      "Presiding Justice, Division 3 Appellate Court",
+      "Commissioner, District 4 Park Place",
+    ])
+      value(await titled(title));
+  },
+
   // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
   // canon:xw2sj3 — Two-part grade
   "a member's line on their testimony is graded D in both parts, kept apart, and read back with every field": async (

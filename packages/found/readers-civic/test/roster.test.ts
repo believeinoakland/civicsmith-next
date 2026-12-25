@@ -160,6 +160,53 @@ test("a roster's rows are its lines as stated: a post's title and unit where a s
 });
 
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
+// canon:jcjkvd — References in a reading are carried as they appear, not resolved to entities here
+test("a name ends before the comma that sets off its title and keeps a comma of its own, and a line no staff title divides is kept whole", () => {
+  const lines = [
+    "Bo Birch, Harbour Master",
+    "Bo Birch, Jr., Harbour Master",
+    "Bo Birch Jr., Harbour Master",
+    "Harbour Master: Bo Birch, Jr., Ann Alder",
+    "Bo Birch, Jr.",
+    "Cy Cedar, Clerk",
+    "Ann Alder, PhD, Clerk",
+    "Birch, Bo",
+  ];
+  const text = lines.join("\n");
+  const j = heldJurisdiction("test-port-ellery");
+  const p = roster(synth(text), j);
+  const row = (line: number, r: object) => {
+    const offset = lines.slice(0, line).join("\n").length + (line ? 1 : 0);
+    return { ...r, source: { kind: "doc-para", ref: `o${offset}`, offset } };
+  };
+  const title = "Harbour Master";
+  assert.deepEqual(p.rows, [
+    row(0, { name: "Bo Birch", title }),
+    row(1, { name: "Bo Birch, Jr.", title }),
+    row(2, { name: "Bo Birch Jr.", title }),
+    row(3, { name: "Bo Birch, Jr.", title }),
+    row(3, { name: "Ann Alder", title }),
+    row(4, { name: "Bo Birch, Jr." }),
+    row(5, { line: "Cy Cedar, Clerk", why: "name_not_divided" }),
+    row(6, { line: "Ann Alder, PhD, Clerk", why: "name_not_divided" }),
+  ]);
+  assert.deepEqual([p.divided, p.whole], [6, 2]);
+  assert.deepEqual(
+    chart(synth(text), j).posts.map((x) => x.name),
+    ["Bo Birch", "Bo Birch, Jr.", "Bo Birch Jr.", undefined],
+  );
+  const d = directoryPersonRefs(
+    lines.slice(0, 3).map((line, i) => ({ key: `k${i}`, line })),
+    j,
+  );
+  assert.deepEqual(Array.isArray(d) && d.map((x) => "name" in x && x.name), [
+    "Bo Birch",
+    "Bo Birch, Jr.",
+    "Bo Birch Jr.",
+  ]);
+});
+
+// canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
 test("the measured charts match, certain only on the jurisdiction's chart words, and nothing else does", () => {
   const want = {
     chart_opd: "certain",

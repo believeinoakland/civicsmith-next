@@ -240,6 +240,8 @@ export const person: Screen<Reads, Memory> = {
     statedBy: "",
     claimBasis: "",
     ground: "",
+    removing: "",
+    removed: "",
     stated: "",
     made: { state: 0, tie: 0, claim: 0, alias: 0, body: 0, register: 0, remove: 0 },
     unmatched: [],
