@@ -1674,8 +1674,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **807** [What counts as a member's reason in the last four packages of the substrate](rulings/807.md). 25 December, a session, under Bob's delegation
 - **808** [What is found is listed where a better document is held, by the words of its link](rulings/808.md). 25 December, a session, under Bob's delegation
 - **809** [A lesser document stands behind the later one on its page, and says why it is here](rulings/809.md). 25 December, a session, under Bob's delegation
-- **810** [What a member sees and chooses of a figure's standing and states](rulings/810.md). 25 December, a session, under Bob's delegation; how a fiscal year is asked for isn't settled there
+- **810** [What a member sees and chooses of a figure's standing and states](rulings/810.md). 25 December, a session, under Bob's delegation; how a fiscal year is asked for is a flaw to mend
 - **811** [How a choice reaches a contract's money, and a table's standing its facts](rulings/811.md). 25 December, a session, under Bob's delegation
+- **812** [How the question family does what its contracts say](rulings/812.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
