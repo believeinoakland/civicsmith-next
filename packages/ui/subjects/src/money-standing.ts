@@ -1,7 +1,7 @@
 // How settled its source says that a figure is: shown in the source's own words with the passage, and asked for, as a
 // figure is read in and of one held already.
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { FactStanding, MoneyFact, StandingAsked } from "@civicsmith/substrate-money";
 import {
   act,
@@ -23,19 +23,28 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { chooseSource } from "./choosing.ts";
-import type { Known } from "./money-graph.ts";
-import { type FactAsked, type MoneyView, settledAgain } from "./money-page.ts";
+import { type FactAsked, type Known, type MoneyView, settledAgain } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, gapless, inLine, menuAtOnce, type Names, note, passageNamed } from "./parts.ts";
 
 export const STANDINGS = ["partial", "preliminary", "final", "amended"] as const;
 const UNDETERMINED = "undetermined";
+/** What a member chooses to say that they haven't looked, so that a choice made by mistake can be taken back. */
+const NOT_LOOKED = "not_looked";
+const WHY = {
+  not_stated: "screen.money.standing-not-stated",
+  not_read: "screen.money.standing-not-read",
+  row_says_other: "screen.money.standing-row-other",
+} as const satisfies Readonly<Record<Extract<FactStanding, { readonly why: string }>["why"], WordKey>>;
 
-/** A standing in the word for it and the source's own words, for a line where the passage would not fit; or `null` where
- *  nothing is known of it. */
+/** A standing in the word for it and the source's own words, for a line where the passage would not fit; or that it is
+ *  undetermined, with why. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
-export const standingBrief = (is: FactStanding): View | null =>
-  is.standing === UNDETERMINED ? null : inLine(said(codeWord("calc.standing", is.standing)), quoted(is.words));
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+export const standingBrief = (is: FactStanding): View =>
+  is.standing === UNDETERMINED
+    ? undetermined(said(WHY[is.why]))
+    : inLine(said(codeWord("calc.standing", is.standing)), quoted(is.words));
 const quoted = (words: string): View => together(called("“"), written(words), called("”"));
 
 /** The same in full, with the passage that says so; or that it is undetermined, and why, never that it is final. */
@@ -56,10 +65,13 @@ export const standingFields = ({ memory, remember, readings }: MoneyView, where:
     menuAtOnce(
       `settled-${memory.made}`,
       "screen.money.standing",
-      [...STANDINGS, UNDETERMINED].map((value) => ({
-        value,
-        words: said(codeWord("calc.standing", value as (typeof STANDINGS)[number] | typeof UNDETERMINED)),
-      })),
+      [
+        ...([...STANDINGS, UNDETERMINED] as const).map((value) => ({
+          value,
+          words: said(codeWord("calc.standing", value)),
+        })),
+        ...(memory.settling === "" ? [{ value: NOT_LOOKED, words: said("screen.money.standing-not-looked") }] : []),
+      ],
       memory.settled,
       (settled) => remember({ settled }),
       memory.settling === "" ? "screen.money.standing-help" : "screen.money.standing-help-held",
@@ -83,14 +95,14 @@ export const standingFields = ({ memory, remember, readings }: MoneyView, where:
           }),
         ),
   );
-/** What was given there, as the acts take it, `null` where nothing was chosen; or what is missing of it. Where no passage
+/** What was given there, as the acts take it, `null` where nothing was chosen or they haven't looked; or what is missing of it. Where no passage
  *  is chosen for it, the figure's own is the one that says so (`own`), or the row that the figure stands in. */
 export function standingGiven(
   { memory }: MoneyView,
   { typed }: Given,
   own: MoneyFact["source"] | { readonly passage: object },
 ): { readonly standing: StandingAsked | null } | { readonly missing: Phrase } {
-  if (memory.settled === "") return { standing: null };
+  if (memory.settled === "" || memory.settled === NOT_LOOKED) return { standing: null };
   if (memory.settled === UNDETERMINED) return { standing: { standing: UNDETERMINED } };
   const words = typed(`settled-words-${memory.made}`).trim();
   if (words === "") return { missing: "screen.money.standing-words-needed" };

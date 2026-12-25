@@ -6,6 +6,7 @@ import type { AmountCheck, SumChosenAsked, WaitsOn } from "@civicsmith/substrate
 import {
   called,
   facts,
+  field,
   fold,
   hint,
   layout,
@@ -24,10 +25,10 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { amountOf, type ChecksRead, checkKey, type FactLabels, type MoneyView } from "./money-page.ts";
+import { amountOf, type Called, type ChecksAt, type ChecksRead, checkKey, type MoneyView } from "./money-page.ts";
 import { STANDINGS, standingBrief } from "./money-standing.ts";
-import { figureNamed, oneOrTwo, TAKEN_MOST } from "./money-states.ts";
-import { atTimes, dateShown, gapless, inLine, moneyAt, note } from "./parts.ts";
+import { figureNamed, figureParts, oneOrTwo, orderSaid, sourceOf, TAKEN_MOST } from "./money-states.ts";
+import { atTimes, dateShown, gapless, inLine, menuAtOnce, moneyAt, note } from "./parts.ts";
 
 /** How far something was looked for. */
 export const LEVELS = {
@@ -76,29 +77,34 @@ function countedSo({ chosen: { states, facts: apart, resolution } }: AmountCheck
 /** A choice for the sums of one check, where it is drawn (`at`, which tells its buttons from another's). */
 type Choosing = {
   readonly at: string;
-  readonly labels: FactLabels | undefined;
+  readonly known: Called;
   readonly chosen: SumChosenAsked;
   readonly choose: (chosen: SumChosenAsked) => void;
 };
 /** What a member says or chooses before the sums can be told, all that is waited for shown and nothing leading. */
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
-function waiting(waits: readonly WaitsOn[], { at, labels, chosen, choose }: Choosing): readonly ViewPart[] {
+function waiting(waits: readonly WaitsOn[], { at, known, chosen, choose }: Choosing): readonly ViewPart[] {
   const states = waits.flatMap((one) => ("states" in one ? one.states : []));
   const standings = STANDINGS.filter((one) => states.some(({ standing }) => standing.standing === one));
   /** One rule for every figure that has several states: what was chosen for these by itself gives way to it. */
   const chooseAll = (by: NonNullable<SumChosenAsked["states"]>): void =>
     choose({ ...chosen, states: by, facts: chosen.facts.filter((id) => !states.some(({ fact }) => fact === id)) });
   return [
-    ...waits.map((one, nth): ViewPart => {
+    ...waits.map((one): ViewPart => {
       if (one.why === "period_asked_unread") return undetermined(said(codeWord("money-sums", one.why)));
       if (one.why === "one_or_two_unsaid") {
         // More than one act takes are said of on their own pages, some at a time.
         const isMany = one.facts.length > TAKEN_MOST;
         return subsection(
           "screen.money.wait-one-or-two",
-          list(one.facts.map((id) => figureNamed(labels, id))),
+          layout(
+            "sheet",
+            ...one.facts.map((id) =>
+              row({ key: `${at}-unsaid-${id}`, mark: withIcon("money"), ...figureParts(known, id) }),
+            ),
+          ),
           note(one.facts.length > 2 ? "screen.money.wait-some-only" : "screen.money.may-be-one-says"),
-          isMany ? null : layout("acts", ...oneOrTwo(`${at}-waits-${nth}`, one.facts)),
+          isMany ? null : layout("acts", ...oneOrTwo(`${at}-waits`, one.facts)),
         );
       }
       return subsection(
@@ -106,12 +112,13 @@ function waiting(waits: readonly WaitsOn[], { at, labels, chosen, choose }: Choo
         note(codeWord("calc", one.why)),
         layout(
           "sheet",
-          ...one.states.map(({ fact, figure, standing }) =>
-            row({
+          ...one.states.map((of) => {
+            const { fact, figure, standing } = of;
+            return row({
               key: `${at}-${fact}`,
               mark: withIcon("money"),
               words: strong(link(moneyAt(fact), called(amountOf({ figure })))),
-              beneath: standingBrief(standing) ?? said("screen.money.standing-none"),
+              beneath: [standingBrief(standing), sourceOf(known, fact), orderSaid(of, one.states)],
               end: press({
                 key: "count",
                 label: "screen.money.count-this",
@@ -122,8 +129,8 @@ function waiting(waits: readonly WaitsOn[], { at, labels, chosen, choose }: Choo
                     facts: [...chosen.facts.filter((id) => !one.states.some((other) => other.fact === id)), fact],
                   }),
               }),
-            }),
-          ),
+            });
+          }),
         ),
       );
     }),
@@ -149,15 +156,82 @@ function waiting(waits: readonly WaitsOn[], { at, labels, chosen, choose }: Choo
   ];
 }
 
-/** One check, and beneath it what it waits for, what was chosen for it and which figures it counted. */
-function checkOn(
-  one: AmountCheck,
-  labels: FactLabels | undefined,
+const NOTHING_TO_ADD: ReadonlySet<Extract<AmountCheck, { readonly undetermined: string }>["undetermined"]> = new Set([
+  "no_threshold_stated",
+  "no_paid_held",
+  "no_committed_held",
+  "no_signed_held",
+  "no_award_held",
+  "no_change_order_held",
+  "nothing_counts",
+]);
+/** The periods a member may ask for by their length alone. A fiscal year is asked for by its two days, since the same words
+ *  mean another year for another body. */
+const UNITS = ["day", "week", "month", "quarter", "year"] as const;
+const [NATURAL, NAMED] = ["natural", "named"] as const;
+/** Asking for the period that the sums of a check are over: at once by its length, or by its first and last day. */
+// canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
+function overAsked(
+  { memory, remember }: MoneyView,
+  key: string,
   at: string,
   chosen: SumChosenAsked | undefined,
   choose: (chosen: SumChosenAsked) => void,
 ): View {
-  const named = (id: string): View => figureNamed(labels, id);
+  const naming = memory.naming?.key === key ? memory.naming : null;
+  const resolution = chosen?.resolution ?? null;
+  const ask = (over: { readonly unit: string; readonly start?: string; readonly end?: string } | null): void =>
+    choose({ ...(chosen ?? NOTHING), resolution: over === null ? null : { by: "asked", over } });
+  const [from, to] = [`over-from-${key}`, `over-to-${key}`];
+  return fold(
+    `over-${at}`,
+    "screen.money.over",
+    together(
+      menuAtOnce(
+        `over-${key}`,
+        "screen.money.over-which",
+        [
+          { value: NATURAL, words: said(codeWord("calc", NATURAL)) },
+          ...[...UNITS, NAMED].map((unit) => ({ value: unit, words: said(codeWord("civil-time.period-unit", unit)) })),
+        ],
+        naming !== null ? NAMED : resolution?.by === "asked" ? (resolution.over?.unit ?? "") : "",
+        (unit) =>
+          unit === NAMED ? remember({ naming: { key, missing: false } }) : ask(unit === NATURAL ? null : { unit }),
+        "screen.money.over-help",
+      ),
+      naming === null
+        ? null
+        : together(
+            field({ name: from, label: "screen.money.period-from", takes: "day" }),
+            field({ name: to, label: "screen.money.period-to", takes: "day" }),
+            naming.missing ? note("screen.money.over-needed") : null,
+            layout(
+              "acts",
+              press({
+                key: `${at}-over`,
+                label: "screen.money.suggested-accept",
+                means: "screen.money.count-means",
+                does: ({ typed }) => {
+                  const [start, end] = [typed(from), typed(to)];
+                  if (start === "" || end === "") remember({ naming: { key, missing: true } });
+                  else ask({ unit: NAMED, start, end });
+                },
+              }),
+            ),
+          ),
+    ),
+  );
+}
+
+/** One check, and beneath it what it waits for, what was chosen for it and which figures it counted. */
+function checkOn(
+  one: AmountCheck,
+  known: Called,
+  at: string,
+  chosen: SumChosenAsked | undefined,
+  choose: (chosen: SumChosenAsked) => void,
+  over: ViewPart,
+): View {
   const isOpen = "undetermined" in one;
   const suggested = isOpen ? one.suggested : null;
   return together(
@@ -177,7 +251,7 @@ function checkOn(
               ],
       }),
     ),
-    ...(isOpen ? waiting(one.waitsOn, { at, labels, chosen: chosen ?? NOTHING, choose }) : []),
+    ...(isOpen ? waiting(one.waitsOn, { at, known, chosen: chosen ?? NOTHING, choose }) : []),
     // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
     suggested === null
       ? null
@@ -198,16 +272,22 @@ function checkOn(
             }),
           ),
         ),
+    // A check that holds nothing of a side, or no share, is told no more by a period.
+    isOpen && NOTHING_TO_ADD.has(one.undetermined) ? null : over,
     chosen === undefined && one.counted.length === 0 ? null : countedSo(one),
     one.leftOut.length === 0
       ? null
       : subsection(
           "screen.money.left-out",
-          list(one.leftOut.map(({ fact, why }) => inLine(named(fact), said(codeWord("money-sums", why))))),
+          list(one.leftOut.map(({ fact, why }) => inLine(figureNamed(known, fact), said(codeWord("money-sums", why))))),
         ),
     one.counted.length === 0
       ? null
-      : fold(`counted-${at}`, "screen.money.counted", list(one.counted.map((id) => named(id)))),
+      : fold(
+          `counted-${at}`,
+          "screen.money.counted",
+          list(one.counted.map((id) => figureNamed(known.labels === undefined ? {} : { labels: known.labels }, id))),
+        ),
   );
 }
 
@@ -216,27 +296,28 @@ function checkOn(
 // canon:183v1s — Committed against paid states what was found and at what level, and concludes nothing
 // canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
 export const checksOn = (
-  { memory, remember, readings }: MoneyView,
-  { contract, at }: { readonly contract: string; readonly at: "page" | "form" },
+  view: MoneyView,
+  { contract, at }: { readonly contract: string; readonly at: ChecksAt },
   checks: Reading<ChecksRead> | undefined,
-): View =>
-  state(
+): View => {
+  const { memory, remember, readings } = view;
+  return state(
     checks ?? { is: "waiting" },
-    ({ given, more }) =>
+    ({ given, ...known }) =>
       together(
         ...given.map((plain) => {
           const { check } = plain;
-          const key = checkKey(contract, check);
+          const key = checkKey(at, contract, check);
           const chosen = memory.counts[key];
-          const drawn = (one: AmountCheck, { labels }: ChecksRead["more"]): View =>
-            checkOn(one, labels?.is === "read" ? labels.value : undefined, `${at}-${check}`, chosen, (next) =>
-              remember({ counts: { ...memory.counts, [key]: next } }),
-            );
-          if (chosen === undefined) return drawn(plain, more);
+          const choose = (next: SumChosenAsked): void =>
+            remember({ counts: { ...memory.counts, [key]: next }, naming: null });
+          const drawn = (one: AmountCheck, of: Called): View =>
+            checkOn(one, of, `${at}-${check}`, chosen, choose, overAsked(view, key, `${at}-${check}`, chosen, choose));
+          if (chosen === undefined) return drawn(plain, known);
           return together(
             state(atTimes(readings[`counts-${key}`]) ?? { is: "waiting" }, (came) => {
               const one = came.given.find((other) => other.check === check);
-              return one === undefined ? null : drawn(one, came.more);
+              return one === undefined ? null : drawn(one, came);
             }),
             layout(
               "acts",
@@ -246,7 +327,10 @@ export const checksOn = (
                 means: "screen.money.count-undo-means",
                 tone: "quiet",
                 does: () =>
-                  remember({ counts: Object.fromEntries(Object.entries(memory.counts).filter(([is]) => is !== key)) }),
+                  remember({
+                    counts: Object.fromEntries(Object.entries(memory.counts).filter(([is]) => is !== key)),
+                    naming: null,
+                  }),
               }),
             ),
           );
@@ -255,3 +339,4 @@ export const checksOn = (
       ),
     { none: ({ given }) => given.length === 0, empty: note("screen.money.checks-none") },
   );
+};

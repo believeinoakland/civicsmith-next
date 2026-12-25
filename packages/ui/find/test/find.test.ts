@@ -444,6 +444,7 @@ test("a figure found is recorded as settled as its document calls it, in its wor
     }) as { readonly standing?: unknown; readonly missing?: unknown };
   };
   assert.equal(sent({}).standing, null);
+  assert.equal(sent({ standing: "not_looked" }).standing, null);
   assert.deepEqual(sent({ standing: "undetermined" }).standing, { standing: "undetermined" });
   assert.deepEqual(sent({ standing: "final" }), { missing: "screen.find-in.money-standing-words-needed" });
   const said = { standing: "preliminary", "standing-words": "unaudited" };

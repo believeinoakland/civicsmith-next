@@ -17,11 +17,14 @@ import type { AmountCheck, Reconciled, SumChosenAsked } from "@civicsmith/substr
 import {
   type Ask,
   called,
+  each,
+  link,
   look,
   type Reading,
   type ScreenView,
   said,
   taken,
+  together,
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
@@ -29,17 +32,18 @@ import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import {
   type Bundle,
-  bundled,
   dateShown,
   entityNamed,
   figureText,
   formButton,
   type Ids,
   inLine,
+  moneyAt,
   type Named,
   type Names,
   named,
   namedWith,
+  passageNamed,
   type Turned,
 } from "./parts.ts";
 import type { EventsRead } from "./timeline-page.ts";
@@ -62,8 +66,11 @@ export type Memory = {
   readonly settledBy: Looking<Source>;
   /** The figure held already of which that is being said; empty for none. */
   readonly settling: string;
-  /** What the member chose for the sums of one check, by the check of a contract that it is chosen for (`checkKey`). */
+  /** What the member chose for the sums of one check, by the place, the contract and the check that it is chosen for
+   *  (`checkKey`). */
   readonly counts: Readonly<Record<string, SumChosenAsked>>;
+  /** The check for which they are giving a period by its two days, and whether one of these was missing. */
+  readonly naming: { readonly key: string; readonly missing: boolean } | null;
   /** The figures read or brought in here that no act of the trail names yet. */
   readonly beside: readonly string[];
   /** The figure whose authority is asked for, and the two that are compared; empty for none. */
@@ -96,6 +103,7 @@ export const BEGUN: Memory = {
   settledBy: NOWHERE,
   settling: "",
   counts: {},
+  naming: null,
   beside: [],
   chain: "",
   pair: null,
@@ -106,15 +114,9 @@ export const BEGUN: Memory = {
 };
 /** What a form leaves behind once it was sent or closed: nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export const cleared = ({ made, whom, counts }: Memory): Partial<Memory> => ({
-  made: made + 1,
-  // What was chosen for the sums of the contract named in the form was for the answer that goes with it.
-  counts:
-    whom.contract.chosen === null
-      ? counts
-      : Object.fromEntries(
-          Object.entries(counts).filter(([key]) => !key.startsWith(checkKey(whom.contract.chosen?.id ?? "", ""))),
-        ),
+export const cleared = (memory: Memory): Partial<Memory> => ({
+  made: memory.made + 1,
+  ...uncountedInForm(memory),
   source: NOWHERE,
   whom: BEGUN.whom,
   turnedBrought: [],
@@ -126,6 +128,14 @@ export const cleared = ({ made, whom, counts }: Memory): Partial<Memory> => ({
   settling: "",
 });
 
+/** What was chosen in the form for the sums of a contract is for the answer that stands there: it goes with the contract,
+ *  and with the form. What was chosen on the page of a contract stays. */
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+export const uncountedInForm = ({ counts, naming }: Memory): Pick<Memory, "counts" | "naming"> => ({
+  counts: Object.fromEntries(Object.entries(counts).filter(([key]) => !key.startsWith("form/"))),
+  naming: naming?.key.startsWith("form/") ? null : naming,
+});
+
 /** What is remembered as the form about how settled a figure is opens beneath it, or closes: any other form is closed. */
 export const settledAgain = (memory: Memory, settling: string): Partial<Memory> => ({
   ...cleared(memory),
@@ -133,11 +143,19 @@ export const settledAgain = (memory: Memory, settling: string): Partial<Memory> 
   settling,
 });
 
-/** A figure as read, with what the figures that it may be one with, or was said not to be, are called. */
-export type FactAsked = Named<FactRead> & { readonly labels?: FactLabels };
+/** A figure, with the names of what it names. */
+export type Known = { readonly fact: MoneyFact; readonly names: Names };
+/** What is known of figures that something names by their ids: what each is called; and, of those that a member is to tell
+ *  apart, the figure itself, with the document it was read from. One that is not among `sources` was not asked for. */
+export type Called = {
+  readonly labels?: FactLabels;
+  readonly sources?: Readonly<Record<string, Reading<Known>>>;
+};
+/** A figure as read, with what is known of the others that its answer names. */
+export type FactAsked = Named<FactRead> & Called;
 export type SetRead = Bundle<MoneySet, Readonly<Record<string, FactAsked>>>;
-/** The checks of a contract, with what the figures that they name are called. */
-export type ChecksRead = Bundle<readonly AmountCheck[], { readonly labels?: FactLabels }>;
+/** The checks of a contract, with what is known of the figures that they name. */
+export type ChecksRead = { readonly given: readonly AmountCheck[] } & Called;
 export type FactLabels = readonly { readonly id: string; readonly label: FactLabel | null }[];
 export type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
 export type Reads = {
@@ -169,7 +187,11 @@ export type Reads = {
 } & {
   /** The checks of a contract again, by what the member chose for one of them. */
   readonly [K in `counts-${string}`]?: ChecksRead;
+} & {
+  /** Each of the two that are compared: neither need stand on the page that the list is turned to. */
+  readonly [K in `compared-${string}`]?: Known;
 };
+
 export type MoneyView = ScreenView<Reads, Memory>;
 
 /** The ids of what this screen is of begin with their kind. */
@@ -199,16 +221,56 @@ export const factIds = (all: readonly MoneyFact[]): Ids => ({
     ...("words" in standing && standing.passage !== null ? [standing.passage.document] : []),
   ]),
 });
-export const askFact = (fact: string): Ask<FactAsked> =>
-  taken(
+/** Asks for a figure, and for what is known of the others that its answer names: of the first `most` of these, but those
+ *  that are asked for beside it (`but`), the figure itself too, since its source tells it from another like it. */
+export const askFact = (fact: string, most = SOURCES_MOST, but: readonly string[] = []): Ask<FactAsked> => {
+  const others = ({ states: { states, others: apart, said: acts }, mayBeOne }: FactRead): readonly string[] =>
+    [
+      ...states.map((one) => one.fact),
+      ...mayBeOne.facts,
+      ...apart,
+      ...acts.flatMap(({ facts }) => facts as readonly string[]),
+    ].filter((id) => id !== fact);
+  const told = (read: FactRead): readonly string[] =>
+    others(read)
+      .filter((id) => !but.includes(id))
+      .slice(0, most);
+  return taken(
     namedWith(
       look(OPS.readFact, { fact }),
       ({ fact: one, adjustments, standings }) =>
         factIds([one, ...adjustments, ...standings.map(({ standing }) => ({ ...one, standing }))]),
-      ({ states, mayBeOne }) => labelsOf([...states.others, ...mayBeOne.facts]),
+      (read) => askCalled(others(read), told(read)),
     ),
-    ({ beside: [labels], ...read }) => ({ ...read, ...(labels?.is === "read" && { labels: labels.value }) }),
+    ({ beside, ...read }) => ({ ...read, ...calledBy(others(read.given), told(read.given), beside) }),
   );
+};
+/** The most figures that are read by themselves so that a member can tell them apart: on a figure's own page and of a
+ *  contract's checks; and for each figure of a list. */
+const SOURCES_MOST = 100;
+const SOURCES_LISTED = 10;
+/** A figure with the document it was read from alone. */
+export const askKnown = (fact: string): Ask<Known> =>
+  taken(
+    named(look(OPS.readFact, { fact }), ({ fact: one }) => ({ documents: factIds([one]).documents ?? [] })),
+    ({ given, names }) => ({ fact: given.fact, names }),
+  );
+/** Asks what figures are called, and for some of them the figure itself; and what is known by the answers. */
+const askCalled = (all: readonly string[], whole: readonly string[]): readonly Ask<FactLabels | Known>[] => [
+  ...labelsOf(all),
+  ...[...new Set(whole)].map(askKnown),
+];
+function calledBy(
+  all: readonly string[],
+  whole: readonly string[],
+  came: readonly Reading<FactLabels | Known>[],
+): Called {
+  const [labels, sources] = all.length === 0 ? [undefined, came] : [came[0], came.slice(1)];
+  return {
+    ...(labels?.is === "read" && { labels: labels.value as FactLabels }),
+    sources: Object.fromEntries([...new Set(whole)].map((id, nth) => [id, sources[nth] as Reading<Known>])),
+  };
+}
 /** Asks what figures are called, where there are any. */
 const labelsOf = (all: readonly string[]): readonly Ask<FactLabels>[] => {
   const ids = [...new Set(all)].slice(0, LABELS_MOST);
@@ -221,13 +283,22 @@ const askPage = (entity: string, after: string | null): Ask<Page<FactListed>> =>
   look(OPS.moneyOf, { entity, period: null, kinds: null, phases: null, withdrawn: true, after, limit: FIGURES });
 export const askMoneyOf = (entity: string, after: string | null = null): Ask<Named<Page<FactListed>>> =>
   named(askPage(entity, after), ({ items }) => factIds(items));
+/** A figure of a list, those that the list shows (`beside`) having their source there already. */
+export const askListedFact = (fact: string, beside: readonly string[]): Ask<FactAsked> =>
+  askFact(fact, SOURCES_LISTED, beside);
 /** The same, with each figure read whole that another source states too, or may: how they stand is told there alone. */
 export const askListed = (entity: string, after: string | null): Ask<NonNullable<Reads["facts"]>> =>
   taken(
     namedWith(
       askPage(entity, after),
       ({ items }) => factIds(items),
-      ({ items }) => items.filter(hasOthers).map(({ id }) => askFact(id)),
+      ({ items }) =>
+        items.filter(hasOthers).map(({ id }) =>
+          askListedFact(
+            id,
+            items.map((one) => one.id),
+          ),
+        ),
     ),
     ({ given, names, beside }) => ({
       given: { given, names },
@@ -241,16 +312,26 @@ export const askListed = (entity: string, after: string | null): Ask<NonNullable
 export const hasOthers = ({ otherStates, mayBeOne }: FactListed): boolean =>
   otherStates.length > 0 || mayBeOne.facts.length > 0;
 
-/** By what a member's choice for the sums of one check is known: the contract and the check. */
-export const checkKey = (contract: string, check: string): string => `${contract}/${check}`;
-export const askChecks = (contract: string, chosen: SumChosenAsked | null): Ask<ChecksRead> =>
-  bundled(look(OPS.contractChecks, { contract, chosen }), (all): { readonly labels?: Ask<FactLabels> } => {
-    const [labels] = labelsOf(all.flatMap(figuresIn));
-    return labels === undefined ? {} : { labels };
-  });
-/** Every figure that a check names: those a member has to say something of first. */
-const figuresIn = (one: AmountCheck): readonly string[] => [
-  ...("undetermined" in one ? one.waitsOn : []).flatMap((waits) =>
+/** Where a contract's checks are drawn: on its own page, or in the form that names one. */
+export type ChecksAt = "page" | "form";
+/** By what a member's choice for the sums of one check is known: the place, since what is chosen in one holds for the
+ *  answer there alone; the contract; and the check. */
+export const checkKey = (at: ChecksAt, contract: string, check: string): string => `${at}/${contract}/${check}`;
+export const askChecks = (contract: string, chosen: SumChosenAsked | null): Ask<ChecksRead> => {
+  const all = (checks: readonly AmountCheck[]): readonly string[] => [
+    ...checks.flatMap(toTellApart),
+    ...checks.flatMap(({ counted }) => counted),
+  ];
+  const told = (checks: readonly AmountCheck[]): readonly string[] =>
+    [...new Set(checks.flatMap(toTellApart))].slice(0, SOURCES_MOST);
+  return taken(
+    each(look(OPS.contractChecks, { contract, chosen }), (checks) => askCalled(all(checks), told(checks))),
+    ({ given, each: came }) => ({ given, ...calledBy(all(given), told(given), came) }),
+  );
+};
+/** The figures of a check that a member has to say something of first, and those that were left out. */
+const toTellApart = (one: AmountCheck): readonly string[] => [
+  ...("undetermined" in one ? one.waitsOn : []).flatMap((waits): readonly string[] =>
     waits.why === "one_or_two_unsaid"
       ? waits.facts
       : waits.why === "period_asked_unread"
@@ -258,7 +339,6 @@ const figuresIn = (one: AmountCheck): readonly string[] => [
         : waits.states.map(({ fact }) => fact),
   ),
   ...one.leftOut.map(({ fact }) => fact),
-  ...one.counted,
 ];
 
 /** A figure as its source prints it, or in full where it doesn't say how that was. */
@@ -272,6 +352,18 @@ export function partySaid(names: Names, party: Party): View | null {
   if (party.asWritten !== null) return called(party.asWritten);
   return party.identifier === null ? null : called(party.identifier.value);
 }
+/** Where a figure was read: its passage; another figure; or a row of a table. */
+export const sourceSaid = ({ fact: { source }, names }: Known): View =>
+  "passage" in source
+    ? passageNamed(names, source.passage)
+    : "fact" in source
+      ? link(moneyAt(source.fact), said("screen.money.another-figure"))
+      : together(
+          said({ key: "screen.money.table-row", values: { row: source.tableRow.row } }),
+          source.tableRow.use === undefined
+            ? null
+            : together(called(" · "), undetermined(said("screen.money.table-use-untold"))),
+        );
 /** The accounting period, by the source's own name for it; or by its dates. */
 // canon:cypkr2 — Period, of an amount
 export const periodOf = ({ period }: Pick<MoneyFact, "period">, names: Names): View | null =>

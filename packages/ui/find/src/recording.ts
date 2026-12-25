@@ -253,7 +253,9 @@ const PHASES = ["proposed", "adopted", "adjusted", "actual"] as const;
 const STAGES = ["encumbered", "incurred", "paid", "assessed", "collected"] as const;
 const BASES = ["budgetary", "cash", "modified_accrual", "accrual", "undetermined"] as const;
 const STANDINGS = ["partial", "preliminary", "final", "amended", "undetermined"] as const;
-/** How settled the document says that a figure is, `null` where nothing was chosen, since nobody has looked then; or what
+/** What a member chooses to say that they haven't looked, so that a choice made by mistake can be taken back. */
+const NOT_LOOKED = "not_looked";
+/** How settled the document says that a figure is, `null` where nothing was chosen or they haven't looked; or what
  *  is missing of it. Its words stand in the passage of the match, unless another was chosen (`elsewhere`). */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 function standingOf(
@@ -262,7 +264,8 @@ function standingOf(
   match: Match,
   elsewhere: Chosen | null,
 ): { readonly standing: StandingAsked | null } | Missing {
-  if (standing === null) return words === null ? { standing: null } : missing("screen.find-in.money-standing-needed");
+  if (standing === null || standing === NOT_LOOKED)
+    return words === null ? { standing: null } : missing("screen.find-in.money-standing-needed");
   if (standing === "undetermined")
     return words === null ? { standing: { standing } } : missing("screen.find-in.money-standing-needed");
   if (words === null) return missing("screen.find-in.money-standing-words-needed");
@@ -307,8 +310,9 @@ const money: Recording = {
         chooseOf(
           of("standing"),
           "screen.find-in.money-standing",
-          STANDINGS,
-          (standing) => codeWord("calc.standing", standing),
+          [...STANDINGS, NOT_LOOKED],
+          (standing) =>
+            standing === NOT_LOOKED ? "screen.find-in.money-standing-not-looked" : codeWord("calc.standing", standing),
           "screen.find-in.money-standing-help",
         ),
         lineOf(of("standing-words"), "screen.find-in.money-standing-words", "screen.find-in.money-standing-words-help"),

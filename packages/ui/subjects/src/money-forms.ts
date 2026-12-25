@@ -25,7 +25,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseSource, chooseWhom, type Whom } from "./choosing.ts";
 import { checksOn } from "./money-checks.ts";
-import { amountOf, cleared, hasMoved, type MoneyView, partySaid, type WhomKey } from "./money-page.ts";
+import { amountOf, cleared, hasMoved, type MoneyView, partySaid, uncountedInForm, type WhomKey } from "./money-page.ts";
 import { standingBrief, standingFields, standingGiven } from "./money-standing.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, inLine, menu, menuAtOnce, moneyAt, type Named, note, pager, spanGiven, timelineOf } from "./parts.ts";
@@ -77,7 +77,11 @@ const whomIn = ({ memory, remember, readings }: MoneyView, key: WhomKey, label: 
     help,
     stands: memory.whom[key],
     change: (stands) =>
-      remember({ whom: { ...memory.whom, [key]: stands }, ...(key === "of" && { turnedBrought: [] }) }),
+      remember({
+        whom: { ...memory.whom, [key]: stands },
+        ...(key === "of" && { turnedBrought: [] }),
+        ...(key === "contract" && uncountedInForm(memory)),
+      }),
     found: atTimes(readings[`whom-${key}`]),
     kinds: kindsOf(key),
     but: null,

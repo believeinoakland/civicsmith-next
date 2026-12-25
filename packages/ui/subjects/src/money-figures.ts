@@ -17,6 +17,7 @@ import {
   type Phrase,
   paragraph,
   press,
+  type Reading,
   said,
   state,
   strong,
@@ -32,20 +33,21 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { LEVELS } from "./money-checks.ts";
-import type { Known } from "./money-graph.ts";
 import {
   amountOf,
-  type FactLabels,
+  type Called,
   hasMoved,
   isDocument,
   isEvent,
+  type Known,
   type MoneyView,
   partySaid,
   periodOf,
+  sourceSaid,
   unread,
 } from "./money-page.ts";
 import { settle, standingBrief, standingSaid, standingsSaid } from "./money-standing.ts";
-import { oneOrTwo, type Stands, stateBrief, statesOn, statesTogether, TAKEN_MOST } from "./money-states.ts";
+import { actKey, oneOrTwo, type Stands, stateBrief, statesOn, statesTogether, TAKEN_MOST } from "./money-states.ts";
 import { OPS } from "./ops.ts";
 import {
   atTimes,
@@ -60,23 +62,22 @@ import {
   inLine,
   moneyAt,
   note,
-  passageNamed,
   timelineOf,
   wordFor,
 } from "./parts.ts";
 import { eventSaid } from "./timeline-page.ts";
 
 /** A row: a figure, and the act by which it stands in the trail or out of it. */
-export type Row = Known & {
-  /** `null` where nobody has said yet whether it belongs to the trail; `undefined` where there is no trail. */
-  readonly act?: SetAct | null;
-  /** The proposal by which the assistant would have it in the trail, while nobody has decided. */
-  readonly proposed?: string | null;
-  readonly adjustments?: readonly MoneyFact[];
-  /** What is known of its other sources, and what the figures that these name are called. */
-  readonly stands?: Stands;
-  readonly labels?: FactLabels;
-};
+export type Row = Known &
+  Called & {
+    /** `null` where nobody has said yet whether it belongs to the trail; `undefined` where there is no trail. */
+    readonly act?: SetAct | null;
+    /** The proposal by which the assistant would have it in the trail, while nobody has decided. */
+    readonly proposed?: string | null;
+    readonly adjustments?: readonly MoneyFact[];
+    /** What is known of its other sources. */
+    readonly stands?: Stands;
+  };
 const TABLE = "figures";
 
 /** The day it moved: of the event it is tied to, never its accounting period. */
@@ -136,7 +137,7 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
         ),
         card: [called(amountOf(fact)), said("screen.money.figure-card")],
       });
-      return states === null ? named : together(named, layout("small", states));
+      return states === null ? named : layout("stack", named, layout("small", states));
     },
     sortedBy: ({ fact }) => fact.kind,
   },
@@ -174,10 +175,7 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
     heading: "screen.money.column-amount",
     means: "screen.money.column-amount-means",
     figures: true,
-    cell: ({ fact }) => {
-      const settled = standingBrief(fact.standing);
-      return settled === null ? called(amountOf(fact)) : together(called(amountOf(fact)), layout("small", settled));
-    },
+    cell: ({ fact }) => together(called(amountOf(fact)), layout("small", standingBrief(fact.standing))),
     sortedBy: ({ fact: { figure } }) =>
       "value" in figure ? Number(figure.value) * (figure.sign === "-" ? -1 : 1) : Number(figure.low),
   },
@@ -204,20 +202,11 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
 ];
 
 /** Where the figure came from: its passage, a table's row, or another figure; and how it was read. */
-function cameFrom({ fact, names }: Row): View {
-  const { source, method, by, at } = fact;
+function cameFrom(row: Row): View {
+  const { method, by, at } = row.fact;
   return layout(
     "small",
-    "passage" in source
-      ? passageNamed(names, source.passage)
-      : "fact" in source
-        ? link(moneyAt(source.fact), said("screen.money.another-figure"))
-        : together(
-            said({ key: "screen.money.table-row", values: { row: source.tableRow.row } }),
-            source.tableRow.use === undefined
-              ? null
-              : together(called(" · "), undetermined(said("screen.money.table-use-untold"))),
-          ),
+    sourceSaid(row),
     called(" · "),
     said(codeWord("money", method)),
     called(" · "),
@@ -463,55 +452,77 @@ const entityLabel = ({ names }: Row, id: string): View => {
   return typeof known === "string" || known === null ? said("screen.subject.no-name") : called(known.label);
 };
 
-/** How two that are set side by side stand as states of a figure: which is the earlier, or that this can't be told; and
- *  the way to say whether they state one payment. */
+/** How two that are set side by side stand as states of a figure: which is the earlier, or why this isn't told; and the
+ *  way to say whether they state one payment. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
-function relatedOn(pair: readonly [string, string], all: readonly Row[], related: Reconciled["related"]): View {
-  const rows = pair.map((id) => all.find(({ fact }) => fact.id === id));
-  const isStanding = rows.every((one) => one?.fact.withdrawn === null);
-  const earlier = related.figure === "one" ? rows.find((one) => one?.fact.id === related.earlier) : undefined;
+function relatedOn(
+  pair: readonly [string, string],
+  two: readonly Reading<Known>[],
+  related: Reconciled["related"],
+): View {
+  const known = two.map((one) => (one.is === "read" ? one.value : null));
+  const isStanding = known.every((one) => one?.fact.withdrawn === null);
   return layout(
     "stack",
     related.figure === "undetermined"
       ? undetermined(said(codeWord("money-sums", "one_or_two_unsaid")))
       : note(codeWord("money-sums", related.figure)),
-    related.figure !== "one"
-      ? null
-      : earlier === undefined
-        ? note("screen.money.state-order-untold")
-        : paragraph(
-            inLine(
-              together(
-                said("screen.money.compared-earlier"),
-                gapless,
-                link(moneyAt(earlier.fact.id), called(amountOf(earlier.fact))),
-              ),
-              "passage" in earlier.fact.source ? passageNamed(earlier.names, earlier.fact.source.passage) : null,
-            ),
-          ),
+    related.figure === "one" ? earlierOf(pair, two, related.earlier) : null,
     isStanding
       ? layout("acts", ...oneOrTwo("pair", pair, { one: related.figure !== "one", two: related.figure !== "two" }))
       : null,
   );
 }
+function earlierOf(
+  pair: readonly [string, string],
+  two: readonly Reading<Known>[],
+  earlier: Extract<Reconciled["related"], { readonly figure: "one" }>["earlier"],
+): View {
+  if (earlier === "undetermined") {
+    // Of one withdrawn no order is told, whatever the dates: until both are read, neither reason can be given.
+    if (two.some((one) => one.is === "read" && one.value.fact.withdrawn !== null))
+      return note("screen.money.compared-withdrawn");
+    return two.every((one) => one.is === "read")
+      ? note("screen.money.state-order-untold")
+      : unread(two.find((one) => one.is !== "read"));
+  }
+  const one = two[pair.indexOf(earlier)];
+  return paragraph(
+    inLine(
+      together(
+        said("screen.money.compared-earlier"),
+        gapless,
+        link(
+          moneyAt(earlier),
+          one?.is === "read" ? called(amountOf(one.value.fact)) : said("screen.money.another-figure"),
+        ),
+      ),
+      one?.is === "read" ? sourceSaid(one.value) : unread(one),
+    ),
+  );
+}
 
-/** The two that are picked, set side by side. */
+/** The two that are picked, set side by side: each as its row has it, or, where the list was turned since, as it was read
+ *  by itself. */
 // canon:9yxrmk — Reconciling, of two readings
 // canon:vg7kd8 — Amounts at different precision are not a contradiction
 function compared({ memory, readings, remember }: MoneyView, all: readonly Row[]): ViewPart {
   if (memory.pair === null) return null;
   const { pair } = memory;
-  const amounts = pair.map((id) => all.find(({ fact }) => fact.id === id)?.fact);
+  const two = pair.map((id): Reading<Known> => {
+    const row = all.find(({ fact }) => fact.id === id);
+    return row !== undefined ? { is: "read", value: row } : (atTimes(readings[`compared-${id}`]) ?? { is: "waiting" });
+  });
   const valueOf = (dimension: string, value: string): View => {
     const word = wordFor(dimension === "standing" ? "calc.standing" : "money", value);
     return word === null ? called(value) : said(word);
   };
   return subsection(
     "screen.money.compared",
-    inLine(...amounts.map((one) => (one === undefined ? null : called(amountOf(one))))),
+    inLine(...two.map((one) => (one.is === "read" ? called(amountOf(one.value.fact)) : unread(one)))),
     state(atTimes(readings.pair) ?? { is: "waiting" }, (told) =>
       together(
-        relatedOn(pair, all, told.related),
+        relatedOn(pair, two, told.related),
         told.consistent === true
           ? note("screen.money.compared-agree")
           : told.consistent === "undetermined"
@@ -546,6 +557,8 @@ function compared({ memory, readings, remember }: MoneyView, all: readonly Row[]
 // canon:crp4qq — Include or leave out each item, with a reason
 export function figuresOn(view: MoneyView, set: string | null, all: readonly Row[], empty: Phrase): View {
   const { remember } = view;
+  /** Each figure of the list has its source there, for those of the others that name it. */
+  const shown = Object.fromEntries(all.map((one) => [one.fact.id, { is: "read", value: one } as const]));
   const isProposed = (id: string): boolean =>
     all.some(({ fact, act: stands, proposed }) => fact.id === id && proposed != null && stands == null);
   /** The same act on every figure picked, with one reason for them all. */
@@ -553,7 +566,7 @@ export function figuresOn(view: MoneyView, set: string | null, all: readonly Row
     set === null
       ? null
       : act(OPS.actInSet, {
-          key: `picked-${is}`,
+          key: actKey(`picked-${is}`, picked),
           label: is === "include" ? "screen.money.include" : "screen.money.leave-out",
           args: ({ reason }) =>
             picked.some(isProposed)
@@ -571,7 +584,7 @@ export function figuresOn(view: MoneyView, set: string | null, all: readonly Row
       rows: statesTogether(all),
       key: ({ fact }) => fact.id,
       columns: columns(set !== null),
-      panel: (row) => panel(view, set, row),
+      panel: (row) => panel(view, set, { ...row, sources: { ...row.sources, ...shown } }),
       undetermined: ({ fact }) => fact.basis === "undetermined",
       hold: {
         // canon:pzv6rp — The member compares two sources of one figure; the screen names any difference (basis, period or rounding)

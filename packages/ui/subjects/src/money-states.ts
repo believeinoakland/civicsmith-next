@@ -21,15 +21,14 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import type { Known } from "./money-graph.ts";
-import { amountOf, type FactLabels } from "./money-page.ts";
+import { amountOf, type Called, type Known, sourceSaid } from "./money-page.ts";
 import { standingBrief } from "./money-standing.ts";
 import { OPS } from "./ops.ts";
 import { dateShown, gapless, inLine, moneyAt, note } from "./parts.ts";
 
 /** What is known of the other sources of a row's figure: read; or, in a list, not read yet, or not to be read now. */
 export type Stands = Pick<FactRead, "states" | "mayBeOne" | "standings"> | "waiting" | "unread";
-type WithStates = Known & { readonly stands?: Stands; readonly labels?: FactLabels };
+type WithStates = Known & Called & { readonly stands?: Stands };
 const statesOf = ({ stands }: WithStates): readonly FigureState[] =>
   typeof stands === "object" ? stands.states.states : [];
 
@@ -59,38 +58,49 @@ const beside = (one: FigureState, other: FigureState): WordKey =>
       ? "screen.money.state-is-earlier"
       : "screen.money.state-order-untold";
 
+/** How a state stands among all of its figure by their sources' own dates: the latest, or that a later one is held, or
+ *  that this can't be told. */
+export const orderSaid = (own: FigureState, all: readonly FigureState[]): View => {
+  const others = all.filter((one) => one !== own);
+  return said({
+    key: others.some((one) => one.laterThan.includes(own.fact))
+      ? "screen.money.state-superseded"
+      : isLatest(own, all)
+        ? "screen.money.state-latest"
+        : "screen.money.state-untold",
+    values: { count: all.length },
+  });
+};
+const isLatest = (own: FigureState, all: readonly FigureState[]): boolean =>
+  all.every((one) => one === own || own.laterThan.includes(one.fact));
+
 /** In a list, beneath what a figure is: that other sources state it too, and whether this is the latest. */
 export function stateBrief(given: WithStates): ViewPart {
   const all = statesOf(given);
   const own = all.find(({ fact }) => fact === given.fact.id);
-  if (own !== undefined && all.length > 1) {
-    const others = all.filter((one) => one !== own);
-    return said({
-      key: others.some((one) => one.laterThan.includes(own.fact))
-        ? "screen.money.state-superseded"
-        : others.every(({ fact }) => own.laterThan.includes(fact))
-          ? "screen.money.state-latest"
-          : "screen.money.state-untold",
-      values: { count: all.length },
-    });
-  }
+  if (own !== undefined && all.length > 1) return orderSaid(own, all);
   return typeof given.stands === "object" && given.stands.mayBeOne.facts.length > 0
     ? said("screen.money.may-be-one-brief")
     : null;
 }
 
-/** Saying whether figures state one payment, or each its own, with the reason: `key` tells apart those of one place, and
- *  what governs already is left out. */
+/** What an act on several figures is known by: the place and the figures, so that what was written for some, and what came
+ *  of it, never stands under others. */
+// canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const actKey = (place: string, facts: readonly string[]): string => [place, ...facts.toSorted()].join("-");
+/** Saying whether figures state one payment, or each its own, with the reason, at a place of the screen; what governs
+ *  already is left out. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 export const oneOrTwo = (
-  key: string,
+  place: string,
   facts: readonly string[],
   offered: { readonly one?: boolean; readonly two?: boolean } = { one: true, two: true },
 ): readonly ViewPart[] =>
   ([true, false] as const).map((same) =>
     (same ? offered.one : offered.two)
       ? act(OPS.sayWhetherSame, {
-          key: `${key}-${same ? "one" : "two"}`,
+          key: actKey(`${place}-${same ? "one" : "two"}`, facts),
           label:
             facts.length > 2
               ? same
@@ -107,19 +117,14 @@ export const oneOrTwo = (
 /** What opens beneath a figure of its other sources: each state of it, the latest first; what was said to be another
  *  payment; what may be the same one, and nobody has said; and who said which. */
 export function statesOn(given: WithStates): ViewPart {
-  const { fact, stands, labels } = given;
+  const { fact, stands } = given;
   if (stands === undefined) return null;
   // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
   if (typeof stands === "string")
     return note(stands === "waiting" ? "screen.money.states-waiting" : "screen.money.states-unread");
   const { states, others, said: acts } = stands.states;
   const own = states.find((one) => one.fact === fact.id);
-  const other = (id: string): View => figureNamed(labels, id);
-  const named = (id: string): View => {
-    if (id === fact.id) return said("screen.money.this-one");
-    const one = states.find((state) => state.fact === id);
-    return one === undefined ? other(id) : link(moneyAt(id), called(amountOf(one)));
-  };
+  const named = (id: string): View => (id === fact.id ? said("screen.money.this-one") : figureNamed(given, id));
   const canSay = fact.withdrawn === null;
   const open = stands.mayBeOne.facts;
   const isAlone = states.every((one) => one === own);
@@ -138,7 +143,8 @@ export function statesOn(given: WithStates): ViewPart {
                 words: strong(link(moneyAt(one.fact), called(amountOf(one)))),
                 beneath: [
                   one === own ? tag("screen.money.this-one") : own === undefined ? null : said(beside(one, own)),
-                  standingBrief(one.standing) ?? said("screen.money.standing-none"),
+                  standingBrief(one.standing),
+                  one === own ? sourceSaid(given) : sourceOf(given, one.fact),
                 ],
                 ...(canSay &&
                   one !== own && {
@@ -147,7 +153,7 @@ export function statesOn(given: WithStates): ViewPart {
               }),
             ),
           ),
-          note("screen.money.states-says"),
+          note(states.some((one) => isLatest(one, states)) ? "screen.money.states-says" : "screen.money.states-untold"),
         ),
     open.length === 0
       ? null
@@ -159,7 +165,7 @@ export function statesOn(given: WithStates): ViewPart {
             ...open.map((id) =>
               row({
                 key: `open-${id}`,
-                words: other(id),
+                ...figureParts(given, id),
                 ...(canSay && { says: layout("acts", ...oneOrTwo("open", [fact.id, id])) }),
               }),
             ),
@@ -179,7 +185,7 @@ export function statesOn(given: WithStates): ViewPart {
             ...others.map((id) =>
               row({
                 key: `other-${id}`,
-                words: other(id),
+                ...figureParts(given, id),
                 ...(canSay && {
                   says: layout("acts", ...oneOrTwo("other", [fact.id, id], { one: true })),
                 }),
@@ -216,21 +222,61 @@ export function statesOn(given: WithStates): ViewPart {
 /** The most figures that one act says it of (`sayWhetherSame` of `substrate/money`). */
 export const TAKEN_MOST = 100;
 
-/** A figure by its amount, how far it had gone, its period and how settled its source says it is; or as another figure,
- *  where what it is called could not be read. It leads to the figure's own page. */
-export function figureNamed(labels: FactLabels | undefined, id: string): View {
-  const label = labels?.find((one) => one.id === id)?.label ?? null;
-  if (label === null) return link(moneyAt(id), said("screen.money.another-figure"));
-  const { figure, kind, stage, phase, period, standing } = label;
-  return inLine(
-    link(moneyAt(id), called(figure)),
-    said(codeWord("money", kind)),
-    said(codeWord("money", stage ?? phase)),
-    period.fiscal != null
-      ? called(period.fiscal.label)
-      : period.period === null
+/** A figure as a row or a line has it: by its amount, how far it had gone and its period, which lead to its own page, or as
+ *  another figure where what it is called could not be read; and, beneath, how settled its source says it is, and that
+ *  source. */
+// canon:n8e337 — Two readings that disagree are answered with why
+export function figureParts(
+  known: Called,
+  id: string,
+): { readonly words: View; readonly beneath: readonly ViewPart[] } {
+  const { labels, sources } = known;
+  const one = sources?.[id];
+  const fact = one?.is === "read" ? one.value.fact : null;
+  const label = labels?.find((other) => other.id === id)?.label ?? null;
+  const source = sourceOf(known, id);
+  const shown =
+    fact !== null
+      ? { ...fact, figure: amountOf(fact), withdrawn: fact.withdrawn !== null }
+      : label === null
         ? null
-        : dateShown(period.period.value),
-    standing === "undetermined" ? null : said(codeWord("calc.standing", standing)),
-  );
+        : { ...label, standing: null };
+  if (shown === null) return { words: link(moneyAt(id), said("screen.money.another-figure")), beneath: [source] };
+  const { figure, kind, stage, phase, period } = shown;
+  return {
+    words: inLine(
+      link(moneyAt(id), called(figure)),
+      said(codeWord("money", kind)),
+      said(codeWord("money", stage ?? phase)),
+      period.fiscal != null
+        ? called(period.fiscal.label)
+        : period.period === null
+          ? null
+          : dateShown(period.period.value),
+      shown.withdrawn ? tag("screen.money.withdrawn", { as: "attention" }) : null,
+    ),
+    beneath: [
+      shown.standing !== null
+        ? standingBrief(shown.standing)
+        : label === null || label.standing === "undetermined"
+          ? said("screen.money.standing-none")
+          : said(codeWord("calc.standing", label.standing)),
+      source,
+    ],
+  };
+}
+/** The same in one line. */
+export function figureNamed(known: Called, id: string): View {
+  const { words, beneath } = figureParts(known, id);
+  return inLine(words, ...beneath);
+}
+/** The source of a figure that is named by its id: `null` where none was asked for, else where it was read, or that its own
+ *  page tells it, or why it can't be shown now. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export function sourceOf({ sources }: Pick<Called, "sources">, id: string): ViewPart {
+  if (sources === undefined) return null;
+  const one = sources[id];
+  if (one === undefined) return said("screen.money.source-on-page");
+  if (one.is === "read") return sourceSaid(one.value);
+  return said(one.is === "waiting" ? "screen.money.source-waiting" : "screen.money.source-unread");
 }

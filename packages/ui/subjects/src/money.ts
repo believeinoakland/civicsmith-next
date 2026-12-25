@@ -28,13 +28,16 @@ import { chooseWhom, lookForSource, lookForWhom } from "./choosing.ts";
 import { checksOn } from "./money-checks.ts";
 import { figuresOn, type Row } from "./money-figures.ts";
 import { bringIn, chooseContract, eventsOf, kindsOf, readFigure, startTrail } from "./money-forms.ts";
-import { followed, type Known, pictureOn } from "./money-graph.ts";
+import { followed, pictureOn } from "./money-graph.ts";
 import {
   askChecks,
   askFact,
+  askKnown,
   askListed,
+  askListedFact,
   askMoneyOf,
   BEGUN,
+  type ChecksAt,
   checkKey,
   type FactAsked,
   type FormName,
@@ -44,6 +47,7 @@ import {
   isFigure,
   isProject,
   isTrail,
+  type Known,
   type Memory,
   type MoneyView,
   opens,
@@ -82,23 +86,21 @@ const figuresIn = ({ acts, proposed }: SetRead["given"], beside: readonly string
   ...new Set([...acts, ...proposed, ...beside.map((fact) => ({ fact }))].map(({ fact }) => fact as string)),
 ];
 const askSet = (set: string, beside: readonly string[]): Ask<SetRead> =>
-  bundled(look(OPS.readSet, { set, at: null }), (given) =>
-    Object.fromEntries(
-      figuresIn(given, beside)
-        .slice(0, IN_TRAIL)
-        .map((fact) => [fact, askFact(fact)]),
-    ),
-  );
+  bundled(look(OPS.readSet, { set, at: null }), (given) => {
+    const read = figuresIn(given, beside).slice(0, IN_TRAIL);
+    return Object.fromEntries(read.map((fact) => [fact, askListedFact(fact, read)]));
+  });
 const latest = (acts: readonly SetAct[], fact: string): SetAct | null =>
   acts.findLast((one) => one.fact === fact) ?? null;
 
 /** What a figure read by itself is as a row. */
-const rowOf = ({ given: { fact, adjustments, ...stands }, names, labels }: FactAsked): Row => ({
+const rowOf = ({ given: { fact, adjustments, ...stands }, names, labels, sources }: FactAsked): Row => ({
   fact,
   names,
   adjustments,
   stands,
   ...(labels !== undefined && { labels }),
+  ...(sources !== undefined && { sources }),
 });
 /** The figures of a list as rows, each that other sources state too, or may, as it was read by itself. */
 function listed({ given: { given, names }, more }: NonNullable<Reads["facts"]>): readonly Row[] {
@@ -347,8 +349,9 @@ export const moneyTrail: Screen<Reads, Memory> = {
       ...(contract !== null && { chosenChecks: askChecks(contract, null) }),
       ...Object.fromEntries(
         Object.entries(counts).flatMap(([key, chosen]) => {
-          const of = [isOf ? subject : null, contract].find((id) => id !== null && key.startsWith(checkKey(id, "")));
-          return of == null ? [] : [[`counts-${key}`, askChecks(of, chosen)]];
+          const asked = (at: ChecksAt, of: string | null) =>
+            of !== null && key.startsWith(checkKey(at, of, "")) ? [[`counts-${key}`, askChecks(of, chosen)]] : [];
+          return [...asked("page", isOf ? subject : null), ...asked("form", contract)];
         }),
       ),
       ...(chain !== "" && {
@@ -371,7 +374,10 @@ export const moneyTrail: Screen<Reads, Memory> = {
           ),
         ),
       }),
-      ...(pair !== null && { pair: look(OPS.reconcile, { a: pair[0], b: pair[1] }) }),
+      ...(pair !== null && {
+        pair: look(OPS.reconcile, { a: pair[0], b: pair[1] }),
+        ...Object.fromEntries(pair.map((id) => [`compared-${id}`, askKnown(id)])),
+      }),
       ...(form === "bring" &&
         whom.of.chosen !== null && { brought: askMoneyOf(whom.of.chosen.id, after(turnedBrought)) }),
       ...(form === "read" && { zone: placeZone(now) }),

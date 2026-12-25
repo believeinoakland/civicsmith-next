@@ -34,6 +34,7 @@ import { calculation } from "../src/calculation.ts";
 import { numberGiven, recipeOf } from "../src/calculation-forms.ts";
 import { dueDate, windowOf } from "../src/due-date.ts";
 import { moneyTrail } from "../src/money.ts";
+import { cleared, uncountedInForm } from "../src/money-page.ts";
 import { originSaid } from "../src/office-origins.ts";
 import { OPS } from "../src/ops.ts";
 import { people } from "../src/people.ts";
@@ -1787,6 +1788,7 @@ test("a figure is entered as settled as its source calls it, in its words and wi
         reason: "",
       }) as Record<string, unknown>;
   assert.equal(read({}).standing, null);
+  assert.equal(read({ settled: "not_looked" }).standing, null);
   assert.deepEqual(read({ settled: "undetermined" }).standing, { standing: "undetermined" });
   assert.deepEqual(read({ settled: "preliminary" }), { missing: "screen.money.standing-words-needed" });
   assert.deepEqual(read({ settled: "preliminary" }, "unaudited").standing, {
@@ -1822,6 +1824,46 @@ test("the sources of one payment stand together, the latest first and the others
   assert.ok(untold.includes("screen.money.state-untold") && !untold.includes("screen.money.state-latest"));
 });
 
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+test("what is said of some figures, and the reason typed for it, is never that of others picked or compared after them", () => {
+  const keysFor = (pair: readonly string[]) =>
+    offered(
+      trail(
+        { "MNY-1": fact(), "MNY-2": fact({ id: "MNY-2" }), "MNY-3": fact({ id: "MNY-3" }) },
+        ["MNY-1", "MNY-2", "MNY-3"].map((id) => included(id)),
+        { pair },
+        { pair: yes({ related: { figure: "undetermined" }, consistent: true }) },
+      ).view,
+    )
+      .filter(({ op }) => op === OPS.sayWhetherSame.name)
+      .map(({ options }) => options.key);
+  const [first, second] = [keysFor(["MNY-1", "MNY-2"]), keysFor(["MNY-1", "MNY-3"])];
+  assert.equal(first.length, 2);
+  assert.ok(second.every((key) => !first.includes(key)));
+});
+
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+test("which of two compared is the earlier is still told once the list is turned from them, and of one withdrawn why it isn't", () => {
+  const compared = (earlier: string, withdrawn: object | null) => {
+    const read = (id: string, asRead: string, more: object = {}) =>
+      yes({ fact: figure({ id, figure: { ...figure().figure, asRead }, ...more }), names: NAMES });
+    return trail(
+      {},
+      [],
+      { pair: ["MNY-1", "MNY-2"] },
+      {
+        pair: yes({ related: { figure: "one", earlier }, consistent: true }),
+        "compared-MNY-1": read("MNY-1", "310,000"),
+        "compared-MNY-2": read("MNY-2", "324,500", { withdrawn }),
+      },
+    ).keys;
+  };
+  const told = compared("MNY-1", null);
+  assert.ok(told.includes("screen.money.compared-earlier") && !told.includes("screen.money.state-order-untold"));
+  const gone = compared("undetermined", { by: "ana", at: "", reason: "typed twice" });
+  assert.ok(gone.includes("screen.money.compared-withdrawn") && !gone.includes("screen.money.state-order-untold"));
+});
+
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
 test("a check that waits counts what the member chooses, for that answer alone, and a period suggested only once it is taken", () => {
@@ -1847,10 +1889,16 @@ test("a check that waits counts what the member chooses, for that answer alone, 
   pressed(view, "page-committed_against_paid-count-latest")({});
   pressed(view, "page-committed_against_paid-accept")({});
   const chosen = { states: { by: "latest" }, facts: [], resolution: null };
-  const key = "ENT-1/committed_against_paid";
+  const key = "page/ENT-1/committed_against_paid";
+  choosing(view, `over-${key}`)("month");
+  const overOnly = (by: string, of: object) => ({
+    counts: { [key]: { states: null, facts: [], resolution: { by, over: of } } },
+    naming: null,
+  });
   assert.deepEqual(remembered, [
-    { counts: { [key]: chosen } },
-    { counts: { [key]: { states: null, facts: [], resolution: { by: "accepted", over } } } },
+    { counts: { [key]: chosen }, naming: null },
+    overOnly("accepted", over),
+    overOnly("asked", { unit: "month" }),
   ]);
   const asks = JSON.parse(
     JSON.stringify(
@@ -1867,6 +1915,25 @@ test("a check that waits counts what the member chooses, for that answer alone, 
     [asks.checks.request.args.chosen, asks[`counts-${key}`].request.args],
     [null, { contract: "ENT-1", chosen }],
   );
+});
+
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+test("what was chosen in the form for one contract's sums is gone once another is named or the form closes, and the page's own stays", () => {
+  const chosen = { states: { by: "latest" }, facts: [], resolution: null };
+  const [page, form] = ["page/ENT-1/committed_against_paid", "form/ENT-9/committed_against_paid"];
+  const whom = {
+    ...moneyTrail.memory.whom,
+    contract: { words: "", chosen: { id: "ENT-9", label: "B", kind: "contract" } },
+  };
+  const { memory } = moneyTrail;
+  const at = {
+    ...memory,
+    form: "checks" as const,
+    whom,
+    counts: { [page]: chosen, [form]: chosen },
+  } as unknown as typeof memory;
+  assert.deepEqual(uncountedInForm(at).counts, { [page]: chosen });
+  assert.deepEqual(cleared(at).counts, { [page]: chosen });
 });
 
 test("the amounts of a contract chosen in the form are never drawn as those of the contract the page is of", () => {
