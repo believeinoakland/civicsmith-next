@@ -40,12 +40,12 @@
 // | held | undetermined, or no such prepared case | falls, `check_unread`, while that is so |
 // | held | published | is from then on published, at that edition, by itself, and keeps when it was checked |
 // | published | the newest, or a newer one is out | stands; a newer one stirs |
-// | published | withdrawn, or deleted whole | falls, `edition_withdrawn` or `edition_deleted`, for good |
+// | published | withdrawn | falls, `edition_withdrawn`, for good |
 // | accepted | in force since the same instant, its publisher having moved nothing | stands |
 // | accepted | that can't be told, or not since when | falls, `acceptance_unread`, while that is so |
 // | accepted | not in force, suspended, expunged, or in force since another instant | falls, `acceptance_ended`, until a member looks |
-// | accepted | its publisher withdrew, replaced or deleted the edition since, though they took that back or a member kept the acceptance | falls, `source_moved`, until a member looks |
-// | published or accepted | a document was deleted from the edition alone | stands, and stirs |
+// | accepted | its publisher withdrew or replaced the edition since, though they took that back or a member kept the acceptance | falls, `source_moved`, until a member looks |
+// | published or accepted | a document was deleted from the edition | stands |
 //
 // Rule: how a determination stands. It is worked out at each read, asks no caller and waits for nothing. A norm falls
 // once `determine` would refuse it with the outcome found, and until a member looks, though it was put back: one that
@@ -409,8 +409,8 @@ export type FindingAsked =
   | { readonly from: "accepted"; readonly imported: string; readonly finding: string };
 /** Nothing is named that the act rests on. */
 export type FindingsMissing = "findings_missing";
-/** The edition is withdrawn or deleted, or the case has a newer one; the refusal tells which (`reason`: `withdrawn`,
- *  `deleted` or `newer_edition`). A determination is not begun on it. */
+/** The edition is withdrawn, or the case has a newer one; the refusal tells which (`reason`: `withdrawn` or
+ *  `newer_edition`). A determination is not begun on it. */
 export type EditionNotStanding = "edition_not_standing";
 /** The caller's project has no such prepared case holding the finding now: its check was never made, or is void. The
  *  checks are run again first. */
@@ -688,8 +688,8 @@ export declare const reevaluate: Op<
 // ---- how it stands, and reading it ----
 
 /** Something that leaves a determination undetermined (rule: how a determination stands): the check behind a held
- *  finding is void, or can't be read; the source team withdrew, deleted or replaced the edition accepted; the team's
- *  acceptance of it ended or began anew, or can't be read; the team's own edition was withdrawn or deleted; or a norm
+ *  finding is void, or can't be read; the source team withdrew or replaced the edition accepted; the team's
+ *  acceptance of it ended or began anew, or can't be read; the team's own edition was withdrawn; or a norm
  *  was found not to have been in force on the act's day, or, of an act found noncompliant with it, not to bind the
  *  office or not to be told to; or was changed and changed back since. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
@@ -703,20 +703,16 @@ export type Unsettled =
   | "acceptance_ended"
   | "acceptance_unread"
   | "edition_withdrawn"
-  | "edition_deleted"
   | "norm_moved";
 /** Something that moved under a determination since a member last looked, and changes no outcome: a finding was
- *  reopened, or something under it moved; a newer edition of its case was published; a document was deleted from its
- *  edition; a norm's force or binding on the act's date reads otherwise; the event was placed at another date, or its
- *  participants changed; a piece stands no longer in the newest copy; a calculation has a changed input; or the record
- *  flagged something it, or its harm, cites. It is told only where the call sees the thing that moved, and `withheld`
- *  says that another may have. */
+ *  reopened, or something under it moved; a newer edition of its case was published; a norm's force or binding on the
+ *  act's date reads otherwise; the event was placed at another date, or its participants changed; a piece stands no
+ *  longer in the newest copy; a calculation has a changed input; or the record flagged something it, or its harm,
+ *  cites. It is told only where the call sees the thing that moved, and `withheld` says that another may have. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type Stirred =
   | "finding_reopened"
   | "newer_edition"
-  | "material_deleted"
   | "norm_reads_otherwise"
   | "event_moved"
   | "piece_moved"

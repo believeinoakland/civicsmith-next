@@ -6,7 +6,7 @@
 
 ## For the canon
 
-- `f1g411`, a question for Bob: it has no place for a day that a report recommends. Commitment is "the body's own stated date", which such a day isn't. It is held under Commitment and told as the report's. If he agrees, Commitment reads: "**Commitment:** a stated date that no law sets, cited: the body's own; one that a contract states, which binds its parties; or one that a report recommends. Each is told as whose it is." A contract's day under Commitment is settled already (`008vds`). Raised in the viewer as `qf4q7t6zg`; decided so meanwhile (item 494).
+- `f1g411`: folded in these words, as Bob agreed (`qf4q7t6zg`, item 732, `cb2xw7v6q`).
 
 ## Must act
 

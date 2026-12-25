@@ -58,7 +58,6 @@ import type {
 import type { ImportHold, NothingThere, TextMalformed } from "@civicsmith/slice-import";
 import type {
   BringInto,
-  DeletedThere,
   EditionRefused,
   EditionUnplaced,
   EntryKey,
@@ -73,10 +72,9 @@ import type {
   NotYetChecked,
   PositionMalformed,
   RegistrationRefused,
-  WithheldThere,
   WordsExpunged,
 } from "@civicsmith/slice-import-keeping";
-import type { DocketEntry, EntryBody, EntryDay, OrderRef } from "@civicsmith/slice-public-docket";
+import type { DocketEntry, EntryBody, EntryDay } from "@civicsmith/slice-public-docket";
 import type {
   PublicFormatUnknown,
   PublicPageMalformed,
@@ -205,8 +203,7 @@ export type BringingFor =
 
 /** The address named no page that a team's Civicsmith serves. */
 export type NotAPublicPage = "not_a_public_page";
-/** The publisher's copy has no such case, or no such edition. An edition it published and then deleted is told as that
- *  (`DeletedThere`). */
+/** The publisher's copy has no such case, or no such edition. */
 export type NotPublishedThere = "not_published_there";
 /** A member's files are more than one bringing in takes (`IMPORT_LIMITS.files` of `slice/import-keeping`). It never
  *  ends one from an address. As a refusal it tells the `bound` as a fact. */
@@ -229,15 +226,6 @@ export type BringingFailure =
   | PublicPageMalformed
   | PublicPageOther
   | NotPublishedThere
-  /** A court order withholds the edition, its signed text or its manifest at the publisher's, so it can't be read from
-   *  there. A copy somebody holds already can still be brought in from its files. */
-  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-  | WithheldThere
-  /** Its publisher deleted the edition, whole, by a court's order that names it: it was published, and its number,
-   *  fingerprint and docket entry stand there still. */
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-  // canon:tnxf4b — The removal of cited material is never silent
-  | DeletedThere
   | EditionUnplaced
   | FileOverLimit
   | FilesOverLimit
@@ -501,16 +489,15 @@ export type EntryFault =
 
 /** One entry of a watched docket as it was read: its number, day and kind as listed; when it was first read here; the
  *  key it says it is signed by, and that key's standing; and whether it is verified, with what it says; refused, with
- *  why; withheld at the publisher's by a court order, when it can be neither read nor verified, and says only that; or
- *  expunged here. One refused or withheld is judged again at each reading, and how its key stands is worked out as it
+ *  why; or expunged here. One refused is judged again at each reading, and how its key stands is worked out as it
  *  is told (`EntryKey`). `takenBack` is a later entry that took it back, and is never set on one that can't be. What it
  *  says is that team's statement, never evidence.
  *
  *  | From | By | To |
  *  |---|---|---|
- *  | none | a reading of the docket | verified, refused or withheld, as it is judged |
+ *  | none | a reading of the docket | verified or refused, as it is judged |
  *  | none | a reading, its listed reason expunged before | expunged, where it is verified |
- *  | refused, withheld | a later reading | any of the three, judged again |
+ *  | refused | a later reading | either, judged again |
  *  | verified | a later reading | verified, with the text first read; another text of its number is refused |
  *  | verified | a later entry that takes it back | the same, `takenBack` |
  *  | verified | `expungeDocketEntry` | expunged; what the publisher did by it stands |
@@ -520,7 +507,6 @@ export type EntryFault =
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:3f6drk — A docket entry never makes anything evidence
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type EntrySeen = {
   readonly entry: number;
   readonly date: EntryDay;
@@ -533,7 +519,6 @@ export type EntrySeen = {
 } & (
   | { readonly is: "verified"; readonly says: DocketEntry }
   | { readonly is: "refused"; readonly why: EntryFault }
-  | { readonly is: "withheld"; readonly by: OrderRef }
   | ({ readonly is: "expunged" } & WordsExpunged)
 );
 
@@ -734,8 +719,6 @@ export type DocketEntryCode =
   | `entry_${EntryBody["kind"]}`
   /** the entry was refused; */
   | "entry_refused"
-  /** a court order withholds it at the publisher's; */
-  | "entry_withheld"
   /** these were there when the watch was first read, told together. */
   | "entries_there_already";
 /** What an item about an acceptance says. */
@@ -744,12 +727,7 @@ export type AcceptanceRaisedCode =
   | "newer_edition"
   /** Its publisher withdrew it. */
   | "withdrawn_by_publisher"
-  /** Its publisher deleted it, whole, by a court's order that names it. */
-  | "deleted_by_publisher"
-  /** Its publisher deleted a document from it, on a ground the item says; the edition stands. */
-  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-  | "document_deleted_by_publisher"
-  /** Any of these, by a key the publisher's page does not list. */
+  /** Either of these, by a key the publisher's page does not list. */
   | "key_not_listed"
   /** A later check says a finding accepted did not recreate. */
   | "no_longer_recreates"
@@ -786,8 +764,9 @@ export declare const BRINGING_PAUSED: ItemKind<BringingPausedCode>;
 export declare const DOCKET_ENTRY: ItemKind<DocketEntryCode>;
 /** What was accepted moved: a To-do for each edition with an acceptance standing on which something is raised,
  *  addressed to the members who accepted, and to nobody yet once they have left. It says how many of the team's
- *  questions that the reader may see rest on it; and, of a document deleted, that the edition's conclusions weren't
- *  changed, and which edition to rely on instead (`TakenFromEdition` of `slice/import-keeping`). It leaves by
+ *  questions that the reader may see rest on it. That
+ *  its publisher deleted a document from it raises nothing: who opens the edition reads it (`TakenFromEdition` of
+ *  `slice/import-keeping`). It leaves by
  *  `keepAcceptance` or `withdrawAcceptance` of `slice/import`; by itself once nothing is raised any longer, the
  *  publisher having taken it back or a later check having closed the gap; one that a later check suspended, by the
  *  second act alone or once its finding recreates again. It offers `importFromAddress` for the newer edition. The

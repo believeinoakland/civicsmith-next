@@ -1,14 +1,14 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 17:02 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 17:20 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
-**The porting session is Port #17, `session_01RAN5eo6uRf2uHgmdezUQLw`, depth 11,** since 25 December, 14:45 UTC. Bob wrote again from about that time and answered in the viewer until 16:57.
+**The porting session is Port #17, `session_01RAN5eo6uRf2uHgmdezUQLw`, depth 11,** since 25 December, 14:45 UTC. Bob wrote again from about that time and was still answering in the viewer at 17:07.
 
 ## To do first
 
 1. Tell Port #17 that you have taken over from Arch #13, and nothing more.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. The last one taken in is `qpbfggyy6`, 16:57 UTC on 25 December. The first to look for are `qmtnbmfd3`, `qcy604rqg`, `qs50tj6m6` and `qtwdp4caf`.
-3. **Next free item: 731.** You give the numbers out. The decisions of every porting pull request merged up to 713, and of 715, are numbered (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711 and 712 hold none of their own); 714 is open. What item [727](rulings/727.md) takes out of the canon, the contracts and the code is being mapped, and Bob will be asked.
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. The last one taken in is `qkrdzdmzv`, 17:07 UTC on 25 December. The first to look for are `qr37stc50`, `qmtnbmfd3`, `qcy604rqg`, `qs50tj6m6` and `qtwdp4caf`. **One stands answered and not recorded:** `qmxtm1q7x` (17:06, "As recommended."): the key by which sources' secrets are known goes along in a complete copy, locked. That is the other option than the one decided meanwhile (item [618](rulings/618.md)), so `5871np`, `e7sb3z` and the papers of `intake/source-parts`, `slice/export` and `slice/restore` change with it. In the same fold `5871np` gets the sentence of item [735](rulings/735.md), that files waiting in the inbox stay behind; then both questions are marked applied.
+3. **Next free item: 736.** You give the numbers out. The decisions of every porting pull request merged up to 713, and of 715, are numbered (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711 and 712 hold none of their own); 714 has merged since, and the text for its item stands ready in its description.
 4. Fold for the port when it asks ("Folds").
 
 ## Where the port stands
@@ -35,10 +35,11 @@ As of 25 December 2026, 17:02 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 
 - The class `complete_copy_only`, words that may name a giver, locked in a complete copy too: until Bob answers `qs50tj6m6`.
 - `substrate/money`'s cut, and with it the rule on figures there: until he has seen `qcy604rqg`. The same for the other drawings under "Cuts".
-- All code of the registers: `slice/register-list`, `slice/registers` and `slice/register-imports`, until he answers `qmtnbmfd3`. Their contracts are written ([`fg-registers-papers.md`](../engineering/slices/port/owed/fg-registers-papers.md)); they need the types of `found/calc` and `found/civil-time` (714, open) on `main` too. What others owe by items [713](rulings/713.md) to [715](rulings/715.md), and in what order: [`rulings-figures.md`](../engineering/slices/port/owed/rulings-figures.md).
+- All code of the registers: `slice/register-list`, `slice/registers` and `slice/register-imports`, until he answers `qmtnbmfd3`. Their contracts are written ([`fg-registers-papers.md`](../engineering/slices/port/owed/fg-registers-papers.md)); they need the types of `found/calc` on `main` too; those of `found/civil-time` are there (714). What others owe by items [713](rulings/713.md) to [715](rulings/715.md), and in what order: [`rulings-figures.md`](../engineering/slices/port/owed/rulings-figures.md).
 - What is taken out by his answer of 25 December on follows ([716](rulings/716.md)): the acts, on paper alone but for a register's import, that remove a whole follow, watch, request or sweep: [`rulings-716-718.md`](../engineering/slices/port/owed/rulings-716-718.md). **Port #17 must have it before it writes `slice/standing-acts` further, and the family of `slice/following`.**
+- What is taken out for his five answers on court orders ([727](rulings/727.md), [731](rulings/731.md), [734](rulings/734.md)): the papers are changed and the canon in part (`a74mwp`). The code goes in one unit with `wave10-pieces-2`, and before a first case is signed: [`court-orders.md`](../engineering/slices/port/owed/court-orders.md). **Port #17 must have that page, and the prompts of waves 8 to 13 must not call `q9v5vr4zg`, `qpbfggyy6`, `qb8436jb9` or `qd8st048v` open.**
 
-**What the canon words as not built** still holds as worded: `8fe7av`; `wp95fe` (what is left of item 559); `71d1gb` (the docket's); `1a76ee`; `nj9e72`; `0vxfpt`, reworded, which goes with the registers' landing; `8tgk19`, which goes with `slice/litigation-holds`; `pwvwan`, with `slice/escalation`; `thntxt`, with `slice/assistant`. `x6f6q1` and `jc4gqp` each leave out one unsigned fact that the code keeps: what an owner said of the numbers after an older copy was put back. His answer to `qpbfggyy6` leaves that part without an answer (item [727](rulings/727.md) (d)); the words are in `port/owed/w5-publication-contracts.md`, "For the canon", and the first signing of a case was held for it.
+**What the canon words as not built** still holds as worded: `8fe7av`; `wp95fe` (what is left of item 559); `71d1gb` (the docket's); `1a76ee`; `nj9e72`; `0vxfpt`, reworded, which goes with the registers' landing; `8tgk19`, which goes with `slice/litigation-holds`; `pwvwan`, with `slice/escalation`; `thntxt`, with `slice/assistant`. `a74mwp` says that what carries out a court's order is still to come out.
 
 ## Folds
 
@@ -49,6 +50,7 @@ As of 25 December 2026, 17:02 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 All that wait are in `docs/canon-index/population/rulings/`:
 
 - **For code, the docket's second** (wave 10): `fold-529-w10-docket-2-pieces-WAITS.json`. The porting session asks for it right before the pull request of the three pieces lands, never sooner. It retires `71d1gb`, and no longer `399deg`, which is gone. `slice/docket-signing` gets a new key, since a fold can't bring `7j5xwa` back. Narrow `wp95fe` with it.
+- **For the code on court orders:** `fold-734-court-orders-code-WAITS.json`, not tried. The porting session asks for it right before that unit's pull request merges. It retires six rules and rewords ten entries, `693q64` and `7jqj2r` by what `qr37stc50` leaves; it raises notices on many packages that owe nothing, which are closed at once.
 - **For an answer of Bob's, seven,** none tried; each only if he agrees as recommended:
   - `fold-683-norm-moved-WAITS.json` (`e2accy`): `qngg4eeww`. The title changes with it, and the lines that cite it.
   - `fold-686-one-judgment-WAITS.json` (`jd70fs`): `q4s27xpmw`.
@@ -62,15 +64,13 @@ All that wait are in `docs/canon-index/population/rulings/`:
 
 ## With Bob
 
-**61 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
+**54 open questions,** by subject, those that hold work back first. He finds one by what it asks, not by its key. Nearly all were decided meanwhile, and his answer governs; an item in brackets rests on it.
 
 **Copies, moves and sources.** *Releases:* the class `complete_copy_only` and the complete copy; and the words for `j3d8gp`.
   - `qs50tj6m6`: in a complete copy, are words that may name who gave something locked too ([618](rulings/618.md))
   - `qtwdp4caf`: what can still stop a complete copy once an administrator has signed for it ([712](rulings/712.md)); folded as decided meanwhile (`csjg7rtxr`)
   - `qrydrr2dx`: may whoever takes a complete copy notice that something of a source was removed meanwhile ([705](rulings/705.md) (1))
   - `q945n7yqb`: does the warning about missing withdrawals ever end ([618](rulings/618.md))
-  - `qmxtm1q7x`: is a source still known by their secret after a team moves ([618](rulings/618.md))
-  - `qkrdzdmzv`: does a team's copy carry files still waiting in the inbox ([618](rulings/618.md))
   - `qk9pwfqd5`: may a sign that something a source gave was removed for good stand in every member's part of a complete copy ([700](rulings/700.md) (1))
   - `qe286610v`: what may be kept of a removed link between a source and a person ([670](rulings/670.md) (2))
 
@@ -82,9 +82,6 @@ All that wait are in `docs/canon-index/population/rulings/`:
   - `qy191a3bt`: whether a captured file is safe to use, in three (642)
   - *Not drawn:* `intake/capture` and `slice/find` have no room either.
   - Folded already, so his answer makes them certain before their code: `qm1wzm2jx`, judging an act against a rule, in two ([683](rulings/683.md) (1)); `qwvjn97v8`, preparing letters, in two ([689](rulings/689.md)); `q8gesdqj9`, keeping action plans, in two ([692](rulings/692.md)); `qvh9kvwwa`, running the assistant, in four ([695](rulings/695.md))
-
-**Spreadsheets.** *Releases:* the words for `2r71bh` and `dd3db8`.
-  - `qkfafhpsp`: may one be accepted that our engine found to differ or couldn't work out ([609](rulings/609.md) (2))
 
 **Judgments, harm and escalation.** *Releases:* the waiting folds for `e2accy`, `jd70fs` and `62dj9f`, before the code of `slice/determinations` and `slice/escalation`.
   - `qngg4eeww`: does a judgment that the office complied read "undetermined" too, once its rule turns out not to have applied ([717](rulings/717.md))
@@ -110,11 +107,8 @@ All that wait are in `docs/canon-index/population/rulings/`:
 **What is removed for good, and who is told.** *Releases:* nothing that waits.
   - `q8275w0p9`: is a public source's entry taken again once what came of it was removed ([658](rulings/658.md) (1))
 
-**Published cases, editions and the docket.** *Releases:* the words for `pvj60k`, by the first, together with what is taken out for item [727](rulings/727.md).
-  - `qb8436jb9`: are members told when a document is deleted from another team's case that their work cites, or withheld by an order ([647](rulings/647.md) (3), [660](rulings/660.md) (1))
-  - `q9v5vr4zg`: when what must be destroyed is in the edition's own words ([606](rulings/606.md))
-  - `qpqcgvm6k`: do the tables and figures made from a destroyed document go too ([606](rulings/606.md))
-  - `q8nmbh9zk`: may an archive that once held a file stay public once a court orders that file withheld, if the link between the two was removed ([698](rulings/698.md) (1))
+**Published cases, editions and the docket.** *Releases:* by the first, how far the code on court orders is taken out, and the waiting fold for it.
+  - `qr37stc50`: may one document in a published case still be destroyed because it is unlawful to possess ([734](rulings/734.md))
   - `qvhv3ar27`: how a response is taken back before it is listed ([661](rulings/661.md) (3))
   - `qrk9qxynb`: is a very large case published only while its signer keeps Civicsmith open ([682](rulings/682.md) (6))
   - `qemvg2wn7`: what a reader outside sees of a telephone number or street address in a draft ([644](rulings/644.md) (3))
@@ -141,7 +135,6 @@ All that wait are in `docs/canon-index/population/rulings/`:
   - `q5n1hj04j`: may a passage be confirmed of which only a part was read ([623](rulings/623.md) (6))
   - `q1fxfsd33`: may a page's history name who limited a document its members can't see ([631](rulings/631.md))
   - `q1fqc0dp9`: may the web archive be asked what else it lists beside a document ([663](rulings/663.md) (2))
-  - `qf4q7t6zg`: what a day is called that a report recommends ([611](rulings/611.md), [621](rulings/621.md))
 
 **Beside the questions:**
 
