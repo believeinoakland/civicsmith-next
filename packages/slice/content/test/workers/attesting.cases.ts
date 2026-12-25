@@ -12,6 +12,7 @@ import {
   earnedBy,
   markCitable,
   type PieceNamed,
+  proposeCitable,
   readContent,
   staleAfter,
   survivesIn,
@@ -177,6 +178,44 @@ export const Cases = casesObject({
     );
     assert.deepEqual((await w.done("ann", readContent, named(typed))).attestations, []);
   },
+  // canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
+  // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a page read later by the same steps is neither in a passage made before it nor covered by a member's word for that":
+    async (state, env) => {
+      const ocr = fakeOcr();
+      const w = await world(state, env, { ocr });
+      const unread = { code: "page-not-legible", kind: "page", digestChecked: true };
+      ocr.say("page 0", ["The fee is 40"]);
+      ocr.say("page 1", unread);
+      const document = await w.read(pdf([SCAN, SCAN]));
+      const whole = await attest(w, "bo", await mark(w, document, null));
+      assert.deepEqual([whole.readInPart, whole.standing.attested], [true, true]);
+      ocr.say("page 1", ["It is paid in May"]);
+      await w.again(document, [1]);
+      const later = await w.done("ann", readContent, named(whole));
+      assert.deepEqual([later.current, later.text.words, later.readInPart], [true, "The fee is 40", true]);
+      const lacking = { document, place: { kind: "document", ref: "x" }, quote: "paid in May" };
+      const refused = await w.ask("run", proposeCitable, lacking);
+      assert.deepEqual(
+        [!refused.ok && refused.code, !refused.ok && refused.facts],
+        ["quote_absent", [{ name: "reason", code: "read_in_part", owner: "@civicsmith/slice-content" }]],
+      );
+      assert.equal(await w.refused("run", proposeCitable, { ...lacking, quote: "fee is 40" }), "accepted");
+      assert.equal((await mark(w, document, PAGE(1))).standing.attested, false);
+      const page = await mark(w, document, PAGE(0));
+      assert.equal(page.standing.attested, true, "the page the member confirmed");
+
+      ocr.say("page 0", ["The fee is 90"]);
+      await w.again(document, [0]);
+      const region = await mark(w, document, { ...PAGE(0), rect: [0, 700, 600, 800] });
+      const read = await w.done("ann", readContent, named(region));
+      assert.deepEqual([read.text.words, read.standing.attested], ["The fee is 90", false]);
+      const other = { document, place: PAGE(0), quote: "fee is 90" };
+      assert.equal(await w.refused("ann", markCitable, other), "quote_absent");
+      const kept = await w.done("ann", readContent, named(page));
+      assert.deepEqual([kept.text.words, kept.standing.attested], ["The fee is 40", true]);
+    },
   "an attestation is refused by name": async (state, env) => {
     const w = await world(state, env);
     const document = await w.read(TWO);
@@ -301,12 +340,23 @@ export const Cases = casesObject({
     assert.deepEqual(staleAfter(w.contents, next, 10).stale, []);
   },
   // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  "a reading that holds no text and takes the earlier one's place marks what rested on that": async (state, env) => {
+    const ocr = fakeOcr();
+    const w = await world(state, env, { ocr });
+    const { piece, reading, earlier } = await twoChains(w, ocr);
+    tell(w, piece.document, { before: { reading, chain: earlier }, now: { reading, chain: null }, pages: null });
+    const read = await w.done("ann", readContent, named(piece));
+    assert.deepEqual([read.stale, read.attestations[0]?.stale], [true, true]);
+  },
+  // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
   "a text cleared marks what was cited from it then, and the next reading, which comes as a first, marks it no more":
     async (state, env) => {
       const ocr = fakeOcr();
       const w = await world(state, env, { ocr });
       const { piece, reading, earlier, later } = await twoChains(w, ocr);
       const typed = await w.done("ann", typePart, { document: piece.document, place: PAGE(0), typed: "40 dollars" });
+      const blank = await mark(w, await w.read(pdf([{}], "blank")), null);
+      assert.deepEqual([blank.chain, blank.current], [null, true]);
       tell(w, piece.document, { before: { reading, chain: earlier }, now: null, pages: null });
       const read = await w.done("ann", readContent, named(piece));
       assert.deepEqual([read.stale, read.attestations[0]?.stale], [true, true]);
@@ -318,5 +368,7 @@ export const Cases = casesObject({
       );
       tell(w, piece.document, { before: null, now: { reading, chain: later }, pages: null });
       assert.deepEqual(staleAfter(w.contents, next, 10).stale, []);
+      tell(w, blank.document, { before: { reading, chain: null }, now: null, pages: null });
+      assert.equal((await w.done("ann", readContent, named(blank))).stale, true, "a whole that holds no text");
     },
 });

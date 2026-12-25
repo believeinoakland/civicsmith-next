@@ -40,9 +40,14 @@ type PlaceRead = Outcome<Extent, PlaceMalformed, PlaceFinding>;
 type Unread = Exclude<ReturnType<typeof readExtent>, { readonly ok: true }>;
 
 /** The form a person reads of a place, as the readers of its container write them. Nothing of it is what whoever named
- *  the place wrote. */
+ *  the place wrote: a sheet and a part of the file are named only where the document is known to hold them, and what
+ *  the record holds no list of, as an element of a part or the name of an envelope's item, is not. */
 // canon:ca9j12 — An extent names its kind and carries a form a person can read
-export function refOf(place: Extent): string {
+export function refOf(place: Extent, facts: DocumentFacts): string {
+  const sheeted = (sheet: string, cells: string): string =>
+    facts.sheets?.has(sheet.trim()) === true ? `${sheet.trim()}!${cells}` : cells;
+  const inPart = (what: string, part: string): string =>
+    facts.parts?.includes(part) === true ? `${what} ${part}` : what;
   const run = "run" in place && place.run !== undefined ? `, part ${place.run + 1}` : "";
   switch (place.kind) {
     case "document":
@@ -54,17 +59,17 @@ export function refOf(place: Extent): string {
     case "slide-shape":
       return `slide ${place.slide}${place.shape === undefined ? "" : `, shape ${place.shape}`}${run}`;
     case "sheet-cell":
-      return `${place.sheet}!${place.cell}`;
+      return sheeted(place.sheet, place.cell);
     case "sheet-range":
-      return `${place.sheet}!${place.range}${run}`;
+      return `${sheeted(place.sheet, place.range)}${run}`;
     case "doc-table":
       return `table ${place.table + 1}${place.cell === undefined ? "" : `, ${place.cell}`}`;
     case "image":
-      return place.page === undefined ? `image ${place.part}` : `page ${place.page + 1}, image`;
+      return place.page === undefined ? inPart("image", place.part) : `page ${place.page + 1}, image`;
     case "doc-part":
-      return place.element;
+      return inPart("part", place.part);
     case "envelope":
-      return `envelope: ${place.name ?? place.item}${place.at === null ? "" : ` at ${refOf(place.at)}`}`;
+      return `envelope: ${place.item}${place.at === null ? "" : ` at ${refOf(place.at, facts)}`}`;
   }
 }
 
@@ -93,9 +98,10 @@ function unread(refused: Unread): PlaceFinding {
   }
 }
 
-/** An extent given from outside, `null` being the whole, or why it is none. */
+/** An extent given from outside, `null` being the whole, as a place of a document of which so much is known; or why it is
+ *  none. */
 // canon:wz9xm7 — An extent of an unknown or unreadable kind covers nothing
-export function parsePlace(value: JsonValue | null): PlaceRead {
+export function parsePlace(value: JsonValue | null, facts: DocumentFacts): PlaceRead {
   if (value === null) return accept(WHOLE);
   const read = readExtent(value);
   if (!read.ok) return refuse("place_malformed", unread(read));
@@ -107,7 +113,7 @@ export function parsePlace(value: JsonValue | null): PlaceRead {
         { name: "bound", value: PLACE_CHARS_MAX },
       ],
     });
-  return accept({ ...read.extent, ref: refOf(read.extent) });
+  return accept({ ...read.extent, ref: refOf(read.extent, facts) });
 }
 
 /** An extent held to its document, with the bound that could not be checked, or why it lies outside it. */
@@ -153,6 +159,11 @@ function cellOrder(name: string): string {
   return `${sorted(Number(digits))}.${sorted(column)}`;
 }
 
+/** Where a sheet stands that the document is not known to have. */
+const NO_SHEET = 999_999;
+/** The stretch of a document's order in which cells stand whose sheet was not known when their piece was made. */
+export const UNPLACED = { from: `1.${sorted(NO_SHEET)}.`, to: `1.${sorted(NO_SHEET)}/` } as const;
+
 /** A text by which the places of one document sort in its order: the whole first; the pages, slides, sheets and
  *  paragraphs by their numbers, a page from its top, and what is anchored at one after it; then the tables of a
  *  document of paragraphs, which nothing places among them, and what stands outside the body, by name. */
@@ -175,7 +186,7 @@ export function orderOf(place: Extent, facts: DocumentFacts): string {
     case "sheet-range": {
       const sheet = facts.sheets === null ? -1 : [...facts.sheets.keys()].indexOf(place.sheet.trim());
       const cell = place.kind === "sheet-cell" ? place.cell : place.range;
-      return `1.${sorted(sheet < 0 ? 999_999 : sheet)}.${place.sheet.trim()}.${cellOrder(cell)}`;
+      return `1.${sorted(sheet < 0 ? NO_SHEET : sheet)}.${place.sheet.trim()}.${cellOrder(cell)}`;
     }
     case "image":
       return place.page === undefined ? `3.${place.part}` : `1.${sorted(place.page)}${fromTop(place.rect)}`;

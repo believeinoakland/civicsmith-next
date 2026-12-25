@@ -1174,22 +1174,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/content": {
     starting: [
       "CitedReaderRegistered",
-      "CopiesGivenInPart",
+      "ObservationForgetterRegistered",
+      "ObservationForgetterUnexpected",
       "RegistrationRefused",
       "RowPlacesRegistered",
-      "TranslatorRegistered",
     ],
-    between_packages: [
-      "CitedUnreadable",
-      "CopyUnknown",
-      "CoverRefused",
-      "CoverUnmade",
-      "NotLookedThrough",
-      "NotPictured",
-      "PictureUnmade",
-      "PortionEarns",
-      "RowPlaces",
-    ],
+    between_packages: ["CitedUnreadable", "MaterialHeld", "ObservationChanged", "PortionEarns", "RowPlaces"],
     names: ["ObservationText"],
   },
   "slice/contradiction": {
@@ -1355,6 +1345,17 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     names: ["RegistersConsumer"],
     between_packages: ["NotARow", "RowExtract", "RowMoved"],
+  },
+  "slice/renditions": {
+    starting: ["RegistrationRefused", "TranslatorRegistered"],
+    between_packages: [
+      "CopyUnknown",
+      "CoverRefused",
+      "CoverUnmade",
+      "NotLookedThrough",
+      "NotPictured",
+      "PictureUnmade",
+    ],
   },
   "slice/restore": {
     starting: ["RebuildRegistered"],

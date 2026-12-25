@@ -8,11 +8,11 @@ import type { Bound } from "@civicsmith/slice-basis";
 import type { AttestationId, AttestationShown, ContentShown, ContentStanding, Withdrawn } from "../contract.ts";
 import { capOf, chainFrom, chainShown } from "./chains.ts";
 import { isReadInPart } from "./content.ts";
-import type { Piece, Rests } from "./pieces.ts";
+import type { PagesRead, Piece, Rests } from "./pieces.ts";
 import { asText, keyOf } from "./places.ts";
 import type { ContentState } from "./state.ts";
-import { ATTESTATION, ATTESTATION_STALE, ATTESTATION_WITHDRAWN } from "./tables.ts";
-import { isSet, json, plain, textOrNull } from "./values.ts";
+import { ATTESTATION, ATTESTATION_STALE, ATTESTATION_WITHDRAWN, PIECE } from "./tables.ts";
+import { isSet, json, jsonOrNull, plain, textOrNull } from "./values.ts";
 import type { Current, Holder, Viewer } from "./viewer.ts";
 
 // ---- attestations ----
@@ -24,6 +24,9 @@ export interface Attested {
   readonly place: Extent;
   readonly rests: Rests;
   readonly chain: CanonicalChain | null;
+  /** The reading, and the words of the pages, of the piece it was made of. */
+  readonly reading: string | null;
+  readonly pages: PagesRead;
   readonly by: Actor;
   readonly at: Instant;
   readonly compared: string;
@@ -38,6 +41,8 @@ const attestedOf = (row: Row): Attested => ({
   place: json<Extent>(row.place),
   rests: String(row.rests) as Rests,
   chain: textOrNull<CanonicalChain>(row.chain),
+  reading: textOrNull(row.reading),
+  pages: jsonOrNull<PagesRead>(row.pages),
   by: String(row.by_member) as Actor,
   at: String(row.at) as Instant,
   compared: String(row.compared),
@@ -55,13 +60,13 @@ export const withdrawnOf = (row: Row): Withdrawn | null =>
 export const attestationsOf = (state: ContentState, document: string): readonly Attested[] =>
   state
     .rows(
-      sql`SELECT a.*, s.at IS NOT NULL AS stale, w.at AS withdrawn_at, w.reason AS withdrawn_reason FROM ${ATTESTATION} a LEFT JOIN ${ATTESTATION_STALE} s ON s.id = a.id LEFT JOIN ${ATTESTATION_WITHDRAWN} w ON w.id = a.id WHERE a.document = ${document} ORDER BY a.write_order`,
+      sql`SELECT a.*, p.reading, p.pages, s.at IS NOT NULL AS stale, w.at AS withdrawn_at, w.reason AS withdrawn_reason FROM ${ATTESTATION} a JOIN ${PIECE} p ON p.document = a.document AND p.address = a.address LEFT JOIN ${ATTESTATION_STALE} s ON s.id = a.id LEFT JOIN ${ATTESTATION_WITHDRAWN} w ON w.id = a.id WHERE a.document = ${document} ORDER BY a.write_order`,
     )
     .map(attestedOf);
 
 export const attestedAs = (state: ContentState, attestation: string): Attested | null => {
   const row = state.row(
-    sql`SELECT a.*, s.at IS NOT NULL AS stale, w.at AS withdrawn_at, w.reason AS withdrawn_reason FROM ${ATTESTATION} a LEFT JOIN ${ATTESTATION_STALE} s ON s.id = a.id LEFT JOIN ${ATTESTATION_WITHDRAWN} w ON w.id = a.id WHERE a.id = ${attestation}`,
+    sql`SELECT a.*, p.reading, p.pages, s.at IS NOT NULL AS stale, w.at AS withdrawn_at, w.reason AS withdrawn_reason FROM ${ATTESTATION} a JOIN ${PIECE} p ON p.document = a.document AND p.address = a.address LEFT JOIN ${ATTESTATION_STALE} s ON s.id = a.id LEFT JOIN ${ATTESTATION_WITHDRAWN} w ON w.id = a.id WHERE a.id = ${attestation}`,
   );
   return row === null ? null : attestedOf(row);
 };
@@ -76,10 +81,21 @@ function isOfText(attested: Attested, piece: Piece): boolean {
   return piece.rests !== "typed" || attested.address === piece.address;
 }
 
+/** Whether the words an attestation speaks for are those a piece within its place was read from: for a piece of a page,
+ *  that the page had the same words, since pages are read again one by one under one chain; for any other part of a
+ *  document's text, that both are of one reading. */
+// canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
+function isOfWords(attested: Attested, { address, rests, place, pages, reading }: Piece): boolean {
+  if (attested.address === address || rests !== "reading") return true;
+  if (place.kind !== "pdf-page") return attested.reading === reading;
+  const [, digest] = pages?.[0] ?? [];
+  return digest !== undefined && attested.pages?.some((one) => one[0] === place.page && one[1] === digest) === true;
+}
+
 /** Whether an attestation's place holds the whole of a piece of the same text. */
 // canon:6k9gjx — Nothing outside an attested extent inherits the attestation
 const isOver = (attested: Attested, piece: Piece): boolean =>
-  isOfText(attested, piece) && extentCovers(attested.place, piece.place);
+  isOfText(attested, piece) && extentCovers(attested.place, piece.place) && isOfWords(attested, piece);
 
 const isCovered = (attestations: readonly Attested[], piece: Piece): boolean =>
   attestations.some((one) => attestationStands(one) && isOver(one, piece));

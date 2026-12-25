@@ -36,9 +36,9 @@ export function placeOf(
   PlaceMalformed | PlaceOutside,
   PlaceFinding
 > {
-  const parsed = parsePlace(value);
-  if (!parsed.ok) return parsed;
   const facts = viewer.current(document)?.facts ?? NO_FACTS;
+  const parsed = parsePlace(value, facts);
+  if (!parsed.ok) return parsed;
   const bounds = held(parsed.value, facts);
   if (!bounds.ok) return bounds;
   return accept({ place: parsed.value, unchecked: bounds.value.unchecked, order: orderOf(parsed.value, facts) });

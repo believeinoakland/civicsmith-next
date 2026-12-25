@@ -15,33 +15,27 @@ import {
   type StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import { registerFileReferences, registerFocusReader, registerReleaseJudge } from "@civicsmith/kernel-record";
-import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type {
   CitedReader,
   CitedReaderRegistered,
   ContentStart,
   Contents,
-  CopiesGivenInPart,
   PlaceFinding,
   RegistrationRefused,
 } from "../contract.ts";
 import * as attesting from "./attesting.ts";
-import { howItTravels } from "./carrying.ts";
-import { copiesConsumer } from "./consuming.ts";
 import * as D from "./declare.ts";
+import { expungeObservation } from "./expunging.ts";
 import { forgetContent } from "./forget.ts";
 import { OBSERVATION_TYPE } from "./ids.ts";
 import { readingChanged } from "./listening.ts";
 import { markCitable, proposeCitable } from "./making.ts";
-import * as marks from "./marks.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import * as observing from "./observing.ts";
 import { accept, refuse } from "./outcome.ts";
 import * as reads from "./reads.ts";
-import { originalShown } from "./sealing.ts";
 import { ContentState, fill } from "./state.ts";
 import { newerCopiesOf } from "./surviving.ts";
-import { translateContent } from "./translating.ts";
 import * as typing from "./typing.ts";
 import { ownSession, Viewer } from "./viewer.ts";
 
@@ -49,11 +43,7 @@ type Detail = { readonly package?: string; readonly packageCode?: string };
 type ProvisionCode = OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch;
 
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-export function startContent(
-  start: ContentStart,
-): Outcome<Contents, CopiesGivenInPart | RegistrationRefused | ProvisionCode, Detail> {
-  const forCopies = [start.derived, start.capturing, start.scheduler].filter((given) => given !== undefined);
-  if (forCopies.length === 1 || forCopies.length === 2) return refuse("copies_given_in_part");
+export function startContent(start: ContentStart): Outcome<Contents, RegistrationRefused | ProvisionCode, Detail> {
   const state = new ContentState(start);
   const handle: object = state;
   const contents = handle as Contents;
@@ -83,8 +73,6 @@ function register(state: ContentState, contents: Contents): Detail | null {
         }),
     ],
   ];
-  if (state.isCopying)
-    each.push(["kernel-scheduler", () => registerConsumer(state.copies().scheduler, copiesConsumer(state))]);
   for (const [name, attempt] of each) {
     const done = attempt();
     if (!done.ok) return { package: `@civicsmith/${name}`, packageCode: done.code };
@@ -160,11 +148,6 @@ function provide(state: ContentState): ProvisionCode | null {
     if (!provided.ok) refusals.push(provided.code);
   };
 
-  // An op of a copy asks for what makes copies before any other guard, which could answer as if the act could be done.
-  const copying = () => {
-    state.copies();
-    return null;
-  };
   const session = (ctx: CallContext) => (ownSession(ctx) ? null : ("not_a_session" as const));
   const contributes = (ctx: CallContext) => (state.given.contribute(ctx) ? null : ("capability_missing" as const));
   const seen = (ctx: CallContext, document: string) =>
@@ -194,9 +177,8 @@ function provide(state: ContentState): ProvisionCode | null {
     (ctx, args) => attesting.withdrawAttestation(state, ctx, args),
   );
 
-  // ---- a passage in another language, and in a newer copy ----
+  // ---- a passage in a newer copy ----
 
-  op(D.translateContent, [session], onDocument, (ctx, args) => translateContent(state, ctx, args));
   op(D.newerCopiesOf, [session], onDocument, (ctx, args) => newerCopiesOf(state, ctx, args));
 
   // ---- a member's own account ----
@@ -224,20 +206,7 @@ function provide(state: ContentState): ProvisionCode | null {
       (ctx, observation) => (new Viewer(state, ctx).observation(observation) === null ? "observation_unknown" : null),
     ],
     onObservation,
-    (ctx, args) => observing.expungeObservation(state, ctx, args),
+    (ctx, args) => expungeObservation(state, ctx, args),
   );
-
-  // ---- photos, and how a document travels ----
-
-  op(D.photoMarks, [copying, session], null, (ctx, args) => marks.photoMarks(state, ctx, args));
-  op(D.markPhoto, [copying, session, seen], onDocument, (ctx, args) => marks.markPhoto(state, ctx, args));
-  op(
-    D.withdrawMark,
-    [copying, session, (ctx, one) => marks.whyNotUnmarked(state, ctx, one)],
-    ({ mark: one }) => one,
-    (ctx, args) => marks.withdrawMark(state, ctx, args),
-  );
-  op(D.originalShown, [session], null, (ctx, args) => originalShown(state, ctx, args));
-  op(D.howItTravels, [copying, session], null, (ctx, args) => howItTravels(state, ctx, args));
   return refusals[0] ?? null;
 }

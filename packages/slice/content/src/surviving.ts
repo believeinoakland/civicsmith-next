@@ -1,7 +1,7 @@
 // Whether a passage stands in another document or reading, by its words alone: worked out at each asking, kept nowhere.
 import type { Extent } from "@civicsmith/found-passages";
 import { textStatesOf } from "@civicsmith/intake-acquisition";
-import { type DocumentNotInUse, type DocumentUnknown } from "@civicsmith/intake-capture";
+import type { DocumentNotInUse, DocumentUnknown } from "@civicsmith/intake-capture";
 import { newerDocuments } from "@civicsmith/intake-review";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -23,7 +23,7 @@ import { held, NO_FACTS, WHOLE } from "./places.ts";
 import { seenPiece } from "./reads.ts";
 import { rowsAt } from "./registers.ts";
 import { ContentState } from "./state.ts";
-import { NEWER_COMPARED_MAX, plain, SIMILAR_AT } from "./values.ts";
+import { NEWER_COMPARED_MAX, plain, SIMILAR_AT, written } from "./values.ts";
 import { type Holder, Viewer } from "./viewer.ts";
 import { Gatherer, gather, joined, type Part } from "./words.ts";
 
@@ -45,29 +45,51 @@ interface Other {
   readonly holds: (place: Extent) => boolean;
 }
 
+/** The rows of register files a comparison needs, which alone are waited for: the piece's own words, where more of them
+ *  stand in its file than are kept; and the other document's, all of them and those at the place asked. Each is `null`
+ *  where nothing was to be waited for or the rows were not to be had, `held` where they are out of use. */
+interface Waited {
+  readonly words: string | null;
+  readonly there: { readonly all: readonly Part[]; readonly at: readonly Part[] | null } | "held" | null;
+}
+
+const isRows = ({ state }: Viewer, document: Id<string>): boolean => state.slots.rows?.holds(document) === true;
+
+/** Waits for the rows a comparison needs, so that all else of it is asked at once, after the last wait. */
+async function waitFor(viewer: Viewer, piece: Piece, document: Id<string>): Promise<Waited> {
+  const { state, ctx } = viewer;
+  const { rows } = state.slots;
+  if (rows === null) return { words: null, there: null };
+  let words: string | null = null;
+  if (piece.rests === "rows" && keptWith(state, piece)?.words.length !== piece.characters) {
+    const gatherer = new Gatherer(piece.place, Number.MAX_SAFE_INTEGER);
+    const read = await rowsAt(rows, ctx, piece.document, piece.place, (part) => gatherer.add(part));
+    const all = gatherer.all();
+    words = read.ok && all.digest === piece.digest ? all.head : null;
+  }
+  if (!isRows(viewer, document)) return { words, there: null };
+  const facts = new Viewer(state, ctx).current(document)?.facts ?? NO_FACTS;
+  const [all, at]: Part[][] = [[], []];
+  const read = await rowsAt(rows, ctx, document, WHOLE, (part) => all?.push(part));
+  const isHeldThere = read.ok && held(piece.place, facts).ok;
+  const readAt = isHeldThere ? await rowsAt(rows, ctx, document, piece.place, (part) => at?.push(part)) : read;
+  if (!readAt.ok) return { words, there: readAt.code === "document_not_in_use" ? "held" : null };
+  return { words, there: { all: all ?? [], at: isHeldThere ? (at ?? null) : null } };
+}
+
 /** The other document's text as it is held now, to be asked of the place given or of the whole; or why there is none to
  *  look in. */
 // canon:cs5gc8 — An undetermined answer names its cause, and keeps facts about the document apart from facts about the record
-async function otherOf(viewer: Viewer, document: Id<string>, asked: Extent): Promise<Outcome<Other, SurvivalUntold>> {
+function otherOf(viewer: Viewer, document: Id<string>, { there }: Waited): Outcome<Other, SurvivalUntold> {
   const { state, ctx } = viewer;
   const holder = viewer.document(document);
   if (holder === null || holder.capture === null) return refuse("there_unread");
   if (holder.heldFrom !== null) return refuse("there_held");
   const current = viewer.current(document);
   const holds = (place: Extent): boolean => held(place, current?.facts ?? NO_FACTS).ok;
-  const { rows } = state.slots;
-  if (current?.rows && rows !== null) {
-    const [all, there]: Part[][] = [[], []];
-    for (const [place, parts] of [[WHOLE, all], ...(holds(asked) ? [[asked, there] as const] : [])] as const) {
-      const read = await rowsAt(rows, ctx, document, place, (part) => parts?.push(part));
-      if (!read.ok) return refuse(read.code === "document_not_in_use" ? "there_held" : "there_unread");
-    }
-    return accept({
-      isWhole: true,
-      holds,
-      at: () => (holds(asked) ? (there ?? null) : null),
-      texts: () => [all ?? []],
-    });
+  if (current?.rows === true) {
+    if (there === null || there === "held") return refuse(there === null ? "there_unread" : "there_held");
+    return accept({ isWhole: true, holds, at: () => there.at, texts: () => [there.all] });
   }
   const [told] = textStatesOf(state.given.acquiring, ctx, [document]);
   switch (told?.state.text) {
@@ -195,35 +217,25 @@ function likestIn(
 const untold = (why: SurvivalUntold): Survival => ({ grade: "undetermined", why });
 
 /** The words of a piece to look for, all of them, `null` where they are not to be had. */
-async function wordsToFind(viewer: Viewer, piece: Piece): Promise<string | null> {
-  const { state, ctx } = viewer;
-  const { document, place, characters, digest } = piece;
-  const kept = keptWith(state, piece);
-  if (kept !== null && kept.words.length === characters) return kept.words;
-  const { rows } = state.slots;
-  if (piece.rests !== "rows" || rows === null) {
-    const parts = readOn(viewer, piece);
-    return parts === null ? null : gather(parts, place, Number.MAX_SAFE_INTEGER).head;
-  }
-  const gatherer = new Gatherer(place, Number.MAX_SAFE_INTEGER);
-  const read = await rowsAt(rows, ctx, document, place, (part) => gatherer.add(part));
-  const all = gatherer.all();
-  return read.ok && all.digest === digest ? all.head : null;
+function wordsToFind(viewer: Viewer, piece: Piece, waited: Waited): string | null {
+  const kept = keptWith(viewer.state, piece);
+  if (kept !== null && kept.words.length === piece.characters) return kept.words;
+  return piece.rests === "rows" ? waited.words : (readOn(viewer, piece, Number.MAX_SAFE_INTEGER)?.head ?? null);
 }
 
-/** How a piece stands in another document's current reading. */
+/** How a piece stands in another document's current reading, by what is held as it is asked, with the rows waited for. */
 // canon:mvv1h5 — The relation between a cited passage and a newer capture is graded A, B, C, not found or undetermined
 // canon:rqrw41 — The grade is computed from the text held for both captures, never from whether the extent still exists
 // canon:xcncd6 — "Unaffected" is said only on positive evidence, and "not found" only where the newer text is held whole
-async function survivalOf(viewer: Viewer, piece: Piece, document: Id<string>): Promise<Survival> {
+function survivalOf(viewer: Viewer, piece: Piece, document: Id<string>, waited: Waited): Survival {
   if (piece.rests === "bytes" || piece.digest === null) return untold("no_words");
-  const read = await otherOf(viewer, document, piece.place);
+  const read = otherOf(viewer, document, waited);
   if (!read.ok) return untold(read.code);
   const other = read.value;
   const there = other.at(piece.place);
   // By the digest, so that a passage longer than is kept is known for the same all the same.
   if (there !== null && gather(there, piece.place, 0).digest === piece.digest) return { grade: "A" };
-  const words = await wordsToFind(viewer, piece);
+  const words = wordsToFind(viewer, piece, waited);
   if (words === null) return untold("words_not_kept");
   for (const text of other.texts()) {
     const same = identicalIn(text, words, CELLS.includes(piece.place.kind));
@@ -242,6 +254,12 @@ async function survivalOf(viewer: Viewer, piece: Piece, document: Id<string>): P
 
 const isHeld = (holder: Holder): boolean => holder.is === "document" && holder.heldFrom !== null;
 
+/** Whether what was compared is still seen, and in use or out of it, as it was: a document may be removed, held or
+ *  limited while rows are waited for. */
+// canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
+const isAsItWas = (was: Viewer, now: Viewer, document: Id<string>): boolean =>
+  written(was.document(document)?.heldFrom) === written(now.document(document)?.heldFrom);
+
 // canon:vvqztt — Whether a cited passage survives into a newer capture is computed, never stored
 // canon:pr6j14 — "No newer version" is said only where the version history was read
 // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
@@ -250,23 +268,37 @@ export async function newerCopiesOf(
   ctx: CallContext,
   asked: PieceAsked,
 ): Promise<Outcome<NewerCopies, ContentUnknown | DocumentNotInUse>> {
-  const viewer = new Viewer(state, ctx);
-  const seen = seenPiece(viewer, asked);
-  if (seen === null) return refuse("content_unknown");
-  const { piece, holder } = seen;
-  if (holder.is === "observation") return accept({ historyRead: true, newer: [], more: false });
-  if (isHeld(holder)) return refuse("document_not_in_use");
-  const later = newerDocuments(state.given.reviewing)(piece.document);
-  if (later === null) return accept({ historyRead: false, newer: [], more: false });
-  const newer: NewerCopies["newer"][number][] = [];
-  for (const document of later) {
-    const found = viewer.document(document);
-    if (found === null || found.capture === null) continue;
-    if (newer.length === NEWER_COMPARED_MAX) return accept({ historyRead: true, newer, more: true });
-    const survives = await survivalOf(viewer, piece, document);
-    newer.push({ document: found.held.document, capture: found.capture, survives, affected: affectedBy(survives) });
+  for (;;) {
+    const viewer = new Viewer(state, ctx);
+    const seen = seenPiece(viewer, asked);
+    if (seen === null) return refuse("content_unknown");
+    const { piece, holder } = seen;
+    if (holder.is === "observation") return accept({ historyRead: true, newer: [], more: false });
+    if (isHeld(holder)) return refuse("document_not_in_use");
+    const later = newerDocuments(state.given.reviewing)(piece.document);
+    if (later === null) return accept({ historyRead: false, newer: [], more: false });
+    const newer: NewerCopies["newer"][number][] = [];
+    const compared: { readonly document: Id<string>; readonly by: Viewer }[] = [];
+    let more = false;
+    for (const document of later) {
+      const found = viewer.document(document);
+      if (found === null || found.capture === null) continue;
+      more = newer.length === NEWER_COMPARED_MAX;
+      if (more) break;
+      const waited = await waitFor(viewer, piece, document);
+      const by = new Viewer(state, ctx);
+      const survives = survivalOf(by, piece, document, waited);
+      compared.push({ document, by });
+      newer.push({ document: found.held.document, capture: found.capture, survives, affected: affectedBy(survives) });
+    }
+    const now = new Viewer(state, ctx);
+    if (
+      seenPiece(now, asked) !== null &&
+      isAsItWas(viewer, now, piece.document) &&
+      compared.every(({ document, by }) => now.document(document) !== null && isAsItWas(by, now, document))
+    )
+      return accept({ historyRead: true, newer, more });
   }
-  return accept({ historyRead: true, newer, more: false });
 }
 
 export async function survivesIn(
@@ -275,10 +307,18 @@ export async function survivesIn(
   named: PieceNamed,
   document: Id<string>,
 ): Promise<Outcome<Survival, ContentUnknown | DocumentNotInUse | DocumentUnknown>> {
-  const viewer = new Viewer(ContentState.of(contents), ctx);
-  const seen = seenPiece(viewer, named);
-  if (seen === null) return refuse("content_unknown");
-  if (isHeld(seen.holder)) return refuse("document_not_in_use");
-  if (viewer.document(document) === null) return refuse("document_unknown");
-  return accept(await survivalOf(viewer, seen.piece, document));
+  const state = ContentState.of(contents);
+  const judged = (viewer: Viewer): Outcome<Piece, ContentUnknown | DocumentNotInUse | DocumentUnknown> => {
+    const seen = seenPiece(viewer, named);
+    if (seen === null) return refuse("content_unknown");
+    if (isHeld(seen.holder)) return refuse("document_not_in_use");
+    return viewer.document(document) === null ? refuse("document_unknown") : accept(seen.piece);
+  };
+  const before = new Viewer(state, ctx);
+  const asked = judged(before);
+  if (!asked.ok) return asked;
+  const waited = await waitFor(before, asked.value, document);
+  const now = new Viewer(state, ctx);
+  const read = judged(now);
+  return read.ok ? accept(survivalOf(now, read.value, document, waited)) : read;
 }
