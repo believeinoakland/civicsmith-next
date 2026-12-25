@@ -48,6 +48,7 @@ import type {
   PositionUnknown,
   PublicDocket,
   PublishedEntry,
+  Stamp,
 } from "@civicsmith/slice-public-docket";
 import type {
   CaseArchives,
@@ -1360,9 +1361,44 @@ export const writeFeed: (page: FeedPage, words: FeedWords) => Outcome<string, Or
 
 // ---- reading another team's pages ----
 
-/** The pages one team's copy, or a directory, takes from another's. */
+/** An edition's standing as another team's copy says it. One of an older release doesn't say why an order stamped the
+ *  edition, and the stamp then has no `why`. */
+export type PulledStanding = Omit<EditionStanding, "stamps"> & {
+  readonly stamps: readonly (
+    | Exclude<Stamp, { readonly is: "ordered" }>
+    | (Omit<Extract<Stamp, { readonly is: "ordered" }>, "why"> &
+        Partial<Pick<Extract<Stamp, { readonly is: "ordered" }>, "why">>)
+  )[];
+};
+
+type PulledListed = Omit<EditionListed, "standing"> & { readonly standing: PulledStanding };
+type PulledFiles = Exclude<CasePage["caseFile"], Deleted>;
+
+/** The pages one team's copy, or a directory, takes from another's. A copy of an older release says nothing of what was
+ *  taken from an edition beside its stamps (`documentsTaken`, `removed`, `filesDeleted`, a stamp's `why`), nor whether
+ *  something later may be missing (`laterMissing`). Its page is read all the same, and what it doesn't say is absent:
+ *  untold, which is neither that nothing was taken nor that nothing is missing. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
-export type PulledPage = TeamPage | CasesPage | CasePage | DocketPage;
+export type PulledPage =
+  | TeamPage
+  | (Omit<CasesPage, "cases"> & {
+      readonly cases: readonly (Omit<CasesPage["cases"][number], "standing" | "laterMissing"> & {
+        readonly standing: PulledStanding;
+        readonly laterMissing?: LaterMissing | null;
+      })[];
+    })
+  | (Omit<CasePage, "edition" | "documentsTaken" | "removed" | "laterMissing" | "editions" | "caseFile"> & {
+      readonly edition: Omit<EditionShown, "standing"> & { readonly standing: PulledStanding };
+      readonly documentsTaken?: CasePage["documentsTaken"];
+      readonly removed?: RemovedFrom | null;
+      readonly laterMissing?: LaterMissing | null;
+      readonly editions: readonly PulledListed[];
+      readonly caseFile: (Omit<PulledFiles, "filesDeleted"> & Partial<Pick<PulledFiles, "filesDeleted">>) | Deleted;
+    })
+  | (Omit<DocketPage, "laterMissing" | "editions"> & {
+      readonly laterMissing?: LaterMissing | null;
+      readonly editions: readonly PulledListed[];
+    });
 
 /** The page is in a format this package does not read; the detail is what it names, or `null` for none. */
 export type PublicFormatUnknown = "public_format_unknown";
