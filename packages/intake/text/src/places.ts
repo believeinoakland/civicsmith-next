@@ -20,9 +20,9 @@ export function overlap(a: Rect, b: Rect): boolean {
   return meet(0, 2) && meet(1, 3);
 }
 /** The cells of a sheet a place covers, as a rectangle whose far edges are past the last. */
-export function cellsOf(place: Extent): Rect | null {
-  const written = place.kind === "sheet-cell" ? place.cell : place.kind === "sheet-range" ? place.range : null;
-  if (written === null) return null;
+export const cellsOf = (place: Extent): Rect | null =>
+  place.kind === "sheet-cell" ? gridOf(place.cell) : place.kind === "sheet-range" ? gridOf(place.range) : null;
+function gridOf(written: string): Rect {
   const corners = written.replaceAll("$", "").toUpperCase().split(":");
   const at = [corners[0], corners.at(-1)].map((cell = "") => {
     const [, letters = "", row = ""] = /^([A-Z]+)(\d+)$/.exec(cell) ?? [];
@@ -44,3 +44,18 @@ export function meets(one: Extent, other: Extent): boolean {
   const [a, b] = [cellsOf(one), cellsOf(other)];
   return sheetOf(one) === sheetOf(other) && a !== null && b !== null && overlap(a, b);
 }
+/** Whether all of one place comes before another in its document, by their numbers or their rows; `null` for two that
+ *  neither tells apart. */
+export function comesBefore(one: Extent, other: Extent): boolean | null {
+  const [a, b] = [ordinal(one), ordinal(other)];
+  if (one.kind === other.kind && a !== null && b !== null) return a < b;
+  const [here, there] = [cellsOf(one), cellsOf(other)];
+  if (here !== null && there !== null) return sheetOf(one) === sheetOf(other) ? here[3] <= there[1] : null;
+  if (one.kind !== "doc-table" || other.kind !== "doc-table") return null;
+  if (one.table !== other.table) return one.table < other.table;
+  if (one.cell === undefined || other.cell === undefined) return false;
+  const [from, to] = [gridOf(one.cell), gridOf(other.cell)];
+  return from[1] < to[1] || (from[1] === to[1] && from[0] < to[0]);
+}
+/** Whether an element of a part is a run of another, by the name its reader gives a run. */
+export const isRunOf = (whole: string, element: string): boolean => element.startsWith(`${whole}, part `);

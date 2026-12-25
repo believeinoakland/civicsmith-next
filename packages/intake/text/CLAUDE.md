@@ -63,9 +63,11 @@ Pages read again in place have no text of their own: their landing's text is the
 
 What the ladder counted (`counts`), and each page's account as it is stored, stay as the reading had them once a picture is read; `missing.ts` alone takes what was read of pictures since into account, and every answer takes it from there.
 
-A rectangle of a page gives an engine's lines that lie inside it, as `extentRelation` says, and else the whole page, by its place. The cells of a sheet are always cut to the place, so that an empty one gives nothing.
+A rectangle of a page gives an engine's lines that lie inside it, as `extentRelation` says, and else the whole page, by its place; where others cross its edge, the place reads `in_part`. The cells of a sheet are cut to the place, a piece for each stretch of rows with words, whose place says which rows they are. A row with more cells than its block has columns holds a tab inside one, so its block is given whole.
 
-What a reader doesn't give isn't said to be absent: `besideText` answers `lookedFor` `false` for all but the pictures of a PDF, and for what a workbook hides (flaws `n71k0pxpy` and `nzqtje306`; `nse0zh31b` is of a tab inside a cell).
+A text given up has no provenance of the ladder's. It is compared by what its page rows say (`toCompare`), never told to the ladder; one without pages compares as of another stretch.
+
+What a reader doesn't give isn't said to be absent: `besideText` answers `lookedFor` `false` for all but the pictures of a PDF, and for what a workbook hides (flaws `n71k0pxpy` and `nzqtje306`; `nse0zh31b` is of a tab inside a cell). A comment or a note asked for by its place is then `not_read`.
 
 A text that a new landing takes the place of is not taken away as that begins, since the index may not be told then. The next call that lands or ends does it (`clearLeftOver`).
 

@@ -5,13 +5,17 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   beginBody,
+  bodyText,
   heldForReading,
   landingReady,
   landPiece,
   mayLand,
+  type ReadingId,
   registerReadingListener,
   registerTextIndex,
+  textsHeld,
 } from "../../contract.ts";
+import { cells, landed, madeOf, unit, unread } from "./office.ts";
 import { CUT, ENCRYPTED, FILE, one, readOf, runs, seen } from "./one.ts";
 import { OCR, PROFILE, paragraphs, reading } from "./pieces.ts";
 import { codeOf, MINUTE, value, world } from "./world.ts";
@@ -157,6 +161,22 @@ export const Cases = casesObject({
     assert.equal(codeOf(giveUp(third)), "landing_over");
   },
 
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  "a page read again to its own number alone has not come as far as the words an engine read there": async (
+    state,
+    env,
+  ) => {
+    const { w, document, begin, whole, end } = await one(state, env);
+    const lost = value(begin("first"));
+    whole(lost, reading(2).piece({ 0: { words: ["7\nthe fee is forty"], by: OCR } }));
+    const again = value(begin("first", lost));
+    const ladder = reading(2);
+    whole(again, ladder.piece({ 0: { words: ["7"], unread: "worker-failed" }, 1: { words: ["one"] } }));
+    assert.equal(w.searched(document).current, lost);
+    assert.deepEqual(value(end(again, ladder.finished())), { took: true, pages: null, reading: lost });
+    assert.deepEqual(seen(w, document), ["7\nthe fee is forty"]);
+  },
+
   "a document without pages is caught up with by its bytes": async (state, env) => {
     const { w, document, begin, whole, giveUp } = await one(state, env);
     const lost = value(begin("first"));
@@ -167,6 +187,52 @@ export const Cases = casesObject({
     whole(again, paragraphs(1, ["b"], 1, 400));
     assert.equal(w.searched(document).current, again);
     assert.equal(value(giveUp(again)).reading, again);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a reading of a document without pages is given up beside what is told, which it leaves as it was": async (
+    state,
+    env,
+  ) => {
+    const { w, document, ctx, begin, whole, giveUp } = await one(state, env);
+    const lost = value(begin("first"));
+    whole(lost, paragraphs(0, ["a", "b"], 0, 500));
+    const again = value(begin("first", lost));
+    whole(again, paragraphs(0, ["a"], 0, 100));
+    w.clock.advance(MINUTE);
+    assert.deepEqual(value(giveUp(again)), { took: true, pages: null, reading: lost });
+    // What had landed ended now, whenever its last batch did.
+    const [held] = textsHeld(w.text, ctx, [document]);
+    assert.equal(typeof held === "object" ? held?.reading.at : null, w.now());
+    const beside = value(begin("whole"));
+    whole(beside, paragraphs(0, ["a"], 0, 100));
+    assert.deepEqual(value(giveUp(beside)), { took: false, pages: [], reading: lost });
+    assert.deepEqual(seen(w, document), ["a", "b"]);
+  },
+
+  "what is given beforehand of a text has the pages its end tells of": async (state, env) => {
+    const { w, document, begin, whole } = await one(state, env);
+    const id = value(begin("first"));
+    const ladder = reading(2);
+    const { piece, ...given } = ladder.piece({ 0: { words: ["zero"] }, 1: { words: ["one"] } });
+    const first = piece.first && { ...piece.first, pageCount: null };
+    whole(id, { ...given, piece: { ...piece, first } });
+    assert.equal(value(bodyText(w.landing, document, id, ladder.finished()))?.pages, 2);
+  },
+
+  "what is told of a text is given back as it landed, however long": async (state, env) => {
+    const { w, document, ctx, begin, whole } = await one(state, env);
+    let landingNow: ReadingId | null = null;
+    // Of two texts that differ by one character, one has a pair of surrogates where the value is cut.
+    const types = ["", "x"].map((before) => before + "\u{1F600}".repeat(260_000));
+    for (const type of types) {
+      const id: ReadingId = value(begin("first", landingNow));
+      landingNow = id;
+      const given = reading(1).piece({ 0: { words: ["zero"] } });
+      whole(id, { ...given, profile: { ...PROFILE, kind: { ...PROFILE.kind, type } } });
+      const [held] = textsHeld(w.text, ctx, [document]);
+      assert.ok(typeof held === "object" && held?.reading.profile.kind.type === type);
+    }
   },
 
   // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
@@ -224,11 +290,53 @@ export const Cases = casesObject({
     assert.deepEqual(value(giveUp(left)), stays);
     assert.deepEqual([w.searched(document).current, seen(w, document), w.changes], [first, ["zero", "one"], []]);
 
-    // An engine that looked at the page and found nothing there says what the page holds.
+    // An engine that looked at the page and found nothing there takes none of its words.
     const looked = value(begin("whole"));
     const three = reading(2);
     whole(looked, three.piece({ 0: { words: ["zero"] }, 1: { unread: "nothing-read", by: OCR } }));
-    assert.deepEqual(value(end(looked, three.finished())), { took: true, pages: [1], reading: looked });
+    assert.deepEqual(value(end(looked, three.finished())), stays);
+    // A page whose own number is all there is of it in both loses nothing by that.
+    const scan = { words: ["7"], unread: "not-reached" } as const;
+    const numbered = value(begin("whole"));
+    const four = reading(3);
+    whole(numbered, four.piece({ 0: { words: ["zero"] }, 1: { words: ["one"] }, 2: scan }));
+    value(end(numbered, four.finished()));
+    const nothing = value(begin("whole"));
+    const five = reading(3);
+    whole(
+      nothing,
+      five.piece({ 0: { words: ["zero"] }, 1: { words: ["one"] }, 2: { ...scan, unread: "not-legible" } }),
+    );
+    assert.equal(value(end(nothing, five.finished())).took, true);
+  },
+
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  "a whole reading of a workbook that lost a sheet, or its structure, costs the words held there": async (
+    state,
+    env,
+  ) => {
+    const r = await one(state, env);
+    const { w, document, begin, whole, end } = r;
+    const [fees, notes] = [cells("A1:B2"), cells("A1:A1", "Notes")];
+    const all = [unit(0, fees, "copies"), unit(1, notes, "a note")];
+    const lost = [unread({ at: cells("A1:Z99") })];
+    const again = (given: Parameters<typeof madeOf>[1], refused: object | null = null) => {
+      const id = value(begin("whole"));
+      const { piece, finished } = madeOf("xlsx", given);
+      const structure = (refused ?? piece.piece.structure) as never;
+      whole(id, { ...piece, piece: { ...piece.piece, structure } });
+      return value(end(id, finished)).took;
+    };
+    landed(r, "xlsx", { units: all });
+    assert.equal(again({ units: [unit(1, notes, "a note")], lists: { unread: lost } }), false);
+    // Its reader refused to go on, so nobody knows what else is missing.
+    assert.equal(again({ units: all }, { ok: false, code: "damaged" }), false);
+    // A part unread in both costs nothing while its words are in both, and does where they aren't.
+    const inBoth = unread({ at: cells("A1:Z99", "Other") });
+    assert.equal(again({ units: [...all, unit(2, cells("A1:A1", "Other"), "o")], lists: { unread: [inBoth] } }), true);
+    assert.equal(again({ units: all, lists: { unread: [inBoth] } }), false);
+    assert.equal(again({ units: [...all, unit(2, cells("A1:A1", "Other"), "o")], lists: { unread: [inBoth] } }), true);
+    assert.deepEqual(seen(w, document), ["copies", "a note", "o"]);
   },
 
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
@@ -261,6 +369,18 @@ export const Cases = casesObject({
         [undefined, next],
       ],
     );
+  },
+
+  "a text of altered bytes is named to the index no more where the next reading is refused at once": async (
+    state,
+    env,
+  ) => {
+    const { w, document, begin, end } = await readOf(state, env, ["zero"]);
+    await w.alter(FILE, document);
+    await w.mend(FILE, document);
+    const refused = value(begin("first"));
+    value(end(refused, reading(0).finished({ stated: ENCRYPTED, chain: null, facts: null }), PROFILE));
+    assert.equal(w.searched(document).current, null);
   },
 
   // canon:88715r — The index is maintained in the same write that changes what it indexes

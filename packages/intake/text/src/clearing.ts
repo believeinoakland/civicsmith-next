@@ -47,13 +47,14 @@ export function dropText(w: Writing, body: Body, stays: Body | null = null): voi
   w.run(sql`DELETE FROM ${READING.waiting} WHERE reading = ${body.reading}`);
 }
 /** Takes away what is nobody's of a document: a text neither told nor the landing's, and one read of bytes that may
- *  have been others. */
+ *  have been others, which the index then answers from no more. */
 export function clearLeftOver(w: Writing, landing: Body): void {
   for (const one of w.state.bodiesOf(w.document)) {
     if (one.body === landing.body) continue;
     const unsound = w.state.isUnsound(w.document, one.begun);
     if (one.side === "held" && unsound) clearHeld(w, one);
     else if (one.side === "waiting" && (unsound || !one.told)) dropText(w, one, w.state.told(w.document));
+    if (unsound && one.told) w.index.current(w.theirs, w.document, null);
   }
 }
 /** Clears the text a document holds, and tells what was cited from it. Nothing is kept of what its pictures were asked,
@@ -98,9 +99,8 @@ export const voidText: typeof C.voidText = (landing, tx, document) => {
 export const forgetText: typeof C.forgetText = (text, tx, document, ground, by, hold) => {
   const state = State.of(text);
   const w = new Writing(state, tx, document);
-  const units = state
-    .bodiesOf(document)
-    .flatMap((body) => w.run(sql`SELECT n FROM ${UNIT[body.side]} WHERE body = ${body.body}`));
+  const bodies = state.bodiesOf(document);
+  const units = bodies.flatMap((body) => w.run(sql`SELECT n FROM ${UNIT[body.side]} WHERE body = ${body.body}`));
   for (const table of TABLES) {
     if (table.bundleColumn === null) continue;
     const forgot = w.expunge(table, { document }, ground, by, hold);
@@ -108,10 +108,9 @@ export const forgetText: typeof C.forgetText = (text, tx, document, ground, by, 
     if (forgot.code === "ground_incomplete") return refuse(forgot.code);
     throw new Error(`text: a document was not forgotten (${forgot.code})`);
   }
-  if (units.length > 0) {
-    dropFromIndex(w, units);
-    w.index.current(tx, document, null);
-  }
+  if (units.length > 0) dropFromIndex(w, units);
+  // One read without a word was named to it all the same.
+  if (bodies.length > 0 && state.index !== null) w.index.current(tx, document, null);
   return accept(true);
 };
 
@@ -143,7 +142,7 @@ export function leaveHead(
   complete = completeOf(w.state, body) as C.ReadingPast["complete"],
 ): void {
   w.run(
-    sql`UPDATE ${READING.held} SET complete = ${complete}, producers = ${packed(producersOf(w.state, body))} WHERE reading = ${reading}`,
+    sql`UPDATE ${READING[body.side]} SET complete = ${complete}, producers = ${packed(producersOf(w.state, body))} WHERE reading = ${reading}`,
   );
 }
 /** The place of a reading after those a document has had. */

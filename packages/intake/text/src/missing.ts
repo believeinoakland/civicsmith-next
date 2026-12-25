@@ -2,7 +2,7 @@
 // landing kept of each page and part and what was read of its pictures since. Every answer on how whole a text is, or a
 // place in it, comes of what it lists.
 import type { ListKind, Unread } from "@civicsmith/found-formats";
-import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passages";
+import type { DocParaExtent, Extent, Rect, SlideShapeExtent } from "@civicsmith/found-passages";
 import { type PageRecord, type Tier, unreadStands } from "@civicsmith/found-reading";
 import { tiersEvidenced } from "@civicsmith/found-text-chain";
 import { sql } from "@civicsmith/kernel-store";
@@ -10,17 +10,20 @@ import type * as C from "../contract.ts";
 import {
   accountOf,
   holdsUnits,
+  lastUnit,
+  linesAt,
   type Missed,
   missedOf,
   type PageKept,
   pageAt,
   pagesIn,
   says,
+  spotOf,
   type WordsRead,
   wordsRead,
 } from "./held.ts";
 import { containedIn, paintedBeside, spotOfPicture } from "./picture-places.ts";
-import { meets, ordinal, overlap, pageOf } from "./places.ts";
+import { cellsOf, comesBefore, isRunOf, meets, ordinal, overlap, pageOf, sheetOf } from "./places.ts";
 import type { Body, State } from "./state.ts";
 import { PAGE, UNIT } from "./tables.ts";
 import { unpacked } from "./values.ts";
@@ -110,8 +113,8 @@ export function* missingOfPage(
       where: "page",
     };
   }
-  // A page of no text is a page unread, and no picture beside a text.
-  if (half || (why !== null && record.glyphs === 0)) return;
+  // A page of no text is a page unread, and no picture beside a text; one half landed shows its pictures beside some.
+  if (why !== null && record.glyphs === 0) return;
   const elsewhere = rect === null ? [] : paintedBeside(record).filter((one) => !overlap(one.rect, rect));
   const unreadThere = elsewhere.filter(({ spot }) => !read.has(spot)).length;
   const unreadPictures = Math.max(0, picturesLeft(record, read) - unreadThere);
@@ -218,7 +221,16 @@ function partsOf(state: State, body: Body, missed: readonly Missed[], read: Pict
     if (isPicture && pictures === "read") return [];
     const lack: Lack = {
       key: [1, (at === null ? null : ordinal(at)) ?? Number.MAX_SAFE_INTEGER, n],
-      item: { of: "part", code, part, at, detail, count, textLost } as C.UnreadItem,
+      // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
+      item: {
+        of: "part",
+        code: isPicture && pictures === "in_part" ? "picture-partly-legible" : code,
+        part,
+        at,
+        detail,
+        count,
+        textLost,
+      } as C.UnreadItem,
       text: textLost && !isPicture,
       pictures: isPicture ? { unread: pictures === "unread", inPart: pictures === "in_part" } : NO_PICTURE,
       overLimit: textLost && isOverLimit(code, detail),
@@ -283,6 +295,29 @@ export function mayMiss(state: State, body: Body, list: ListKind): boolean {
   );
 }
 
+export const formatOf = (state: State, body: Body) => says(state, body, "profile")?.format.format ?? null;
+/** The spreadsheets that may hide a sheet, rows or columns, as a delimited file can't. */
+export const WORKBOOKS: readonly (string | null)[] = ["xlsx", "xls", "ods"];
+/** Why a page's own account says that nobody saw all of it. */
+const NOT_SEEN: readonly (string | null)[] = ["page-unreadable", "reader-ended", "file-unavailable", "encrypted"];
+const isSeen = ({ half, record }: PageKept): boolean =>
+  !half && record.pictures !== null && !NOT_SEEN.includes(record.unread);
+/** Whether things of a kind were looked for in all of a document. Of a PDF only its pictures are, by the accounts of its
+ *  pages, since nothing else that stands beside its text comes with a reading of it; and of a workbook nobody tells
+ *  whether rows or columns are hidden. */
+// canon:2j973e — A container's extents have three states, and are never zero
+export function isLookedFor(state: State, body: Body, list: ListKind): boolean {
+  const format = formatOf(state, body);
+  if (mayMiss(state, body, list)) return false;
+  if (list === "images" && format === "pdf") {
+    for (const page of pagesIn(state, body)) if (!isSeen(page)) return false;
+    return true;
+  }
+  if (list === "links" && format === "html") return false;
+  if (list === "envelope" && WORKBOOKS.includes(format)) return false;
+  return says(state, body, "structureEnd") !== null;
+}
+
 /** How whole a text is that was read to its end, or as far as it ever came, with what is told of one `partial`. */
 export type Judged = { readonly complete: C.TextComplete } & Pick<
   C.TextHeld,
@@ -316,8 +351,25 @@ export function readAt(state: State, body: Body, place: Extent, hasText: boolean
     const picture = wordsRead(state, body).get(spot);
     return picture === undefined ? "not_read" : picture.read.partlyLegible ? "in_part" : "whole";
   }
-  if (body.side === "held" && !lacksAt(state, body, place, hasText)) return "whole";
-  return hasText ? "in_part" : "not_read";
+  const isWhole =
+    body.side === "held" &&
+    (hasText ? !leavesLines(state, body, place) : wasLookedAt(state, body, place)) &&
+    !lacksAt(state, body, place, hasText);
+  return isWhole ? "whole" : hasText ? "in_part" : "not_read";
+}
+/** Whether things were looked for where a place without words lies, if it lies outside the document's own text. */
+// canon:2j973e — A container's extents have three states, and are never zero
+function wasLookedAt(state: State, body: Body, place: Extent): boolean {
+  if (place.kind === "doc-part") return says(state, body, "structureEnd") !== null;
+  // The file's own properties are no text of it, and none here was read as such.
+  return place.kind !== "envelope" || (place.item !== "core-property" && isLookedFor(state, body, "envelope"));
+}
+/** Whether a rectangle of a page is given by the lines inside it, and others cross its edge or may stand there. */
+function leavesLines(state: State, body: Body, place: Extent): boolean {
+  if (place.kind !== "pdf-page") return false;
+  let [isGiven, isLeft] = [false, false];
+  for (const { isInside } of linesAt(state, body, place)) isInside ? (isGiven = true) : (isLeft = true);
+  return isGiven && isLeft;
 }
 function lacksAt(state: State, body: Body, place: Extent, hasText: boolean): boolean {
   const page = place.kind === "pdf-page" ? place.page : null;
@@ -331,22 +383,66 @@ function lacksAt(state: State, body: Body, place: Extent, hasText: boolean): boo
  *  nobody can place, may be all there is of a place without words, and takes nothing from one that has some. */
 function isAt(state: State, body: Body, { where, pictures }: Lack, place: Extent, hasText: boolean): boolean {
   if (where === "page" || where === "anywhere") return true;
-  if (where === "rest") return place.kind !== "pdf-page" && (!hasText || goesOnPast(state, body, place));
+  if (where === "rest") return goesOnPast(state, body, place, hasText);
   if (where.at !== null) return meets(where.at, place) || meetsInTable(state, body, where.at, place, hasText);
   const part = place.kind === "doc-part" || place.kind === "envelope" ? place.part : null;
-  if (part !== null && where.part !== null) return part === where.part;
+  // What doesn't stand apart may be of any part: the relationships of the body name the notes, say.
+  if (part !== null && where.part !== null) return part === where.part || (!hasText && !where.apart);
   return !hasText || (!pictures.unread && !pictures.inPart && !where.apart);
 }
-/** Whether a place holds the last words a text has and may hold more, as a sheet's range or a slide does of which only
- *  some was read. */
-function goesOnPast(state: State, body: Body, place: Extent): boolean {
-  const [row] = state.rows(
-    sql`SELECT place, cell FROM ${UNIT[body.side]} WHERE body = ${body.body} AND at_seq = 0 ORDER BY seq DESC, n DESC LIMIT 1`,
-  );
-  if (row === undefined) return true;
-  const last = unpacked(String(row.place)) as Extent;
-  if (extentRelation(place, last) === "narrower") return true;
-  return row.cell !== null && meets(place, unpacked(String(row.cell)) as Extent);
+/** Whether a place may hold more than a text has that ends before its document does: it lies, whole or in part, past the
+ *  last words of its kind, or its own are cut there. One without words, of which nothing tells how far it was read, may. */
+function goesOnPast(state: State, body: Body, place: Extent, hasText: boolean): boolean {
+  const run = (place as { readonly run?: number }).run;
+  /** Whether a unit of an element is a run after which others of it may follow at the place. */
+  const isCut = (at: Extent): boolean => {
+    const its = (at as { readonly run?: number }).run;
+    return its !== undefined && (run === undefined || run > its);
+  };
+  switch (place.kind) {
+    case "doc-para": {
+      const last = lastUnit(state, body, { has: "para" });
+      const at = last?.place as DocParaExtent | undefined;
+      return at === undefined || place.para > at.para || (place.para === at.para && isCut(at));
+    }
+    case "slide-shape": {
+      const last = lastUnit(state, body, { has: "slide" });
+      const at = last?.place as SlideShapeExtent | undefined;
+      if (at === undefined || place.slide > at.slide) return true;
+      if (place.slide < at.slide) return false;
+      // The words of a slide's other shapes may be units of their own.
+      const isOfShape =
+        (place.shape !== undefined || run !== undefined) &&
+        lastUnit(state, body, { by: "spot", is: spotOf(place) }) !== undefined;
+      return !isOfShape || (at.shape === place.shape && isCut(at));
+    }
+    case "sheet-cell":
+    case "sheet-range": {
+      const last = lastUnit(state, body, { has: "sheet" });
+      if (last === undefined) return true;
+      // Of an earlier sheet with words every row was come to.
+      if (sheetOf(last.place) !== place.sheet)
+        return lastUnit(state, body, { by: "place", field: "sheet", is: place.sheet }) === undefined;
+      const rows = last.lineRows?.at(-1);
+      const read = isCut(last.place) && rows !== undefined ? rows : (cellsOf(last.place)?.[3] ?? 0);
+      return (cellsOf(place)?.[3] ?? Number.POSITIVE_INFINITY) > read;
+    }
+    case "doc-table": {
+      const last = lastUnit(state, body, { by: "cell", field: "table", is: place.table });
+      if (last?.cell == null) return true;
+      if (last.seq < (lastUnit(state, body, { has: "para" })?.seq ?? 0)) return false;
+      return comesBefore(place, last.cell) !== true;
+    }
+    case "doc-part": {
+      if (!hasText) return true;
+      const last = lastUnit(state, body, { has: "kind" })?.place;
+      return last?.kind === "doc-part" && last.part === place.part && isRunOf(place.element, last.element);
+    }
+    case "pdf-page":
+      return false;
+    default:
+      return !hasText;
+  }
 }
 /** Whether a paragraph stands in a table, or in a cell of one, which their places don't say of each other: the words of
  *  the table do. */

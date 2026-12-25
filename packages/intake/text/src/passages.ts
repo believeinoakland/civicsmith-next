@@ -14,18 +14,17 @@ import {
   type Among,
   accountOf,
   indexed,
-  linesIn,
+  linesAt,
   machineRead,
   type Order,
-  pageSpot,
   spotOf,
   type UnitKept,
   unitsOf,
   wordsRead,
 } from "./held.ts";
 import { completeOf, readAt } from "./missing.ts";
-import { spotOfPicture } from "./picture-places.ts";
-import { meets, sheetOf } from "./places.ts";
+import { showing, spotOfPicture } from "./picture-places.ts";
+import { comesBefore, isRunOf, meets, sheetOf } from "./places.ts";
 import { type Body, State } from "./state.ts";
 import { BESIDE } from "./tables.ts";
 import { accept, bytesOf, refuse, unpacked } from "./values.ts";
@@ -52,9 +51,8 @@ function amongAt(place: Extent): Among | null {
       return null;
   }
 }
-/** Whether an element of a part is another, or a run of that one, by the name its reader gives a run. */
-const isOfElement = (whole: string, element: string): boolean =>
-  element === whole || element.startsWith(`${whole}, part `);
+/** Whether an element of a part is another, or a run of that one. */
+const isOfElement = (whole: string, element: string): boolean => element === whole || isRunOf(whole, element);
 /** Whether a unit is of a place, or the place inside the unit; `null` for neither. */
 function standsAt(place: Extent, unit: UnitKept): "in" | "around" | null {
   if (unit.atSeq > 0) return null;
@@ -85,27 +83,57 @@ function* unitsAt(state: State, body: Body, place: Extent): Generator<UnitKept> 
 }
 const pageWhole = ({ rect: _, space: __, ...page }: PdfPageExtent): Extent => page;
 
-/** Where a text is read from to begin at a place in it: just before the first unit there; or, where none is, before the
- *  first that follows it as far as its number tells; and else, `null`, from the start. */
+/** Where a text is read from to begin at a place in it: just before the first unit there, the words of a picture that
+ *  the place shows among them; where none is, before what follows the place; and `null`, from the start, where nothing
+ *  tells where it lies among the units, so that no word at it or after it is left out. */
 export function beginningAt(state: State, body: Body, place: Extent): Order | null {
   const before = ({ seq, atSeq, n }: Order): Order => ({ seq, atSeq, n: n - 1 });
+  const read = wordsRead(state, body);
   const picture = spotOfPicture(place);
   if (picture !== null) {
-    const unit = wordsRead(state, body).get(picture)?.unit;
+    const unit = read.get(picture)?.unit;
     if (unit !== undefined) return before(unit);
   }
-  if (place.kind === "image") return place.page === undefined ? null : { seq: place.page, atSeq: -1, n: 0 };
-  const [first] = unitsAt(state, body, place.kind === "pdf-page" ? pageWhole(place) : place);
+  if (place.kind === "image") {
+    if (place.page !== undefined) return { seq: place.page, atSeq: -1, n: 0 };
+    // Of several pictures the file doesn't say which of its places shows which.
+    const shown = showing(state, body).map(({ at }) => (at === null ? null : beginningAt(state, body, at)));
+    return shown.reduce(
+      (first, one) => (first === null || one === null ? null : earlier(one, first)),
+      shown[0] ?? null,
+    );
+  }
+  const [own] = unitsAt(state, body, place.kind === "pdf-page" ? pageWhole(place) : place);
+  const shown = [...read.values()].find(({ unit: { anchor } }) => anchor !== null && meets(place, anchor))?.unit;
+  const first = own === undefined || shown === undefined ? (own ?? shown) : earlier(own, shown);
   if (first !== undefined) return before(first);
   if (place.kind === "pdf-page") return { seq: place.page, atSeq: -1, n: 0 };
   if (place.kind === "envelope" && place.at !== null) return beginningAt(state, body, place.at);
-  if (place.kind !== "doc-para" && place.kind !== "slide-shape") return null;
-  const numberOf = (one: Extent) =>
-    one.kind === "doc-para" ? one.para : one.kind === "slide-shape" ? one.slide : null;
-  const here = numberOf(place) as number;
-  for (const unit of unitsOf(state, body))
-    if (unit.place.kind === place.kind && (numberOf(unit.place) as number) > here) return before(unit);
-  return null;
+  if (place.kind === "envelope" || place.kind === "doc-part") {
+    // Its element's name doesn't say which others of the part it stands between.
+    const [ofPart] = unitsOf(state, body, { among: { by: "place", field: "part", is: place.part } });
+    return ofPart === undefined ? null : before(ofPart);
+  }
+  return following(state, body, place);
+}
+const earlier = <O extends Order>(a: O, b: O): O => ((a.seq - b.seq || a.atSeq - b.atSeq || a.n - b.n) <= 0 ? a : b);
+/** Where what follows a place without words begins: after the last unit that comes before it. */
+function following(state: State, body: Body, place: Extent): Order | null {
+  let [last, next]: [Order | null, UnitKept | null] = [null, null];
+  for (const unit of unitsOf(state, body)) {
+    // A picture stands where the place that shows it does.
+    const at = unit.tried !== null ? unit.anchor : place.kind === "doc-table" ? unit.cell : unit.place;
+    const isBefore = at === null ? null : comesBefore(at, place);
+    if (isBefore) {
+      [last, next] = [unit, null];
+      continue;
+    }
+    // What hangs at an earlier place, as a slide's notes do, comes before it too.
+    const hangsBefore = isBefore === null && unit.anchor !== null && comesBefore(unit.anchor, place) === true;
+    if (next === null && !hangsBefore && (last !== null || isBefore === false)) next = unit;
+    if (isBefore === false) break;
+  }
+  return next === null ? last : { seq: next.seq, atSeq: next.atSeq, n: next.n - 1 };
 }
 
 // ---- the text there ----
@@ -114,21 +142,11 @@ const partOf = (unit: UnitKept, chain: Chain | null): C.PassagePart => {
   const { kind, says, place, text, machineRead, hidden } = indexed(unit, chain);
   return { kind, says, place, text, machineRead, hidden } as C.PassagePart;
 };
-/** The lines an engine read inside a rectangle of a page. One that crosses its edge is not inside it. */
-function* linesWithin(state: State, body: Body, place: PdfPageExtent, isMachines: boolean): Generator<C.PassagePart> {
-  const { page } = place;
-  for (const [, { text, source }] of linesIn(state, body, pageSpot(page))) {
-    if (source.space !== "user") continue;
-    const at: Extent = {
-      kind: "pdf-page",
-      ref: source.ref ?? `p. ${page + 1}`,
-      page,
-      rect: source.rect,
-      space: "user",
-    };
-    if (!["same", "narrower"].includes(extentRelation(place, at))) continue;
-    yield { kind: "body", says: "document", place: at, text, machineRead: isMachines, hidden: false } as C.PassagePart;
-  }
+/** The lines an engine read inside a rectangle of a page. Of one that crosses its edge `read` tells (`readAt`). */
+function* linesWithin(state: State, body: Body, rect: PdfPageExtent, isMachines: boolean): Generator<C.PassagePart> {
+  for (const { place, text, isInside } of linesAt(state, body, rect))
+    if (isInside)
+      yield { kind: "body", says: "document", place, text, machineRead: isMachines, hidden: false } as C.PassagePart;
 }
 /** What stands at a place of a sheet, block of rows by block of rows, each cut to the place. */
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
@@ -137,9 +155,9 @@ function* cellsAt(state: State, body: Body, place: Extent, chain: Chain | null):
   const given = function* (): Generator<C.PassagePart> {
     const [first] = block;
     if (first === undefined) return;
-    const piece = cut(block, place);
-    if (piece === null) for (const unit of block) yield partOf(unit, chain);
-    else if (piece.text.trim() !== "") yield { ...partOf(first, chain), ...piece } as C.PassagePart;
+    const pieces = cut(block, place);
+    if (pieces === null) for (const unit of block) yield partOf(unit, chain);
+    else for (const piece of pieces) yield { ...partOf(first, chain), ...piece } as C.PassagePart;
     block = [];
   };
   for (const unit of unitsAt(state, body, place)) {
@@ -222,10 +240,7 @@ function standing(
   if (place.kind === "image" && place.citedAs !== "text") return refuse("place_not_text");
   const parts = { [Symbol.iterator]: () => partsAt(state, body, place) };
   const [first] = parts;
-  // The file's own properties are no text of it, and none here was read as such.
-  const isProperty = place.kind === "envelope" && place.item === "core-property";
-  const read = isProperty ? "not_read" : readAt(state, body, place, first !== undefined);
-  return accept({ body, parts, read });
+  return accept({ body, parts, read: readAt(state, body, place, first !== undefined) });
 }
 
 export const passageParts: typeof C.passageParts = (text, ctx, document, place) => {

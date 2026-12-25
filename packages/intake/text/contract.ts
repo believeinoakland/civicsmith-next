@@ -252,10 +252,11 @@ export type DocumentProfile = {
 // canon:e9kdw0 — A chain, never a token
 export type ChainShown = readonly (AsData<Omit<Step, "extent">> & { readonly extent?: JsonValue })[];
 
-/** Why a document has no chain: its reading was refused, so how its text was made was never recorded; or it was read
- *  and holds no text. */
+/** Why a document has no chain: its reading was refused, so how its text was made was never recorded; it was read and
+ *  holds no text; or no text of it was read and some may be missing, as of a scan that no engine read. */
+// canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
 // canon:33jd38 — A document that never reached a text surface carries no chain
-export type NoChain = "never_read" | "no_text";
+export type NoChain = "never_read" | "no_text" | "not_transcribed";
 
 /** A document's reading as a whole: its id; when it ended, or, while it still lands, when its last batch did, and by
  *  which build of this program; what the document is; its title and pages where it has them; its chain, or why there is
@@ -336,8 +337,9 @@ export const textsHeld: (
  *  (`reader-ended`, with no code of a refusal), also while the reading goes on, to the OCR worker or a model where
  *  either read it, and to a reading of the whole document where it is the file's own text; a page read in part, with
  *  how many of its pictures stand unread, whether its pictures could not be listed, so that nobody can tell whether it
- *  shows one (`picturesUndetermined`), and whether under four-fifths of its words were legible or some characters could
- *  not be decoded; a part, by its reader's code, a picture in a document without pages among them; or the rest of a
+ *  shows one (`picturesUndetermined`), and whether under four-fifths of its words, or of a picture's, were legible or
+ *  some characters could not be decoded; a part, by its reader's code, a picture in a document without pages among them, whose place reads
+ *  `picture-partly-legible` once all are read and one has under four-fifths of its words legible; or the rest of a
  *  document whose reader failed part way. Not every part listed means text missing: where `textLost` is `false` all its
  *  text was read, and what is told is something else: that a list's numbers, its properties, how its paragraphs are
  *  styled, a symbol's sign or its slides' order could not be read; that a web page's menus stand among its text, or
@@ -372,7 +374,7 @@ export type UnreadItem =
     }
   | {
       readonly of: "part";
-      readonly code: Unread["code"];
+      readonly code: Unread["code"] | "picture-partly-legible";
       readonly part: string | null;
       readonly at: AsData<Extent> | null;
       readonly detail: Unread["detail"];
@@ -1150,9 +1152,9 @@ export const captureAsked: (
 //   any               it is expunged (`forgetText`)                   nothing at all, nor any account
 //   any               a team's copy is put back                       what `textRebuild` says
 //
-// A body beside a first reading has come as far as that one when it has words on every page that one has words on, or,
-// without pages, has read as many bytes. One beside a reading held may take its place unless, where the one held has
-// words, a page, a part or the rest is unread in it because the file, a reader or a worker failed or is not there: a
+// A body beside a first reading has come as far as that one when it has words on every page that one has words on, as
+// many where the page is unread in it, or, without pages, has read as many bytes. One beside a reading held may take its place unless, where the one held has
+// words, a page, a part or the rest is unread in it because the file, a reader or a worker failed, found nothing or is not there: a
 // reading again never costs a document words. Of a page the ladder kept (`ReadingPiece.kept`) the body beside is given
 // the words, lines, account and chain; and of a picture it shows at the same place, the words and every try.
 //

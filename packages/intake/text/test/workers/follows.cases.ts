@@ -135,7 +135,10 @@ export const Cases = casesObject({
     const [nothing, it] = await told();
     assert.deepEqual([nothing, it?.trace], [none, "none"]);
     assert.ok(it?.entered !== null && it !== undefined && Date.parse(String(it.entered)) <= Date.parse(entered));
-    value(giveUp(value(begin("first")), PROFILE));
+    const begun = value(begin("first"));
+    // Of one only begun nothing is read.
+    assert.equal((await told())[1]?.trace, "none");
+    value(giveUp(begun, PROFILE));
     // What a reading came to nothing of was tried all the same, and stays so once its text is cleared.
     for (const who of ["ann", "scheduler"] as const) assert.equal((await told(who))[1]?.trace, "held");
     value(

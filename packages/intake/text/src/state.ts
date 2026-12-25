@@ -19,6 +19,8 @@
 //   half landed             `PAGE.half` is 1, and its account is of what landed
 //   read, or in part        its account has no `unread`; `missing.ts` says what it lacks beside
 //   unread                  its account has one
+//   stated unread, waiting   no row in `PAGE`; `SAYS` keeps it as `stated` until the reading of some pages that
+//                           states it gives its first word, and it is `unread` from then on
 //
 //   a landing               its row
 //   begun                   `piece` and `given` are 0
@@ -51,6 +53,7 @@
 //   whether a machine read a page's words                 `machineRead` (`held.ts`), from the chain
 //   how a landing would end                               `judgeEnd` (`ending.ts`), for `bodyText` and `endBody` alike
 //   which pages two texts differ on                       `pagesDiffer` (`ending.ts`)
+//   what a text is compared by with another              `toCompare` (`held.ts`)
 //   what a page was before it was read again in place     `PAGE_PAST`, of the reading before
 //   which pictures stand beside a text, and where         `picturesBeside` (`picture-places.ts`)
 //   whether a place lies in its document                  `outsideOf` (`cited.ts`)

@@ -13,15 +13,16 @@ import {
   holdsUnits,
   indexed,
   type Missed,
+  pageAt,
   pagesIn,
   provenanceOf,
   say,
   writeBeside,
   writeMissed,
 } from "./held.ts";
-import { beginInPlace, landInPlace } from "./in-place.ts";
+import { beginInPlace, landInPlace, recounted, type Stands, stands } from "./in-place.ts";
 import { missingOfPage, whyUnread } from "./missing.ts";
-import { landUnits, landWithout, statedBy } from "./pieces.ts";
+import { landUnits, landWithout, pagesOf, statedBy } from "./pieces.ts";
 import { type Body, LandingHold, type State, Writing } from "./state.ts";
 import { BODY, LANDING, PAGE, READING, UNIT } from "./tables.ts";
 import { accept, packed, promised, refuse } from "./values.ts";
@@ -115,12 +116,20 @@ function landBatch(w: Writing, body: Body, given: C.PieceGiven, from: number, to
   const { piece } = given;
   const whole = to === piece.units.length;
   if (from === 0) beginPiece(w, body, given);
+  // The piece counts itself with its last batch, and until then the pages of each batch are counted here.
+  const pages = whole ? [] : [...pagesOf(piece, from, to).keys()];
+  const stood = pages.map((page) => stands(w.state, body, page));
   const units = landUnits(w, body, piece, from, to, given.digestChecked);
   if (units.length > 0) {
     const listed = units.map((unit) => indexed(unit, piece.chain));
     w.index.take(w.theirs, w.document, body.reading, listed);
   }
   if (whole) endPiece(w, body, given);
+  else if (pages.length > 0) {
+    const now = pages.map((page, i) => [stood[i] as Stands, stands(w.state, body, page)] as const);
+    const counts = recounted(accountOf(w.state, body).counts, now);
+    w.run(sql`UPDATE ${READING.waiting} SET counts = ${packed(counts)} WHERE reading = ${body.reading}`);
+  }
   w.run(sql`UPDATE ${READING.waiting} SET at = ${w.at} WHERE reading = ${body.reading}`);
   if (whole || w.state.told(w.document) === null) tellIt(w, body);
 }
@@ -147,8 +156,9 @@ function beginPiece(w: Writing, body: Body, { piece, profile }: C.PieceGiven): v
 
 /** What is said with the last of a piece's units: the pages it gives no word of, those kept, what could not be read,
  *  what stands beside the text, and the counts. */
-function endPiece(w: Writing, body: Body, { piece, digestChecked }: C.PieceGiven): void {
-  landWithout(w, body, piece, digestChecked);
+function endPiece(w: Writing, body: Body, given: C.PieceGiven): void {
+  const { piece } = given;
+  landWithout(w, body, given);
   const held = w.state.told(w.document);
   if (piece.kept.length > 0) {
     promised(held !== null && held.body !== body.body, "pages were kept of a text that isn't there");
@@ -183,18 +193,26 @@ function tellIt(w: Writing, body: Body): void {
   w.index.current(w.theirs, w.document, body.reading);
 }
 /** Whether a text has words wherever another has: on each page, or, without pages, as far into its bytes. */
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 function comesAsFar(state: State, told: Body, beside: Body): boolean {
   if (!holdsUnits(state, told)) return true;
   return hasPages(state, told) ? pageWithWordsLeft(state, told, beside) === null : beside.read >= told.reach;
 }
 export const hasPages = (state: State, body: Body): boolean =>
   body.pages !== null || state.rows(sql`SELECT 1 FROM ${PAGE[body.side]} WHERE body = ${body.body} LIMIT 1`).length > 0;
-/** The first page that one text has words on and another has none of, `null` for none. */
+/** The first page that one text has words on and another has none of, or is unread in with fewer, as with its own number
+ *  alone; `null` for none. */
 export function pageWithWordsLeft(state: State, one: Body, other: Body): number | null {
   const [row] = state.rows(
     sql`SELECT a.page FROM ${UNIT[one.side]} a WHERE a.body = ${one.body} AND a.page IS NOT NULL AND a.at_seq = 0 AND NOT EXISTS (SELECT 1 FROM ${UNIT[other.side]} b WHERE b.body = ${other.body} AND b.seq = a.seq AND b.at_seq = 0 AND b.page = a.page) ORDER BY a.seq LIMIT 1`,
   );
-  return row === undefined ? null : Number(row.page);
+  const without = row === undefined ? Number.POSITIVE_INFINITY : Number(row.page);
+  for (const { record } of pagesIn(state, other)) {
+    if (record.page >= without) break;
+    if (whyUnread(record) !== null && record.glyphs < (pageAt(state, one, record.page)?.record.glyphs ?? 0))
+      return record.page;
+  }
+  return row === undefined ? null : without;
 }
 
 // ---- what a reading again begins from ----

@@ -85,13 +85,16 @@ export function officeFile({ w, begin, whole, end }: Read) {
     reads: "first" | "whole",
     images: DocumentStructure["images"],
     unread: readonly Unread[],
+    /** The paragraph the file hides, where it hides one. */
+    hides: number | null = null,
   ): ReadingId => {
     const id = value(begin(reads));
     const given = paragraphs(0, ["a", "b", "c"], 0, 1000);
+    const units = given.piece.units.map((unit, para) => ({ ...unit, hidden: para === hides }));
     const lists = { tables: [], named: [], images, links: [], envelope: [], active: [], unread };
     const structureEnd = { facts: null, properties: null, imagesWhy: null, unestablished: [] };
     const structure = { lists, end: structureEnd } as never;
-    const piece: PieceGiven = { ...given, piece: { ...given.piece, structure } };
+    const piece: PieceGiven = { ...given, piece: { ...given.piece, units, structure } };
     whole(id, piece);
     value(end(id, reading(0).finished({ chain: given.piece.chain, facts: null })));
     return id;

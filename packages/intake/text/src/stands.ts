@@ -4,7 +4,7 @@ import type * as C from "../contract.ts";
 import { ACQUISITION_PAGE_MAX } from "./declare.ts";
 import { outOfUse } from "./gate.ts";
 import { accountOf, countUnits, machineRead, says, wordsRead } from "./held.ts";
-import { judged, tierOf } from "./missing.ts";
+import { completeOf, judged, tierOf } from "./missing.ts";
 import { type Body, State } from "./state.ts";
 import { promised } from "./values.ts";
 
@@ -50,7 +50,7 @@ export function readingHeld(state: State, body: Body): C.ReadingHeld {
     title: body.title,
     pages: body.pages,
     chain: chain === null ? null : chainShown(chain),
-    noChain: noChain(body, chain, why !== null),
+    noChain: noChain(state, body, chain, why !== null),
     // canon:df2y4r — A question about content with no chain or no cap answers "does not apply"
     cap: chain === null ? null : derivationCap(chain),
     // The ladder says both as a reading ends; until then they are what has landed.
@@ -65,7 +65,13 @@ export function readingHeld(state: State, body: Body): C.ReadingHeld {
     asked,
   };
 }
-/** Why a text has no chain. One of which no word has landed yet may still have one. */
+/** Why a text has no chain. One of which no word has landed yet may still have one; and of one that lacks some of its
+ *  text nobody can say that it holds none. */
+// canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
 // canon:33jd38 — A document that never reached a text surface carries no chain
-const noChain = (body: Body, chain: Chain | null, isRefused: boolean): C.NoChain | null =>
-  chain !== null ? null : isRefused ? "never_read" : body.side === "held" ? "no_text" : null;
+function noChain(state: State, body: Body, chain: Chain | null, isRefused: boolean): C.NoChain | null {
+  if (chain !== null) return null;
+  if (isRefused) return "never_read";
+  if (body.side === "waiting") return null;
+  return completeOf(state, body) === "partial" ? "not_transcribed" : "no_text";
+}

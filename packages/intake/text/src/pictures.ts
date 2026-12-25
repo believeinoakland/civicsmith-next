@@ -3,6 +3,7 @@
 import { countWords } from "@civicsmith/found-formats";
 import { type Extent, extentRelation } from "@civicsmith/found-passages";
 import { unreadStands } from "@civicsmith/found-reading";
+import type { Chain } from "@civicsmith/found-text-chain";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -198,6 +199,27 @@ export function settlePictures(w: Writing, body: Body, stood: Body): C.ReadingCh
     w.run(sql`DELETE FROM ${PICTURE_TRY} WHERE document = ${w.document} AND spot = ${String(spot)}`);
   }
   return lost.map(([, { unit, chain }]) => ({ place: unit.place, before: chain, now: null }));
+}
+
+/** Has the words read of pictures stand in the order the pages now show these in. One that moves is another unit to the
+ *  index, which may be reading those held in their order. */
+export function placePictures(w: Writing, body: Body, chain: Chain | null): void {
+  const read = wordsRead(w.state, body);
+  if (read.size === 0) return;
+  const place = placer(w.state, body);
+  for (const beside of picturesBeside(w.state, body)) {
+    const unit = read.get(beside.spot)?.unit;
+    if (unit === undefined) continue;
+    const at = place(beside);
+    if (at.seq === unit.seq && at.atSeq === unit.atSeq) continue;
+    const moved = { ...unit, ...at, n: numbersFor(w, 1) };
+    dropFromIndex(
+      w,
+      w.run(sql`DELETE FROM ${UNIT[body.side]} WHERE body = ${body.body} AND n = ${unit.n} RETURNING n`),
+    );
+    writeUnits(w, body, [moved]);
+    w.index.take(w.theirs, w.document, body.reading, [indexed(moved, chain)]);
+  }
 }
 
 // ---- a request ends ----

@@ -1,13 +1,13 @@
 // How a landing ends: which text is then read, whichever way it came to its end, and what is written and told of it. One
 // judgment says it, for whoever asks beforehand (`bodyText`) and for the transaction that does it.
-import type { Unread } from "@civicsmith/found-formats";
+import type { Extent } from "@civicsmith/found-passages";
 import { compareProvenance, type FinishedReading, type PageUnread, type StatedWhy } from "@civicsmith/found-reading";
 import type { Chain } from "@civicsmith/found-text-chain";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type Carried, carriedOver, halvesOf, inOrder, joined, keepPages, NOTHING_CARRIED } from "./carrying.ts";
-import { clearLeftOver, dropText, leavePast, nextOf, tellEnded, textAt } from "./clearing.ts";
+import { clearLeftOver, dropFromIndex, dropText, leavePast, nextOf, tellEnded, textAt } from "./clearing.ts";
 import { type Landing, landingOf, mayLandNow, needsBoth } from "./gate.ts";
 import {
   accountOf,
@@ -16,16 +16,18 @@ import {
   indexed,
   type Missed,
   missedOf,
-  type PageKept,
+  pageAt,
   pagesIn,
   pagesWithWords,
-  provenanceOf,
+  producersOf,
   say,
   sayProvenance,
   says,
   spotOf,
+  toCompare,
   type UnitKept,
   unitsOf,
+  wordsRead,
   writeMissed,
   writeUnits,
 } from "./held.ts";
@@ -33,8 +35,9 @@ import { endInPlace, gaveWords, recounted, stands } from "./in-place.ts";
 import { hasPages, pageWithWordsLeft } from "./landing.ts";
 import { completeOf, missingOf, tierOf, whyUnread } from "./missing.ts";
 import { settlePictures } from "./pictures.ts";
+import { meets } from "./places.ts";
 import { type Body, LandingHold, type State, Writing } from "./state.ts";
-import { BODY, LANDING, LINES, OF_BODY, PAGE, READING, UNIT } from "./tables.ts";
+import { BODY, LANDING, LINES, OF_BODY, PAGE, READING } from "./tables.ts";
 import { accept, packed, promised, refuse } from "./values.ts";
 
 type Cut = NonNullable<FinishedReading["cut"]>;
@@ -74,59 +77,76 @@ function judgeEnd(state: State, { body }: Landing, ending: Ending): Judged {
   const why = costsWords(state, told, body, cut);
   return why === null ? { ends: "takes", told } : { ends: "stays", told, why };
 }
-/** Why a page has no words, as the reason of an attempt that came to nothing for it. */
+/** Why a page has no words, or fewer, as the reason of an attempt that came to nothing for it. */
 function whyOnPage(state: State, body: Body, page: number | null): StatedWhy {
-  if (page === null) return ENDED_EARLY;
-  const [row] = state.rows(
-    sql`SELECT record ->> '$.unread' AS unread FROM ${PAGE[body.side]} WHERE body = ${body.body} AND page = ${page}`,
-  );
-  const code = row?.unread ?? "reader-ended";
-  return code === "reader-ended" ? ENDED_EARLY : { why: "reader-failed", code: String(code) };
+  const record = page === null ? undefined : pageAt(state, body, page)?.record;
+  const code = (record === undefined ? null : whyUnread(record)) ?? "reader-ended";
+  return code === "reader-ended" ? ENDED_EARLY : { why: "reader-failed", code };
 }
 
-/** A page of which an engine was asked and answered: that it finds nothing there is what the page is found to hold. */
+/** Of a page an engine was asked for: it found nothing there that it could give. */
 const FOUND_NOTHING: readonly (PageUnread | "no-pdf-worker")[] = ["not-legible", "nothing-read", "below-floor"];
 
 /** Why a text may not take the place of the one held, whose words it would cost the document, `null` where it may: a
- *  page, a part or the rest is unread in it, by a failure, where the one held has words. What is as unread in the one
- *  held, for the same reason and with words in both, costs none. */
+ *  page, a part or the rest is unread in it where the one held has words, because the file, a reader or a worker failed or
+ *  found nothing. What is as unread in the one held costs none where no word is lost: a page with as much text, for the
+ *  same reason or one an engine finds nothing more on; and a part with words in both. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 function costsWords(state: State, held: Body, beside: Body, cut: Cut | null): StatedWhy | null {
   if (!holdsUnits(state, held)) return null;
-  const here = new Set(pagesWithWords(state, beside));
   const heldPages = new Map([...pagesIn(state, held)].map((one) => [one.record.page, one]));
   // A page half landed keeps its words, whatever became of it beside.
   const halves = halvesOf(state, held, beside);
   const heldWords = new Set(pagesWithWords(state, held).filter((page) => !halves.includes(page)));
-  const stands = (one: PageKept | undefined) => (one === undefined ? null : whyUnread(one.record));
   for (const { record } of pagesIn(state, beside)) {
     const why = whyUnread(record);
-    if (why === null || FOUND_NOTHING.includes(why) || !heldWords.has(record.page)) continue;
-    if (here.has(record.page) && stands(heldPages.get(record.page)) === why) continue;
+    if (why === null || !heldWords.has(record.page)) continue;
+    const was = heldPages.get(record.page)?.record;
+    const wasWhy = was === undefined ? null : whyUnread(was);
+    const isAsUnread = wasWhy !== null && (wasWhy === why || FOUND_NOTHING.includes(why));
+    if (isAsUnread && was !== undefined && record.glyphs >= was.glyphs) continue;
     return { why: "reader-failed", code: why };
   }
   const comeTo = new Set([...pagesIn(state, beside)].map(({ record }) => record.page));
   if ([...heldWords].some((page) => !comeTo.has(page))) return cut ?? ENDED_EARLY;
   if (cut !== null && !hasPages(state, held) && beside.read < held.reach) return cut;
+  const refused = says(state, beside, "structureRefused") as { readonly code: string } | null;
+  if (refused !== null && says(state, held, "structureRefused") === null)
+    return { why: "reader-failed", code: refused.code };
 
   const same = ({ said }: Missed) => packed("part" in said ? [said.code, said.part, said.at] : [said]);
   const lacked = new Set(missedOf(state, held).map(same));
+  const parts: { readonly at: Extent; readonly code: string; readonly isLacked: boolean }[] = [];
   for (const missed of missedOf(state, beside)) {
-    if (missed.of === "rest" || !missed.said.textLost || lacked.has(same(missed))) continue;
-    if (missed.of === "part" && !costsPart(state, held, missed.said)) continue;
-    return { why: "reader-failed", code: missed.said.code };
+    // A picture's words are in neither text.
+    if (missed.of === "rest" || !missed.said.textLost || missed.said.code === "picture-unread") continue;
+    const { code } = missed.said;
+    const isLacked = lacked.has(same(missed));
+    const at = missed.of === "part" ? missed.said.at : null;
+    // What names no place may have held any of the words.
+    if (at !== null) parts.push({ at, code, isLacked });
+    else if (!isLacked) return { why: "reader-failed", code };
   }
-  return null;
+  if (parts.length === 0) return null;
+  const were = placesWithWords(state, held, parts);
+  const lackedAlike = were.filter(({ isLacked }) => isLacked);
+  const are = new Set(lackedAlike.length === 0 ? [] : placesWithWords(state, beside, lackedAlike));
+  const lost = were.find((part) => !are.has(part));
+  return lost === undefined ? null : { why: "reader-failed", code: lost.code };
 }
-/** Whether the text held has words where a part of the other is unread. A part that names no place may have held any of
- *  them. A picture's words are in neither text. */
-function costsPart(state: State, held: Body, { code, at }: Unread): boolean {
-  if (code === "picture-unread") return false;
-  if (at === null) return true;
-  return (
-    state.rows(sql`SELECT 1 FROM ${UNIT[held.side]} WHERE body = ${held.body} AND spot = ${spotOf(at)} LIMIT 1`)
-      .length > 0
-  );
+/** Those of some parts, each at its place, where a text has words of its own: at the place, in it or around it. */
+function placesWithWords<P extends { readonly at: Extent }>(
+  state: State,
+  body: Body,
+  parts: readonly P[],
+): readonly P[] {
+  const left = new Set(parts);
+  for (const { place, cell, tried } of unitsOf(state, body)) {
+    if (left.size === 0) break;
+    if (tried !== null) continue;
+    for (const part of left) if (meets(part.at, place) || (cell !== null && meets(part.at, cell))) left.delete(part);
+  }
+  return parts.filter((part) => !left.has(part));
 }
 
 // ---- what would then be read ----
@@ -140,7 +160,8 @@ export const bodyText: typeof C.bodyText = (landing, document, reading, finished
   if (judged.ends === "refused") return accept(null);
   if (judged.ends === "stays") return accept(textOf(state, judged.told, { takes: false }));
   if (judged.ends === "earlier") return accept(textOf(state, judged.told, { takes: true, rest: judged.why }));
-  const body = textAt(state, at.body);
+  const now = textAt(state, at.body);
+  const body = { ...now, pages: now.pages ?? finished?.facts?.pages ?? null };
   const rest = finished === null ? ENDED_EARLY : finished.cut;
   const chain = finished === null ? accountOf(state, body).chain : finished.chain;
   if (judged.ends === "first") return accept(textOf(state, body, { takes: true, rest, chain }));
@@ -308,6 +329,25 @@ function carry(w: Writing, told: Body, body: Body): void {
   const pictures = carried.units.filter(({ tried }) => tried !== null);
   if (pictures.length === 0) return;
   writeUnits(w, body, pictures);
+  // The index has them already, but as they stood: one that what shows it now hides, or shows, is given it anew.
+  const were = wordsRead(state, told);
+  const others = pictures.filter((unit) => {
+    const was = were.get(spotOf(unit.place))?.unit;
+    return was === undefined || packed(indexed(was, null)) !== packed(indexed(unit, null));
+  });
+  if (others.length > 0) {
+    const { chain } = accountOf(state, body);
+    dropFromIndex(
+      w,
+      others.map(({ n }) => ({ n })),
+    );
+    w.index.take(
+      w.theirs,
+      w.document,
+      body.reading,
+      others.map((unit) => indexed(unit, chain)),
+    );
+  }
   const spots = JSON.stringify(pictures.map(({ place }) => spotOf(place)));
   w.run(
     sql`INSERT INTO ${LINES[body.side]} SELECT ${body.body}, spot, first, document, lines FROM ${LINES[told.side]} WHERE body = ${told.body} AND spot IN (SELECT value FROM json_each(${spots}))`,
@@ -320,6 +360,7 @@ function refuseWhole(w: Writing, body: Body, why: StatedWhy, profile: C.Document
   promised(said !== null, "a document is refused whole, and nothing says what its bytes were told to be");
   const { build, asked, counts } = accountOf(w.state, body);
   const was = textAt(w.state, body);
+  const producers = producersOf(w.state, body);
   dropText(w, body);
   if (was.told) w.index.current(w.theirs, w.document, null);
   w.run(
@@ -327,7 +368,7 @@ function refuseWhole(w: Writing, body: Body, why: StatedWhy, profile: C.Document
   );
   say(w, { ...body, side: "held" }, "profile", said);
   w.run(
-    sql`INSERT INTO ${READING.held} (reading, document, capture, n, at, build, asked, counts, why, complete, producers) VALUES (${body.reading}, ${w.document}, ${body.capture}, ${nextOf(w)}, ${w.at}, ${build}, ${asked === null ? null : packed(asked)}, ${packed({ ...counts, written: 0 })}, ${packed(why)}, 'stated', '[]')`,
+    sql`INSERT INTO ${READING.held} (reading, document, capture, n, at, build, asked, counts, why, complete, producers) VALUES (${body.reading}, ${w.document}, ${body.capture}, ${nextOf(w)}, ${w.at}, ${build}, ${asked === null ? null : packed(asked)}, ${packed({ ...counts, written: 0 })}, ${packed(why)}, 'stated', ${packed(producers)})`,
   );
   tellEnded(w, null, null);
 }
@@ -348,25 +389,26 @@ function sayEnd(w: Writing, body: Body, { finished, cut }: Ending): void {
   if (pages !== null)
     w.run(sql`UPDATE ${BODY[body.side]} SET pages = ${pages} WHERE body = ${body.body} AND pages IS NULL`);
 }
-/** Works out for a text that nobody finished what the ladder would have said of its counts. */
+/** Works out for a text that nobody finished what the ladder would have said of its counts, and dates its end. */
 function sayGivenUp(w: Writing, body: Body): void {
   const { counts } = accountOf(w.state, body);
   const { units, words } = countUnits(w.state, body, null);
   const now = { ...counts, written: units, failed: Math.max(1, counts.failed) };
   w.run(
-    sql`UPDATE ${READING[body.side]} SET counts = ${packed(now)}, words_read = ${words}, words_total = NULL, tier = ${tierOf(w.state, body)} WHERE reading = ${body.reading}`,
+    sql`UPDATE ${READING[body.side]} SET at = ${w.at}, counts = ${packed(now)}, words_read = ${words}, words_total = NULL, tier = ${tierOf(w.state, body)} WHERE reading = ${body.reading}`,
   );
 }
 /** Writes what the ladder says of a reading into its account, and how it compares with the one held. */
 function sayAccount(w: Writing, body: Body, { finished }: Ending, judged: Judged): void {
-  w.run(sql`UPDATE ${READING.waiting} SET at = ${w.at} WHERE reading = ${body.reading}`);
-  if (finished === null) return;
-  const { chain, counters, words, tier, provenance } = finished;
   // canon:yb20jr — A reading records, per page, which tier and worker produced it, and a hash of the exact text it classified
   const against = judged.ends === "takes" || judged.ends === "stays" ? judged.told : null;
-  const compared = against === null ? null : compareProvenance(provenanceOf(w.state, against), provenance);
+  const now = () => finished?.provenance ?? toCompare(w.state, body);
+  const compared = against === null ? null : packed(compareProvenance(toCompare(w.state, against), now()));
+  w.run(sql`UPDATE ${READING.waiting} SET at = ${w.at}, compared = ${compared} WHERE reading = ${body.reading}`);
+  if (finished === null) return;
+  const { chain, counters, words, tier, provenance } = finished;
   w.run(
-    sql`UPDATE ${READING.waiting} SET chain = ${chain === null ? null : packed(chain)}, counts = ${packed(counters)}, words_read = ${words.read}, words_total = ${words.total}, tier = ${tier}, digest = ${provenance.textSha256}, compared = ${compared === null ? null : packed(compared)} WHERE reading = ${body.reading}`,
+    sql`UPDATE ${READING.waiting} SET chain = ${chain === null ? null : packed(chain)}, counts = ${packed(counters)}, words_read = ${words.read}, words_total = ${words.total}, tier = ${tier}, digest = ${provenance.textSha256} WHERE reading = ${body.reading}`,
   );
 }
 
@@ -393,9 +435,9 @@ function attempted(w: Writing, body: Body, stays: Body, why: StatedWhy, { finish
   if (finished === null) sayGivenUp(w, body);
   else sayProvenance(w, body, finished.provenance);
   const complete = finished?.stated ? "stated" : completeOf(w.state, textAt(w.state, body));
+  leavePast(w, body, body.reading, stays, complete);
   moveAccount(w, body.reading);
   w.run(sql`UPDATE ${READING.held} SET why = ${packed(why)} WHERE reading = ${body.reading}`);
-  leavePast(w, body, body.reading, stays, complete);
   dropText(w, body, stays);
 }
 function tellFirst(w: Writing, body: Body): void {
