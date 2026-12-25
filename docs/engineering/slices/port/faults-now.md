@@ -22,7 +22,7 @@
 
 **Held against `main` at pull request 690, and against the canon's notices, the same day** (14:45 UTC, 113 flaw notices open). Every one of them has a row here, and no row said to hold has a closed one; `nse0zh31b` and `nzqtje306` are mended by 690 while their notices still stood open. In section 1 rows 4 to 6 and 8 are mended (676, 678), so 21 hold and 24 are mended. All 60 of section 2 hold. Section 7 has five rows more; of its 103, 73 are mended and 30 hold. **Three have no job yet:** `n2xa5vkyr`, `n8ktw71e9` and `n0bhe129h`.
 
-**Held against `main` at pull request 721, and against the canon's notices, the same day** (17:20 UTC, 97 flaw notices open). Every one of them has a row here, no row said to hold has a closed one, and **every one has its job,** listed in section 8. In section 1 rows 7 and 16 are none any more, by Bob's item [716](../../../harvest/rulings/716.md), so 19 hold, 24 are mended and 4 are none. All 60 of section 2 hold, each until its code has landed. Section 7 has eight rows more; of its 111, 93 are mended, one is none and 17 hold, two of them until 722 and 723 have merged.
+**Held against `main` at pull request 723, and against the canon's notices, the same day** (17:35 UTC, 95 flaw notices open). Every one of them has a row here, no row said to hold has a closed one, and **every one has its job,** listed in section 8. In section 1 rows 7 and 16 are none any more, by Bob's item [716](../../../harvest/rulings/716.md), so 19 hold, 24 are mended and 4 are none. All 60 of section 2 hold, each until its code has landed. Section 7 has eight rows more; of its 111, 95 are mended, one is none and 15 hold.
 
 By reading alone: no test or build was run, and no fault was reproduced. Nothing is installed, so no member or reader has met one.
 
@@ -289,12 +289,12 @@ Raised as notices while waves 2 to 4, the later waves' contracts and the screens
 | `intake/capture` `setDocumentEdge` | A link from a page that the caller doesn't see can't be withdrawn, so a document is retired while it stands, or can't be limited (`gse9ge`, `72kdx3`). | R | seen on the branches of wave 4, not on `main` | `nk12mkxt0` | **Mended** by 667 |
 | `intake/review` `forgetReviewed` | Called from another package's transaction it throws, so no document could be expunged (`2tmbhk`, `pv4be6`). | P | seen by running it on `claude/w4-review`, not on `main` | `n3e0y2cwa` | **Mended** by 667 |
 | `kernel/store` `closeRestoration` | Closing a restoration is one call and one commit whatever its size, so a large team's copy could be written whole and never completed (`r1vgyv`). | R | read in the contract | `n1stn6078` | **Mended** by 623 |
-| `intake/capture`, the clock of many packages' tests | It can end a wait while real work goes on, so a case fails on a loaded machine and passes alone (`56px7a`). | minor | seen in the code | `nfbztdag1` | Holds in part: 589 and 606 brought `tools/clock`. Three copies are left, each going with its package's own unit: `slice/content` and `slice/operations` (wave 7), `slice/inquiry` (wave 8) ([`owed/fb-clock.md`](owed/fb-clock.md)) |
+| `intake/capture`, the clock of many packages' tests | It can end a wait while real work goes on, so a case fails on a loaded machine and passes alone (`56px7a`). | minor | seen in the code | `nfbztdag1` | Holds in part: 589 and 606 brought `tools/clock`. Two copies are left, each going with its package's own unit: `slice/content` (wave 7) and `slice/inquiry` (wave 8) ([`owed/fb-clock.md`](owed/fb-clock.md)) |
 | `tool/browser-capture`, a test | It can wait without end for a browser page that has crashed (`56px7a`). | minor | shown on the like code of `ui/shell` | `nrphkxtmn` | **Mended** by 596 |
 | `slice/following` `Follow` | It doesn't say why the last reading of a running follow reached nothing, so the lists can't either (`mz962p`). | F | stated in the contract | `nm7bt8c7x` | Holds; wave 8, with `slice/following`, whose paper is to say it first |
 | `slice/case-drafts` `grants` | In a team's copy put back each link to a draft is shown as live, and opens nothing. | F | seen in the code | `n4wt9zenx` | **Mended** by 707 |
 | `slice/case-drafts` `draftsWorkedAfter` | Recording a reader's acknowledgment of an earlier statement isn't told as work on the draft (`mdtadz`). | F | seen in the code | `nk27zmq85` | **Mended** by 707 |
-| `slice/contradiction` `pairsToJudge` | A side whose words can't be given goes to the judge as an empty text, so "no conflict" may be said on no ground. | F | seen in the code | `nvjy63jwf` | Holds until pull request 723 merges, which mends it; open, with auto-merge on |
+| `slice/contradiction` `pairsToJudge` | A side whose words can't be given goes to the judge as an empty text, so "no conflict" may be said on no ground. | F | seen in the code | `nvjy63jwf` | **Mended** by 723 |
 | `slice/contradiction` `RecommendationShown` | Taking a respect from what a hidden project's run recommended opens it to everybody who sees both sides, unsaid (`jzwjqt`, `3b8zze`). Can't happen until the assistant recommends. | P | seen in the code | `n8r6sp0a0` | Holds; wave 9, with `slice/contradiction`, and the screen after it; on paper in 603 |
 | `slice/inquiry` `moveVersion` | A version older than a hunch, which has as evidence what the question now holds as a hunch, can still be accepted, and stood on by a project, and its leg counts there (`crekvg`). | F | seen in the code | `np5jffa8d` | Holds; wave 8, `wave8-pieces-9-citing` and `-10-question-family`, by the papers of `slice/citing`; for a project, wave 12 |
 | `slice/projects` `OpenedReader` | `tellsOfSource` takes the ids of a project's own acts alone, so the five packages above can't ask whether a member's words would tell of a withheld source (`98qhc1`). None of them has code. | P | the compiler says so | `ndqwb1yt1` | Holds until `slice/project-stances` takes its paper, which has the mend (644); wave 12, `wave12-pieces-2` |
@@ -324,7 +324,7 @@ Raised as notices while waves 2 to 4, the later waves' contracts and the screens
 | `substrate/datasets` `supersessionsOf` | Of two tables of the same data, the one read in later supersedes the other, whatever their own dates: an election-night file read in after the certified results makes the certified table read superseded, and its calculations stale (`r2pxqg`; Bob's answer to `qyv5z6tm3`). | F | seen in the code | `n09de5ydk` | **Mended** by 718 |
 | `substrate/money` `Summable` | One payment read from two documents, such as the preliminary and the audited accounts, is two facts, and both are added into what was paid on a contract (item 714). | F | seen in the code | `nzc6x7mf5` | Holds; `figures-4a-money-contracts`, then `figures-4b-money`, once Bob has answered `qcy604rqg` (`splits/money.md`) |
 | `intake/source-parts` `askForParts` | Nothing set the alarm for the parts of a complete copy, so they were made only when somebody called. No complete copy could be taken yet. | R | seen in the code | `nbewfkkmk` | **Mended** by 705 |
-| `intake/source-parts` `openMyPart` | A part of a complete copy counts as open, and its pages are let go, though rows in it that a later release wrote can't be read here; so they are lost, also once this Civicsmith is updated (`j3d8gp`). No complete copy can be taken yet. | L | seen in the code | `n16rq51sf` | Holds until pull request 722 merges, which mends it; open, with auto-merge on |
+| `intake/source-parts` `openMyPart` | A part of a complete copy counts as open, and its pages are let go, though rows in it that a later release wrote can't be read here; so they are lost, also once this Civicsmith is updated (`j3d8gp`). No complete copy can be taken yet. | L | seen in the code | `n16rq51sf` | **Mended** by 722 |
 
 ## 8. The job of each open flaw
 
@@ -332,11 +332,9 @@ Each script stands in the porting session's `runs/`, by the graph in its `todo-p
 
 | Package | Notices | Job |
 |---|---|---|
-| `slice/contradiction` | `nvjy63jwf` | pull request 723 (`claude/w6-after`), open |
-| `intake/source-parts` | `n16rq51sf` | pull request 722 (`claude/tc-restore`), open |
 | `slice/operations` | `npecr7ev7`, `nka9vbk56`, `naj2pg6qt`; `nhdkf31v4` in two halves | `wave7-pieces-3-standing-acts`, begun on `claude/w7-standing-acts`; `nhdkf31v4` also `wave7-pieces-4-sweeps-operations` |
 | `slice/content` | `nnvqx8dy3` | `wave7-pieces-6-content`, running |
-| `intake/capture`, the tests' clock | `nfbztdag1` | the last three copies, each with its package's own units: `slice/content` and `slice/operations` in wave 7, `slice/inquiry` in wave 8 |
+| `intake/capture`, the tests' clock | `nfbztdag1` | the last two copies, each with its package's own units: `slice/content` in wave 7, `slice/inquiry` in wave 8 |
 | `slice/inquiry` | `nwn652cc4`, `nwzbapbnm`, `nc31fb0qs`, `nb2csc3hn` | `wave8-pieces-7-inquiry` |
 | `slice/inquiry` | `n0x4kyta4`, `nsebscrpg`, `nh6bnf90p`, `n67v3w6ae` | `wave8-pieces-8-question-reading` |
 | `slice/inquiry` | `nhcsqv9qm`, `nv84d3xgn`, `np5jffa8d` | `wave8-pieces-9-citing`; all eleven close with `wave8-pieces-10-question-family` |

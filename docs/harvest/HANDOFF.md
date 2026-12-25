@@ -1,136 +1,131 @@
 # Civicsmith re-architecture: handoff
 
-As of 25 December 2026, 14:50 UTC, by Port #16 (depth 10), at the end of its context. **This is one page, replaced whole each time.** Never add a second "Now" section; git keeps the older ones. It carries where the work stands, what runs and the queue, and no rule of process (488): that goes in a skill, `BUILDERS.md` or the workflows' README, a rule of Bob's in its ruling too, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md).
+As of 25 December 2026, 17:40 UTC, by Port #17 (depth 11). **This is one page, replaced whole each time.** Never add a second "Now" section; git keeps the older ones. It carries where the work stands, what runs and the queue, and no rule of process (488): that goes in a skill, `BUILDERS.md` or the workflows' README, a rule of Bob's in its ruling too, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md).
 
-**For Port #17, at depth 11.** Bob typed at about 14:45 UTC: "Save and refresh". By that word Port #16 starts it itself, as soon as this page is on `main`, in a new container that sees only GitHub and the canon, with the prompt at the end of [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md). Port #16 starts nothing new and only lands what "Running" names; the two don't write to each other. What has moved since is read from GitHub, by the branches named here; then from `todo-p16.md` ("Where things are"), whose last section, "The graph, 25 December 2026", and the lines after it govern over this page.
+**For Port #18, at depth 12, which Bob starts,** unless he says otherwise. The prompt stands at the end of [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md). Port #17 (`session_01RAN5eo6uRf2uHgmdezUQLw`) still works as this is written, so what has moved since is read from GitHub, and from `todo-p17.md`, "# Port #17" and what follows it, which governs over this page ("Where things are").
 
 ## Where the work stands
 
-**Every package whose contract passes 100 KB is split before the first installation** (528, 529), in 14 waves: [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). **Every contract is on `main`, on paper or in code:** those of all 14 waves, and those of the six packages beside them (653, 654, 659, 662, 665, 670). All are folded into the canon (the assistant's by 674) but the docket's second fold, which waits for its code (Holds). What is left is code. **Waves 1 to 4 are whole.** The rest, by family:
+**Every package whose contract passes 100 KB is split before the first installation** (528, 529), in 14 waves: [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). Every contract of the 14 waves, and of the six packages beside them, is on `main`, on paper or in code, and folded into the canon but for the docket's second fold and that of `slice/register-list` (Holds). What is left is code. `main` is at pull request 723.
 
 | Wave, family | Code on `main` | Code on a branch, or none |
 |---|---|---|
-| 5 `substrate/analysis` | all (648) | |
-| 5 `slice/publication` | all (676, 686, 687) | |
-| 5 `intake/sources` | the users, `found/part-locks`, `inbox` and `sources` (680) | `source-parts`, the last of wave 5, built and being landed, `claude/w5-source-parts` |
-| 6 `intake/acquisition` | `file-safety`, the starts, all users and worlds | the ground `claude/w6-pieces`, on it `w6-text` and `w6-interpretation`, both finished; `acquisition` being written, `claude/w6-acquisition` |
-| 7 `slice/operations`, `slice/content` | the users of `operations` (661) | none |
-| 8 `slice/inquiry`, `slice/following` | the starts and users of both (638, 649, 663), `found/row-changes`, what Find says of a flag | none |
-| 9 `slice/registers` | `found/register-files` (673) | none |
-| 9 `slice/contradiction` | the start and the users (652) | none |
-| 9 `slice/import`, `slice/case-drafts` | none | none |
+| 1 to 6 | all; wave 5 ended with 692, wave 6 with 719 and 723 | |
+| 7 `slice/operations`, `slice/content` | the users of `operations` (661) | `claude/w7-standing-acts` and `claude/w7-content`, both being written |
+| 8 `slice/inquiry`, `slice/following` | `slice/question-keeping` (710), started only with its family; the starts and users of both; `found/row-changes` | the rest |
+| 9 `slice/case-drafts` | all, with `slice/review-copies` (707) | |
+| 9 `slice/registers` | `found/register-files` (673, 696) | none; three pieces now, on paper (715); held |
+| 9 `slice/contradiction`, `slice/import` | the start and users of the first (652) | none |
 | 10 docket | its users and `slice/docket-inbox`'s start (684) | none |
-| 12 projects, 13 case preparation, 14 actions | none | none |
-| 11 `slice/understanding` | what it needs beneath (660) | none |
-| The six: `case-signing`, `determinations`, `escalation`, `filings`, `plans`, `assistant` | what `steps` and `guides` owe them (651) | none |
+| 11 to 14 | what 11 and 12 need beneath (660) | none |
+| The six: `case-signing`, `determinations`, `escalation`, `filings`, `plans`, `assistant` | what they need of the packages beneath (651, 698) | none |
 
-**Flaws:** each open one, 113, stands in [`faults-now.md`](../engineering/slices/port/faults-now.md) with its job. **Without one:** `n2xa5vkyr`, `kernel/work` `askForWork` (a request's id is known only after the hand-over); and two found since, `n8ktw71e9`, `found/reading` `FinishedReading` (page boxes of a large PDF), and `n0bhe129h`, `kernel/record` `changeState` (reasons that nothing can cut), which waits for Bob's answer to `q7mcpz6dz` and for that package's split. Most of the rest are of packages still to be written.
+**Beside the waves.** *The complete copy* (item [712](rulings/712.md), [`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)): what is beneath, signing and sealing one, putting it back, and the warning afterward are in (697, 703, 705, 713, 722); the program and the screens aren't, and nobody can take one before them. *Bob's rule on figures* (items [713](rulings/713.md) to [715](rulings/715.md), [`rulings-figures.md`](../engineering/slices/port/owed/rulings-figures.md)): `found/civil-time` (714) and the order of two tables (718) are in; `found/calc` is being written.
 
-**The critical path** is `w6-acquisition`, then wave 6's landing (`wave6-pieces-6-family`): waves 7 to 10, and almost all after them, wait for these.
+**Flaws:** 95 are open, and each stands in [`faults-now.md`](../engineering/slices/port/faults-now.md) with its job (section 8). Nearly all are of packages still to be written. Two wait for a cut that Bob is to see: `nzc6x7mf5` (`substrate/money`) and `n0bhe129h` (`kernel/record`, whose script isn't written).
+
+**The critical path** is wave 7: waves 8 to 10, and almost all after them, wait for it.
 
 ## Running
 
-**Four units still run on Port #16's machine. Port #17 leaves their branches alone until 18:00 UTC on 25 December:** no worktree, no push, no pull request on them. Port #16 lands the first three itself, if its context allows; the fourth goes on in its container and pushes its branch. After 18:00 read from GitHub how each ended, and take up what hasn't merged, by its script and `from`. A worktree is `/home/user/<unit>`, a branch `claude/<unit>`.
+On Port #17's machine, at 17:40. A worktree is `/home/user/<unit>`, a branch `claude/<unit>`; `status.py` shows who is at work.
 
-| Unit | Script | State at 14:45, and `from` |
+| Unit | Script | State |
 |---|---|---|
-| `fc-match-reasons` | `build-fc-match-reasons` | Pull request 688, open; its last findings are being mended. `land`, or `mend 688` if `ci` failed. Closes `n41zqmz2g`, `n07n6945f`, `nt62v39rm` |
-| `w5-source-parts` | `wave5-pieces-3c-source-parts` | Built, `main` merged in, being landed; no pull request yet. `land` |
-| `fd-reading` | `flaws-d-2-formats-reading`, its second unit | Being written; nothing of its own pushed yet. `build`. Closes `nwb4c9mzn`, `n71k0pxpy`. The first, `fd-formats`, merged as 690 |
-| `w6-acquisition` | `wave6-pieces-5-acquisition` | Being written, 32 commits on its branch. `build`. **It lands nothing by itself:** `wave6-pieces-6-family` lands wave 6 |
+| `w7-standing-acts` | `wave7-pieces-3-standing-acts` | written, its findings being mended. It was written before Bob's item [716](rulings/716.md), so before it lands a run from `build` takes out the acts that remove a whole watch, request or sweep, by [`rulings-716-718.md`](../engineering/slices/port/owed/rulings-716-718.md) |
+| `w7-content` | `wave7-pieces-6-content` | being written; then its second unit, the screens |
+| `fg-calc`, then `fg-calc-case` | `figures-1-types` | `fg-calc` written, being mended; not pushed yet |
+| `fg-contradiction-papers` | `figures-7-contradiction-papers` | papers written, a second reading being mended. Its lander takes in the fields that 723 gave `slice/contradiction` ([`w6-after.md`](../engineering/slices/port/owed/w6-after.md), "Owes") |
+| `fe-parts` | `flaws-e-4-parts` | a small mend of `intake/source-parts` after 722; not pushed yet. With it that package rests until the papers of the sources' key (Holds) |
 
 How a unit ended, as GitHub shows it:
 
-- **Its pull request is merged,** or open with auto-merge on: it lands by itself once `ci` passes. Its notices are then closed by `bash docs/engineering/substrate/workflows/merged.sh <pr> <ids>`, with the ids that the pull request's description lists. Run on one that is merged already, it only closes them. **Do so for 690 if `nse0zh31b` and `nzqtje306` are still open.**
-- **Its pull request is open and `ci` failed, or it conflicts:** `python3 land.py <script> <unit> mend <pr>`.
-- **There is a branch and no pull request:** it goes on from its branch, by `python3 land.py <script> <unit> <from>` in `runs/`, which writes the script to give to Workflow. Read its `left.md` in the scratch first, and make its worktree from the branch.
-- **The branch holds nothing of its own:** it is begun anew, by its script.
+- **Its pull request is merged,** or open with auto-merge on: it lands by itself once `ci` passes. Its notices are then closed by `bash docs/engineering/substrate/workflows/merged.sh <pr> <ids>`, with the ids that the description lists. Run on one that is merged already, it only closes them.
+- **Its pull request is open and `ci` failed, or it conflicts:** `python3 land.py <script> <unit> mend <pr>`, in `runs/`.
+- **There is a branch and no pull request:** it goes on from its branch, by `python3 land.py <script> <unit> <from>`. Read its `left.md` in the scratch first, and make its worktree from the branch.
+- **There is no branch, or it holds nothing of its own:** it is begun anew, by its script.
 
-**Finished and left as they are:** `w6-text` and `w6-interpretation`, on their branches, wait for wave 6's landing. `save.sh` pushes every branch that a worker has, but those with an open pull request, and Port #16's scratch, every hour or so.
-
-## What Port #17 does first, in order
+## What Port #18 does first, in order
 
 1. The steps of [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md). Tell the discussion session that you have taken over.
 2. Take the runs over and set the limit on whole checks ("Where things are"), by a worker.
-3. Look for Bob's answers (`canon questions answered`), first to those under "Holds".
-4. **Start what is ready,** each once, in this order, at most eight workers at once:
-   1. `wave8-pieces-5-question-keeping` (publication has merged): waves 8 to 10 rest on it.
-   2. `wave9-pieces-12-case-drafts` (`w5-removed-shown` and `w5-sources` have merged).
-   3. `flaws-d-4-headings` (673 has merged).
-5. Have the splits of `substrate/obligations` and `kernel/record` drawn on paper, by [`DESIGN-BRIEF.md`](../engineering/slices/contracts/DESIGN-BRIEF.md): they are nearly full (Holds). Bob sees each before it is built.
-6. Give the open flaws without a job one each ("Flaws" above): a small unit on `kernel/work`, and one on `found/reading` once `fd-reading` has merged.
-7. After 18:00 UTC, the four units under "Running". Then `six-pieces-2-owed` once 688 has merged, and `wave6-pieces-6-family` once `w6-acquisition` is written: **the critical path.** With its landing 405 closes unmerged.
+3. Look for Bob's answers (`canon questions answered`), first to those under "Holds". Each frees work.
+4. See how the units under "Running" ended, and take up what hasn't merged.
+5. Start what the queue has ready, wave 7 first; one porting session, and at most eight workers at once.
 
 ## Queued, by the graph
 
-**The whole of it stands in `todo-p16.md`, "The graph, 25 December 2026",** on the branch `claude/p16-scratch`, `scratch/p16/runs/`: every script, `runs/<name>.js` made from `<name>.json`, with what it waits for. Each is made and tried dry; run only the names there, each once. In short:
+**The whole of it stands in `todo-p17.md`:** "The graph, 25 December 2026" for the waves and the six, "Complete copy" and "Figures" for those two, and the lines of "# Port #17", which are later and govern. Each script is made and tried dry; run only the names there, each once, and start each by `python3 start.py <run>`, which puts today's notes (`later.md`) before it and refuses what is held.
 
 | After | Then |
 |---|---|
-| nothing: ready now | `wave8-pieces-5-question-keeping`, `wave9-pieces-12-case-drafts`, `flaws-d-4-headings` |
-| `fc-match-reasons` | `six-pieces-2-owed` |
-| `w6-acquisition` | `wave6-pieces-6-family`, which lands wave 6; then `-7-after`, and, once `fd-reading` has merged too, `flaws-d-3-text` |
-| wave 6 | wave 7: `wave7-pieces-3`, `-4`, `-6`; from it wave 8's grounds, `wave8-pieces-6` and `-11` |
-| waves 7 and 8 | wave 9's, then the docket's (`wave10-pieces-2` to `-6`; the last waits for the canon too, Holds), then waves 11 to 14 with the six between them, each as the graph says |
+| `fg-calc` | `figures-9-interpretation` (wave 6 and 718 are in) and `figures-3-datasets` |
+| `w7-standing-acts` | `wave7-pieces-4-sweeps-operations`; then wave 8's second ground, `wave8-pieces-11` |
+| `w7-content` | wave 8's first ground, `wave8-pieces-6`, then `-7` to `-10` |
+| waves 7 and 8 | wave 9's: `wave9-pieces-6` and `-7` (import), `-9` to `-11` (contradiction), after `figures-7` and with their notes amended by its page |
+| then | the docket's (`wave10-pieces-2` to `-6`), waves 11 to 14 with the six between them, each as the graph says |
 | `wave12-pieces-2` alone | `six-pieces-9-answer-check`, which can fill a free place early |
 
-**Never start** a whole run (`waveNN-pieces.js`, `six-pieces.js`, `flaws-d.js`), `wave6-pieces-2-users`, `wave7-pieces-1-looks`, `wave7-pieces-5-content-worlds`, nor any `*-contracts-*`, `small-flaws-*`, `flaws-b-*`, `flaws-c-*` or `capture-*`: they have run, run now, or were replaced. **Before a script starts,** its notes on what is on `main` are read against today's `main`; how all are brought up to a later one stands at the end of the graph.
+**`wave10-pieces-2` also takes the court orders out of the code** ([`court-orders.md`](../engineering/slices/port/owed/court-orders.md), item [734](rulings/734.md)), in one unit with its ground and before a first case is signed. The scripts of waves 9 to 13 that name `q9v5vr4zg`, `qpbfggyy6`, `qb8436jb9` or `qd8st048v` as open are told that all are settled.
 
-**In no script:** the split of `intake/file-safety`; the complete copy itself (export, restore, `tool/team-copy`, its signature and screens), after `source-parts`; `ui/subjects` taking up what `datasets` and `analysis` newly offer (`nk0p4bban`, `nfw42yhya`); a comment in `found/passages` and `slice/content` (`n6p5hm6qy`).
+**Never start** a whole run (`waveNN-pieces.js`, `six-pieces.js`, `flaws-d.js`), `flaws-e-2-analysis` (706 took it in), `flaws-d-3-text` (719 took it in), `wave6-pieces-2-users`, `wave7-pieces-1-looks`, `wave7-pieces-5-content-worlds`, nor any `*-contracts-*`, `small-flaws-*`, `flaws-b-*`, `flaws-c-*` or `capture-*` of the waves: they have run, or were replaced.
 
-**After the waves:** the other screens (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md), with ruling 546's words in `ui/published`; the installer; the trial installation and its walks (454, 457); the full development release (457); real AIs (459). Before a first case is signed: a copy older than its last publishing (`qpbfggyy6`). Nothing is installed while a flaw notice is open (531).
+**In no script:** the drawn cuts of `intake/file-safety`, `kernel/record` and `substrate/obligations`; the key of sources in a complete copy; the reason for bringing in a lesser document, and the slot that asks whether a better one is held (item 715, "Item 715 after figures-9").
+
+**After the waves:** the other screens (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md); the installer; the trial installation and its walks (454, 457); the full development release (457); real AIs (459). Nothing is installed while a flaw notice is open (531).
 
 ## Holds
 
-- **The cuts drawn beside the waves,** done on paper and shown to Bob: `slice/determinations` in two (`qm1wzm2jx`), `slice/filings` in two (`qwvjn97v8`), `slice/plans` in two (`q8gesdqj9`), `slice/assistant` in four (`qvh9kvwwa`). Look for his answer before the code of each.
-- **The split of `intake/file-safety`** ([drawn](../engineering/slices/splits/file-safety.md), 642): nothing is built from it until Bob has seen it (`qy191a3bt`).
-- **The class `complete_copy_only`** (words that may name who gave something, locked in a complete copy too) isn't built until Bob answers `qs50tj6m6`.
-- **Nothing removes a whole follow, watch, request, sweep or register's import** (Bob, item [716](rulings/716.md)): each is stopped, and its address stays in the log of looks. The papers of waves 7 and 8 still have the removing: take it out before their code, by [`rulings-716-718.md`](../engineering/slices/port/owed/rulings-716-718.md).
-- **Registers, and all that shows figures:** Bob has ruled how look-alike data is told apart (items [713](rulings/713.md) to [715](rulings/715.md)). The contracts of `slice/registers` and `slice/register-imports` are written anew by [`rulings-figures.md`](../engineering/slices/port/owed/rulings-figures.md) before their code; that page also gives what `found/calc`, `substrate/datasets`, `substrate/money`, `substrate/analysis`, the comparing of documents and the intake owe, in what order, and what can start at once.
-- **When a plan's phase starts:** Bob agreed with the paper of `slice/plans` (item [718](rulings/718.md)).
-- **The docket's second fold** (`fold-529-w10-docket-2-pieces-WAITS.json` in `docs/canon-index/population/rulings/`): it is the one fold of the graph that isn't in the canon. Tell the discussion session first, right before the pull request of `wave10-pieces-6` lands and never sooner, and land once it has applied it. The first is applied: `slice/docket-inbox` is `txae3x` (682, 684). With the last tell it that `71d1gb` goes, with `wave14-pieces-4` that `8tgk19` is retired. No piece of any other family lands before its page's fold is in the canon.
-- **Packages near the limit of 100,000 bytes.** Nothing is added to these without a cut: `intake/file-safety` 99,646, whose drawing stands; `substrate/obligations` 98,462 and `kernel/record` 96,463, whose splits have still to be drawn, before their next change. A look first: `slice/public-docket` 94,413, `slice/find` 94,159, `substrate/money` 93,640, `slice/bias` 93,635, `substrate/organisations` 91,661, `kernel/store` 91,515, `substrate/norms` 90,912. New contracts so near 90,000 that a cut comes before any addition: `capture`, `text`, `sources`, `registers`, `contradiction`, `docket`, `docket-signing`, `case-checks`, `determinations`, `filings` (91,889, decided), `plans` (89,984).
+- **Court orders** (Bob, items [727](rulings/727.md) and [731](rulings/731.md)): nothing new is built, on paper or in code, to remove, withhold or destroy something because a court orders it. A document unlawful to possess stays as built until he answers `qr37stc50`. Litigation holds and removal from the team's own record stay.
+- **Registers:** no code of `slice/register-list`, `slice/registers` or `slice/register-imports` before Bob answers `qmtnbmfd3`. `wave9-pieces-2` to `-5` are then amended by [`fg-registers-papers.md`](../engineering/slices/port/owed/fg-registers-papers.md) before they start, and the discussion session folds `fold-730-register-list-WAITS.json`. What waits for the family (`wave12-5`, `wave13-2`, `-3`) waits too.
+- **Money:** `figures-4a` to `4d`, and with them `figures-5-analysis`, wait for `qcy604rqg` ([`money.md`](../engineering/slices/splits/money.md)). Wave 9's contradiction doesn't: it lands with today's test for the same payment.
+- **The cuts of `kernel/record`** (`qdpvwq3f9`, [`record-forms.md`](../engineering/slices/splits/record-forms.md)), **`substrate/obligations`** (`qfs76g4mf`, [`obligations.md`](../engineering/slices/splits/obligations.md)) and **`intake/file-safety`** (`qy191a3bt`, [`file-safety.md`](../engineering/slices/splits/file-safety.md)): nothing is built from them until he has answered, and nothing is added to the three before. No wave waits.
+- **The complete copy:** Bob answered on 25 December that a source is still known by their secret after a move, so its key goes along, locked (`qmxtm1q7x`). No new code of `slice/restore`, `tool/team-copy` or `intake/source-parts` until the discussion session's papers say how; then one unit for the key, `slice/export` with it. `team-copy-5` to `-7` wait besides for `qs50tj6m6` (words that may name who gave something).
+- **The cuts drawn beside the waves,** done on paper: `slice/determinations` in two (`qm1wzm2jx`), `slice/filings` in two (`qwvjn97v8`), `slice/plans` in two (`q8gesdqj9`), `slice/assistant` in four (`qvh9kvwwa`). Look for his answer before the code of each.
+- **Nothing removes a whole follow, watch, request or sweep** (Bob, item [716](rulings/716.md)): each is stopped, and its address stays in the log of looks. By a session's reading the same holds of a register's import.
+- **Two folds wait for code:** the docket's second (`fold-529-w10-docket-2-pieces-WAITS.json`), right before the pull request of `wave10-pieces-6` lands, and `fold-734-court-orders-code-WAITS.json`, right before that of `wave10-pieces-2`. Ask the discussion session for each then and never sooner. With the first tell it that `71d1gb` goes, with `wave14-pieces-4` that `8tgk19` is retired.
+- **Packages near the limit of 100,000 bytes:** [`splits/README.md`](../engineering/slices/splits/README.md), "What is near the limit". Nothing goes into those without a cut, or a look first.
 
-**The held pull requests.** None merges as it stands. Each branch stays; the pull request is closed unmerged once its last piece, and what is carried over from it, has landed. 396, 400, 401 and 406 are closed so, and 403 merged through 678. No transcript, workflow folder or scratch file of a docket unit is deleted. Left: **405** `intake/acquisition`, with that of wave 6; **407** and **410**, the docket, with `wave10-pieces-6`.
+**The held pull requests.** None merges as it stands: **407** and **410**, the docket, are closed unmerged once `wave10-pieces-6` has landed. The branches stay. 405 closed so with 719.
 
 ## Open with Bob, in the viewer
 
-64 questions. He can't look one up by its key: name it by what it asks.
+54 questions. He can look one up by its key; give the key, what it asks, and its link.
 
-**He is asked, and until he answers it stays as each question says:** which notes on a document's text a member sees when nothing is missing (`q3nxh09s0`); a response taken back after it was listed (`q7tgj9am9`); whether members are told when a document leaves an edition they cite (`qd8st048v`); when what must be destroyed is in the edition's own words (`q9v5vr4zg`); words locked in a complete copy too (`qs50tj6m6`); the split of `intake/file-safety` (`qy191a3bt`).
+**They hold work back, so look for these first:** whether the packages for money (`qcy604rqg`), public registers (`qmtnbmfd3`), the team's record (`qdpvwq3f9`), what offices owe (`qfs76g4mf`) and the safety of files (`qy191a3bt`) may be divided as drawn; words that may name who gave something, in a complete copy (`qs50tj6m6`); one document in a published case that is illegal to possess, with no court involved (`qr37stc50`).
 
-**Answered on 25 December:** the three decided on 24 December while he was away: removing all of a followed address ([716](rulings/716.md)), a judgment whose rule turns out not to have applied ([717](rulings/717.md)), and when a plan's phase starts ([718](rulings/718.md)).
+**New since the last handoff,** besides those: which date orders a file read at a register's own address (`qzqqgw81x`); how the difference between two states of a register is cited (`qz8jy3nvf`), and whether one that only a hidden project's reading shows may be (`qteh1rkr2`); what can still stop a complete copy once it was signed for (`qtwdp4caf`); a question from an earlier Civicsmith, which can be read and not changed (`qjpmgrm8r`); whether anybody is told when a reading program is due to be checked again (`q8vg3sxr5`).
 
-**Decided on 25 December while he was away,** likewise:
+**Decided meanwhile while he was away,** each asking "Do you agree, Bob?" or put to him so:
 
-- *Sources, people and copies:* taking out of a stage what another member put there (`q21epqkh7`); who is told that something about a person was removed (`qavfr7w14`); an office that an administrator corrects (`qkxjbs7xa`); what a day is called that a report recommends (`qf4q7t6zg`); whether a source is still known by their secret after a move (`qmxtm1q7x`); files that wait in the inbox, in a copy (`qkrdzdmzv`); whether the warning of missing withdrawals ends (`q945n7yqb`); reading a source's entry again once a member removed what came of it (`q8275w0p9`); what may be kept once the link between a source and a person is removed (`qe286610v`); a published case after an older copy is put back (`qpbfggyy6`); a sign, in every member's part of a copy, that something was removed for good (`qk9pwfqd5`); whether whoever takes a complete copy may notice that something was removed meanwhile (`qrydrr2dx`).
-- *Documents and looking:* accepting a spreadsheet that our engine found to differ (`qkfafhpsp`); confirming a passage read only in part (`q5n1hj04j`); a page's history that names who limited a document (`q1fxfsd33`); a project they can't see that relies on a watch (`qe65e259h`); taking back a match with a posted copy (`qymjc1j19`); a signed note that is only the address of a paid result (`qy0j95h3k`); asking the web archive later what else it lists (`q1fqc0dp9`); a small piece of a packed register's text, kept while it is read (`qkz15nwk3`); a web address alone as the reason for an act (`q7mcpz6dz`); a ten-digit number in a table that may be a telephone number (`q04xw76cs`).
+- *Sources, people and copies:* whether the warning of missing withdrawals ends (`q945n7yqb`); reading a source's entry again once a member removed what came of it (`q8275w0p9`); what may be kept once the link between a source and a person is removed (`qe286610v`); a sign, in every member's part of a copy, that something was removed for good (`qk9pwfqd5`); whether whoever takes a complete copy may notice that something was removed meanwhile (`qrydrr2dx`).
+- *Documents and looking:* confirming a passage read only in part (`q5n1hj04j`); a page's history that names who limited a document (`q1fxfsd33`); a project they can't see that relies on a watch (`qe65e259h`); taking back a match with a posted copy (`qymjc1j19`); a signed note that is only the address of a paid result (`qy0j95h3k`); asking the web archive later what else it lists (`q1fqc0dp9`); a small piece of a packed register's text, kept while it is read (`qkz15nwk3`); a web address at the start of a reason (`q7mcpz6dz`); a ten-digit number in a table that may be a telephone number (`q04xw76cs`).
 - *Questions, projects and drafts:* deferring a question that another rests on (`q0pxqcr2b`); opening a private question whose rejected account rests on one the team can't see (`qx8tc345z`); what a project begun from another brings along (`q45jh8qfz`); taking a find off a step (`q1kgew5dq`); a telephone number or address in a draft, for a reader outside (`qemvg2wn7`); sentences of a draft that rest on what may be shown no more (`q8x8b8y9a`).
-- *Published cases:* a document deleted from an imported edition, who is told (`qb8436jb9`); a response taken back before it was listed, by somebody with no account (`qvhv3ar27`); very many or large files, published only while the signer keeps Civicsmith open (`qrk9qxynb`); what was made from a document that is destroyed (`qpqcgvm6k`); an archive that once held a file that a court orders withheld (`q8nmbh9zk`).
+- *Published cases:* a response taken back before it was listed, by somebody with no account (`qvhv3ar27`); very many or large files, published only while the signer keeps Civicsmith open (`qrk9qxynb`).
 - *Judging and acting:* harm recorded, once the rule is found kept (`q05mpyjet`), and saying in the next edition that it was put right (`qczjnxtbn`); a judgment that an office complied, whose rule didn't apply (`qngg4eeww`); how much a published case tells of "no breach" (`q0qa8n273`); an escalation of two rules, one never broken and one put right (`qk0f223vx`); whether one judgment covers all answers that wait (`q4s27xpmw`); taking back a quotation of what an office reported (`qr39crbmr`); being told again of a duty that comes overdue again (`q7q96sef1`); what a litigation hold that a reply prompted keeps (`qp7mzrje5`); the password before a hold is released (`qg9sc2vbh`); approving a letter that rests on what the member can't see (`q5w09mp0n`); a team's own template for an account or an offer (`qg9pw6yc9`); when a blank of a letter is filled in by itself (`qpsm5fvwj`).
 - *The assistant:* answering in a language its check can't read (`q97rryc59`); how long its work waits for its member (`qwfc7128e`).
-- *Cuts:* the four under "Holds".
+- *Cuts:* the four beside the waves under "Holds".
 
-**Waits for his go-ahead:** 14 pages of `port/owed/` whose rows are in `OWED.md` still stand, since the permission check refused their removal: `p15-saves`, `p16-instance-lists`, `p16-subjects-lists`, `p14-subjects-needs`, the four `w3-ai-*`, `w3-time-contracts`, the three `w3-calendar*`, `w3-fetch-rest`, `w3-member-sign-ins`. They do no harm.
+**Answered on 25 December,** the last at 17:07 UTC, and out of the list: files of a register and figures alike (713 to 715); follows, a rule that didn't apply, and a plan's phase (716 to 718); every note about a text, taking out of a stage, and an office corrected (725, 726, 728); court orders, in five answers (727, 731), which settled three more; a day that a report recommends, and accepting a spreadsheet that differs (732, 733); files waiting in the inbox (735); and a source's secret after a move (`qmxtm1q7x`, whose item is still to be written).
+
+**Waits for his go-ahead:** 14 pages of `port/owed/` whose rows are in `OWED.md` still stand, since the permission check refused their removal: `p15-saves`, `p16-instance-lists`, `p16-subjects-lists`, `p14-subjects-needs`, the four `w3-ai-*`, `w3-time-contracts`, the three `w3-calendar*`, `w3-fetch-rest`, `w3-member-sign-ins`. They do no harm. **And saving the scratch:** `save.sh` pushed it to `claude/p17-scratch` last at about 15:00 UTC on 25 December. The permission check has refused it since, which Bob knows; don't run it, or another way to the same end, without his word.
 
 **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes; whether clearing one's own standing question for good asks the password (462 says yes); where he sees the marks against AIs on the published list; whether one reading for what can't be undone is made across all packages before a first team.
 
 **Held by him:** no secret scanning (422); no search engine's results page is fetched (382); publishing at a set time waits until after the beta (82); the browser tool goes to no store until he confirms it (377); StepFun's, Xiaomi's and Warp's programs, and a key for Cursor, Devin and Tabnine, aren't offered before they are tried. Technical: a recipe from outside is held to `found/calc`'s `cells` bound, with a figure in `found/runtime-limits`.
 
-**He is away since 25 December, about 06:13 UTC:** development goes on, questions are decided by the session's own recommendation, and each is put in the viewer and ends "Do you agree, Bob?" His words, and how he works, stand in [`workflows/README.md`](../engineering/substrate/workflows/README.md), "The session that coordinates".
-
 ## Where things are
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. **Next free item: 725,** given out by the discussion session, which numbers the decisions in merged pull requests' descriptions; done up to 710. 569 is kept for the answer to `qd8st048v` |
-| What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/` not yet taken in |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. **Next free item: 736,** given out by the discussion session, which numbers the decisions in merged pull requests' descriptions; done up to 713, and 715. **Still without a number:** those of 714, 718, 719, 722 and 723 |
+| What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/`, which the units still to come read |
 | What every slice contract keeps; how a package is built; how units are run | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
-| **Port #16's runs** | the branch `claude/p16-scratch`, never merged, under `scratch/p16/`: `runs/` has the arguments of every script, the programs that make them (`*-build.py`, `amend-670.py`), and `todo-p16.md`. Beside it stand the units' `account.md`, `left.md` and `pr.md`, one folder a run. Port #15's are on `claude/p15-scratch`, Port #14's on `claude/p14-scratch` |
-| To take the runs over | Copy `scratch/p16/` to your scratchpad. With `sed`, in the `.json`, `.py` and `.sh` files alike, replace the path `/tmp/claude-0/s/952222146101/scratchpad` by yours, the session `session_01RAN5ekKRevu9zWPZcPXaUn` in the trailer and the link by yours, and the trailer's first line by the one your own instructions give. The `.js` files aren't there: make each from its arguments with `mk.py` of `workflows/`. Nor are the worktrees: make each from its branch; a unit not begun makes its own (`make: true`) |
-| Its small programs, in `runs/` | `status.py`: who is at work (a row that has stood still for over an hour is an ended worker); `lands.py`: what each landing returned since last asked; `land.py <script> <unit> [from] [pr]` and `pieces-on.py`: a run of one unit that goes on; `stuck.sh`: tests that stand still; `save.sh`: pushes the branches and the scratch. `merged.sh` is in `workflows/`: only after a unit's workflow has returned |
-| The limit on whole checks | On Port #16's machine alone, `/root/.local/bin/pnpm`: at most two `pnpm check` at once, a third while 6 GB are free, by a lock (`flock`); everything else goes straight through. With more the memory ran out, and tests failed falsely or hung. A new container needs its like before the first run |
+| **Port #17's runs** | the branch `claude/p17-scratch`, never merged, under `scratch/p17/`, **as of about 15:00 UTC on 25 December.** What is later (the scripts of "Complete copy" and "Figures", `start.py`'s holds, `later.md`, the newer lines of `todo-p17.md`, and the units' `left.md`) is on Port #17's machine alone, under `/tmp/claude-0/s/429246476114/scratchpad`, `runs/` first. Port #16's are on `claude/p16-scratch`, the older ones on `claude/p15-scratch` and `claude/p14-scratch` |
+| To take the runs over | Copy `scratch/p17/` to your scratchpad. With `sed`, in the `.json`, `.py`, `.md` and `.sh` files alike, replace the path `/tmp/claude-0/s/429246476114/scratchpad` by yours, the session `session_01RAN5eo6uRf2uHgmdezUQLw` in the trailer and the link by yours, and the trailer's first line by the one your own instructions give. The `.js` files are made anew: `start.py`, or `mk.py` of `workflows/`. The worktrees too, each from its branch; a unit not begun makes its own (`make: true`) |
+| Its small programs, in `runs/` | `start.py`: starts a run, with `BASE` and `SAY` from the environment; `status.py`: who is at work (a row that has stood still for over an hour is an ended worker); `lands.py`: what each landing returned since last asked; `land.py <script> <unit> [from] [pr]` and `pieces-on.py`: a run of one unit that goes on; `stuck.sh`: tests that stand still. `merged.sh` is in `workflows/`: only after a unit's workflow has returned |
+| The limit on whole checks | On this machine alone, `/root/.local/bin/pnpm`: at most two `pnpm check` at once, a third while 6 GB are free, by a lock (`flock`); everything else goes straight through. With more the memory ran out, and tests failed falsely or hung. A new container needs its like before the first run |
 | After a restart of the container | the files stay and the workflows go on by themselves. A new container has none of it: only what is pushed |
-| The checkers' findings on the held code | `claude/p11-evidence`; the earlier docket's on `claude/p9-docket-evidence` |
-| The discussion session | Arch #12, `session_01RAN5ekJCzWNgSyTo3U95Lq`, on this same account. Tell it that you have taken over; after that only results and stops, and when a family's code is about to land and wants its fold. Its handoff is [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md), its brief [`DISCUSSION.md`](DISCUSSION.md) |
+| The checkers' findings on the docket's held code | `claude/p11-evidence`; the earlier docket's on `claude/p9-docket-evidence` |
+| The discussion session | Arch #13, `session_01RAN5ek2GnpHxFtSSoXw2iB`, on this same account. Tell it that you have taken over; after that only results and stops, and when code is about to land and wants its fold. Its handoff is [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md), its brief [`DISCUSSION.md`](DISCUSSION.md) |
 | The prompt for a session | [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md) |
