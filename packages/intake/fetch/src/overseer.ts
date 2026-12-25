@@ -2,19 +2,10 @@
 // pace, which parts a page may load, and what each host answered. The browser itself refuses what leads to a private
 // address, and http where a member is signed in.
 import type { Leaving, Oversight, Ruling } from "@civicsmith/fleet-browser";
+import { readPublicAddress } from "@civicsmith/intake-addresses";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { AddressCode, AddressNotCovered, FetchRefusal, OwnHost, PublicAddress } from "../contract.ts";
-import {
-  heldOwn,
-  hostOf,
-  isOfSite,
-  isUnprotected,
-  overHttp,
-  overHttps,
-  readPublicAddress,
-  shownAddress,
-  siteOf,
-} from "./address.ts";
+import { heldOwn, hostOf, isOfSite, isUnprotected, overHttp, overHttps, shownAddress, siteOf } from "./address.ts";
 import { ARCHIVE, type Copy, copyAt, rawCopy } from "./memento.ts";
 import { refuse } from "./outcome.ts";
 import { admit, cooling, type Held, heard, heldRefusal } from "./pace.ts";

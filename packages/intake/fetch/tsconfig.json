@@ -20,6 +20,9 @@
       "path": "../../found/signatures"
     },
     {
+      "path": "../addresses"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {

@@ -1411,6 +1411,17 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **544** [The People list by name stays as built for now; accented letters among the plain ones are the next step](rulings/544.md). 25 December, Bob
 - **545** [Signing with a device or a security key is built now, beside the passphrase key](rulings/545.md). 24 December, Bob
 - **546** [When a response is withdrawn before it is published, the public docket says that a posting was withdrawn](rulings/546.md). 24 December, Bob
+- **547** [What one item of a trigger source started, and what an obligation's short name is made of](rulings/547.md). 24 December, a session, under Bob's delegation
+- **548** [The act that tied a product to a step takes it back, and a member's own tie outlasts it](rulings/548.md). 24 December, a session, under Bob's delegation
+- **549** [How a page of the directory of entities is read, and what its position holds](rulings/549.md). 24 December, a session, under Bob's delegation
+- **550** [What waits for a member, read from `kernel/authority` and `kernel/credentials`](rulings/550.md). 24 December, a session, under Bob's delegation
+- **551** [What money tells the packages above it](rulings/551.md). 24 December, a session, under Bob's delegation
+- **552** [`substrate/time` is divided into time and `substrate/calendar`, and calendar reads time only through its contract](rulings/552.md). 25 December, a session, under Bob's delegation
+- **553** [An AI that a team adds is told to its gateway under a name of its own, and taken away there only once its keys are out and no ask can still arrive](rulings/553.md). 25 December, a session, under Bob's delegation
+- **554** [`intake/fetch` is divided into four, and an address is covered to be read more widely than to be captured](rulings/554.md). 25 December, a session, under Bob's delegation
+- **555** [Every tie of one product to a step is kept and shown, and a member can take back their own at any time](rulings/555.md). 25 December, a session, under Bob's delegation
+- **556** [A team's copy is of two kinds: a complete one, signed for by an administrator, with its sources locked, and a reduced one without](rulings/556.md). 25 December, Bob
+- **557** [The code of the AI accounts is moved into its three pieces, on conditions, and not written anew](rulings/557.md). 25 December, a session, on Bob's word
 
 ### Leaning, not yet firm
 

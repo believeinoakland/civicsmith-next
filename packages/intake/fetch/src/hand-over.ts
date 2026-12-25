@@ -1,4 +1,5 @@
 // A fetch a member begins in their own browser: its one-time ticket, and what the hand-over of its bytes states.
+import { readPublicAddress } from "@civicsmith/intake-addresses";
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CopyStated } from "@civicsmith/kernel-provenance";
@@ -16,7 +17,7 @@ import type {
   OwnHost,
   PublicAddress,
 } from "../contract.ts";
-import { heldOwn, hostOf, isUnprotected, readPublicAddress } from "./address.ts";
+import { heldOwn, hostOf, isUnprotected } from "./address.ts";
 import { keepBrowserOf } from "./browsers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { FetchState, runIn } from "./state.ts";

@@ -589,6 +589,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     names: ["AlwaysRead", "Serves"],
   },
+  "intake/addresses": {
+    between_packages: ["BodyInterrupted", "DriveAddress"],
+  },
   "intake/capture": {
     starting: [
       "ContestedReaderRegistered",
@@ -609,8 +612,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: [
       "AttemptOutcome",
       "Attestations",
-      "BodyInterrupted",
-      "DriveAddress",
       "FetchBounds",
       "Mandate",
       "NoArchiveSave",
