@@ -36,7 +36,7 @@ From [`rulings-figures.md`](rulings-figures.md), "figures (714)", on paper:
 
 ## Owed by others
 
-- `found/calc`: `FigureStanding`, as it stands on `claude/fg-calc` at b4bf01265. Not on `main`.
+- `found/calc`: `FigureStanding`, as it stands on `claude/fg-calc` at d61bb9724. Not on `main`.
 - `substrate/money`, no paper yet, so by [`money.md`](../../splits/money.md):
   - on `MoneyFact`, its standing, a `FigureStanding`, and where that isn't `undetermined` the source's words. Until it has it, every amount shows `not_read`.
   - `statesOf`: for a fact and in the call's sight, which others a member said are one figure with it and which are not, and which of two such is the later by their sources' own dates, or that it can't be told. Pairing asks it, called without waiting. Until it stands, `same_payment` can't form as the paper says, so the code waits for it.
