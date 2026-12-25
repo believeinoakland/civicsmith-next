@@ -90,6 +90,25 @@ function periodsApart(a: AccountingPeriod, b: AccountingPeriod): boolean {
   return b.period !== null && a.fiscal !== null && !mayName(a.fiscal.label, b.period);
 }
 
+/** The instants a period covers, as one text, or `null` where it isn't placed or its bounds aren't known exactly. */
+function settledSpan(period: AccountingPeriod["period"]): string | null {
+  if (period === null) return null;
+  const itself = comparePeriods(period, period);
+  const span = "refused" in itself || itself.same !== "yes" ? null : spanOf(period);
+  return span === null ? null : `${span.start}/${span.end}`;
+}
+
+/** The words for a side that nothing else names, folded. */
+const wordsOf = (party: Party): string | null =>
+  party.stated &&
+  party.entity === null &&
+  party.fund === null &&
+  party.account === null &&
+  party.identifier === null &&
+  party.asWritten !== null
+    ? folded(party.asWritten) || null
+    : null;
+
 /** A fact's row with the parts of it that are held as JSON, read once. */
 type Read = { readonly payer: Party; readonly payee: Party; readonly period: AccountingPeriod };
 
@@ -102,6 +121,8 @@ export class Alike {
   readonly #read = new Map<string, Read>();
   readonly #periods = new Map<string, boolean>();
   readonly #identifiers = new Map<string, Identified>();
+  /** The instants a period covers, by the period as it is held. */
+  readonly #spans = new Map<string, string | null>();
 
   constructor(state: MoneyState) {
     this.#jurisdiction = state.jurisdiction();
@@ -179,15 +200,21 @@ export class Alike {
   /** Whether the words for a side tell two facts apart, where neither names it by an entity, a fund, an account or an
    *  identifier. */
   wordsApart(a: Row, b: Row): boolean {
-    const words = (party: Party): string | null =>
-      party.stated &&
-      party.entity === null &&
-      party.fund === null &&
-      party.account === null &&
-      party.identifier === null &&
-      party.asWritten !== null
-        ? folded(party.asWritten) || null
-        : null;
-    return (["payer", "payee"] as const).some((side) => differ(words(this.of(a)[side]), words(this.of(b)[side])));
+    return (["payer", "payee"] as const).some((side) => differ(wordsOf(this.of(a)[side]), wordsOf(this.of(b)[side])));
+  }
+
+  /** What a fact states of the things that most often tell two facts of two documents apart, each as one key, or none
+   *  where it leaves the thing open: the period, where its bounds are known; and of the payer and the payee the entity,
+   *  and the words. Two facts with two keys of one of them are told apart by it, by `apart` or `wordsApart`. */
+  keysOf(row: Row): readonly (readonly string[])[] {
+    const { period, payer, payee } = this.of(row);
+    const written = text(row.period);
+    const known = this.#spans.get(written);
+    const span = known === undefined ? settledSpan(period.period) : known;
+    this.#spans.set(written, span);
+    const sides = [payer, payee];
+    return [span, ...sides.map((side) => (side.stated ? side.entity : null)), ...sides.map(wordsOf)].map((key) =>
+      key === null ? [] : [key],
+    );
   }
 }

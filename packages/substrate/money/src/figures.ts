@@ -27,6 +27,9 @@ const MAY_BE_ONE_MAX = 100;
 /** How many ids, and how many facts that may be alike, one statement is given or reads. */
 const IDS = 10_000;
 const ROWS = 500;
+/** Past how many others, that a fact must be set beside, what the facts concern is looked at too: it takes a read of
+ *  each. */
+const CROWD = 100;
 
 type Act = SameSaid & { readonly seq: number };
 
@@ -403,29 +406,119 @@ export class Figures {
     };
   }
 
-  /** Of the facts named, those that may state one payment, in groups that hang together. Only facts of one kind, phase,
-   *  stage and currency are set beside one another. */
+  /** Where a fact comes from, as one text: two facts come from two documents (`#fromTwo`) where it differs. */
+  #source(row: Row): string {
+    const own = this.#document(row);
+    return own === null ? `table ${row.sight_table}` : `document ${own.document}`;
+  }
+
+  /** Of facts of one kind, phase, stage and currency, every two from two documents, but for those that something both
+   *  state tells apart. Facts by the thousand are of one kind, so a fact is set beside those alone that say the same as it
+   *  of one thing, or leave that open: of the thing for which these are the fewest. */
+  *#near(ids: readonly string[]): Iterable<readonly [string, string]> {
+    const rows = ids.map((id) => this.#row(id));
+    const numbered = new Map<string, number>();
+    const source = rows.map((row) => {
+      const from = this.#source(row);
+      const at = numbered.get(from) ?? numbered.size;
+      numbered.set(from, at);
+      return at;
+    });
+    if (numbered.size < 2) return;
+    const things = new Things();
+    for (const [at, row] of rows.entries())
+      things.add(at, [...this.#alike.keysOf(row), [row.adjusts === null ? "" : this.#joined.root(text(row.adjusts))]]);
+    if (rows.some((_, at) => things.fewest(at) > CROWD))
+      for (const [at, id] of ids.entries()) things.add(at, this.#concerned(id));
+    for (const [at, one] of ids.entries())
+      for (const place of things.beside(at)) {
+        const other = ids[place];
+        if (place > at && source[place] !== source[at] && other !== undefined) yield [one, other];
+      }
+  }
+
+  /** Of the facts named, those that may state one payment, in groups that hang together. */
   unsaid(ids: readonly string[]): readonly (readonly MoneyFactId[])[] {
+    const asked = new Set([...ids].filter((id) => this.#facts.has(id) && !this.#withdrawn.has(id)));
+    const hang = new Joined();
+    const found = new Set<string>();
+    const look = (a: string, b: string): void => {
+      if (hang.root(a) === hang.root(b) || !this.mayBeOne(a, b)) return;
+      hang.join(a, b);
+      found.add(a);
+    };
+    // Two that were said to be one may be left open wherever they come from.
+    for (const act of new Set([...this.#acts.values()].flat()))
+      if (act.same) for (const [a, b] of pairs(act.facts.filter((id) => asked.has(id)))) look(a, b);
     const like = new Map<string, string[]>();
-    for (const id of new Set(ids)) {
-      const row = this.#facts.get(id);
-      if (row === undefined || this.#withdrawn.has(id)) continue;
-      const key = bucketOf(row);
+    for (const id of asked) {
+      const key = bucketOf(this.#row(id));
       const some = like.get(key);
       if (some === undefined) like.set(key, [id]);
       else some.push(id);
     }
-    const hang = new Joined();
-    const found = new Set<string>();
-    for (const some of like.values())
-      for (const [a, b] of pairs(some))
-        if (this.mayBeOne(a, b)) {
-          hang.join(a, b);
-          found.add(hang.root(a));
-        }
+    for (const some of like.values()) for (const [a, b] of this.#near(some)) look(a, b);
     return [...new Set([...found].map((id) => hang.root(id)))].map(
       (id) => [...hang.members(id)].sort() as MoneyFactId[],
     );
+  }
+}
+
+/** One thing that tells facts apart: the keys that each gives of it, by its place; the places by key; and those of the
+ *  facts that leave it open. */
+type Thing = {
+  readonly given: Map<number, readonly string[]>;
+  readonly by: Map<string, number[]>;
+  readonly open: number[];
+};
+
+/** What facts state of the things that tell two of them apart, by the place of each in a list. Of a thing, a fact gives
+ *  keys, or none where it leaves it open; and two that both give some, and none the same, are told apart by it. */
+class Things {
+  readonly #things: Thing[] = [];
+  readonly #first = new Map<number, number>();
+
+  /** Adds what the fact at a place gives of further things, one list of keys for each. */
+  add(at: number, given: readonly (readonly string[])[]): void {
+    const first = this.#first.get(at) ?? 0;
+    this.#first.set(at, first + given.length);
+    for (const [nth, keys] of given.entries()) {
+      const thing: Thing = this.#things[first + nth] ?? { given: new Map(), by: new Map(), open: [] };
+      this.#things[first + nth] = thing;
+      if (keys.length === 0) thing.open.push(at);
+      else thing.given.set(at, keys);
+      for (const key of keys) {
+        const some = thing.by.get(key);
+        if (some === undefined) thing.by.set(key, [at]);
+        else some.push(at);
+      }
+    }
+  }
+
+  /** The places of the facts that a thing doesn't tell apart from the one at a place, by the thing for which these are
+   *  the fewest; every place where the fact leaves all open. */
+  #least(at: number): readonly (readonly number[])[] | null {
+    let least: readonly (readonly number[])[] | null = null;
+    let fewest = this.#first.size;
+    for (const { given, by, open } of this.#things) {
+      const keys = given.get(at);
+      if (keys === undefined) continue;
+      const lists = [...keys.map((key) => by.get(key) ?? []), open];
+      const many = lists.reduce((sum, list) => sum + list.length, 0);
+      if (many < fewest) [least, fewest] = [lists, many];
+    }
+    return least;
+  }
+
+  /** How many places `beside` gives. */
+  fewest(at: number): number {
+    return this.#least(at)?.reduce((sum, list) => sum + list.length, 0) ?? this.#first.size;
+  }
+
+  *beside(at: number): Iterable<number> {
+    const least = this.#least(at);
+    if (least === null) yield* this.#first.keys();
+    else for (const list of least) yield* list;
   }
 }
 

@@ -35,12 +35,13 @@ import type { SumsState } from "./state.ts";
 // canon:qpafme — Where the states of a figure differ in amount, a detector notices nothing and counts the case as undetermined
 // canon:rwz6hm — A coarser figure is never turned into finer ones
 const NO_SUM_SINCE: Readonly<Record<LeftOut["why"] | WaitsOn["why"], AmountCheckUndetermined | null>> = {
-  // Left out: another amount of its figure counts, or its own once, or what it adjusts doesn't.
+  // Left out: another amount of its figure counts, or its own once.
   counted_once: null,
   earlier_state: null,
   other_standing: null,
   other_state: null,
-  adjusted_left_out: null,
+  // Where each is left out so, facts are held and none of them counts.
+  adjusted_left_out: "nothing_counts",
   // Left out by its period.
   period_crosses_edge: "nothing_in_period",
   period_coarser: "nothing_in_period",
@@ -194,22 +195,29 @@ const isLeftByPeriod = (lies: Lies | null): lies is Extract<Lies, { readonly out
 
 /** The figures of a question that count for what was chosen, those left out and why, and what stands in the way of
  *  adding them. First goes out what lies outside the period asked for; then of each figure one state counts; then every
- *  axis is judged over what counts and what waits. */
+ *  axis is judged over what counts and what waits. `besides` are the facts of the question's other side, which aren't
+ *  added here, and by which an adjustment here counts or doesn't. */
 // canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
 // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 // canon:5hqfdw — Whether two figures count as one is judged only when they are used, at the resolution asked for
-export function take(state: SumsState, reading: Reading, asked: readonly string[], chosen: SumChosen): Taken {
+export function take(
+  state: SumsState,
+  reading: Reading,
+  asked: readonly string[],
+  chosen: SumChosen,
+  besides: readonly string[] = [],
+): Taken {
   const figures = reading.figuresOf(asked);
   const over = chosen.resolution.by === "natural" ? null : chosen.resolution.over;
   const lies = over === null ? null : periodAsked(state, over);
   const placed = new Map<Stated, Lies | null>(
-    figures.map((figure) => {
+    [...figures, ...reading.figuresOf(besides)].map((figure) => {
       const period = figure.period?.period ?? null;
       return [figure, lies === null ? null : period === null ? "undetermined" : lies(period)];
     }),
   );
-  const within = new Set(figures.filter((figure) => !isLeftByPeriod(placed.get(figure) ?? null)));
+  const within = new Set([...placed.keys()].filter((figure) => !isLeftByPeriod(placed.get(figure) ?? null)));
   const parts = new Parts(reading, chosen, (figure) => within.has(figure));
 
   const leftOut: LeftOut[] = [];
@@ -291,8 +299,7 @@ export function take(state: SumsState, reading: Reading, asked: readonly string[
 
 /** The facts of the figures given, and of those that they adjust outside of them, that may state one payment though
  *  nobody has said so. */
-function unsaidIn(reading: Reading, play: readonly Stated[]): readonly (readonly MoneyFactId[])[] {
-  if (reading.unsaid.length === 0) return [];
+export function unsaidIn(reading: Reading, play: Iterable<Stated>): readonly (readonly MoneyFactId[])[] {
   const all = new Set(play);
   // A set goes on over what is added to it as it is gone through.
   for (const figure of all)
@@ -300,10 +307,7 @@ function unsaidIn(reading: Reading, play: readonly Stated[]): readonly (readonly
       const adjusted = fact.adjusts === null ? null : reading.figureOf(fact.adjusts);
       if (adjusted !== null) all.add(adjusted);
     }
-  return reading.unsaidAmong((id) => {
-    const figure = reading.figureOf(id);
-    return figure !== null && all.has(figure);
-  });
+  return reading.unsaidAmong(all);
 }
 
 /** The shortest longer period suggested for the sums of one question, where of one or more of them the periods are all that
@@ -332,23 +336,23 @@ export function summableOf(state: SumsState, ctx: CallContext, taken: Taken): Su
     return { chosen, leftOut, summable: false, differs, overlapping, suggested: suggestedFor(state, ctx, [taken]) };
   if (periodUndetermined.length > 0 || waitsOn.length > 0)
     return { chosen, leftOut, summable: "undetermined", periodUndetermined, waitsOn };
-  const facts = counted.map(({ fact }) => fact);
   return {
     chosen,
     leftOut,
     summable: true,
-    counted: facts.map(({ id }) => id),
-    transfersBetweenFunds: facts
+    counted: counted.map(({ fact }) => fact.id),
+    // By any state of the figure, since the one that counts may leave its sides open.
+    transfersBetweenFunds: counted
       .filter(
-        ({ kind, payer, payee }) =>
-          kind === "transfer" && payer.stated && payee.stated && payer.fund !== null && payee.fund !== null,
+        ({ figure, fact }) =>
+          fact.kind === "transfer" && figure.fund("payer") !== null && figure.fund("payee") !== null,
       )
-      .map(({ id }) => id),
+      .map(({ fact }) => fact.id),
   };
 }
 
-/** Why facts taken together have no sum, or `null` where they have one: `empty` where none counts, though the period
- *  asked for leaves none out. */
+/** Why facts taken together have no sum, or `null` where they have one: `empty` where there are none; and where each is
+ *  left out, since what it adjusts doesn't count, before one is for its period. */
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
 export function sumRefused<Empty extends string>(taken: Taken, empty: Empty): AmountCheckUndetermined | Empty | null {
   const { counted, leftOut, waitsOn, periodUndetermined, differs, overlapping } = taken;
@@ -360,7 +364,8 @@ export function sumRefused<Empty extends string>(taken: Taken, empty: Empty): Am
   const [waits] = waitsOn;
   if (waits !== undefined) return NO_SUM_SINCE[waits.why] ?? empty;
   if (counted.length > 0) return null;
-  return leftOut.map(({ why }) => NO_SUM_SINCE[why]).find((since) => since !== null) ?? empty;
+  const since = new Set(leftOut.map(({ why }) => NO_SUM_SINCE[why]));
+  return since.has("nothing_counts") ? "nothing_counts" : ([...since].find((one) => one !== null) ?? empty);
 }
 
 /** The sum of the facts that count, or why there is none; no fact has no sum, never zero. A rounded figure widens the sum

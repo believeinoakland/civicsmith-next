@@ -59,13 +59,20 @@ export function documentsInUse(
   return accept(true);
 }
 
+/** What a parameter cites as the call sees it: nothing where it may not see the document. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const citesSeen = (record: RecordHold, ctx: CallContext, cites: CheckParameter["cites"]) =>
+  cites === null || "memberWord" in cites || heldAndVisible(record, ctx, cites.passage.document as Id<string>).ok
+    ? cites
+    : null;
+
 /** What a parameter cites, from outside: a passage, judged as `citePassage` does, or the member's own word. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 export async function readCites(
   record: RecordHold,
   ctx: CallContext,
   value: unknown,
-): Promise<Outcome<CheckParameter["cites"], "arguments_malformed" | CitationRefused, OffendingItems>> {
+): Promise<Outcome<NonNullable<CheckParameter["cites"]>, "arguments_malformed" | CitationRefused, OffendingItems>> {
   if (isObject(value) && keysAre(value, ["passage"])) {
     const given = passageOf(value.passage);
     if (given === null) return refuse("arguments_malformed");

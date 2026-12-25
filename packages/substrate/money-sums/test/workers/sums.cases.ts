@@ -85,6 +85,21 @@ export const Cases = casesObject({
         await looked(w, summable, { facts: [transfer, t2], chosen: null }),
         yes([transfer, t2], [transfer, t2]),
       );
+      // Read twice, and flagged by the state that names the funds, whichever of the two counts.
+      for (const _ of [1, 2]) {
+        const silent = await fact(w, document(w), { kind: "transfer" });
+        const naming = await fact(w, document(w), {
+          kind: "transfer",
+          payer: party(general, { fund: general }),
+          payee: party(water, { fund: water }),
+        });
+        await said(w, true, [silent, naming]);
+        const sum = await looked(w, summable, { facts: [naming], chosen: null });
+        assert.deepEqual(sum.summable === true && [sum.counted.length, sum.transfersBetweenFunds], [
+          1,
+          sum.summable === true && sum.counted,
+        ]);
+      }
       const year = await fact(w, doc, {
         period: { period: { value: "2026-03", precision: "edtf", zone: ZONE }, fiscal: null },
       });

@@ -1,7 +1,7 @@
 // A contract's money as `substrate/contracts` reads it, a debt instrument's schedule, and the amount checks.
 import assert from "node:assert/strict";
 import { declareProgression, placeInStage } from "@civicsmith/substrate-calendar";
-import { actInSet, createSet } from "@civicsmith/substrate-money";
+import { actInSet, createSet, withdrawFact } from "@civicsmith/substrate-money";
 import { chooseGoverning, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { contractChecks, contractMoneyReader, flowChecks, stateCheckParameter } from "../../contract.ts";
@@ -15,7 +15,7 @@ import {
   onPage,
   refusedWith,
   relate,
-  said,
+  said as sayWhether,
   value,
   valueOf,
   type World,
@@ -176,13 +176,13 @@ export const Cases = casesObject({
         });
       const schedule = () => value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never));
       const p2 = await again([bond]);
-      await said(w, true, [p1, p2]);
+      await sayWhether(w, true, [p1, p2]);
       const [first] = schedule().rows;
       const due = first?.principal != null && "sum" in first.principal ? first.principal : null;
       assert.deepEqual([first?.facts, due?.facts.length, due && valueOf(due.sum)], [[p1, i1, p2].sort(), 1, "100"]);
       assert.deepEqual(schedule().undated, undated);
       const p3 = await again([bond, january.id]);
-      await said(w, true, [p1, p3]);
+      await sayWhether(w, true, [p1, p3]);
       assert.deepEqual(
         schedule().rows.map((row) => row.principal),
         [1, 2].map(() => ({ refused: "states_to_choose", facts: [p1, p2, p3].sort() })),
@@ -221,6 +221,17 @@ export const Cases = casesObject({
     const governs = moved.attestations.at(-1)?.id;
     await wrote(w, chooseGoverning, { event: july.id, attestation: governs, reason: "The later notice." });
     assert.deepEqual(due(), [["2026-08-03"], []]);
+
+    // Another state of the figure, dated by an event that is canceled: the row stands by the one that is due.
+    const off = await event(w, "payment", "2026-09-01");
+    const gone = await fact(w, document(w), { ...owed, figure: "$1,100", concerns: [bond, off.id] });
+    await sayWhether(w, true, [id, gone]);
+    await wrote(w, setStatus, { event: off.id, status: "canceled", attestation: said(null) });
+    const { rows, undated } = value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never));
+    assert.deepEqual(
+      [rows.map((row) => [row.principal?.facts, row.principal !== null && "sum" in row.principal, row.facts]), undated],
+      [[[[id], true, [id]]], [{ fact: gone, why: "event_canceled" }]],
+    );
   },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -371,7 +382,7 @@ export const Cases = casesObject({
       // Another state of a figure that they read, out of sight.
       const source = { passage: onPage(document(w, true)) };
       const unseen = await fact(w, doc, { ...encumbered, figure: "$2,000,000", concerns: [award], source });
-      await said(w, true, [signed, unseen]);
+      await sayWhether(w, true, [signed, unseen]);
       assert.deepEqual(await shown(), []);
       const { committed } = value(contractMoneyReader(w.sums).money(w.ctx.bo, contract as never));
       assert.deepEqual(committed.facts, [signed, changed], "a sum of what the call may see tells of no other");
@@ -379,6 +390,48 @@ export const Cases = casesObject({
         await act(w, contractChecks, { contract: await entity(w, "body", "Town"), chosen: null }),
         "not_a_contract",
       );
+    },
+
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+  "a change order goes with the award that it adjusts, on the check's other side too, and with none is held but doesn't count":
+    async (s) => {
+      const w = await world(s);
+      const [first, second] = [document(w), document(w)];
+      const { contract, award, order } = await awarded(w);
+      const standing = (is: string, doc: string) => ({
+        standing: { standing: is, words: is, passage: onPage(doc, 2) },
+      });
+      const signed = { ...encumbered, concerns: [award] };
+      const early = await fact(w, first, { ...signed, figure: "$1,000", ...standing("preliminary", first) });
+      const late = await fact(w, second, { ...signed, figure: "$1,200", ...standing("final", second) });
+      const change = await fact(w, first, { ...encumbered, figure: "$200", concerns: [order], adjusts: early });
+      await sayWhether(w, true, [early, late]);
+      const check = "change_orders_against_award";
+      const cites = { memberWord: "The charter's limit." };
+      await wrote(w, stateCheckParameter, { check, name: "share", value: "10%", cites, contract: null });
+      const asked = async (is: string | null) => {
+        const states = is === null ? null : { by: "standing", standing: is };
+        const chosen = { states, facts: [], resolution: { by: "natural" } };
+        const answers = await looked(w, contractChecks, { contract, chosen });
+        const one = answers.find((answer) => answer.check === check);
+        assert.ok(one !== undefined);
+        const why = Object.fromEntries(one.leftOut.map((left) => [left.fact, left.why]));
+        return ["undetermined" in one ? one.undetermined : one.noticed?.derivation, one.counted, why];
+      };
+      assert.deepEqual(await asked("final"), [
+        "nothing_counts",
+        [late],
+        { [early]: "other_standing", [change]: "adjusted_left_out" },
+      ]);
+      assert.deepEqual(await asked("preliminary"), [
+        "change_orders=USD +200;share_of_award=USD +100.00;relation=higher",
+        [change, early],
+        { [late]: "other_standing" },
+      ]);
+      for (const id of [early, late]) await wrote(w, withdrawFact, { fact: id, reason: "read off the wrong page" });
+      const { committed } = value(contractMoneyReader(w.sums).money(w.ctx.ann, contract as never));
+      assert.deepEqual(committed, { refused: "nothing_counts", facts: [change] });
     },
 
   // canon:gdeste — An amount check compares held facts on one contract or one declared flow

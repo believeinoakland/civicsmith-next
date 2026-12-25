@@ -2,7 +2,6 @@
 // adjustments among them adjust. All of it is asked of money in one call, which alone says which facts are one figure;
 // here is only what may be read off the states taken together.
 import { bounds } from "@civicsmith/found-civil-time";
-import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type AccountingPeriod,
@@ -23,23 +22,25 @@ export type StateRead = { readonly fact: MoneyFact; readonly state: FigureState 
 
 /** One figure as the call sees it: its standing states, in id order; none where its only fact is withdrawn. What is read
  *  off them is worked out once, since a detector asks it of every figure held, again and again. What one state leaves
- *  open, another may state, and no two of them differ in it. */
+ *  open, another may state, one that is answered apart (`silent`) too, and no two of them differ in it. */
 export class Stated {
   readonly states: readonly StateRead[];
   readonly ids: readonly MoneyFactId[];
+  readonly #silent: readonly StateRead[];
   readonly #isSettled: (period: Placed) => boolean;
   #period: AccountingPeriod | null | undefined;
   #periodKey: string | null | undefined;
 
-  constructor(states: readonly StateRead[], isSettled: (period: Placed) => boolean) {
+  constructor(states: readonly StateRead[], isSettled: (period: Placed) => boolean, silent: readonly StateRead[] = []) {
     this.states = states;
+    this.#silent = silent;
     this.ids = states.map(({ fact }) => fact.id);
     this.#isSettled = isSettled;
   }
 
   /** The first of what the states say of something, where any says it. */
   #firstSaid<T>(said: (fact: MoneyFact) => T | null): T | null {
-    for (const { fact } of this.states) {
+    for (const { fact } of [...this.states, ...this.#silent]) {
       const value = said(fact);
       if (value !== null) return value;
     }
@@ -84,6 +85,21 @@ export class Stated {
     return this.#periodKey;
   }
 
+  /** The figure without some of its states, and one of those by themselves. */
+  parted(apart: ReadonlySet<string>): readonly [Stated, Stated] {
+    const gone = this.states.filter(({ fact }) => apart.has(fact.id));
+    const kept = this.states.filter((one) => !gone.includes(one));
+    return [new Stated(kept, this.#isSettled, gone), new Stated(gone, this.#isSettled, kept)];
+  }
+
+  /** The fund that the figure names as payer or payee. */
+  fund(side: "payer" | "payee"): string | null {
+    return this.#firstSaid((fact) => {
+      const party = fact[side];
+      return party.stated ? party.fund : null;
+    });
+  }
+
   /** The entity that the figure names as payer or payee, or else the fund. */
   end(side: "payer" | "payee"): string | null {
     return this.#firstSaid((fact) => {
@@ -100,12 +116,14 @@ export class Reading {
   readonly #ctx: CallContext;
   readonly #facts = new Map<string, MoneyFact | null>();
   readonly #figures = new Map<string, Stated>();
-  /** The facts in groups that may state one payment, though nobody has said whether they do. */
-  readonly unsaid: StatesAnswered["unsaid"];
+  /** For each of the facts that may state one payment with another, though nobody has said whether they do, all that
+   *  hang together so. */
+  readonly #unsaid: ReadonlyMap<string, StatesAnswered["unsaid"][number]>;
   /** Whether the call may not see something that an answer over these facts turns on. It is told to no caller. */
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
   readonly isUnseen: boolean;
-  /** The facts whose sight the answer turns on: those given, and what they adjust. */
+  /** The facts whose sight the answer turns on: those given, the other states of their figures, and what any of these
+   *  adjusts. */
   readonly restsOn: readonly MoneyFactId[];
 
   constructor(state: SumsState, ctx: CallContext, given: readonly MoneyFact[], isPartUnseen = false) {
@@ -115,9 +133,9 @@ export class Reading {
     let asked = this.withAdjusted(given.map(({ id }) => id));
     let answered = statesOf(state.money, ctx, asked);
     for (;;) {
-      // Another state may adjust what none of those asked does.
+      // Another state may be one payment with a fact that the one asked for isn't, and may adjust what that one doesn't.
       const states = answered.held.flatMap((held) => held?.states ?? []).map(({ fact }) => fact);
-      const more = this.withAdjusted([...asked, ...states.filter((id) => this.#fact(id)?.adjusts != null)]);
+      const more = this.withAdjusted([...asked, ...states]);
       if (more.length === asked.length) break;
       asked = more;
       answered = statesOf(state.money, ctx, asked);
@@ -142,7 +160,7 @@ export class Reading {
       known.set(key, figure);
       for (const one of [id, ...figure.ids]) this.#figures.set(one, figure);
     }
-    this.unsaid = answered.unsaid;
+    this.#unsaid = new Map(answered.unsaid.flatMap((group) => group.map((id) => [id, group] as const)));
     this.isUnseen = isPartUnseen || answered.unseen;
     this.restsOn = asked;
   }
@@ -182,13 +200,29 @@ export class Reading {
     return [...new Set(ids.flatMap((id) => this.figureOf(id) ?? []))];
   }
 
-  /** Of the facts named, those that may state one payment, in groups, judged among themselves: of two that are held
-   *  together only by a third, nothing is left unsaid where that one isn't asked about. */
-  unsaidAmong(isAsked: (id: string) => boolean): readonly (readonly MoneyFactId[])[] {
-    return this.unsaid.flatMap((group) => {
-      const some = group.filter(isAsked);
+  /** Answers some states apart from the figures that they are of, each of which stands by the rest from now on. */
+  setApart(ids: readonly MoneyFactId[]): void {
+    const apart = new Set<string>(ids);
+    for (const figure of this.figuresOf(ids))
+      for (const part of figure.parted(apart)) for (const id of part.ids) this.#figures.set(id, part);
+  }
+
+  /** Of the states of the figures named, those that may state one payment, in groups, judged among themselves: of two that
+   *  are held together only by a third, nothing is left unsaid where that one isn't asked about. */
+  unsaidAmong(figures: Iterable<Stated>): readonly (readonly MoneyFactId[])[] {
+    if (this.#unsaid.size === 0) return [];
+    const asked = new Map<readonly MoneyFactId[], MoneyFactId[]>();
+    for (const { ids } of figures)
+      for (const id of ids) {
+        const group = this.#unsaid.get(id);
+        if (group === undefined) continue;
+        const some = asked.get(group);
+        if (some === undefined) asked.set(group, [id]);
+        else some.push(id);
+      }
+    return [...asked].flatMap(([group, some]) => {
       if (some.length === group.length) return [group];
-      return some.length < 2 ? [] : statesOf(this.#state.money, this.#ctx, some as readonly Id<string>[]).unsaid;
+      return some.length < 2 ? [] : statesOf(this.#state.money, this.#ctx, some).unsaid;
     });
   }
 }

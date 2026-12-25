@@ -120,17 +120,22 @@ export function refusedWith<T, C extends string, D extends object>(
   assert.deepEqual(outcome.ok ? { ok: true } : { ok: false, code: outcome.code }, { ok: false, code }, label);
 }
 
-/** A clock that stands still until a case moves it. */
-export type TestClock = Clock & { advance(milliseconds: number): void };
+/** A clock that stands still until a case moves it, or moves on by `tick` milliseconds at each reading. */
+export type TestClock = Clock & { advance(milliseconds: number): void; tick: number };
 
 function testClock(start = Date.UTC(2026, 11, 21, 17, 30, 0, 250)): TestClock {
   let now = start;
-  return {
-    now: () => now,
+  const clock: TestClock = {
+    tick: 0,
+    now() {
+      now += clock.tick;
+      return now;
+    },
     advance(milliseconds) {
       now += milliseconds;
     },
   };
+  return clock;
 }
 
 const T = "TEST";

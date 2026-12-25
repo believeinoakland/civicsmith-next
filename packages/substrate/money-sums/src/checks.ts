@@ -244,15 +244,9 @@ function answerOf(state: SumsState, ctx: CallContext, { asked, reading }: Read, 
   const [first, second] = [idsIn(sides[0].facts), idsIn(sides[1].facts)];
   // What is measured as a share of the other side is no part of it, by another state of its figure either.
   const inSecond = new Set(asked.shareOf === undefined ? [] : reading.figuresOf(second));
-  const taken = [
-    take(
-      state,
-      reading,
-      first.filter((id) => !reading.figuresOf([id]).some((figure) => inSecond.has(figure))),
-      chosen,
-    ),
-    take(state, reading, second, chosen),
-  ] as const;
+  const own = first.filter((id) => !reading.figuresOf([id]).some((figure) => inSecond.has(figure)));
+  // Both sides are asked about, so an adjustment in the one goes with the amount that it adjusts in the other.
+  const taken = [take(state, reading, own, chosen, second), take(state, reading, second, chosen, own)] as const;
   const sums = [sumOf(taken[0], sides[0].empty), sumOf(taken[1], sides[1].empty)] as const;
   const once = <T extends object>(list: readonly T[]): readonly T[] => [
     ...new Map(list.map((one) => [JSON.stringify(one), one])).values(),

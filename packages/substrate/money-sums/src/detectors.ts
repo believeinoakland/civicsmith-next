@@ -10,7 +10,7 @@ import { type AsJson, entityOf } from "@civicsmith/substrate-entities";
 import { type CitationRefused, hypothesisNamed } from "@civicsmith/substrate-money";
 import type { CheckParameter, Detector, DetectorId, Population } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { documentsInUse, readCites } from "./citations.ts";
+import { citesSeen, documentsInUse, readCites } from "./citations.ts";
 import {
   MONEY_KINDS,
   oneOf,
@@ -62,13 +62,18 @@ export function switchedOn(state: SumsState, detector: string, project: string):
   return row === undefined || Number(row.switched_on) === 1;
 }
 
-const detectorView = (state: SumsState, row: Row): Detector => ({
+/** A detector's version as the call sees it: whoever may not see the document that a parameter cites isn't told of it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const detectorView = (state: SumsState, ctx: CallContext, row: Row): Detector => ({
   id: text(row.detector) as DetectorId,
   version: Number(row.version),
   label: text(row.label),
   population: json<Population>(row.population),
   condition: json<AsJson<Recipe>>(row.condition),
-  parameters: json<CheckParameter[]>(row.parameters),
+  parameters: json<CheckParameter[]>(row.parameters).map((one) => ({
+    ...one,
+    cites: citesSeen(state.record, ctx, one.cites),
+  })),
   denominator: text(row.denominator),
   derivation: text(row.derivation),
   shipped: Number(row.shipped) === 1,
@@ -223,7 +228,7 @@ export async function defineDetectorRun(
   const detector = held === null ? idFor(state, label) : (text(held.detector) as DetectorId);
   const version = held === null ? 1 : Number(held.version) + 1;
   const stated = parameters.map((p) => ({ ...p, check: detector }));
-  const cites = parameters.flatMap((p) => ("passage" in p.cites ? [p.cites.passage.document] : []));
+  const cites = parameters.flatMap((p) => (p.cites !== null && "passage" in p.cites ? [p.cites.passage.document] : []));
   const done = inTransaction(state, ctx, (tx) => {
     const used = documentsInUse(state.record, ctx, cites);
     if (!used.ok) return used;
@@ -320,9 +325,9 @@ export async function recordGateRun(
 /** Every detector's current version. */
 export async function detectorsRun(
   state: SumsState,
-  _ctx: CallContext,
+  ctx: CallContext,
   given: unknown,
 ): Answer<readonly Detector[], never> {
   parseNothing(given);
-  return accept(currentVersions(state).map((row) => detectorView(state, row)));
+  return accept(currentVersions(state).map((row) => detectorView(state, ctx, row)));
 }

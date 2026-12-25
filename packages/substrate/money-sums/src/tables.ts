@@ -76,8 +76,9 @@ export const DETECTOR_GATE = table(
 /** What the detectors noticed, held apart: one row per detector version and subject, keyed by both and the inputs read,
  *  so a run over unchanged inputs writes nothing; the result as answered (as JSON) but for its version and when it was
  *  found, which are the columns `version` and `made_at`; why it is undetermined, `null` where it is noticed; and the facts
- *  whose sight it asks of a reader (`rests`, as JSON): those it read, and what they adjust. A result whose subject no
- *  longer raises it is removed by the next run. */
+ *  whose sight it asks of a reader (`rests`, as JSON): those it read, and what they adjust. `grouped` is the group of facts
+ *  it was evaluated over, by which a run goes on in order. A result that its group no longer raises is removed by the next
+ *  run. */
 // canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
 export const DETECTOR_RESULT = table(
   "detector_result",
@@ -85,15 +86,16 @@ export const DETECTOR_RESULT = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, result_key TEXT NOT NULL UNIQUE, detector TEXT NOT NULL, version INTEGER NOT NULL, subject TEXT NOT NULL, noticed TEXT NOT NULL, undetermined TEXT, rests TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, result_key TEXT NOT NULL UNIQUE, detector TEXT NOT NULL, version INTEGER NOT NULL, subject TEXT NOT NULL, grouped TEXT NOT NULL, noticed TEXT NOT NULL, undetermined TEXT, rests TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_detector ON ${t} (detector, version, subject)`,
     sql`CREATE INDEX ${t}_by_found ON ${t} (detector, version, made_at, result_key) WHERE undetermined IS NULL`,
   ]),
 );
 
 /** What tells whether the detectors must run again: one row once a detector was defined, `moved` the text of money's
- *  `moneyMoved` as it was read before their last run (`null` before the first), and `defined` whether a detector was
- *  defined since. It never leaves the team, so a copy put back runs its detectors again. */
+ *  `moneyMoved` as it was read before their last run began (`null` before the first), and `defined` whether a detector was
+ *  defined since. While a run that its budget stopped is still to go on, `going` is that text as it was read when it began,
+ *  and `detector` and `grouped` the last group that it came to; `null` where none is. It never leaves the team, so a copy put back runs its detectors again. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const DETECTORS_RUN = table(
   "detectors_run",
@@ -101,7 +103,7 @@ export const DETECTORS_RUN = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), moved TEXT, defined INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), moved TEXT, defined INTEGER NOT NULL, going TEXT, detector TEXT, grouped TEXT)`,
   ]),
 );
 

@@ -68,6 +68,7 @@ export const moneySums = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     no_signed_held: "because no signed amount is recorded",
     no_award_held: "because no amount awarded is recorded",
     no_change_order_held: "because no change order's amount is recorded",
+    nothing_counts: "because each figure recorded changes an amount that isn't counted",
     concerning_events_cut: "because too many events are tied to it for all of them to be read",
     period_undetermined: "because the period of one of the figures can't be told",
     sum_mixed_kind: "because the figures to add up are different kinds of money",

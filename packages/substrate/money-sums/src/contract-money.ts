@@ -89,7 +89,7 @@ function side(
   state: SumsState,
   reading: Reading,
   asked: readonly MoneyFactId[],
-  empty: "no_committed_held" | "no_paid_held" | "no_fact_held",
+  empty: "no_committed_held" | "no_paid_held" | "nothing_counts",
   cut = false,
 ): MoneySide {
   const taken = take(state, reading, asked, NOTHING_CHOSEN);
@@ -160,14 +160,22 @@ export function debtService(state: SumsState, ctx: CallContext, contract: Entity
   const byDate = new Map<string, Row>();
   const undated: DebtService["undated"][number][] = [];
   const several = new Set<Stated>();
-  for (const figure of reading.figuresOf(debts.map(({ id }) => id))) {
+  const dues = new Map<MoneyFactId, DateTime | Undated>();
+  for (const { fact } of reading.figuresOf(debts.map(({ id }) => id)).flatMap(({ states }) => states)) {
+    const due = dueOf(state, ctx, fact);
+    dues.set(fact.id, due);
+    if (typeof due === "string" && due !== "no_dated_event") undated.push({ fact: fact.id, why: due });
+  }
+  // One that nothing is owed by, for now or at all, is no part of what its figure's other states are due for.
+  const apart = new Set(undated.map(({ fact }) => fact as MoneyFactId));
+  reading.setApart([...apart]);
+  for (const figure of reading.figuresOf([...dues.keys()].filter((id) => !apart.has(id)))) {
     const dates = new Set<string>();
     const loose: MoneyFactId[] = [];
     for (const { fact } of figure.states) {
-      const due = dueOf(state, ctx, fact);
-      if (typeof due === "string") {
-        if (due === "no_dated_event") loose.push(fact.id);
-        else undated.push({ fact: fact.id, why: due });
+      const due = dues.get(fact.id);
+      if (due === undefined || typeof due === "string") {
+        loose.push(fact.id);
         continue;
       }
       const key = JSON.stringify([due.value, due.precision, due.zone]);
@@ -187,7 +195,7 @@ export function debtService(state: SumsState, ctx: CallContext, contract: Entity
     if (asked.length === 0) return null;
     return of.some((figure) => several.has(figure))
       ? { refused: "states_to_choose" as string as ForeignCode, facts: asked }
-      : side(state, reading, asked, "no_fact_held");
+      : side(state, reading, asked, "nothing_counts");
   };
   return accept({
     rows: [...byDate.values()]

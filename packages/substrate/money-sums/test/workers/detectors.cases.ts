@@ -107,6 +107,78 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "whoever may not see the document that a detector's parameter cites is answered the detector, and not the passage":
+    async (s) => {
+      const w = await world(s);
+      const cites = { passage: onPage(document(w, true)) };
+      await wrote(w, defineDetector, definition({ parameters: [{ name: "share", value: "0.5", cites }] }));
+      const cited = async (ctx = w.ctx.ann) =>
+        (await looked(w, detectors, {}, ctx)).flatMap((one) => one.parameters.map((of) => of.cites));
+      assert.deepEqual([await cited(), await cited(w.ctx.bo)], [[cites], [null]]);
+    },
+
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "a run stops at its budget among a detector's subjects, and the next firings go on from there to its end": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    // Each payee's result reads every payment, so that these are more than one go of a run takes.
+    const paid: string[] = [];
+    for (let n = 0; n < 120; n += 1) {
+      const payee = party(await entity(w, "institution", `Vendor ${n}`));
+      paid.push(await fact(w, doc, { payee }));
+    }
+    const parameters = [{ name: "share", value: "0.001", cites: { memberWord: "Any share." } }];
+    const { detector } = await wrote(w, defineDetector, definition({ parameters }));
+    await wrote(w, recordDetectorGate, { detector, version: 1, goldSet: "g", falseAlarmRate: 0 }, w.ctx.admin);
+    const slowly = async () => {
+      w.clock.tick = 4000;
+      const { next } = await fireOnce(w);
+      w.clock.tick = 0;
+      return next !== null;
+    };
+    const shown = async () => new Map((await results(w)).items.map((one) => [one.subject, one]));
+    assert.equal(await slowly(), true);
+    const partway = await shown();
+    assert.ok(partway.size > 0 && partway.size < paid.length, `${partway.size} results`);
+    for (let firing = 0; firing < 5 && (await slowly()); firing += 1);
+    const done = await shown();
+    assert.equal(done.size, paid.length);
+    for (const [subject, one] of partway) assert.deepEqual(done.get(subject), one, "found once");
+
+    // A run over other facts, stopped partway, has replaced the results that it came to, and no others.
+    await wrote(w, withdrawFact, { fact: paid[0], reason: "a duplicate" });
+    assert.equal(await slowly(), true);
+    const counted = [...(await shown()).values()].map((one) => one.facts.length);
+    assert.deepEqual([...new Set(counted)].sort(), [119, 120]);
+    for (let firing = 0; firing < 5 && (await slowly()); firing += 1);
+    assert.deepEqual([...new Set([...(await shown()).values()].map((one) => one.facts.length))], [119]);
+    assert.equal((await shown()).size, 119);
+  },
+
+  // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
+  "two facts of one contract that may be one payment leave it undetermined, though their bases keep them out of one sum":
+    async (s) => {
+      const w = await world(s);
+      const contract = await entity(w, "contract", "Paving contract");
+      const population = { subject: "contract", kinds: null, phases: null };
+      const { detector } = await wrote(w, defineDetector, definition({ population, condition: OWN_FACTS }));
+      await wrote(w, recordDetectorGate, { detector, version: 1, goldSet: "g", falseAlarmRate: 0 }, w.ctx.admin);
+      const a = await fact(w, document(w), { concerns: [contract] });
+      const b = await fact(w, document(w), { concerns: [contract], basis: "undetermined" });
+      const told = async () => {
+        await fireOnce(w);
+        const { items, undetermined } = await results(w);
+        return [items.map((one) => one.facts), undetermined];
+      };
+      assert.deepEqual(await told(), [[], 1]);
+      await said(w, false, [a, b]);
+      assert.deepEqual(await told(), [[[a], [b]], 0]);
+    },
+
   // canon:qqdv3m — A detector's subject is never a person, and no result says "violation", "breach", "conflict" or "suspicious"
   // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
   "a definition is refused with no label, a bad population or recipe, an uncited parameter, a person or a hypothesis named":

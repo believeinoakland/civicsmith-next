@@ -190,5 +190,13 @@ export const Cases = casesObject({
         [once.sum, once.leftOut, once.check],
         [[early, change], { [again]: "counted_once" }, against("1020.00")],
       );
+
+      // What may be one payment with another state of a figure keeps the figure waiting, whichever state is asked for.
+      const beside = await fact(w, first, paid);
+      for (const facts of [
+        [early, beside],
+        [again, beside],
+      ])
+        assert.deepEqual((await walked(facts)).waitsOn, [["one_or_two_unsaid", [again, beside].sort()]]);
     },
 });

@@ -6,7 +6,7 @@ import { comparePeriods } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type Instant, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { type Row, sql, transact } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { factsListed, type MoneyFact, type MoneyFactId, moneyMoved, setsIncluding } from "@civicsmith/substrate-money";
 import type { CheckParameter, Noticed, Population } from "../contract.ts";
@@ -17,14 +17,26 @@ import { accept, must } from "./outcome.ts";
 import { Reading, type Stated } from "./reading.ts";
 import { asJson, json, text } from "./shapes.ts";
 import { runIn, type SumsState } from "./state.ts";
-import { axesOf, sumRefused, type Taken, take } from "./sums.ts";
+import { axesOf, sumRefused, type Taken, take, unsaidIn } from "./sums.ts";
 import { DETECTOR_RESULT, DETECTOR_VERSION, DETECTORS_RUN } from "./tables.ts";
 
-/** The consumer's phase, after the kernel's own, and its budget for one run. */
+/** The consumer's phase, after the kernel's own. */
 const PHASE = 60;
-const BUDGET_MS = 1000;
+/** How long one firing evaluates, once it has read the facts, before it leaves its run due: the scheduler's own budget is
+ *  shared by every consumer. */
+// canon:cmsynw — At a firing the due consumers run in registry order while the budget lasts, then the alarm is set outright
+const BUDGET_MS = 3000;
 /** How many facts are asked of money at a time. */
 const FACTS_PAGE = 1000;
+/** How much is evaluated in one go, in facts gone over, and how many of these a subject costs by itself. */
+const SLICE_FACTS = 10_000;
+const SUBJECT_FACTS = 50;
+
+/** Lets whatever else waits on this object go first; and the clock moves only then. */
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+// canon:0c8ee4 — The clock does not move during synchronous work, only at the next await, so a Worker cannot time its own compute
+const pause = (): Promise<void> => new Promise((resolve) => void platform.setTimeout(resolve, 0));
+const platform = globalThis as unknown as { setTimeout(call: () => void, milliseconds: number): unknown };
 
 /** The fields each fact is bound to a recipe with. */
 const FACT_FIELDS: TableInput["fields"] = [
@@ -66,13 +78,16 @@ const boundFact = (figure: Stated, fact: MoneyFact): { readonly [field: string]:
   payee: figure.end("payee") ?? "",
 });
 
-/** A subject of a run: the figures it groups within one set of the summation rule's axes, and the part of the population
- *  that lies in the same, or can't be told not to. `among` names that part. */
+/** A subject of a run: the figures it groups within one set of the summation rule's axes, by a key that puts the groups
+ *  in an order that stays; the part of the population that lies in the same, or can't be told not to, which `among`
+ *  names; and which facts of all that the subject groups may state one payment, though nobody has said so. */
 type Subject = {
   readonly subject: string;
+  readonly key: string;
   readonly figures: ReadonlySet<Stated>;
   readonly among: string;
-  readonly population: readonly Stated[];
+  readonly population: () => readonly Stated[];
+  readonly unsaid: () => readonly (readonly MoneyFactId[])[];
 };
 
 /** Whether a figure whose period isn't placed, or whose bounds aren't known, may lie in a group's period: it can't be told
@@ -149,50 +164,80 @@ function subjectsOf(
   // Of one set of axes, by its period, and apart those that may lie in more than one.
   const placed = new Map<string, Stated[]>();
   const loose = new Map<string, Stated[]>();
+  const alike = new Map<string, Stated[]>();
   const of = figures.map((figure) => {
     const axes = axesOf(figure);
     const among = JSON.stringify([axes, figure.periodKey ?? ["undetermined", figure.ids[0] ?? ""]]);
     if (figure.isSettled) put(placed, among, figure);
     else put(loose, axes, figure);
+    put(alike, axes, figure);
     return { figure, axes, among };
   });
   const groups = new Map<string, Subject & { readonly figures: Set<Stated> }>();
-  const populations = new Map<string, readonly Stated[]>();
+  const whole = new Map<string, Stated[]>();
+  const open = new Map<string, readonly (readonly MoneyFactId[])[]>();
   for (const { figure, axes, among } of of)
     for (const subject of under(figure)) {
+      put(whole, subject, figure);
       const key = JSON.stringify([subject, among]);
-      const within =
-        populations.get(among) ??
-        (figure.isSettled
-          ? [...(placed.get(among) ?? []), ...(loose.get(axes) ?? []).filter((one) => mayLieIn(one, figure))]
-          : of
-              .filter((one) => one.axes === axes && (one.figure === figure || mayLieIn(one.figure, figure)))
-              .map((one) => one.figure));
-      populations.set(among, within);
-      const group = groups.get(key) ?? { subject, figures: new Set<Stated>(), among, population: within };
+      const group = groups.get(key) ?? {
+        subject,
+        key,
+        figures: new Set<Stated>(),
+        among,
+        population: () =>
+          figure.isSettled
+            ? [...(placed.get(among) ?? []), ...(loose.get(axes) ?? []).filter((one) => mayLieIn(one, figure))]
+            : (alike.get(axes) ?? []).filter((one) => one === figure || mayLieIn(one, figure)),
+        unsaid: () => {
+          const known = open.get(subject) ?? unsaidIn(reading, whole.get(subject) ?? []);
+          open.set(subject, known);
+          return known;
+        },
+      };
       group.figures.add(figure);
       groups.set(key, group);
     }
-  return [...groups.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, group]) => group);
+  return [...groups.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
 }
+
+/** Facts that count, as the table a recipe reads. */
+const tableOf = (rows: Taken["counted"]): TableInput => ({
+  fields: FACT_FIELDS,
+  rows: rows.map(({ figure, fact }) => boundFact(figure, fact)),
+});
 
 type Result = {
   readonly key: string;
+  readonly grouped: string;
   readonly noticed: HeldNoticed;
   readonly undetermined: string | null;
   readonly rests: readonly MoneyFactId[];
 };
 
 /** A subject's result under a version: noticed where the comparison answers "higher" and its ratio or share has a
- *  denominator that is a figure other than zero; undetermined, with why, where what it reads can't be taken together, or
- *  `found/calc` refuses the evaluation or cannot settle it; `null` where the condition raises nothing, or none of the
- *  subject's facts counts. `taken` is what it reads, taken together: the population's facts, where the condition reads
- *  them, else the subject's own. */
+ *  denominator that is a figure other than zero; undetermined, with why, where what it reads can't be taken together, one
+ *  of its facts may be one payment with a fact of the subject that another group of it holds, or `found/calc` refuses the
+ *  evaluation or cannot settle it; `null` where the condition raises nothing, or none of the subject's facts counts.
+ *  `taken` is what it reads, taken together: the population's facts, where the condition reads them, else the subject's
+ *  own; and `population` those of it that count, as a table. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:qpafme — Where the states of a figure differ in amount, a detector notices nothing and counts the case as undetermined
-function evaluateSubject(version: Row, { subject, figures }: Subject, reading: Reading, taken: Taken): Result | null {
+// canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
+function evaluateSubject(
+  version: Row,
+  { subject, key: grouped, figures, unsaid }: Subject,
+  reading: Reading,
+  taken: Taken,
+  population: TableInput,
+): Result | null {
   const recipe = json<Recipe>(version.condition);
-  const inputs = [...taken.read].sort();
+  const isIn = (id: string) => {
+    const figure = reading.figureOf(id);
+    return figure !== null && figures.has(figure);
+  };
+  const across = unsaid().filter((facts) => facts.some(isIn) && !facts.every(isIn));
+  const inputs = [...new Set([...taken.read, ...across.flat()])].sort();
   const detector = text(version.detector);
   const counted = taken.counted.filter(({ figure }) => figures.has(figure));
   // A single figure is named by the state of it that counts.
@@ -201,6 +246,7 @@ function evaluateSubject(version: Row, { subject, figures }: Subject, reading: R
   const shown = (figure: unknown) => canonicalJson(asJson(figure) ?? null);
   const result = (derivation: string, undetermined: string | null): Result => ({
     key,
+    grouped,
     noticed: {
       check: detector,
       subject: of as Id<string>,
@@ -213,14 +259,11 @@ function evaluateSubject(version: Row, { subject, figures }: Subject, reading: R
     rests: reading.withAdjusted(inputs),
   });
   const undetermined = (why: string) => result(`undetermined=${why}`, why);
-  const refused = sumRefused(taken, "none_counts");
-  if (refused !== null && refused !== "none_counts") return undetermined(refused);
+  const refused = sumRefused(taken, "nothing_counts");
+  if (refused !== null && refused !== "nothing_counts") return undetermined(refused);
   if (counted.length === 0) return null;
-  const table = (rows: Taken["counted"]): TableInput => ({
-    fields: FACT_FIELDS,
-    rows: rows.map(({ figure, fact }) => boundFact(figure, fact)),
-  });
-  const bindings: Record<string, TableInput | Figure> = { facts: table(counted), population: table(taken.counted) };
+  if (across.length > 0) return undetermined("one_or_two_unsaid");
+  const bindings: Record<string, TableInput | Figure> = { facts: tableOf(counted), population };
   for (const parameter of json<CheckParameter[]>(version.parameters))
     bindings[parameter.name] = parameter.value as Figure;
   const evaluated = evaluate(recipe, bindings, {});
@@ -242,7 +285,7 @@ function evaluateSubject(version: Row, { subject, figures }: Subject, reading: R
 }
 
 /** Every standing fact that the scheduler's context sees, which is every one, each with its period read afresh. */
-function standingFacts(state: SumsState, ctx: CallContext): readonly MoneyFact[] {
+async function standingFacts(state: SumsState, ctx: CallContext): Promise<readonly MoneyFact[]> {
   const facts: MoneyFact[] = [];
   let after: string | null = null;
   do {
@@ -250,82 +293,173 @@ function standingFacts(state: SumsState, ctx: CallContext): readonly MoneyFact[]
     const { items, next } = must(page, "a page of money's facts");
     for (const fact of items) facts.push(fact);
     after = next;
+    await pause();
   } while (after !== null);
   return facts;
 }
 
-/** Whether the detectors must run: one was defined since their last run, or what money holds has moved since then, a
- *  fiscal year that places a period included; or detectors are held and have never run in this copy. */
-function mustRun(state: SumsState): boolean {
-  if (state.rows(sql`SELECT 1 AS held FROM ${DETECTOR_VERSION} LIMIT 1`).length === 0) return false;
-  const [last] = state.rows(sql`SELECT moved, defined FROM ${DETECTORS_RUN}`);
-  return last === undefined || Number(last.defined) === 1 || last.moved !== moneyMoved(state.money, state.whole);
+/** A run under way: the text of money's `moneyMoved` as it was read when it began, and the last group that it came to,
+ *  by the detector and the group's key; both empty at the start. */
+type Going = { readonly moved: string; readonly detector: string; readonly grouped: string };
+
+function runHeld(state: SumsState): { readonly isDue: boolean; readonly going: Going | null } {
+  const [last] = state.rows(sql`SELECT * FROM ${DETECTORS_RUN}`);
+  if (last === undefined) return { isDue: true, going: null };
+  const going =
+    last.going === null
+      ? null
+      : { moved: text(last.going), detector: text(last.detector), grouped: text(last.grouped) };
+  const isDue = going !== null || Number(last.defined) === 1 || last.moved !== moneyMoved(state.money, state.whole);
+  return { isDue, going };
 }
 
-/** Runs every detector's current version over the facts held and holds each result once, from when it was first raised;
- *  one that answers otherwise now over the same facts is held anew. A result its subject no longer raises, or of a
- *  version no longer current, is removed. Stops at its budget, leaving the run due. */
-// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
-function runDetectors(state: SumsState, ctx: CallContext, began: number): void {
-  const kept = new Set<string>();
-  // Read before the facts are, so that what moves after brings on the next run.
-  const moved = moneyMoved(state.money, state.whole);
-  const reading = new Reading(state, ctx, standingFacts(state, ctx));
-  const all = reading.figuresOf(reading.restsOn).filter(({ states }) => states.length > 0);
-  for (const version of currentVersions(state)) {
-    if (state.nowMs() - began > BUDGET_MS) return;
-    const population = json<Population>(version.population);
-    const figures = all.filter(
-      ({ states: [first] }) =>
-        first !== undefined &&
-        (population.kinds?.includes(first.fact.kind) ?? true) &&
-        (population.phases?.includes(first.fact.phase) ?? true),
-    );
-    const isOverAll = json<Recipe>(version.condition).inputs.some(({ name }) => name === "population");
-    const populations = new Map<string, Taken>();
-    for (const subject of subjectsOf(state, ctx, population, reading, figures)) {
-      const reads = isOverAll ? subject.population : [...subject.figures];
-      const known = isOverAll ? populations.get(subject.among) : undefined;
-      const taken =
-        known ??
-        take(
-          state,
-          reading,
-          reads.flatMap(({ ids }) => ids),
-          NOTHING_CHOSEN,
-        );
-      if (isOverAll) populations.set(subject.among, taken);
-      const result = evaluateSubject(version, subject, reading, taken);
-      if (result === null) continue;
-      kept.add(result.key);
-      must(
-        transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
-          runIn(
-            tx,
-            sql`INSERT INTO ${DETECTOR_RESULT} (result_key, detector, version, subject, noticed, undetermined, rests, made_at) VALUES (${result.key}, ${text(version.detector)}, ${Number(version.version)}, ${result.noticed.subject}, ${canonicalJson(result.noticed as unknown as JsonValue)}, ${result.undetermined}, ${canonicalJson(result.rests as unknown as JsonValue)}, ${state.now()}) ON CONFLICT (result_key) DO UPDATE SET noticed = excluded.noticed, undetermined = excluded.undetermined, made_at = excluded.made_at WHERE noticed IS NOT excluded.noticed`,
-          );
-          return accept(true);
-        }),
-        "a detector's result",
-      );
-    }
-  }
+/** Whether the detectors must run: one was defined since their last run began, or what money holds has moved since then, a
+ *  fiscal year that places a period included; or that run is still to go on; or detectors are held and have never run in
+ *  this copy. */
+const mustRun = (state: SumsState): boolean =>
+  state.rows(sql`SELECT 1 AS held FROM ${DETECTOR_VERSION} LIMIT 1`).length > 0 && runHeld(state).isDue;
+
+const written = (state: SumsState, ctx: CallContext, what: string, write: (tx: Transaction) => unknown): void => {
   must(
     transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
-      for (const row of runIn(tx, sql`SELECT result_key FROM ${DETECTOR_RESULT}`))
-        if (!kept.has(text(row.result_key)))
-          runIn(tx, sql`DELETE FROM ${DETECTOR_RESULT} WHERE result_key = ${text(row.result_key)}`);
-      runIn(
-        tx,
-        sql`INSERT INTO ${DETECTORS_RUN} (one, moved, defined) VALUES (1, ${moved}, 0) ON CONFLICT (one) DO UPDATE SET moved = excluded.moved, defined = 0`,
-      );
+      write(tx);
       return accept(true);
     }),
-    "the detectors' run",
+    what,
   );
+};
+
+/** What one firing may still evaluate: counts what it goes over, lets others go first after each slice of it, and then
+ *  says whether the firing must stop; so that it always gets some done. */
+class Budget {
+  readonly #state: SumsState;
+  readonly #began: number;
+  #facts = 0;
+
+  constructor(state: SumsState) {
+    this.#state = state;
+    this.#began = state.nowMs();
+  }
+
+  async isSpentBy(facts: number): Promise<boolean> {
+    this.#facts += facts;
+    if (this.#facts < SLICE_FACTS) return false;
+    this.#facts = 0;
+    await pause();
+    return this.#state.nowMs() - this.#began > BUDGET_MS;
+  }
 }
 
-/** The consumer `money-detectors`: due while the detectors must run (`mustRun`). */
+/** Evaluates a version's subjects in their order, from the one after the group given, and holds each result once, from
+ *  when it was first raised; one that a group gone through raises no longer is removed. Answers the last group done where
+ *  the firing must stop, else `null`. */
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+async function runVersion(
+  state: SumsState,
+  ctx: CallContext,
+  version: Row,
+  reading: Reading,
+  all: readonly Stated[],
+  after: string,
+  budget: Budget,
+): Promise<string | null> {
+  const population = json<Population>(version.population);
+  const figures = all.filter(
+    ({ states: [first] }) =>
+      first !== undefined &&
+      (population.kinds?.includes(first.fact.kind) ?? true) &&
+      (population.phases?.includes(first.fact.phase) ?? true),
+  );
+  const isOverAll = json<Recipe>(version.condition).inputs.some(({ name }) => name === "population");
+  // What the subjects of one part of the population read in common.
+  const shared = new Map<string, { readonly taken: Taken; readonly table: TableInput }>();
+  const readBy = (subject: Subject) => {
+    const known = isOverAll ? shared.get(subject.among) : undefined;
+    if (known !== undefined) return known;
+    const facts = (isOverAll ? subject.population() : [...subject.figures]).flatMap(({ ids }) => ids);
+    const taken = take(state, reading, facts, NOTHING_CHOSEN);
+    const read = { taken, table: tableOf(taken.counted) };
+    if (isOverAll) shared.set(subject.among, read);
+    return read;
+  };
+  const results = new Map<string, Result>();
+  let stopped: string | null = null;
+  const subjects = subjectsOf(state, ctx, population, reading, figures);
+  await pause();
+  for (const subject of subjects) {
+    if (subject.key <= after) continue;
+    const { taken, table } = readBy(subject);
+    const result = evaluateSubject(version, subject, reading, taken, table);
+    // Two groups that wait for one another's facts are one evaluation that can't be made.
+    if (result !== null && !results.has(result.key)) results.set(result.key, result);
+    if (!(await budget.isSpentBy(taken.read.length + SUBJECT_FACTS))) continue;
+    stopped = subject.key;
+    break;
+  }
+  const [detector, number] = [text(version.detector), Number(version.version)];
+  written(state, ctx, "the detectors' results", (tx) => {
+    for (const { key, grouped, noticed, undetermined, rests } of results.values())
+      runIn(
+        tx,
+        sql`INSERT INTO ${DETECTOR_RESULT} (result_key, detector, version, subject, grouped, noticed, undetermined, rests, made_at) VALUES (${key}, ${detector}, ${number}, ${noticed.subject}, ${grouped}, ${canonicalJson(noticed as unknown as JsonValue)}, ${undetermined}, ${canonicalJson(rests as unknown as JsonValue)}, ${state.now()}) ON CONFLICT (result_key) DO UPDATE SET grouped = excluded.grouped, made_at = CASE WHEN noticed IS excluded.noticed THEN made_at ELSE excluded.made_at END, noticed = excluded.noticed, undetermined = excluded.undetermined WHERE noticed IS NOT excluded.noticed OR grouped IS NOT excluded.grouped`,
+      );
+    for (const row of runIn(
+      tx,
+      sql`SELECT result_key, grouped FROM ${DETECTOR_RESULT} WHERE detector = ${detector} AND version = ${number}`,
+    )) {
+      const [key, grouped] = [text(row.result_key), text(row.grouped)];
+      if (grouped > after && (stopped === null || grouped <= stopped) && !results.has(key))
+        runIn(tx, sql`DELETE FROM ${DETECTOR_RESULT} WHERE result_key = ${key}`);
+    }
+  });
+  return stopped;
+}
+
+/** Runs every detector's current version over the facts held, until its budget is spent: then the run goes on from there
+ *  at the next firing, over the facts as they stand by then, and what moved while it was under way brings on another.
+ *  Answers whether it came to its end. */
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+async function runDetectors(state: SumsState, ctx: CallContext): Promise<boolean> {
+  let { going } = runHeld(state);
+  if (going === null) {
+    // Read before the facts are, so that what moves after brings on the next run, as does a detector defined after.
+    const begun = { moved: moneyMoved(state.money, state.whole), detector: "", grouped: "" };
+    written(state, ctx, "the detectors' run", (tx) =>
+      runIn(
+        tx,
+        sql`INSERT INTO ${DETECTORS_RUN} (one, moved, defined, going, detector, grouped) VALUES (1, NULL, 0, ${begun.moved}, '', '') ON CONFLICT (one) DO UPDATE SET defined = 0, going = excluded.going, detector = '', grouped = ''`,
+      ),
+    );
+    going = begun;
+  }
+  const reading = new Reading(state, ctx, await standingFacts(state, ctx));
+  const all = reading.figuresOf(reading.restsOn).filter(({ states }) => states.length > 0);
+  await pause();
+  const budget = new Budget(state);
+  for (const version of currentVersions(state)) {
+    const detector = text(version.detector);
+    if (detector < going.detector) continue;
+    const after = detector === going.detector ? going.grouped : "";
+    const stopped = await runVersion(state, ctx, version, reading, all, after, budget);
+    if (stopped === null) continue;
+    written(state, ctx, "the detectors' run", (tx) =>
+      runIn(tx, sql`UPDATE ${DETECTORS_RUN} SET detector = ${detector}, grouped = ${stopped}`),
+    );
+    return false;
+  }
+  written(state, ctx, "the detectors' run", (tx) => {
+    runIn(
+      tx,
+      sql`DELETE FROM ${DETECTOR_RESULT} WHERE (detector, version) NOT IN (SELECT detector, max(version) FROM ${DETECTOR_VERSION} GROUP BY detector)`,
+    );
+    runIn(tx, sql`UPDATE ${DETECTORS_RUN} SET moved = going, going = NULL, detector = NULL, grouped = NULL`);
+  });
+  return true;
+}
+
+/** The consumer `money-detectors`: due while the detectors must run (`mustRun`). A run that its budget stopped has ended
+ *  a part of its work, so the scheduler goes on with it. */
 export function detectorsConsumer(state: SumsState): ConsumerSpec {
   const due = (now: Instant) => (mustRun(state) ? now : null);
   return {
@@ -333,10 +467,7 @@ export function detectorsConsumer(state: SumsState): ConsumerSpec {
     phase: must(parsePhase(PHASE), "the detectors' phase"),
     wake: due,
     due,
-    run: async (ctx) => {
-      runDetectors(state, ctx, state.nowMs());
-      return { endedRows: false };
-    },
+    run: async (ctx) => ({ endedRows: !(await runDetectors(state, ctx)) }),
     holdsItself: false,
   };
 }

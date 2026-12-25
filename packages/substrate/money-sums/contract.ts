@@ -28,7 +28,9 @@
 // - One withdrawn: it isn't counted, and the figure stands by the states that are left.
 // - One that the call may not see: as if it weren't held, and nothing tells of it; but see the rule on sight.
 // - Any of these in a detector's run, where nobody is there to choose: what would wait or is undetermined makes the
-//   subject undetermined, and it is counted apart.
+//   subject undetermined, and it is counted apart; and so do two facts of one subject that may be one payment, though
+//   their axes keep them out of one sum. Where each fact is a subject by itself nothing is added, and each of two that
+//   may be one payment is noticed by itself.
 //
 // Rule: over which period a sum is. Facts of one period are added as they stand. Facts of different ones are added
 // only over a longer period that a member asked for, or accepted when it was suggested, which holds each of them
@@ -449,13 +451,14 @@ export type Noticed = {
   readonly found: Instant | null;
 };
 
-/** A threshold or share a check reads: its value and its citation, a held norm's passage or the member's own word. */
+/** A threshold or share a check reads: its value and its citation, a held norm's passage or the member's own word; or
+ *  `null` where the call may not see the document cited. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 export type CheckParameter = {
   readonly check: string;
   readonly name: string;
   readonly value: AsJson<Figure>;
-  readonly cites: { readonly passage: HeldPassage } | { readonly memberWord: string };
+  readonly cites: { readonly passage: HeldPassage } | { readonly memberWord: string } | null;
   readonly contract: EntityId | null;
   readonly by: Actor;
   readonly at: Instant;
@@ -474,7 +477,8 @@ export type AmountCheckName =
   | "flow_signed_against_award"
   | "flow_amendments_against_award";
 
-/** Why an amount check is undetermined: no share is stated for it, or no fact is held of a side it compares; the walk
+/** Why an amount check is undetermined: no share is stated for it; no fact is held of a side it compares, or each that is
+ *  held is left out, since the amount that it adjusts doesn't count (`nothing_counts`); the walk
  *  to the events its facts concern was cut by a hub or a bound; a fact's period is undetermined, or a side's facts are
  *  not summed, by the axis they differ in, or since their own periods overlap; a side waits for a member to say whether
  *  facts are one payment or two, or to choose among the states of a figure; the period asked for can't be placed, or
@@ -489,6 +493,7 @@ export type AmountCheckUndetermined =
   | "no_signed_held"
   | "no_award_held"
   | "no_change_order_held"
+  | "nothing_counts"
   | "concerning_events_cut"
   | "period_undetermined"
   | "sum_mixed_kind"
