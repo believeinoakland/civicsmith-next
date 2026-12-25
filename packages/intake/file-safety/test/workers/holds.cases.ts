@@ -30,7 +30,6 @@ import {
   world,
 } from "./support.ts";
 
-const HOST = { host: "scan.city.example" };
 const holdsOf = async (w: World, who: CallerName, document: Id<string>): Promise<readonly ScanHold[]> =>
   (await w.shown(who, document)).holds;
 /** The one hold on a file. */
@@ -86,7 +85,7 @@ export const Cases = casesObject({
   // canon:psrxfs — A release covers only the findings its hold named; a new finding places a new hold
   "a release covers its own findings by its own engine, and any other places a new hold": async (state, env) => {
     const w = await world(state, env);
-    await w.tool("metadefender-core", { ...HOST, everyFile: true });
+    w.tools.set("metadefender-core", { everyFile: true });
     w.scanner.say("clamav", "bad", foundAs("Win.Test"));
     // It looks at the file each week too, and would release what the built-in scanner alone found.
     w.scanner.say("metadefender-core", "bad", { result: "unknown", cause: { code: "engine-error" } });
@@ -190,7 +189,7 @@ export const Cases = casesObject({
     value(await release(w, "ann", hold));
     value(await release(w, "bo", hold));
     // A different engine finds it clean while the release holds, which is no word on what comes after.
-    const tool = await w.tool("metadefender-core", HOST);
+    const tool = w.tools.set("metadefender-core");
     w.clock.advance(MINUTE);
     await w.done("ann", askDeeperCheck, { document, file: null, tools: [tool.tool] });
     await w.settle();
@@ -224,8 +223,8 @@ export const Cases = casesObject({
     const w = await world(state, env);
     w.scanner.say("clamav", "bad", foundAs("Win.Test"));
     const document = await w.scanned("ann", "bad");
-    await w.tool("metadefender-core", { ...HOST, everyFile: true });
-    const box = await w.tool("joe-sandbox");
+    w.tools.set("metadefender-core", { everyFile: true });
+    const box = w.tools.set("joe-sandbox");
     w.scanner.say("metadefender-core", "worse", foundAs("Trojan"));
     const worse = await w.scanned("ann", "worse");
     await w.pass(WEEK);
@@ -246,7 +245,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    await w.tool("metadefender-core", { ...HOST, everyFile: true });
+    w.tools.set("metadefender-core", { everyFile: true });
     w.scanner.say("metadefender-core", "odd", warnedOf("Odd"));
     const document = await w.scanned("ann", "odd");
     const hold = await holdOn(w, "ann", document);
@@ -277,7 +276,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     w.scanner.say("clamav", "huge", { result: "not-scanned", reason: "too-large" });
-    const box = await w.tool("joe-sandbox");
+    const box = w.tools.set("joe-sandbox");
     w.scanner.say("joe-sandbox", "huge", foundAs("Behaves badly"));
     const document = await w.scanned("ann", "huge");
     await w.done("ann", askDeeperCheck, { document, file: null, tools: [box.tool] });
@@ -338,7 +337,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const tool = await w.tool("metadefender-core", HOST);
+    const tool = w.tools.set("metadefender-core");
     const kept = await w.scanned("ann", "shared bytes", { limitedTo: [TIPS] });
     const open = await w.scanned("cy", "shared bytes");
     // Only the check asked for finds it, so each document's own weekly scan is clean.
@@ -377,7 +376,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const tool = await w.tool("metadefender-core", HOST);
+    const tool = w.tools.set("metadefender-core");
     const first = await w.scanned("ann", "shared bytes", { limitedTo: [TIPS, DUES] });
     w.scanner.say("metadefender-core", "shared bytes", foundAs("Trojan"));
     await w.done("ann", askDeeperCheck, { document: first, file: null, tools: [tool.tool] });

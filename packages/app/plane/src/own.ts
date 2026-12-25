@@ -16,6 +16,7 @@ import {
 } from "@civicsmith/intake-captured-files";
 import { FETCH_PACKAGE, FETCH_READINGS } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
+import { FILE_TOOLS_PACKAGE, FILE_TOOLS_READINGS } from "@civicsmith/intake-file-tools";
 import { GATHERING_PACKAGE, GATHERING_READINGS, type Gathering, gatheringRebuild } from "@civicsmith/intake-gathering";
 import { INBOX_PACKAGE, INBOX_READINGS } from "@civicsmith/intake-inbox";
 import {
@@ -168,6 +169,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   REVIEW_PACKAGE,
   WITHHOLDING_PACKAGE,
   FILE_SAFETY_PACKAGE,
+  FILE_TOOLS_PACKAGE,
   SAFE_VIEWS_PACKAGE,
   TEXT_PACKAGE,
   INTERPRETATION_PACKAGE,
@@ -249,6 +251,7 @@ export const READINGS: readonly OwnerReadings[] = [
   REVIEW_READINGS,
   WITHHOLDING_READINGS,
   FILE_SAFETY_READINGS,
+  FILE_TOOLS_READINGS,
   SAFE_VIEWS_READINGS,
   TEXT_READINGS,
   INTERPRETATION_READINGS,

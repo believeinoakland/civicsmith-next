@@ -17,6 +17,7 @@ import {
   chooseGoverning,
   correctParticipant,
   importSourceRows,
+  mergeEvents,
   readEvent,
   setStatus,
   setWhere,
@@ -164,6 +165,76 @@ export const Cases = casesObject({
     assert.equal(value(await act(w, readEvent, { event: moving })).when?.value, "2026-12-09");
     assert.equal(value(await act(w, readEvent, { event: staying })).when?.value, "2026-12-15");
   },
+
+  "rows given again under a mark are answered as the first time, and what another mark did between is told to it alone":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      const member = await entity(w, "person", "Sam Ortiz");
+      w.follows.bodies.add(council);
+      const giving = (rows: readonly unknown[], mark?: string) => ({
+        body: council,
+        from: "2026-12-01",
+        to: "2026-12-31",
+        rows,
+        ...(mark === undefined ? {} : { mark }),
+      });
+      const vote = (cast: string) =>
+        row("I-7", null, { kind: "vote", participants: [{ entity: member, role: "voted", vote: cast }] });
+      const before = await wrote(w, importSourceRows, giving([row("E-1", "2026-12-08"), vote("aye")]));
+      const [meeting = "", item] = before.written;
+      const one = giving([row("E-1", "2026-12-09"), vote("nay"), row("E-2", "2026-12-15")], "look 1");
+      const other = giving([row("E-1", "2026-12-10"), row("E-3", "2026-12-16")], "look 2");
+      const { cascade: _, ...first } = await wrote(w, importSourceRows, one);
+      const [added = ""] = first.written;
+      assert.deepEqual(first, { written: [added], moved: [meeting], corrected: [item] });
+      const { cascade: __, ...between } = await wrote(w, importSourceRows, other);
+      const [kept = ""] = between.written;
+      assert.deepEqual(between, { written: [kept], moved: [meeting], corrected: [] });
+
+      const cascade = { flagged: [], named: [], unreached: [] };
+      assert.deepEqual(await wrote(w, importSourceRows, one), { ...first, cascade });
+      assert.deepEqual(await wrote(w, importSourceRows, other), { ...between, cascade });
+      const day = value(await act(w, readEvent, { event: meeting })).when?.value;
+      assert.equal(day, "2026-12-10", "the day the other one brought stands");
+      await wrote(w, mergeEvents, { keep: kept, absorb: added, reason: "They are one meeting." });
+      assert.deepEqual((await wrote(w, importSourceRows, one)).written, [kept], "the mark goes along in a merge");
+      refusedWith(await act(w, importSourceRows, { ...one, mark: "" }), "arguments_malformed");
+    },
+
+  "a row given again under a mark undoes nothing that another import brought since, whatever was done for it at first":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      const [sam, jo] = [await entity(w, "person", "Sam Ortiz"), await entity(w, "person", "Jo Lee")];
+      w.follows.bodies.add(council);
+      const give = (rows: readonly unknown[], mark: string) =>
+        wrote(w, importSourceRows, { body: council, from: "2026-12-01", to: "2026-12-31", rows, mark });
+      const votes = (...cast: readonly (readonly [string, string])[]) =>
+        row("I-7", null, {
+          kind: "vote",
+          participants: cast.map(([who, vote]) => ({ entity: who, role: "voted", vote })),
+        });
+      const meeting = (status: string, where: string) => row("E-1", "2026-12-08", { status, where });
+      const day = (date: string) => row("E-2", date);
+      const loop = [row("E-3", "2026-12-08", { within: "E-4" }), row("E-4", "2026-12-08", { within: "E-3" })];
+      const { written } = await give([votes(), meeting("scheduled", "Hall 0"), day("2026-12-08")], "look 0");
+      const one = [meeting("canceled", "Hall 1"), day("2026-12-08"), ...loop];
+      const first = await give([votes([sam, "aye"], [jo, "aye"]), ...one], "look 1");
+      assert.deepEqual([first.moved, first.corrected], [[], []], "a vote added, a status and a place are not told");
+      await give([votes([sam, "nay"]), meeting("scheduled", "Hall 2"), day("2026-12-09")], "look 2");
+      const held = async () => {
+        const events = [];
+        for (const event of written) events.push(value(await act(w, readEvent, { event })));
+        const changes = `SELECT name FROM sqlite_master WHERE name LIKE '%event_change'`;
+        const { name } = s.storage.sql.exec(changes).one();
+        return { events, changes: s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray() };
+      };
+      const before = await held();
+      const again = await give([votes([jo, "aye"], [sam, "aye"]), ...one], "look 1");
+      assert.deepEqual(again, first);
+      assert.deepEqual(await held(), before, "nothing is brought in, and no change logged, a second time");
+    },
 
   // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
   // canon:p80hn5 — A fact from a public document follows that document's visibility

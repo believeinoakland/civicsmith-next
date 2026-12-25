@@ -1,6 +1,6 @@
 // Sweeps' tables, in the corpus: what a sweep adds to its act, of which where it stands is `slice/standing-acts`'; its
-// runs, with their pages and links, and what it filed; and the proposals. No table keeps a word of a captured document
-// but the addresses its pages list.
+// runs, with their pages and links, and what it filed; and the proposals. Which words of a captured document they keep,
+// and for how long, is said at `SWEEPS_PACKAGE`.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -62,7 +62,9 @@ export const RUN_PAGE = table(
   ]),
 );
 
-/** Each link of a run that matched, by its `state`: `todo`, `asking`, `waiting` for its capture, `fetched` or `skipped`. */
+/** Each link of a run that matched, by its `state`: `todo`, `asking`, `waiting` for its capture, `fetched` or `skipped`.
+ *  `words` are the link's own, each with the listing page that has them, as JSON, until it is fetched or skipped; `later` is what the `document` that it was skipped for says
+ *  of how settled its data is, as JSON (`SettledSo`). */
 // canon:1g9bz7 — What a sweep's run does
 export const RUN_LINK = table(
   "run_link",
@@ -70,11 +72,14 @@ export const RUN_LINK = table(
   ["sweep", "n", "place"],
   "sweep",
   "exported",
-  created((t) => [
-    sql`CREATE TABLE ${t} (sweep TEXT NOT NULL, n INTEGER NOT NULL, place INTEGER NOT NULL, address TEXT NOT NULL, address_key TEXT NOT NULL, page TEXT NOT NULL, state TEXT NOT NULL, why TEXT, moved_to TEXT, found TEXT, route TEXT, filed INTEGER NOT NULL DEFAULT 0, document TEXT, asked_ms INTEGER, PRIMARY KEY (sweep, n, place), UNIQUE (sweep, n, address_key))`,
-    sql`CREATE INDEX ${t}_by_state ON ${t} (sweep, n, state)`,
-    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (sweep TEXT NOT NULL, n INTEGER NOT NULL, place INTEGER NOT NULL, address TEXT NOT NULL, address_key TEXT NOT NULL, page TEXT NOT NULL, state TEXT NOT NULL, why TEXT, moved_to TEXT, found TEXT, route TEXT, filed INTEGER NOT NULL DEFAULT 0, document TEXT, asked_ms INTEGER, PRIMARY KEY (sweep, n, place), UNIQUE (sweep, n, address_key))`,
+      sql`CREATE INDEX ${t}_by_state ON ${t} (sweep, n, state)`,
+      sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN words TEXT`, sql`ALTER TABLE ${t} ADD COLUMN later TEXT`],
+  ),
 );
 
 /** What each sweep knows of every link that ever matched: the order it first met it (`seq`); when it last asked for it;

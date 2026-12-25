@@ -1,9 +1,9 @@
 // What is said of a document's data, and the rows by which documents that hold the same data are found: written with the
 // stated reading, and taken away as it is withdrawn.
 import type { CivilPeriod } from "@civicsmith/found-civil-time";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { runIn } from "./state.ts";
+import { runIn, type State } from "./state.ts";
 import { DATA_SAID } from "./tables.ts";
 
 /** Where the document says each thing that is said of its data; what it doesn't say is left out. */
@@ -22,6 +22,13 @@ export const wordsFor = (what: string): string => what.normalize("NFC").toLowerC
 /** By what data is found that measures the same over the same days; whose it is, is compared apart (`states.ts`). */
 export const findsData = ({ what }: C.DataMeasured, { start, end }: Pick<CivilPeriod, "start" | "end">): string =>
   `${start}/${end} ${wordsFor(what)}`;
+
+/** The rows of data whose words for what is counted stand somewhere in a title, as `wordsFor` writes it; whether as whole
+ *  words is still to be seen. */
+export const measuredIn = (state: State, title: string): readonly Row[] =>
+  state.rows(
+    sql`SELECT document, stated, n, subjects FROM ${DATA_SAID} WHERE instr(${title}, substr(find, instr(find, ' ') + 1)) > 0 ORDER BY entered DESC, document DESC`,
+  );
 
 type Of = { readonly document: string; readonly entered: number; readonly stated: string };
 /** Writes the rows of what one reading says of data, in place of any it had: one for each datum that can be compared. */

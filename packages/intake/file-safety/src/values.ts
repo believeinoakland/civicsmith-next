@@ -30,7 +30,7 @@ export const CLAIM_MS = 20 * MINUTE;
 export const retryAfter = (tries: number): number => Math.min(HOUR, 5 * MINUTE * 2 ** Math.min(tries, 6));
 /** How often a copy is tried by itself. */
 export const TRIES_MOST = 5;
-/** How often a list is fetched anew, and signatures are asked for while there are none. */
+/** How often signatures are asked for while there are none. */
 export const LIST_MS = 6 * HOUR;
 /** How soon after its last look the scanner is not asked for new signatures. */
 export const SIGNATURES_REST_MS = 15 * MINUTE;
@@ -39,7 +39,6 @@ export const SIGNATURES_REST_MS = 15 * MINUTE;
 export const WORDS_MAX = 2000;
 /** The most items one page of a read holds. */
 export const SAFETY_PAGE_MAX = 200;
-export const MONTHLY_BUDGET = Object.freeze({ usual: 900, least: 1, most: 100_000 } as const);
 
 /** Whether a reason a member wrote is not blank, holds at most `WORDS_MAX` characters, and begins with no web address: it
  *  stays as it is given. */
@@ -70,9 +69,6 @@ export const restated = (stated: string | null): Instant | null => {
   const ms = stated === null ? Number.NaN : Date.parse(stated);
   return Number.isFinite(ms) ? at(ms) : null;
 };
-/** The calendar month an instant is in, by UTC. */
-export const monthOf = (ms: number): string => new Date(ms).toISOString().slice(0, 7);
-
 const pageLimit = (limit: number): number =>
   limit > SAFETY_PAGE_MAX ? SAFETY_PAGE_MAX : Number.isInteger(limit) && limit >= 1 ? limit : 1;
 

@@ -5,9 +5,9 @@ import { type ConsumerSpec, type Phase, parsePhase } from "@civicsmith/kernel-sc
 import { copiesDue, doCopies } from "./copy.ts";
 import { checksDue, runChecks } from "./deeper.ts";
 import { clearDue, clearLoose } from "./derived.ts";
-import { figuresDue, keepLists, listsDue, sendFigures } from "./lists.ts";
 import { must } from "./outcome.ts";
 import { scan, scanDue } from "./scan.ts";
+import { askSignatures, signaturesDue } from "./signatures.ts";
 import type { SafetyState } from "./state.ts";
 import { at, RUN_MS } from "./values.ts";
 
@@ -23,8 +23,7 @@ const CONSUMERS: readonly (readonly [string, (state: SafetyState) => number | nu
   ["file-scan", scanDue, scan],
   ["file-copy", (state) => copiesDue(state, "waiting"), (state, ctx, until) => doCopies(state, ctx, until, "waiting")],
   ["file-deeper", checksDue, runChecks],
-  ["file-lists", listsDue, keepLists],
-  ["file-forward", figuresDue, sendFigures],
+  ["file-signatures", signaturesDue, askSignatures],
   ["file-clear", clearDue, (state, _ctx, until) => clearLoose(state, until)],
 ];
 

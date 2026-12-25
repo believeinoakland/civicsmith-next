@@ -70,7 +70,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
 import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
 import { type EvaluationRead, keepRows } from "./settings.ts";
-import { idText, isObject, json, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
+import { idText, isObject, json, memberReason, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
 import { bindingRests } from "./stated.ts";
 import { CALC_EVIDENCE, CALC_INPUT, CALCULATION, STALED, STALENESS_CURSOR, WORKBOOK_BINDING } from "./tables.ts";
@@ -287,7 +287,7 @@ export async function acceptRun(
   const args = parseAcceptCalculation(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason);
   const open = () => {
     const row = calculationRow(state, ctx, args.value.calculation);

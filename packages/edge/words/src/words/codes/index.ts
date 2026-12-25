@@ -45,12 +45,14 @@ import {
   fileSafetySafeCopyWhy,
   fileSafetyThreatReason,
 } from "./intake-file-safety.ts";
+import { fileTools } from "./intake-file-tools.ts";
 import {
   gathering,
   gatheringArrivalCame,
   gatheringArrivalSignedInAs,
   gatheringAskedByBy,
   gatheringEntryStateEntry,
+  gatheringHeldLater,
   gatheringPagePartKind,
 } from "./intake-gathering.ts";
 import { inbox } from "./intake-inbox.ts";
@@ -260,6 +262,7 @@ export const VOCABULARIES = {
   capture,
   gathering,
   "gathering.asked-by.by": gatheringAskedByBy,
+  "gathering.held-later": gatheringHeldLater,
   "gathering.arrival.came": gatheringArrivalCame,
   "gathering.arrival.signed-in-as": gatheringArrivalSignedInAs,
   "gathering.page-part.kind": gatheringPagePartKind,
@@ -289,6 +292,7 @@ export const VOCABULARIES = {
   "file-safety.safe-copy.why": fileSafetySafeCopyWhy,
   "file-safety.original-opens.after": fileSafetyOriginalOpensAfter,
   "file-safety.deeper-check.ended.result": fileSafetyDeeperCheckEndedResult,
+  "file-tools": fileTools,
   inbox,
   "safe-views": safeViews,
   "source-parts": sourceParts,

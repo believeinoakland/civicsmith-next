@@ -330,7 +330,7 @@ export const Cases = casesObject({
   "a file waiting in the inbox is shown by the team's own scanner alone, and its view goes when it waits no longer":
     async (state, env) => {
       const w = await world(state, env);
-      await w.tool("metadefender-core", { host: "scan.city.example", everyFile: true });
+      w.toolOfEveryFile();
       const body = pdf();
       // The same bytes are held already, so the bucket has them; nothing tells the inbox so.
       const document = await w.scanned("cy", body);
@@ -456,7 +456,7 @@ export const Cases = casesObject({
   "a view of other bytes than the file's has file safety judge them, stands as it says, and is counted where it is kept":
     async (state, env) => {
       const w = await world(state, env);
-      await w.tool("splunk-hec");
+      const began = w.clock.now();
       const stands = async (document: Id<string>) => {
         const shown = await look(w, document);
         return shown.view === "none" ? shown.why : shown.view === "waiting" ? shown.failed : shown.view;
@@ -526,13 +526,7 @@ export const Cases = casesObject({
       await w.settle();
       assert.equal(await stands(small), "pages");
       await w.pass(2 * HOUR);
-      const counted = w.scanner
-        .called("forwardCounts")
-        .map(({ given }) => (given[0] as { record: { counts: { safe_views?: number } } }).record.counts.safe_views);
-      assert.equal(
-        counted.reduce((sum: number, one) => sum + (one ?? 0), 0),
-        1,
-      );
+      assert.equal(w.viewsCounted(began), 1);
     },
 
   "a view whose bytes were just being removed as it was made waits once more, and is made again": async (

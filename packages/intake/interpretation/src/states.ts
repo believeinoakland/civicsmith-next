@@ -8,10 +8,12 @@ import { sql } from "@civicsmith/kernel-store";
 import { entitiesNamed } from "@civicsmith/substrate-entities";
 import { statedOrder } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { findsData, wordsFor } from "./measured.ts";
+import { findsData, measuredIn, wordsFor } from "./measured.ts";
+import { isSettled, standingSaid } from "./standings.ts";
 import { isTold, State, seesDocument } from "./state.ts";
 import { holdsOf, inUse, placeHeld, stillStands } from "./stated.ts";
 import { DATA_SAID, STATED } from "./tables.ts";
+import { entitiesIn, isWhole, led, meets, type Span, spansOf, uncovered } from "./titled.ts";
 import { accept } from "./values.ts";
 
 const STATES_MAX = 100;
@@ -121,19 +123,6 @@ function sameIn(whom: Whom, data: readonly Held[]): readonly Same[] {
 }
 
 type Told = C.DataState["state"];
-/** Whether data of each standing is settled; `null` where none is told. */
-const SETTLED: Readonly<Record<FigureStanding | Extract<C.StandingTold, string>, boolean | null>> = {
-  partial: false,
-  preliminary: false,
-  final: true,
-  amended: true,
-  undetermined: null,
-  several: null,
-  not_stated: null,
-  not_read: null,
-};
-const isSettled = (standing: C.StandingTold | FigureStanding): boolean | null =>
-  SETTLED[typeof standing === "string" ? standing : standing.is];
 /** How another document's state stands to the one asked of, which is settled as `mine` says: settled data is the more
  *  final, whatever the dates say, and the dates decide where both are settled or neither is. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
@@ -229,6 +218,59 @@ function statesOf(
   });
 }
 
+/** How settled a title says that data is, `null` where it doesn't name that data whole, or says anything more. What is
+ *  measured, whom or what it is of, the period and the standing each stand apart: no word tells two of them. */
+// canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
+function namedAs(title: string, whom: Whom, names: ReadonlyMap<string, readonly Span[]>, { measures, period }: Asked) {
+  if (measures === null || period === null) return null;
+  const of = new Set(measures.of.map(whom));
+  const parts = [
+    spansOf(title, wordsFor(measures.what)),
+    spansOf(title, wordsFor(period.quote)).map((span) => led(title, span)),
+    ...[...of].map((id) => names.get(id ?? "") ?? []),
+  ].map((spans, part) => spans.map((at) => ({ at, part })));
+  const apart = uncovered(parts.flat());
+  if (!parts.every((_, one) => apart.some(({ part }) => part === one))) return null;
+  if (apart.some((a) => apart.some((b) => a.part !== b.part && meets(a.at, b.at)))) return null;
+  const at = apart.map((one) => one.at);
+  const others = [...names].filter(([id]) => !of.has(id)).flatMap(([, spans]) => spans);
+  if (others.some((other) => !at.some((one) => meets(one, other)))) return null;
+  const said = standingSaid(title, at);
+  return isWhole(title, [...at, ...said.at]) ? said.is : null;
+}
+type Asked = Pick<C.DataStated, "measures" | "period">;
+
+/** What a title names whole of the data that documents the call sees were said to hold, `mine` being whether it says that
+ *  the data is settled. */
+function namedBy(state: State, ctx: CallContext, whom: Whom, words: string) {
+  const title = wordsFor(words);
+  const { entities } = state.dimensions ?? {};
+  const rows = entities === undefined ? [] : measuredIn(state, title);
+  if (entities === undefined || rows.length === 0) return [];
+  const names = entitiesIn(entities, ctx, title);
+  const wanted = new Map<string, Map<string, Set<number>>>();
+  for (const { document, stated, n, subjects } of rows) {
+    const of: C.DataMeasured["of"] = JSON.parse(String(subjects));
+    if (!of.every((one) => (names.get(whom(one) ?? "") ?? []).length > 0)) continue;
+    const readings = wanted.get(String(document)) ?? new Map<string, Set<number>>();
+    wanted.set(String(document), readings);
+    readings.set(String(stated), (readings.get(String(stated)) ?? new Set()).add(Number(n)));
+  }
+  const named = [...wanted]
+    // canon:m3nb22 — A count is a disclosure
+    .filter(([document]) => seesDocument(state, ctx, document))
+    .flatMap(([document, readings]) => dataOf(state, ctx, document, readings))
+    .flatMap((held) => {
+      const is = namedAs(title, whom, names, held.said);
+      return is === null ? [] : [{ held, is }];
+    });
+  const saidOf = new Map(named.map(({ held, is }) => [held, isSettled(is)]));
+  return sameIn(whom, [...saidOf.keys()]).map((same) => {
+    const [mine = null, ...rest] = new Set(same.data.map((held) => saidOf.get(held) ?? null));
+    return { same, mine: rest.length > 0 ? null : mine };
+  });
+}
+
 // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
 export const statesOfData: typeof C.statesOfData = (interpreting, ctx, asked) => {
   const state = State.of(interpreting);
@@ -243,6 +285,7 @@ export const statesOfData: typeof C.statesOfData = (interpreting, ctx, asked) =>
     const things = own.map((same) => ({ same, mine: isSettled(standingIn(same.data)) }));
     return accept(statesOf(state, ctx, whom, document, things));
   }
+  if ("titled" in asked) return accept(statesOf(state, ctx, whom, null, namedBy(state, ctx, whom, asked.titled)));
   const { measures, period, standing } = asked.described;
   const subjects = measures === null ? null : subjectsOf(whom, measures.of);
   if (measures === null || period === null || subjects === null) return accept([]);

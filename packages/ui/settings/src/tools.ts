@@ -3,7 +3,8 @@
 
 import { type CodeIn, codeWord } from "@civicsmith/edge-words";
 import type { CredentialName, OfferedToolId, SettingName, Statement as Stated } from "@civicsmith/fleet-file-scanner";
-import type { ScannerShown, SecurityTool, ToolOffered } from "@civicsmith/intake-file-safety";
+import type { ScannerShown } from "@civicsmith/intake-file-safety";
+import type { SecurityTool, ToolOffered } from "@civicsmith/intake-file-tools";
 import {
   act,
   called,
@@ -150,7 +151,7 @@ const builtIn = (scanner: ScannerShown["scanner"]): View =>
       : said(codeWord("file-safety", scanner.why)),
     end:
       unchecked(scanner) === null
-        ? tag(codeWord("file-safety", "on"), { as: "good" })
+        ? tag(codeWord("file-tools", "on"), { as: "good" })
         : tag("screen.security.off", { as: "attention" }),
   });
 
@@ -200,7 +201,7 @@ const toolRow = (tool: SecurityTool): View =>
         act(OPS.removeSecurityTool, { on: tool.tool, tone: "quiet", args: () => ({ tool: tool.tool }) }),
       ),
     ),
-    end: tag(codeWord("file-safety", tool.state), {
+    end: tag(codeWord("file-tools", tool.state), {
       as: isOn(tool) ? "good" : tool.state === "untested" ? "plain" : "attention",
     }),
   });
@@ -247,7 +248,7 @@ const OWN_STATEMENT = {
 const SHARINGS = ["none", "maker-research", "third-parties", "public"] as const;
 
 /** The calls a month that a tool may make where the administrator sets no other figure, and the most
- *  (`MONTHLY_BUDGET` of `intake/file-safety`). */
+ *  (`MONTHLY_BUDGET` of `intake/file-tools`). */
 const BUDGET = { usual: 900, most: 100_000 } as const;
 const isLog = ({ kinds }: Pick<ToolOffered, "kinds">): boolean => kinds.every((kind) => kind === "log");
 /** Each tool's fields are its own, so that nothing typed for one, a key least of all, stands in another's. */

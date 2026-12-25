@@ -2,15 +2,16 @@
 // case has them, and this package over those.
 import assert from "node:assert/strict";
 import {
-  addSecurityTool,
   captureReader,
   FILE_SAFETY_ITEMS,
   FILE_SAFETY_PACKAGE,
   type FileSafetyStart,
+  figuresOf,
+  type OutsideTool,
+  type OutsideTools,
+  registerOutsideTools,
   startFileSafety,
-  TOOL_KEY,
-  testSecurityTool,
-  toolCatalog,
+  type ToolId,
   useOf,
   useReader,
   viewedFiles,
@@ -22,16 +23,25 @@ import {
   putUploadPart,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
-import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { cascadesSetOff, registerEdgeKind, registerUseReader } from "@civicsmith/kernel-record";
 import { fileKey, hasFile, type PackageDeclaration, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { actor, world as begin, bytesOf, packageName, SCHEDULER, TIPS, value, type Who } from "@civicsmith/world";
+import {
+  actor,
+  at,
+  world as begin,
+  bytesOf,
+  HOUR,
+  packageName,
+  SCHEDULER,
+  TIPS,
+  value,
+  type Who,
+} from "@civicsmith/world";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { signInsOf } from "@civicsmith/world/intake-member-sign-ins";
-import { credentialsOf } from "@civicsmith/world/kernel-credentials";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { startCaptureFamily } from "@civicsmith/world-capture";
@@ -108,10 +118,8 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     ops: own.ops,
     record: own.record(),
     scheduler: own.scheduler,
-    secrets: value(bindSecretsPackage(credentialsOf(w).sealed, FILE_SAFETY_PACKAGE.name, [TOOL_KEY])),
     items: own.items(FILE_SAFETY_ITEMS),
     provenance,
-    figures: null,
   };
   const safety = value(startFileSafety(start));
   value(registerUseReader(w.recordKernel, useReader(safety)));
@@ -181,22 +189,14 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       const { cascades } = value(cascadesSetOff(start.record, await w.as(SCHEDULER), "corpus", null, 100));
       return cascades.map(({ event }) => `${event.cause} ${event.source}`);
     },
-    /** Adds an outside tool of the catalog, tested and on. */
-    tool: async (offered: string, given: { readonly host?: string; readonly everyFile?: boolean } = {}) => {
-      const entry = (await w.done("ann", toolCatalog, {})).offered.find((one) => one.offered === offered);
-      const added = await w.done("ann", addSecurityTool, {
-        offered,
-        region: null,
-        host: null,
-        settings: {},
-        credentials: { api_key: "a key" },
-        seen: entry?.seen ?? "",
-        keepingConfirmed: false,
-        everyFile: false,
-        monthlyBudget: 900,
-        ...given,
-      });
-      assert.equal((await w.done("ann", testSecurityTool, { tool: added.tool })).state, "on");
+    /** Has an outside tool be on that works on every file, in the slot of file safety. */
+    toolOfEveryFile: (): void => void value(registerOutsideTools(safety, everyFile())),
+    /** How many views file safety has counted in the hours that are over. */
+    viewsCounted: (since: number): number => {
+      let views = 0;
+      for (let hour = Math.floor(since / HOUR) * HOUR; hour + HOUR <= w.clock.now(); hour += HOUR)
+        views += figuresOf(safety, at(hour))?.safe_views ?? 0;
+      return views;
     },
     /** Runs the work in a transaction of the package that keeps the inbox. */
     inTx: (work: (tx: Transaction) => void): void =>
@@ -208,6 +208,28 @@ export function world(state: DurableObjectState, env: CasesEnv) {
         ),
       ),
     holdsDerived: (digest: Sha256Hex) => hasFile(derived, digest),
+  };
+}
+
+/** The slot of file safety with one outside tool on, a scanner that works on every file. */
+function everyFile(): OutsideTools {
+  const tool = {
+    tool: "tool-1" as ToolId,
+    offered: "metadefender-core",
+    kinds: ["scan"],
+    maxBytes: null,
+    everyFile: true,
+    outsideCompany: false,
+    spent: false,
+  } as unknown as OutsideTool;
+  return {
+    on: (kind) => (kind === null || tool.kinds.includes(kind) ? [tool] : []),
+    send: async (_, __, request) => {
+      const call = { tool: tool.offered, id: tool.tool, settings: {}, credentials: {}, handlingConfirmed: false };
+      return { sent: true, offered: tool.offered, answer: await request(call) };
+    },
+    resultOf: async () => ({ sent: false, why: "no_longer_on" }),
+    left: () => undefined,
   };
 }
 

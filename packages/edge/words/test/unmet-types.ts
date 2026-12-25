@@ -638,14 +638,18 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "intake/file-safety": {
-    between_packages: ["BytesJudged", "CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
+    between_packages: ["BytesJudged", "CaptureOver", "CaptureUnknown", "NotSent", "OutsideTools", "UseChange"],
+    starting: ["OutsideToolsRegistered", "RegistrationRefused"],
+  },
+  "intake/file-tools": {
+    between_packages: ["OtherFigure"],
     starting: ["RegistrationRefused"],
   },
   "intake/safe-views": {
     starting: ["RegistrationRefused", "WaitingFilesRegistered"],
   },
   "intake/gathering": {
-    starting: ["NamedRequestsRegistered", "RunReaderRegistered"],
+    starting: ["HeldLaterRegistered", "NamedRequestsRegistered", "ReasonKeptRegistered", "RunReaderRegistered"],
     names: ["StandingOrder"],
   },
   "intake/interpretation": {
