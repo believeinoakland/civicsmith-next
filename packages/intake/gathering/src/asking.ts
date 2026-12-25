@@ -166,20 +166,26 @@ export const captureUnder: typeof C.captureUnder = async (handle, ctx, order) =>
   if (!judged.ok) return judged;
   const { look, page, weighing, purpose, archiveSave, formats, archives } = order;
   const asked = { look, page, weighing, purpose, archiveSave, formats, archives, act: directedBy } as const;
-  // One of the act's that is on its way already, or waits its turn, is not asked for a second time.
+  // One of the act's that is on its way already is not asked for a second time; nor is one that waits its turn, but in a
+  // member's own call, which asks for it there and then.
   const [standing] = requestsOf(
     state.rows(
       sql`SELECT * FROM ${REQUEST} WHERE asked_by = 'act' AND act = ${directedBy.act} AND act_kind = ${directedBy.kind} AND address = ${address.value} AND state IN ('waiting', 'working', 'paused') ORDER BY n DESC LIMIT 1`,
     ),
   );
-  if (standing !== undefined && standing.state !== "paused")
+  const isTakenUp =
+    standing?.state === "paused" ||
+    (standing?.state === "waiting" && standing.document === null && sessionRefused(ctx) === null);
+  if (standing !== undefined && !isTakenUp)
     return outcomeOf({ filed: null, refused: null, isUnasked: false }, standing);
   const done = await here(state, ctx, { signIn: null, isNamed: false }, (tx) => {
-    const paused = standing === undefined ? null : requestOf(rowsIn(tx), standing.request);
-    if (paused?.state === "paused" && paused.document === null) {
-      const before = { ...paused };
-      come(state, tx, paused, "waiting", state.instant());
-      return accept({ r: paused, before });
+    const held = standing === undefined ? null : requestOf(rowsIn(tx), standing.request);
+    if (held?.state === standing?.state && held?.document === null) {
+      const before = { ...held };
+      if (held.state === "waiting") afresh(held);
+      held.archives = archives;
+      come(state, tx, held, "waiting", state.instant());
+      return accept({ r: held, before });
     }
     const r = newRequest(state, tx, { ...NO_ACT, ...asked, address: address.value, by: "act", expires: null });
     return accept({ r, before: null });

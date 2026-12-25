@@ -654,9 +654,9 @@ export const stageKinds: (calendar: Calendar) => { readonly placed: Relationship
 /** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited
  *  to some projects, by no edge of the record: what a member placed in a stage and nobody has taken out, be it such a
  *  document or an event seen by those documents alone; gave for skipping one; or stated a definition by. Each is told
- *  by the entity its instance follows, or by the progression's key. The composition root gives it to `intake/capture`'s
- *  `registerRestingReader`, and names this package among `CaptureStart.resting`. What rests there of events themselves
- *  is told by `substrate/time`'s `eventsResting`. */
+ *  by the entity its instance follows, or by the progression's key. The composition root gives it to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. What rests
+ *  there of events themselves is told by `substrate/time`'s `eventsResting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const stagesResting: (calendar: Calendar) => RestingReader = stagesRestingImpl;

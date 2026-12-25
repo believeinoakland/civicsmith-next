@@ -494,8 +494,10 @@ export type StandingOrder = {
 
 /** Takes the handle, the call's context and a standing order, and captures the address as `captureAddress` does, for
  *  the packages that keep sweeps, watches and what is followed; or refuses before anything is sent. The context may be
- *  the scheduler's. A purpose is taken as its owner gives it and is told as `Purpose` of `intake/capture` says. No
- *  order is signed in, none is under an act of this package's own, and none enters above `collected`. */
+ *  the scheduler's. An address that the act has waiting already is asked there and then in a member's own call, and in
+ *  the scheduler's when its turn comes. A purpose is taken as its owner gives it and is told as `Purpose` of
+ *  `intake/capture` says. No order is signed in, none is under an act of this package's own, and none enters above
+ *  `collected`. */
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
 // canon:srf5fe — What a named request fetches enters at collected, and the instance never verifies
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it

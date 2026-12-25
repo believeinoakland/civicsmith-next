@@ -602,15 +602,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "intake/capture": {
     starting: ["FollowsFilingRegistered", "PaidReaderRegistered", "RegistrationRefused"],
-    between_packages: [
-      "AddressServed",
-      "Arrived",
-      "ContentHash",
-      "DocumentFiling",
-      "FileArrived",
-      "FiledFile",
-      "HolderTold",
-    ],
+    between_packages: ["AddressServed", "Arrived", "ContentHash", "DocumentFiling", "FiledFile", "HolderTold"],
   },
   "intake/captured-files": {
     starting: ["FilesUnstartable"],

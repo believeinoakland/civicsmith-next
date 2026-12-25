@@ -530,9 +530,13 @@ export const Cases = casesObject({
     const ctx = await w.as("scheduler");
     const going = value(await captureUnder(w.gathering, ctx, standing(PLAN)));
     assert.ok(going.outcome === "going_on" && going.doing === "waiting");
-    // What waits already is not asked for a second time.
+    // What waits already is not asked for a second time, but in a member's own call.
     const again = value(await captureUnder(w.gathering, ctx, standing(PLAN)));
     assert.ok(again.outcome === "going_on" && again.request === going.request);
+    const asked = w.sent.length;
+    const byHand = value(await captureUnder(w.gathering, await w.as("ann"), standing(PLAN)));
+    assert.ok(byHand.outcome === "going_on" && byHand.request === going.request);
+    assert.ok(w.sent.length > asked);
     const one = () => {
       const [first] = value(requestsUnder(w.gathering, WATCH, null, 10)).items;
       assert.ok(first !== undefined);

@@ -1890,7 +1890,8 @@ export const setAsideAnalysisProposal: Op<
  *  taken up; and a pattern's result, which the machine makes anew at each run. It answers `null` where how something it
  *  rests on stands can't be told. The composition root gives it `kernel/authority`'s `hiddenReader` and
  *  `kernel/passages`' `standsOutside` over the packages whose rows a set, a calculation or a table of uses may name,
- *  gives the reader to `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+ *  gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package among
+ *  `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one

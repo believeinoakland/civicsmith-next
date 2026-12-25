@@ -74,7 +74,7 @@ export type Request = {
   readonly purpose: Purpose;
   readonly archiveSave: ArchiveSaveChoice;
   readonly formats: readonly string[] | null;
-  readonly archives: C.StandingOrder["archives"] | null;
+  archives: C.StandingOrder["archives"] | null;
   /** Whom it presents as, a member's alone; and who asked first, where it was taken over. */
   member: Actor | null;
   firstMember: Actor | null;
@@ -201,7 +201,7 @@ export function newRequest(state: State, tx: Transaction, asked: Asked): Request
 export function write(tx: Transaction, r: Request): void {
   runIn(
     tx,
-    sql`UPDATE ${REQUEST} SET member = ${r.member}, first_member = ${r.firstMember}, place_site = ${r.place?.site ?? null},
+    sql`UPDATE ${REQUEST} SET archives = ${r.archives}, member = ${r.member}, first_member = ${r.firstMember}, place_site = ${r.place?.site ?? null},
       place_whose = ${r.place?.whose ?? null}, state = ${r.state}, since = ${r.since}, until = ${r.until}, doing = ${r.doing},
       browser = ${r.browser}, failures = ${r.failures}, stops = ${r.stops}, may_have_asked = ${r.mayHaveAsked ? 1 : 0},
       attempted = ${r.attempted}, file = ${json(r.held)}, visit = ${r.visit}, document = ${r.document}, confirmed = ${r.confirmed},

@@ -1554,8 +1554,8 @@ export const OBLIGATIONS_WORK_KINDS: readonly [
  *  those projects, an obligation with a recorded occurrence that such an event set off, since a citation doesn't say
  *  which occurrence it is of. It answers `null` where a standing obligation rests on a money fact from a table whose
  *  binding names no document. The context, which sees the whole record, only asks where a clause and a table are from.
- *  The composition root gives the reader to `intake/capture`'s `registerRestingReader`, and names this package among
- *  `CaptureStart.resting`. */
+ *  The composition root gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package among
+ *  `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const dutiesResting: (obligations: Obligations, whole: () => CallContext) => RestingReader = dutiesRestingImpl;
