@@ -39,6 +39,7 @@ import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-ca
 import { AI_USE_PACKAGE, AI_USE_READINGS } from "@civicsmith/slice-ai-use";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
+import { CITING_PACKAGE, CITING_READINGS } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
 import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS, CONTRADICTION_REBUILD } from "@civicsmith/slice-contradiction";
 import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
@@ -69,6 +70,7 @@ import {
   type Publication,
   publicationRebuild,
 } from "@civicsmith/slice-publication";
+import { QUESTION_READING_PACKAGE, QUESTION_READING_READINGS } from "@civicsmith/slice-question-reading";
 import { REGISTERS_PACKAGE, REGISTERS_READINGS, type Registers, registersRebuild } from "@civicsmith/slice-registers";
 import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
 import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
@@ -153,6 +155,8 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   NETWORK_PACKAGE,
   PUBLIC_READ_PACKAGE,
   INQUIRY_PACKAGE,
+  QUESTION_READING_PACKAGE,
+  CITING_PACKAGE,
   CONTRADICTION_PACKAGE,
   STEPS_PACKAGE,
   OPERATIONS_PACKAGE,
@@ -214,6 +218,8 @@ export const READINGS: readonly OwnerReadings[] = [
   NETWORK_READINGS,
   PUBLIC_READ_READINGS,
   INQUIRY_READINGS,
+  QUESTION_READING_READINGS,
+  CITING_READINGS,
   CONTRADICTION_READINGS,
   STEPS_READINGS,
   OPERATIONS_READINGS,

@@ -797,6 +797,7 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.find.flag-note-needed": { en: "Say why it should be looked at again first." },
+  "screen.find.flag-note-removed": { en: "their note was removed for good by {member}" },
   "screen.find.flag-stood": {
     en: "Somebody had already asked for a second look at it. Their note stays, and yours was not taken.",
   },

@@ -68,7 +68,7 @@ From `@civicsmith/world/…`, the starter, then the helpers:
 - `slice-content`: `contentsOf`: `passage`, marked to be cited; `paragraph`, a place
 - `intake-sources`: `sourcesOf`, `inboxOf`, the handles of `intake/sources` and `intake/inbox`: `givenBySomeone`, `knocks`
 - `substrate-entities`: `entitiesOf`: `entity`
-- `slice-inquiry`: `inquiriesOf`: `opened`, `cited`, `accepted`; `concluded`, all of these at once; `draws`
+- `slice-inquiry`: `inquiriesOf`, `questionReadingOf`, `citingOf`, the handles of `slice/inquiry`, `slice/question-reading` and `slice/citing`; `openerOf`, a package's hold on the questions it opens: `opened`, `cited`, `accepted`; `concluded`, all of these at once; `draws`
 - `slice-contradiction`: `contradictionsOf`: `conflict`
 - `slice-publication`, `editions`: `publicationOf`, `publicDocketOf`, the handles of `slice/publication` and `slice/public-docket`: `published`, a case edition signed; `placed`, a docket entry, with the document it brings; `carried`, a file for one
 - `substrate-analysis`: `analysisOf`, `datasetsOf`
@@ -81,12 +81,13 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 
 **A world that isn't made of these starters** starts norms by `startNormsFamily` of `tools/world-norms`, the one starter of `substrate/norms` and `substrate/norm-binding`, on which `tools/world` rests too. It gives what is true in it by name, takes `norms` and `bindings`, registers its layers and calls `openNorms`. Its package has `@civicsmith/world-norms` as a `devDependency`, `$TURBO_ROOT$/tools/world-norms/src/**` among the `inputs` of its test tasks, and `tools/world-norms` among the references of its tests' `tsconfig.json`.
 
-**A world that isn't made of these starters** starts four more families likewise, each by the one starter on which `tools/world` rests too, in a package of its own with the same three lines (`devDependency`, `inputs`, reference):
+**A world that isn't made of these starters** starts five more families likewise, each by the one starter on which `tools/world` rests too, in a package of its own with the same three lines (`devDependency`, `inputs`, reference):
 
 - `startAcquisitionFamily` of `tools/world-acquisition`: `intake/text`, `intake/interpretation` and `intake/acquisition`, over what `startCaptureFamily` answered; gives `text`, `interpreting` and `acquiring`.
 - `startSourcesFamily` of `tools/world-sources`: `intake/inbox` and `intake/sources`, over what `startCaptureFamily` answered; gives `inbox` and `sources`.
 - `startAnalysisFamily` of `tools/world-analysis`: `substrate/datasets` and `substrate/analysis`, with the test of hypotheses registered; gives `datasets` and `analysis`.
 - `startPublishedFamily` of `tools/world-published`: `slice/public-docket` and `slice/publication`; gives `docket` and `publication`. How a test publishes with them is in `@civicsmith/world-published/publishers`: `soundCase`, `publishCase`, `nextEntry`, `placeEntry`, and each step alone.
+- `startQuestionFamily` of `tools/world-questions`: `slice/inquiry`, `slice/question-reading` and `slice/citing`; gives `inquiries`, `reading` and `citing`, the four readers to register, and `openerOf`.
 
 **A world that isn't made of these starters** takes its clock from `@civicsmith/clock` too, by the same three lines, and never keeps a copy: `keepTime(START)`, and `timeless(env.FILES)` for its bucket.
 
