@@ -7,4 +7,4 @@
 ## Must act
 
 - `substrate/policies` `releasePolicy` -> none: its comment says that the reason is one sentence, as the record always asked, and its refusal tells which text was wrong, with the size and limit of one too long.
-- `substrate/policies` * -> none: the comments of `judgeDetail` and `judgeForce` say that the core's acts tell the validator's code, as they do now; both promise the same, and no other package uses them.
+- `substrate/policies` * -> none: the comments of `judgeDetail` and `judgeForce` say that the core's acts tell the validator's code, as they do now; both promise the same, and no other package asks them.
