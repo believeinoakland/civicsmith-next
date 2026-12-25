@@ -1503,6 +1503,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **637** [An event is read from the attestations a call may see, and a merge drops none of their statements](rulings/637.md). 25 December, a session, under Bob's delegation
 - **638** [The docket, finding, importing, questions and contradictions take the handles of capture's pieces](rulings/638.md). 25 December, a session, under Bob's delegation
 - **639** [A file altered in storage is put again from the next arrival of the same bytes](rulings/639.md). 25 December, a session, under Bob's delegation
+- **640** [`slice/inquiry` is divided into `slice/question-keeping`, `slice/inquiry`, `slice/question-reading` and `slice/citing`](rulings/640.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
