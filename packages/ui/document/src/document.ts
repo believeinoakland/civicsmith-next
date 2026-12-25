@@ -46,10 +46,15 @@ const LABELS = 500;
 
 function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
   const { open, finds, passage } = memory;
-  const piecesOf = (one: string, name: ListName) =>
-    each(look(OPS.contentOfDocument, { ...listed(name, ASKED_ABOUT), document: one }), ({ items }) =>
-      items.map(({ address }) => look(OPS.readContent, { document: one, address })),
-    );
+  const marked = (one: string, name: ListName) =>
+    refreshed(look(OPS.contentOfDocument, { ...listed(name, ASKED_ABOUT), document: one }));
+  // How far a passage's place was read changes as the document is read further, beside the text that shows it.
+  // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
+  const read = ({ document, address, readInPart }: { document: string; address: string; readInPart: boolean }) => {
+    const asked = look(OPS.readContent, { document, address });
+    return readInPart ? refreshed(asked) : asked;
+  };
+  const piecesOf = (one: string, name: ListName) => each(marked(one, name), ({ items }) => items.map(read));
   const others = (ids: readonly string[]) => ids.map((one) => look(OPS.heldDocument, { document: one }));
   const listed = (name: ListName, limit = PAGE) => ({ document, after: pageAt(turnedIn(memory, name)), limit });
   // Beside another copy both begin at one place, however far the member read on in this one.
@@ -72,11 +77,12 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
       look(OPS.restingOn, { on: document, after: pageAt(turnedIn(memory, "resting")), limit: ASKED_ABOUT }),
       ({ items }) => questionsIn(items).map((question) => look(OPS.readQuestion, { question })),
     ),
-    pieces: each(look(OPS.contentOfDocument, listed("pieces")), ({ items }) =>
+    pieces: each(marked(document, "pieces"), ({ items }) =>
       items.length === 0
         ? []
         : [look(OPS.marksOn, { sides: items.map(({ address }) => ({ passage: { document, address } })) })],
     ),
+    inPart: each(marked(document, "pieces"), ({ items }) => items.filter(({ readInPart }) => readInPart).map(read)),
     links: each(look(OPS.linksOf, listed("links", ASKED_ABOUT)), ({ items }) =>
       items.flatMap(({ target }) => (target === null ? [] : [look(OPS.heldDocument, { document: target })])),
     ),
@@ -147,7 +153,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
       questions: look(OPS.questions, { states: ["open"], about: null, project: null, after: null, limit: PAGE }),
     }),
     ...(open?.is === "arrival" && { sourceParts: look(OPS.sourcePartStanding, {}) }),
-    ...(open?.is === "piece" && { piece: look(OPS.readContent, { document, address: open.address }) }),
+    ...(open?.is === "piece" && { piece: refreshed(look(OPS.readContent, { document, address: open.address })) }),
     ...(open?.is === "newer" && { newer: look(OPS.newerCopiesOf, { document, address: open.address }) }),
     ...(open?.is === "name" && {
       naming: each(

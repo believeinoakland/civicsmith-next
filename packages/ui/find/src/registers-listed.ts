@@ -169,7 +169,7 @@ function saidBefore(old: Register | null, heading: string): View | null {
 const described = (one: Register | null): boolean => one?.columns.some(({ keeps }) => keeps) ?? false;
 
 /** What each column of the file holds, as the member says it. A column nobody says anything of is never kept. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 const columnsOf = (name: string, file: FoundFile, old: Register | null): View =>
   layout(
     "stack",

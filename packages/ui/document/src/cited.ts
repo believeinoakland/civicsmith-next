@@ -28,9 +28,9 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { goesWith, pieceOpened } from "./citing.ts";
+import { besidePassage, pieceOpened } from "./citing.ts";
 import { heldWhy, joined, placeOf, RUNNING, sentences, space, turning } from "./parts.ts";
-import { type DocumentView, type Pieces, type Resting, turnedIn, turner } from "./seen.ts";
+import { type DocumentView, type Pieces, type PiecesRead, type Resting, turnedIn, turner } from "./seen.ts";
 
 // ---- questions ----
 
@@ -138,13 +138,20 @@ export function markShown(mark: Mark): View {
   }
 }
 
-function pieceRow(view: DocumentView, piece: Piece, marks: readonly Mark[], more: boolean): RowParts {
+function pieceRow(
+  view: DocumentView,
+  piece: Piece,
+  read: PiecesRead["each"][number] | undefined,
+  marks: readonly Mark[],
+  more: boolean,
+): RowParts {
   const { memory, remember } = view;
   const { address, place, madeBy, stale, current, typed, heldFrom, standing, hidden, part, machineRead } = piece;
   const opened = memory.open?.is === "piece" && memory.open.address === address;
+  const beside = besidePassage(piece, read);
   const says: ViewPart[] = [
     // Opened, its words say it themselves.
-    opened ? pieceOpened(view) : goesWith(piece),
+    opened ? pieceOpened(view) : beside === null ? null : layout("small", beside),
     ...marks.map((mark) => paragraph(markShown(mark))),
     more ? said("screen.document.more-marks") : null,
   ].filter((one) => one !== null);
@@ -185,7 +192,10 @@ export function passagesMarked(view: DocumentView): View {
   return subsection(
     "screen.document.passages",
     state(view.readings.pieces, ({ given: { items, next }, each: [read] }) => {
-      const turned = turnedIn(view.memory, "pieces");
+      const { memory, readings } = view;
+      const turned = turnedIn(memory, "pieces");
+      const asked = readings.inPart.is === "read" ? readings.inPart.value.each : [];
+      const wordsOf = (address: string) => asked.find((one) => one.is === "read" && one.value.address === address);
       return together(
         items.length === 0
           ? empty("screen.document.passages-none")
@@ -193,7 +203,7 @@ export function passagesMarked(view: DocumentView): View {
               "sheet",
               ...items.map((piece, at) => {
                 const side = read?.is === "read" ? read.value[at] : undefined;
-                return row(pieceRow(view, piece, side?.marks ?? [], side?.more ?? false));
+                return row(pieceRow(view, piece, wordsOf(piece.address), side?.marks ?? [], side?.more ?? false));
               }),
             ),
         // Marks that could not be read are not said to be none.
