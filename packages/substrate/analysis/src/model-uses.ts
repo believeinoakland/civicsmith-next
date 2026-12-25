@@ -101,7 +101,10 @@ const tableSaid = (standings: readonly string[], units: readonly string[]) =>
     ),
     sourceDate: orNull(
       either("The source's own date, only where its document states none.", [
-        record("The date.", { date: dateTime("The date."), reason: text("What it is known by.") }),
+        record("The date.", {
+          date: dateTime("The date."),
+          reason: text("What it is known by, in words before any web address."),
+        }),
         undetermined,
       ]),
     ),
@@ -207,7 +210,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
             kind: word("The finding's kind.", lists.lintKinds),
             sheet: text("The sheet's name."),
             cell: text("The cell, such as B7."),
-            words: text("The explanation, in plain words."),
+            words: text("The explanation, in plain words before any web address."),
           }),
         }),
       ]),

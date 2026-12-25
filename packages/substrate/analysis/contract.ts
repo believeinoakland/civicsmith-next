@@ -1275,13 +1275,15 @@ export type SuggestionsOff = "suggestions_off";
  *  sent twice is held twice. A member's own call is refused while their suggestions are off, and what they send only
  *  they may read or take up. A call of the assistant's class names no member its run is for, so whoever starts the run
  *  sees that the member's suggestions are on; what it sends is held, and is read and taken up only by members whose own
- *  suggestions are on. */
+ *  suggestions are on. What a source's date is known by, and an explanation of lint, are the member's reasons once taken
+ *  up, and are judged as such here. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export const proposeToAnalysis: Op<
   Proposed<AnalysisProposal>,
   { readonly proposal: WorkProposalId },
   | ArgumentsMalformed
+  | TextMalformed
   | SuggestionsOff
   | TableUnknown
   | CaptureUnknown
@@ -1357,7 +1359,7 @@ export const acceptAnalysisProposal: Op<
 export const setAsideAnalysisProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideAnalysisProposalImpl;
 

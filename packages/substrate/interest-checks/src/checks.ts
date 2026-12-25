@@ -44,7 +44,7 @@ import {
 import { type EndName, fieldTold, textTold } from "./facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { periodic, runPass, type Segment } from "./passes.ts";
-import { isObject, json, keysAre, memberText, NAME_MAX, pageLimit, stringsIn, text } from "./shapes.ts";
+import { isObject, json, keysAre, memberReason, memberText, NAME_MAX, pageLimit, stringsIn, text } from "./shapes.ts";
 import { ChecksState, runIn } from "./state.ts";
 import { CHECK_COUNT, CHECK_GATE, CHECK_RESULT, CHECK_SWITCH, CHECK_VERSION, RUN } from "./tables.ts";
 import {
@@ -277,7 +277,7 @@ export async function defineCheckRun(
   if (name === null) return refuse("text_malformed", textTold("name", args.value.name, NAME_MAX));
   const denominator = memberText(args.value.denominator);
   if (denominator === null) return refuse("text_malformed", textTold("denominator", args.value.denominator));
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const prior = args.value.check === null ? null : versionsOf(state, args.value.check)[0];
   if (prior === undefined) return refuse("check_unknown");

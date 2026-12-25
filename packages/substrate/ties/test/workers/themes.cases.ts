@@ -463,18 +463,22 @@ export const Cases = casesObject({
       refusedWith(await accept(rejected), "proposal_unknown");
       assert.deepEqual(kept(rejected), ["hunch", "rejected", null]);
 
-      const again = (page: number) =>
+      const again = (page: number, note = "maybe") =>
         act(
           w,
           proposeForTheme,
-          { request: null, proposal: { theme: theme.id, target: onPage(document, page), note: "maybe" } },
+          { request: null, proposal: { theme: theme.id, target: onPage(document, page), note } },
           w.ctx.assistant,
         );
       const aside = (proposal: string, reason: string | null, ctx = w.ctx.ann) =>
         act(w, setAsideThemeProposal, { proposal, reason }, ctx);
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      refusedWith(await again(8, "https://db.example.com/?q=jane doe"), "text_malformed");
       const wrong = await proposing(onPage(document, 8));
       refusedWith(await aside(wrong, null, w.ctx.assistant), "assistant_fenced");
       refusedWith(await aside(wrong, " "), "arguments_malformed");
+      refusedWith(await aside(wrong, "https://db.example.com/?q=jane doe"), "text_malformed");
+      refusedWith(await accept(wrong, { ...to(8), note: "https://db.example.com/?q=jane doe" }), "text_malformed");
       const set = value(await aside(wrong, null, w.ctx.bo)).written;
       assert.deepEqual(set, { proposal: wrong, by: "bo", at: set.at, reason: null });
       assert.deepEqual(kept(wrong), ["hunch", "rejected", null]);

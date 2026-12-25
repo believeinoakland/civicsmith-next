@@ -53,6 +53,8 @@ Export classes: every table is exported. `DATASETS_READINGS` (`src/readings.ts`)
 
 `acts.ts`, `citations.ts`, `outcome.ts`, `platform.ts`, `shapes.ts` and `stated.ts` have siblings in `substrate/analysis`: small plumbing written in both, neither resting on the other.
 
+**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, since nothing here can cut it later. The date an assistant proposes for a table's source is a member's word once it is taken up, so `isTableSaid` holds its reason to the same.
+
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (what is limited afterward, and whether a passage can be cited), `kernel/authority` (the types of its readers), `kernel/dimension` (grades), `kernel/scheduler`, `found/calc` (figures, draws, intervals, standings), `found/civil-time`, `found/formats`, `found/passages` (extents), `found/runtime-limits` (bounds), `substrate/entities`, `substrate/time`, `substrate/money`, `substrate/organisations`, `substrate/obligations`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (what is limited afterward, and whether a passage can be cited), `kernel/provenance` (whether a reason begins with a web address), `kernel/authority` (the types of its readers), `kernel/dimension` (grades), `kernel/scheduler`, `found/calc` (figures, draws, intervals, standings), `found/civil-time`, `found/formats`, `found/passages` (extents), `found/runtime-limits` (bounds), `substrate/entities`, `substrate/time`, `substrate/money`, `substrate/organisations`, `substrate/obligations`. No third-party dependency.

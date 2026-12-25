@@ -2,6 +2,7 @@
 // Pure: nothing here reads storage, the clock or the profiles.
 import { bounds, type DateTime, isCalendarDate } from "@civicsmith/found-civil-time";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import type { AsJson } from "@civicsmith/substrate-entities";
 
 /** The most characters a question, a reason or a saved query's words hold. */
@@ -27,6 +28,14 @@ export function keysAre(value: Loose, required: readonly string[], optional: rea
 export function memberText(value: string, max = PROSE_MAX): string | null {
   const trimmed = value.trim();
   return trimmed.length === 0 || trimmed.length > max ? null : trimmed;
+}
+
+/** What a member gives as an act's reason, as `memberText` reads it, or `null` too where it begins with a web address:
+ *  whatever keeps a reason here keeps it where nothing can cut it later. Every such reason is read by this. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function memberReason(value: string): string | null {
+  const reason = memberText(value);
+  return reason === null || beginsWithAddress(reason) ? null : reason;
 }
 
 /** A value from outside as plain JSON, or `undefined` where it holds anything JSON cannot or nests too deep. */

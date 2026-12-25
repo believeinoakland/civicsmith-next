@@ -20,6 +20,7 @@
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",
+    "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
@@ -31,7 +32,6 @@
   },
   "devDependencies": {
     "@civicsmith/found-jurisdictions": "workspace:*",
-    "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
