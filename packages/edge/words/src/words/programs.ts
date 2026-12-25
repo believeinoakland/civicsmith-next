@@ -392,7 +392,7 @@ export const TEAM_COPY = {
   "kind.complete": "It is a complete copy.",
   "kind.reduced": "It is a reduced copy.",
   "lacks.reduced":
-    "A reduced copy leaves out who your team's sources are, what is held of them, and the words that say why a document is genuine, since those may name somebody.",
+    "A reduced copy leaves out who your team's sources are, what is held of them, and words that may name who gave something.",
   "left_out.private_leads":
     "Leads that members have not shared with a project are left out. Each of these members is told in Civicsmith.",
   "left_out.unstated": "This copy was made before copies said what of members' writing they leave out.",

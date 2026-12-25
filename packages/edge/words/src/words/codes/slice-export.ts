@@ -65,7 +65,7 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   reduced: "Reduced copy",
   sources: "Who your team's sources are and what is held of them is left out.",
   sources_unlocked:
-    "What is held of a source is left out where nobody who may see it chose a passphrase in time. Only the members it concerns are told whether anything was.",
+    "What leaves only locked, about a source or about who gave something, is left out where nobody who may see it chose a passphrase in time. Only the members it concerns are told whether anything was.",
   giver_words: "Words that members may read and that may name who gave something are left out.",
   waiting_files: "Files still waiting in the inbox are left out.",
   earlier_parts: "The locked parts of an earlier copy that was put back here are left out, opened or not.",

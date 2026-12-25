@@ -109,6 +109,11 @@ export const isGiver = (row: Row): boolean =>
     reason: none(text),
   }) && (row.by_member === null) === (row.reason === null);
 
+/** The words of a statement: `who` and `how` both, or neither where nothing shows the document genuine. */
+export const isGenuineWords = (row: Row): boolean =>
+  holds(row, { statement: drawn, document, who: none(text), how: none(text), reason: text }) &&
+  (row.who === null) === (row.how === null);
+
 export const isKnowing = (row: Row): boolean =>
   holds(row, { statement: drawn, source, by_member: actor, knows: flag, at: instant });
 

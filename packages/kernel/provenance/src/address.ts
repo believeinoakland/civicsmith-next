@@ -43,15 +43,24 @@ export function isCutBack(address: string, kept: string): boolean {
 const isSpaced = (text: string): boolean => /\S\s+\S/.test(text);
 const unspaced = (text: string): string => text.replace(/\s+/g, "");
 
-/** Whether a text begins with a web address, with its scheme or without. What follows may be words searched for, which
- *  an address may hold with a space between them, so the two can't be told apart. Where a space parts a host's name
- *  within a word, what stands before it is taken for a word that comes before an address. */
+// Marks before an address are no word before it. A scheme is known after any of them; without one, only a quote, a
+// bracket, a dash, a list's mark or an unseen character is set aside, since `§ 5.10` is a section and no host.
+const MARKS = /^[^\p{L}\p{N}]+/u;
+const OPENING = /^[\s\p{Cf}\p{Ps}\p{Pi}\p{Pf}\p{Pd}"'`<>*•·]+/u;
+
+/** Whether a text begins with a web address, with its scheme or without, whatever marks stand before it. What
+ *  follows may be words searched for, which an address may hold with a space between them, so the two can't be told
+ *  apart. Where a space parts a host's name within a word, what stands before it is taken for a word that comes before
+ *  an address. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function beginsWithAddress(text: string): boolean {
   // One with its scheme is an address whatever follows, a space typed in its host included, which no parser reads.
-  if (/^\s*[a-z][a-z0-9+.-]*:\/\//i.test(text) || /^https?:\/\//i.test(unspaced(text))) return true;
+  const marked = text.replace(MARKS, "");
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(marked) || /^https?:\/\//i.test(unspaced(marked))) return true;
   // One without is read with the spaces beside the marks of its host set aside, and those between it and what follows.
-  const closed = text.replace(/^[^/?#]*(?=[/?#])/, (host) => host.replace(/\s*([.:@])\s*/g, "$1").trim());
+  const closed = text
+    .replace(OPENING, "")
+    .replace(/^[^/?#]*(?=[/?#])/, (host) => host.replace(/\s*([.:@])\s*/g, "$1").trim());
   return /\.[^.:]{2,}\.?(?::\d+)?$/.test(parsed(closed)?.host ?? "");
 }
 
