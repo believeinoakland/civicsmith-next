@@ -186,13 +186,13 @@ export async function personFactsOfRun(
   return accept(factsOfPerson(state, ctx, person.id));
 }
 
-/** Moves the governing link of an id among those replaced, as it stood. */
-export function replaceLink(tx: Transaction, link: string): void {
+/** Moves a governing link among those replaced, as it stood; what it is replaced by is the caller's to say. */
+export function replaceLink(tx: Transaction, version: string): void {
   runIn(
     tx,
-    sql`INSERT INTO ${SOURCE_LINK_REPLACED} (link, source, person, evidence, sight, author, made_at) SELECT link, source, person, evidence, sight, author, made_at FROM ${SOURCE_LINK} WHERE link = ${link}`,
+    sql`INSERT INTO ${SOURCE_LINK_REPLACED} (version, link, source, person, evidence, sight, author, made_at, under) SELECT version, link, source, person, evidence, sight, author, made_at, '[]' FROM ${SOURCE_LINK} WHERE version = ${version}`,
   );
-  runIn(tx, sql`DELETE FROM ${SOURCE_LINK} WHERE link = ${link}`);
+  runIn(tx, sql`DELETE FROM ${SOURCE_LINK} WHERE version = ${version}`);
 }
 
 /** Whether a source link, as held, names the member among those who may read it. */
@@ -245,11 +245,19 @@ export async function linkSourceToPersonRun(
   const at = state.now();
   return inTransaction(state, ctx, (tx) => {
     const [prior] = runIn(tx, sql`SELECT * FROM ${SOURCE_LINK} WHERE source = ${source} AND person = ${person.id}`);
-    const link = text(prior?.link ?? must(allocate(tx, ROW_ID, state.year(), null), "a source link's id"));
-    if (prior !== undefined) replaceLink(tx, link);
+    const allocated = () => must(allocate(tx, ROW_ID, state.year(), null), "a source link's id");
+    const version = allocated();
+    const link = text(prior?.link ?? allocated());
+    if (prior !== undefined) {
+      replaceLink(tx, text(prior.version));
+      runIn(
+        tx,
+        sql`UPDATE ${SOURCE_LINK_REPLACED} SET under = ${JSON.stringify([version])} WHERE link = ${link} AND under = '[]'`,
+      );
+    }
     runIn(
       tx,
-      sql`INSERT INTO ${SOURCE_LINK} (link, source, person, evidence, sight, author, made_at) VALUES (${link}, ${source}, ${person.id}, ${evidence}, ${JSON.stringify(sight)}, ${ctx.caller}, ${at})`,
+      sql`INSERT INTO ${SOURCE_LINK} (version, link, source, person, evidence, sight, author, made_at) VALUES (${version}, ${link}, ${source}, ${person.id}, ${evidence}, ${JSON.stringify(sight)}, ${ctx.caller}, ${at})`,
     );
     return accept(linkOf(runIn(tx, sql`SELECT * FROM ${SOURCE_LINK} WHERE link = ${link}`)[0] as Row));
   });

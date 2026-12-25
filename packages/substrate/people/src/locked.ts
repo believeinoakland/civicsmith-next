@@ -1,8 +1,10 @@
-// What leaves the team locked, of source links: what of them one member's part of a copy holds, and what a part that was
-// opened puts back.
-import { type Instant, instantAt, parseId, parseInstant, sha256 } from "@civicsmith/kernel-grammar";
+// What leaves the team locked, of source links: what of them one member's part of a copy holds, and what a part that
+// was opened puts back.
+import { type Instant, instantAt, parseId, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
+  allocateId,
+  append,
   type LockedRow,
   type OwnerLocked,
   parseActor,
@@ -11,80 +13,67 @@ import {
   sql,
   type TableDeclaration,
   type Transaction,
-  tombstones,
   transact,
 } from "@civicsmith/kernel-store";
 import type { People } from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY, ROW_ID } from "./declare.ts";
 import { accept, must } from "./outcome.ts";
 import { namesReader, replaceLink } from "./people.ts";
-import { idText, keysAre, memberText, text } from "./shapes.ts";
+import { idText, json, keysAre, memberText, text } from "./shapes.ts";
 import { PeopleState, runIn } from "./state.ts";
 import { SOURCE_LINK, SOURCE_LINK_REMOVED, SOURCE_LINK_REPLACED } from "./tables.ts";
-
-/** The most tombstones read at a time. */
-const MOST = 1000;
 
 /** Whose writes these are: no member's, since the member who opens their part made none of what is in it. */
 const ITSELF = must(parseActor(PACKAGE_NAME), "the package's name as an actor");
 
-/** A source link as a part holds it, governing or replaced: all that its readers may see, and its opaque id. */
-type HeldLink = Readonly<Record<"link" | "source" | "person" | "evidence" | "sight" | "author" | "made_at", string>>;
-const COLUMNS = ["link", "source", "person", "evidence", "sight", "author", "made_at"] as const;
+/** A source link as a part holds it: all that its readers may see, and an opaque id that no other link has, so that it
+ *  tells of no other of the same pair. The id its pair has here stays here. */
+type HeldLink = Readonly<Record<"version" | "source" | "person" | "evidence" | "sight" | "author" | "made_at", string>>;
+const COLUMNS = ["version", "source", "person", "evidence", "sight", "author", "made_at"] as const;
 
-/** That a link was expunged, by whom and when. A link of that id made later isn't meant: a member made it in a copy put
- *  back, before anything there said that the one it replaced had been expunged. */
-type Removed = { readonly link: string; readonly author: string; readonly removed_at: string };
+/** One that was replaced, and the link that governed its pair as the part was made, which its reader sees too. */
+type ReplacedLink = HeldLink & { readonly under: string };
 
-/** An instant to the millisecond, as every link's is written, so that the two compare as text. */
-const toMillisecond = (at: string): string => instantAt(Date.parse(at), "millisecond");
+/** That a link was expunged, and who could read it: each of them saw the others named. */
+type Removed = { readonly version: string; readonly sight: string };
 
-/** What an opened part said was expunged. */
-const told = (state: PeopleState): readonly Removed[] =>
-  state
-    .rows(sql`SELECT link, author, removed_at FROM ${SOURCE_LINK_REMOVED}`)
-    .map((row) => ({ link: text(row.link), author: text(row.author), removed_at: text(row.removed_at) }));
-
-/** What was expunged here, by the tombstones: a link and those it replaced leave one each, of one instant. */
-function expunged(state: PeopleState): readonly Removed[] {
-  const found: Removed[] = [];
-  for (let page = tombstones(state.store, 0, MOST); page.tombstones.length > 0; ) {
-    for (const { owner, table, key, by, at } of page.tombstones)
-      if (owner === PACKAGE_NAME && (table === SOURCE_LINK.name || table === SOURCE_LINK_REPLACED.name))
-        found.push({ link: text(key.link), author: by, removed_at: toMillisecond(at) });
-    page = tombstones(state.store, page.next, MOST);
-  }
-  return found;
+/** Keeps that a link was expunged, once. */
+export function keepRemovedLink(tx: Transaction, { version, sight }: Removed): void {
+  if (!isRemoved(tx, version))
+    must(append(tx, SOURCE_LINK_REMOVED, { version, sight }), "that a source link was expunged");
 }
 
-/** The key of a replaced link: its id is that of every link of its pair, and its place among them would say how many
- *  there were, so it is told apart by a digest of what each of its readers sees of it. */
-const keyOf = (row: Row): string => `${text(row.link)} ${sha256(JSON.stringify(COLUMNS.map((name) => row[name])))}`;
+const isRemoved = (tx: Transaction, version: string): boolean =>
+  runIn(tx, sql`SELECT 1 AS h FROM ${SOURCE_LINK_REMOVED} WHERE version = ${version}`).length > 0;
 
-/** What a member's part of a copy holds of source links. A replaced link is seen by whoever it named, while the one that
- *  governs names them still: one who was dropped is answered as if none were held. */
+/** What a member's part of a copy holds of source links. A replaced link is seen by whoever it named, while the one
+ *  that governs names them still: one who was dropped is answered as if none were held. That a link was expunged is
+ *  told to whoever it named, since a part of theirs of an earlier copy may hold it. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export function seenLocked(state: PeopleState, ctx: CallContext): readonly LockedRow[] {
   if (ctx.class !== "interface" || (ctx.session === null && !ctx.away)) return [];
-  const governing = state
-    .rows(sql`SELECT link, source, person, evidence, sight, author, made_at FROM ${SOURCE_LINK} ORDER BY link`)
-    .filter((row) => namesReader(row, ctx.caller));
-  const replaced = governing.flatMap(({ source, person }) =>
-    state
-      .rows(
-        sql`SELECT link, source, person, evidence, sight, author, made_at FROM ${SOURCE_LINK_REPLACED} WHERE source = ${text(source)} AND person = ${text(person)} ORDER BY seq`,
-      )
-      .filter((row) => namesReader(row, ctx.caller)),
+  const named = (rows: readonly Row[]) => rows.filter((row) => namesReader(row, ctx.caller));
+  const governing = named(
+    state.rows(
+      sql`SELECT version, source, person, evidence, sight, author, made_at FROM ${SOURCE_LINK} ORDER BY version`,
+    ),
   );
-  const own = new Map(
-    [...told(state), ...expunged(state)].filter(({ author }) => author === ctx.caller).map((one) => [one.link, one]),
+  const replaced = governing.flatMap(({ version, source, person }) =>
+    named(
+      state.rows(
+        sql`SELECT version, source, person, evidence, sight, author, made_at FROM ${SOURCE_LINK_REPLACED} WHERE source = ${text(source)} AND person = ${text(person)} ORDER BY version`,
+      ),
+    ).map((row) => ({ ...row, under: text(version) })),
   );
+  const removed = named(state.rows(sql`SELECT version, sight FROM ${SOURCE_LINK_REMOVED} ORDER BY version`));
+  const locked = (table: TableDeclaration, rows: readonly Row[]): readonly LockedRow[] =>
+    rows.map((row) => ({ table: table.name, key: text(row.version), row }));
   return [
-    ...governing.map((row) => ({ table: SOURCE_LINK.name, key: text(row.link), row })),
-    ...replaced.map((row) => ({ table: SOURCE_LINK_REPLACED.name, key: keyOf(row), row })),
-    ...[...own.values()].map((row) => ({ table: SOURCE_LINK_REMOVED.name, key: row.link, row })),
+    ...locked(SOURCE_LINK, governing),
+    ...locked(SOURCE_LINK_REPLACED, replaced),
+    ...locked(SOURCE_LINK_REMOVED, removed),
   ];
 }
 
@@ -101,9 +90,10 @@ function isSight(value: unknown): boolean {
   }
 }
 
+/** Whether a text is an instant to the millisecond, as every link's is written, so that two compare as text. */
 const isInstant = (value: unknown): boolean => {
   const read = parseInstant(value);
-  return read.ok && toMillisecond(read.value) === value;
+  return read.ok && instantAt(Date.parse(read.value), "millisecond") === value;
 };
 
 const isLinkId = (value: unknown): boolean => parseId(ROW_ID, value).ok;
@@ -111,7 +101,7 @@ const isLinkId = (value: unknown): boolean => parseId(ROW_ID, value).ok;
 /** A link from a part, or `null` where it can't be read as one. */
 const linkFrom = (row: Row): HeldLink | null =>
   keysAre(row, COLUMNS) &&
-  isLinkId(row.link) &&
+  isLinkId(row.version) &&
   idText(row.source) !== null &&
   idText(row.person) !== null &&
   memberText(row.evidence) === row.evidence &&
@@ -121,94 +111,126 @@ const linkFrom = (row: Row): HeldLink | null =>
     ? (row as HeldLink)
     : null;
 
-const removedFrom = (row: Row): Removed | null =>
-  keysAre(row, ["link", "author", "removed_at"]) &&
-  isLinkId(row.link) &&
-  isActor(row.author) &&
-  isInstant(row.removed_at)
-    ? (row as Removed)
-    : null;
-
-/** Whether the table holds this very link. */
-const holds = (tx: Transaction, table: TableDeclaration, one: HeldLink): boolean =>
-  runIn(
-    tx,
-    sql`SELECT 1 AS h FROM ${table} WHERE link = ${one.link} AND source = ${one.source} AND person = ${one.person} AND evidence = ${one.evidence} AND sight = ${one.sight} AND author = ${one.author} AND made_at = ${one.made_at}`,
-  ).length > 0;
-
-const insert = (tx: Transaction, table: TableDeclaration, one: HeldLink): void => {
-  runIn(
-    tx,
-    sql`INSERT INTO ${table} (link, source, person, evidence, sight, author, made_at) VALUES (${one.link}, ${one.source}, ${one.person}, ${one.evidence}, ${one.sight}, ${one.author}, ${one.made_at})`,
-  );
+const replacedFrom = ({ under, ...row }: Row): ReplacedLink | null => {
+  const link = linkFrom(row);
+  return link !== null && isLinkId(under) ? { ...link, under: text(under) } : null;
 };
 
+const removedFrom = (row: Row): Removed | null =>
+  keysAre(row, ["version", "sight"]) && isLinkId(row.version) && isSight(row.sight) ? (row as Removed) : null;
+
 /** Records a link's id as one that was issued elsewhere; one that the ledger knows already stays as it is. */
-function known(tx: Transaction, link: string): void {
-  const recorded = recordId(tx, ROW_ID, must(parseId(ROW_ID, link), "a source link's id"));
+function known(tx: Transaction, version: string): void {
+  const recorded = recordId(tx, ROW_ID, must(parseId(ROW_ID, version), "a source link's id"));
   if (!recorded.ok && recorded.code !== "id_spent") must(recorded, "a source link's id");
 }
 
-/** Puts back a link that a part says was replaced. It never comes to govern: whoever it named may have been dropped. */
-function putReplaced(tx: Transaction, one: HeldLink): void {
-  if (holds(tx, SOURCE_LINK_REPLACED, one)) return;
-  if (holds(tx, SOURCE_LINK, one)) replaceLink(tx, one.link);
-  else insert(tx, SOURCE_LINK_REPLACED, one);
+type Pair = { readonly source: string; readonly person: string };
+const pairOf = ({ source, person }: Row): string => JSON.stringify([source, person]);
+
+/** The id by which a pair's links are expunged here, which none of a part's rows says; a new one where none is held. */
+function pairId(state: PeopleState, tx: Transaction, { source, person }: Pair): string {
+  for (const table of [SOURCE_LINK, SOURCE_LINK_REPLACED]) {
+    const [held] = runIn(tx, sql`SELECT link FROM ${table} WHERE source = ${source} AND person = ${person} LIMIT 1`);
+    if (held !== undefined) return text(held.link);
+  }
+  return must(allocateId(tx, ROW_ID, state.year(), null), "a source link's id");
 }
 
-/** Puts back a link that governed where the part was made: it governs here unless one held was made later. */
-function putGoverning(tx: Transaction, one: HeldLink): void {
-  if (holds(tx, SOURCE_LINK, one) || holds(tx, SOURCE_LINK_REPLACED, one)) return;
+/** Puts a part's link among the replaced ones, for `settle` to judge which of its pair governs, and with it the link it
+ *  stood under, if any. `false` where that id is another link's here, which stays as it is. */
+function place(state: PeopleState, tx: Transaction, one: HeldLink, under: string | null): boolean {
+  if (isRemoved(tx, one.version)) return true;
+  const holding = (table: TableDeclaration) => runIn(tx, sql`SELECT * FROM ${table} WHERE version = ${one.version}`)[0];
+  const governing = holding(SOURCE_LINK);
+  const held = governing ?? holding(SOURCE_LINK_REPLACED);
+  if (held === undefined) {
+    known(tx, one.version);
+    runIn(
+      tx,
+      sql`INSERT INTO ${SOURCE_LINK_REPLACED} (version, link, source, person, evidence, sight, author, made_at, under) VALUES (${one.version}, ${pairId(state, tx, one)}, ${one.source}, ${one.person}, ${one.evidence}, ${one.sight}, ${one.author}, ${one.made_at}, '[]')`,
+    );
+  } else if (COLUMNS.some((name) => held[name] !== one[name])) return false;
+  if (under === null) return true;
+  if (governing !== undefined) replaceLink(tx, one.version);
+  const [row] = runIn(tx, sql`SELECT under FROM ${SOURCE_LINK_REPLACED} WHERE version = ${one.version}`);
+  const all = JSON.stringify([...new Set([...json<string[]>(row?.under), under])].sort());
+  runIn(tx, sql`UPDATE ${SOURCE_LINK_REPLACED} SET under = ${all} WHERE version = ${one.version}`);
+  return true;
+}
+
+/** Takes out what was expunged, and what had been replaced by such a link: an expunging is of all a pair had. Answers
+ *  the pairs that lost a link. */
+function takeOut(tx: Transaction): readonly Pair[] {
+  for (;;) {
+    const gone = runIn(
+      tx,
+      sql`SELECT r.version, r.sight FROM ${SOURCE_LINK_REPLACED} AS r WHERE EXISTS (SELECT 1 FROM json_each(r.under) AS u JOIN ${SOURCE_LINK_REMOVED} AS x ON x.version = u.value) AND r.version NOT IN (SELECT version FROM ${SOURCE_LINK_REMOVED})`,
+    );
+    if (gone.length === 0) break;
+    for (const row of gone) keepRemovedLink(tx, row as Removed);
+  }
+  return [SOURCE_LINK, SOURCE_LINK_REPLACED].flatMap(
+    (table) =>
+      runIn(
+        tx,
+        sql`DELETE FROM ${table} WHERE version IN (SELECT version FROM ${SOURCE_LINK_REMOVED}) RETURNING source, person`,
+      ) as readonly Pair[],
+  );
+}
+
+/** Lets the latest link of a pair govern, by when it was made, of those that no part or act says were replaced: whoever
+ *  one of these named may have been dropped. */
+function settle(tx: Transaction, { source, person }: Pair): void {
   const [held] = runIn(
     tx,
-    sql`SELECT link, made_at FROM ${SOURCE_LINK} WHERE source = ${one.source} AND person = ${one.person}`,
+    sql`SELECT version, made_at FROM ${SOURCE_LINK} WHERE source = ${source} AND person = ${person}`,
   );
-  if (held !== undefined && text(held.made_at) >= one.made_at) {
-    insert(tx, SOURCE_LINK_REPLACED, one);
-    return;
+  // Parts that each say the other's link was replaced would leave none; then the latest governs, so that whatever is
+  // held can be read by somebody, and expunged.
+  const [latest] = runIn(
+    tx,
+    sql`SELECT version, made_at, under FROM ${SOURCE_LINK_REPLACED} WHERE source = ${source} AND person = ${person} ORDER BY under <> '[]', made_at DESC, version DESC LIMIT 1`,
+  );
+  if (latest === undefined) return;
+  if (held !== undefined) {
+    const order = (row: Row) => `${text(row.made_at)} ${text(row.version)}`;
+    if (latest.under !== "[]" || order(latest) < order(held)) return;
+    replaceLink(tx, text(held.version));
   }
-  if (held !== undefined) replaceLink(tx, text(held.link));
-  insert(tx, SOURCE_LINK, one);
+  runIn(
+    tx,
+    sql`INSERT INTO ${SOURCE_LINK} (version, link, source, person, evidence, sight, author, made_at) SELECT version, link, source, person, evidence, sight, author, made_at FROM ${SOURCE_LINK_REPLACED} WHERE version = ${text(latest.version)}`,
+  );
+  runIn(tx, sql`DELETE FROM ${SOURCE_LINK_REPLACED} WHERE version = ${text(latest.version)}`);
 }
 
-/** Writes what a part holds beside what is held here, and answers how many of its rows couldn't be read. */
+/** Writes what a part holds beside what is held here, and answers how many of its rows couldn't be read. What is held
+ *  afterwards is the same in whatever order parts are opened. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 export function putBackLocked(state: PeopleState, rows: readonly LockedRow[]): number {
-  const governing: HeldLink[] = [];
-  const replaced: HeldLink[] = [];
-  const removed: Removed[] = [];
-  let unread = 0;
-  const take = <T>(list: T[], one: T | null): void => {
-    if (one === null) unread += 1;
-    else list.push(one);
-  };
-  for (const { table, row } of rows) {
-    if (table === SOURCE_LINK.name) take(governing, linkFrom(row));
-    else if (table === SOURCE_LINK_REPLACED.name) take(replaced, linkFrom(row));
-    else take(removed, table === SOURCE_LINK_REMOVED.name ? removedFrom(row) : null);
-  }
-  // An id expunged here is given to no later link, so nothing of it stays, whatever the clocks of the two said.
-  const here = new Set(expunged(state).map(({ link }) => link));
-  const elsewhere = [...told(state), ...removed];
-  const stays = (one: HeldLink): boolean =>
-    !here.has(one.link) && !elsewhere.some(({ link, removed_at }) => link === one.link && one.made_at <= removed_at);
+  const read = <T>(table: TableDeclaration, from: (row: Row) => T | null): readonly T[] =>
+    rows
+      .filter((one) => one.table === table.name)
+      .map(({ row }) => from(row))
+      .filter((one) => one !== null);
+  const governing = read(SOURCE_LINK, linkFrom);
+  const replaced = read(SOURCE_LINK_REPLACED, replacedFrom);
+  const removed = read(SOURCE_LINK_REMOVED, removedFrom);
   const written = transact(state.store, { producedBy: PRODUCED_BY, actor: ITSELF }, (tx) => {
-    for (const { link } of [...governing, ...replaced, ...removed]) known(tx, link);
-    for (const { link, author, removed_at } of removed) {
-      runIn(
-        tx,
-        sql`INSERT INTO ${SOURCE_LINK_REMOVED} (link, author, removed_at) VALUES (${link}, ${author}, ${removed_at}) ON CONFLICT DO NOTHING`,
-      );
-      for (const table of [SOURCE_LINK, SOURCE_LINK_REPLACED])
-        runIn(tx, sql`DELETE FROM ${table} WHERE link = ${link} AND made_at <= ${removed_at}`);
+    for (const one of removed) {
+      known(tx, one.version);
+      keepRemovedLink(tx, one);
     }
-    for (const one of replaced.filter(stays)) putReplaced(tx, one);
-    for (const one of governing.filter(stays)) putGoverning(tx, one);
-    return accept(true);
+    const governed = governing.filter((one) => place(state, tx, one, null));
+    const over = new Map(governed.map((one) => [one.version, pairOf(one)]));
+    const under = replaced.filter((one) => over.get(one.under) === pairOf(one) && place(state, tx, one, one.under));
+    const touched = new Map([...governed, ...takeOut(tx)].map((one) => [pairOf(one), one]));
+    for (const pair of touched.values()) settle(tx, pair);
+    return accept(removed.length + governed.length + under.length);
   });
-  must(written, "a part of a copy");
-  return unread;
+  return rows.length - must(written, "a part of a copy");
 }
 
 export function peopleLocked(people: People): OwnerLocked<CallContext> {
@@ -216,10 +238,7 @@ export function peopleLocked(people: People): OwnerLocked<CallContext> {
   return {
     owner: PACKAGE_NAME,
     seen: (call) => seenLocked(state.serve(), call),
-    expungings: () => {
-      state.serve();
-      return told(state).length + expunged(state).length;
-    },
+    expungings: () => Number(state.serve().rows(sql`SELECT count(*) AS n FROM ${SOURCE_LINK_REMOVED}`)[0]?.n),
     putBack: (rows, _opened: Instant) => putBackLocked(state.serve(), rows),
   };
 }

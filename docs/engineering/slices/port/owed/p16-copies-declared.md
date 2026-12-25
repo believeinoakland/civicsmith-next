@@ -22,8 +22,8 @@ Tables that wait for `qs50tj6m6`. Each keeps the class it has, and what is lost 
 
 - `intake/capture`, then `intake/review`: flaw notice `nv22nhc78` on `CAPTURE_PACKAGE`: both kinds of words leave in a copy today. The code of wave 4 mends it.
 - `intake/source-parts`, with `app/plane`: the root registers `peopleLocked(people)`, last of the three owners.
-- `intake/source-parts`, its paper, "Rule: the states of a copy's parts": it says that a part still closed from an earlier copy can be opened once its member's part of the further one was, "so that what was expunged here meanwhile is known by then". Of a source link only the part of the member who expunged it says so, since `substrate/people` keeps nobody's name beside its tombstone (`expungeOfPerson`). Another member's older part can bring the link back until that member opens theirs, which takes it out again. The paper is to say so, or the question in this unit's account is to be decided otherwise.
+- `edge/words`, and the screens of a source (`w5-sources-contracts.md`, "Owed by others"): they are to say, where something is expunged, that a part nobody has opened "won't bring it back". Of a source link that holds for each link that was held here. An earlier link of the same source and person, which only a part still closed holds, comes back with that part, where the two were linked anew before it was opened: nothing kept says whom an expunged link joined (`expungeOfPerson`). The words say so, unless the question in this unit's account is decided otherwise.
 
 ## Must act
 
-- `substrate/people` * -> none: `PEOPLE_EXPORT_CLASSES`, whose classes changed, and `peopleLocked`, which is new, are used by nobody; the comments of `PEOPLE_PACKAGE` and `PEOPLE_READINGS` say what holds, and their users take both as they are.
+- `substrate/people` * -> none: `PEOPLE_EXPORT_CLASSES`, whose classes changed, and `peopleLocked`, which is new, are used by nobody; the comments of `PEOPLE_PACKAGE` and `PEOPLE_READINGS` say what holds, and that of `expungeOfPerson` that who could read an expunged source link is kept, which no answer of it tells: their users take all three as they are.
