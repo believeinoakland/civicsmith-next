@@ -645,13 +645,16 @@ export const instancesFor: Op<
   "look"
 > = instancesForImpl;
 
-/** Takes the handle and a document's or an event's id, and returns the keys of the progressions in a stage of which it
- *  stands. Internal: it applies no sight, waits for nothing, and serves the order of work alone. An event is looked for
- *  by the id it was placed by: one placed as another that was since merged into it is found by that one's id
- *  (`Event.aliases` of `substrate/time`). */
+/** Takes the handle, a call's context and a document's or an event's id (any it answers to), and returns the keys of the
+ *  progressions in a stage of which it stands, though it was placed there as an event since merged into it. The context
+ *  serves only to know an event's ids: one whose event it may not see is looked for by the id given alone. Internal: it
+ *  applies no sight, waits for nothing, and serves the order of work alone. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
-export const progressionsHolding: (calendar: Calendar, item: Id<string>) => readonly ProgressionKey[] =
-  progressionsHoldingImpl;
+export const progressionsHolding: (
+  calendar: Calendar,
+  ctx: CallContext,
+  item: Id<string>,
+) => readonly ProgressionKey[] = progressionsHoldingImpl;
 
 /** Takes the handle, and answers the name `kernel/dimension` gave calendar's one relationship kind, `placed_in_stage`:
  *  from an item standing in a stage (the head's rule "an item in a stage") to the entity its instance follows, graded

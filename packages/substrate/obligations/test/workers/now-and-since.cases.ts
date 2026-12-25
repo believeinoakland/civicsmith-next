@@ -1,6 +1,7 @@
 // What the packages above read whole of obligations: the occurrences that stand overdue as they ask, and the feed of what
 // was done to obligations, in a copy put back too.
 import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { run, sql } from "@civicsmith/kernel-store";
 import { holdEvent } from "@civicsmith/substrate-time";
@@ -28,6 +29,7 @@ import {
   hiddenFact,
   looked,
   norm,
+  RULE,
   refusedWith,
   value,
   type World,
@@ -136,6 +138,61 @@ export const Cases = casesObject({
       assert.deepEqual(await overdue(w), await expected([notice]));
       assert.deepEqual(await overdue(w, reply), []);
     },
+
+  // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  "under a rule whose later text is shorter, and past hundreds that are met, page after page misses none": async (
+    s,
+  ) => {
+    const shortened = (rule: Record<string, unknown>) => ({
+      ...rule,
+      amount: 90,
+      amended: { from: "2026-02-01", amount: 5, citation: "Test Stat., as amended", status: "ruled", basis: "TEST" },
+    });
+    const w = await world(s, {
+      profile: (given) => {
+        const deadlines = given.deadlines as unknown as readonly Record<string, unknown>[];
+        return { ...given, deadlines: deadlines.map((one) => (one.rule === RULE ? shortened(one) : one)) } as never;
+      },
+    });
+    at(w, NOW);
+    const asked = { trigger: { kind: "source", source: "requests" } };
+    const id = await declared(w, fields(await entity(w, "body", "Selectboard"), await norm(w), asked));
+    const given = (days: readonly string[]) =>
+      days.map((day, i) => ({
+        ref: `REQ-${i}` as Id<string>,
+        when: { value: day, precision: "day" as const, zone: "America/Halifax" },
+        label: null,
+      }));
+    const derived = async () =>
+      (await looked(w, occurrencesOf, { obligation: id, asOf: NOW, from: null, to: null })).occurrences;
+    const late = async () => (await derived()).filter((one) => one.state === "overdue").map((one) => one.key);
+    const starts = ["2025-10-01", "2026-01-10", "2026-01-28", "2026-02-03", "2026-02-20", "2026-03-01", "2026-03-12"];
+    w.fakes.requests = given(starts);
+    const read = await overdue(w);
+    const since = read.map((one) => String(one[2]));
+    assert.deepEqual([read.map((one) => one[1]).sort(), read.length], [[...(await late())].sort(), 5]);
+    assert.deepEqual(since, [...since].sort().reverse());
+
+    // One of October stands overdue, behind three hundred that are met.
+    w.fakes.requests = given([
+      "2025-10-01",
+      ...Array.from({ length: 300 }, (_, i) => `2025-11-${String((i % 30) + 1).padStart(2, "0")}`),
+    ]);
+    const met = (await derived()).filter((one) => one.trigger.ref !== "REQ-0");
+    w.fakes.evidence = new Map(
+      met.map((one) => [
+        one.key,
+        [{ calculation: "CALC-1" as Id<string>, when: one.trigger.when, grade: "A" as never, current: true }],
+      ]),
+    );
+    const first = value(await overdueNow(w.obligations, w.ctx.ann, { obligation: id, after: null, limit: 1 }));
+    assert.deepEqual([first.items, first.next === null], [[], false], "a page that ends before it is full");
+    assert.deepEqual(
+      (await overdue(w)).map((one) => one[1]),
+      await late(),
+    );
+  },
 
   // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
   // canon:h6t7f0 — Every change to a package's tables ships with its migration

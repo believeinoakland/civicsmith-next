@@ -203,15 +203,17 @@ export const Cases = casesObject({
     await place("meetings", board, doc);
     await place("audits", council, doc);
     await place("budgets", council, meeting.id);
-    assert.deepEqual(progressionsHolding(w.calendar, doc as Id<string>), ["audits", "meetings"]);
-    assert.deepEqual(progressionsHolding(w.calendar, meeting.id), ["budgets"]);
+    assert.deepEqual(progressionsHolding(w.calendar, w.ctx.ann, doc as Id<string>), ["audits", "meetings"]);
+    assert.deepEqual(progressionsHolding(w.calendar, w.ctx.ann, meeting.id), ["budgets"]);
     const out = { progression: "audits", entity: council, stage: "minutes", item: doc, reason };
     await wrote(w, takeOutOfStage, out);
-    assert.deepEqual(progressionsHolding(w.calendar, doc as Id<string>), ["meetings"]);
+    assert.deepEqual(progressionsHolding(w.calendar, w.ctx.ann, doc as Id<string>), ["meetings"]);
   },
 
   // canon:rypd6q — Every relationship the record holds is presented in one shape, each owner registering its kinds
-  "a placement of an event merged since, and merged again, is walked from the event it now stands as": async (s) => {
+  "a placement of an event merged since, and merged again, is walked and told from the event it now stands as": async (
+    s,
+  ) => {
     const w = await world(s);
     const council = await entity(w, "body", "City Council");
     await wrote(w, declareProgression, MEETINGS);
@@ -230,6 +232,8 @@ export const Cases = casesObject({
       return value(neighbours(w.reader, w.ctx.ann, CALENDAR_PACKAGE.name, ask)).items.map((one) => [one.from, one.to]);
     };
     for (const node of [council, third.id]) assert.deepEqual(walked(node), [[third.id, council]]);
+    for (const { id } of [placed, second, third])
+      assert.deepEqual(progressionsHolding(w.calendar, w.ctx.ann, id), ["meetings"]);
   },
 
   // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required

@@ -13,9 +13,10 @@ Three finished packages, opened once: four reads added, and two promises of cale
 ## Owed by others
 
 - `slice/reevaluation`: its start takes `obligations`, and in the table before `CauseId` the row "obligation_revised, _withdrawn, occurrence_moved" is told by `obligationsChangedAfter` and no longer looked at in turn ("underived" still is). It blocks nothing.
-- `slice/understanding`: `readNoticed` reads one detector version's results by `detectorNoticedBy`, and what is overdue by `overdueNow`, whose `unread` says that one may be missing.
-- `slice/aspirations`: `progressionsHolding` finds an event by the id it was placed by. Work over an event is asked for under each of its ids (`Event.aliases` of `substrate/time`); over a document there is one.
+- `slice/understanding`: `readNoticed` reads one detector version's results by `detectorNoticedBy`, and what is overdue by `overdueNow`, whose `unread` says that one may be missing. A page of it may hold fewer than the limit, or none, and still give a position: a reader goes on until that is `null`.
+- `slice/aspirations`: `progressionsHolding` takes a call's context beside the item, by which it knows an event's other ids, since `substrate/time` tells those to a context alone. `workServes` gives it `whole`, and asks once, under any id of the event.
 - `substrate/obligations`, its next change: the flaw raised here on `overdueNoticed`: the consumer records an occurrence due before its trigger only on the trigger's own day, so that a notice due three days before a meeting is told overdue on the day of the meeting. `overdueNow` tells it at once.
+- `substrate/time`, its next change: the flaw raised on `eventsConcerning`: a window of days costs as much as all the entity's events, so each stretch that `overdueNow` goes through does.
 
 ## Must act
 

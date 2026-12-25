@@ -1250,9 +1250,12 @@ export type OverdueNow = Page<OverdueOccurrence> & {
  *  none is taken from what `overdueNoticed` once told, so one met since is gone and one not recorded yet is there. They
  *  are looked for in the days `occurrencesOf` reads by default, and up to two years ahead where the due date is counted
  *  back from its trigger. An obligation withdrawn, and a person's under a law that is a benchmark for them, are left out
- *  as `overdueNoticed` leaves them. The position is what the last occurrence answered says of itself: it holds though that
- *  one was met since, and is refused where it is not of this form or its obligation is not the call's to see. Read by
- *  `slice/understanding`, for what it shows as "Noticed". */
+ *  as `overdueNoticed` leaves them. A call that has gone through some hundreds of the instances that start occurrences
+ *  answers what it is then sure of, so a page may hold fewer than the limit, or none, and still give a position to go on
+ *  from: all is read once that is `null`. The position is what the last occurrence answered says of itself, or the moment looked back to: it
+ *  holds though that one was met since, and is refused where it is not of this form or its obligation is not the call's
+ *  to see. Read by `slice/understanding`, for what it shows as "Noticed". */
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:p80hn5 — A fact from a public document follows that document's visibility
