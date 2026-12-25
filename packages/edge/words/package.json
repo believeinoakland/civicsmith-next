@@ -42,6 +42,7 @@
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/found-text-chain": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
+    "@civicsmith/intake-addresses": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
