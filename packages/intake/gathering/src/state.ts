@@ -218,10 +218,11 @@ export const sessionRefused = (ctx: CallContext): NotASession | null =>
 export const actRefused = (state: State, ctx: CallContext): NotASession | CapabilityMissing | null =>
   sessionRefused(ctx) ?? (state.given.contribute(ctx) ? null : "capability_missing");
 
-/** Whether a request that hasn't ended names this page, and so brings in what is to come of it. */
+/** Whether a request that hasn't ended names this page, and so brings in what is to come of it. One whose address was
+ *  cut back asks for nothing more. */
 export const isBrought = (rows: Rows, document: string): boolean =>
   rows(
-    sql`SELECT 1 FROM ${REQUEST} WHERE document = ${document} AND state NOT IN ('refused', 'expired', 'withdrawn') LIMIT 1`,
+    sql`SELECT 1 FROM ${REQUEST} WHERE document = ${document} AND address_cut = 0 AND state NOT IN ('refused', 'expired', 'withdrawn') LIMIT 1`,
   ).length > 0;
 
 // ---- positions of a page ----

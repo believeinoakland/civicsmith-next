@@ -54,7 +54,10 @@ export const follows = (state: State): FollowsFiling => ({
       awaitReading(state, open, filed, told);
       const [held] = rows(sql`SELECT state FROM ${PAGE} WHERE document = ${document}`);
       // A page read before has its parts, each settled once for whoever meets it.
-      if (held?.state !== "read") writeRead(state, tx, document, page, told?.rendered ?? null);
+      if (held?.state !== "read") {
+        const by = told?.rendered ?? null;
+        writeRead(state, tx, document, page, by === null ? null : { by, arrival: filed.arrival });
+      }
     } else if (archive !== null) writeArchive(state, tx, document, file, archive);
     return wholeness(rows, document, told?.request != null);
   },

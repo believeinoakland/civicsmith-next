@@ -8,11 +8,13 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { attempt, type Call, fetchedWhole, isLast, isSigned, orderOf } from "./attempt.ts";
+import { bringParts, type Left } from "./bringing.ts";
 import type { Work } from "./consumers.ts";
 import { fileCame, leaveForLogin, mine } from "./filed.ts";
 import { lookEnded } from "./looked.ts";
 import { type Attempted, type Came, nothing } from "./nothing.ts";
-import { come, type Held, hold, noteAsked, type Request, requestsOf } from "./requests.ts";
+import { wholeness } from "./pages.ts";
+import { come, type Held, hold, noteAsked, type Request, requestOf, requestsOf } from "./requests.ts";
 import { type Rows, rowsIn, type State } from "./state.ts";
 import { PAGE, PART, REQUEST } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -23,11 +25,11 @@ const DAY = 24 * HOUR;
 /** A claim outlives the longest call that makes one: one somebody waits on for seconds, or any other, which the platform
  *  ends after a quarter of an hour. */
 // canon:amzw46 — A claim carries its time and expires by itself
-const CLAIM = { short: 5 * MINUTE, long: 20 * MINUTE } as const;
+export const CLAIM = { short: 5 * MINUTE, long: 20 * MINUTE } as const;
 /** How long a request waits after the first and the second of its source's failures, or of our own stops. */
-const WAITS = [HOUR, DAY] as const;
+export const WAITS = [HOUR, DAY] as const;
 /** How long the consumer goes on taking up requests in one firing, and reads one file. */
-const FIRING = 150_000;
+export const FIRING = 150_000;
 
 // ---- one call's work ----
 
@@ -69,7 +71,7 @@ export async function workAt(state: State, call: Call, taken: Request): Promise<
     const { came } = tried;
     if (came.came !== "ready" && came.came !== "unchanged") break;
     const filed = await fileCame(state, call, taken, came);
-    if (filed.ok) return { ...WORKED, filed: filed.value };
+    if (filed.ok) return { ...WORKED, filed: await withParts(state, call, filed.value, taken.request) };
     if (filed.code === "gone") return WORKED;
     if (filed.code === "document_unknown") {
       // What the source was asked about is held no more, or stands for another address.
@@ -95,24 +97,42 @@ export async function workAt(state: State, call: Call, taken: Request): Promise<
   return { ...WORKED, refused: came.came === "order" ? came.code : null };
 }
 
-/** Goes on with a request whose document is in: what is left of its page is brought in by the consumer, or waits for its
- *  asker to sign in; the address itself is asked for no more. */
-async function workAtPage(state: State, { ctx }: Call, taken: Request): Promise<Worked> {
-  state.transact(ctx, (tx) => {
+/** Goes on with a request whose document is in: what is left of its page is brought in here where the call is signed in,
+ *  and else by the consumer; the address itself is asked for no more. */
+async function workAtPage(state: State, call: Call, taken: Request): Promise<Worked> {
+  const left = call.signIn === null ? null : await bringParts(state, call, taken);
+  if (left?.left === "order" && left.isUnasked) return { filed: null, refused: left.code, isUnasked: true };
+  state.transact(call.ctx, (tx) => {
     const r = mine(tx, taken);
-    if (r !== null) pageLeft(state, tx, r);
+    if (r !== null) pageLeft(state, tx, r, left);
     return accept(true);
   });
   return WORKED;
 }
-function pageLeft(state: State, tx: Transaction, r: Request): void {
+/** Leaves a request whose document is in: `captured`, or to its asker where what is left needs a sign-in, `left` saying
+ *  why the last call that was signed in brought in no more. */
+function pageLeft(state: State, tx: Transaction, r: Request, left: Left | null): void {
   r.stops = 0;
   come(state, tx, r, "captured", null);
-  leaveForLogin(state, tx, r);
+  if (left?.left === "waits") r.browser = left.browser;
+  leaveForLogin(state, tx, r, left?.left === "waits" ? left.until : null);
+}
+/** Brings in the parts of a page that a call has just filed signed in, and answers the filing as the page then is. */
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+async function withParts<F extends Captured | AlreadyHeld>(state: State, call: Call, filed: F, request: string): Promise<F> {
+  const r = requestOf(state.rows, request);
+  if (call.signIn === null || r?.state !== "needs_login" || r.document === null) return filed;
+  const left = await bringParts(state, call, r);
+  state.transact(call.ctx, (tx) => {
+    const now = requestOf(rowsIn(tx), request);
+    if (now?.state === "needs_login" && left.left === "waits") pageLeft(state, tx, now, left);
+    return accept(true);
+  });
+  return filed.outcome === "captured" ? { ...filed, page: wholeness(state.rows, filed.document) } : filed;
 }
 
 /** The codes by which a sign-in ended while it was used: what is left goes on once its member signs in anew. */
-const SIGNED_OUT: readonly OrderCode[] = ["opening_over", "not_remembered", "secret_other", "login_not_directed"];
+export const SIGNED_OUT: readonly OrderCode[] = ["opening_over", "not_remembered", "secret_other", "login_not_directed"];
 
 /** Writes what an attempt came to that filed nothing. */
 export function settle(state: State, tx: Transaction, ctx: CallContext, r: Request, tried: Attempted): void {
@@ -178,7 +198,7 @@ function orderRefused(state: State, tx: Transaction, ctx: CallContext, r: Reques
   pause(state, tx, r);
 }
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-function pause(state: State, tx: Transaction, r: Request): void {
+export function pause(state: State, tx: Transaction, r: Request): void {
   if (r.state === "working") noteAsked(state, r, cutOff(r));
   come(state, tx, r, "paused", r.by === "act" ? state.from(DAY) : null);
 }
@@ -188,8 +208,8 @@ function pause(state: State, tx: Transaction, r: Request): void {
 /** The pages of requests that captured them, of which parts are still to come. */
 const pagesToCome = (rows: Rows): string[] =>
   rows(
-    sql`SELECT DISTINCT r.document FROM ${PART} p JOIN ${REQUEST} r ON r.document = p.document WHERE p.capture IS NULL AND p.why IS NULL AND r.state = 'captured'
-      UNION SELECT r.document FROM ${PAGE} p JOIN ${REQUEST} r ON r.document = p.document WHERE p.state = 'unread' AND r.state = 'captured'`,
+    sql`SELECT DISTINCT r.document FROM ${PART} p JOIN ${REQUEST} r ON r.document = p.document WHERE p.capture IS NULL AND p.why IS NULL AND r.state = 'captured' AND r.address_cut = 0
+      UNION SELECT r.document FROM ${PAGE} p JOIN ${REQUEST} r ON r.document = p.document WHERE p.state = 'unread' AND r.state = 'captured' AND r.address_cut = 0`,
   ).map(({ document }) => String(document));
 /** The members' requests of which something is still to be done, which another's request alone may bring in not
  *  counted: those of one member, or of everyone. */
@@ -198,7 +218,7 @@ export function undone(rows: Rows, member: Actor | null): Request[] {
   return requestsOf(
     rows(
       sql`SELECT * FROM ${REQUEST} WHERE asked_by = 'member' AND (${member} IS NULL OR member = ${member}) AND (state IN ('waiting', 'working', 'needs_login')
-        OR (state = 'captured' AND document IN (SELECT value FROM json_each(${pages})))) ORDER BY n DESC`,
+        OR (state = 'captured' AND address_cut = 0 AND document IN (SELECT value FROM json_each(${pages})))) ORDER BY n DESC`,
     ),
   );
 }
@@ -207,7 +227,7 @@ export function leftBehind(state: State, rows: Rows): Set<string> {
   const pages = JSON.stringify(pagesToCome(rows));
   const members = rows(
     sql`SELECT DISTINCT member FROM ${REQUEST} WHERE asked_by = 'member' AND (state IN ('waiting', 'working', 'needs_login')
-      OR (state = 'captured' AND document IN (SELECT value FROM json_each(${pages}))))`,
+      OR (state = 'captured' AND address_cut = 0 AND document IN (SELECT value FROM json_each(${pages}))))`,
   );
   return new Set(
     members.map(({ member }) => String(member)).filter((one) => state.given.activeMember(one as Actor) === false),
@@ -308,7 +328,7 @@ function turnOf(state: State, tx: Transaction, ctx: CallContext, r: Request): Re
   }
   if (r.document !== null) {
     // Another member took it over once its document was in: what is to come of its page is all that is left.
-    pageLeft(state, tx, r);
+    pageLeft(state, tx, r, null);
     return null;
   }
   return take(state, tx, r, false);

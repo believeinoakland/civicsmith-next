@@ -9,7 +9,7 @@ import {
   markUnprotected,
   WORDS_MAX,
 } from "@civicsmith/intake-capture";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { Observation } from "@civicsmith/kernel-provenance";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { baseOf, type Call, charsetOf, ownAddress } from "./attempt.ts";
@@ -106,6 +106,7 @@ export async function fileCame(
     lookFiled(state, tx, ctx, r, filed, before);
     if (isUnprotected) markUnprotected(state.given.captureHold, tx, filed.document);
     Object.assign(r, { document: filed.document, served: filed.served, failures: 0, stops: 0, refusal: null });
+    r.arrival = filed.arrival;
     r.confirmed = filed.outcome === "already_held" ? filed.confirmed : null;
     // Its member is answered in their own call, and told by an item otherwise.
     r.toldByItem = r.by === "member" && ctx.caller !== r.member;
@@ -172,17 +173,17 @@ const cameOpenly = (state: State, document: Captured["document"]): boolean =>
 
 /** Leaves a request whose document is in to its asker, where what is to come of its page must be fetched signed in. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-export function leaveForLogin(state: State, tx: Transaction, r: Request): void {
+export function leaveForLogin(state: State, tx: Transaction, r: Request, until: Instant | null = null): void {
   if (r.place === null || r.document === null) return;
-  if ((wholeness(rowsIn(tx), r.document)?.outstanding ?? 0) > 0) come(state, tx, r, "needs_login", null);
+  if ((wholeness(rowsIn(tx), r.document)?.outstanding ?? 0) > 0) come(state, tx, r, "needs_login", until);
 }
-/** Brings the requests that waited for a sign-in to `captured` once nothing of their page is to come, whichever request
- *  brought it in. Called wherever a part of a page may have been settled. */
+/** Brings the requests that waited for a sign-in, or for another member to take them over, to `captured` once nothing of
+ *  their page is to come, whichever request brought it in. Called wherever a part of a page may have been settled. */
 export function pageCame(state: State, tx: Transaction, document: string): void {
   const rows = rowsIn(tx);
   if ((wholeness(rows, document)?.outstanding ?? 0) > 0) return;
   for (const r of requestsOf(
-    rows(sql`SELECT * FROM ${REQUEST} WHERE document = ${document} AND state = 'needs_login'`),
+    rows(sql`SELECT * FROM ${REQUEST} WHERE document = ${document} AND state IN ('needs_login', 'paused')`),
   ))
     come(state, tx, r, "captured", null);
 }

@@ -34,7 +34,8 @@ const OF_DOCUMENT = { bundleColumn: "document" } as const;
  *  in, `may_have_asked` whether its last attempt may have asked the source and `attempted` when that was. `file` is what
  *  a fetch of it holds that is not filed yet, as JSON (`Held` of `requests.ts`), and `visit` the leave its page was
  *  served with. `looks` are looks still to be given to the log, as JSON (`looked.ts`). `told_by_item` says that it ended,
- *  or came to need a login, in no call of its member's. */
+ *  or came to need a login, in no call of its member's. `arrival` is the arrival of its document that it made, and
+ *  `was_signed` whether it was ever signed in, though it goes on otherwise now. */
 export const REQUEST = table(
   "request",
   (t) => [
@@ -48,7 +49,7 @@ export const REQUEST = table(
       since TEXT NOT NULL, until TEXT, doing TEXT, browser TEXT, failures INTEGER NOT NULL DEFAULT 0,
       stops INTEGER NOT NULL DEFAULT 0, may_have_asked INTEGER NOT NULL DEFAULT 0, attempted TEXT, file TEXT, visit TEXT,
       document TEXT, confirmed TEXT, served TEXT, refusal TEXT, expires TEXT, ended INTEGER UNIQUE,
-      looks TEXT, told_by_item INTEGER NOT NULL DEFAULT 0)`,
+      looks TEXT, told_by_item INTEGER NOT NULL DEFAULT 0, arrival TEXT, was_signed INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_by_state ON ${t} (state, until)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     sql`CREATE INDEX ${t}_by_address ON ${t} (address)`,
@@ -112,8 +113,8 @@ export const PAGE = table(
 );
 
 /** A part a page names. `place` is where the page names it, or the stylesheet that does; `norm` its address as two are
- *  compared (`normalizeAddress`). One with neither a `capture` nor a `why` isn't settled. `served` is what was observed
- *  as it came, in JSON; `made` the document it was made. */
+ *  compared (`normalizeAddress`). One with neither a `capture` nor a `why` isn't settled. `served` is how it was served,
+ *  in JSON (`ServedAs` of `pages.ts`); `made` the document it was made. */
 export const PART = table(
   "part",
   (t) => [
