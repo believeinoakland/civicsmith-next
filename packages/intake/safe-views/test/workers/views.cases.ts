@@ -2,11 +2,10 @@
 // every state a view goes through.
 import assert from "node:assert/strict";
 import type { SafeViewRefused } from "@civicsmith/fleet-file-scanner";
-import { verdictNotes } from "@civicsmith/intake-file-safety";
 import { expungeDocument, limitToProjects } from "@civicsmith/intake-withholding";
 import { type Id, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { casesObject } from "@civicsmith/workers-test/cases";
+import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
 import {
   askSafeView,
   askWaitingView,
@@ -53,6 +52,31 @@ const leaves = (w: World, member: string): void => {
   const held = w.here.members.get(member);
   if (held !== undefined) held.active = false;
 };
+/** The case's bucket, with what is done before each call of it and what it is given, and after it. */
+function watched(
+  env: CasesEnv,
+  { before, after }: { readonly [When in "before" | "after"]?: (name: string) => Promise<void> | void },
+): CasesEnv {
+  const watch = <T extends object>(held: T): T =>
+    new Proxy(held, {
+      get: (target, name) => {
+        const own = Reflect.get(target, name) as unknown;
+        if (typeof own !== "function") return own;
+        // The one act that answers no promise.
+        if (name === "resumeMultipartUpload")
+          return (...given: readonly unknown[]) => watch(own.apply(target, given) as object);
+        return async (...given: readonly unknown[]) => {
+          await before?.(String(name));
+          const answer: unknown = await own.apply(target, given);
+          await after?.(String(name));
+          return answer;
+        };
+      },
+    });
+  return { ...env, FILES: watch(env.FILES) };
+}
+const expunge = (w: World, document: Id<string>) =>
+  w.done("ann", expungeDocument, { document, ground: { ground: "confidential" }, reason: "it must go" });
 const drawings = (w: World): number => w.scanner.called("safeView").length;
 
 export const Cases = casesObject({
@@ -355,16 +379,13 @@ export const Cases = casesObject({
       refusedWith(await w.ask("ann", askWaitingView, { item }), "not_a_session");
     },
 
-  // canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
-  "the storage failing is said, and nothing is taken for an empty file": async (state, env) => {
+  "the storage failing is said, and is taken neither for an empty file nor for another": async (state, env) => {
     const w = await world(state, env);
     const document = await w.scanned("ann", "the minutes");
     w.stored("files_unavailable");
     refusedWith(await w.ask("ann", safeView, { document, file: null, from: null }), "files_unavailable");
     refusedWith(await w.ask("ann", askSafeView, { document, file: null }), "files_unavailable");
-    const late = await w.scanned("ann", "a later file");
-    const notes = await w.done("ann", verdictNotes, { document: late, file: null, after: null, limit: 9 });
-    assert.ok(notes.items.every(({ looked }) => looked !== "structure"));
+    assert.equal(await w.why(document), null);
   },
 
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
@@ -375,7 +396,16 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     const [picture, other] = [await png(6, 4), await png(8, 2)];
-    const texts = { "the minutes": "other words", "a,b\n1,2\n": "a,b\n1,3\n" };
+    const long = "a".repeat(5 * VIEW_LIMITS.textCharacters);
+    const texts = {
+      "the minutes": "other words",
+      "a,b\n1,2\n": "a,b\n1,3\n",
+      // One longer than a view holds, others only past what is shown of it.
+      [long]: `${long.slice(1)}b`,
+      "the minutes of May": "the minutes",
+      // Of a kind that has no view.
+      "\u0001\u0000\u0002\u0003": "\u0001\u0000\u0002\u0004",
+    };
     const drawn = await w.scanned("ann", picture);
     await ask(w, drawn);
     w.stored(other);
@@ -412,6 +442,13 @@ export const Cases = casesObject({
     await w.pass(WEEK);
     assert.equal(await w.why(document), "file_altered");
     assert.equal((await look(w, document)).view, "pages");
+    // What is held now is of a kind that has no view, which is found by a look.
+    const other = await w.scanned("ann", pdf(9));
+    await ask(w, other);
+    await w.settle();
+    w.stored(new Uint8Array(pdf(9).length));
+    assert.equal((await look(w, other)).view, "pages");
+    assert.equal(await w.why(other), "file_altered");
   },
 
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
@@ -503,21 +540,17 @@ export const Cases = casesObject({
     env,
   ) => {
     let removing: (() => Promise<void>) | null = null;
-    const bucket = new Proxy(env.FILES, {
-      get: (files, name) => {
-        const held = Reflect.get(files, name) as unknown;
-        if (typeof held !== "function") return held;
-        return async (...given: readonly unknown[]) => {
+    const w = await world(
+      state,
+      watched(env, {
+        before: async (name) => {
           const first = name === "delete" ? removing : null;
-          if (first !== null) {
-            removing = null;
-            await first();
-          }
-          return held.apply(files, given);
-        };
-      },
-    });
-    const w = await world(state, { ...env, FILES: bucket });
+          if (first === null) return;
+          removing = null;
+          await first();
+        },
+      }),
+    );
     const [gone, kept] = [await w.scanned("ann", pdf(), LIMITED), await w.scanned("cy", pdf())];
     await ask(w, gone);
     await w.settle();
@@ -534,7 +567,7 @@ export const Cases = casesObject({
       while ((await look(w, kept)).view !== "pages") await new Promise((resolve) => setTimeout(resolve, 1));
     };
     await ask(w, kept);
-    await w.done("ann", expungeDocument, { document: gone, ground: { ground: "confidential" }, reason: "it must go" });
+    await expunge(w, gone);
     await w.settle();
     assert.equal(removing, null);
     const shown = await look(w, kept);
@@ -559,16 +592,14 @@ export const Cases = casesObject({
     await w.settle();
     const view = await look(w, second);
     const drawn = view.view === "pages" ? view.digest : assert.fail(view.view);
-    const gone = (document: Id<string>) =>
-      w.done("ann", expungeDocument, { document, ground: { ground: "confidential" }, reason: "it must go" });
-    await gone(first);
+    await expunge(w, first);
     assert.deepEqual(w.keeps(SAFE_VIEWS_PACKAGE, first), []);
     await w.purge(third);
     assert.deepEqual(w.keeps(SAFE_VIEWS_PACKAGE, third), []);
     await w.pass(2 * HOUR);
     value(await bytesFor(w, "cy", second));
     assert.equal(await w.holdsDerived(drawn), true);
-    await gone(second);
+    await expunge(w, second);
     await w.pass(2 * HOUR);
     assert.equal(await w.holdsDerived(drawn), false);
   },
@@ -588,17 +619,95 @@ export const Cases = casesObject({
       refusedWith(await looked, "document_unknown");
       const drawn = await w.scanned("ann", pdf());
       w.scanner.answers.safeView = async () => {
-        await w.done("ann", expungeDocument, {
-          document: drawn,
-          ground: { ground: "confidential" },
-          reason: "it must go",
-        });
+        await expunge(w, drawn);
         return pdfView("%PDF-1.7 a view");
       };
       await ask(w, drawn);
       await w.settle();
       assert.deepEqual(w.keeps(SAFE_VIEWS_PACKAGE, drawn), []);
-      await w.pass(2 * HOUR);
       assert.equal(await w.holdsDerived(sha256("%PDF-1.7 a view")), false);
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "the bytes of a view go though its document is expunged as they are put, or others of the same were just removed":
+    async (state, env) => {
+      const at: { before?: () => Promise<void>; after?: () => void } = {};
+      const w = await world(
+        state,
+        watched(env, {
+          before: async (name) => {
+            if (name === "put") await at.before?.();
+          },
+          after: (name) => {
+            if (name === "delete") at.after?.();
+          },
+        }),
+      );
+      const digest = sha256("%PDF-1.7 a view");
+      const [first, second, third] = [
+        await w.scanned("ann", pdf(1)),
+        await w.scanned("ann", pdf(2)),
+        await w.scanned("ann", pdf(3)),
+      ];
+      await ask(w, first);
+      at.before = async () => {
+        delete at.before;
+        await expunge(w, first);
+      };
+      await w.settle();
+      assert.equal(at.before, undefined);
+      assert.equal(await w.holdsDerived(digest), false);
+
+      await ask(w, second);
+      await w.settle();
+      assert.equal((await look(w, second)).view, "pages");
+      // The third's view is drawn, and its bytes come only once those of the second's are removed.
+      await w.pass(2 * HOUR);
+      const removed = new Promise<void>((resolve) => {
+        at.after = resolve;
+      });
+      w.scanner.answers.safeView = async () => {
+        await removed;
+        return pdfView("%PDF-1.7 a view");
+      };
+      await ask(w, third);
+      await expunge(w, second);
+      await w.settle();
+      assert.equal((await look(w, third)).view, "pages");
+      await expunge(w, third);
+      await w.settle();
+      assert.equal(await w.holdsDerived(digest), false);
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a view that breaks off leaves none of its parts, and one being read is handed on no further once it may not be seen":
+    async (state, env) => {
+      const calls: string[] = [];
+      const w = await world(state, watched(env, { after: (name) => void calls.push(name) }));
+      const called = (name: string) => calls.filter((one) => one === name).length;
+      const body = new Uint8Array(20 * 1_048_576).fill(66);
+      const document = await w.scanned("ann", pdf());
+      calls.length = 0;
+      w.scanner.answers.safeView = () => {
+        let sent = 0;
+        const pdf = new ReadableStream<Uint8Array>({
+          pull: (controller) => {
+            sent += 1;
+            if (sent > 10) controller.error(new Error("cut off"));
+            else controller.enqueue(body.slice(0, 1_048_576));
+          },
+        });
+        return pdfView(body, { pdf });
+      };
+      await ask(w, document);
+      await w.settle();
+      assert.deepEqual([called("createMultipartUpload"), called("abort")], [1, 1]);
+
+      w.scanner.answers.safeView = () => pdfView(body, {}, 20);
+      await w.pass(10 * MINUTE);
+      const handed = value(await bytesFor(w, "cy", document)).bytes[Symbol.asyncIterator]();
+      assert.equal((await handed.next()).done, false);
+      await w.done("ann", limitToProjects, { documents: [document], projects: [TIPS], reason: "I was asked to" });
+      await assert.rejects(async () => handed.next());
     },
 });

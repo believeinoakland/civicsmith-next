@@ -41,7 +41,7 @@ No table is exported: a view is made again where it is asked for.
 - `src/view.ts` is the whole life of a view: what a look answers, asking, making, judging and handing over. `src/kinds.ts` says what a view of each kind of file is made from, and reads cells, characters and pictures.
 - A view's row is claimed by moving its due time past the longest its making may take (`src/claims.ts`), and is waited for with `ViewsState.within`. What outlasts its wait goes on under its name, and arms the alarm as it ends.
 - `doubted` is a row's state while file safety is to say whether the bytes read were the file's. The instant is kept before it is asked, so a run cut short asks with the same one.
-- `src/derived.ts` puts a view's bytes under their digest and removes those that no view names. A file put while the same one was being removed may have gone with it: `isPut` tells, and the view is made again.
+- `src/derived.ts` puts a view's bytes under their digest and removes those that no view names. A view names its file (`digest`) before that is put, once the file has been asked for again. So nothing removes it meanwhile, and forgetting the view lets it go. A removal takes the name from every view that came to have it meanwhile, and such a view is made again. While something may still be put under a digest (`put_until`), its row stays, and what arrives after a removal is removed too.
 - The tests are `test/workers/`, over the real `intake/file-safety` and capture, with a storage and a scanner that answer as a case has them (`support.ts`, `scanner.ts`). They begin with the world of `tools/world`, and start capture and file safety themselves, since there no package but its own forgets a document.
 
 ## Dependencies

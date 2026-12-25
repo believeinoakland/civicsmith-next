@@ -17,7 +17,7 @@ import type { FileSafety, FileSafetyStart } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
 import { timer } from "./platform.ts";
-import { COUNT, DERIVED, MARK } from "./tables.ts";
+import { COUNT, MARK } from "./tables.ts";
 import { at, HOUR } from "./values.ts";
 
 /** What this package counts of itself, by the names a log tool is sent it under. */
@@ -155,18 +155,6 @@ export function count(state: SafetyState, tx: Transaction, kind: OwnFigure, by =
     sql`INSERT INTO ${COUNT} (hour, kind, figure) VALUES (${hour}, ${kind}, ${by}) ON CONFLICT (hour, kind) DO UPDATE SET figure = figure + ${by}`,
   );
   runIn(tx, sql`DELETE FROM ${COUNT} WHERE hour < ${hour - FIGURES_KEPT_MS}`);
-}
-
-/** Says, before a derived file is put, that it is: so that one nothing comes to name is found and removed. */
-// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export function putting(state: SafetyState, digest: Sha256Hex): void {
-  const from = state.now() + HOUR;
-  state.write(null, (tx) =>
-    runIn(
-      tx,
-      sql`INSERT INTO ${DERIVED} (digest, loose_from) VALUES (${digest}, ${from}) ON CONFLICT (digest) DO UPDATE SET loose_from = ${from}`,
-    ),
-  );
 }
 
 export const digestOf = (value: unknown): Sha256Hex => must(parseSha256(value), "a digest file safety keeps");

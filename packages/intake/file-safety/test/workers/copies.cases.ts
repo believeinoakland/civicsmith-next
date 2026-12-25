@@ -271,6 +271,15 @@ export const Cases = casesObject({
       assert.ok(!everyRow(w).includes(open_));
       await w.pass(2 * HOUR);
       assert.equal(await w.holdsDerived(sha256(COPY)), false);
+      // One whose copy is being made keeps none of it either.
+      const late = await w.scanned("ann", "a file");
+      w.scanner.answers.rebuild = async () => {
+        await gone(late);
+        return rebuilt(COPY);
+      };
+      value(await ask(w, "ann", late, tool));
+      await w.settle();
+      assert.equal(await w.holdsDerived(sha256(COPY)), false);
     },
 
   // canon:0c6kn6 — Purge

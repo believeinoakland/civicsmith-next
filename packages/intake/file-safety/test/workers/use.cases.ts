@@ -695,6 +695,8 @@ export const Cases = casesObject({
     const document = await w.scanned("ann", "the minutes");
     assert.equal(await w.why(document), "file_unreadable");
     assert.equal(w.scanner.called("scan").length, 0);
+    const notes = await w.done("ann", verdictNotes, { document, file: null, after: null, limit: 9 });
+    assert.ok(notes.items.every(({ looked }) => looked !== "structure"));
     Object.assign(w.start, { raw });
     await w.pass(10 * MINUTE);
     assert.equal(await w.why(document), null);

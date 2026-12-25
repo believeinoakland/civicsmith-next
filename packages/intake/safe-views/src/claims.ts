@@ -1,6 +1,6 @@
 // A view claimed for one run: its due time is moved past the longest its making may take, under a mark, so that a run
 // cut short leaves a view that is taken up again, and one that overlaps it takes another.
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { runIn, type ViewsState } from "./state.ts";
 import { VIEW } from "./tables.ts";
 import { CLAIM_MS } from "./values.ts";
@@ -23,4 +23,19 @@ export function claimDue(state: ViewsState): Claimed | null {
     runIn(tx, sql`UPDATE ${VIEW} SET due = ${now + CLAIM_MS}, claim = ${mark} WHERE view_no = ${no}`),
   );
   return { row, mark, name };
+}
+
+/** Does work on a claimed view in one transaction, where the claim is still its own, and answers whether it was. */
+export function ifMine(
+  state: ViewsState,
+  { row, mark }: Claimed,
+  work: (tx: Transaction, no: number) => void,
+): boolean {
+  const no = Number(row.view_no);
+  let isMine = false;
+  state.write((tx) => {
+    isMine = runIn(tx, sql`SELECT 1 AS mine FROM ${VIEW} WHERE view_no = ${no} AND claim = ${mark}`).length > 0;
+    if (isMine) work(tx, no);
+  });
+  return isMine;
 }

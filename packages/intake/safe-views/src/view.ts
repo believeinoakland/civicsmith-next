@@ -15,9 +15,9 @@ import {
   viewMade,
 } from "@civicsmith/intake-file-safety";
 import type { ArgumentsMalformed, NotASession } from "@civicsmith/kernel-authority";
-import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Id, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type FilesUnavailable, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type FilesUnavailable, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   DrawingFailed,
   ItemUnknown,
@@ -27,9 +27,9 @@ import type {
   ViewShown,
   WaitingView,
 } from "../contract.ts";
-import { type Claimed, claimDue } from "./claims.ts";
-import { derivedPieces, isPut, putStream, putWhole } from "./derived.ts";
-import { cellsOf, type From, redrawn, type Shows, showsOf, textOf } from "./kinds.ts";
+import { type Claimed, claimDue, ifMine } from "./claims.ts";
+import { derivedPieces, letGo, type Making, putStream, putWhole } from "./derived.ts";
+import { cellsOf, type From, isItself, redrawn, type Shows, showsOf, textOf } from "./kinds.ts";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, ownSession, runIn, type ViewsState } from "./state.ts";
 import { VIEW } from "./tables.ts";
@@ -95,17 +95,27 @@ function waitingSubject(
 /** Whether file safety holds the file because its bytes are others: no view of it is made meanwhile. */
 const isAltered = (use: FileUse | null): boolean => use?.use === "held" && use.why === "file_altered";
 
+/** A file's source, and whether what is held in its place was found to be shorter, and so to be other bytes. */
+type Source = RangeSource & { readonly isShort: () => boolean };
+
 /** A file as it is, by ranges, whether or not it may be used. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
-const sourceOf = (state: ViewsState, { file, bytes }: OfBytes): RangeSource => ({
-  size: bytes,
-  read: async (offset, length) => {
-    if (length === 0) return new Uint8Array();
-    const got = await state.given.files.read(file, offset, length);
-    if (!got.ok) throw new Error(`safe views: the file could not be read (${got.code})`);
-    return got.value;
-  },
-});
+function sourceOf(state: ViewsState, { file, bytes }: OfBytes): Source {
+  let isShort = false;
+  return {
+    size: bytes,
+    isShort: () => isShort,
+    read: async (offset, length) => {
+      if (length === 0) return new Uint8Array();
+      const got = await state.given.files.read(file, offset, length);
+      if (!got.ok && got.code !== "range_malformed")
+        throw new Error(`safe views: the file could not be read (${got.code})`);
+      const read = got.ok ? got.value : new Uint8Array();
+      isShort ||= read.length < Math.min(length, bytes - offset);
+      return read;
+    },
+  };
+}
 
 const viewRow = (state: ViewsState, { subject, file }: Subject): Row | null =>
   state.row(sql`SELECT * FROM ${VIEW} WHERE subject = ${subject} AND file = ${file}`);
@@ -134,7 +144,7 @@ function standing(row: Row | null): ViewShown {
   }
 }
 
-/** What is shown of a file held because its bytes are others: only a view made while they were its own. */
+/** What is shown of a file whose bytes are others: only a view made while they were its own. */
 // canon:2ssvay — A held file still has its safe view
 function whileAltered(state: ViewsState, of: Subject): ViewShown {
   const made = viewRow(state, of);
@@ -159,8 +169,11 @@ async function readNow(
   };
   try {
     switch (shows.by) {
-      case "none":
-        return accept(NONE(shows.why));
+      case "none": {
+        // A view is made of the file's own bytes alone, so one that was made says that its kind has one.
+        const isOwn = viewRow(state, of)?.state !== "made" && (await isItself(source, of.file));
+        return accept(NONE(isOwn ? shows.why : "file_altered"));
+      }
       case "text":
         return accept(await text(shows.kind, NONE("kind_not_shown")));
       case "cells": {
@@ -190,31 +203,34 @@ async function view<S extends Subject, C extends string>(
   const first = ask();
   if (!first.ok) return first;
   if (isAltered(first.value.use)) return altered(first.value);
-  const shows = await showsOf(sourceOf(state, first.value), first.value.mediaType);
+  const source = sourceOf(state, first.value);
+  const shows = await showsOf(source, first.value.mediaType);
   const second = ask();
   if (!second.ok) return second;
   const of = second.value;
   if (isAltered(of.use)) return altered(of);
-  if (!shows.ok) return refuse("files_unavailable");
-  if (!isRead(shows.value)) {
+  if (!shows.ok && !source.isShort()) return refuse("files_unavailable");
+  const read = shows.ok ? shows.value : null;
+  if (read !== null && !isRead(read)) {
     if (begins) begin(state, of);
     return accept({ of, shown: standing(viewRow(state, of)) });
   }
   const began = state.now();
-  const shown = await readNow(state, of, shows.value, from);
+  const shown = read === null ? accept(NONE("file_altered")) : await readNow(state, of, read, from);
   const third = ask();
   if (!third.ok) return third;
   if (isAltered(third.value.use)) return altered(third.value);
   if (!shown.ok) return shown;
   const isDoubted = shown.value.view === "none" && shown.value.why === "file_altered";
-  if (!isDoubted || of.document === null) return accept({ of: third.value, shown: shown.value });
+  if (!isDoubted) return accept({ of: third.value, shown: shown.value });
+  if (of.document === null) return altered(third.value);
   // Whether the bytes stored are the file's is not said here: the package that alone withdraws a file reads it.
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
   const judged = await judgeBytes(state.given.safety, ctx, of.document, of.file, at(began));
   const last = ask();
   if (!last.ok) return last;
   if (!judged.ok || judged.value === "captured") return refuse("files_unavailable");
-  return accept({ of: last.value, shown: shown.value });
+  return altered(last.value);
 }
 
 /** Asks for a view that nobody asked for yet, or whose making was given up. It keeps nothing of who asked, or when. */
@@ -268,7 +284,7 @@ type OfBytes = Pick<Subject, "file" | "bytes" | "mediaType">;
 type Made =
   | { readonly made: ViewShown; readonly digest: Sha256Hex; readonly size: number }
   | { readonly none: Exclude<NoView, "not_drawn">; readonly cause?: NotRenderableCause }
-  | { readonly failed: DrawingFailed; readonly again: boolean };
+  | { readonly failed: DrawingFailed; readonly again: boolean; readonly digest?: Sha256Hex };
 
 export async function makeViews(state: ViewsState, ctx: CallContext, until: number): Promise<boolean> {
   let did = false;
@@ -303,18 +319,10 @@ async function workOn(state: ViewsState, ctx: CallContext, claimed: Claimed): Pr
   // When the reading began is kept before file safety is asked, so that a run cut short is gone on with.
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   ifMine(state, claimed, (tx, no) =>
-    runIn(tx, sql`UPDATE ${VIEW} SET state = 'doubted', doubted_from = ${began} WHERE view_no = ${no}`),
+    runIn(tx, sql`UPDATE ${VIEW} SET state = 'doubted', digest = NULL, doubted_from = ${began} WHERE view_no = ${no}`),
   );
   await settle(state, ctx, claimed, began);
 }
-
-/** Does work on a claimed view in one transaction, where the claim is still its own. */
-const ifMine = (state: ViewsState, { row, mark }: Claimed, work: (tx: Transaction, no: number) => void): void =>
-  state.write((tx) => {
-    const no = Number(row.view_no);
-    if (runIn(tx, sql`SELECT 1 AS mine FROM ${VIEW} WHERE view_no = ${no} AND claim = ${mark}`).length > 0)
-      work(tx, no);
-  });
 
 /** Has file safety say whether bytes that were not the file's are still held, and takes up what it answers. */
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
@@ -343,58 +351,71 @@ async function make(state: ViewsState, ctx: CallContext, claimed: Claimed): Prom
   const first = stillOf(state, ctx, claimed);
   if (first === null) return null;
   if (first === "file_altered") return { none: first };
-  const shows = await showsOf(sourceOf(state, first), first.mediaType);
+  const source = sourceOf(state, first);
+  const shows = await showsOf(source, first.mediaType);
   const of = stillOf(state, ctx, claimed);
   if (of === null) return null;
   if (of === "file_altered") return { none: of };
-  if (!shows.ok) return { failed: "file-unreadable", again: true };
+  if (!shows.ok) return source.isShort() ? { none: "file_altered" } : { failed: "file-unreadable", again: true };
   // The same bytes are always of one kind: where nothing is to be drawn any more, others were read.
   if (isRead(shows.value)) return { none: "file_altered" };
-  return shows.value.by === "pages" ? drawPages(state, of, shows.value.route) : drawPicture(state, of);
+  const making: Making = { claimed, isStill: () => typeof stillOf(state, ctx, claimed) === "object" };
+  return shows.value.by === "pages" ? drawPages(state, making, of, shows.value.route) : drawPicture(state, making, of);
 }
 
 /** Ends the making of a claimed view, writing what it came to. One of a document held no more goes, one of a file held
- *  as altered is not kept, and one forgotten or taken up by another run is that one's: what was put for it goes by
- *  itself. */
+ *  as altered is not kept, and one forgotten or taken up by another run is that one's. What was put for one that isn't
+ *  kept goes at the next run. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 function end(state: ViewsState, ctx: CallContext, claimed: Claimed, came: Made | null): void {
   const still = stillOf(state, ctx, claimed);
   const { row } = claimed;
-  ifMine(state, claimed, (tx, no) => {
-    const none = (why: NoView, cause: NotRenderableCause | null, failed: DrawingFailed | null) =>
+  const put = came !== null && "digest" in came ? came.digest : undefined;
+  const isMine = ifMine(state, claimed, (tx, no) => {
+    const named = textOrNull<Sha256Hex>(runIn(tx, sql`SELECT digest FROM ${VIEW} WHERE view_no = ${no}`)[0]?.digest);
+    if (came !== null && "made" in came && typeof still === "object" && still !== null && named === came.digest) {
       runIn(
         tx,
-        sql`UPDATE ${VIEW} SET state = 'none', due = NULL, claim = NULL, doubted_from = NULL, failed = ${failed}, why = ${why}, cause = ${cause} WHERE view_no = ${no}`,
-      );
-    if (came === null || still === null) return runIn(tx, sql`DELETE FROM ${VIEW} WHERE view_no = ${no}`);
-    if (still === "file_altered") return none(still, null, null);
-    if ("none" in came) return none(came.none, came.cause ?? null, null);
-    if ("made" in came) {
-      if (!isPut(tx, came.digest))
-        return runIn(tx, sql`UPDATE ${VIEW} SET claim = NULL, due = ${state.now()} WHERE view_no = ${no}`);
-      runIn(
-        tx,
-        sql`UPDATE ${VIEW} SET state = 'made', due = NULL, claim = NULL, failed = NULL, shown = ${written(came.made)}, digest = ${came.digest}, size = ${came.size} WHERE view_no = ${no}`,
+        sql`UPDATE ${VIEW} SET state = 'made', due = NULL, claim = NULL, failed = NULL, shown = ${written(came.made)}, size = ${came.size} WHERE view_no = ${no}`,
       );
       return viewMade(state.given.safety, tx);
     }
+    if (named !== null) letGo(state, tx, named);
+    const none = (why: NoView, cause: NotRenderableCause | null, failed: DrawingFailed | null) =>
+      runIn(
+        tx,
+        sql`UPDATE ${VIEW} SET state = 'none', due = NULL, claim = NULL, digest = NULL, doubted_from = NULL, failed = ${failed}, why = ${why}, cause = ${cause} WHERE view_no = ${no}`,
+      );
+    if (still === null) return runIn(tx, sql`DELETE FROM ${VIEW} WHERE view_no = ${no}`);
+    if (still === "file_altered") return none(still, null, null);
+    // Its file was removed as it was put, or was held no more for a moment: it is made again.
+    if (came === null || "made" in came)
+      return runIn(
+        tx,
+        sql`UPDATE ${VIEW} SET state = 'asked', claim = NULL, digest = NULL, doubted_from = NULL, due = ${state.now()} WHERE view_no = ${no}`,
+      );
+    if ("none" in came) return none(came.none, came.cause ?? null, null);
     const tries = Number(row.tries) + 1;
     if (!came.again || tries >= TRIES_MOST) return none("not_drawn", null, came.failed);
     return runIn(
       tx,
-      sql`UPDATE ${VIEW} SET state = 'asked', claim = NULL, doubted_from = NULL, tries = ${tries}, failed = ${came.failed}, due = ${state.now() + retryAfter(tries - 1)} WHERE view_no = ${no}`,
+      sql`UPDATE ${VIEW} SET state = 'asked', claim = NULL, digest = NULL, doubted_from = NULL, tries = ${tries}, failed = ${came.failed}, due = ${state.now() + retryAfter(tries - 1)} WHERE view_no = ${no}`,
     );
   });
+  if (!isMine && put !== undefined) state.write((tx) => letGo(state, tx, put));
 }
 
-async function drawPages(state: ViewsState, of: OfBytes, route: SafeViewRoute): Promise<Made> {
+async function drawPages(state: ViewsState, making: Making, of: OfBytes, route: SafeViewRoute): Promise<Made | null> {
   // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
   const drawn = await state.given.scanner.safeView({ target: state.given.files.target(of.file, of.bytes), route });
   if (!drawn.ok) return refusedDrawing(drawn);
   const digest = digestOf(drawn.digest);
-  const put = await putStream(state, digest, drawn.pdf);
-  if (!put.ok)
-    return { failed: put.code === "files_unavailable" ? "store-unavailable" : "drawing-failed", again: true };
+  const put = await putStream(state, making, digest, drawn.pdf);
+  if (!put.ok) {
+    if (put.code === "gone") return null;
+    const failed = put.code === "files_unavailable" ? "store-unavailable" : "drawing-failed";
+    return { failed, again: true, digest };
+  }
   const { pages, sourcePages, sourcePagesExact, truncated } = drawn;
   const made: ViewShown = { view: "pages", digest, pages, sourcePages, sourcePagesExact, more: truncated };
   return { made, digest, size: put.value };
@@ -421,7 +442,7 @@ function refusedDrawing(refused: SafeViewRefused): Made {
   }
 }
 
-async function drawPicture(state: ViewsState, of: OfBytes): Promise<Made> {
+async function drawPicture(state: ViewsState, making: Making, of: OfBytes): Promise<Made | null> {
   let drawn: Awaited<ReturnType<typeof redrawn>>;
   try {
     drawn = await redrawn(sourceOf(state, of), of.file);
@@ -430,21 +451,35 @@ async function drawPicture(state: ViewsState, of: OfBytes): Promise<Made> {
   }
   if (typeof drawn === "string") return { none: drawn };
   if (drawn === null) return { none: "not_drawable", cause: "conversion-failed" };
-  const put = await putWhole(state, drawn.bytes);
-  if (!put.ok) return { failed: "store-unavailable", again: true };
   const { width, height, bytes } = drawn;
-  return { made: { view: "picture", digest: put.value, width, height }, digest: put.value, size: bytes.length };
+  const digest = sha256(bytes);
+  const put = await putWhole(state, making, digest, bytes);
+  if (!put.ok) return put.code === "gone" ? null : { failed: "store-unavailable", again: true, digest };
+  return { made: { view: "picture", digest, width, height }, digest, size: put.value };
 }
 
 // ---- handing it over ----
 
-function opened(state: ViewsState, of: Subject): Outcome<DerivedOpened, NotMade> {
+/** The bytes of a view that was made, each piece handed on only where the file is still one that the call may see. */
+function opened<C extends string>(
+  state: ViewsState,
+  ctx: CallContext,
+  ask: () => Outcome<Subject, C>,
+): Outcome<DerivedOpened, NotASession | NotMade | C> {
+  if (!ownSession(state, ctx)) return refuse("not_a_session");
+  const found = ask();
+  if (!found.ok) return found;
+  const of = found.value;
   const row = viewRow(state, of);
   if (row === null || row.state !== "made" || row.digest === null) return refuse("not_made");
   const [digest, size] = [digestOf(row.digest), Number(row.size)];
+  const mayHave = (): boolean => {
+    const still = ownSession(state, ctx) ? ask() : null;
+    return still?.ok === true && still.value.file === of.file;
+  };
   const isPicture = jsonOrNull<ViewShown>(row.shown)?.view === "picture";
   return accept({
-    bytes: derivedPieces(state, digest, size),
+    bytes: derivedPieces(state, digest, size, mayHave),
     size,
     digest,
     mediaType: isPicture ? "image/png" : "application/pdf",
@@ -456,9 +491,7 @@ export function safeViewBytes(
   ctx: CallContext,
   asked: FileAsked,
 ): Outcome<DerivedOpened, NotASession | DocumentUnknown | FileUnknown | NotMade> {
-  if (!ownSession(state, ctx)) return refuse("not_a_session");
-  const of = fileSubject(state, ctx, asked);
-  return of.ok ? opened(state, of.value) : of;
+  return opened(state, ctx, () => fileSubject(state, ctx, asked));
 }
 
 export function waitingViewBytes(
@@ -466,7 +499,5 @@ export function waitingViewBytes(
   ctx: CallContext,
   item: Id<string>,
 ): Outcome<DerivedOpened, NotASession | ItemUnknown | NothingWaits | NotMade> {
-  if (!ownSession(state, ctx)) return refuse("not_a_session");
-  const of = waitingSubject(state, ctx, item);
-  return of.ok ? opened(state, of.value) : of;
+  return opened(state, ctx, () => waitingSubject(state, ctx, item));
 }

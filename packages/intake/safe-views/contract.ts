@@ -15,7 +15,7 @@
 //
 // **What a view goes through.** A document's file and a waiting one have a view each, though their bytes are the same.
 // A view of cells or of characters is read from the file as it is looked at and goes through nothing (below), and a
-// file whose kind has no view is answered so each time. One of pages, or a picture, has these states, by what
+// file whose kind has no view is answered so at each look. One of pages, or a picture, has these states, by what
 // `ViewShown` says.
 // - `not_begun`: nobody asked. Asking (`askSafeView`, `askWaitingView`) begins it; looking does not.
 // - `waiting`: asked for. `file-view` takes it up under a claim, and it ends as made, as one of `none`, or as failed.
@@ -39,11 +39,13 @@
 //   (`forgetWaiting`). The view goes in that transaction, and what was being made for it is kept no more. Its bytes
 //   go at the next run of `view-clear`, unless another view's are the same.
 //
-// **A look at cells or characters that reads other bytes than the file's** keeps nothing here. For a document's file it
-// asks `judgeBytes` likewise. At `altered` and `under_way` it answers `none` for `file_altered`, that look alone: what
-// is under way `intake/file-safety` ends by itself, and withdraws the file where it is so, whether or not anyone looks
-// again. At `captured`, and where the storage does not answer or has no such file, the look is refused with
-// `files_unavailable`, and the next one reads anew. For a waiting file it answers `none` for `file_altered`.
+// **A look that reads other bytes than the file's** keeps nothing here. One at cells or characters reads the whole file.
+// So does one at a file whose kind has no view, up to the size that cells are shown of; past that it goes by the kind
+// of what is held, unless a view was made. Of other bytes it answers a view made before, or `none` for `file_altered`,
+// that look alone; but for a document's file it asks `judgeBytes` likewise, and answers so at `altered` and `under_way`:
+// what is under way `intake/file-safety` ends by itself, and withdraws the file where it is so, whether or not anyone
+// looks again. At `captured`, and where the storage does not answer or has no such file, the look is refused with
+// `files_unavailable`, and the next one reads anew.
 
 import type {
   FileScanner,
@@ -298,7 +300,8 @@ export const askSafeView: Op<
 > = askSafeViewImpl;
 
 /** Takes the handle, the context of a member's call and a file, and hands over its view of pages or its picture, or
- *  refuses. Nothing records it. */
+ *  refuses. The bytes end in an error, and never short, where one can't be read, or where the call may see the document
+ *  no longer. Nothing records it. */
 // canon:mmht2j — Safe view
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 export const safeViewBytes: (
@@ -382,7 +385,7 @@ export const askWaitingView: Op<
 > = askWaitingViewImpl;
 
 /** Takes the handle, the context of a member's call and an inbox item, and hands over the view of pages or the picture
- *  made of the file that waits with it, or refuses. Nothing records it. */
+ *  made of the file that waits with it, or refuses. The bytes end as those of `safeViewBytes` do. Nothing records it. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 export const waitingViewBytes: (

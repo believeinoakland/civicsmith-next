@@ -14,7 +14,12 @@ type Kept = {
 };
 
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
-const table = (name: string, kept: Kept, statements: Migration["statements"]): TableDeclaration =>
+const table = (
+  name: string,
+  kept: Kept,
+  statements: Migration["statements"],
+  later: readonly Migration[] = [],
+): TableDeclaration =>
   must(
     declareTable({
       name,
@@ -24,7 +29,7 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
       exportClass: kept.exportClass ?? "never",
       derivedFrom: [],
       bundleColumn: kept.ofDocument === true ? "document" : null,
-      migrations: [{ step: 1, statements }],
+      migrations: [{ step: 1, statements }, ...later],
     }),
     `the table ${name}`,
   );
@@ -120,19 +125,23 @@ export const SUBMITTED = table("submitted", { key: ["submitted_no"], ofDocument:
   sql`CREATE INDEX ${t}_by_due ON ${t} (due)`,
 ]);
 
-/** The safe copy asked for of each file: the tools given; and once made, what it is and when it was last found clean. */
+/** The safe copy asked for of each file: the tools given; the file of its bytes, from before that is put; and once made,
+ *  what it is and when it was last found clean. */
 export const COPY = table("copy", { key: ["document", "file"], ofDocument: true }, (t) => [
   sql`CREATE TABLE ${t} (copy_no INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, file TEXT NOT NULL, state TEXT NOT NULL, since TEXT NOT NULL, was_open INTEGER NOT NULL, tools TEXT NOT NULL, due INTEGER, claim TEXT, tries INTEGER NOT NULL DEFAULT 0, tool TEXT, digest TEXT, size INTEGER, media_type TEXT, removed TEXT, removed_in_all INTEGER, made TEXT, clean_at INTEGER, note TEXT, why TEXT, UNIQUE (document, file))`,
   sql`CREATE INDEX ${t}_by_due ON ${t} (due) WHERE due IS NOT NULL`,
   sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
 ]);
 
-/** Every derived file put and not yet removed, and from when one that nothing names may be removed; 0 for one that was
- *  put again while it was being removed, whose bytes may be gone (`derived.ts`). A purge leaves it, so that the bytes a
- *  purge orphans are still found. */
-export const DERIVED = table("derived_file", { key: ["digest"], stays: true }, (t) => [
-  sql`CREATE TABLE ${t} (digest TEXT PRIMARY KEY, loose_from INTEGER NOT NULL)`,
-]);
+/** Every derived file put and not yet removed, from when one that nothing names may be removed, and until when one being
+ *  put may still arrive, so that one removed meanwhile is removed again (`derived.ts`). A purge leaves it, so that the
+ *  bytes a purge orphans are still found. */
+export const DERIVED = table(
+  "derived_file",
+  { key: ["digest"], stays: true },
+  (t) => [sql`CREATE TABLE ${t} (digest TEXT PRIMARY KEY, loose_from INTEGER NOT NULL)`],
+  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN put_until INTEGER NOT NULL DEFAULT 0`] }],
+);
 
 /** The team's outside tools, never with a secret: `secrets` names those kept sealed. `seen` is the digest of the
  *  handling statement its administrator was shown; `troubles` how often it came to be in trouble. */
