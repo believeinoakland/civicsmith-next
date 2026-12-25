@@ -712,11 +712,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   options.before?.(dimensions);
-  /** What the packages above answer: what each project's selection names; what is watched, by whom, and flagged. */
+  /** What the packages above answer: what each project's selection names; what is watched, by whom, and
+   *  flagged; and of what is flagged, whose note is expunged. */
   const above_ = {
     focus: new Map<string, readonly string[] | null>(),
     watched: new Map<string, string>(),
     flagged: new Set<string>(),
+    noteExpunged: new Set<string>(),
     marksDown: false,
   };
   const scopesRead = ["corpus", "meaning", "project"] as const;
@@ -776,7 +778,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
             : ids.map(
                 (one): Marks => ({
                   watched: isWatched(ctx, one),
-                  flagged: above_.flagged.has(one) ? { by: actor("bo"), at: at(START), note: "look again" } : null,
+                  flagged: !above_.flagged.has(one)
+                    ? null
+                    : {
+                        by: actor("bo"),
+                        at: at(START),
+                        ...(above_.noteExpunged.has(one)
+                          ? { note: null, expunged: { by: actor("cy"), at: at(START), ground: "confidential" } }
+                          : { note: "look again", expunged: null }),
+                      },
                 }),
               ),
       }),
