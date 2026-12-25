@@ -34,6 +34,7 @@
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
+    "@civicsmith/substrate-money-sums": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",

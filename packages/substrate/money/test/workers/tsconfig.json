@@ -17,6 +17,9 @@
       "path": "../../../../kernel/instance"
     },
     {
+      "path": "../../../../kernel/scheduler"
+    },
+    {
       "path": "../../../../../tools/workers-test/test/workers"
     }
   ]

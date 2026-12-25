@@ -34,6 +34,7 @@ import type {
   InstrumentHeld,
   InstrumentKeyUnresolved,
   KindUnknown,
+  MoneyChosenAsked,
   MoneyUnread,
   NotAContract,
   NotADebtInstrument,
@@ -180,6 +181,7 @@ export type PeriodArgs = {
 export type JoinArgs = { readonly subcontract: string; readonly contract: string; readonly cites: unknown };
 export type WithdrawArgs = { readonly subcontract: string; readonly contract: string; readonly reason: string };
 export type ContractArgs = { readonly contract: string };
+export type MoneyArgs = ContractArgs & { readonly chosen: MoneyChosenAsked | null };
 export type OfKindArgs = { readonly kind: string | null; readonly after: string | null; readonly limit: number };
 
 export const parseKind = parser<KindArgs>({ contract: "text", kind: "text" });
@@ -211,6 +213,8 @@ export const parsePeriod = parser<PeriodArgs>({
 export const parseJoin = parser<JoinArgs>({ subcontract: "text", contract: "text", cites: "any" });
 export const parseWithdraw = parser<WithdrawArgs>({ subcontract: "text", contract: "text", reason: "text" });
 export const parseContract = parser<ContractArgs>({ contract: "text" });
+/** What was chosen is judged by the money reader, whose shape it is. */
+export const parseMoney = parser<MoneyArgs>({ contract: "text", chosen: "any" });
 export const parseOfKind = parser<OfKindArgs>({ kind: "text?", after: "text?", limit: "whole" });
 
 // ---- the ops ----
@@ -344,16 +348,16 @@ export const contractsOfKind: Op<
 
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
 export const contractValue: Op<
-  ContractArgs,
+  MoneyArgs,
   ContractMoney,
   ArgumentsMalformed | NotAContract | RecordAbsent | MoneyUnread | ForeignCode,
   "look"
-> = lookOp("contract_value", parseContract);
+> = lookOp("contract_value", parseMoney);
 
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 export const debtService: Op<
-  ContractArgs,
+  MoneyArgs,
   DebtService,
   ArgumentsMalformed | NotAContract | RecordAbsent | NotADebtInstrument | MoneyUnread | ForeignCode,
   "look"
-> = lookOp("debt_service", parseContract);
+> = lookOp("debt_service", parseMoney);

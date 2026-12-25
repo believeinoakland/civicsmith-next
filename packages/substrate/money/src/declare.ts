@@ -64,7 +64,6 @@ export const MONEY_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-record"),
     named("@civicsmith/kernel-dimension"),
-    named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-work"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),

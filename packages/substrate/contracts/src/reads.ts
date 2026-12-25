@@ -1,5 +1,5 @@
 // The reads of a contract's record: the record with whether any party is recorded, a page of records by kind, a clause
-// by its reference, and the money read over a contract through the slot `substrate/money` fills. Every passage is read
+// by its reference, and the money read over a contract through the slot `substrate/money-sums` fills. Every passage is read
 // with the call's sight: a part of the text, a clause or a requirement in a document the call may not see is left out,
 // and an amending document it may not see and a period bound citing a clause whose passage it may not see are withheld.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
@@ -16,6 +16,7 @@ import type {
   ContractRecord,
   DebtService,
   KindUnknown,
+  MoneyChosenAsked,
   MoneyUnread,
   NotAContract,
   NotADebtInstrument,
@@ -25,7 +26,7 @@ import type {
 } from "../contract.ts";
 import { contractOf } from "./acts.ts";
 import { clauseOf, heldVersion, indexed, recordOf, versionCount } from "./bundle.ts";
-import { isKind, parseContract, parseOfKind } from "./declare.ts";
+import { isKind, parseContract, parseMoney, parseOfKind } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject } from "./passages.ts";
 import { seen } from "./sight.ts";
@@ -151,21 +152,27 @@ export function clauseAtRun(
   });
 }
 
-/** The contract named, with its record's kind, or the refusal a money read meets first. */
+/** The contract named, with its record's kind and what was chosen for the sums, as given; or the refusal a money read
+ *  meets first. */
 function moneyTarget(
   state: ContractsState,
   ctx: CallContext,
   given: unknown,
 ):
-  | { readonly ok: true; readonly contract: EntityId; readonly debt: boolean }
+  | {
+      readonly ok: true;
+      readonly contract: EntityId;
+      readonly debt: boolean;
+      readonly chosen: MoneyChosenAsked | null;
+    }
   | { readonly ok: false; readonly code: ArgumentsMalformed | NotAContract | RecordAbsent } {
-  const args = parseContract(given);
+  const args = parseMoney(given);
   if (!args.ok) return args;
   const contract = contractOf(state, ctx, args.value.contract);
   if (contract === null) return refuse("not_a_contract");
   const index = indexed(state, contract);
   if (index === null) return refuse("record_absent");
-  return { ok: true, contract, debt: index.kind === "debt_instrument" };
+  return { ok: true, contract, debt: index.kind === "debt_instrument", chosen: args.value.chosen };
 }
 
 /** What was committed and what was paid on the contract, read over money facts through the registered reader at the
@@ -180,7 +187,7 @@ export async function contractValueRun(
   const target = moneyTarget(state, ctx, given);
   if (!target.ok) return target;
   if (state.moneyReader === null) return refuse("money_unread");
-  return state.moneyReader.money(ctx, target.contract);
+  return state.moneyReader.money(ctx, target.contract, target.chosen);
 }
 
 /** A debt instrument's debt-service schedule, read over its money facts of kind debt through the registered reader. */
@@ -197,5 +204,5 @@ export async function debtServiceRun(
   if (!target.ok) return target;
   if (!target.debt) return refuse("not_a_debt_instrument");
   if (state.moneyReader === null) return refuse("money_unread");
-  return state.moneyReader.debtService(ctx, target.contract);
+  return state.moneyReader.debtService(ctx, target.contract, target.chosen);
 }

@@ -1,6 +1,7 @@
 // A contract's money as `substrate/contracts` reads it, a debt instrument's schedule, and the amount checks.
 import assert from "node:assert/strict";
 import { declareProgression, placeInStage } from "@civicsmith/substrate-calendar";
+import type { MoneyChosenAsked } from "@civicsmith/substrate-contracts";
 import { actInSet, createSet, withdrawFact } from "@civicsmith/substrate-money";
 import { chooseGoverning, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -35,10 +36,12 @@ async function awarded(w: World) {
 const encumbered = { kind: "expenditure", phase: "actual", stage: "encumbered" };
 const paid = { kind: "expenditure", phase: "actual", stage: "paid" };
 
+const NOTHING = { states: null, facts: [], resolution: { by: "natural" } };
+
 /** A check's answer with nothing chosen: what it counted, and what it says. */
 const told = (check: string, counted: readonly string[], more: object) => ({
   check,
-  chosen: { states: null, facts: [], resolution: { by: "natural" } },
+  chosen: NOTHING,
   counted,
   leftOut: [],
   ...more,
@@ -76,21 +79,27 @@ export const Cases = casesObject({
       await wrote(w, actInSet, { set, fact: loose, act: "include", reason: "the invoice names the job" });
       await wrote(w, actInSet, { set, fact: budget, act: "include", reason: "not a payment" });
       const reader = contractMoneyReader(w.sums);
-      assert.deepEqual(value(reader.money(w.ctx.ann, contract as never)), {
+      assert.deepEqual(value(reader.money(w.ctx.ann, contract as never, null)), {
+        chosen: NOTHING,
         committed: {
           sum: { value: "2600000", sign: "+", precision: "exact", currency: "USD" },
           facts: [atAward, byOrder],
+          leftOut: [],
         },
-        paid: { sum: { value: "3400000", sign: "+", precision: "exact", currency: "USD" }, facts: [direct, loose] },
+        paid: {
+          sum: { value: "3400000", sign: "+", precision: "exact", currency: "USD" },
+          facts: [direct, loose],
+          leftOut: [],
+        },
       });
       await fact(w, doc, { ...paid, figure: "€5", concerns: [contract] });
-      const refused = value(reader.money(w.ctx.ann, contract as never)).paid;
+      const refused = value(reader.money(w.ctx.ann, contract as never, null)).paid;
       assert.deepEqual("refused" in refused ? [refused.refused, refused.facts.length] : null, [
         "sum_mixed_currency",
         3,
       ]);
       const city = await entity(w, "body", "Town of Harbor");
-      refusedWith(reader.money(w.ctx.ann, city as never), "not_a_contract");
+      refusedWith(reader.money(w.ctx.ann, city as never, null), "not_a_contract");
     },
 
   // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
@@ -103,9 +112,10 @@ export const Cases = casesObject({
     const atAward = await fact(w, doc, { ...encumbered, figure: "$2,000,000", concerns: [award] });
     const byOrder = await fact(w, doc, { ...encumbered, figure: "$600,000", concerns: [order] });
     await fact(w, doc, { ...encumbered, figure: "$50,000", concerns: [earlier.id] });
-    assert.deepEqual(value(contractMoneyReader(w.sums).money(w.ctx.ann, contract as never)).committed, {
+    assert.deepEqual(value(contractMoneyReader(w.sums).money(w.ctx.ann, contract as never, null)).committed, {
       sum: { value: "2600000", sign: "+", precision: "exact", currency: "USD" },
       facts: [atAward, byOrder],
+      leftOut: [],
     });
   },
 
@@ -119,11 +129,12 @@ export const Cases = casesObject({
       const { contract } = await awarded(w);
       await fact(w, hidden, { ...paid, concerns: [contract] });
       const reader = contractMoneyReader(w.sums);
-      assert.deepEqual(value(reader.money(w.ctx.bo, contract as never)), {
-        committed: { refused: "no_committed_held", facts: [] },
-        paid: { refused: "no_paid_held", facts: [] },
+      assert.deepEqual(value(reader.money(w.ctx.bo, contract as never, null)), {
+        chosen: NOTHING,
+        committed: { refused: "no_committed_held", facts: [], leftOut: [], waitsOn: [] },
+        paid: { refused: "no_paid_held", facts: [], leftOut: [], waitsOn: [] },
       });
-      assert.equal(value(reader.money(w.ctx.ann, contract as never)).paid.facts.length, 1);
+      assert.equal(value(reader.money(w.ctx.ann, contract as never, null)).paid.facts.length, 1);
     },
 
   // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
@@ -147,18 +158,22 @@ export const Cases = casesObject({
         debtPart: "principal",
         concerns: [bond],
       });
-      const { rows, undated } = value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never));
+      const { rows, undated } = value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never, null));
       assert.deepEqual(rows, [
         {
           due: { value: "2026-07-01", precision: "day", zone: "America/Los_Angeles" },
-          principal: { sum: { value: "100", sign: "+", precision: "exact", currency: "USD" }, facts: [p1] },
-          interest: { sum: { value: "10", sign: "+", precision: "exact", currency: "USD" }, facts: [i1] },
+          principal: {
+            sum: { value: "100", sign: "+", precision: "exact", currency: "USD" },
+            facts: [p1],
+            leftOut: [],
+          },
+          interest: { sum: { value: "10", sign: "+", precision: "exact", currency: "USD" }, facts: [i1], leftOut: [] },
           facts: [p1, i1].sort(),
         },
         {
           due: { value: "2027-01-01", precision: "day", zone: "America/Los_Angeles" },
           principal: null,
-          interest: { refused: "sum_mixed_currency", facts: [i2, e2].sort() },
+          interest: { refused: "sum_mixed_currency", facts: [i2, e2].sort(), leftOut: [], waitsOn: [] },
           facts: [i2, e2].sort(),
         },
       ]);
@@ -174,7 +189,8 @@ export const Cases = casesObject({
           debtPart: "principal",
           concerns,
         });
-      const schedule = () => value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never));
+      const schedule = (chosen: MoneyChosenAsked | null = null) =>
+        value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never, chosen));
       const p2 = await again([bond]);
       await sayWhether(w, true, [p1, p2]);
       const [first] = schedule().rows;
@@ -183,9 +199,35 @@ export const Cases = casesObject({
       assert.deepEqual(schedule().undated, undated);
       const p3 = await again([bond, january.id]);
       await sayWhether(w, true, [p1, p3]);
+      const states = [p1, p2, p3].sort();
       assert.deepEqual(
-        schedule().rows.map((row) => row.principal),
-        [1, 2].map(() => ({ refused: "states_to_choose", facts: [p1, p2, p3].sort() })),
+        schedule().rows.map(({ principal }) =>
+          principal !== null && "refused" in principal
+            ? [
+                principal.refused,
+                principal.facts,
+                principal.leftOut,
+                principal.waitsOn.map((one) => [one.why, "states" in one && one.states.map(({ fact }) => fact)]),
+              ]
+            : principal,
+        ),
+        [1, 2].map(() => ["states_to_choose", states, [], [["choice_needed", states]]]),
+      );
+      // A choice tells its date, and the figure is due once, on that one alone.
+      const { chosen, rows: settled } = schedule({ states: null, facts: [p3], resolution: null });
+      assert.deepEqual(chosen, { ...NOTHING, facts: [p3] });
+      assert.deepEqual(
+        settled.map(({ due, principal, facts }) => [
+          due.value,
+          principal !== null && "sum" in principal
+            ? [valueOf(principal.sum), [...principal.facts, ...principal.leftOut.map(({ fact }) => fact)].sort()]
+            : principal,
+          facts,
+        ]),
+        [
+          ["2026-07-01", null, [i1]],
+          ["2027-01-01", ["100", states], [i2, e2, ...states].sort()],
+        ],
       );
     },
 
@@ -201,7 +243,7 @@ export const Cases = casesObject({
     const owed = { kind: "debt", phase: "adopted", stage: null, debtPart: "principal" };
     const id = await fact(w, doc, { ...owed, concerns: [bond, july.id] });
     const due = () => {
-      const { rows, undated } = value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never));
+      const { rows, undated } = value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never, null));
       return [rows.map((row) => row.due.value), undated];
     };
     assert.deepEqual(due(), [["2026-07-01"], []]);
@@ -227,7 +269,7 @@ export const Cases = casesObject({
     const gone = await fact(w, document(w), { ...owed, figure: "$1,100", concerns: [bond, off.id] });
     await sayWhether(w, true, [id, gone]);
     await wrote(w, setStatus, { event: off.id, status: "canceled", attestation: said(null) });
-    const { rows, undated } = value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never));
+    const { rows, undated } = value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never, null));
     assert.deepEqual(
       [rows.map((row) => [row.principal?.facts, row.principal !== null && "sum" in row.principal, row.facts]), undated],
       [[[[id], true, [id]]], [{ fact: gone, why: "event_canceled" }]],
@@ -247,7 +289,7 @@ export const Cases = casesObject({
     const owed = { kind: "debt", phase: "adopted", stage: null, debtPart: "principal" };
     await fact(w, doc, { ...owed, concerns: [bond, july.id, signing.id] });
     const read = () =>
-      value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never)).rows.map((row) => row.due.value);
+      value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never, null)).rows.map((row) => row.due.value);
     assert.deepEqual(read(), ["2026-07-01"]);
     const said = { testimony: { basis: "The notice says so.", date: null } };
     for (const status of ["postponed", "canceled"]) {
@@ -389,7 +431,7 @@ export const Cases = casesObject({
       const unseen = await fact(w, doc, { ...encumbered, figure: "$2,000,000", concerns: [award], source });
       await sayWhether(w, true, [signed, unseen]);
       assert.deepEqual(await shown(), []);
-      const { committed } = value(contractMoneyReader(w.sums).money(w.ctx.bo, contract as never));
+      const { committed } = value(contractMoneyReader(w.sums).money(w.ctx.bo, contract as never, null));
       assert.deepEqual(committed.facts, [signed, changed], "a sum of what the call may see tells of no other");
       refusedWith(
         await act(w, contractChecks, { contract: await entity(w, "body", "Town"), chosen: null }),
@@ -435,8 +477,13 @@ export const Cases = casesObject({
         { [late]: "other_standing" },
       ]);
       for (const id of [early, late]) await wrote(w, withdrawFact, { fact: id, reason: "read off the wrong page" });
-      const { committed } = value(contractMoneyReader(w.sums).money(w.ctx.ann, contract as never));
-      assert.deepEqual(committed, { refused: "nothing_counts", facts: [change] });
+      const { committed } = value(contractMoneyReader(w.sums).money(w.ctx.ann, contract as never, null));
+      assert.deepEqual(committed, {
+        refused: "nothing_counts",
+        facts: [change],
+        leftOut: [{ fact: change, why: "adjusted_left_out" }],
+        waitsOn: [],
+      });
     },
 
   // canon:gdeste — An amount check compares held facts on one contract or one declared flow
@@ -519,7 +566,7 @@ export const Cases = casesObject({
       fact(w, doc, { kind: "debt", phase: "adopted", stage: null, debtPart: "principal", concerns });
     const late = await debt([bond, january.id, july.id]);
     const early = await debt([bond, july.id, january.id]);
-    const { rows } = value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never));
+    const { rows } = value(contractMoneyReader(w.sums).debtService(w.ctx.ann, bond as never, null));
     assert.deepEqual(
       rows.map((row) => [row.due.value, row.facts]),
       [
@@ -539,8 +586,13 @@ export const Cases = casesObject({
       await fact(w, doc, { ...encumbered, figure: "$1,000", concerns: [award] });
       await fact(w, doc, { ...paid, figure: "$400", concerns: [contract] });
       for (let n = 0; n < 1000; n++) await event(w, "other", "2026-02-01", [contract]);
-      const money = value(contractMoneyReader(w.sums).money(w.ctx.ann, contract as never));
-      assert.deepEqual(money.committed, { refused: "concerning_events_cut", facts: [] });
+      const money = value(contractMoneyReader(w.sums).money(w.ctx.ann, contract as never, null));
+      assert.deepEqual(money.committed, {
+        refused: "concerning_events_cut",
+        facts: [],
+        leftOut: [],
+        waitsOn: [],
+      });
       assert.equal("sum" in money.paid, true);
       assert.deepEqual(await looked(w, contractChecks, { contract, chosen: null }), [
         undetermined("committed_against_paid", "concerning_events_cut"),

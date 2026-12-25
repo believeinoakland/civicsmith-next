@@ -21,7 +21,7 @@ export const detectorNoticedBy: typeof C.detectorNoticedBy = (sums, ctx, asked) 
 export function contractMoneyReader(sums: C.MoneySums): ContractMoneyReader {
   const state = SumsState.of(sums);
   return {
-    money: (ctx, contract) => contractMoney(state.serve(), ctx, contract),
-    debtService: (ctx, contract) => debtService(state.serve(), ctx, contract),
+    money: (ctx, contract, chosen) => contractMoney(state.serve(), ctx, contract, chosen),
+    debtService: (ctx, contract, chosen) => debtService(state.serve(), ctx, contract, chosen),
   };
 }
