@@ -58,6 +58,7 @@ import {
   fileSafetySafeCopyWhy,
   fileSafetyThreatReason,
 } from "./intake-file-safety.ts";
+import { memberSignIns, memberSignInsLoginKind } from "./intake-member-sign-ins.ts";
 import {
   sources,
   sourcesConsentEntryGives,
@@ -245,6 +246,8 @@ export const VOCABULARIES = {
   "fetch.browser-fault": fetchBrowserFault,
   "fetch.fetch-refusal.why": fetchFetchRefusalWhy,
   "fetch.login-kind": fetchLoginKind,
+  "member-sign-ins": memberSignIns,
+  "member-sign-ins.login-kind": memberSignInsLoginKind,
   "file-safety": fileSafety,
   "file-safety.note-result": fileSafetyNoteResult,
   "file-safety.threat-reason": fileSafetyThreatReason,

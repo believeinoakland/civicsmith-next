@@ -40,6 +40,7 @@ import {
   gapless,
   gradeOf,
   inLine,
+  moneyAt,
   note,
   timelineOf,
   UNTOLD,
@@ -207,7 +208,11 @@ function saysOf(line: Line, known: KnownEvents, item: TimelineItem, others: numb
   );
 }
 const nameOf = (item: TimelineItem): View =>
-  item.source === "time" ? thing({ kind: "event", id: item.id, name: whatItIs(item), card: [] }) : whatItIs(item);
+  item.source === "time"
+    ? thing({ kind: "event", id: item.id, name: whatItIs(item), card: [] })
+    : item.source === "money"
+      ? link(moneyAt(item.id), whatItIs(item))
+      : whatItIs(item);
 
 /** When it was, and, where no more than a month or a year is known, that. */
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"

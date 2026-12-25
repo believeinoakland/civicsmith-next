@@ -6,8 +6,6 @@ import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { type Account, liveAccount, ownersList } from "./account.ts";
-import type { Days } from "./days.ts";
-import { budgetsOf } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, ownerOf, sameOwner, TEAM } from "./owners.ts";
 import { putSetting, setting } from "./settings.ts";
@@ -113,16 +111,3 @@ export async function rankAccounts(
   state.write(member, (put) => putSetting(state, put, own, "ranking", accounts, member));
   return accept({ accounts });
 }
-
-/** A member's budgets on the accounts of others that may pay for their work. */
-// canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
-export const myBudgets = (
-  state: AiState,
-  catalog: Catalog.CatalogNow,
-  days: Days,
-  member: Actor,
-  accounts: readonly Account[],
-): readonly C.MyBudget[] =>
-  accounts
-    .filter((held) => !sameOwner(held.owner, { kind: "member", member }))
-    .flatMap((held) => budgetsOf(state, catalog, held, days, member));

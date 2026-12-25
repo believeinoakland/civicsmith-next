@@ -731,7 +731,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     startFetch({
       store: bound(FETCH_PACKAGE),
       ops: holdOf(FETCH_PACKAGE),
-      scheduler: schedulerOf(FETCH_PACKAGE),
       contribute,
       activeMember,
       memberContributes: () => true,

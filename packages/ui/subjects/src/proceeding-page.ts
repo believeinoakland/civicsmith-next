@@ -31,8 +31,10 @@ export type Memory = {
   readonly whom: Readonly<Record<WhomKey, Looking<Whom>>>;
   /** The law or rule a decision is linked to: what it was looked for by, and the one chosen. */
   readonly law: Looking<Law>;
-  /** The pages of the list turned to. */
+  /** The pages turned to: of the list, and of a proceeding's registers and its decisions. */
   readonly turned: Turned;
+  readonly turnedFollows: Turned;
+  readonly turnedDecisions: Turned;
   /** The follow that stood already when the member asked for a register to be followed. */
   readonly stood: Follow | null;
 };
@@ -74,11 +76,19 @@ export const BEGUN: Memory = {
   whom: { forum: NOWHERE, party: NOWHERE },
   law: NOWHERE,
   turned: [],
+  turnedFollows: [],
+  turnedDecisions: [],
   stood: null,
 };
-/** What the page remembers once something was recorded: nothing chosen or written for the next. */
+/** What the page remembers once something was recorded: the pages turned to, and nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export const recorded = ({ form, made }: Memory): Memory => ({ ...BEGUN, form, made: made + 1 });
+export const recorded = ({ form, made, turnedFollows, turnedDecisions }: Memory): Memory => ({
+  ...BEGUN,
+  form,
+  made: made + 1,
+  turnedFollows,
+  turnedDecisions,
+});
 
 /** Opens a form, or closes the one that stands open. */
 export const opens = ({ memory, remember }: ProceedingView, name: FormName, label: Phrase): View =>

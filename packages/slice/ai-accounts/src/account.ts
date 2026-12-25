@@ -9,8 +9,9 @@ import { AI_ACCOUNT_ID } from "./declare.ts";
 import { loanTo } from "./loans.ts";
 import { openingGiven } from "./openings.ts";
 import { keyOf, memberOf, type OwnerKey, ownerOf, sameOwner } from "./owners.ts";
+import { json, jsonOrNull, MACHINE, type Put, textOrNull } from "./running.ts";
 import { byName } from "./shapes.ts";
-import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
+import type { AiState } from "./state.ts";
 import { ACCOUNT, LISTED, LOAN, ORDER_RULE } from "./tables.ts";
 import { type KeyWay, PAID_USES } from "./words.ts";
 
@@ -362,6 +363,12 @@ export const lineOf = (catalog: Catalog.CatalogNow, held: Account): C.AccountLin
   ais: servedBy(catalog, held).map((one) => one.ai),
   on: held.isOn,
 });
+
+// canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
+export function isWarningAccepted(catalog: Catalog.CatalogNow, held: Account): boolean {
+  const warning = catalog.plan(held.plan)?.trainsOnContent ?? null;
+  return warning === null || warning.version === held.warning?.version;
+}
 
 /** How an account's provider stands at an instant: what was said of it holds only until it is tried again. */
 export function healthOf(held: Account, now: number): C.AccountHealth {

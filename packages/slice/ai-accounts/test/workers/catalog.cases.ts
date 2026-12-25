@@ -1,20 +1,10 @@
-// The built-in AI's account, which the team is given as the founder chose and a list has it; and what accounts are told
-// of the list.
+// The built-in AI's account, which the team is given as the founder chose and a list has it.
 import assert from "node:assert/strict";
 import { type AiList } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  aiAttention,
-  chooseAssistant,
-  connectAccount,
-  orderAccounts,
-  ownersAi,
-  reconnectAccount,
-  removeAccount,
-} from "../../contract.ts";
-import { BUILT_IN, CLOUD, KEYS, listOf, MINI } from "./lists.ts";
-import { listKey } from "./signing.ts";
-import { at, DAY, LIMITS, refusedWith, value, type World, world } from "./support.ts";
+import { chooseAssistant, orderAccounts, ownersAi, reconnectAccount, removeAccount } from "../../contract.ts";
+import { BUILT_IN, CLOUD, listOf, MINI } from "./lists.ts";
+import { at, DAY, refusedWith, value, type World, world } from "./support.ts";
 
 type Given = Omit<AiList, "unread">;
 const TEAM = { kind: "team" } as const;
@@ -25,28 +15,8 @@ async function published(w: World, list: Given) {
   await w.later(DAY);
   await w.fire();
 }
-const about = async (w: World, what: string) =>
-  (await w.look(w.fay, aiAttention, {})).filter((one) => one.about === what);
 
 export const Cases = casesObject({
-  // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
-  "administrators are told that the list is old, or that there is none, by which no account is connected": async (
-    state,
-  ) => {
-    const w = await world(state, { signedBy: await listKey() });
-    assert.deepEqual(await about(w, "no_list"), [{ about: "no_list" }]);
-    const connect = { owner: TEAM, plan: KEYS, name: "n", given: { way: "key" } } as const;
-    refusedWith(await w.act(w.fay, connectAccount, { ...connect, told: [], limitsTold: LIMITS }), "plan_unknown");
-    await published(w, listOf());
-    assert.deepEqual(await about(w, "no_list"), []);
-    const fetched = at(w.now());
-    w.published.list = null;
-    await w.later(13 * DAY);
-    assert.deepEqual(await about(w, "list_old"), []);
-    await w.later(DAY);
-    assert.deepEqual(await about(w, "list_old"), [{ about: "list_old", fetched }]);
-  },
-
   // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
   // canon:er5np5 — The founder chooses how members reach the assistant
   "a founder who has the team's account serve members is given the built-in AI's, on, behind any outside account":

@@ -14,12 +14,14 @@ import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accountToSet, answered, wake } from "./access.ts";
 import { type Account, liveAccount, ownersList, putLast } from "./account.ts";
-import { isMeasurable, isOneCurrency, isWellFormed, unitOf } from "./limits.ts";
+import { unitOf } from "./amounts.ts";
+import { isMeasurable, isOneCurrency, isWellFormed } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { destroyForLoans, openSignIn, sealForLoans, secretId } from "./outside.ts";
 import { memberOf, placeIn } from "./owners.ts";
+import { json, MACHINE, type Put } from "./running.ts";
 import { putChange } from "./settings.ts";
-import { type AiState, json, MACHINE, type Put } from "./state.ts";
+import type { AiState } from "./state.ts";
 import { ACCOUNT, LOAN } from "./tables.ts";
 
 type Answer<T, Code extends string> = Promise<Outcome<T, Code>>;

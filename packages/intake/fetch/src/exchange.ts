@@ -36,8 +36,8 @@ import { refuse } from "./outcome.ts";
 import { arriving, browserRefusal, instantOf } from "./outlet.ts";
 import { type Astray, isAddress, type Leads, type LedAstray, ledTo, Overseer, REDIRECTS_MOST } from "./overseer.ts";
 import { admit, cooling, heard, heldRefusal, type Spender } from "./pace.ts";
-import type { Session } from "./places.ts";
 import { parseAddress } from "./platform.ts";
+import type { Session } from "./signed-in.ts";
 import type { FetchState } from "./state.ts";
 
 /** An answer: when its request went out, and until when its host is then left alone, where it refused. */
