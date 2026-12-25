@@ -229,7 +229,7 @@ export function useReader(safety: FileSafety): UseReader {
     if (files.length === 0) return held("awaiting_scan");
     const whys = files.map((file) => {
       const row = state.row(sql`SELECT * FROM ${FILE} WHERE document = ${document} AND file = ${file}`);
-      return row === null ? "awaiting_scan" : judged(state, fileOf(row)).why;
+      return row === null ? "awaiting_scan" : judged(state, fileOf(state, row)).why;
     });
     const why = HELD_WHYS.find((one) => whys.includes(one));
     return why === undefined ? { use: "released" } : held(why);
@@ -239,9 +239,9 @@ export function useReader(safety: FileSafety): UseReader {
 // ---- when it changes ----
 
 /** The present row of a file, inside a transaction that may have changed it. */
-const present = (tx: Transaction, { document, file }: FileRow): FileRow | null => {
+const present = (state: SafetyState, tx: Transaction, { document, file }: FileRow): FileRow | null => {
   const [row] = runIn(tx, sql`SELECT * FROM ${FILE} WHERE document = ${document} AND file = ${file}`);
-  return row === undefined ? null : fileOf(row);
+  return row === undefined ? null : fileOf(state, row);
 };
 
 /** Does work that may change whether a file is in use and, where it did, flags what cites the document of a file
@@ -256,9 +256,9 @@ export function changing<T>(
   work: () => T,
   isNew = false,
 ): T {
-  const wasInUse = !isNew && judged(state, present(tx, row) ?? row).why === null;
+  const wasInUse = !isNew && judged(state, present(state, tx, row) ?? row).why === null;
   const done = work();
-  const now = present(tx, row);
+  const now = present(state, tx, row);
   if (now === null) return done;
   const { why } = judged(state, now);
   if (wasInUse === (why === null)) return done;

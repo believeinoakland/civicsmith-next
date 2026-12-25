@@ -20,7 +20,7 @@ import type {
   WarningEnded,
 } from "../contract.ts";
 import { foundAltered, foundWhole } from "./altered.ts";
-import { askedFile, type FileRow, fileOf, isHeld, seenByAllWhoSee, sees } from "./files.ts";
+import { alteredSince, askedFile, type FileRow, fileOf, isHeld, seenByAllWhoSee, sees } from "./files.ts";
 import { type Covered, type Hold, holdOf, isCovered, isSameEngine, secondEngineMay } from "./hold-rows.ts";
 import { changing, holdsOn } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -57,9 +57,7 @@ export type Noted = {
 // canon:a7gg5j — A hold is released by two different members, each with a reason
 export function lookBegun(state: SafetyState, { document, file }: FileRow): number {
   const hold = state.row(sql`SELECT max(since) AS at FROM ${HOLD} WHERE document = ${document} AND file = ${file}`);
-  const altered = textOrNull(
-    state.row(sql`SELECT altered_at FROM ${FILE} WHERE document = ${document} AND file = ${file}`)?.altered_at,
-  );
+  const altered = alteredSince(state, document, file);
   return Math.max(state.now(), Number(hold?.at ?? 0) + 1, altered === null ? 0 : msOf(altered) + 1);
 }
 
@@ -94,7 +92,7 @@ export function note(state: SafetyState, tx: Transaction, ctx: CallContext, row:
   return changing(state, tx, ctx, row, () => {
     const isOfFile = given.looked === "scan" || given.looked === "sandbox";
     if (isOfFile && given.why === "file_altered") foundAltered(state, tx, row);
-    if (isOfFile && given.result !== "not_scanned") foundWhole(tx, row, given.asked);
+    if (isOfFile && given.result !== "not_scanned") foundWhole(state, tx, row, given.asked);
     const again = sameAgain(state, row, given);
     if (again !== null) return again;
     const id = insert(state, tx, row, given);
@@ -200,7 +198,7 @@ export function owedCarries(state: SafetyState): readonly Carry[] {
     const from = state.row(sql`SELECT * FROM ${HOLD} WHERE hold = ${String(pair.from_hold)}`);
     const to = state.row(sql`SELECT * FROM ${FILE} WHERE file_no = ${Number(pair.to_no)}`);
     if (from === null || to === null) return [];
-    const [hold, row] = [holdOf(from), fileOf(to)];
+    const [hold, row] = [holdOf(from), fileOf(state, to)];
     const theirs = holdsOn(state, row).filter((one) => one.ended === null || msOf(one.ended.at) >= msOf(hold.placed));
     const findings = hold.findings.filter((finding) => !isCovered(theirs, finding));
     return findings.length > 0 && seenByAllWhoSee(state, row.document, hold.document)

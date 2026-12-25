@@ -6,6 +6,8 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { addressesDue, lookUp } from "./addresses.ts";
+import { givenAltered, givenSound, soundAt } from "./altered.ts";
+import { readDue, readingDue } from "./bytes.ts";
 import { begin as beginCopy, copiesDue, doCopies } from "./copy.ts";
 import { scanBy, submit } from "./deeper.ts";
 import { ARRIVALS, type FileRow, fileOf, limitedTo, rowOf, sourceOf, targetOf } from "./files.ts";
@@ -13,7 +15,7 @@ import { changing, isUnchecked, judged } from "./judge.ts";
 import { carryOwed, latestNote, lookBegun, type Noted, note, owedCarries } from "./notes.ts";
 import { runIn, type SafetyState, setMark } from "./state.ts";
 import { STRUCTURE, structureNoted, structureOf } from "./structure.ts";
-import { COPY, FILE, SUBMITTED, TELL } from "./tables.ts";
+import { BYTES, COPY, FILE, SUBMITTED, TELL } from "./tables.ts";
 import { isOutsideCompany, type ToolRow, toolRows, toolsOn } from "./tool-rows.ts";
 import { ANSWER_MS, CLAIM_MS, DAY, HOUR, retryAfter, WEEK } from "./values.ts";
 import { noted, notLooked, silenceOf } from "./verdicts.ts";
@@ -66,7 +68,7 @@ function takeOne(state: SafetyState, tx: Transaction, ctx: CallContext, one: Fil
           arrived: at,
           alteredAt: null,
         }
-      : fileOf(held);
+      : fileOf(state, held);
   const now = state.now();
   changing(
     state,
@@ -77,19 +79,10 @@ function takeOne(state: SafetyState, tx: Transaction, ctx: CallContext, one: Fil
       if (held === undefined)
         runIn(
           tx,
-          sql`INSERT INTO ${FILE} (document, file, is_a, bytes, name, media_type, fetched, arrived, altered_at, due, look_due) VALUES (${document}, ${file}, ${is}, ${bytes}, ${name}, ${mediaType}, ${one.fetched ? 1 : 0}, ${at}, ${sound ? null : at}, ${sound ? now : null}, ${is === "document" ? now : null})`,
+          sql`INSERT INTO ${FILE} (document, file, is_a, bytes, name, media_type, fetched, arrived, due, look_due) VALUES (${document}, ${file}, ${is}, ${bytes}, ${name}, ${mediaType}, ${one.fetched ? 1 : 0}, ${at}, ${sound ? now : null}, ${is === "document" ? now : null})`,
         );
-      // One given again was put again: what is held of it now is judged by what capture read back.
-      else if (sound)
-        runIn(
-          tx,
-          sql`UPDATE ${FILE} SET altered_at = NULL, due = ${now}, claim = NULL, tries = 0 WHERE document = ${document} AND file = ${file} AND altered_at IS NOT NULL`,
-        );
-      else
-        runIn(
-          tx,
-          sql`UPDATE ${FILE} SET altered_at = coalesce(altered_at, ${at}), due = NULL, claim = NULL WHERE document = ${document} AND file = ${file}`,
-        );
+      if (sound) givenSound(state, tx, { document, file });
+      else givenAltered(tx, { document, file }, at);
     },
     held === undefined,
   );
@@ -116,7 +109,10 @@ export function scanDue(state: SafetyState): number | null {
     owedCarries(state).length > 0;
   if (isOwed) return state.now();
   const dues = [
-    state.row(sql`SELECT min(due) AS due FROM ${FILE} WHERE due IS NOT NULL`)?.due,
+    state.row(
+      sql`SELECT min(due) AS due FROM ${FILE} WHERE due IS NOT NULL AND (document, file) NOT IN (SELECT document, file FROM ${BYTES} WHERE altered_at IS NOT NULL)`,
+    )?.due,
+    readingDue(state),
     addressesDue(state),
     copiesDue(state, "made"),
   ].flatMap((due) => (due === null || due === undefined ? [] : [Number(due)]));
@@ -126,6 +122,8 @@ export function scanDue(state: SafetyState): number | null {
 export async function scan(state: SafetyState, ctx: CallContext, until: number): Promise<boolean> {
   let did = takeUp(state, ctx);
   did = carryOwed(state, ctx) || did;
+  // First, since a file found to be its own again is scanned in the same run; and for no more than its share.
+  did = (await readDue(state, ctx, until)) || did;
   while (state.now() < until) {
     const batch = claimBatch(state);
     if (batch === null) break;
@@ -157,10 +155,10 @@ type Batch = { readonly mark: string; readonly files: readonly FileRow[] };
 function claimBatch(state: SafetyState): Batch | null {
   const now = state.now();
   const late = state.rows(
-    sql`SELECT * FROM ${FILE} WHERE owed <= ${now - LATE} AND due <= ${now} ORDER BY owed, file_no LIMIT ${LATE_FILES}`,
+    sql`SELECT * FROM ${FILE} WHERE owed <= ${now - LATE} AND due <= ${now} AND (document, file) NOT IN (SELECT document, file FROM ${BYTES} WHERE altered_at IS NOT NULL) ORDER BY owed, file_no LIMIT ${LATE_FILES}`,
   );
   const due = state.rows(
-    sql`SELECT * FROM ${FILE} WHERE due <= ${now} ORDER BY scanned, due, file_no LIMIT ${scannerLimits.scanBatch}`,
+    sql`SELECT * FROM ${FILE} WHERE due <= ${now} AND (document, file) NOT IN (SELECT document, file FROM ${BYTES} WHERE altered_at IS NOT NULL) ORDER BY scanned, due, file_no LIMIT ${scannerLimits.scanBatch}`,
   );
   const share = withinBytes(state, late, LATE_BYTES);
   const isShared = new Set(share.map(({ no }) => no));
@@ -178,7 +176,7 @@ function withinBytes(state: SafetyState, rows: readonly Row[], most: number): re
   const files: FileRow[] = [];
   let bytes = 0;
   for (const held of rows) {
-    const row = fileOf(held);
+    const row = fileOf(state, held);
     // One whose batch still goes on here is not asked for twice: what comes of it is taken under its own mark.
     if (held.claim !== null && state.isGoing(scanName(String(held.claim)))) {
       claimFiles(state, [row], String(held.claim));
@@ -219,10 +217,12 @@ async function scanBatch(state: SafetyState, ctx: CallContext, { files, mark }: 
   }
 }
 
-/** Looks at a file's structure once: its bytes do not change. Answers whether that is done. */
+/** Looks at a file's structure once: its bytes do not change, but for one found altered and whole again since, whose
+ *  other bytes may be what was looked at. Answers whether that is done. */
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 async function lookAtStructure(state: SafetyState, ctx: CallContext, file: FileRow): Promise<boolean> {
-  if (latestNote(state, file, STRUCTURE, STRUCTURE) !== null) return true;
+  const last = latestNote(state, file, STRUCTURE, STRUCTURE);
+  if (last !== null && String(last.at) >= (soundAt(state, file) ?? "")) return true;
   const asked = state.now();
   const seen = await structureOf(sourceOf(state, file.file, file.bytes), file.mediaType);
   if (seen === "unavailable") return false;
@@ -275,6 +275,7 @@ function nextScan(
 ): { readonly due: number; readonly owed: number | null; readonly tries: number } {
   // The run had no room for it: it goes with the next.
   if (said === null) return { due: state.now(), owed: null, tries: 0 };
+  // It is scanned once it is found whole again, whenever this says (`foundWhole`).
   if (said.why === "file_altered") return { due: asked + DAY, owed: null, tries: 0 };
   // A team that has no scanner gets one with a new release, whose first firing asks again.
   if (said.why === "scanner_absent") return { due: state.now() + HOUR, owed: null, tries: 0 };
@@ -362,7 +363,7 @@ async function lookUpDue(state: SafetyState, ctx: CallContext, until: number): P
     );
     if (row === null) break;
     did = true;
-    const file = fileOf(row);
+    const file = fileOf(state, row);
     state.write(null, (tx) =>
       runIn(tx, sql`UPDATE ${FILE} SET look_due = ${state.now() + CLAIM_MS} WHERE file_no = ${file.no}`),
     );

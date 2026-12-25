@@ -14,6 +14,14 @@ export const ANSWER_MS = 8_000;
 export const OPENING_MS = 5_000;
 /** How long one run works before it leaves the rest to the next. */
 export const RUN_MS = 20_000;
+/** How long of that is given first to reading stored files whole. */
+export const READ_MS = RUN_MS / 4;
+/** The most bytes read of a file at once: a file that holds no more is read whole within a member's or a package's own
+ *  call, and any other by `file-scan`, piece after piece. */
+export const PIECE_BYTES = 8 * 1_048_576;
+/** How soon after a file was read whole it isn't read again, whoever asks, so that asking again and again costs one
+ *  reading in this time and no more. */
+export const READ_REST_MS = 15 * MINUTE;
 /** How long a claim on a piece of work stands: longer than a drawing or a scan may take. */
 // canon:amzw46 — A claim carries its time and expires by itself
 export const CLAIM_MS = 20 * MINUTE;
