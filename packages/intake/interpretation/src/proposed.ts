@@ -40,7 +40,7 @@ const TEXT_MAX = 2_000;
 
 /** Which one of a list a refusal is about, counted from 1. */
 const nth = (n: number): RefusalFact => ({ name: "position", value: n + 1 });
-const fieldOf = (value: string): RefusalFact => ({ name: "field", value });
+const fieldOf = (code: string): RefusalFact => ({ name: "field", code });
 const over = (size: number, bound: number): readonly RefusalFact[] => [
   { name: "size", value: size },
   { name: "bound", value: bound },

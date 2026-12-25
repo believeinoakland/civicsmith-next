@@ -103,7 +103,7 @@ export const Cases = casesObject({
       const answer = await w.ask(who, recordCalibration, { ...right, ...more });
       return answer.ok ? "recorded" : [answer.code, ...("facts" in answer ? [answer.facts] : [])];
     };
-    const field = (value: string) => ({ name: "field", value });
+    const field = (code: string) => ({ name: "field", code });
     assert.deepEqual(await record({ probe: " " }), ["measurement_malformed", [field("probe")]]);
     assert.deepEqual(await record({ scores: {} }), ["measurement_malformed", [field("scores")]]);
     const long = [field("decision"), { name: "size", value: 201 }, { name: "bound", value: 200 }];

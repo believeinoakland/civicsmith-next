@@ -592,26 +592,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["ChainEmpty", "StepMisplaced"],
   },
   "intake/acquisition": {
-    starting: [
-      "PurposeWordsRegistered",
-      "ReadingListenerRegistered",
-      "RegisterFilesRegistered",
-      "RegistrationRefused",
-      "TextIndexRegistered",
-      "TextLookBound",
-      "TranscriberRegistered",
-      "WorkOrderRegistered",
-    ],
-    between_packages: [
-      "KindTold",
-      "PagePicture",
-      "PassageOver",
-      "PlaceNotText",
-      "ReadingReplaced",
-      "TextLookDetail",
-      "TextLookStands",
-    ],
-    names: ["AlwaysRead", "Serves"],
+    starting: ["TranscriberRegistered", "WorkOrderRegistered"],
+    between_packages: ["PagePicture"],
+    names: ["Serves"],
   },
   "intake/addresses": {
     between_packages: ["BodyInterrupted", "DriveAddress"],
@@ -664,6 +647,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["NamedRequestsRegistered", "RunReaderRegistered"],
     names: ["StandingOrder"],
   },
+  "intake/interpretation": {
+    starting: ["AboveRegistered", "PurposeWordsRegistered"],
+    between_packages: ["AboveInterpretation", "KindTold"],
+    names: ["AlwaysRead"],
+  },
   "intake/member-sign-ins": {
     between_packages: ["SignInOver"],
     starting: ["ConsumerUnregistered"],
@@ -681,6 +669,19 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "intake/review": {
     starting: ["ContestedReaderRegistered", "WatchedReaderRegistered"],
+  },
+  "intake/text": {
+    starting: ["ReadingListenerRegistered", "RegisterFilesRegistered", "RegistrationRefused", "TextIndexRegistered"],
+    between_packages: [
+      "BodyBegun",
+      "LandingOver",
+      "PageStands",
+      "PassageOver",
+      "PassageText",
+      "PlaceNotText",
+      "ReadingReplaced",
+      "TextHeld",
+    ],
   },
   "intake/withholding": {
     starting: [

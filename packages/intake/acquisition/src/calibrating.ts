@@ -21,10 +21,11 @@ const WORDS_BOUND = 200;
 /** So many characters of JSON: the inputs and the scores stand in one row, which holds two megabytes. */
 const JSON_BOUND = 250_000;
 
+const blank = (field: string) => refuse("measurement_malformed", { facts: [{ name: "field", code: field }] });
 const overBound = (field: string, size: number, bound: number) =>
   refuse("measurement_malformed", {
     facts: [
-      { name: "field", value: field },
+      { name: "field", code: field },
       { name: "size", value: size },
       { name: "bound", value: bound },
     ],
@@ -39,7 +40,7 @@ function namedIn<K extends string>(
   for (const [field, words] of Object.entries(given) as [K, string][]) {
     const word = words.trim();
     const size = [...word].length;
-    if (!/[^\s\p{Cc}\p{Cf}]/u.test(word)) return refuse("measurement_malformed", fact("field", field));
+    if (!/[^\s\p{Cc}\p{Cf}]/u.test(word)) return blank(field);
     if (size > WORDS_BOUND) return overBound(field, size, WORDS_BOUND);
     named[field] = word;
   }
@@ -70,7 +71,7 @@ function measuredBy(args: Measurement) {
   const named = namedIn({ engine, version, probe, decision });
   if (!named.ok) return named;
   for (const [field, value] of Object.entries({ inputs, scores })) {
-    if (isEmpty(value)) return refuse("measurement_malformed", fact("field", field));
+    if (isEmpty(value)) return blank(field);
     const size = JSON.stringify(value).length;
     if (size > JSON_BOUND) return overBound(field, size, JSON_BOUND);
   }

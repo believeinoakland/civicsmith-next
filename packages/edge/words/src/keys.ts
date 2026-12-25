@@ -91,10 +91,19 @@ const told = (name: string, value: Said | string | number): Said => ({
   values: { name: orItself(keyOf(`refusal.fact.${name}`), name), value },
 });
 
+/** The fields of a place that count from zero, where a person counts from one; a slide goes by its number. */
+const FROM_ZERO: ReadonlySet<string> = new Set(["page", "para", "table", "shape"]);
+const counted = <V extends string | number>(name: string, value: V): V | number =>
+  typeof value === "number" && FROM_ZERO.has(name) ? value + 1 : value;
+
 /** The sentence that tells a refusal's fact. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 function factSaid(fact: RefusalFact, opOwner: OpDescription["owner"] | null): Said {
-  if (fact.code === undefined) return told(fact.name, fact.value ?? { key: mustHave("refusal.fact-none") });
+  if (fact.code === undefined)
+    return told(
+      fact.name,
+      fact.value == null ? { key: mustHave("refusal.fact-none") } : counted(fact.name, fact.value),
+    );
   const { name, code, owner = opOwner } = fact;
   return told(name, orItself(owner === null ? null : toldBy(() => foreignCodeWord(owner, code)), code));
 }
@@ -111,15 +120,12 @@ const reasonSaid = (by: keyof typeof WHY, code: string): Said => {
   return told("reason", orItself(found, code));
 };
 
-/** The fields of a place that count from zero, where a person counts from one; a slide goes by its number. */
-const FROM_ZERO: ReadonlySet<string> = new Set(["page", "para", "table", "shape"]);
-
 /** The sentences that tell what a passage lies outside: its code, the place given, and the figure it is past. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 function outsideSaid({ code, field, value, figure }: OutsideBound): readonly Said[] {
   // The place an item of the envelope stands at is named by a path (`at.para`).
   const name = field?.split(".").at(-1) ?? "value";
-  const given = typeof value === "number" && FROM_ZERO.has(name) ? value + 1 : value;
+  const given = value === undefined ? undefined : counted(name, value);
   return [
     reasonSaid("outside", code),
     ...(given === undefined ? (field === undefined ? [] : [told("field", field)]) : [told(name, given)]),
