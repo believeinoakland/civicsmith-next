@@ -40,10 +40,11 @@ import {
   type Named,
   type Names,
   note,
+  noticed,
   timelineOf,
 } from "./parts.ts";
-import { opens, recorded, sourceOn } from "./timeline-forms.ts";
-import { eventSaid, isEvent, knownIn, type TimelineView } from "./timeline-page.ts";
+import { opens, sourceOn } from "./timeline-forms.ts";
+import { eventSaid, isEvent, knownIn, recorded, type TimelineView } from "./timeline-page.ts";
 import { comesAfter, flowShown } from "./timeline-steps.ts";
 
 /** What stands in a step, by its name. */
@@ -68,6 +69,15 @@ const ICONS: Readonly<Record<StageReading["state"], IconName>> = {
 // canon:7t12ha — A skipped stage is a finding only without an exception document
 const finds = ({ state: at }: StageReading): boolean =>
   at === "missing" || at === "overdue" || at === "skipped_without_exception";
+
+/** The steps of which it can't be told whether they are missing or late: counted apart, and never as having no finding. */
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+const unsureOf = (stages: readonly StageReading[]): ViewPart => {
+  const count = stages.filter(({ state: at }) => at === "undetermined").length;
+  return count === 0
+    ? null
+    : undetermined(said({ key: "screen.timeline.findings-unsure", values: { count: String(count) } }));
+};
 
 const stageOf = ({ stages }: Definition, key: string): Stage | undefined => stages.find((one) => one.key === key);
 const titleOf = (flow: Definition, key: string): View => {
@@ -95,6 +105,7 @@ function stepRow(flow: Definition, names: Names, reading: StageReading): View {
       reading.placed.length === 0 ? said("screen.timeline.none-in-step") : null,
       reading.due === null ? null : together(said("screen.timeline.expected-by"), gapless, dayTold(reading.due)),
       reading.why === null ? null : undetermined(said(codeWord("time", reading.why))),
+      reading.state === "overdue" ? noticed() : null,
       reading.over ? said("screen.timeline.step-over") : null,
       reading.unchecked === undefined ? null : undetermined(said("screen.subject.unchecked")),
     ],
@@ -113,7 +124,8 @@ const chooseStep = (flow: Definition, name: string): View =>
 function placing(view: TimelineView, flow: Definition, entity: string): View {
   const { memory, remember } = view;
   const { made, says } = memory;
-  const events = [...knownIn(view).values()];
+  const { all, notes } = knownIn(view);
+  const events = [...all.values()];
   return form(
     chooseStep(flow, `step-${made}`),
     field({
@@ -130,12 +142,15 @@ function placing(view: TimelineView, flow: Definition, entity: string): View {
     }),
     says === "document" ? sourceOn(view, "screen.timeline.place-document") : null,
     says === "event"
-      ? field({
-          name: `item-${made}`,
-          label: "screen.timeline.which-event",
-          takes: { one: events.map((known) => ({ value: known.event.id, words: eventSaid(known) })) },
-          choices: "menu",
-        })
+      ? together(
+          field({
+            name: `item-${made}`,
+            label: "screen.timeline.which-event",
+            takes: { one: events.map((known) => ({ value: known.event.id, words: eventSaid(known) })) },
+            choices: "menu",
+          }),
+          ...notes,
+        )
       : null,
     layout(
       "acts",
@@ -254,9 +269,17 @@ function theMatter(view: TimelineView, flow: Definition, { given: instance, name
     ),
     section(
       "screen.timeline.findings",
-      found.length === 0
-        ? note("screen.timeline.findings-none")
-        : layout("sheet", ...found.map((reading) => finding(flow, instance, reading))),
+      together(
+        unsureOf(instance.stages),
+        found.length > 0
+          ? together(
+              note("screen.timeline.decision-holds"),
+              layout("sheet", ...found.map((reading) => finding(flow, instance, reading))),
+            )
+          : unsureOf(instance.stages) === null
+            ? note("screen.timeline.findings-none")
+            : null,
+      ),
       { means: "screen.timeline.findings-means" },
     ),
   );
@@ -320,9 +343,12 @@ export function flowsOn(view: TimelineView): ViewPart {
                     key: "screen.timeline.steps-filled",
                     values: { count: String(filled), of: String(stages.length) },
                   }),
-                  found === 0
-                    ? said("screen.timeline.findings-none")
-                    : said({ key: "screen.timeline.findings-count", values: { count: String(found) } }),
+                  found > 0
+                    ? said({ key: "screen.timeline.findings-count", values: { count: String(found) } })
+                    : unsureOf(stages) === null
+                      ? said("screen.timeline.findings-none")
+                      : null,
+                  unsureOf(stages),
                 ],
               });
             }),

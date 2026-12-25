@@ -11,11 +11,12 @@ import type {
   StandingAnswer,
 } from "@civicsmith/substrate-judgments";
 import type { Norm, NormRead } from "@civicsmith/substrate-norms";
-import type { Arising, ObligationName } from "@civicsmith/substrate-obligations";
+import type { Arising, ObligationName, Occurrences } from "@civicsmith/substrate-obligations";
 import type { Timeline } from "@civicsmith/substrate-time";
 import { type Phrase, press, type ScreenView, type View } from "@civicsmith/ui-shell";
 import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
-import type { Bundle, Named } from "./parts.ts";
+import type { Bundle, Named, Turned } from "./parts.ts";
+import type { EventsRead } from "./timeline-page.ts";
 
 /** The forms of the page. One stands open at a time. */
 export type FormName = "" | "party" | "register" | "copy" | "order" | "link" | "correct";
@@ -31,6 +32,10 @@ export type Memory = {
   readonly from: string;
   /** The law or rule a decision is linked to: what it was looked for by, and the one chosen. */
   readonly law: Looking<Law>;
+  /** The pages of the list turned to. */
+  readonly turned: Turned;
+  /** The follow that stood already when the member asked for a register to be followed. */
+  readonly stood: Follow | null;
 };
 
 export type Judged = {
@@ -38,23 +43,29 @@ export type Judged = {
   readonly form: JudgmentForm;
   readonly citation: string;
 };
+/** The register of a follow; or, of another kind of thing, none. */
+export const registerIn = ({ subject }: Follow): string | null => ("address" in subject ? subject.address : null);
 export type JudgedAsked = { readonly stands: StandingAnswer } | { readonly cites: CitationsJudged };
 export type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
 export type OrdersAsked =
+  | { readonly ahead: Occurrences }
   | { readonly names: readonly { readonly id: string; readonly name: ObligationName | null }[] }
   | { readonly labels: readonly Label[] };
 export type Reads = {
-  readonly list?: Page<ProceedingFacet>;
+  readonly list?: Page<Entity>;
+  /** The court and number of those that have them. */
+  readonly facets?: Page<ProceedingFacet>;
   readonly entity?: Entity;
   readonly read?: Named<ProceedingRead>;
   readonly line?: Timeline;
+  readonly zone?: string | null;
   readonly follows?: { readonly items: readonly Follow[]; readonly next: string | null };
   readonly judged?: Bundle<Page<Judged>, Readonly<Record<string, JudgedAsked>>>;
   readonly orders?: Bundle<{ readonly obligations: readonly Arising[] }, Readonly<Record<string, OrdersAsked>>>;
   readonly source?: SearchAnswer;
   readonly laws?: Page<Law>;
   readonly law?: NormRead;
-} & { readonly [K in WhomKey as `whom-${K}`]?: Page<Entity> };
+} & { readonly [K in WhomKey as `whom-${K}`]?: Page<Entity> } & { readonly [K in `about-${string}`]?: EventsRead };
 export type ProceedingView = ScreenView<Reads, Memory>;
 
 export const FORUMS: readonly EntityKind[] = ["institution", "body", "office"];
@@ -65,6 +76,8 @@ export const BEGUN: Memory = {
   whom: { forum: NOWHERE, party: NOWHERE, obligor: NOWHERE },
   from: "",
   law: NOWHERE,
+  turned: [],
+  stood: null,
 };
 /** What the page remembers once something was recorded: nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled

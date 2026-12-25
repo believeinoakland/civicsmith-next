@@ -2,7 +2,6 @@
 // one, which may give it its day. Each rests on a passage of a document with the date it states, or on their own word.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
 import type { EventKind, EventRelationKind, EventStatus, Role } from "@civicsmith/substrate-time";
 import {
   act,
@@ -24,20 +23,11 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { chooseSource, chooseWhom, NOWHERE } from "./choosing.ts";
+import { chooseSource, chooseWhom } from "./choosing.ts";
 import { dayTold } from "./due-working.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, DATE, dateGiven, ELSEWHERE, findInDocument, inLine, note } from "./parts.ts";
-import { heldKey } from "./timeline-lanes.ts";
-import {
-  eventSaid,
-  type FormName,
-  isEvent,
-  knownIn,
-  type Memory,
-  restsOn,
-  type TimelineView,
-} from "./timeline-page.ts";
+import { atTimes, DATE, dateGiven, ELSEWHERE, findInDocument, inLine, note, zoneIn } from "./parts.ts";
+import { eventSaid, type FormName, isEvent, knownIn, recorded, restsOn, type TimelineView } from "./timeline-page.ts";
 
 const KINDS = {
   meeting: true,
@@ -104,18 +94,6 @@ const STATUSES = {
 const menu = (name: string, label: Phrase, one: readonly Choice[], help?: Phrase): View =>
   field({ name, label, ...(help !== undefined && { help }), takes: { one }, choices: "menu" });
 
-/** What the page remembers once something was recorded: nothing chosen or written for the next. */
-// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export const recorded = ({ made }: Memory): Partial<Memory> => ({
-  made: made + 1,
-  event: "",
-  says: "",
-  relation: "",
-  role: "",
-  source: NOWHERE,
-  whom: NOWHERE,
-});
-
 /** Choosing the document or the passage that a form rests on. */
 export const sourceOn = ({ memory, remember, readings }: TimelineView, label: Phrase): View =>
   chooseSource({
@@ -131,7 +109,7 @@ function evidence(view: TimelineView): {
   readonly fields: ViewPart;
   readonly taken: (given: Given) => object | Missing;
 } {
-  const { memory, remember, readings, now } = view;
+  const { memory, remember, readings } = view;
   const { says, made } = memory;
   const [fact, basis, date] = [`fact-${made}`, `basis-${made}`, `date-${made}`];
   const { chosen } = memory.source;
@@ -201,7 +179,10 @@ function evidence(view: TimelineView): {
         const [words, written] = [typed(basis).trim(), typed(date).trim()];
         if (words === "") return { missing: "screen.person.statement-needed" };
         if (written !== "" && !DATE.test(written)) return { missing: "screen.subject.date-form" };
-        return { testimony: { basis: words, date: written === "" ? null : dateGiven(written, now) } };
+        // A day is read in the zone of the team's place by the op itself; a month or a year has to come with it.
+        const at = written === "" || written.length === 10 ? { zone: "" } : zoneIn(atTimes(readings.zone));
+        if ("missing" in at) return at;
+        return { testimony: { basis: words, date: written === "" ? null : dateGiven(written, at.zone) } };
       }
       if (says !== "document") return { missing: "screen.timeline.says-needed" };
       if (chosen === null) return { missing: "screen.subject.source-needed" };
@@ -213,25 +194,25 @@ function evidence(view: TimelineView): {
   };
 }
 
-/** The document an event rests on, as it is held, where the page has read it. */
-const heldIn =
-  ({ readings }: TimelineView) =>
-  (id: string): HeldDocument | null => {
-    const line = atTimes(readings.line);
-    const reading = line?.is === "read" ? line.value.more[heldKey(id)] : undefined;
-    return reading?.is === "read" && "held" in reading.value ? reading.value.held : null;
-  };
-const eventsIn = (view: TimelineView): readonly Choice[] =>
-  [...knownIn(view).values()].map((known) => ({ value: known.event.id, words: eventSaid(known) }));
+/** The events there are to choose from: of a pair whose order is to be settled, those two alone. */
+const eventsIn = (view: TimelineView): readonly Choice[] => {
+  const { pair } = view.memory;
+  return [...knownIn(view).all.values()]
+    .filter(({ event }) => pair.length === 0 || pair.includes(event.id))
+    .map((known) => ({ value: known.event.id, words: eventSaid(known) }));
+};
 const chooseEvent = (view: TimelineView, label: Phrase): View => {
   const { memory, remember } = view;
-  return field({
-    name: `event-${memory.made}`,
-    label,
-    takes: { one: eventsIn(view) },
-    choices: "menu",
-    atOnce: { stands: memory.event, choose: (event) => remember({ event }) },
-  });
+  return together(
+    field({
+      name: `event-${memory.made}`,
+      label,
+      takes: { one: eventsIn(view) },
+      choices: "menu",
+      atOnce: { stands: memory.event, choose: (event) => remember({ event }) },
+    }),
+    ...knownIn(view).notes,
+  );
 };
 
 // canon:dmcqcw — The member records an event from a cited passage
@@ -242,7 +223,7 @@ function anEvent(view: TimelineView, things: readonly string[]): View {
   const subjects = atTimes(readings.subjects);
   const several = things.length > 1;
   const labels = subjects?.is === "read" ? subjects.value : [];
-  const known = knownIn(view);
+  const known = knownIn(view).all;
   const about = things.map((id): Choice => {
     const event = known.get(id);
     const label = labels.find((one) => one.id === id)?.label ?? null;
@@ -301,8 +282,8 @@ function anEvent(view: TimelineView, things: readonly string[]): View {
 function whoTookPart(view: TimelineView): View {
   const { memory, remember, readings } = view;
   const { made, role } = memory;
-  const event = knownIn(view).get(memory.event);
-  const attestations = event?.event.attestations ?? [];
+  const event = memory.event;
+  const behind = atTimes(readings.behind);
   return form(
     chooseEvent(view, "screen.timeline.which-event"),
     chooseWhom({
@@ -332,13 +313,15 @@ function whoTookPart(view: TimelineView): View {
           takes: "line",
         })
       : null,
-    event === undefined
+    event === "" || behind === undefined
       ? null
-      : menu(
-          `attestation-${made}`,
-          "screen.timeline.which-source",
-          attestations.map((one) => ({ value: one.id, words: restsOn(one, heldIn(view)) })),
-          "screen.timeline.which-source-help",
+      : state(behind, ({ given: { attestations }, names }) =>
+          menu(
+            `attestation-${made}`,
+            "screen.timeline.which-source",
+            attestations.map((one) => ({ value: one.id, words: restsOn(one, names) })),
+            "screen.timeline.which-source-help",
+          ),
         ),
     layout(
       "acts",
@@ -346,14 +329,14 @@ function whoTookPart(view: TimelineView): View {
         key: "who",
         tone: "primary",
         args: ({ typed, chosen }) => {
-          if (event === undefined) return { missing: "screen.timeline.event-needed" };
+          if (event === "") return { missing: "screen.timeline.event-needed" };
           if (memory.whom.chosen === null) return { missing: "screen.timeline.who-needed" };
           if (role === "") return { missing: "screen.timeline.role-needed" };
           const attestation = chosen(`attestation-${made}`);
           if (attestation === null || attestation === "") return { missing: "screen.timeline.which-source-needed" };
           const vote = role === "voted" ? typed(`vote-${made}`).trim() : "";
           return {
-            event: event.event.id,
+            event,
             entity: memory.whom.chosen.id,
             role,
             attestation,

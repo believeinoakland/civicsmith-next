@@ -29,8 +29,8 @@ import {
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
 import { gapless, inLine, kindWord, screenOfDocument, timelineOf } from "./parts.ts";
-import { opens, recorded, sourceOn } from "./timeline-forms.ts";
-import type { StepDraft, TimelineView } from "./timeline-page.ts";
+import { opens, sourceOn } from "./timeline-forms.ts";
+import { recorded, type StepDraft, type TimelineView } from "./timeline-page.ts";
 
 const REQUIRED = {
   always: true,
@@ -41,6 +41,8 @@ const REQUIRED = {
 } as const satisfies Readonly<Record<StageRequired, true>>;
 const HOLDS = { one: true, at_most_one: true, any: true } as const satisfies Readonly<Record<StageHolds, true>>;
 const UNITS = ["days", "business_days", "months"] as const;
+/** Whether a step's choice of how soon it is expected names a time, which is counted from the step it comes after. */
+const isTimed = (due: string): boolean => due === "before" || UNITS.some((unit) => unit === due);
 
 const nameOf = (stages: readonly Stage[], key: string): View => {
   const at = stages.findIndex((one) => one.key === key);
@@ -132,13 +134,13 @@ const draftOf = ({ key, name, after, timing, required, holds }: Stage): StepDraf
   required,
   holds,
 });
-/** A key no step of the flow has. */
-const freshKey = (steps: readonly StepDraft[]): string => {
-  const taken = new Set(steps.map(({ key }) => key));
-  return Array.from({ length: steps.length + 1 }, (_, nth) => `step-${nth + 1}`).find((key) => !taken.has(key)) ?? "";
-};
-const blank = (steps: readonly StepDraft[]): StepDraft => ({
-  key: freshKey(steps),
+/** A key that no step of the flow has or had, in this version or an earlier one: what was placed in a step stands in it by
+ *  its key, so a new step must never take that of another. It says in which version the step came, and which it was. */
+// canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+const freshKey = (flow: Definition | null, begun: number): string =>
+  flow === null ? `step-${begun + 1}` : `step-${flow.version + 1}-${begun + 1}`;
+const blank = (flow: Definition | null, begun: number): StepDraft => ({
+  key: freshKey(flow, begun),
   name: "",
   after: [],
   amount: null,
@@ -146,6 +148,9 @@ const blank = (steps: readonly StepDraft[]): StepDraft => ({
   required: "",
   holds: "",
 });
+/** The steps a step may be said to come after: those before it, and any it was declared to come after already. */
+const beforeIt = (steps: readonly StepDraft[], at: number): readonly { readonly key: string; readonly nth: number }[] =>
+  steps.flatMap(({ key }, nth) => (nth < at || steps[at]?.after.includes(key) ? [{ key, nth }] : []));
 
 /** Opens the writing of a flow, with the steps it has now where one is revised. */
 export const opensFlow = (view: TimelineView, flow: Definition | null): View => {
@@ -156,7 +161,12 @@ export const opensFlow = (view: TimelineView, flow: Definition | null): View => 
     label: flow === null ? "screen.timeline.define" : "screen.timeline.revise",
     means: "screen.timeline.opens-form",
     does: () =>
-      remember({ ...recorded(memory), form: "flow", steps: flow === null ? [blank([])] : flow.stages.map(draftOf) }),
+      remember({
+        ...recorded(memory),
+        form: "flow",
+        steps: flow === null ? [blank(null, 0)] : flow.stages.map(draftOf),
+        begun: flow === null ? 1 : 0,
+      }),
   });
 };
 
@@ -184,7 +194,7 @@ const KINDS: readonly EntityKind[] = [
 /** Writing a flow, or its next version. */
 export function writing(view: TimelineView, flow: Definition | null): View {
   const { memory, remember, go } = view;
-  const { made, steps } = memory;
+  const { made, steps, begun } = memory;
   const change = (at: number, some: Partial<StepDraft>): void =>
     remember({ steps: steps.map((one, nth) => (nth === at ? { ...one, ...some } : one)) });
   const chosen = (
@@ -210,20 +220,20 @@ export function writing(view: TimelineView, flow: Definition | null): View {
           takes: "line",
           starts: step.name,
         }),
-        at === 0
+        beforeIt(steps, at).length === 0
           ? null
           : field({
               name: `after-${step.key}-${made}`,
               label: "screen.timeline.step-after",
               takes: {
-                any: steps.slice(0, at).map(({ key }, nth) => ({
+                any: beforeIt(steps, at).map(({ key, nth }) => ({
                   value: key,
                   words: said({ key: "screen.timeline.step-number", values: { number: String(nth + 1) } }),
                 })),
               },
               held: step.after,
             }),
-        at === 0
+        beforeIt(steps, at).length === 0 && !isTimed(step.due)
           ? null
           : chosen(at, "due", "screen.timeline.step-due", [
               { value: "none", words: said("screen.timeline.due-none") },
@@ -278,7 +288,7 @@ export function writing(view: TimelineView, flow: Definition | null): View {
         key: "step-more",
         label: "screen.timeline.step-add",
         means: "screen.timeline.step-add-means",
-        does: () => remember({ steps: [...steps, blank(steps)] }),
+        does: () => remember({ steps: [...steps, blank(flow, begun)], begun: begun + 1 }),
       }),
       steps.length < 2
         ? null
@@ -312,20 +322,29 @@ export function writing(view: TimelineView, flow: Definition | null): View {
           if (key === "") return { missing: "screen.timeline.flow-name-needed" };
           const follows = ticked(`follows-${made}`);
           if (follows.length === 0) return { missing: "screen.timeline.follows-needed" };
-          const written = steps.map((step) => ({
-            step,
-            name: typed(`name-${step.key}-${made}`).trim(),
-            amount: Number(typed(`amount-${step.key}-${made}`)),
-          }));
+          const written = steps.map((step, at) => {
+            const offered = beforeIt(steps, at).map((one) => one.key);
+            return {
+              step,
+              name: typed(`name-${step.key}-${made}`).trim(),
+              amount: Number(typed(`amount-${step.key}-${made}`)),
+              isFirst: offered.length === 0 && !isTimed(step.due),
+              after:
+                offered.length === 0 ? [] : ticked(`after-${step.key}-${made}`).filter((one) => offered.includes(one)),
+            };
+          });
           const complete = written.every(
-            ({ step, name: words, amount }, at) =>
+            ({ step, name: words, amount, isFirst }) =>
               words !== "" &&
               step.required !== "" &&
               step.holds !== "" &&
-              (at === 0 || step.due !== "") &&
+              (isFirst || step.due !== "") &&
               (!UNITS.some((unit) => unit === step.due) || (Number.isInteger(amount) && amount > 0)),
           );
           if (!complete) return { missing: "screen.timeline.steps-needed" };
+          // A time is counted from the step before: without one it would be dropped, and the member never told.
+          if (written.some(({ step, after }) => isTimed(step.due) && after.length === 0))
+            return { missing: "screen.timeline.step-after-needed" };
           const statement = typed(`statement-${made}`).trim();
           const source = memory.source.chosen;
           if (flow !== null && statement === "") return { missing: "screen.timeline.basis-needed" };
@@ -334,16 +353,15 @@ export function writing(view: TimelineView, flow: Definition | null): View {
             key,
             name,
             follows,
-            stages: written.map(({ step, name: words, amount }, at) => {
+            stages: written.map(({ step, name: words, amount, after }) => {
               const before = flow?.stages.find((one) => one.key === step.key);
-              const after = at === 0 ? [] : ticked(`after-${step.key}-${made}`);
               return {
                 key: step.key,
                 name: words,
                 after,
                 holds: step.holds,
                 timing:
-                  after.length === 0 || step.due === "none" || step.due === ""
+                  step.due === "none" || step.due === ""
                     ? null
                     : step.due === "before"
                       ? { due: "before" }

@@ -3,25 +3,26 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { SearchAnswer } from "@civicsmith/slice-find";
-import type { DueAsk, LocalFact } from "@civicsmith/substrate-calendar";
-import type { Occurrence, Occurrences } from "@civicsmith/substrate-obligations";
+import type { DueAsk } from "@civicsmith/substrate-calendar";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { NormRead } from "@civicsmith/substrate-norms";
+import type { Obligation, Occurrence, Occurrences } from "@civicsmith/substrate-obligations";
 import type { Event } from "@civicsmith/substrate-time";
 import {
-  act,
+  type Ask,
   type Choice,
   called,
-  day,
+  facts,
   field,
   form,
   heading,
-  identifier,
   layout,
   link,
   look,
   type Missing,
   type Phrase,
-  paragraph,
   press,
+  type Reading,
   row,
   type Screen,
   type ScreenView,
@@ -30,17 +31,26 @@ import {
   state,
   strong,
   tag,
+  taken,
   together,
+  undetermined,
   type View,
   type ViewPart,
   withIcon,
+  written,
 } from "@civicsmith/ui-shell";
 import { chooseSource, type Looking, lookForSource, NOWHERE, type Source } from "./choosing.ts";
-import { basisSaid, type DueTold, dayTold, dueInLine, dueSaid, workedOut } from "./due-working.ts";
+import { type FactsRead, toConfirm } from "./due-facts.ts";
+import { basisSaid, type DueTold, dayTold, dueInLine, type StatedBy, workedOut } from "./due-working.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
   atTimes,
+  type Bundle,
+  bundled,
+  daysAhead,
+  daysOf,
+  documentName,
   dueDateOf,
   entityNamed,
   gapless,
@@ -48,8 +58,12 @@ import {
   type Named,
   named,
   note,
+  noticed,
+  passageNamed,
   thisMinute,
   timelineOf,
+  UNTOLD,
+  utcDay,
 } from "./parts.ts";
 import { whenIt } from "./person-events.ts";
 
@@ -58,23 +72,21 @@ type Memory = {
   readonly basis: Basis | "";
   /** What was last asked to be worked out. */
   readonly asked: DueAsk | null;
+  /** The passage it was asked by, where a document states the day. */
+  readonly cited: Source | null;
   /** What was still to be given when it was. */
   readonly missing: Phrase | null;
   readonly source: Looking<Source>;
 };
-type Duty = readonly { readonly id: string; readonly name: DutyName | null }[];
-type DutyName = {
-  readonly obligor: string;
-  readonly act: string;
-  readonly source: string;
-  readonly withdrawn: boolean;
-};
+/** What was asked because of the duty: the times it falls due from now on, and the rule or decision it rests on. */
+type DutyAsked = { readonly ahead: Occurrences } | { readonly norm: NormRead };
 type Reads = {
-  readonly duty?: Named<Duty>;
+  readonly duty?: Named<Obligation>;
+  readonly beside?: Bundle<Obligation, Readonly<Record<string, DutyAsked>>>;
   readonly occurrences?: Occurrences;
   readonly event?: Event;
   readonly worked?: DueTold;
-  readonly facts: { readonly items: readonly LocalFact[]; readonly next: string | null };
+  readonly facts: FactsRead;
   readonly source?: SearchAnswer;
 };
 type DueView = ScreenView<Reads, Memory>;
@@ -91,31 +103,143 @@ const standing = ({ state: at, reason }: Occurrence): View =>
     reason === null ? null : together(gapless, said(codeWord("obligations", reason))),
   );
 
-const nameIn = (duty: Named<Duty>): DutyName | null => duty.given[0]?.name ?? null;
+// ---- a duty ----
+
+const [AHEAD, NORM] = ["ahead", "norm"];
+/** How far ahead a duty's times are looked for. The day of one that falls due on a day it names is found however far. */
+const YEARS = 2;
+/** The days in which the times still to come are looked for: those of the date that starts it, where one does. */
+// canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
+export function windowOf(trigger: Obligation["fields"]["trigger"], now: () => number): { from: string; to: string } {
+  const days = trigger.kind === "date" ? daysOf(trigger.date.value) : null;
+  return days === null || days[0] === "" || days[1] === "9999"
+    ? daysAhead(now, YEARS)
+    : { from: days[0], to: days[1].replace(/-31$/, `-${lastOf(days[1])}`) };
+}
+/** The last day of a month, given as its 31st. */
+const lastOf = (day: string): number =>
+  new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).getUTCDate();
+
+const askBeside = (obligation: string, now: () => number): Ask<NonNullable<Reads["beside"]>> =>
+  bundled(look(OPS.readObligation, { obligation, at: utcDay(now()) }), ({ fields: { trigger, source } }) => ({
+    [AHEAD]: taken(
+      look(OPS.occurrencesOf, { obligation, asOf: thisMinute(now), ...windowOf(trigger, now) }),
+      (ahead): DutyAsked => ({ ahead }),
+    ),
+    ...("norm" in source && {
+      [NORM]: taken(look(OPS.readNorm, { norm: source.norm }), (norm): DutyAsked => ({ norm })),
+    }),
+  }));
+/** The passages a duty's source and its stated date are cited by. */
+const citedBy = ({ fields: { source, due } }: Obligation): readonly CitedPassage[] => [
+  ...("cites" in source ? [source.cites].flat() : []),
+  ...(due.basis === "commitment" ? [due.cites] : []),
+];
+const askDuty = (obligation: string, now: () => number): Ask<Named<Obligation>> =>
+  named(look(OPS.readObligation, { obligation, at: utcDay(now()) }), (duty) => {
+    const { obligor, source } = duty.fields;
+    return {
+      entities: [
+        obligor,
+        ...(source.kind === "recommendation" && source.by !== null ? [source.by] : []),
+        ...(source.kind === "clause" ? [source.contract] : []),
+      ],
+      documents: citedBy(duty).map(({ document }) => document),
+    };
+  });
+
+/** Whose day a stated date is: a decision's or a report's, where the duty comes of one and falls due on the day that
+ *  starts it, for which it names no date of the body's own. */
+// canon:9080e6 — The member sees the due date's basis
+const statedBy = ({ fields: { source, trigger, due } }: Obligation): StatedBy =>
+  (source.kind === "court" || source.kind === "recommendation") &&
+  trigger.kind === "date" &&
+  due.basis === "commitment" &&
+  due.date === null
+    ? source.kind
+    : "body";
+
+/** What a duty rests on, by name: the rule or decision with its part, the passage of a report, and so on. */
+function restsOnWhat(view: DueView, { given: duty, names }: Named<Obligation>): View {
+  const { source } = duty.fields;
+  const beside = atTimes(view.readings.beside);
+  switch (source.kind) {
+    case "norm":
+    case "court": {
+      const norm = beside?.is === "read" ? beside.value.more[NORM as string] : beside;
+      return inLine(
+        said(codeWord("obligations", source.kind)),
+        norm?.is === "read" && "norm" in norm.value
+          ? strong(called(norm.value.norm.norm.citation))
+          : said(UNTOLD[norm === undefined || norm.is === "waiting" ? "waiting" : "unread"]),
+        source.path === null ? null : called(source.path),
+      );
+    }
+    case "recommendation":
+      return inLine(
+        said(codeWord("obligations", source.kind)),
+        source.by === null ? null : entityNamed(names, source.by),
+        passageNamed(names, source.cites),
+      );
+    case "practice":
+      return inLine(
+        said(codeWord("obligations", source.kind)),
+        written(source.statement),
+        ...source.cites.map((passage) => passageNamed(names, passage)),
+      );
+    case "dependency":
+      return inLine(said(codeWord("obligations", source.kind)), written(source.why));
+    case "clause":
+      return inLine(
+        said(codeWord("obligations", source.kind)),
+        entityNamed(names, source.contract),
+        called(source.clause.path),
+      );
+  }
+}
+/** Whether what a duty rests on was in force, for one time it falls due. */
+const inForce = ({ derivation: { sourceInForce } }: Occurrence): View => {
+  if (!("answer" in sourceInForce)) return said(codeWord("obligations", sourceInForce.heldAs));
+  const { answer } = sourceInForce.answer;
+  return answer === "undetermined"
+    ? undetermined(said("screen.due-date.force-untold"))
+    : said(codeWord("norms.in-force-answer.answer", answer));
+};
 
 /** One time a duty falls due, and how that was worked out. */
 // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
-function occurrence(one: Occurrence, ordered: boolean): View {
-  const { due, trigger, met } = one;
+function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>): View {
+  const { due, trigger, met, derivation } = one;
+  const { given, names } = duty;
+  const { due: basis } = given.fields;
   return together(
     layout(
       "acts",
       standing(one),
       met === null ? null : together(said("screen.due-date.met-on"), gapless, dayTold(met)),
     ),
+    one.state === "overdue" ? noticed() : null,
     section(
       "screen.due-date.how",
       together(
-        paragraph(
-          together(
-            said("screen.due-date.started-by"),
-            gapless,
-            said(codeWord("obligations", trigger.kind)),
-            trigger.label === null ? null : together(called(": "), called(trigger.label)),
-            trigger.when === null ? null : together(called(", "), dayTold(trigger.when)),
-          ),
-        ),
-        workedOut(due, ordered),
+        facts([
+          ["screen.due-date.rests-on", restsOnWhat(view, duty)],
+          ["screen.due-date.part-named", written(given.adoption.clause)],
+          ["screen.due-date.in-force", inForce(one)],
+          [
+            "screen.due-date.started-by",
+            together(
+              said(codeWord("obligations", trigger.kind)),
+              trigger.label === null ? null : together(called(": "), called(trigger.label)),
+              trigger.when === null ? null : together(called(", "), dayTold(trigger.when)),
+            ),
+          ],
+          ...(basis.basis === "commitment"
+            ? [["screen.due-date.stated-in", passageNamed(names, basis.cites)] as const]
+            : []),
+          ["screen.due-date.looked-in", said(codeWord("dimension", derivation.level))],
+        ]),
+        workedOut(due, statedBy(given)),
         trigger.kind === "event" && isEvent(trigger.ref)
           ? layout("links", link(timelineOf([trigger.ref]), withIcon("timeline", said("screen.due-date.to-event"))))
           : null,
@@ -124,44 +248,79 @@ function occurrence(one: Occurrence, ordered: boolean): View {
   );
 }
 
+/** The times a duty falls due, those past and those to come, each once; and what of them could not be read. */
+function timesOf({ readings }: DueView): Reading<{
+  readonly all: readonly Occurrence[];
+  readonly untold: "waiting" | "unread" | null;
+}> {
+  const past = atTimes(readings.occurrences) ?? { is: "waiting" };
+  if (past.is !== "read") return past;
+  const beside = atTimes(readings.beside);
+  const ahead = beside?.is === "read" ? beside.value.more[AHEAD as string] : beside;
+  const later = ahead?.is === "read" && "ahead" in ahead.value ? ahead.value.ahead : null;
+  const both = [past.value, ...(later === null ? [] : [later])];
+  const every = [...both.flatMap(({ occurrences }) => occurrences), ...both.flatMap(({ undated }) => undated)];
+  return {
+    is: "read",
+    value: {
+      all: every.filter(({ key }, nth) => every.findIndex((one) => one.key === key) === nth),
+      untold:
+        ahead === undefined || ahead.is === "waiting"
+          ? "waiting"
+          : later === null || both.some(({ unread }) => unread.length > 0)
+            ? "unread"
+            : null,
+    },
+  };
+}
+
+/** The most times still to come that are listed. */
+const COMING = 12;
 /** What a duty's page shows: one time it falls due, or each of them to open. */
-function ofDuty(view: DueView, duty: string, key: string | null): ViewPart {
-  const { readings } = view;
-  const held = atTimes(readings.duty);
-  const name = held?.is === "read" ? nameIn(held.value) : null;
-  return state(atTimes(readings.occurrences) ?? { is: "waiting" }, ({ occurrences, undated, unread }) => {
-    const all = [...occurrences, ...undated];
-    const one = all.find((each) => each.key === key);
+function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
+  return state(timesOf(view), ({ all, untold }) => {
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-    const cut = unread.length === 0 ? null : note("screen.due-date.unread");
-    if (key !== null)
+    const cut = untold === null ? null : note(untold === "waiting" ? "screen.shell.loading" : "screen.due-date.unread");
+    if (key !== null) {
+      const one = all.find((each) => each.key === key);
       return together(
-        one === undefined ? note("screen.due-date.no-occurrence") : occurrence(one, orderedBy(name)),
+        one !== undefined
+          ? state(atTimes(view.readings.duty) ?? { is: "waiting" }, (duty) => occurrence(view, one, duty))
+          : untold === null
+            ? note("screen.due-date.no-occurrence")
+            : null,
         cut,
       );
+    }
+    const coming = all.filter(({ state: at }) => at === "pending").slice(COMING);
+    const shown = all.filter((one) => !coming.includes(one));
     return section(
       "screen.due-date.falls",
       together(
-        all.length === 0
-          ? note("screen.due-date.falls-none")
+        shown.length === 0
+          ? untold === null
+            ? note("screen.due-date.falls-none")
+            : null
           : layout(
               "sheet",
-              ...all.map((each) =>
+              ...shown.map((each) =>
                 row({
                   key: each.key,
                   mark: withIcon("clock"),
-                  words: link(dueDateOf(duty, each.key), dueInLine(each.due)),
+                  words: link(dueDateOf(id, each.key), dueInLine(each.due)),
                   end: standing(each),
                 }),
               ),
             ),
+        shown.some(({ state: at }) => at === "overdue") ? noticed() : null,
+        coming.length === 0
+          ? null
+          : note({ key: "screen.due-date.falls-more", values: { count: String(coming.length) } }),
         cut,
       ),
     );
   });
 }
-/** Whether a court's or an agency's order sets the day. */
-const orderedBy = (name: DutyName | null): boolean => name?.source === "court";
 
 // ---- working one out ----
 
@@ -267,7 +426,11 @@ function working(view: DueView, event: string | null): View {
                 tone: "primary",
                 does: (given) => {
                   const ask = asked(given);
-                  remember({ asked: "missing" in ask ? null : ask, missing: "missing" in ask ? ask.missing : null });
+                  remember({
+                    asked: "missing" in ask ? null : ask,
+                    missing: "missing" in ask ? ask.missing : null,
+                    cited: basis === "commitment" ? memory.source.chosen : null,
+                  });
                 },
               }),
             ),
@@ -279,57 +442,25 @@ function working(view: DueView, event: string | null): View {
             together(
               strong(
                 "due" in told
-                  ? together(said("screen.due-date.due"), gapless, dueSaid(told.due))
-                  : basisSaid(told.basisKind, false),
+                  ? together(said("screen.due-date.due"), gapless, dueInLine(told))
+                  : basisSaid(told.basisKind),
               ),
-              workedOut(told),
+              workedOut(
+                told,
+                "body",
+                memory.cited === null
+                  ? null
+                  : inLine(
+                      documentName(memory.cited.document),
+                      memory.cited.passage.extent.kind === "document" ? null : called(memory.cited.passage.extent.ref),
+                    ),
+              ),
               note("screen.due-date.nothing-kept"),
             ),
           ),
     ),
   );
 }
-
-// ---- the days a deadline is counted on ----
-
-/** Confirming a fact of the calendar, or disputing it: how the member checked is the reason the act asks for. */
-const onFact = (path: string, by: "confirm" | "dispute"): View =>
-  act(OPS.actOnLocalFact, {
-    key: by,
-    label: codeWord("time", by),
-    ...(by === "dispute" && { tone: "quiet" as const }),
-    args: ({ reason }) => ({ path, act: by, value: null, how: reason }),
-  });
-
-/** The holidays, hours and zones that a due date of the team's rests on and nobody has confirmed lately. */
-// canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
-// canon:c5aw5h — Each member's confirmation, correction or dispute of a local fact is recorded, and only a member confirms
-const toConfirm = ({ readings }: DueView): View =>
-  section(
-    "screen.due-date.confirm",
-    state(
-      readings.facts,
-      ({ items, next }) =>
-        together(
-          note("screen.due-date.confirm-says"),
-          layout(
-            "sheet",
-            ...items.map(({ path, status, lapses }) =>
-              row({
-                key: path,
-                mark: withIcon("clock"),
-                words: identifier(path),
-                end: said(codeWord("civil-time", status)),
-                beneath: lapses === null ? null : together(said("screen.due-date.lapses"), gapless, day(lapses)),
-                says: layout("acts", ...(["confirm", "dispute"] as const).map((act) => onFact(path, act))),
-              }),
-            ),
-          ),
-          next === null ? null : note("screen.due-date.confirm-more"),
-        ),
-      { none: ({ items }) => items.length === 0, empty: note("screen.due-date.confirm-none") },
-    ),
-  );
 
 const FACTS = 50;
 
@@ -341,13 +472,12 @@ export const dueDate: Screen<Reads, Memory> = {
   title: "screen.due-date.title",
   place: "queue",
   opens: ["obligation"],
-  memory: { basis: "", asked: null, missing: null, source: NOWHERE },
+  memory: { basis: "", asked: null, cited: null, missing: null, source: NOWHERE },
   asks: ({ subject }, { asked, source }, _me, _beside, now) => ({
     ...(subject !== null &&
       !isEvent(subject) && {
-        duty: named(look(OPS.namesOfObligations, { ids: [subject] }), (all) => ({
-          entities: all.flatMap(({ name }) => (name === null ? [] : [name.obligor])),
-        })),
+        duty: askDuty(subject, now),
+        beside: askBeside(subject, now),
         occurrences: look(OPS.occurrencesOf, { obligation: subject, asOf: thisMinute(now), from: null, to: null }),
       }),
     ...(subject !== null && isEvent(subject) && { event: look(OPS.readEvent, { event: subject }) }),
@@ -359,16 +489,13 @@ export const dueDate: Screen<Reads, Memory> = {
     const { readings, address } = view;
     const { subject, within } = address;
     const duty = atTimes(readings.duty);
-    const occurrences = atTimes(readings.occurrences);
     const event = atTimes(readings.event);
-    const name = duty?.is === "read" ? nameIn(duty.value) : null;
-    const one =
-      occurrences?.is === "read"
-        ? [...occurrences.value.occurrences, ...occurrences.value.undated].find(({ key }) => key === within)
-        : undefined;
+    const held = duty?.is === "read" ? duty.value : null;
+    const times = subject === null || isEvent(subject) ? undefined : timesOf(view);
+    const one = times?.is === "read" ? times.value.all.find(({ key }) => key === within) : undefined;
     const under =
-      duty?.is === "read" && name !== null
-        ? inLine(called(name.act), entityNamed(duty.value.names, name.obligor))
+      held !== null
+        ? inLine(called(held.given.fields.performance.act), entityNamed(held.names, held.given.fields.obligor))
         : event?.is === "read"
           ? inLine(said(codeWord("time", event.value.kind)), whenIt(event.value))
           : null;
@@ -376,17 +503,17 @@ export const dueDate: Screen<Reads, Memory> = {
       heading(
         "screen.due-date.purpose",
         one !== undefined && "due" in one.due
-          ? { thing: together(said("screen.due-date.due"), gapless, dueSaid(one.due.due)), card: [] }
+          ? { thing: together(said("screen.due-date.due"), gapless, dueInLine(one.due)), card: [] }
           : "screen.due-date.title",
         under,
       ),
-      name?.withdrawn === true ? note("screen.due-date.withdrawn") : null,
+      held !== null && held.given.withdrawn !== null ? note("screen.due-date.withdrawn") : null,
       event !== undefined
         ? state(event, ({ id }) => working(view, id))
         : subject === null
           ? working(view, null)
           : ofDuty(view, subject, within),
-      toConfirm(view),
+      toConfirm(readings.facts),
     );
   },
 };

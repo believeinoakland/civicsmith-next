@@ -2,7 +2,7 @@
 // two, that and what would; what has no date, apart; and the dates that documents state.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
-import type { TimelineItem } from "@civicsmith/substrate-time";
+import type { Timeline, TimelineItem } from "@civicsmith/substrate-time";
 import {
   called,
   type EventShown,
@@ -13,6 +13,7 @@ import {
   layout,
   link,
   press,
+  type Reading,
   row,
   said,
   section,
@@ -29,6 +30,7 @@ import { dayTold } from "./due-working.ts";
 import {
   atTimes,
   dateShown,
+  daysOf,
   documentName,
   doubtsOf,
   dueDateOf,
@@ -44,30 +46,68 @@ import {
   wordFor,
 } from "./parts.ts";
 import { whenIt } from "./person-events.ts";
-import { eventSaid, type Known, knownIn, MOST, type Reads, type TimelineView } from "./timeline-page.ts";
+import {
+  becameOf,
+  type DatedRead,
+  eventSaid,
+  type FactAsked,
+  type Known,
+  type KnownEvents,
+  knownIn,
+  LINE_MOST,
+  type LineAsked,
+  type Memory,
+  MOST,
+  type Reads,
+  recorded,
+  type TimelineView,
+} from "./timeline-page.ts";
 
 type Line = NonNullable<Reads["line"]>;
 
 export const heldKey = (document: string): string => `held ${document}`;
 export const orderKey = (a: string, b: string): string => `order ${a} ${b}`;
 
-/** The first day a date may be, as far as it says; blank where it is open. */
-const START = /^\d{4}(-\d{2})?(-\d{2})?/;
-const startOf = ({ when }: TimelineItem): string => START.exec(when?.value ?? "")?.[0] ?? "";
-/** Whether two dates settle their order by themselves: two days that aren't one. */
-const settled = (a: TimelineItem, b: TimelineItem): boolean =>
-  a.when?.precision !== "edtf" && b.when?.precision !== "edtf" && startOf(a) !== startOf(b);
+/** The first day a date may be, for where an item stands; blank where it is open. */
+const startOf = ({ when }: TimelineItem): string => (when === null ? "" : (daysOf(when.value)?.[0] ?? ""));
+/** Whether the dates of two may leave open which came first: the days they may be meet, and no time of day tells. */
+function mayBeOpen({ when: a }: TimelineItem, { when: b }: TimelineItem): boolean {
+  if (a === null || b === null) return false;
+  const [one, other] = [daysOf(a.value), daysOf(b.value)];
+  if (one === null || other === null) return true;
+  if (one[0] > other[1] || other[0] > one[1]) return false;
+  const isTimed = [a, b].every(({ precision }) => precision === "minute" || precision === "second");
+  return !isTimed || a.zone !== b.zone || a.value.slice(0, 16) === b.value.slice(0, 16);
+}
+type Pair = readonly [TimelineItem, TimelineItem];
 const ORDERS = 20;
-/** Each two events that stand next to each other in what they did, where their dates may leave open which came first. */
-export const neighbors = (items: readonly TimelineItem[]): readonly (readonly [TimelineItem, TimelineItem])[] => {
+/** Of what they did, each two events whose dates may leave open which came first: those standing next to each other, up
+ *  to so many, are asked about and told each by itself; every other pair is counted, at the one of the two whose date
+ *  says less. */
+// canon:tqqcs0 — The member sees the order worked out from the dates
+export function ordersOf(items: readonly TimelineItem[]): {
+  readonly asked: readonly Pair[];
+  readonly others: ReadonlyMap<string, number>;
+} {
   const events = items.filter(({ source, when }) => source === "time" && when !== null);
-  return events
-    .flatMap((one, nth): readonly (readonly [TimelineItem, TimelineItem])[] => {
-      const next = events[nth + 1];
-      return next === undefined || settled(one, next) ? [] : [[one, next]];
-    })
-    .slice(0, ORDERS);
-};
+  const asked: Pair[] = [];
+  const others = new Map<string, number>();
+  const isWider = (one: TimelineItem, other: TimelineItem): boolean => {
+    const [[first, last], [from, to]] = [daysOf(one.when?.value ?? ""), daysOf(other.when?.value ?? "")].map(
+      (days) => days ?? ["", "9999"],
+    ) as [readonly [string, string], readonly [string, string]];
+    return first < from || (first === from && last >= to);
+  };
+  events.forEach((one, nth) => {
+    events.slice(nth + 1).forEach((other, next) => {
+      if (!mayBeOpen(one, other)) return;
+      if (next === 0 && asked.length < ORDERS) return asked.push([one, other]);
+      const { id } = isWider(one, other) ? one : other;
+      others.set(id, (others.get(id) ?? 0) + 1);
+    });
+  });
+  return { asked, others };
+}
 
 const SOURCES: Readonly<Record<string, WordKey>> = {
   time: "screen.timeline.from-events",
@@ -94,7 +134,8 @@ export function whatItIs({ kind, source }: Pick<TimelineItem, "kind" | "source">
 export const cameFrom = ({ source }: Pick<TimelineItem, "source">): ViewPart =>
   source === "time" ? null : said(SOURCES[source] ?? "screen.timeline.from-elsewhere");
 
-const documentIn = ({ more }: Line, id: string): ViewPart => {
+/** A document that was asked for beside what cites it; or that it is still being read, or could not be. */
+const documentIn = (more: Readonly<Record<string, Reading<LineAsked | FactAsked>>>, id: string): ViewPart => {
   const reading = more[heldKey(id)];
   if (reading?.is === "read" && "held" in reading.value)
     return thing({
@@ -115,19 +156,25 @@ const documentIn = ({ more }: Line, id: string): ViewPart => {
 const partsIn = ({ event, names }: Known): readonly ViewPart[] => {
   const governing = event.attestations.find(({ governs }) => governs) ?? event.attestations[0];
   return [
-    ...event.participants.map(({ role, entity, vote }) =>
-      together(
-        said(codeWord("time.role", role)),
-        called(": "),
-        entityNamed(names, entity),
-        vote === null ? null : called(` (${vote})`),
-      ),
-    ),
-    event.status === null || event.status === "scheduled" ? null : said(codeWord("time", event.status)),
+    ...(names === null
+      ? [event.participants.length === 0 ? null : said("screen.timeline.who-on-its-own")]
+      : event.participants.map(({ role, entity, vote }) =>
+          together(
+            said(codeWord("time.role", role)),
+            called(": "),
+            entityNamed(names, entity),
+            vote === null ? null : called(` (${vote})`),
+          ),
+        )),
+    becameOf(event),
     governing === undefined ? null : gradeOf(governing.grade),
     ...(governing === undefined ? [] : doubtsOf(governing)),
   ];
 };
+/** What is said of an event that wasn't read whole: it stands on its day, and may have been put off. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const untoldSaid = ({ untold }: KnownEvents): View =>
+  untold === "waiting" ? said("screen.timeline.event-waiting") : undetermined(said("screen.timeline.event-unread"));
 
 const documentsOf = ({ cites }: TimelineItem): readonly string[] => [...new Set(cites.map(({ document }) => document))];
 
@@ -145,14 +192,17 @@ const followed = ({ id }: TimelineItem): View =>
     ),
   );
 
-function saysOf(line: Line, known: ReadonlyMap<string, Known>, item: TimelineItem): ViewPart {
-  const whole = known.get(item.id);
+function saysOf(line: Line, known: KnownEvents, item: TimelineItem, others: number): ViewPart {
+  const whole = known.all.get(item.id);
   return together(
     inLine(
       cameFrom(item),
-      ...(whole === undefined ? [] : partsIn(whole)),
-      ...documentsOf(item).map((document) => documentIn(line, document)),
+      ...(item.source !== "time" ? [] : whole === undefined ? [untoldSaid(known)] : partsIn(whole)),
+      ...documentsOf(item).map((document) => documentIn(line.more, document)),
     ),
+    others === 0
+      ? null
+      : layout("small", undetermined(said({ key: "screen.timeline.order-others", values: { count: String(others) } }))),
     item.source === "time" ? followed(item) : null,
   );
 }
@@ -161,7 +211,7 @@ const nameOf = (item: TimelineItem): View =>
 
 /** When it was, and, where no more than a month or a year is known, that. */
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
-function whenOf({ when }: TimelineItem, whole: Known | undefined): View {
+export function whenOf({ when }: TimelineItem, whole: Known | undefined): View {
   if (whole !== undefined && (whole.event.putOff || when === null)) return whenIt(whole.event);
   if (when === null) return undetermined(said("screen.person.event-undated"));
   if (when.precision !== "edtf") return dayTold(when);
@@ -178,7 +228,7 @@ function whenOf({ when }: TimelineItem, whole: Known | undefined): View {
 }
 
 /** The items of both lanes in one order, each lane keeping its own. */
-function merged(theirs: readonly TimelineItem[], ours: readonly TimelineItem[]): readonly TimelineItem[] {
+export function merged(theirs: readonly TimelineItem[], ours: readonly TimelineItem[]): readonly TimelineItem[] {
   const [left, right] = [[...theirs], [...ours]];
   const all: TimelineItem[] = [];
   while (left[0] !== undefined || right[0] !== undefined) {
@@ -195,8 +245,8 @@ function merged(theirs: readonly TimelineItem[], ours: readonly TimelineItem[]):
 function openOrder(
   { memory, remember }: TimelineView,
   line: Line,
-  known: ReadonlyMap<string, Known>,
-  [one, other]: readonly [TimelineItem, TimelineItem],
+  known: KnownEvents["all"],
+  [one, other]: Pair,
 ): ViewPart {
   const reading = line.more[orderKey(one.id, other.id)];
   const told = (item: TimelineItem): View => {
@@ -224,13 +274,14 @@ function openOrder(
         key: `date ${one.id} ${other.id}`,
         label: "screen.timeline.cite-date",
         means: "screen.timeline.opens-form",
-        does: () => remember({ form: "attest", event: one.id, made: memory.made + 1 }),
+        does: () => remember({ ...recorded(memory), form: "attest", pair: [one.id, other.id] }),
       }),
       press({
         key: `first ${one.id} ${other.id}`,
         label: "screen.timeline.cite-first",
         means: "screen.timeline.opens-form",
-        does: () => remember({ form: "link", relation: "precedes", event: one.id, made: memory.made + 1 }),
+        // The member chooses which of the two came first: that is what they cite.
+        does: () => remember({ ...recorded(memory), form: "link", relation: "precedes", pair: [one.id, other.id] }),
       }),
       document === undefined
         ? null
@@ -238,6 +289,29 @@ function openOrder(
     ),
   );
 }
+
+/** Which days are shown, where the member chose some. */
+const daysShown = ({ from, until }: Memory): ViewPart =>
+  from === "" && until === ""
+    ? null
+    : layout(
+        "note",
+        said("screen.timeline.days-only"),
+        ...(from === "" ? [] : [gapless, said("screen.subject.from"), gapless, dateShown(from)]),
+        ...(until === "" ? [] : [gapless, said("screen.subject.until"), gapless, dateShown(until)]),
+      );
+
+/** The sources of the timeline that could not be read. */
+export const unreadSources = ({ refused }: Pick<Timeline, "refused">): readonly View[] =>
+  refused.map(({ source }) =>
+    undetermined(
+      together(
+        said("screen.timeline.source-unread"),
+        gapless,
+        said(SOURCES[source] ?? "screen.timeline.from-elsewhere"),
+      ),
+    ),
+  );
 
 /** The days the timeline covers: every day until the member says otherwise. */
 function covering({ memory, remember }: TimelineView): View {
@@ -268,50 +342,54 @@ export function lanesOn(view: TimelineView): View {
   const { memory, remember, readings } = view;
   const known = knownIn(view);
   return together(
+    daysShown(memory),
     state(atTimes(readings.line) ?? { is: "waiting" }, (line) => {
       const { whatTheyDid, whatWeDid, refused } = line.given;
       const placed = (items: readonly TimelineItem[]): readonly TimelineItem[] =>
         items.filter(({ when }) => when !== null);
       const nowhere = [...whatTheyDid, ...whatWeDid].filter(({ when }) => when === null);
       const both = merged(placed(whatTheyDid), placed(whatWeDid));
+      const { asked, others } = ordersOf(whatTheyDid);
       const shown = (item: TimelineItem): EventShown => ({
         key: `${item.source} ${item.id} ${item.kind}`,
-        when: whenOf(item, known.get(item.id)),
+        when: whenOf(item, known.all.get(item.id)),
         what: strong(nameOf(item)),
-        says: saysOf(line, known, item),
+        says: saysOf(line, known, item, item.source === "time" ? (others.get(item.id) ?? 0) : 0),
         ours: item.lane === "what_we_did",
       });
       const cut = [whatTheyDid, whatWeDid].some(({ length }) => length >= memory.most);
+      const none =
+        nowhere.length > 0
+          ? "screen.timeline.none-dated"
+          : refused.length > 0
+            ? "screen.timeline.none-read"
+            : memory.from !== "" || memory.until !== ""
+              ? "screen.timeline.none-in-days"
+              : "screen.timeline.none";
       return together(
         both.length === 0
-          ? note(nowhere.length === 0 ? "screen.timeline.none" : "screen.timeline.none-dated")
+          ? note(none)
           : lanes({
               theirs: codeWord("time", "what_they_did"),
               ours: codeWord("time", "what_we_did"),
               events: both.map(shown),
             }),
-        ...refused.map(({ source }) =>
-          undetermined(
-            together(
-              said("screen.timeline.source-unread"),
-              gapless,
-              said(SOURCES[source] ?? "screen.timeline.from-elsewhere"),
-            ),
-          ),
-        ),
-        cut
-          ? layout(
-              "acts",
-              press({
-                key: "more",
-                label: "screen.timeline.more",
-                means: "screen.timeline.more-means",
-                tone: "quiet",
-                does: () => remember({ most: memory.most + MOST }),
-              }),
-            )
-          : null,
-        ...neighbors(whatTheyDid).map((pair) => openOrder(view, line, known, pair)),
+        ...unreadSources(line.given),
+        !cut
+          ? null
+          : memory.most >= LINE_MOST
+            ? note("screen.timeline.more-cut")
+            : layout(
+                "acts",
+                press({
+                  key: "more",
+                  label: "screen.timeline.more",
+                  means: "screen.timeline.more-means",
+                  tone: "quiet",
+                  does: () => remember({ most: Math.min(memory.most + MOST, LINE_MOST) }),
+                }),
+              ),
+        ...asked.map((pair) => openOrder(view, line, known.all, pair)),
         nowhere.length === 0
           ? null
           : section(
@@ -324,7 +402,7 @@ export function lanesOn(view: TimelineView): View {
                     mark: withIcon("timeline"),
                     words: strong(nameOf(item)),
                     end: said("screen.timeline.undated-apart"),
-                    beneath: saysOf(line, known, item),
+                    beneath: saysOf(line, known, item, 0),
                   }),
                 ),
               ),
@@ -336,64 +414,78 @@ export function lanesOn(view: TimelineView): View {
 }
 
 export const factsKey = (document: string): string => `facts ${document}`;
+type Dated = {
+  readonly documents: readonly string[];
+  readonly more: Readonly<Record<string, Reading<FactAsked>>>;
+  readonly isCut: boolean;
+};
+/** What was read of the documents about everything the timeline is of, each document once. */
+function datedIn({ readings }: TimelineView): Reading<Dated> | undefined {
+  const each = Object.entries(readings).flatMap(([name, reading]) =>
+    name.startsWith("dated-") ? [reading as Reading<DatedRead>] : [],
+  );
+  if (each.length === 0) return undefined;
+  const read = each.flatMap((one) => (one.is === "read" ? [one.value] : []));
+  if (read.length < each.length)
+    return (each.find(({ is }) => is === "refused" || is === "unreached") ?? { is: "waiting" }) as Reading<never>;
+  return {
+    is: "read",
+    value: {
+      documents: [...new Set(read.flatMap(({ given }) => given.items.map(({ document }) => document)))],
+      more: Object.assign({}, ...read.map(({ more }) => more)),
+      isCut: read.some(({ given }) => given.next !== null),
+    },
+  };
+}
 /** The dates that documents about it state and no event here rests on yet. */
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
-export function datedOn(view: TimelineView): ViewPart {
-  const dated = atTimes(view.readings.dated);
-  if (dated === undefined) return null;
+export function datedOn(view: TimelineView): View {
   const used = new Set(
-    [...knownIn(view).values()].flatMap(({ event }) =>
+    [...knownIn(view).all.values()].flatMap(({ event }) =>
       event.attestations.flatMap(({ by }) => ("datedFact" in by ? [by.datedFact as string] : [])),
     ),
   );
+  const dated = datedIn(view);
+  const drawn = ({ documents, more, isCut }: Dated): View => {
+    const facts = documents.flatMap((document) => {
+      const reading = more[factsKey(document)];
+      return reading?.is === "read" && "facts" in reading.value ? reading.value.facts : [];
+    });
+    const asks = documents.map((document) => more[factsKey(document)]?.is ?? "waiting");
+    const open = facts.filter(({ id }) => !used.has(id));
+    return together(
+      open.length > 0
+        ? layout(
+            "sheet",
+            ...open.map((fact) =>
+              row({
+                key: fact.id,
+                mark: withIcon("clock"),
+                words: [strong(dayTold(fact.value)), called(" · "), said(codeWord("time", fact.kind))],
+                end: gradeOf(fact.grade),
+                beneath: [
+                  documentIn(more, fact.passage.document),
+                  fact.passage.extent.kind === "document" ? null : called(fact.passage.extent.ref),
+                  ...doubtsOf(fact),
+                ],
+              }),
+            ),
+          )
+        : null,
+      asks.includes("waiting") ? note("screen.shell.loading") : null,
+      // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+      asks.some((is) => is === "refused" || is === "unreached")
+        ? note("screen.timeline.dated-unread")
+        : open.length === 0 && !asks.includes("waiting")
+          ? note("screen.timeline.dated-none")
+          : null,
+      isCut ? note("screen.timeline.dated-cut") : null,
+    );
+  };
   return section(
     "screen.timeline.dated",
-    state(dated, ({ given: { items, next }, more }) => {
-      const documents = [...new Set(items.map(({ document }) => document))];
-      const facts = documents.flatMap((document) => {
-        const reading = more[factsKey(document)];
-        return reading?.is === "read" && "facts" in reading.value ? reading.value.facts : [];
-      });
-      const asks = documents.map((document) => more[factsKey(document)]?.is ?? "waiting");
-      const open = facts.filter(({ id }) => !used.has(id));
-      return together(
-        open.length > 0
-          ? layout(
-              "sheet",
-              ...open.map((fact) => {
-                const held = more[heldKey(fact.passage.document)];
-                return row({
-                  key: fact.id,
-                  mark: withIcon("clock"),
-                  words: [strong(dayTold(fact.value)), called(" · "), said(codeWord("time", fact.kind))],
-                  end: gradeOf(fact.grade),
-                  beneath: [
-                    held?.is === "read" && "held" in held.value
-                      ? thing({
-                          kind: "document",
-                          id: fact.passage.document,
-                          name: documentName(held.value.held),
-                          card: [said("screen.subject.document-card")],
-                        })
-                      : said(UNTOLD.unread),
-                    fact.passage.extent.kind === "document" ? null : called(fact.passage.extent.ref),
-                    ...doubtsOf(fact),
-                  ],
-                });
-              }),
-            )
-          : asks.includes("waiting")
-            ? note("screen.shell.loading")
-            : null,
-        // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-        asks.some((is) => is === "refused" || is === "unreached")
-          ? note("screen.timeline.dated-unread")
-          : open.length === 0 && !asks.includes("waiting")
-            ? note("screen.timeline.dated-none")
-            : null,
-        next === null ? null : note("screen.timeline.dated-cut"),
-      );
-    }),
+    // Documents are looked for by whom or what they name, and an event is none of these.
+    dated === undefined ? note("screen.timeline.dated-of-things") : state(dated, drawn),
     { means: "screen.timeline.dated-means" },
   );
 }

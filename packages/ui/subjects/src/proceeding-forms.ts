@@ -3,7 +3,7 @@
 // decision makes of a law or rule.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
-import type { FollowSettings } from "@civicsmith/slice-following";
+import type { Follow, FollowSettings } from "@civicsmith/slice-following";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { LinkKind, ProceedingFacet } from "@civicsmith/substrate-judgments";
 import {
@@ -12,10 +12,12 @@ import {
   called,
   field,
   form,
+  identifier,
   layout,
   link,
   type Phrase,
   press,
+  row,
   said,
   searchBox,
   state,
@@ -27,9 +29,9 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseSource, chooseWhom, NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, ELSEWHERE, note, proceedingAt, today } from "./parts.ts";
+import { atTimes, ELSEWHERE, inLine, note, proceedingAt, zoneIn } from "./parts.ts";
 import { everyField, isEvery, settings } from "./person-follow.ts";
-import { FORUMS, type Judged, type ProceedingView, recorded, type WhomKey } from "./proceeding-page.ts";
+import { FORUMS, type Judged, type ProceedingView, recorded, registerIn, type WhomKey } from "./proceeding-page.ts";
 
 const menu = (name: string, label: Phrase, one: readonly Choice[], help?: Phrase): View =>
   field({ name, label, ...(help !== undefined && { help }), takes: { one }, choices: "menu" });
@@ -269,31 +271,60 @@ export function aRegister(view: ProceedingView, proceeding: string): View {
             until: null,
           };
         },
-        then: () => remember(recorded(memory)),
+        // One that is followed already is left as it was, and nothing of what was asked here is taken.
+        then: ({ written: { follow, stood } }) => remember({ ...recorded(memory), stood: stood ? follow : null }),
       }),
     ),
+    stoodSaid(memory.stood),
   );
 }
+/** That a register was followed already, and how: what was asked here changed nothing of it. */
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+const stoodSaid = (stood: Follow | null): ViewPart => {
+  if (stood === null) return null;
+  const { settings: asIs, running, subject } = stood;
+  const isElsewhere = !(subject.of === "register" && subject.about?.of === "proceeding");
+  return layout(
+    "box",
+    note("screen.proceeding.register-stood"),
+    inLine(
+      identifier(registerIn(stood) ?? ""),
+      said(codeWord("standing", asIs.every)),
+      said(codeWord("following", asIs.access)),
+      ...(running.runs ? [] : running.why.map((why) => said(codeWord("following", why)))),
+    ),
+    isElsewhere ? note("screen.proceeding.register-stood-elsewhere") : null,
+  );
+};
 
 /** Giving a copy of a register that no unattended reading reaches, once the member has captured it. */
-export const aCopy = (view: ProceedingView, followed: readonly string[]): View => {
+export const aCopy = (view: ProceedingView, followed: readonly Follow[]): View => {
   const { memory, remember } = view;
   return form(
     note("screen.proceeding.copy-says"),
     layout("links", link(ELSEWHERE.add, withIcon("add", said("screen.proceeding.copy-capture")))),
     sourceIn(view, "screen.proceeding.copy-which"),
+    // Each register by its address, so that it can be told which one the copy is given to.
     layout(
-      "acts",
-      ...followed.map((follow) =>
-        act(OPS.giveReading, {
-          on: follow,
-          key: follow,
-          tone: "primary",
-          args: () =>
-            memory.source.chosen === null
-              ? { missing: "screen.proceeding.copy-needed" }
-              : { followed: follow, document: memory.source.chosen.passage.document, taken: null },
-          then: () => remember(recorded(memory)),
+      "sheet",
+      ...followed.map((one) =>
+        row({
+          key: one.follow,
+          mark: withIcon("changed"),
+          words: identifier(registerIn(one) ?? one.follow),
+          says: layout(
+            "acts",
+            act(OPS.giveReading, {
+              on: one.follow,
+              key: one.follow,
+              tone: "primary",
+              args: () =>
+                memory.source.chosen === null
+                  ? { missing: "screen.proceeding.copy-needed" }
+                  : { followed: one.follow, document: memory.source.chosen.passage.document, taken: null },
+              then: () => remember(recorded(memory)),
+            }),
+          ),
         }),
       ),
     ),
@@ -311,7 +342,7 @@ const judgments = (judged: readonly Judged[]): readonly Choice[] =>
 // canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 export function anOrder(view: ProceedingView, proceeding: string, forum: EntityId, judged: readonly Judged[]): View {
-  const { memory, remember, now } = view;
+  const { memory, remember, readings } = view;
   const { made, from } = memory;
   return form(
     field({
@@ -357,6 +388,9 @@ export function anOrder(view: ProceedingView, proceeding: string, forum: EntityI
           if (!clause) return { missing: "screen.proceeding.order-clause-needed" };
           if (!by) return { missing: "screen.proceeding.order-by-needed" };
           if (source === null) return { missing: "screen.subject.source-needed" };
+          // canon:5zvp8j — Every wait says by when; dates are written out, and times carry their zone
+          const place = zoneIn(atTimes(readings.zone));
+          if ("missing" in place) return place;
           return {
             clause,
             fields: {
@@ -370,7 +404,7 @@ export function anOrder(view: ProceedingView, proceeding: string, forum: EntityI
                   ? { kind: "court", norm: order, path: null }
                   : { kind: "recommendation", cites: source.passage, by: forum },
               commitsTo: null,
-              trigger: { kind: "date", date: { value: by, precision: "day", zone: today(now).zone } },
+              trigger: { kind: "date", date: { value: by, precision: "day", zone: place.zone } },
               // The day is the one the order or the report states, cited: of the four bases a duty takes, the stated one.
               due: { basis: "commitment", date: null, cites: source.passage },
               exceptions: [],

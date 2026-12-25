@@ -1,8 +1,10 @@
 // Proceeding: a matter before a court, a commission or another forum, with its parties, its register, its own dates
 // beside what the team did, its decisions, and what they require of whom by when.
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, type WordKey } from "@civicsmith/edge-words";
+import type { Follow, RowCounts } from "@civicsmith/slice-following";
 import type { StandingAnswer } from "@civicsmith/substrate-judgments";
+import type { TimelineItem } from "@civicsmith/substrate-time";
 import {
   called,
   heading,
@@ -12,6 +14,8 @@ import {
   link,
   look,
   moment,
+  type Phrase,
+  type Reading,
   row,
   type Screen,
   said,
@@ -28,13 +32,16 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom } from "./choosing.ts";
-import { dayTold, dueInLine } from "./due-working.ts";
+import { dueInLine } from "./due-working.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
+  after,
   atTimes,
   basisOf,
   bundled,
+  dateShown,
+  daysAhead,
   documentsOf,
   dueDateOf,
   entityNamed,
@@ -45,11 +52,15 @@ import {
   type Named,
   named,
   note,
+  noticed,
+  pager,
   passageNamed,
+  placeZone,
   proceedingAt,
   thisMinute,
   timelineOf,
   today,
+  UNTOLD,
   wordFor,
 } from "./parts.ts";
 import {
@@ -74,9 +85,12 @@ import {
   type Reads,
   type WhomKey,
 } from "./proceeding-page.ts";
-import { cameFrom, whatItIs } from "./timeline-lanes.ts";
+import { cameFrom, merged, unreadSources, untoldSaid, whatItIs, whenOf } from "./timeline-lanes.ts";
+import { askEventsOf, becameOf, knownFrom } from "./timeline-page.ts";
 
 const LISTED = 50;
+/** The most courts and numbers the op gives at once. */
+const FACETS = 200;
 const DATES = 50;
 const WHOM: readonly WhomKey[] = ["forum", "party", "obligor"];
 type Read = NonNullable<Reads["read"]> extends Named<infer T> ? Named<T> : never;
@@ -111,6 +125,27 @@ function partiesOn(view: ProceedingView, id: string, { given, names }: Read): Vi
   );
 }
 
+/** What a reading of a register found against the one before it: new entries first, as what the member looks for. */
+// canon:dnexe7 — The member follows the court's register
+const foundBy = ({ rows, brought, settled }: NonNullable<Follow["last"]>): readonly ViewPart[] => {
+  if (settled === null) return [said("screen.proceeding.register-reading")];
+  if (rows === null) return [said(brought === 0 ? "screen.proceeding.rows-same" : "screen.proceeding.rows-first")];
+  if ("why" in rows) return [undetermined(said("screen.proceeding.rows-untold"))];
+  const counted = (["changed", "removed", "undetermined"] as const).filter((one) => rows[one] > 0);
+  const phraseOf = (one: keyof typeof rows): Phrase => ({ key: ROWS[one], values: { count: String(rows[one]) } });
+  return [
+    rows.added === 0 ? null : tag(phraseOf("added"), { as: "strong" }),
+    ...counted.map((one) => said(phraseOf(one))),
+    rows.added + counted.length === 0 ? said("screen.proceeding.rows-same") : null,
+  ];
+};
+const ROWS = {
+  added: "screen.proceeding.rows-added",
+  changed: "screen.proceeding.rows-changed",
+  removed: "screen.proceeding.rows-removed",
+  undetermined: "screen.proceeding.rows-undetermined",
+} as const satisfies Readonly<Record<keyof RowCounts, WordKey>>;
+
 /** The registers followed for it, when each was last read and what that found; and following one. */
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
@@ -119,13 +154,13 @@ function registerOn(view: ProceedingView, id: string): View {
   return section(
     "screen.proceeding.register-title",
     state(atTimes(readings.follows) ?? { is: "waiting" }, ({ items, next }) => {
-      const byHand = items.filter(({ settings: { access } }) => access !== "open").map(({ follow }) => follow);
+      const byHand = items.filter(({ settings: { access } }) => access !== "open");
       return together(
         items.length === 0
           ? note("screen.proceeding.register-none")
           : layout(
               "sheet",
-              ...items.map(({ follow, subject, settings: { every, access }, running, lastReached }) =>
+              ...items.map(({ follow, subject, settings: { every, access }, running, lastReached, last }) =>
                 row({
                   key: follow,
                   mark: withIcon("changed"),
@@ -135,6 +170,7 @@ function registerOn(view: ProceedingView, id: string): View {
                     lastReached === null
                       ? said("screen.proceeding.register-unread")
                       : together(said("screen.proceeding.register-read"), gapless, moment(lastReached)),
+                    ...(last === null ? [] : foundBy(last)),
                     access === "open" ? null : said(codeWord("following", access)),
                     ...(running.runs ? [] : running.why.map((why) => said(codeWord("following", why)))),
                   ],
@@ -157,26 +193,56 @@ function registerOn(view: ProceedingView, id: string): View {
 /** Its own dates beside what the team did, in two lanes. */
 // canon:v6yft8 — The two lanes are never interleaved as one
 function datesOn({ readings }: ProceedingView, id: string): View {
+  const known = knownFrom(readings);
+  /** What became of an event: one that was put off or canceled never stands as it was. */
+  const saysOf = (item: TimelineItem): ViewPart => {
+    if (item.source !== "time") return cameFrom(item);
+    const whole = known.all.get(item.id);
+    return whole === undefined ? untoldSaid(known) : becameOf(whole.event);
+  };
   return section(
     "screen.proceeding.dates",
     together(
-      state(atTimes(readings.line) ?? { is: "waiting" }, ({ whatTheyDid, whatWeDid }) => {
-        const dated = [...whatTheyDid, ...whatWeDid]
-          .filter(({ when }) => when !== null)
-          .toSorted((one, other) => (one.when?.value ?? "").localeCompare(other.when?.value ?? ""));
-        return dated.length === 0
-          ? note("screen.proceeding.dates-none")
-          : lanes({
-              theirs: "screen.proceeding.lane",
-              ours: codeWord("time", "what_we_did"),
-              events: dated.map(({ id: item, source, kind, when, lane }) => ({
-                key: `${source} ${item} ${kind}`,
-                when: when === null ? null : dayTold(when),
-                what: strong(whatItIs({ kind, source })),
-                says: cameFrom({ source }),
-                ours: lane === "what_we_did",
-              })),
-            });
+      state(atTimes(readings.line) ?? { is: "waiting" }, (line) => {
+        const { whatTheyDid, whatWeDid, refused } = line;
+        const [theirs, ours] = [whatTheyDid, whatWeDid].map((items) => items.filter(({ when }) => when !== null));
+        const dated = merged(theirs ?? [], ours ?? []);
+        const undated = [...whatTheyDid, ...whatWeDid].filter(({ when }) => when === null);
+        const keyOf = ({ id: item, source, kind }: TimelineItem): string => `${source} ${item} ${kind}`;
+        return together(
+          dated.length > 0
+            ? lanes({
+                theirs: "screen.proceeding.lane",
+                ours: codeWord("time", "what_we_did"),
+                events: dated.map((item) => ({
+                  key: keyOf(item),
+                  when: whenOf(item, known.all.get(item.id)),
+                  what: strong(whatItIs(item)),
+                  says: saysOf(item),
+                  ours: item.lane === "what_we_did",
+                })),
+              })
+            : undated.length > 0
+              ? note("screen.timeline.none-dated")
+              : note(refused.length > 0 ? "screen.timeline.none-read" : "screen.proceeding.dates-none"),
+          // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+          ...unreadSources(line),
+          undated.length === 0
+            ? null
+            : layout(
+                "sheet",
+                ...undated.map((item) =>
+                  row({
+                    key: keyOf(item),
+                    mark: withIcon("timeline"),
+                    words: strong(whatItIs(item)),
+                    end: said("screen.timeline.undated-apart"),
+                    beneath: saysOf(item),
+                  }),
+                ),
+              ),
+          [whatTheyDid, whatWeDid].some(({ length }) => length >= DATES) ? note("screen.proceeding.dates-cut") : null,
+        );
       }),
       layout("links", link(timelineOf([id]), withIcon("timeline", said("screen.proceeding.to-timeline")))),
     ),
@@ -187,10 +253,28 @@ function datesOn({ readings }: ProceedingView, id: string): View {
 const standsKey = (norm: string): string => `stands ${norm}`;
 const citesKey = (norm: string): string => `cites ${norm}`;
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
-const standsSaid = ({ answer: { state: is, why } }: StandingAnswer): View =>
-  is === "undetermined"
-    ? undetermined(said(codeWord("judgments", why)))
-    : together(said(codeWord("judgments", is)), gapless, said(codeWord("judgments", why)));
+const standsSaid = ({ answer: { state: is, why }, date }: StandingAnswer): View =>
+  together(
+    is === "undetermined"
+      ? undetermined(said(codeWord("judgments", why)))
+      : together(said(codeWord("judgments", is)), gapless, said(codeWord("judgments", why))),
+    // The day it was asked for, since a day begins later in one place than in another.
+    called(" · "),
+    said("screen.proceeding.stands-on"),
+    gapless,
+    dateShown(date),
+  );
+/** Whether a decision's citation is verified: only where every citation in it was read and is. */
+// canon:zkmsah — The member links a decision to the provision it interprets; each citation shows "verified" or "not verified"
+function verifiedSaid(cites: Reading<JudgedAsked> | undefined): View {
+  if (cites === undefined || cites.is === "waiting") return said("screen.proceeding.cites-waiting");
+  if (cites.is !== "read" || !("cites" in cites.value)) return undetermined(said("screen.proceeding.cites-unread"));
+  const { verdicts, unread } = cites.value.cites;
+  const isVerified = verdicts.length > 0 && unread.length === 0 && verdicts.every(({ verified }) => verified);
+  return tag(isVerified ? "screen.proceeding.verified" : "screen.proceeding.not-verified", {
+    as: isVerified ? "good" : "plain",
+  });
+}
 
 /** Its decisions and orders, whether each still stands and whether its citation is verified. */
 // canon:zkmsah — The member links a decision to the provision it interprets; each citation shows "verified" or "not verified"
@@ -204,8 +288,7 @@ const decisionsOn = (view: ProceedingView): View =>
           : layout(
               "sheet",
               ...items.map(({ norm, form: is, citation }) => {
-                const [stands, cites] = [more[standsKey(norm)], more[citesKey(norm)]];
-                const verdicts = cites?.is === "read" && "cites" in cites.value ? cites.value.cites.verdicts : null;
+                const stands = more[standsKey(norm)];
                 return row({
                   key: norm,
                   mark: withIcon("case"),
@@ -216,14 +299,7 @@ const decisionsOn = (view: ProceedingView): View =>
                       : stands?.is === "waiting"
                         ? null
                         : said("screen.proceeding.stands-unread"),
-                    verdicts === null || verdicts.length === 0
-                      ? null
-                      : tag(
-                          verdicts.every(({ verified }) => verified)
-                            ? "screen.proceeding.verified"
-                            : "screen.proceeding.not-verified",
-                          { as: verdicts.every(({ verified }) => verified) ? "good" : "plain" },
-                        ),
+                    verifiedSaid(more[citesKey(norm)]),
                   ],
                 });
               }),
@@ -235,6 +311,12 @@ const decisionsOn = (view: ProceedingView): View =>
 
 const NAMES = "names";
 const LABELS = "labels";
+const aheadKey = (obligation: string): string => `ahead ${obligation}`;
+/** How far ahead the next day that something is due is looked for. */
+const YEARS = 10;
+/** What stands in place of something asked beside the duties, where it wasn't read. */
+const untoldOf = (reading: Reading<unknown> | undefined): View =>
+  said(UNTOLD[reading === undefined || reading.is === "waiting" ? "waiting" : "unread"]);
 /** What its orders and reports require, of whom and by when, each date leading to how it was worked out. */
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 function ordersOn(view: ProceedingView, id: string, { given }: Read): View {
@@ -255,24 +337,50 @@ function ordersOn(view: ProceedingView, id: string, { given }: Read): View {
               ...obligations.map(({ obligation, obligor, modality, occurrences, unread }) => {
                 const act = acts.find((one) => one.id === obligation)?.name?.act;
                 const whose = owed.find((one) => one.id === obligor);
+                // The op tells those that have come: the next one still to come is asked for beside it.
+                const later = more[aheadKey(obligation)];
+                const ahead = later?.is === "read" && "ahead" in later.value ? later.value.ahead : null;
+                const next = ahead?.occurrences.find(({ key }) => !occurrences.some((one) => one.key === key));
+                const due = [...occurrences, ...(next === undefined ? [] : [next])];
                 return row({
                   key: obligation,
                   mark: withIcon("todo"),
-                  words: act === undefined ? said(codeWord("obligations", modality)) : written(act),
+                  words:
+                    act === undefined
+                      ? together(
+                          said(codeWord("obligations", modality)),
+                          ...(names?.is === "read" ? [] : [called(" · "), untoldOf(names)]),
+                        )
+                      : written(act),
                   beneath: [
-                    whose === undefined || whose.label === null || whose.kind === null
-                      ? null
-                      : entityThing({ id: obligor, label: whose.label, kind: whose.kind }),
-                    ...occurrences.map(({ key, due, state: at }) =>
+                    whose === undefined
+                      ? untoldOf(labels)
+                      : whose.label === null || whose.kind === null
+                        ? said("screen.subject.no-name")
+                        : entityThing({ id: obligor, label: whose.label, kind: whose.kind }),
+                    ...due.map(({ key, due: by, state: at }) =>
                       together(
-                        dueInLine(due),
+                        dueInLine(by),
                         called(" · "),
                         said(codeWord("obligations", at)),
                         called(" · "),
                         link(dueDateOf(obligation, key), said("screen.proceeding.worked-out")),
                       ),
                     ),
-                    occurrences.length === 0 ? link(dueDateOf(obligation), said("screen.proceeding.worked-out")) : null,
+                    ahead === null
+                      ? said(
+                          later === undefined || later.is === "waiting"
+                            ? "screen.proceeding.ahead-waiting"
+                            : "screen.proceeding.ahead-unread",
+                        )
+                      : due.length > 0
+                        ? null
+                        : together(
+                            said("screen.proceeding.no-day"),
+                            called(" · "),
+                            link(dueDateOf(obligation), said("screen.proceeding.worked-out")),
+                          ),
+                    due.some(({ state: at }) => at === "overdue") ? noticed() : null,
                     unread.length === 0 ? null : said("screen.due-date.unread"),
                   ],
                 });
@@ -293,31 +401,49 @@ function ordersOn(view: ProceedingView, id: string, { given }: Read): View {
   );
 }
 
-/** Every proceeding entered, and entering another. */
-const listed = (view: ProceedingView): View =>
-  together(
+/** Every proceeding entered, those whose court and number are still to come among them, and entering another. */
+const listed = (view: ProceedingView): View => {
+  const { readings, memory, remember } = view;
+  const facets = atTimes(readings.facets);
+  const courts = facets?.is === "read" ? facets.value : null;
+  return together(
     heading("screen.proceeding.purpose", "screen.proceeding.title", said("screen.proceeding.says")),
     state(
-      atTimes(view.readings.list) ?? { is: "waiting" },
+      atTimes(readings.list) ?? { is: "waiting" },
       ({ items, next }) =>
         together(
           layout(
             "sheet",
-            ...items.map(({ proceeding, label, kind }) =>
-              row({
-                key: proceeding,
+            ...items.map(({ id, label }) => {
+              const facet = courts?.items.find(({ proceeding }) => proceeding === id);
+              return row({
+                key: id,
                 mark: withIcon("case"),
-                words: link(proceedingAt(proceeding), called(label)),
-                end: kindSaid(kind),
-              }),
-            ),
+                words: link(proceedingAt(id), called(label)),
+                end: facet === undefined ? null : kindSaid(facet.kind),
+                beneath:
+                  facet !== undefined
+                    ? called(facet.label)
+                    : facets === undefined || facets.is === "waiting"
+                      ? said("screen.shell.loading")
+                      : said(
+                          courts !== null && courts.next === null
+                            ? "screen.proceeding.no-court"
+                            : "screen.proceeding.court-unread",
+                        ),
+              });
+            }),
           ),
-          next === null ? null : note("screen.proceeding.list-more"),
+          pager("proceedings", memory.turned, next, (turned) => remember({ turned })),
         ),
-      { none: ({ items }) => items.length === 0, empty: note("screen.proceeding.list-none") },
+      {
+        none: ({ items }) => items.length === 0 && memory.turned.length === 0,
+        empty: note("screen.proceeding.list-none"),
+      },
     ),
     section("screen.proceeding.new", newProceeding(view)),
   );
+};
 
 const isAbsent = (view: ProceedingView): boolean => {
   const read = atTimes(view.readings.read);
@@ -332,10 +458,19 @@ export const proceeding: Screen<Reads, Memory> = {
   title: "screen.proceeding.title",
   place: "projects",
   memory: BEGUN,
-  asks: ({ subject }, { source, whom, law }, _me, _beside, now) =>
+  asks: ({ subject }, { source, whom, law, turned, form }, _me, _beside, now) =>
     ({
       ...(subject === null
-        ? { list: look(OPS.proceedings, { forum: null, kind: null, after: null, limit: LISTED }) }
+        ? {
+            // By the registry, which holds each as soon as it is entered; its court and number are the other op's.
+            list: look(OPS.entityDirectory, {
+              kinds: ["proceeding"],
+              order: "name",
+              after: after(turned),
+              limit: LISTED,
+            }),
+            facets: look(OPS.proceedings, { forum: null, kind: null, after: null, limit: FACETS }),
+          }
         : {
             entity: look(OPS.readEntity, { entity: subject }),
             read: named(look(OPS.readProceeding, { proceeding: subject, at: null }), ({ facet, parties }) => {
@@ -348,6 +483,8 @@ export const proceeding: Screen<Reads, Memory> = {
                 ],
               };
             }),
+            [`about-${subject}`]: askEventsOf(subject),
+            ...(form === "order" && { zone: placeZone(now) }),
             line: look(OPS.timeline, { over: [subject], from: null, to: null, limit: DATES }),
             follows: look(OPS.follows, {
               which: "all",
@@ -389,6 +526,15 @@ export const proceeding: Screen<Reads, Memory> = {
                       [LABELS]: taken(
                         look(OPS.labelsOf, { ids: [...new Set(obligations.map(({ obligor }) => obligor))] }),
                         (labels): OrdersAsked => ({ labels }),
+                      ),
+                      ...Object.fromEntries(
+                        obligations.map(({ obligation }) => [
+                          aheadKey(obligation),
+                          taken(
+                            look(OPS.occurrencesOf, { obligation, asOf: thisMinute(now), ...daysAhead(now, YEARS) }),
+                            (ahead): OrdersAsked => ({ ahead }),
+                          ),
+                        ]),
                       ),
                     },
             ),
@@ -457,6 +603,10 @@ export const proceeding: Screen<Reads, Memory> = {
                         said("screen.proceeding.caption"),
                         called(": "),
                         passageNamed(whole.names, whole.given.facet.caption),
+                        // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+                        ...(whole.given.facet.placeUndetermined.length === 0
+                          ? []
+                          : [called(" · "), undetermined(said("screen.subject.unchecked"))]),
                       ),
                   partiesOn(view, id, whole),
                   registerOn(view, id),

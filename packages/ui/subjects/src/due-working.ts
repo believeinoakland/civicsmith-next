@@ -168,33 +168,54 @@ function ruleSteps(trace: Trace): readonly ViewPart[] {
   ].filter((one) => one !== null);
 }
 
-/** The day it is due, or, where the law leaves that open, both days it may be. */
+/** What was noted while it was counted, where anything was. */
+const notesOf = (told: DueTold): Trace["notes"] => ("trace" in told && "notes" in told.trace ? told.trace.notes : []);
+/** The notes by which a rule itself can be read two ways, each reading giving a day. */
+const READINGS: readonly string[] = ["month_day_missing", "extension_start_open", "rule_amended_open"];
+/** The day it is due, or, where that is left open, both days given for it, and why: a rule that can be read two ways gives
+ *  one day or the other; a count from something not known to the day may fall anywhere from the first to the last. */
 // canon:2nbjma — Where the law leaves the day uncertain, the member sees "Undetermined" with both candidate dates
-export function dueSaid(due: Settled["due"]): View {
+export function dueSaid(due: Settled["due"], notes: Trace["notes"]): View {
   if (!("candidates" in due)) return dayTold(due);
-  const days = due.candidates.flatMap((one, nth) => (nth === 0 ? [dayTold(one)] : [called(" · "), dayTold(one)]));
-  return together(undetermined(said("screen.due-date.uncertain")), gapless, ...days);
+  const codes = notes.map(({ code }) => code as string);
+  const isSpan = codes.includes("anchor_spans_days");
+  const isReadTwoWays = codes.some((code) => READINGS.includes(code));
+  const isEither = isReadTwoWays && !isSpan;
+  const days = due.candidates.flatMap((one, nth) =>
+    nth === 0 ? [dayTold(one)] : [called(isEither ? " · " : " – "), dayTold(one)],
+  );
+  const why = isEither
+    ? "screen.due-date.uncertain"
+    : isSpan && !isReadTwoWays
+      ? "screen.due-date.uncertain-span"
+      : "screen.due-date.uncertain-other";
+  return together(undetermined(said(why)), gapless, ...days);
 }
 
-/** What sets it, in words: only a rule is a deadline the law sets. `ordered`, where a court or an agency states the day. */
+/** Whose day a stated one is: the body's own, or one that a decision or a report states of it. */
+export type StatedBy = "body" | "court" | "recommendation";
+const STATED = {
+  body: "screen.due-date.set-by-commitment",
+  court: "screen.due-date.set-by-order",
+  recommendation: "screen.due-date.set-by-report",
+} as const satisfies Readonly<Record<StatedBy, WordKey>>;
+/** What sets it, in words: only a rule is a deadline the law sets. */
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 // canon:9080e6 — The member sees the due date's basis
-export const basisSaid = (kind: DueTold["basisKind"], ordered: boolean): View =>
+export const basisSaid = (kind: DueTold["basisKind"], by: StatedBy = "body"): View =>
   said(
     kind === "rule"
       ? "screen.due-date.set-by-law"
       : kind === "commitment"
-        ? ordered
-          ? "screen.due-date.set-by-order"
-          : "screen.due-date.set-by-commitment"
+        ? STATED[by]
         : kind === "dependency"
           ? "screen.due-date.set-by-dependency"
           : "screen.due-date.set-by-window",
   );
 
-/** How it was worked out, whichever way it was. */
-export function workedOut(told: DueTold, ordered = false): View {
-  const basis = basisSaid(told.basisKind, ordered);
+/** How it was worked out, whichever way it was: `by`, whose day a stated one is; and `cited`, the passage that states it. */
+export function workedOut(told: DueTold, by: StatedBy = "body", cited: ViewPart = null): View {
+  const basis = basisSaid(told.basisKind, by);
   if ("nothingOwed" in told) return together(basis, layout("note", said(codeWord("time", told.nothingOwed))));
   if ("undetermined" in told)
     return together(
@@ -203,7 +224,7 @@ export function workedOut(told: DueTold, ordered = false): View {
       ...(told.also ?? []).map((why) => undetermined(becauseOf(why))),
     );
   if ("refused" in told) return together(paragraph(basis), undetermined(said("screen.due-date.not-read")));
-  const due = together(strong(said("screen.due-date.falls-due")), gapless, dueSaid(told.due));
+  const due = together(strong(said("screen.due-date.falls-due")), gapless, dueSaid(told.due, notesOf(told)));
   if (told.basisKind === "dependency")
     return list(
       [
@@ -215,13 +236,20 @@ export function workedOut(told: DueTold, ordered = false): View {
       ].filter((one) => one !== null),
       { numbered: true },
     );
-  if (told.basisKind !== "rule") return list([basis, due], { numbered: true });
+  // canon:f1g411 — Every due date carries its basis kind from the start
+  if (told.basisKind !== "rule")
+    return list(
+      [basis, cited === null ? null : together(said("screen.due-date.stated-in"), gapless, cited), due].filter(
+        (one) => one !== null,
+      ),
+      { numbered: true },
+    );
   const { trace, extension, observed = [] } = told;
   return together(
     list([basis, ...ruleSteps(trace), due], { numbered: true }),
     extension === undefined
       ? null
-      : layout("note", said("screen.due-date.extended-due"), gapless, dueSaid(extension.due)),
+      : layout("note", said("screen.due-date.extended-due"), gapless, dueSaid(extension.due, trace.notes)),
     trace.amended === undefined
       ? null
       : fold("amended", "screen.due-date.amended", list(ruleSteps(trace.amended), { numbered: true })),
@@ -230,7 +258,7 @@ export function workedOut(told: DueTold, ordered = false): View {
         `observed-${nth}`,
         codeWord("civil-time", one.label),
         "due" in one
-          ? together(dueSaid(one.due), list(ruleSteps(one.trace), { numbered: true }))
+          ? together(dueSaid(one.due, one.trace.notes), list(ruleSteps(one.trace), { numbered: true }))
           : "undetermined" in one
             ? undetermined(becauseOf(one.why))
             : undetermined(said("screen.due-date.not-read")),
@@ -242,7 +270,7 @@ export function workedOut(told: DueTold, ordered = false): View {
 /** A due date in a line, wherever one is named: its day, or why it has none. */
 export const dueInLine = (told: DueTold): View =>
   "due" in told
-    ? dueSaid(told.due)
+    ? dueSaid(told.due, notesOf(told))
     : "nothingOwed" in told
       ? said(codeWord("time", told.nothingOwed))
       : "undetermined" in told

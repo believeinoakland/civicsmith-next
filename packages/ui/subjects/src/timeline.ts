@@ -2,7 +2,7 @@
 // followed through a flow of steps; or such a flow by itself.
 
 import type { HeldDocument } from "@civicsmith/intake-capture";
-import type { Event } from "@civicsmith/substrate-time";
+import type { Timeline } from "@civicsmith/substrate-time";
 import {
   type Ask,
   called,
@@ -21,12 +21,15 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseWhom, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { AT, atTimes, bundled, entityThing, inLine, type Named, named, timelineOf } from "./parts.ts";
+import { AT, atTimes, bundled, entityThing, inLine, named, note, placeZone, timelineOf } from "./parts.ts";
 import { recordingOn } from "./timeline-forms.ts";
-import { datedOn, factsKey, heldKey, lanesOn, neighbors, orderKey } from "./timeline-lanes.ts";
+import { datedOn, factsKey, heldKey, lanesOn, orderKey, ordersOf } from "./timeline-lanes.ts";
 import { flowKey, flowsOn, matterOn } from "./timeline-matter.ts";
 import {
+  askEventsOf,
+  type DatedRead,
   eventSaid,
+  eventsOn,
   type FactAsked,
   type FlowAsked,
   isEvent,
@@ -35,57 +38,45 @@ import {
   type Memory,
   MOST,
   type Reads,
+  restsOnDocuments,
   shownBy,
   type TimelineView,
 } from "./timeline-page.ts";
 import { opensFlow, writing } from "./timeline-steps.ts";
 
-/** The most events read whole for each thing, flows listed, and documents looked in for dates. */
-const EVENTS = 200;
+/** The most flows listed, and documents looked in for dates, over all that the timeline is of. */
 const FLOWS = 25;
 const DOCUMENTS = 10;
 
 const askHeld = (document: string): Ask<{ readonly held: HeldDocument }> =>
   taken(look(OPS.heldDocument, { document }), (held) => ({ held }));
 
+const lineOf = (over: readonly string[], { from, until, most }: Memory): Ask<Timeline> =>
+  look(OPS.timeline, {
+    over,
+    from: from === "" ? null : from,
+    to: until === "" ? null : until,
+    limit: most,
+  });
 /** The timeline, with the documents it cites and the order of each two events whose dates may leave it open. */
-const askLine = (over: readonly string[], { from, until, most }: Memory): Ask<NonNullable<Reads["line"]>> =>
-  bundled(
-    look(OPS.timeline, {
-      over,
-      from: from === "" ? null : from,
-      to: until === "" ? null : until,
-      limit: most,
-    }),
-    ({ whatTheyDid, whatWeDid }) =>
-      Object.fromEntries([
-        ...[
-          ...new Set([...whatTheyDid, ...whatWeDid].flatMap(({ cites }) => cites.map(({ document }) => document))),
-        ].map((document) => [heldKey(document), askHeld(document) as Ask<LineAsked>] as const),
-        ...neighbors(whatTheyDid).map(
-          ([one, other]) =>
-            [
-              orderKey(one.id, other.id),
-              taken(look(OPS.sequence, { a: one.id, b: other.id }), (order): LineAsked => ({ order })),
-            ] as const,
-        ),
-      ]),
+const askLine = (over: readonly string[], memory: Memory): Ask<NonNullable<Reads["line"]>> =>
+  bundled(lineOf(over, memory), ({ whatTheyDid, whatWeDid }) =>
+    Object.fromEntries([
+      ...[...new Set([...whatTheyDid, ...whatWeDid].flatMap(({ cites }) => cites.map(({ document }) => document)))].map(
+        (document) => [heldKey(document), askHeld(document) as Ask<LineAsked>] as const,
+      ),
+      ...ordersOf(whatTheyDid).asked.map(
+        ([one, other]) =>
+          [
+            orderKey(one.id, other.id),
+            taken(look(OPS.sequence, { a: one.id, b: other.id }), (order): LineAsked => ({ order })),
+          ] as const,
+      ),
+    ]),
   );
 
-/** Every event of one thing, read whole, with the names of whom and what each names. */
-const askEventsOf = (id: string): Ask<Named<readonly Event[]>> =>
-  named(
-    isEvent(id)
-      ? taken(look(OPS.readEvent, { event: id }), (event) => [event])
-      : taken(
-          look(OPS.eventsFor, { entity: id, kinds: null, from: null, to: null, after: null, limit: EVENTS }),
-          ({ items }) => items,
-        ),
-    (events) => ({ entities: events.flatMap(({ participants }) => participants.map(({ entity }) => entity)) }),
-  );
-
-const askDated = (entity: string): Ask<NonNullable<Reads["dated"]>> =>
-  bundled(look(OPS.concerns, { entity, after: null, limit: DOCUMENTS }), ({ items }) =>
+const askDated = (entity: string, limit: number): Ask<DatedRead> =>
+  bundled(look(OPS.concerns, { entity, after: null, limit }), ({ items }) =>
     Object.fromEntries(
       [...new Set(items.map(({ document }) => document))].flatMap(
         (document): readonly (readonly [string, Ask<FactAsked>])[] => [
@@ -99,7 +90,7 @@ const askDated = (entity: string): Ask<NonNullable<Reads["dated"]>> =>
 /** What the page is about, by name: things the registry holds, or an event by what and when it was. */
 function aboutWhat(view: TimelineView, things: readonly string[]): ViewPart {
   const subjects = atTimes(view.readings.subjects);
-  const known = knownIn(view);
+  const known = knownIn(view).all;
   const labels = subjects?.is === "read" ? subjects.value : [];
   return inLine(
     ...things.map((id): ViewPart => {
@@ -115,6 +106,16 @@ function aboutWhat(view: TimelineView, things: readonly string[]): ViewPart {
           });
     }),
   );
+}
+
+/** Which of the things named are none that the record holds, or none for this member to see: the two are told alike. */
+function absentOf({ readings }: TimelineView, things: readonly string[]): readonly string[] {
+  const subjects = atTimes(readings.subjects);
+  return things.filter((id) => {
+    if (!isEvent(id)) return subjects?.is === "read" && subjects.value.find((one) => one.id === id)?.kind === null;
+    const event = atTimes(readings[`about-${id}`]);
+    return event?.is === "refused" && event.refusal.code === "event_unknown";
+  });
 }
 
 /** Choosing what the timeline is of, or adding another thing to it. */
@@ -147,6 +148,7 @@ export const timeline: Screen<Reads, Memory> = {
     form: "",
     made: 0,
     event: "",
+    pair: [],
     says: "",
     relation: "",
     role: "",
@@ -157,16 +159,24 @@ export const timeline: Screen<Reads, Memory> = {
     most: MOST,
     tab: "matter",
     steps: [],
+    begun: 0,
   },
-  asks: ({ subject, within }, memory) => {
+  asks: ({ subject, within }, memory, _me, _beside, now) => {
     const { things, flow } = shownBy(subject, within);
-    const { source, whom } = memory;
+    const { source, whom, form, event, says } = memory;
     const entities = things.filter((id) => !isEvent(id));
     const [first] = entities;
     return {
       ...(entities.length > 0 && { subjects: look(OPS.labelsOf, { ids: entities }) }),
       ...Object.fromEntries(things.map((id) => [`about-${id}`, askEventsOf(id)])),
       ...(things.length > 0 && flow === null && { line: askLine(things, memory) }),
+      ...(things.some(isEvent) &&
+        flow === null && { placed: named(lineOf(things, memory), (line) => ({ events: eventsOn(line) })) }),
+      ...(form === "who" &&
+        event !== "" && {
+          behind: named(look(OPS.readEvent, { event }), (one) => ({ documents: restsOnDocuments(one) })),
+        }),
+      ...(says === "word" && { zone: placeZone(now) }),
       ...(entities.length > 0 &&
         flow === null && {
           flows: bundled(look(OPS.instancesFor, { over: entities, after: null, limit: FLOWS }), ({ items }) =>
@@ -178,7 +188,10 @@ export const timeline: Screen<Reads, Memory> = {
             ),
           ),
         }),
-      ...(first !== undefined && entities.length === 1 && flow === null && { dated: askDated(first) }),
+      ...(flow === null &&
+        Object.fromEntries(
+          entities.map((id) => [`dated-${id}`, askDated(id, Math.max(2, Math.floor(DOCUMENTS / entities.length)))]),
+        )),
       ...(flow !== null && { flow: look(OPS.readProgression, { key: flow, version: null }) }),
       ...(flow !== null &&
         first !== undefined && {
@@ -217,9 +230,17 @@ export const timeline: Screen<Reads, Memory> = {
         memory.form === "flow" ? section("screen.timeline.define", writing(view, null)) : null,
       );
     const subjects = atTimes(readings.subjects);
+    const absent = absentOf(view, things);
+    if (absent.length === things.length)
+      return together(
+        heading("screen.timeline.purpose", "screen.timeline.title"),
+        note("screen.timeline.absent"),
+        choosing(view, []),
+      );
     return together(
       heading("screen.timeline.purpose", "screen.timeline.title", aboutWhat(view, things)),
       subjects !== undefined && subjects.is !== "read" ? state(subjects, () => null) : null,
+      absent.length === 0 ? null : note("screen.timeline.absent-some"),
       lanesOn(view),
       recordingOn(view, things),
       flowsOn(view),
