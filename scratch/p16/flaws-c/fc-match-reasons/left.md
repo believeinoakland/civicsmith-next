@@ -1,19 +1,18 @@
 # fc-match-reasons: what is left to land it
 
-Branch claude/fc-match-reasons is clean, on fbf554bca, with one commit not pushed yet (the mend of n0bhe129h); main is NOT merged in yet. No pull request yet.
+Pull request 688 is open from claude/fc-match-reasons at b4b80d2e5, with origin/main merged in (686 included). No open pull request changes its files.
 
-WAITS FOR
-1. Pull request 680 (claude/w5-sources, auto-merge on, ci under way since 13:45 UTC): it changes three of the same files, edge/words/src/words/refusals.ts, intake/capture/contract.ts and intake/withholding/contract.ts. 676 has merged.
-2. The checker's reading of the last commit.
+DONE: nt62v39rm is mended here. pnpm check of intake/capture, intake/review, intake/withholding and, after the merge, edge/words: none failed. Key lists current; the dry run raises no notice. The question is q4qrhvshn (it takes the place of qrfn5ddzx).
 
-DONE by the landing worker
-- n07n6945f mended here (kernel/record `expungeableUnseen`; `cutReviewed` without `isSeen`; comments; a case in kernel/record's cut.cases.ts). `pnpm check` of kernel/record, intake/review and intake/withholding passed after it. Don't run them again unless the merge changes them.
-- The question for Bob is raised: qrfn5ddzx. Don't raise it again.
-- pr.md in this folder is the description, with two places in <...> to fill in. The notices on the packages changed here were read in full; those on packages only used were searched for what this branch changes (addresses, matches, reasons), not read through: allnotices.txt holds them all.
+WHY IT WAITS: its description names a known fault, n0bhe129h: a reason that no cut reaches may still be an address with a space in its path that no visible document stands at, or one with a space that closes with a full stop. main refuses both, since it refuses every reason that begins with an address.
 
-THEN
-1. `git merge origin/main`. Known conflict: packages/slice/registers/contract.ts, the comment of `expungeRegisterWords`. Keep main's sentence on the addresses in the log of looks, and this branch's "nor is a web address and nothing more". The rest merged by itself before 680. Then look for `beginsWithAddress` in packages (680 may use it) and for new words that say a reason "begins with" an address.
-2. `pnpm check` only of packages both sides changed: edge/words and slice/registers, with what 680 adds (intake/capture and intake/withholding, perhaps intake/review). `pnpm typecheck`, as there was a conflict.
-3. `canon package-keys --check --since origin/main` (it named slice/assistant and slice/filings, only because the branch is behind main), `canon merged --dry-run` (no notice raised before the merge), and `canon notices --below intake/capture,intake/review,intake/withholding,edge/words,kernel/provenance,kernel/record,slice/registers`, compared with below.txt.
-4. Push, open the pull request with pr.md, unsubscribe from it, and stop: the workflow merges. The coordinator closes n41zqmz2g and n07n6945f. n0bhe129h stays open for the two spellings that pr.md names.
+TO LAND, the coordinator chooses:
+1. For the reasons that no cut reaches, go back to refusing every one that begins with an address, as main does (question.md, option 3), in review's isReason, withholding, registers and the words of edge/words. The branch then leaves no gap that main lacks. The question, page, contracts and description change with it.
+2. Land as it is, the fault standing in n0bhe129h until those reasons can be cut.
+Then close n41zqmz2g, n07n6945f and nt62v39rm by 688.
 
+## Decided by the coordinator, 25 December 2026, 14:45 UTC: way (1)
+
+Where no cut reaches a reason, one that BEGINS with an address is refused, as main does today; the reason of a match, which a cut reaches, is taken as given. Then `n0bhe129h` isn't widened: it stays open only for what main has too, or closes if nothing is left. Put `q4qrhvshn`'s substance right on the page if it differs. Pull request 688 is open: push there, correct its description, and it lands.
+
+## Done, 25 December 2026: way (1) is built, pushed to 688, its description corrected. See account.md. Left: the checker, then raise question.md, land, close the three notices.

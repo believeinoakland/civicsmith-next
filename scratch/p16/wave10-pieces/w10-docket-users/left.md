@@ -43,3 +43,7 @@ The first of the two jobs of the docket's split (`docs/engineering/slices/port/o
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01RAN5ekKRevu9zWPZcPXaUn
+
+# Update
+
+The fold is on main, main is merged in, the key list is written, and pull request 684 is open with the text of body.md (it governs over the description above). Left: `ci`, and the merge by the workflow.
