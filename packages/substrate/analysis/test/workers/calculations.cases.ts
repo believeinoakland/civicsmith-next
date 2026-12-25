@@ -581,11 +581,8 @@ export const Cases = casesObject({
     assert.equal(value(heldAndVisible(w.intake.hold, w.ctx.ann, made.id as never)).held, "row");
     refusedWith(heldAndVisible(w.intake.hold, w.ctx.bo, made.id as never), "id_unknown");
     refusedWith(gradeFactsOf(w.analysis, w.ctx.ann, "CALC-2026-9999"), "calculation_unknown");
-    assert.deepEqual(value(gradeFactsOf(w.analysis, w.ctx.ann, made.id)), {
-      grade: made.grade,
-      accepted: false,
-      status: "unchecked",
-    });
+    const { grade, accepted, status } = value(gradeFactsOf(w.analysis, w.ctx.ann, made.id));
+    assert.deepEqual([grade, accepted, status], [made.grade, false, "unchecked"]);
     const shared = await wrote(
       w,
       createCalculation,

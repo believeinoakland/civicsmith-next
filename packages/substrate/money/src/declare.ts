@@ -1,5 +1,6 @@
 // What money declares: its package and id kinds, its closed lists, its work kinds, and its ops with the parsers their
 // arguments enter by from outside. A parser checks only each argument's type; what each holds is judged by the op.
+import { figureStandings } from "@civicsmith/found-calc";
 import {
   declareIdKind,
   type IdKind,
@@ -63,11 +64,9 @@ export const MONEY_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-record"),
     named("@civicsmith/kernel-dimension"),
-    named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-work"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),
-    named("@civicsmith/substrate-calendar"),
     named("@civicsmith/substrate-traverse"),
     named("@civicsmith/substrate-contracts"),
   ]),
@@ -239,6 +238,7 @@ const MODEL_USES = modelUses({
   phases: PHASES,
   stages: STAGES,
   bases: BASES,
+  standings: figureStandings,
   purposes: SET_PURPOSES,
 });
 
@@ -275,6 +275,7 @@ export const parseRecordFact = parser<Args<typeof C.recordFact>>({
   adjusts: "text?",
   basis: "text",
   period: "any",
+  standing: "any",
   debtPart: "text?",
   payer: "any",
   payee: "any",
@@ -292,6 +293,13 @@ export const withdrawFact: typeof C.withdrawFact = authoredOp("withdraw_money_fa
 
 export const parseFactArgs = parser<Args<typeof C.attestFigure>>({ fact: "text" });
 export const attestFigure: typeof C.attestFigure = authoredOp("attest_money_figure", parseFactArgs, OBSERVATION);
+
+export const parseStateStanding = parser<Args<typeof C.stateStanding>>({ fact: "text", standing: "any" });
+export const stateStanding: typeof C.stateStanding = authoredOp(
+  "state_money_standing",
+  parseStateStanding,
+  OBSERVATION,
+);
 
 export const parseWriteFromTable = parser<Args<typeof C.writeFactsFromTable>>({
   table: "text",
@@ -328,13 +336,18 @@ export const factsFromPassage: typeof C.factsFromPassage = lookOp("money_facts_f
 export const parseFactLabelsOf = parser<Args<typeof C.factLabelsOf>>({ ids: "texts" });
 export const factLabelsOf: typeof C.factLabelsOf = lookOp("money_fact_labels", parseFactLabelsOf);
 
-// ---- totals and reconciling ----
+// ---- facts that state one figure ----
 
-export const parseSummable = parser<Args<typeof C.summable>>({ facts: "texts" });
-export const summable: typeof C.summable = lookOp("money_summable", parseSummable);
-
-export const parseReconcile = parser<Args<typeof C.reconcile>>({ a: "text", b: "text" });
-export const reconcile: typeof C.reconcile = lookOp("money_reconcile", parseReconcile);
+export const parseSayWhetherSame = parser<Args<typeof C.sayWhetherSame>>({
+  facts: "texts",
+  same: "boolean",
+  reason: "text",
+});
+export const sayWhetherSame: typeof C.sayWhetherSame = authoredOp(
+  "say_whether_money_is_same",
+  parseSayWhetherSame,
+  REVERSIBLE,
+);
 
 // ---- sets ----
 
@@ -385,70 +398,6 @@ export const setFundType: typeof C.setFundType = authoredOp("set_fund_type", par
 export const parseFundTypeOf = parser<Args<typeof C.fundTypeOf>>({ fund: "text" });
 export const fundTypeOf: typeof C.fundTypeOf = lookOp("fund_type_of", parseFundTypeOf);
 
-// ---- amount checks ----
-
-export const parseStateParameter = parser<Args<typeof C.stateCheckParameter>>({
-  check: "text",
-  name: "text",
-  value: "text",
-  cites: "any",
-  contract: "text?",
-});
-export const stateCheckParameter: typeof C.stateCheckParameter = authoredOp(
-  "state_check_parameter",
-  parseStateParameter,
-  OBSERVATION,
-);
-
-export const parseContractChecks = parser<Args<typeof C.contractChecks>>({ contract: "text" });
-export const contractChecks: typeof C.contractChecks = lookOp("contract_checks", parseContractChecks);
-
-export const parseFlowChecks = parser<Args<typeof C.flowChecks>>({ progression: "text", entity: "text" });
-export const flowChecks: typeof C.flowChecks = lookOp("flow_checks", parseFlowChecks);
-
-// ---- detectors ----
-
-export const parseDefineDetector = parser<Args<typeof C.defineDetector>>({
-  detector: "text?",
-  label: "text",
-  population: "any",
-  condition: "any",
-  parameters: "list",
-  denominator: "text",
-  derivation: "text",
-});
-export const defineDetector: typeof C.defineDetector = authoredOp("define_detector", parseDefineDetector);
-
-export const parseSwitchDetector = parser<Args<typeof C.switchDetector>>({
-  detector: "text",
-  project: "text",
-  on: "boolean",
-});
-export const switchDetector: typeof C.switchDetector = authoredOp("switch_detector", parseSwitchDetector, REVERSIBLE);
-
-export const parseRecordGate = parser<Args<typeof C.recordDetectorGate>>({
-  detector: "text",
-  version: "number",
-  goldSet: "text",
-  falseAlarmRate: "number",
-});
-export const recordDetectorGate: typeof C.recordDetectorGate = authoredOp(
-  "record_detector_gate",
-  parseRecordGate,
-  OBSERVATION,
-);
-
-/** Reads arguments that hold nothing: whatever is given, nothing is read from it. */
-export const parseNothing = (_input: unknown): Outcome<Record<never, never>, never> => ({ ok: true, value: {} });
-export const detectors: typeof C.detectors = lookOp("detectors", parseNothing);
-
-export const parseDetectorResults = parser<Args<typeof C.detectorResults>>({
-  project: "text",
-  after: "text?",
-  limit: "number",
-});
-export const detectorResults: typeof C.detectorResults = lookOp("detector_results", parseDetectorResults);
-
 // ---- what the assistant proposes ----
 
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
@@ -457,7 +406,7 @@ export const proposeToMoney: typeof C.proposeToMoney = must(
     Proposed<C.MoneyProposal>,
     "one",
     { readonly proposal: WorkProposalId },
-    C.ArgumentsMalformed | C.PassageUnknown | C.SetUnknown | C.FactUnknown,
+    C.ArgumentsMalformed | C.TextMalformed | C.ContactInText | C.CitationRefused | C.SetUnknown | C.FactUnknown,
     ProposeNature
   >({
     owner: PACKAGE_NAME,

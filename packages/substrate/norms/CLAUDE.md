@@ -28,6 +28,8 @@ The core's bundle type is `NORM_BUNDLE`, given by the composition root to `kerne
 
 **In force** (`src/inforce.ts`). `boundedAt` reads one version, or a portion of it, by what bounds it alone; `versionAt` adds a portion's overrides; `amongVersions` reads an instrument's versions together, one that holds no such portion counting too. What may fall on several days is asked through `comeBy`, which answers yes, no or undetermined. When a capture was retrieved is `src/retrieval.ts`'s, which guesses no zone.
 
+**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, since nothing here can cut it later; a place searched and a records request's reference by `searchText`, which takes a site's address alone.
+
 **What changed.** Each act tells the feed in its own transaction (`tell`, `src/feed.ts`): a fact by `newFact` and its withdrawal, a norm by its declaration, which tells two where it supersedes, and its release. `normsChangedAfter` reads it, by ids alone and with no sight. An act added tells it too.
 
 **Limiting a document afterward** (`src/resting.ts`): `normsResting` tells `intake/withholding` which norms rest on it outside the projects it is to be limited to. A norm never goes with a document, so each that names one, or an event that goes with one, in its declaration, its detail or a standing fact, is left behind; one kept to those projects already is not told, nor a fact whose row names anything unseen outside them. `standingFacts` (`src/facts.ts`) reads every kind of fact by the table that `factSeen` reads it by: a kind added is told by both.

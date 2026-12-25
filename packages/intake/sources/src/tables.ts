@@ -1,5 +1,5 @@
-// Sources' tables, in the corpus scope. No other package reads one, and a purge clears none. What is held of a source
-// leaves locked; paid marks, that a document was shown genuine, what each document was made from and since when it is held
+// Sources' tables, in the corpus scope. No other package reads one, and a purge clears none. What is held of a source,
+// and the words that show a document genuine, leave locked; paid marks, that a document was shown genuine, what each document was made from and since when it is held
 // here travel in every copy; nothing else leaves. What is known of a person stands in tables of its own (`detail`, `consent_evidence`), so
 // that it is removed for good while the row that says something was there stays.
 //
@@ -96,10 +96,11 @@ export const GENUINE = table("genuine", "mutable", "exported", ["statement"], (t
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ]);
 
-/** The words of each such statement, which stay behind in every copy: `who` and `how` are `null` where nothing shows the
- *  document genuine. They tell of what the document holds, so they go when it does. */
+/** The words of each such statement: `who` and `how` are `null` where nothing shows the document genuine. Whoever sees
+ *  the document reads them, but they may name who gave it, so they leave as what is held of a source does. They tell of
+ *  what the document holds, so they go when it does. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-export const GENUINE_WORDS = table("genuine_words", "mutable", "never", ["statement"], (t) => [
+export const GENUINE_WORDS = table("genuine_words", "mutable", LOCKED, ["statement"], (t) => [
   sql`CREATE TABLE ${t} (statement TEXT PRIMARY KEY, who TEXT, how TEXT, reason TEXT NOT NULL)`,
 ]);
 
@@ -199,7 +200,7 @@ export const MADE_FROM = table("made_from", "mutable", "exported", ["document", 
   sql`CREATE INDEX ${t}_by_origin ON ${t} (origin)`,
 ]);
 
-/** How far each feed was read. */
+/** How far each feed was read, and how many statements of what shows a document genuine were removed with theirs. */
 export const PLACE = table("place", "mutable", "never", ["name"], (t) => [
   sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value INTEGER NOT NULL)`,
 ]);

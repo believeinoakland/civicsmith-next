@@ -97,6 +97,9 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/file-tools"
+    },
+    {
       "path": "../../intake/gathering"
     },
     {
@@ -119,6 +122,9 @@
     },
     {
       "path": "../../intake/withholding"
+    },
+    {
+      "path": "../../intake/safe-views"
     },
     {
       "path": "../../intake/source-parts"
@@ -152,6 +158,9 @@
     },
     {
       "path": "../../kernel/record-declared"
+    },
+    {
+      "path": "../../kernel/record-forms"
     },
     {
       "path": "../../kernel/store"
@@ -319,10 +328,16 @@
       "path": "../../substrate/money"
     },
     {
+      "path": "../../substrate/money-sums"
+    },
+    {
       "path": "../../substrate/norm-binding"
     },
     {
       "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligation-forms"
     },
     {
       "path": "../../substrate/obligations"

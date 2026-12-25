@@ -29,7 +29,15 @@ import { type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<
   typeof interpretation,
-  "acceptReading" | "compareCaptures" | "declineReading" | "documentsNaming" | "interpretPart" | "openReadingProposals"
+  | "acceptReading"
+  | "compareCaptures"
+  | "declineReading"
+  | "documentsNaming"
+  | "interpretPart"
+  | "openReadingProposals"
+  | "statedReadings"
+  | "stateReading"
+  | "withdrawStated"
 > &
   Pick<typeof text, "besideText" | "pagesOf" | "picturesOf" | "readText" | "readingsOf" | "unreadOf"> &
   Pick<typeof acquisition, "readAgain" | "rereadCost" | "textOf" | "transcribePages" | "transcriptionCost"> &
@@ -39,13 +47,17 @@ type Owned = Pick<
     | "captureAccounts"
     | "corroborateCopy"
     | "declareOrigin"
+    | "giveReasonBroughtIn"
     | "heldAt"
     | "heldDocument"
     | "linkVerdicts"
     | "linksOf"
+    | "matchesRecorded"
     | "releaseDocuments"
     | "retireDocument"
     | "reviewForRelease"
+    | "whyBroughtIn"
+    | "withdrawMatch"
   > &
   Pick<
     typeof withholding,
@@ -153,6 +165,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   expungeDocument: opRef("expunge_document"),
   fileOnItsOwn: opRef("file_on_its_own"),
   flagCandidate: opRef("flag_candidate"),
+  giveReasonBroughtIn: opRef("give_reason_brought_in"),
   heldAt: opRef("held_at"),
   heldDocument: opRef("held_document"),
   interpretPart: opRef("interpret_part"),
@@ -165,6 +178,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   markPaidResult: opRef("mark_paid_result"),
   markPhoto: opRef("mark_photo"),
   marksOn: opRef("marks_on"),
+  matchesRecorded: opRef("matches_recorded"),
   myAi: opRef("my_ai"),
   newerCopiesNoticed: opRef("newer_copies_noticed"),
   newerCopiesOf: opRef("newer_copies_of"),
@@ -187,7 +201,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readQuestion: opRef("read_question"),
   readText: opRef("read_text"),
   readTheme: opRef("read_theme"),
-  readVersion: opRef("read_question_version"),
+  readVersion: opRef("read_version"),
   recordGiver: opRef("record_giver"),
   redactDocument: opRef("redact_document"),
   redactionsOf: opRef("redactions_of"),
@@ -210,6 +224,8 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   shownGenuineStated: opRef("shown_genuine_stated"),
   sourcePartStanding: opRef("source_part_standing"),
   sourcesOf: opRef("sources_of"),
+  statedReadings: opRef("stated_readings"),
+  stateReading: opRef("state_reading"),
   subjectsNamed: opRef("subjects_named"),
   takeUpCandidate: opRef("take_up_candidate"),
   testify: opRef("testify_resolution"),
@@ -222,12 +238,15 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   typingsOf: opRef("typings_of"),
   unreadOf: opRef("unread_of"),
   unseenConflicts: opRef("unseen_conflicts"),
-  versionsOf: opRef("versions_of_question"),
+  versionsOf: opRef("versions_of"),
   watchDocument: opRef("watch_document"),
   watches: opRef("watches"),
+  whyBroughtIn: opRef("why_brought_in"),
   withdrawConnection: opRef("withdraw_connection"),
   withdrawFromTheme: opRef("withdraw_from_theme"),
   withdrawMark: opRef("withdraw_photo_mark"),
+  withdrawMatch: opRef("withdraw_match"),
+  withdrawStated: opRef("withdraw_stated_reading"),
 };
 
 /** What the op of a name answers; of an act, what it wrote. */

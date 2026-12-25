@@ -1,6 +1,6 @@
 # `w9-case-drafts-contracts`: the contracts of `slice/case-drafts` and `slice/review-copies`, on paper
 
-The papers are [`slice-case-drafts.ts`](../../../../../packages/slice/case-drafts/contract.ts) and [`slice-review-copies.ts`](../../../../../packages/slice/review-copies/contract.ts), made from the contract of `slice/case-drafts` as `main` had it at `b3c9136ff`. They are the packages' contracts now: see [`w9-case-drafts.md`](w9-case-drafts.md). Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are [`slice-case-drafts.ts`](../../../../../packages/slice/case-drafts/contract.ts) and [`slice-review-copies.ts`](../../../../../packages/slice/review-copies/contract.ts), made from the contract of `slice/case-drafts` as `main` had it at `b3c9136ff`. They are the packages' contracts now: see `w9-case-drafts.md` (in git). Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|

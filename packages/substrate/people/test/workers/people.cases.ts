@@ -164,6 +164,10 @@ export const Cases = casesObject({
     refusedWith(await act(w, claimIdentity, claim(a, b, { kind: "maybe" })), "vocabulary_unknown");
     refusedWith(await act(w, claimIdentity, claim(a, b, { grade: "E" })), "vocabulary_unknown");
     refusedWith(await act(w, claimIdentity, claim(a, b, { note: "" })), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    const address = "https://db.example.com/?q=jane doe";
+    for (const over of [{ note: address }, { basis: { memberWord: address } }])
+      refusedWith(await act(w, claimIdentity, claim(a, b, over)), "text_malformed", Object.keys(over)[0]);
     refusedWith(await act(w, claimIdentity, claim(a, b, { basis: { relation: "REL-1" } })), "arguments_malformed");
     refusedWith(
       await act(
@@ -304,7 +308,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, personFactsOf, { person: office }), "entity_refused");
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
   "no telephone number or street address is taken into a person's fact, whichever kind it is of": async (s) => {
     const w = await world(s);
@@ -432,6 +436,9 @@ export const Cases = casesObject({
     refusedWith(await act(w, linkSourceToPerson, link({}), w.ctx.bo), "source_unknown", "a source Bo may not see");
     refusedWith(await act(w, linkSourceToPerson, link({ person: "ENT-2026-9999" })), "entity_refused");
     refusedWith(await act(w, linkSourceToPerson, link({ evidence: " " })), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    const address = "https://db.example.com/?q=jane doe";
+    refusedWith(await act(w, linkSourceToPerson, link({ evidence: address })), "text_malformed");
     refusedWith(await act(w, linkSourceToPerson, link({ sight: [] })), "arguments_malformed");
     refusedWith(await act(w, linkSourceToPerson, link({}), w.ctx.sessionless), "not_a_member");
     await wrote(w, linkSourceToPerson, link({}));

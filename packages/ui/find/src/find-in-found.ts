@@ -37,6 +37,7 @@ import {
 import {
   AT,
   asText,
+  besideTold,
   documentOf,
   itemNamed,
   laneNamed,
@@ -224,7 +225,10 @@ function match(view: FindInView, given: Found, one: Match, names: ReadonlyMap<st
               });
             }),
           ),
-    says: cells.length === 0 ? null : layout("small", said("screen.find-in.its-row"), space, rowOf(cells)),
+    says: [
+      cells.length === 0 ? null : layout("small", said("screen.find-in.its-row"), space, rowOf(cells)),
+      held === undefined ? null : besideTold(held, given.documents),
+    ],
   });
 }
 /** The matches of a kind on their surface. The one being recorded has its form right beneath it, as wide as the page, and
@@ -244,7 +248,7 @@ function matches(view: FindInView, given: Found, all: readonly Match[], names: R
     layout(
       "box",
       recording[open.doing].form(view, one, held, () =>
-        remember({ open: null, done: [...done, { key: one.key, doing: open.doing }] }),
+        remember({ open: null, settledBy: null, done: [...done, { key: one.key, doing: open.doing }] }),
       ),
     ),
     surface(all.slice(at + 1)),

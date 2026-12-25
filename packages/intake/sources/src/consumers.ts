@@ -28,7 +28,7 @@ const goneNext = (state: SourcesState, limit: number) =>
 function followGone(state: SourcesState): void {
   for (const { position, document } of goneNext(state, BATCH))
     state.write(null, (tx) => {
-      forgetGenuine(tx, document);
+      forgetGenuine(state, tx, document);
       // What was public by that document is public by it no longer.
       tell(tx, [...new Set(givenByThoseIn(state, document))], false);
       // Who gave it can no longer all be told, nor so who gave what was made from it.

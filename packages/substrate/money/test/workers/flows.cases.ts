@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { neighbours } from "@civicsmith/kernel-dimension";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { chooseGoverning, setStatus } from "@civicsmith/substrate-time";
 import { DEPTH_DEFAULT, NODES_MAX } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { authorityChain, flowKind, followFlow, moneyLane, withdrawFact } from "../../contract.ts";
@@ -266,5 +267,33 @@ export const Cases = casesObject({
       value(lane(w.ctx.ann, { over: [contract], from: "2026-07-01", to: null })).map((one) => one.id),
       [nowhere],
     );
+  },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+  "a payment put off or canceled is nowhere in the money lane until its day is known, never at another event's": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const contract = await entity(w, "contract", "Paving contract");
+    const july = await event(w, "payment", "2026-07-01");
+    const signing = await event(w, "signing", "2020-01-15");
+    const id = await fact(w, document(w), { concerns: [contract, july.id, signing.id] });
+    const placed = () =>
+      value(moneyLane(w.money)(w.ctx.ann, { over: [contract], from: null, to: null })).map((one) => [
+        one.id,
+        one.when?.value ?? null,
+      ]);
+    assert.deepEqual(placed(), [[id, "2026-07-01"]]);
+    const said = (date: string | null) => ({ testimony: { basis: "The notice says so.", date } });
+    for (const status of ["canceled", "postponed"]) {
+      await wrote(w, setStatus, { event: july.id, status, attestation: said(null) });
+      assert.deepEqual(placed(), [[id, null]], status);
+    }
+    const attestation = said("2026-08-03");
+    const moved = await wrote(w, setStatus, { event: july.id, status: "rescheduled", attestation });
+    const governs = moved.attestations.at(-1)?.id;
+    await wrote(w, chooseGoverning, { event: july.id, attestation: governs, reason: "The later notice." });
+    assert.deepEqual(placed(), [[id, "2026-08-03"]]);
   },
 });

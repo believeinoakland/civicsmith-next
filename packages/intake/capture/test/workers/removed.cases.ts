@@ -3,8 +3,19 @@ import { namingOf } from "@civicsmith/intake-captured-files";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { receiptsOf, removedElsewhere } from "@civicsmith/kernel-provenance";
 import { bundleHistory, CITES, flagOn } from "@civicsmith/kernel-record";
-import type { ExpungeGround } from "@civicsmith/kernel-store";
+import * as kernelStore from "@civicsmith/kernel-store";
+import {
+  bindPackage,
+  type ExpungeGround,
+  openStore,
+  parseActor,
+  parseStoreName,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   type AddressShortened,
   arrivalNamed,
@@ -13,12 +24,14 @@ import {
   CAPTURE_PACKAGE,
   CAPTURE_READINGS,
   type Captured,
+  captureLocked,
   captureRebuild,
   cutArrivals,
   documentCourse,
   documentFacts,
   documentsAt,
   documentsDue,
+  documentsSeen,
   factsChanged,
   fileCitation,
   filesArrived,
@@ -476,7 +489,9 @@ export const Cases = casesObject({
     const ann = await w.as("ann");
     const one = await w.captured("ann", "minutes", given());
     const two = await w.captured("ann", "notes", given());
-    const travelling = CAPTURE_PACKAGE.tables.filter(({ exportClass }) => exportClass !== "never");
+    const travelling = CAPTURE_PACKAGE.tables.filter(
+      ({ exportClass }) => !["never", "leaves_locked"].includes(exportClass),
+    );
     assert.deepEqual(
       Object.keys(CAPTURE_READINGS.tables),
       travelling.map(({ name }) => name),
@@ -501,5 +516,93 @@ export const Cases = casesObject({
         [one.document, two.document],
       );
     }
+  },
+
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "in a copy put back a document says that a note was sent with it, and the note comes back with a part, but for what was removed":
+    async (state, env) => {
+      const old = await started(state, env);
+      const knock = (receipt: string, note: string, limitedTo: Parameters<typeof given>[0] = {}) =>
+        filing(
+          {
+            route: "doorbell",
+            locator: { locator: "in_hand", custody: receipt },
+            source: { source: "unnamed_sender", receipt },
+          },
+          { letter: "C", note, ...limitedTo },
+        );
+      const tip = await old.captured("ann", "a tip", knock("KNOCK-1", "Look at page 4."));
+      await old.again("ann", "a tip", knock("KNOCK-2", "And at page 9."));
+      const dues = await old.captured("ann", "of dues", knock("KNOCK-3", "For cy.", { limitedTo: [DUES] }));
+      const gone = await old.captured("ann", "a slip", knock("KNOCK-4", "It is mine."));
+      const purged = await old.captured("ann", "a list", knock("KNOCK-5", "Of names."));
+      const plain = await old.captured("ann", "minutes", given());
+
+      const offered = captureLocked(old.capturing);
+      const before = offered.expungings();
+      await old.purge(purged.document);
+      const between = offered.expungings();
+      assert.ok(between > before, "a purge of one document is counted");
+      const words = (part: ReturnType<typeof offered.seen>) => part.map(({ row }) => row.words).sort();
+      const ann = await old.as("ann");
+      const part = offered.seen(ann);
+      assert.deepEqual(words(part), ["And at page 9.", "For cy.", "It is mine.", "Look at page 4."]);
+      assert.deepEqual(offered.seen({ ...ann, session: null, away: true }), part);
+      assert.deepEqual(words(offered.seen(await old.as("bo"))), ["And at page 9.", "It is mine.", "Look at page 4."]);
+      for (const [who, sees] of [["bo", true] as const, ["ai", false] as const, [SCHEDULER, false] as const]) {
+        const ctx = await old.as(who);
+        assert.deepEqual([offered.seesAny?.(ctx), offered.seen(ctx).length > 0], [sees, sees], who);
+      }
+
+      const copy = takeCopy(kernelStore, state, old.store, "@civicsmith/slice-export");
+      await state.storage.deleteAll();
+      const w = await started(state, env);
+      putBack(kernelStore, w.store, "@civicsmith/slice-restore", copy);
+      const told = async () => {
+        const ctx = await w.as("bo");
+        const seen = documentsSeen(w.hold, ctx, [tip.document, plain.document, dues.document]);
+        const asked = { document: tip.document, after: null, limit: 9 };
+        const { items } = value(await w.call("bo", observationsOf, asked));
+        return [...seen.map((one) => (one === null ? "unseen" : one.note)), ...items.map(({ note }) => note)];
+      };
+      const notHere = { words: null };
+      assert.deepEqual(await told(), [notHere, null, "unseen", notHere]);
+      const back = captureLocked(w.capturing);
+      assert.equal(back.expungings(), 0);
+      assert.equal(back.seesAny?.(await w.as("ann")), false);
+      await forget(w, "ann", gone.document);
+
+      const [unread] = part.map((one) => ({ ...one, row: { ...one.row, since: "a later release" } }));
+      assert.ok(unread);
+      const opened = "2026-12-25T09:00:00.000Z" as Instant;
+      assert.equal(back.putBack([...part, unread], opened), 1);
+      assert.deepEqual(await told(), ["Look at page 4.", null, "unseen", "And at page 9."]);
+      const held = w.held();
+      assert.deepEqual([held.note?.length, held.noted?.length], [3, 3], "what was removed here stays gone");
+      assert.equal(back.putBack(part, opened), 0);
+      assert.deepEqual(w.held(), held);
+      assert.equal(back.expungings(), 0, "the note of the slip was not here as that was removed");
+      await forget(w, "ann", tip.document);
+      assert.ok(back.expungings() > 0);
+    },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a note kept before it was kept apart that one was sent is known to have been sent": async (state, env) => {
+    const name = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
+    const randomness = { fill: (bytes: Uint8Array): void => void crypto.getRandomValues(bytes) };
+    const early = value(openStore(state.storage, name, { now: () => 0 }, randomness));
+    const tables = CAPTURE_PACKAGE.tables.filter((table) => table.name !== "noted");
+    const store = value(bindPackage(early, { ...CAPTURE_PACKAGE, tables }));
+    const note = tables.find((table) => table.name === "note") ?? assert.fail("there is no table of notes");
+    const by = {
+      producedBy: { component: CAPTURE_PACKAGE.name, version: "0.1.0" },
+      actor: value(parseActor("ann")),
+    };
+    const insert = sql`INSERT INTO ${note} (arrival, document, words) VALUES ('an arrival', 'a document', 'Look.')`;
+    value(transact(store, by, (tx) => run(tx, insert)));
+    const w = await started(state, env);
+    assert.deepEqual(w.held().noted, [JSON.stringify({ arrival: "an arrival", document: "a document" })]);
   },
 });

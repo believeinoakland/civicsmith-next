@@ -11,7 +11,7 @@ import type { FormatKey } from "@civicsmith/found-formats";
 import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
 import type { ArchiveSaveChoice, Fetching } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
-import type { Gathering, PageAs } from "@civicsmith/intake-gathering";
+import type { Gathering, HeldLater, PageAs } from "@civicsmith/intake-gathering";
 import type { Reviewing } from "@civicsmith/intake-review";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
@@ -121,8 +121,9 @@ import { SILENT_RUNS as SILENT_RUNSImpl, YIELD_ANOMALY as YIELD_ANOMALYImpl } fr
 /** What this package declares to the store and to ops: its name, the corpus, its tables and its dependencies. The acts
  *  themselves are `slice/standing-acts`'; here is what a sweep adds to its own: its runs with their pages and links,
  *  and what it filed; and the proposals. The runs are exported, marked with their sweep's project; proposals, claims
- *  and what is waiting never are. No table keeps a word of a captured document but the addresses its pages list, and
- *  none asks who gave the team something, so none is a source's. */
+ *  and what is waiting never are. Of a captured document's words a table keeps the addresses its pages list; those of a
+ *  link, until it is fetched or passed over; and those by which a document held says how settled its data is
+ *  (`LinkPassed`), which go with that document. None asks who gave the team something, so none is a source's. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const SWEEPS_PACKAGE: PackageDeclaration<CorpusScope> = SWEEPS_PACKAGEImpl;
@@ -427,6 +428,11 @@ export type LinkSkipped =
   | "already_filed"
   /** The record holds a capture of that address that the whole team may see. */
   | "already_held"
+  /** The team holds the same data in a later or more final state, by the words of the link, in a document that the whole
+   *  team may see. Of a link that the run found matching more than once, any of the first 10 wordings may say so. A run that finds the link again asks anew, and fetches it once no such document is held. A member
+   *  brings one in all the same by `captureAddress` of `intake/gathering`, with a reason. */
+  // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+  | "later_held"
   /** The run's fetches were spent. A later run comes to it: a run takes first the links this sweep has never asked for,
    *  in the order it first met them, and only then those it asked for and brought nothing from, the longest ago
    *  first. */
@@ -439,9 +445,18 @@ export type LinkSkipped =
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   | AddressClosed;
 
-/** One link a run passed over: its address, the listing page that carried it, and why. */
+/** One link a run passed over: its address, the listing page that carried it, and why; and for `later_held` the document
+ *  held, as it stood when the run came to the link, `null` once the call may not see that document or it was removed.
+ *  For every other reason `held` is `null`. */
 // canon:1g9bz7 — What a sweep's run does
-export type LinkPassed = { readonly address: string; readonly from: string; readonly why: LinkSkipped };
+// canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+// canon:m3nb22 — A count is a disclosure
+export type LinkPassed = {
+  readonly address: string;
+  readonly from: string;
+  readonly why: LinkSkipped;
+  readonly held: HeldLater | null;
+};
 
 /** One listing page of a run: its address; what looking at it found, `null` where the run ended before it came to it;
  *  whether its links were read, which waits for its safety check, and why not: it still waits, is held out of use, is no
@@ -653,7 +668,8 @@ export type OtherProject = "other_project";
 /** Takes the acceptance of a proposal and does what it proposes as the member's own act, as `watchDocument` or
  *  `plantRequest` of `slice/operations`, or `draftSweep`, would, answering the act: the uptake is kept in its history
  *  (`ActEntry` of `slice/standing-acts`) and, where the act was made or set going by it, told with it (`from`).
- *  Admitted as they are.
+ *  Admitted as they are. The act is `null` where the project's watch of the address stood already and the caller may
+ *  not see it: the proposal is taken up, the address is watched, and no more is told, as by `WatchUnseen`.
  *
  *  What is taken up, edited or in the member's own words too, is of the kind proposed, and for the same project, or
  *  for none as it was: any other project, held or not, is refused `other_project`, and another kind
@@ -661,9 +677,10 @@ export type OtherProject = "other_project";
  *  another project the member asks by an act of their own. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export const acceptStanding: Op<
   Acceptance<StandingProposal>,
-  { readonly act: ActId },
+  { readonly act: ActId | null },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing

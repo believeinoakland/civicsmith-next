@@ -225,6 +225,20 @@ export const Cases = casesObject({
     assert.equal(rest.next, null);
     assert.equal(await w.refused("bo", myObservations, { after: first.next, limit: 2 }), "position_malformed");
   },
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an account is neither opened, withdrawn nor removed for a reason that begins with a web address": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { observation } = await record(w, { project: TIPS }, "bo");
+    const reason = "https://db.example.com/?q=jane doe";
+    const ground = { ground: "unlawful_to_hold" } as const;
+    assert.equal(await w.refused("bo", openObservation, { observation, reason }), "words_malformed");
+    assert.equal(await w.refused("bo", withdrawObservation, { observation, reason }), "words_malformed");
+    assert.equal(await w.refused("bo", expungeObservation, { observation, ground, reason }), "words_malformed");
+    await w.done("bo", openObservation, { observation, reason: `Published at ${reason}` });
+  },
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

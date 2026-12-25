@@ -1,5 +1,6 @@
 // What the cases do and read by the same few ops: watching a document, planting a request, and listing the watches and
 // the looks.
+import assert from "node:assert/strict";
 import {
   type Look,
   looksFor,
@@ -7,10 +8,21 @@ import {
   plantRequest,
   type RequestFields,
   type Watch,
+  type WatchOrRequest,
   watchDocument,
   watches,
 } from "../../contract.ts";
 import { type CallerName, request, type World } from "./support.ts";
+
+/** Asks for a watch as a member who may see whatever stood at the address. */
+export async function askWatch(
+  w: World,
+  who: CallerName,
+  asked: Omit<Extract<WatchOrRequest, { readonly of: "watch" }>, "of">,
+): Promise<{ readonly watch: Watch; readonly stood: boolean }> {
+  const { watch, stood } = await w.done(who, watchDocument, asked);
+  return watch.watch === null ? assert.fail("the watch is not seen") : { watch, stood };
+}
 
 export const watchOf = async (
   w: World,
@@ -18,8 +30,7 @@ export const watchOf = async (
   document: string,
   project: string | null = null,
 ): Promise<Watch> =>
-  (await w.done(who, watchDocument, { document, project, page: "as_served", archiveSave: "declined", until: null }))
-    .watch;
+  (await askWatch(w, who, { document, project, page: "as_served", archiveSave: "declined", until: null })).watch;
 
 export const looks = async (w: World, who: CallerName, act: string): Promise<readonly Look[]> =>
   (await w.done(who, looksFor, { act, after: null, limit: 50 })).items;

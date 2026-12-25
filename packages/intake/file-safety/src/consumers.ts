@@ -5,12 +5,11 @@ import { type ConsumerSpec, type Phase, parsePhase } from "@civicsmith/kernel-sc
 import { copiesDue, doCopies } from "./copy.ts";
 import { checksDue, runChecks } from "./deeper.ts";
 import { clearDue, clearLoose } from "./derived.ts";
-import { figuresDue, keepLists, listsDue, sendFigures } from "./lists.ts";
 import { must } from "./outcome.ts";
 import { scan, scanDue } from "./scan.ts";
+import { askSignatures, signaturesDue } from "./signatures.ts";
 import type { SafetyState } from "./state.ts";
 import { at, RUN_MS } from "./values.ts";
-import { makeViews, viewsDue } from "./view.ts";
 
 /** What arrived is taken up and scanned before anything else is done with it, here or by the packages above. */
 const SCAN: Phase = must(parsePhase(1), "the phase of the scan");
@@ -20,24 +19,11 @@ type Run = (state: SafetyState, ctx: CallContext, until: number) => Promise<bool
 
 const instantOf = (due: number | null): Instant | null => (due === null ? null : at(due));
 
-const first = (...dues: readonly (number | null)[]): number | null => {
-  const known = dues.filter((due) => due !== null);
-  return known.length === 0 ? null : Math.min(...known);
-};
-
 const CONSUMERS: readonly (readonly [string, (state: SafetyState) => number | null, Run])[] = [
   ["file-scan", scanDue, scan],
-  [
-    "file-view",
-    (state) => first(viewsDue(state), copiesDue(state, "waiting")),
-    async (state, ctx, until) => {
-      const views = await makeViews(state, ctx, until);
-      return (await doCopies(state, ctx, until, "waiting")) || views;
-    },
-  ],
+  ["file-copy", (state) => copiesDue(state, "waiting"), (state, ctx, until) => doCopies(state, ctx, until, "waiting")],
   ["file-deeper", checksDue, runChecks],
-  ["file-lists", listsDue, keepLists],
-  ["file-forward", figuresDue, sendFigures],
+  ["file-signatures", signaturesDue, askSignatures],
   ["file-clear", clearDue, (state, _ctx, until) => clearLoose(state, until)],
 ];
 

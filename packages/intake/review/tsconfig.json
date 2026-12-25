@@ -8,6 +8,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/calc"
+    },
+    {
       "path": "../../found/formats-container"
     },
     {

@@ -7,6 +7,7 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { LiveDeadline } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
+import { dueAsked, isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import type {
   ObligationId,
   Occurrence,
@@ -23,17 +24,7 @@ import { obligorBinding } from "./fields.ts";
 import { fieldsOf, type Held, heldIds, inForceOn, periodOf, seenHeld } from "./held.ts";
 import { lastAhead } from "./how-far.ts";
 import { givenNow, recorded } from "./named.ts";
-import {
-  askOf,
-  dayOf,
-  deriveOccurrence,
-  type Instance,
-  instancesOf,
-  isKey,
-  occurrenceKey,
-  transitionOf,
-  windowStart,
-} from "./occurrences.ts";
+import { dayOf, deriveOccurrence, type Instance, instancesOf, transitionOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { type Rests, sameMatch, transitionSight } from "./rests.ts";
 import { canonical, isCalendarDateText, json, pageLimit, secondOf, text } from "./shapes.ts";
@@ -129,7 +120,12 @@ function stillGiven(
   kind: OccurrenceTrigger["kind"],
   ref: string,
 ): Instance | null {
-  const { trigger, resting, unread } = recorded(state, ctx, held, occurrenceKey(text(held.row.id), kind, ref));
+  const { trigger, resting, unread } = recorded(
+    state,
+    ctx,
+    held,
+    occurrenceKeyOf(text(held.row.id) as ObligationId, kind, ref),
+  );
   const [missed] = unread;
   if (missed !== undefined) return { unread: missed };
   return trigger?.ref === ref ? { trigger, resting } : null;
@@ -380,7 +376,7 @@ export function stateKnownOnRead(
 ): Outcome<Transition | null, "date_malformed" | "obligation_unknown" | "occurrence_unknown"> {
   if (!isCalendarDateText(day)) return refuse("date_malformed");
   if (seenHeld(state, ctx, obligation) === null) return refuse("obligation_unknown");
-  if (!isKey(occurrence)) return refuse("occurrence_unknown");
+  if (!isOccurrenceKey(occurrence)) return refuse("occurrence_unknown");
   const seen = transitionSight(state, ctx);
   const known = state
     .rows(
@@ -489,7 +485,7 @@ export function liveDeadlinesRead(
     if (held === null || benchmarked(obligation) || !seen(row)) continue;
     const { triggerSource } = json<Rests>(row.rests);
     const trigger = givenNow(state, ctx, held, json<OccurrenceTrigger>(row.trigger), triggerSource);
-    const ask = trigger === null ? null : askOf(fieldsOf(held), trigger);
+    const ask = trigger === null ? null : dueAsked(fieldsOf(held), trigger);
     if (ask !== null) out.push({ deadline: text(row.occurrence), ask });
   }
   return accept(out);

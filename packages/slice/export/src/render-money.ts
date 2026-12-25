@@ -14,7 +14,7 @@ type Side = { readonly entity: string | null; readonly fund: string | null; read
 /** One side of a fact, by the entities it names. One held only in a document's words, or by an identifier alone, is
  *  withheld; one the source does not state is none. */
 // canon:6cneqw — A party the source does not state reads "not stated in this source"
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function sideOf(source: Source, record: string, party: Party): Side | null {
   if (!party.stated) return null;
   if (party.entity === null && party.fund === null && party.account === null) {

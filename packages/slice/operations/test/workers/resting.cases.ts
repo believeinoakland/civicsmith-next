@@ -6,13 +6,15 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declineWatch,
   proposedWatches,
+  readWatch,
   registerAlsoWatched,
   registerRestingSources,
+  standAsked,
   type Watch,
   watchDocument,
   watchInvestigation,
 } from "../../contract.ts";
-import { list, looks, plant, watchOf } from "./acts.ts";
+import { askWatch, list, looks, plant, watchOf } from "./acts.ts";
 import { type CallerName, DAY, DUES, from, HUSH, id, MINUTE, SITE, TIPS, WEEK, type World, world } from "./support.ts";
 
 const TEXT = "The council met on 4 May.\n";
@@ -75,7 +77,7 @@ export const Cases = casesObject({
     // Another project's watch of the address neither counts nor is told of.
     await watchOf(w, "sam", a, HUSH);
     assert.equal((await proposed(w, "ann")).items.length, 2);
-    const { watch } = await w.done("ann", watchDocument, { document: a, project: TIPS, ...asked });
+    const { watch } = await askWatch(w, "ann", { document: a, project: TIPS, ...asked });
     assert.equal(watch.basis, "proposed");
     const decline = { document: b, project: TIPS, reason: "It never changes." };
     assert.equal(await w.refused("bo", declineWatch, decline), "not_an_owner");
@@ -148,7 +150,7 @@ export const Cases = casesObject({
     const stopped = String(made.get(b)?.watch);
     await w.done("bo", stopAct, { act: stopped, reason: null });
     assert.deepEqual(fit([a, b, c])[1], { document: b, why: "stopped_by_member" });
-    const { stood, watch } = await w.done("bo", watchDocument, { document: c, project: TIPS, ...asked });
+    const { stood, watch } = await askWatch(w, "bo", { document: c, project: TIPS, ...asked });
     assert.deepEqual([stood, watch.basis, watch.behind.member], [true, "asked", "ann"]);
     const more = await source(w, "d");
     const [added] = fit([more]);
@@ -178,6 +180,95 @@ export const Cases = casesObject({
     const joined = w.transact((tx) => watchInvestigation(w.operating, tx, ctx, TIPS, [more]));
     assert.deepEqual(joined, { ok: true, value: [added] });
   },
+  // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
+  // canon:m3nb22 — A count is a disclosure
+  "a source the member may not see keeps the watch it has and gets none, and the answer doesn't tell which": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const open = await source(w, "open");
+    const [kept, never] = [
+      await w.read("A page from the tip.\n", from(`${SITE}/kept.txt`)),
+      await w.read("Another page from the tip.\n", from(`${SITE}/never.txt`)),
+    ];
+    for (const document of [kept, never]) await w.limit("ann", document, [TIPS, DUES]);
+    const fit = async (who: CallerName, documents: readonly string[]) => {
+      const done = watchInvestigation(w.operating, null, await w.as(who), TIPS, documents.map(id));
+      return done.ok ? done.value : assert.fail(done.code);
+    };
+    const running = async (who: CallerName) =>
+      (await list(w, who, { project: TIPS })).items
+        .filter(({ running: { runs } }) => runs)
+        .map(({ against }) => against);
+    const [watch] = await fit("ann", [open, kept]);
+    // Kit is kept away from what the other project holds, so that a document limited to both is out of Kit's sight.
+    const absent = "INFO-2026-aaaaaaaaaaaaaaaa";
+    assert.deepEqual(await fit("kit", [open, kept, never, absent]), [
+      watch,
+      ...[kept, never, absent].map((document) => ({ document, why: "document_unknown" })),
+    ]);
+    assert.deepEqual((await running("ann")).sort(), [open, kept].sort());
+    assert.deepEqual(await running("kit"), [open]);
+    await fit("kit", [open]);
+    assert.deepEqual(await running("ann"), [open], "named no longer, it is stopped by a member who can't see it");
+
+    // One limited away from this project has no watch here, and none is left standing on its account.
+    const aside = await w.read("The same page, given in confidence.\n", from(`${SITE}/open.txt`));
+    await w.limit("ann", aside, [DUES]);
+    assert.deepEqual(await fit("bo", [aside]), [{ document: aside, why: "document_unknown" }]);
+    assert.deepEqual(await running("ann"), []);
+  },
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "of a watch judged against a document the member may not see, they are told that the address is watched and no more, and it goes on":
+    async (state, env) => {
+      const w = await world(state, env);
+      const address = `${SITE}/tip.txt`;
+      const hidden = await w.read("A page from the tip.\n", from(address));
+      await w.limit("ann", hidden, [TIPS, DUES]);
+      const open = await w.fetched("ann", address, TEXT);
+      const fit = async (who: CallerName, documents: readonly string[]) => {
+        const done = watchInvestigation(w.operating, null, await w.as(who), TIPS, documents.map(id));
+        return done.ok ? done.value : assert.fail(done.code);
+      };
+      const [made] = await fit("ann", [hidden]);
+      assert.ok(made !== undefined && "watch" in made && made.watch !== null);
+      const { watch: act } = made;
+      assert.deepEqual(await fit("ann", [open]), [{ document: open, watch: act }]);
+      assert.deepEqual(await fit("kit", [open]), [{ document: open, watch: null }]);
+      assert.equal(await w.refused("kit", readWatch, { watch: act }), "act_unknown");
+
+      const want = { document: open, project: TIPS, ...asked };
+      const told = { watch: { watch: null, address, against: null }, stood: true };
+      assert.deepEqual(await w.done("kit", watchDocument, want), told);
+      const uptake = { proposal: "proposal-1" as never, uptake: "as_proposed", machine: false } as const;
+      const ctx = await w.as("kit");
+      const taken = w.transact((tx) =>
+        standAsked(w.operating, tx, ctx, { of: "watch", ...want }, { from: uptake, machine: [] }),
+      );
+      assert.ok(taken.ok);
+      const { items } = await w.done("ann", actHistory, { act, after: null, limit: 2 });
+      assert.deepEqual(
+        items.map((one) => [one.did, one.by, "from" in one ? one.from : null]),
+        [
+          ["changed", "kit", uptake],
+          ["changed", "kit", null],
+        ],
+      );
+      // Named no longer, it goes on because a member asked, for the withheld document as before.
+      await fit("kit", []);
+      const { watch, stood } = await askWatch(w, "ann", want);
+      assert.ok(watch.watch === act && stood);
+      assert.deepEqual([watch.against, watch.basis, watch.behind.member], [hidden, "asked", "ann"]);
+      assert.equal(watch.running.runs, true);
+
+      // Stopped, it is told of to nobody who may not see it, and stands again for the document they name.
+      await w.done("ann", stopAct, { act, reason: null });
+      assert.deepEqual(await fit("ann", [open]), [{ document: open, why: "stopped_by_member" }]);
+      assert.deepEqual(await fit("kit", [open]), [{ document: open, watch: act }]);
+      assert.equal((await w.done("kit", readWatch, { watch: act })).against, open);
+    },
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
   // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
   "past a batch, what is overdue goes first, then what serves a gap, then an aspiration, then what waited longest":

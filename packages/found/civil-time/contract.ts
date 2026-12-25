@@ -946,9 +946,11 @@ export const expandRecurrence: (query: {
   | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported" | "rrule_unsupported"> = expandRecurrenceImpl;
 
 /**
- * The fiscal period holding a date under the body's fiscal year in the jurisdiction (or every body's, `*`);
- * undetermined, with both candidates and how they were found, where the date spans two.
+ * The fiscal period holding a date under the body's fiscal year in the jurisdiction (or every body's, `*`, where no
+ * profile names the body: one whose own is withheld is undetermined, `fact_withheld`); undetermined, with both
+ * candidates and how they were found, where the date spans two.
  */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 // canon:8x80j0 — Fiscal period
 // canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const fiscalPeriod: (query: {

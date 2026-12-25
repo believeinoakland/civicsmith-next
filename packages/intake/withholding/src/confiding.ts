@@ -209,7 +209,8 @@ const nobody = (): never => {
   throw new TypeError("withholding: nobody brought in a limited document");
 };
 
-/** What opening a document tells, as far as this package, capture, the record and provenance keep it. */
+/** What opening a document tells, as far as this package, capture, the record and provenance keep it. What a copy put
+ *  back says isn't here counts, since a part opened later would show it to whoever sees the document then. */
 function keptTells(state: State, ctx: CallContext, document: Document): readonly C.OpeningTells[] {
   const { given } = state;
   const [seen] = documentsSeen(given.captureHold, ctx, [document]);
@@ -221,10 +222,15 @@ function keptTells(state: State, ctx: CallContext, document: Document): readonly
       : receiptsOf(given.provenance, ctx, seen.capture).filter((one) => one.document === document);
   const listed = filesInArchive(given.gathering, document, null, 1);
   const holds: Readonly<Record<C.OpeningTells, boolean>> = {
-    giver: receipts.some((one) => one.source?.source === "stated"),
+    giver: receipts.some(
+      (one) => one.source?.source === "stated" || (one.source?.source === "not_carried" && one.source.was === "stated"),
+    ),
     receiver: true,
     custody: receipts.some((one) =>
-      one.hops.some(({ asserts: { locator } }) => locator.locator === "in_hand" && isSaid(locator.custody ?? "")),
+      one.hops.some(
+        ({ asserts: { locator } }) =>
+          locator.locator === "in_hand" && (locator.custody === null || isSaid(locator.custody)),
+      ),
     ),
     note: seen.note !== null,
     name: seen.name !== null,

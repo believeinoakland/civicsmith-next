@@ -2,7 +2,7 @@
 // to a person, read only by the members it names.
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { Grade } from "@civicsmith/kernel-dimension";
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import {
   type Actor,
@@ -31,11 +31,19 @@ import {
   parseWithdrawFact,
   ROW_ID,
 } from "./declare.ts";
+import { type Fingerprint, type Pair, readyPair, type Sealed, testerOf, unseal } from "./fingerprint.ts";
 import { aboutField, accept, must, refuse } from "./outcome.ts";
-import { idText, json, memberText, NAME_MAX, passage, text } from "./shapes.ts";
+import { idText, json, memberReason, memberText, NAME_MAX, passage, text } from "./shapes.ts";
 import { personOf } from "./sight.ts";
 import { type PeopleState, runIn } from "./state.ts";
-import { CONTACT, PERSON_FACT, PERSON_FACTS, SOURCE_LINK, SOURCE_LINK_REPLACED } from "./tables.ts";
+import {
+  CONTACT,
+  PERSON_FACT,
+  PERSON_FACTS,
+  SOURCE_LINK,
+  SOURCE_LINK_REMOVED,
+  SOURCE_LINK_REPLACED,
+} from "./tables.ts";
 import { judgeValidity } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -162,7 +170,7 @@ export async function withdrawPersonFactRun(
   const held = factRow(state, args.value.fact);
   const fact = held === null ? null : factView(state, ctx, held.row);
   if (held === null || fact === null || fact.withdrawn !== null) return refuse("fact_unknown");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", aboutField("reason"));
   return inTransaction(state, ctx, (tx) => {
     runIn(
@@ -211,6 +219,30 @@ function linkOf(row: Row): SourceLink {
   };
 }
 
+/** The fingerprint a row of a removed link keeps, or `null` where the installation's key opens none. */
+export const openedPrint = (state: PeopleState, row: Row): Fingerprint | null =>
+  unseal(state.linkKey, text(row.version), row as Sealed);
+
+/** When a link made now is held to be made: the present, or just after the latest link of its pair, one removed for good
+ *  too, where that one's is no earlier: made in the same millisecond, or where the clock ran ahead of this one. Parts
+ *  tell by that alone which link was made knowing of the other. A removal whose fingerprint can't be opened may be of
+ *  this pair, and is taken as if it were. */
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+function madeAt(state: PeopleState, tx: Transaction, { source, person }: Pair): Instant {
+  const now = state.now();
+  const pair = readyPair({ source, person });
+  const held = runIn(
+    tx,
+    sql`SELECT made_at FROM ${SOURCE_LINK} WHERE source = ${source} AND person = ${person} AND made_at >= ${now} UNION ALL SELECT made_at FROM ${SOURCE_LINK_REPLACED} WHERE source = ${source} AND person = ${person} AND made_at >= ${now}`,
+  );
+  const removed = runIn(tx, sql`SELECT * FROM ${SOURCE_LINK_REMOVED} WHERE made_at >= ${now}`).filter((row) => {
+    const fingerprint = openedPrint(state, row);
+    return fingerprint === null || testerOf(fingerprint)(pair);
+  });
+  const latest = [...held, ...removed].map((row) => Date.parse(text(row.made_at)));
+  return latest.length === 0 ? now : instantAt(Math.max(...latest) + 1, "millisecond");
+}
+
 /** Links a source to a person as the caller's act, readable only by the members it names; a later link of the same
  *  pair governs, the one it replaces kept. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
@@ -233,7 +265,8 @@ export async function linkSourceToPersonRun(
   if (source === null || !reader(ctx, source as Id<string>)) return refuse("source_unknown");
   const person = personOf(state, ctx, args.value.person);
   if (person === null) return refuse("entity_refused");
-  const evidence = memberText(args.value.evidence);
+  // The evidence says how the member came to know, and is the reason of the act.
+  const evidence = memberReason(args.value.evidence);
   if (evidence === null) return refuse("text_malformed", aboutField("evidence"));
   const sight: Actor[] = [];
   for (const name of args.value.sight) {
@@ -242,8 +275,8 @@ export async function linkSourceToPersonRun(
     if (!sight.includes(member.value)) sight.push(member.value);
   }
   if (sight.length === 0) return refuse("arguments_malformed");
-  const at = state.now();
   return inTransaction(state, ctx, (tx) => {
+    const at = madeAt(state, tx, { source, person: person.id });
     const [prior] = runIn(tx, sql`SELECT * FROM ${SOURCE_LINK} WHERE source = ${source} AND person = ${person.id}`);
     const allocated = () => must(allocate(tx, ROW_ID, state.year(), null), "a source link's id");
     const version = allocated();

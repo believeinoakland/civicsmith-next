@@ -1,12 +1,12 @@
 # `fs-contracts`: the contracts on paper of the three pieces of `intake/file-safety`
 
-The papers are in [`../../splits/contracts/`](../../splits/contracts/), made by script from the contract on `main` (ea6bff8b0, 99,640 bytes) as [`file-safety.md`](../../splits/file-safety.md) draws the cut, which Bob approved (`qy191a3bt`, item 762). No package has changed. Sizes in bytes, formatted, and as a contract bound to its code (today's bindings counted item by item, 65 bytes for a new one):
+The papers, which are now the contracts of the three packages, were made by script from the contract on `main` (ea6bff8b0, 99,640 bytes) as [`file-safety.md`](../../splits/file-safety.md) draws the cut, which Bob approved (`qy191a3bt`, item 762). No package has changed. Sizes in bytes, formatted, and as a contract bound to its code (today's bindings counted item by item, 65 bytes for a new one):
 
 | Paper | Formatted | Bound | Drawn | Checkers |
 |---|---|---|---|---|
-| `intake-file-safety.ts` | 84,287 | about 86,500 | 80 | two |
-| `intake-safe-views.ts` | 22,330 | about 23,000 | 19 | one |
-| `intake-file-tools.ts` | 25,891 | about 26,500 | 22 | one |
+| `intake-file-safety.ts`, now [the contract](../../../../../packages/intake/file-safety/contract.ts) | 84,287 | about 86,500 | 80 | two |
+| `intake-safe-views.ts`, now [the contract](../../../../../packages/intake/safe-views/contract.ts) | 22,330 | about 23,000 | 19 | one |
+| `intake-file-tools.ts`, now [the contract](../../../../../packages/intake/file-tools/contract.ts) | 25,891 | about 26,500 | 22 | one |
 
 `intake/file-safety` stands some 3,500 under the 90,000 past which a contract is cut again. It has about 6,500 more than was drawn: the table of what follows when a tool was sent nothing (2,200), the slot's own words and types, which say what must never be sent, and `armFileSafety`. If it has to be cut again, the drawing says where.
 
@@ -72,6 +72,8 @@ The code is moved, not written anew. Each job starts from `main` and its paper.
 
 ### `claude/fs-safe-views`, first: `intake/safe-views`, `intake/file-safety`, `app/plane`, `edge/words`, `ui/intake`
 
+Built: [`fs-safe-views.md`](fs-safe-views.md) says what was done otherwise, and what the second job has to know.
+
 **What the contract of `intake/file-safety` holds between the two landings:** today's less the views, with the first five new items, some 88,600 bytes formatted and about 90,800 bound. That is over 90,000, so nothing else goes into it until the second job has landed, which takes 5,400 out. By item:
 
 - *Gone, to the paper of `intake/safe-views`:* the 20 items the drawing gives it. `NotMade` and `DerivedOpened` stay, first in "the safe copy".
@@ -93,6 +95,8 @@ The code is moved, not written anew. Each job starts from `main` and its paper.
 - **Worth writing first:** a view of altered bytes withdraws the file through `judgeBytes`, over the real `intake/file-safety`: a small file at once, and a large one once `file-scan` has read it. It is one with the case that walks the table of a view's states (BUILDERS.md, rule 13).
 
 ### `claude/fs-file-tools`, second: `intake/file-tools`, `intake/file-safety`, `app/plane`, `edge/words`, `ui/settings`
+
+Built: [`fs-file-tools.md`](fs-file-tools.md) says what was done otherwise.
 
 - *Files.* `src/tools.ts` and `src/tool-rows.ts` whole. Of `src/lists.ts` all but `mirrorDue` and `askIfNone`, which become `file-signatures`, and `ownFigures`, which becomes `figuresOf`. Of `src/items.ts` the two kinds about tools with their producers; the kinds keep their names. Of `src/declare.ts` and `src/start.ts` the five ops, which keep theirs. `src/keys.ts` in both: this package's own is what the keys are sealed under, and file safety's is unread. `MONTHLY_BUDGET` of `src/values.ts`.
 - *Tables.* `tool`, `spent`, `used`, `left_copy`. `count` stays.

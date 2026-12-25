@@ -12,6 +12,7 @@
   "dependencies": {
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-record-declared": "workspace:*",
+    "@civicsmith/kernel-record-forms": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*"
   },

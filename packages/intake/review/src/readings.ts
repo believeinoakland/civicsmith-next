@@ -11,7 +11,7 @@ export const REVIEW_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
   tables: Object.freeze(
     Object.fromEntries(
-      TABLES.filter((table) => table.exportClass !== "never" && table.derivedFrom.length === 0).map((table) => [
+      TABLES.filter((table) => table.exportClass === "exported" && table.derivedFrom.length === 0).map((table) => [
         table.name,
         SAYS_NOTHING,
       ]),

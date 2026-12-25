@@ -102,6 +102,7 @@ import {
   parseActor,
   parsePackageName,
   parseStoreName,
+  purge,
   registerHoldCheck,
   type Transaction,
   transact,
@@ -696,6 +697,9 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       );
       await armCapture(capturing);
     },
+    /** Clears a document's rows, which leaves no tombstone. */
+    purge: async (document: Id<string>): Promise<void> =>
+      void value(await purge(store, name, { form: "bundle", bundle: document })),
     /** Cuts the address of ann's own arrival of a document back, as `intake/withholding` does. */
     cutBack: async (document: Id<string>, kept: string): Promise<void> => {
       const ctx = await as("ann");

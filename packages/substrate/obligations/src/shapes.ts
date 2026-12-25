@@ -1,12 +1,12 @@
-// The shapes read from outside (a passage, an id, a date, a member's text, plain JSON) and the limits on what a member
-// writes. Pure: nothing here reads storage, the clock or the profiles.
+// The shapes read from outside beside an obligation's fields (a passage, an id, a date, a member's text, plain JSON) and
+// the limits on a list and a page. Pure: nothing here reads storage, the clock or the profiles.
 import { bounds, type DateTime, isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
 import { readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
+import { TEXT_MAX } from "@civicsmith/substrate-obligation-forms";
 
-/** The most characters a reason, a clause's naming, an act's words or a statement holds. */
-export const PROSE_MAX = 2000;
 /** The most items one list from outside holds, and the most one page answers. */
 export const LIST_MAX = 500;
 /** The most characters an id or a key from outside holds. */
@@ -24,11 +24,21 @@ export function keysAre(value: Loose, required: readonly string[], optional: rea
   return required.every((key) => key in value) && keys.every((key) => required.includes(key) || optional.includes(key));
 }
 
-/** A member's text, trimmed, or `null` where it is not text, is blank or is longer than the limit. */
-export function memberText(value: unknown, max = PROSE_MAX): string | null {
+/** A member's text, trimmed, or `null` where it is not text, is blank or is longer than `TEXT_MAX`. */
+export function memberText(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
-  return trimmed.length === 0 || trimmed.length > max ? null : trimmed;
+  return trimmed.length === 0 || trimmed.length > TEXT_MAX ? null : trimmed;
+}
+
+/** A member's own reason, as `memberText` reads it, or `null` too where it begins with a web address: whatever keeps a
+ *  reason here keeps it where nothing can cut it later. Every reason a member gives beside an obligation's fields is read
+ *  by this, but the one for setting a proposal aside, which `kernel/work` reads; those within the fields are judged by
+ *  `addressGiven` (`fields.ts`). */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function memberReason(value: unknown): string | null {
+  const reason = memberText(value);
+  return reason === null || beginsWithAddress(reason) ? null : reason;
 }
 
 /** An id or a key from outside, or `null`: text with no space or control character. Whether anything holds it is
@@ -55,28 +65,6 @@ export function stringsIn(value: unknown, out: string[] = [], depth = 0): string
   return out;
 }
 
-/** The keys, anywhere in a value from outside, that name an amount: an obligation never holds one. */
-const AMOUNT_KEYS = ["amount", "amounts", "sum", "total", "figure", "value_amount", "as_read", "currency"] as const;
-export type AmountKey = (typeof AMOUNT_KEYS)[number];
-
-/** The first key in a value from outside that names an amount, or `null`. */
-export function amountKey(value: unknown, depth = 0): AmountKey | null {
-  if (depth > DEPTH_MAX) return null;
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const found = amountKey(item, depth + 1);
-      if (found !== null) return found;
-    }
-    return null;
-  }
-  if (!isObject(value)) return null;
-  for (const [key, item] of Object.entries(value)) {
-    const found = AMOUNT_KEYS.find((one) => one === key) ?? amountKey(item, depth + 1);
-    if (found !== null) return found;
-  }
-  return null;
-}
-
 /** A passage from outside, or `null`: a document's id and an extent `found/passages` reads. Whether the call may see
  *  the document is asked of the record. */
 export function passage(value: unknown): CitedPassage | null {
@@ -86,18 +74,6 @@ export function passage(value: unknown): CitedPassage | null {
   const read = readExtent(value.extent);
   if (!read.ok) return null;
   return { document, extent: read.extent } as unknown as CitedPassage;
-}
-
-/** A list of passages from outside, or `null` where it is not a list, is too long, or any is not a passage. */
-export function passages(value: unknown): readonly CitedPassage[] | null {
-  if (!Array.isArray(value) || value.length > LIST_MAX) return null;
-  const out: CitedPassage[] = [];
-  for (const one of value) {
-    const read = passage(one);
-    if (read === null) return null;
-    out.push(read);
-  }
-  return out;
 }
 
 /** A world date-time from outside, `"shape"` where it is not one, or `"date"` where its value, precision or zone is

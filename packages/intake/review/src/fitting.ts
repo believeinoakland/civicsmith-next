@@ -4,7 +4,16 @@ import { type AddressShortened, cutEdgeWords, setDocumentEdge, withdrawLinks } f
 import type { Id } from "@civicsmith/kernel-grammar";
 import { isCutBack, isSameAddress } from "@civicsmith/kernel-provenance";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
-import { type Actor, append, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  type Actor,
+  append,
+  expunge,
+  type HoldAnswer,
+  type Row,
+  sql,
+  type TableDeclaration,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { dropMade } from "./derive.ts";
 import { fitVerdicts, judgeLater, mayName } from "./judging.ts";
@@ -15,10 +24,12 @@ import {
   ACCOUNT_WORDS,
   ASIDE_ACT,
   BESIDE,
+  BROUGHT_IN,
   COMPANION,
   FOLDER,
   FURNITURE,
   LINK,
+  MATCH_ACT,
   ORIGIN,
   RELEASED_TOGETHER,
   SUGGESTION,
@@ -57,25 +68,28 @@ export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within
   }
 };
 
-/** What members and machines said of the document leaves a tombstone. What is only worked out goes by itself, and a
- *  verdict of another page that was given on the document with it. */
+/** What members and machines said of the document leaves a tombstone. What is only worked out goes by itself. An act on a
+ *  match of another document in hand with this one is that document's, as its edge is, and a verdict of another page that
+ *  was given on this one is that page's: each stays, with this one's bare id, and nobody is told of it, since nobody sees
+ *  this one any more. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:59fezs — Verdicts are dated and appended, never overwritten
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const forgetReviewed: typeof C.forgetReviewed = (handle, open, document, ground, by, hold) => {
   const state = State.of(handle);
   const tx = state.join(open);
   const elsewhere = runIn(
     tx,
-    sql`SELECT DISTINCT document, n FROM ${VERDICT_RESTS} WHERE held = ${document} AND document <> ${document}`,
+    sql`SELECT DISTINCT document FROM ${VERDICT_RESTS} WHERE held = ${document} AND document <> ${document}`,
   );
-  for (const { document: page = null, n = null } of elsewhere) {
-    for (const table of [VERDICT, VERDICT_RESTS])
-      runIn(tx, sql`DELETE FROM ${table} WHERE document = ${page} AND n = ${n}`);
-    judgeLater(state, tx, "page", String(page));
-  }
+  runIn(tx, sql`UPDATE ${VERDICT_RESTS} SET capture = NULL WHERE held = ${document} AND document <> ${document}`);
+  for (const { document: page } of elsewhere) judgeLater(state, tx, "page", String(page));
   const said = [
     ASIDE_ACT,
+    MATCH_ACT,
     RELEASED_TOGETHER,
     ORIGIN,
+    BROUGHT_IN,
     ACCOUNT,
     ACCOUNT_WORDS,
     FURNITURE,
@@ -96,13 +110,13 @@ export const forgetReviewed: typeof C.forgetReviewed = (handle, open, document, 
 const SAID = [
   [ASIDE_ACT, "reason"],
   [ORIGIN, "reason"],
+  [BROUGHT_IN, "reason"],
   [FURNITURE, "reason"],
   [RELEASED_TOGETHER, "alike"],
 ] as const;
 /** Puts the shorter address in the place of the longer wherever words kept here are that one and nothing more, given
  *  with whatever document, seen by the call or not. Where another's public capture keeps the longer whole, only what is
- *  kept of a document cut is reached. A sentence that holds it stays as its author wrote it. A row that is only ever
- *  added goes with a tombstone, and one of its key takes its place. */
+ *  kept of a document cut is reached. A sentence that holds it stays as its author wrote it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 function cutWords(tx: Transaction, cut: AddressShortened, by: Actor, hold: HoldAnswer): void {
   const isIt = (words: unknown): boolean => words !== cut.kept && isSameAddress(String(words), cut.address);
@@ -118,10 +132,7 @@ function cutWords(tx: Transaction, cut: AddressShortened, by: Actor, hold: HoldA
         : sql`SELECT * FROM ${table} WHERE document IN (SELECT value FROM json_each(${documents})) OR (${isAll} = 1 AND instr(lower(replace(reason, ' ', '')), ${word}) > 0)`;
     for (const { write_order: _, ...row } of runIn(tx, rows)) {
       if (!isIt(row[column])) continue;
-      const document = row.document ?? null;
-      const key = row.n === undefined ? { document } : { document, n: row.n };
-      must(expunge(tx, table, key, { ground: "confidential" }, by, hold), "the cut of what a member said");
-      must(append(tx, table, { ...row, [column]: cut.kept }), "what a member said, cut");
+      putCut(tx, table, { ...row, [column]: cut.kept }, by, hold);
     }
   }
   const suggested = sql`SELECT * FROM ${SUGGESTION} WHERE document IN (SELECT value FROM json_each(${documents})) OR (${isAll} = 1 AND instr(lower(replace(reason || connects, ' ', '')), ${word}) > 0)`;
@@ -137,9 +148,10 @@ function cutWords(tx: Transaction, cut: AddressShortened, by: Actor, hold: HoldA
   }
 }
 
-/** The reason of a match that is the longer address and nothing more, cut back; `null` for any other. The record takes
- *  only a shorter one, and an address written without its scheme, or with characters that the shorter encodes, may be no
- *  longer than that: it is then cut where it says no more than the shorter does, a login left out. */
+/** The reason of a match, or of its withdrawal, that is the longer address and nothing more, cut back; `null` for any
+ *  other. The record takes only a shorter one, and an address written without its scheme, or with characters that the
+ *  shorter encodes, may be no longer than that: it is then cut where it says no more than the shorter does, a login left
+ *  out. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 function reasonCut(reason: string, { address, kept }: AddressShortened): string | null {
   if (!isSameAddress(reason, address) || isCutBack(kept, reason)) return null;
@@ -149,6 +161,22 @@ function reasonCut(reason: string, { address, kept }: AddressShortened): string 
   while (own !== "" && !isShort()) own = own.slice(0, -1);
   own = own.trim();
   return own.length < reason.length ? own : null;
+}
+
+/** A row that is only ever added goes with a tombstone, and one of its key takes its place. */
+function putCut(tx: Transaction, table: TableDeclaration, row: Row, by: Actor, hold: HoldAnswer): void {
+  const { document = null, n } = row;
+  const key = n === undefined ? { document } : { document, n };
+  must(expunge(tx, table, key, { ground: "confidential" }, by, hold), "the cut of what a member said");
+  must(append(tx, table, row), "what a member said, cut");
+}
+/** Cuts the same words where this package keeps them, in each act on a match of the document, on either side of it. */
+function cutMatchActs(tx: Transaction, document: string, cut: AddressShortened, by: Actor, hold: HoldAnswer): void {
+  const acts = sql`SELECT * FROM ${MATCH_ACT} WHERE document = ${document} OR posted = ${document}`;
+  for (const { write_order: _, ...row } of runIn(tx, acts)) {
+    const reason = reasonCut(String(row.reason), cut);
+    if (reason !== null) putCut(tx, MATCH_ACT, { ...row, reason }, by, hold);
+  }
 }
 
 /** The page's copy and links are made anew, since an address that they resolved against the page's own holds what was
@@ -163,6 +191,7 @@ export const cutReviewed: typeof C.cutReviewed = (handle, open, ctx, cut, hold) 
   cutWords(tx, cut, ctx.caller, hold);
   for (const document of cut.documents) {
     cutEdgeWords(state.given.captureHold, tx, ctx, state.matches, document, (words) => reasonCut(words, cut), hold);
+    cutMatchActs(tx, document, cut, ctx.caller, hold);
     for (const table of [FOLDER, BESIDE, COMPANION, LINK])
       runIn(tx, sql`DELETE FROM ${table} WHERE document = ${document}`);
     dueAnew(state, tx, document);

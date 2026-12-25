@@ -15,6 +15,7 @@ import {
   NORM_BUNDLE,
   NORMS_PACKAGE,
   type NormId,
+  normDocuments,
   normOf,
   normsIn,
   normsOfKinds,
@@ -426,6 +427,24 @@ export const Cases = casesObject({
     assert.deepEqual(value(forcesOf(w.norms, w.ctx.away, fenced.id)), []);
     refusedWith(forcesOf(w.norms, w.ctx.bo, fenced.id), "norm_unknown");
   },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "the documents of a norm's text are told as the call sees them, one kept inside the team to the scheduler too":
+    async (s) => {
+      const w = await world(s);
+      const [doc, hidden] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
+      const told = (id: NormId, ctx: CallContext) => value(normDocuments(w.norms, ctx, id));
+      const room = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } }, doc);
+      for (const ctx of [w.ctx.bo, w.ctx.away, w.ctx.scheduler]) assert.deepEqual(told(room.id, ctx), [doc]);
+      assert.deepEqual(told(room.id, w.ctx.assistant), []);
+      const open = await released(w, whole(hidden));
+      assert.deepEqual([told(open.id, w.ctx.bo), told(open.id, w.ctx.scheduler)], [[], [hidden]]);
+      const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: whole(doc) } }));
+      assert.deepEqual(told(cited.id, w.ctx.assistant), [doc]);
+      const fenced = await norm(w, { kind: "policy", citation: "Policy 9", restrictedTo: [PROJECT_A] }, hidden);
+      refusedWith(normDocuments(w.norms, w.ctx.bo, fenced.id), "norm_unknown");
+    },
 
   // canon:3by4rc — Measure
   // canon:rp75ea — A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first

@@ -61,7 +61,7 @@ import { boundOf, type GivenBound, periodInverted, periodOf, UNSTATED } from "./
 import { seen } from "./sight.ts";
 import type { ContractsState } from "./state.ts";
 import { runIn, text } from "./state.ts";
-import { REASON_MAX } from "./subcontracts.ts";
+import { memberReason } from "./subcontracts.ts";
 import { CONTRACT } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -109,8 +109,8 @@ export async function recordContractRun(
   if (contract === null) return refuse("not_a_contract");
   const kind = args.value.kind;
   if (!isKind(kind)) return refuse("kind_unknown");
-  const reason = args.value.reason.trim();
-  if (reason.length === 0 || reason.length > REASON_MAX) return refuse("text_malformed");
+  const reason = memberReason(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
   return transact(state.store, attribution(ctx), (tx) => {
     if (indexed(state, contract, tx) !== null) return refuse("record_held");
     createRecord(state, tx, ctx, { contract, kind, instrument: null, period: UNSTATED }, reason);

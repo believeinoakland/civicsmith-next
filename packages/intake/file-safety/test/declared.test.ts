@@ -30,14 +30,14 @@ test("notes, holds and whether bytes were altered are exported, and nothing else
 test("every table with a row of a document names it, so that a purge of one takes them", () => {
   assert.deepEqual(
     where(({ bundleColumn }) => bundleColumn === null),
-    ["count", "derived_file", "left_copy", "mark", "spent", "tool"],
+    ["count", "derived_file", "mark"],
   );
 });
 
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:a7gg5j — A hold is released by two different members, each with a reason
 test("the assistant only reads what is said of a file, and no other machine calls anything", () => {
-  assert.equal(ops.length, 19);
+  assert.equal(ops.length, 10);
   const open = (to: string) =>
     ops.filter(({ classes }) => classes.includes(to as never)).map(({ name }) => String(name));
   assert.deepEqual(open("assistant").sort(), ["file_safety_of", "verdict_notes"]);
@@ -50,24 +50,18 @@ test("releasing a hold and taking that back are reasoned, and what goes to an ou
   const rungOf = (name: string) => ops.find((op) => String(op.name) === name)?.weight;
   assert.equal(rungOf("release_hold")?.rung, "reasoned");
   assert.equal(rungOf("take_back_release")?.rung, "reasoned");
-  for (const name of ["ask_safe_view", "ask_waiting_view"]) {
-    const weight = rungOf(name);
-    assert.equal(weight?.rung === null && weight.ground, "machinery");
-  }
   assert.deepEqual(
     ops
       .filter(({ weight }) => weight?.effectOutside)
       .map(({ name }) => String(name))
       .sort(),
-    ["ask_deeper_check", "ask_safe_copy", "test_security_tool"],
+    ["ask_deeper_check", "ask_safe_copy"],
   );
 });
 
 test("every cause a file is held for is listed once, altered bytes first", () => {
   assert.deepEqual(contract.HELD_WHYS.slice(0, 3), ["file_altered", "scan_hold", "encrypted"]);
   assert.equal(new Set(contract.HELD_WHYS).size, 12);
-  // canon:cvskqv — The safe view shows up to 500 pages, and says so when a document has more
-  assert.equal(contract.VIEW_LIMITS.pages, 500);
 });
 
 test("an engine's name for a finding is read by its own naming, and a name that says nothing is no guess", () => {

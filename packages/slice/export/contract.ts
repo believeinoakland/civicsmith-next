@@ -2,9 +2,10 @@
 // trust begins an export, takes every declared table page by page, the markers of removed rows and the files the rows
 // name, has its manifest made, checks the copy against it, takes again what the check finds torn, and completes it,
 // which seals the manifest checked. Sender and receiver check a copy by the same pure functions, trusting nothing it
-// says of itself. Every copy says which kind it is: a reduced one, without a source's records; or a complete one, which
-// an administrator signed for and which holds them locked, in the parts that `intake/source-parts` makes. What
-// does not travel is named, never left out in silence, and nothing is told of its rows but to the member who wrote them.
+// says of itself. Every copy says which kind it is: a reduced one, without a source's records or the words that may name
+// who gave something; or a complete one, which an administrator signed for and which holds both locked, in the parts
+// that `intake/source-parts` makes. What does not travel is named, never left out in silence, and nothing is told of
+// its rows but to the member who wrote them.
 // Every export is logged as it begins, before a row leaves, where administrators read it. An export can also be rendered
 // in open standards for events, people and money. Its own tables live in the head. Rebuilding the
 // published record needs none of this: anyone does it from what was published.
@@ -278,7 +279,8 @@ export const sourcesUnready: (
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
-/** The reason is blank, or longer than `REASON_MAX`. */
+/** The reason is blank, longer than `REASON_MAX`, or begins with a web address, which nothing could cut here later. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type ReasonMalformed = "reason_malformed";
 /** A table's reading is not ready (`readingsUnready`): for a page, that table's; otherwise any table's. */
 export type ReadingsUnready = "readings_unready";
@@ -340,11 +342,11 @@ export const BEGINNING_DAYS_LEAST: 1 = BEGINNING_DAYS_LEASTImpl;
  *  begins, four days or more of `EXPORT_DAYS` are left to take the parts in. */
 export const CHOOSING_DAYS_MOST: 10 = CHOOSING_DAYS_MOSTImpl;
 
-/** What a copy leaves out by its kind: who a source is and all that is held of them (`sources`), or whatever of it
- *  nobody who may see it locked in time (`sources_unlocked`), which is said of every complete copy, whether or not
- *  anything did stay out; the words that members may read and that may name who gave something (`giver_words`); files
- *  still waiting in the inbox (`waiting_files`); and the parts of an earlier copy that was put back here, opened or not
- *  (`earlier_parts`). */
+/** What a copy leaves out by its kind: who a source is and all that is held of them (`sources`); the words that
+ *  members may read and that may name who gave something (`giver_words`); of a complete copy, instead of these two,
+ *  whatever of either nobody who may see it locked in time (`sources_unlocked`), which is said of every one, whether or
+ *  not anything did stay out; files still waiting in the inbox (`waiting_files`); and the parts of an earlier copy that
+ *  was put back here, opened or not (`earlier_parts`). */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export type LacksCode = "sources" | "sources_unlocked" | "giver_words" | "waiting_files" | "earlier_parts";
@@ -519,8 +521,8 @@ export const carriedAs: (declared: {
   readonly derivedFrom: readonly string[];
 }) => Pick<TableStated, "carried" | "class"> = carriedAsImpl;
 
-/** The kind of a team's copy: `complete`, which an administrator signs for and which holds a source's records, locked;
- *  or `reduced`, which holds none of them. */
+/** The kind of a team's copy: `complete`, which an administrator signs for and which holds a source's records, and
+ *  the words that may name who gave something, locked; or `reduced`, which holds none of them. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type TeamCopyKind = KindOfCopy;
 
@@ -537,8 +539,8 @@ export type TeamCopyKind = KindOfCopy;
  *  outside the record.
  *
  *  A complete copy is the one last signed for (`askForCompleteCopy`), and is refused where none waits, or its signer is
- *  not accepted. As it begins its parts are asked for, and members who may see something of a source are told, by
- *  `intake/source-parts` and nobody else. While it is under way, a complete copy asked for again answers the same
+ *  not accepted. As it begins its parts are asked for, and members who may see something that leaves locked are told,
+ *  by `intake/source-parts` and nobody else. While it is under way, a complete copy asked for again answers the same
  *  export and the instant it ends, and begins nothing, so that an answer that was lost costs no signature; whether
  *  its signer is accepted still is judged as it is completed. What each kind leaves out is `COPY_LACKS`. */
 // canon:cvdzrd — A full export of the working record needs the root of trust
@@ -917,7 +919,8 @@ export const makeManifest: Op<
  *  A complete copy is completed only while its signer is accepted (rule: the states of a complete copy). Last of all,
  *  once nothing else stands in the way, it settles whether the parts taken stand: where they don't, the manifest is
  *  dropped, the parts are to be taken again, and it is refused as anything still to be taken is. So a copy completed
- *  holds nothing of a source that had been expunged by then. Once it is sealed its parts are let go of. */
+ *  holds nothing in its parts that had been expunged, or cleared by a purge, by then. Once it is sealed its parts are
+ *  let go of. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
@@ -1043,7 +1046,8 @@ export const leftOutNotices: Op<
 /** What an item about an export begun says. Its summary tells the kind of the copy (`complete_begun` or
  *  `reduced_begun`); its detail, the reason given and that the newest exports alone are told of (`reason_given`), or
  *  that besides there are older ones (`reason_given_older_ones`). Of a complete copy the summary says who signed for
- *  it, and, as of each one alike, that something of a source may stay out of it and that files waiting in the inbox do.
+ *  it, and, as of each one alike, that something of a source, or of the words that may name who gave something, may stay
+ *  out of it and that files waiting in the inbox do.
  *  Each comes with the values `copy` (the kind), `began`,
  *  `by` (the operator it is recorded as), `signer` (`null` for a reduced copy), `reason`, `bound` (`NOTICES_MAX`) and
  *  `more`. */
@@ -1426,7 +1430,7 @@ export const RENDERING_RECORDS: 1000 = RENDERING_RECORDSImpl;
 
 /** What a rendering withholds of a record, since it may be a home: a party or a place held only in a document's words,
  *  or a parcel; or a line's title that holds a digit, since a document may word an address or phone number into it. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type RenderingWithheld = "party_in_words" | "place_in_words" | "parcel" | "title_in_words";
 
 /** One part of a rendering: its number, from 0; how many items it holds; what it withheld, by the record and what of
@@ -1466,7 +1470,7 @@ export type RenderingPart = {
  *  every part's body, also holds the export's id, the part's number and whether another follows. A rendering taken
  *  before a row was removed is told by `exportProgress`. */
 // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:6cneqw — A party the source does not state reads "not stated in this source"
 // canon:cvdzrd — A full export of the working record needs the root of trust
 export const takeRendering: Op<

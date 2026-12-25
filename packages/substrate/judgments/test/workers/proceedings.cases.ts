@@ -164,6 +164,9 @@ export const Cases = casesObject({
     refusedWith(await act(w, correctProceeding, { ...facetArgs(unregistered, forum), reason }), "proceeding_absent");
     refusedWith(await act(w, correctProceeding, { ...facetArgs(body, forum), reason }), "proceeding_absent");
     refusedWith(await act(w, correctProceeding, { ...facetArgs(held, forum), reason: " " }), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    const address = "https://db.example.com/?q=jane doe";
+    refusedWith(await act(w, correctProceeding, { ...facetArgs(held, forum), reason: address }), "text_malformed");
     refusedWith(await act(w, correctProceeding, facetArgs(held, forum, { reason: undefined })), "arguments_malformed");
     refusedWith(
       await act(w, correctProceeding, { ...facetArgs(held, forum), reason }, w.ctx.sessionless),

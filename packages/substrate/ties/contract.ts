@@ -384,7 +384,10 @@ export type TiesPart =
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
-/** A basis, a reason, a name, a test or a note is blank or longer than its limit; the detail names it and the limit. */
+/** A basis, a reason, a name, a test or a note is blank or longer than its limit, or, since nothing can cut it later, a
+ *  member's reason begins with a web address, an asserted connection's basis and a placement's note being such reasons;
+ *  the detail names it and the limit. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 /** An end is not a document or record the call's sight may see, or no such thing is held: the same answer. */
 export type EndUnknown = "end_unknown";
@@ -804,7 +807,7 @@ export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLA
 export const proposeForTheme: Op<
   Proposed<ThemeProposal>,
   Placement,
-  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | ProposalAside,
+  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | TextMalformed | ProposalAside,
   "propose"
 > = proposeForThemeImpl;
 
@@ -823,7 +826,14 @@ export type ProposalUnknown = "proposal_unknown";
 export const acceptThemeProposal: Op<
   Acceptance<ThemeProposal>,
   Placement,
-  ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode,
+  | ArgumentsMalformed
+  | CitationRefused
+  | NotAMember
+  | ThemeUnknown
+  | PassageUnknown
+  | TextMalformed
+  | ProposalUnknown
+  | ForeignCode,
   "authored"
 > = acceptThemeProposalImpl;
 
@@ -835,7 +845,7 @@ export const acceptThemeProposal: Op<
 export const setAsideThemeProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideThemeProposalImpl;
 
@@ -878,8 +888,12 @@ export const readTheme: Op<
 // ---- reads ----
 
 /** Takes an entity or a document, a position and a limit (at most 5,000), and answers a page of its connections,
- *  strongest first; derived connections through an entity whose derivation, as the call's sight reaches it, was cut
- *  or is incomplete say so (`Derived`). */
+ *  strongest first. `truncated` says of the whole list, alike on every page, whether it is cut: whether the derivation
+ *  through the entity, through one that a connection listed runs through, or through one that the document resolves to
+ *  was, as the call's sight reaches it, cut or is incomplete (`Derived`). So a document that the bound left out of every
+ *  pair is told that too, and never that it has no connection. Admits a member's session, the assistant and the
+ *  scheduler, for a package that reads the same for everybody: its context sees everything, and a cut list says so to it
+ *  as to anyone. */
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export const connectionsOf: Op<

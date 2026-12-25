@@ -128,6 +128,7 @@ import {
   calculationForCase as calculationForCaseImpl,
   gradeFactsOf as gradeFactsOfImpl,
   occurrenceEvidence as occurrenceEvidenceImpl,
+  registerAccountTest as registerAccountTestImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerSuggestionsReader as registerSuggestionsReaderImpl,
   staleSince as staleSinceImpl,
@@ -292,6 +293,14 @@ export const ANALYSIS_WORK_KINDS: readonly [
 // canon:ygbqxy — No input and no threshold of a calculation may name a hypothesis
 export const registerHypothesisTest: (analysis: Analysis, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
+
+/** Takes the handle and a test of whether an id is a member's own account, and registers it; there is one. Filled once at
+ *  startup by the composition root with the form of `slice/content`'s ids (`OBSERVATION_ID`): the test judges an id by
+ *  its form alone and reads no row. Until it is filled, the documents behind an account in a set or a visit are untold
+ *  (`InputDocuments`). */
+// canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
+export const registerAccountTest: (analysis: Analysis, test: (id: Id<string>) => boolean) => Outcome<true, SlotClosed> =
+  registerAccountTestImpl;
 
 /** Whether a member has switched the assistant's suggestions on for their own account, as it stands now: false for one
  *  who never chose. */
@@ -773,16 +782,58 @@ export const exportCalculation: Op<
   "look"
 > = exportCalculationImpl;
 
+/** The documents that one input of a calculation was taken from, each once, by the input's name in its grade facts,
+ *  `workbook` for a workbook's own file, or `threshold` for the threshold; and `whole`, whether they are all of them:
+ *  where it is `false`, those told are certain, and there may be others. A table's are those it was read from, one for
+ *  each declaration of it, with those of the crosswalks its columns are resolved through; a money fact's, its passage's,
+ *  its table's, or that of the fact it is read from; a figure's, its passage's, which may be a member's own account; a
+ *  set's, those behind each thing in it; a draw's, those of what it was drawn from, and, where it carries a question, the
+ *  testimony and the exhibits of its visits; a calculation's, those of all its inputs and its threshold; a norm's as the
+ *  threshold, those its text was in when it was measured against. What of a workbook is bound to no source stands in the
+ *  workbook's own file.
+ *
+ *  A captured document or a member's own account, in a set or a visit, is itself one. An event's are those its
+ *  attestations cite; an obligation's, those behind all that any version of it is seen by (`obligationRests` of
+ *  `substrate/obligations`); a norm's, those its text is in, or that of the passage citing one that is only cited. A
+ *  frozen table of uses has those of its acts and its powers.
+ *
+ *  `whole` is `false` for an event that a source's row or a member's testimony attests, which is somebody's word and
+ *  in no document; for an event refused as stale (`when_stale` of `substrate/time`), of which no document is told
+ *  until its when is rebuilt; for an obligation whose source is such a word; for a norm not found, one whose text or
+ *  citing passage the call isn't shown, and one that is the threshold and whose text was not kept with the
+ *  calculation; for anything else a set or a visit names (an entity, a line, a participant, a finding); and so for
+ *  whatever is taken from one of these. */
+export type InputDocuments = {
+  readonly name: string;
+  readonly documents: readonly DocumentId[];
+  readonly whole: boolean;
+};
+
 /** Takes the handle, the call's context and a calculation's id from outside, and answers its grade facts, its status
  *  and whether it is accepted; one the call may not see whole is refused exactly as one not held. Read by the slices
- *  that cite a calculation as a leg. */
+ *  that cite a calculation as a leg.
+ *
+ *  `restsOn` answers the documents each input was taken from, read only when it is asked for, in the same turn. No
+ *  document is named that the call may not see: a calculation is answered only to who may see all it was computed
+ *  over, and where a document behind an input is still out of the call's sight, `whole` is `false` for that input. The
+ *  scheduler's context sees every document, so a package that judges by it, as whether a source is withheld, is told
+ *  all of them, and itself keeps from its own caller any that this one may not see. To any other call a table's document
+ *  is that of the declaration it sees; that there are others is told to the scheduler's alone, even where a visit to a
+ *  draw from the table rests on one too. An event's documents and a norm's are likewise those the call sees, with no
+ *  word of others, and so is whatever else states what a frozen table of uses tells. What tells whether a target binds
+ *  the body is no input, and is not among them. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const gradeFactsOf: (
   analysis: Analysis,
   ctx: CallContext,
   id: unknown,
 ) => Outcome<
-  { readonly grade: GradeFacts; readonly accepted: boolean; readonly status: RecomputeStatus },
+  {
+    readonly grade: GradeFacts;
+    readonly accepted: boolean;
+    readonly status: RecomputeStatus;
+    readonly restsOn: () => readonly InputDocuments[];
+  },
   CalculationUnknown
 > = gradeFactsOfImpl;
 
@@ -1245,13 +1296,15 @@ export type SuggestionsOff = "suggestions_off";
  *  sent twice is held twice. A member's own call is refused while their suggestions are off, and what they send only
  *  they may read or take up. A call of the assistant's class names no member its run is for, so whoever starts the run
  *  sees that the member's suggestions are on; what it sends is held, and is read and taken up only by members whose own
- *  suggestions are on. */
+ *  suggestions are on. What a source's date is known by, and an explanation of lint, are the member's reasons once taken
+ *  up, and are judged as such here. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export const proposeToAnalysis: Op<
   Proposed<AnalysisProposal>,
   { readonly proposal: WorkProposalId },
   | ArgumentsMalformed
+  | TextMalformed
   | SuggestionsOff
   | TableUnknown
   | CaptureUnknown
@@ -1327,7 +1380,7 @@ export const acceptAnalysisProposal: Op<
 export const setAsideAnalysisProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideAnalysisProposalImpl;
 

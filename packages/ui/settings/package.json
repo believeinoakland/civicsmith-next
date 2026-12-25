@@ -12,7 +12,11 @@
   "dependencies": {
     "@civicsmith/edge-words": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
+    "@civicsmith/found-part-locks": "workspace:*",
+    "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
+    "@civicsmith/intake-file-tools": "workspace:*",
+    "@civicsmith/intake-source-parts": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-instance": "workspace:*",

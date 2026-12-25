@@ -65,15 +65,19 @@ export function verdictsOf(state: State, document: string, written: string): rea
     });
 }
 
-/** Removes from a page each verdict that was given on a document whose address was cut back since, where the link leads
- *  to that document no more: it would go on tying the longer address to it. Where the page's own address was cut back,
- *  one goes too for a link whose address can be told no more, whatever document it was given on. */
+/** What stands in the place of the documents a verdict names, once it may name none: no document's id. */
+const NONE_NAMED = "";
+/** Takes from each verdict of a page what it was given on, where that is a document whose address was cut back since and
+ *  the link leads to it no more: it would go on tying the longer address to it. Where the page's own address was cut
+ *  back, so it is for a link whose address can be told no more, whatever document the verdict was given on. The verdict
+ *  stays, and nobody is told of it (`VERDICT_RESTS`). */
+// canon:59fezs — Verdicts are dated and appended, never overwritten
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function fitVerdicts(state: State, tx: Transaction, page: string): void {
   const { captureHold: hold } = state.given;
   const given = runIn(
     tx,
-    sql`SELECT v.n, v.written, r.held FROM ${VERDICT} v JOIN ${VERDICT_RESTS} r ON r.document = v.document AND r.n = v.n WHERE v.document = ${page}`,
+    sql`SELECT v.n, v.written, r.held FROM ${VERDICT} v JOIN ${VERDICT_RESTS} r ON r.document = v.document AND r.n = v.n WHERE v.document = ${page} AND r.held <> ${NONE_NAMED}`,
   );
   if (given.length === 0) return;
   const leads = new Map(
@@ -88,8 +92,12 @@ export function fitVerdicts(state: State, tx: Transaction, page: string): void {
     const compared = leads.get(row.written ?? null) ?? null;
     if (compared !== null && at.some((one) => !one.cut && normalizeAddress(one.address) === compared)) continue;
     if (!isPageCut && !at.some((one) => one.cut)) continue;
-    for (const table of [VERDICT, VERDICT_RESTS])
-      runIn(tx, sql`DELETE FROM ${table} WHERE document = ${page} AND n = ${row.n ?? null}`);
+    const n = row.n ?? null;
+    runIn(tx, sql`DELETE FROM ${VERDICT_RESTS} WHERE document = ${page} AND n = ${n}`);
+    runIn(
+      tx,
+      sql`INSERT INTO ${VERDICT_RESTS} (document, n, held, capture) VALUES (${page}, ${n}, ${NONE_NAMED}, NULL)`,
+    );
   }
 }
 
@@ -235,7 +243,7 @@ class Judge {
     const limits = this.limits(page);
     const last =
       verdictsOf(state, page, written).findLast((one) =>
-        one.held.every((document) => isWithin(this.limits(document), limits)),
+        one.held.every((held) => this.factsOf(held) !== null && isWithin(this.limits(held), limits)),
       ) ?? null;
     const [newest] = documentsOf(held);
     if (newest === undefined) return last;

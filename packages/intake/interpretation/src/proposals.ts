@@ -25,9 +25,11 @@ import { READING_WORK } from "./ops.ts";
 import { keepPart, type PartKept, partShown } from "./parts.ts";
 import {
   capAt,
+  dataForm,
   gradeOf,
   gradesOf,
   isPurposed,
+  judgeData,
   judgeNames,
   judgeProposed,
   namesForm,
@@ -38,7 +40,7 @@ import {
 import { isTold, runIn, type State, seesDocument, seesPurpose, textStands } from "./state.ts";
 import { digestAt, placeHeld, statedShown, writeStated } from "./stated.ts";
 import { PROPOSAL, PROPOSAL_TEXT, READING_ASK } from "./tables.ts";
-import { accept, must, refuse, shows, writtenOf } from "./values.ts";
+import { accept, must, reasonOf, refuse, shows } from "./values.ts";
 
 type Purpose = C.PartsToInterpret["for"];
 
@@ -258,6 +260,13 @@ function standsBehind(
       proposed.some((was) => isLeft(name, was)) ? { on: "text", grade: gradeOf(name) } : { on: "member" },
     );
   }
+  if (content.of === "data") {
+    const proposed = sent.proposes.of === "data" ? sent.proposes.data : [];
+    const cap = capAt(state, sent.document, null, sent.machine);
+    return content.data.map((said) =>
+      proposed.some((was) => isLeft(said, was)) ? { on: "text", cap } : { on: "member" },
+    );
+  }
   if (!isLeft(content, sent.proposes)) return [{ on: "member" }];
   return [{ on: "text", cap: capAt(state, sent.document, placeHeld(content.place), sent.machine) }];
 }
@@ -321,10 +330,13 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
   return accept({ taken: "stated" as const, reading });
 }
 
-export function declineRun(state: State, ctx: CallContext, { proposal, reason }: SettingAside) {
+export function declineRun(state: State, ctx: CallContext, { proposal, reason: given }: SettingAside) {
   if (ctx.session === null) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   if (openSeen(state, ctx, proposal) === null) return refuse("proposal_unknown");
+  const judged = given === null ? accept(null) : reasonOf(given);
+  if (!judged.ok) return judged;
+  const reason = judged.value;
   const at = state.instant();
   state.transact(ctx, (tx) => {
     decide(tx, ctx, at, proposal, { stands: "set_aside", reason });
@@ -335,21 +347,25 @@ export function declineRun(state: State, ctx: CallContext, { proposal, reason }:
 
 // ---- stating one without a proposal ----
 
-type Stated = { readonly document: string; readonly names: readonly C.NameStated[]; readonly justification: string };
+type Stated = { readonly document: string; readonly justification: string } & (
+  | { readonly names: readonly C.NameStated[] }
+  | { readonly data: readonly C.DataStated[] }
+);
 // canon:62xrte — A reading a caller carries in is the caller's assertion, with the caller's standing
-export async function stateRun(state: State, ctx: CallContext, { document, names, justification }: Stated) {
+export async function stateRun(state: State, ctx: CallContext, { document, justification, ...says }: Stated) {
   if (ctx.session === null) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
-  const form = namesForm(names);
+  const form = "data" in says ? dataForm(says.data) : namesForm(says.names);
   if (!form.ok) return form;
   const text = textRead(state, ctx, document);
   if (!text.ok) return text;
-  const reason = writtenOf(justification);
+  const reason = reasonOf(justification);
   if (!reason.ok) return reason;
-  const judged = judgeNames({ state, ctx, document, text: text.value }, names);
+  const of = { state, ctx, document, text: text.value };
+  const judged = "data" in says ? judgeData(of, says.data) : judgeNames(of, says.names);
   if (!judged.ok) return judged;
-  const content = { of: "names", names } as const;
-  const stands = names.map(() => ({ on: "member" }));
+  const content = "data" in says ? ({ of: "data", ...says } as const) : ({ of: "names", ...says } as const);
+  const stands = (content.of === "data" ? content.data : content.names).map(() => ({ on: "member" }));
   let stated = "";
   state.transact(ctx, (tx) => {
     stated = writeStated(state, tx, ctx, {

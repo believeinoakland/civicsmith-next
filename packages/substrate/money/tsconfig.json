@@ -10,9 +10,6 @@
       "path": "../../kernel/passages"
     },
     {
-      "path": "../calendar"
-    },
-    {
       "path": "../contracts"
     },
     {
@@ -29,6 +26,9 @@
     },
     {
       "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/id-spaces"
     },
     {
       "path": "../../found/jurisdictions"
@@ -49,10 +49,10 @@
       "path": "../../kernel/ops"
     },
     {
-      "path": "../../kernel/record"
+      "path": "../../kernel/provenance"
     },
     {
-      "path": "../../kernel/scheduler"
+      "path": "../../kernel/record"
     },
     {
       "path": "../../kernel/store"

@@ -463,6 +463,9 @@ export const Cases = casesObject({
       );
       const other = await event(w);
       refusedWith(await act(w, mergeEvents, { keep: keep.id, absorb: other.id, reason: "" }), "text_malformed");
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      const address = "https://db.example.com/?q=jane doe";
+      refusedWith(await act(w, mergeEvents, { keep: keep.id, absorb: other.id, reason: address }), "text_malformed");
     },
 
   "splitting moves the named attestations and the participants on them to a new event, rebuilding both whens": async (

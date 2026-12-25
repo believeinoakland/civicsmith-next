@@ -127,6 +127,7 @@ import {
   landKind,
   READING_WORK,
   readAsKind,
+  registerDimensions,
   startInterpretation,
 } from "../../contract.ts";
 import { readingFrom } from "./files.ts";
@@ -493,6 +494,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
       },
     }),
   );
+
+  value(registerDimensions(interpreting, { entities, time }));
 
   const whole = value(await admitCaller(ops, "scheduler"));
   await startScheduler(scheduler);

@@ -236,7 +236,12 @@ const seenRow = ({ at, route, note, confirmed }: Seen, index: number): RowParts 
   mark: withIcon("clock"),
   words: together(said("screen.document.met-again"), space, moment(at)),
   beneath: [routeWord(route), said(codeWord("capture", confirmed))],
-  ...(note !== null && { says: together(said("screen.document.sender-wrote"), space, written(note)) }),
+  ...(note !== null && {
+    says:
+      typeof note === "string"
+        ? together(said("screen.document.sender-wrote"), space, written(note))
+        : said("screen.document.note-stayed-behind"),
+  }),
 });
 /** The routes that capture itself says, whose words stand with the fetching, and those that provenance does. */
 function routeWord(route: Seen["route"]): View {

@@ -1,13 +1,14 @@
-// What is made again once a team's copy is put back: the words that names are found by, and what is owed of the names that
-// members stated.
+// What is made again once a team's copy is put back: the words that names are found by, the rows that the same
+// data is found by, and what is owed of the names that members stated.
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { thingsHeld } from "./found.ts";
+import { writeData } from "./measured.ts";
 import { writeWords } from "./names.ts";
 import { State } from "./state.ts";
 import { holdsOf, owe } from "./stated.ts";
-import { FOUND, NAME_WORDS, STATED, STATED_OWED } from "./tables.ts";
+import { DATA_SAID, FOUND, NAME_WORDS, STATED, STATED_OWED } from "./tables.ts";
 import { accept } from "./values.ts";
 
 /** How many documents, or stated readings, one call takes, and after how many things named it takes no more. */
@@ -35,17 +36,20 @@ function rebuildFound(state: State, after: string): string | null {
   }
   return rows.length < TAKES ? null : String(rows.at(-1)?.document);
 }
-/** The words of the names that members stated, all but those withdrawn, which are owed to `substrate/entities` anew. */
+/** The words of the names that members stated, which are owed to `substrate/entities` anew, and the rows of the data they
+ *  stated; of all but the readings withdrawn. */
 function rebuildStated(state: State, after: number): number | null {
   const rows = state.rows(
-    sql`SELECT n, stated, document, entered FROM ${STATED} WHERE n > ${after} AND of = 'names' AND withdrawn_at IS NULL ORDER BY n LIMIT ${TAKES}`,
+    sql`SELECT n, stated, document, entered FROM ${STATED} WHERE n > ${after} AND of IN ('names', 'data') AND withdrawn_at IS NULL ORDER BY n LIMIT ${TAKES}`,
   );
   for (const row of rows) {
     const [stated, document] = [String(row.stated), String(row.document)];
     const content = holdsOf(state, stated);
-    const named = content.of === "names" ? content.names : [];
+    const of = { document, entered: Number(row.entered), stated };
     change(state, (tx) => {
-      writeWords(tx, { document, entered: Number(row.entered), stated }, named);
+      if (content.of === "data") writeData(tx, of, content.data);
+      if (content.of !== "names") return;
+      writeWords(tx, of, content.names);
       owe(state, tx, stated, document);
     });
   }
@@ -56,7 +60,7 @@ export const interpretationRebuild: typeof C.interpretationRebuild = (interpreti
   const state = State.of(interpreting);
   return {
     owner: PACKAGE_NAME,
-    tables: [NAME_WORDS.name],
+    tables: [NAME_WORDS.name, DATA_SAID.name],
     inPart: [STATED_OWED.name],
     rebuild(after) {
       const [, of = "found", at = ""] = /^(found|stated) (.*)$/.exec(after ?? "") ?? [];

@@ -125,7 +125,12 @@ async function openFolder(path: string, make: boolean): Promise<CopyFolder | nul
 
 process.exitCode = await runProgram(
   process.argv.slice(2),
-  { connect, open: openFolder, print: (line) => void process.stdout.write(`${line}\n`) },
+  {
+    connect,
+    open: openFolder,
+    print: (line) => void process.stdout.write(`${line}\n`),
+    pause: (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000)),
+  },
   ownCivicsmith(),
   TEAM_COPY_WORDS,
 );

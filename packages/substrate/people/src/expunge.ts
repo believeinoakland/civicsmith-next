@@ -15,6 +15,7 @@ import {
 import { lineSeenBy } from "@civicsmith/substrate-organisations";
 import { inTransaction, isMember } from "./acts.ts";
 import { parseExpunge } from "./declare.ts";
+import type { Pair } from "./fingerprint.ts";
 import { claimRests, claimRow, claimSeen } from "./identity.ts";
 import { keepRemovedLink } from "./locked.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -40,11 +41,11 @@ type Code =
 /** One table's rows under the key, removed through the store. */
 type Removal = { readonly table: TableDeclaration; readonly key: Row };
 
-/** What an act removes, and what is kept of it, and where: of a source link, only which links went and who could read
- *  each. */
+/** What an act removes, and what is kept of it, and where: of a source link, which links went, who could read
+ *  each, when it was made, and a fingerprint of the two. */
 type Removing = { readonly removals: readonly Removal[] } & (
   | { readonly kept: Kept & { readonly in: KeptIn } }
-  | { readonly links: readonly Row[] }
+  | { readonly links: readonly Row[]; readonly pair: Pair }
 );
 
 /** Whether an active profile lists a lawful demand of the kind, though the profiles differ on what it covers. */
@@ -101,15 +102,19 @@ function removingOf(
     };
   }
   if (keysAre(item, ["source", "person"])) {
+    const pair = { source: String(item.source), person: String(item.person) };
     const [row] = state.rows(
-      sql`SELECT link, version, sight FROM ${SOURCE_LINK} WHERE source = ${String(item.source)} AND person = ${String(item.person)}`,
+      sql`SELECT link, version, sight, made_at FROM ${SOURCE_LINK} WHERE source = ${pair.source} AND person = ${pair.person}`,
     );
     if (row === undefined || !namesReader(row, ctx.caller)) return "source_unknown";
     const key = { link: text(row.link) };
-    const replaced = state.rows(sql`SELECT version, sight FROM ${SOURCE_LINK_REPLACED} WHERE link = ${key.link}`);
+    const replaced = state.rows(
+      sql`SELECT version, sight, made_at FROM ${SOURCE_LINK_REPLACED} WHERE link = ${key.link}`,
+    );
     return {
       removals: [{ table: SOURCE_LINK, key }, ...(replaced.length > 0 ? [{ table: SOURCE_LINK_REPLACED, key }] : [])],
       links: [row, ...replaced],
+      pair,
     };
   }
   return "arguments_malformed";
@@ -161,8 +166,13 @@ function expungeUnder(
       const { in: where, ...kept } = removing.kept;
       keepRemoved(state, tx, where, kept);
     } else
-      for (const { version, sight } of removing.links)
-        keepRemovedLink(tx, { version: text(version), sight: text(sight) });
+      for (const { version, sight, made_at } of removing.links)
+        keepRemovedLink(state, tx, {
+          version: text(version),
+          sight: text(sight),
+          made_at: text(made_at),
+          ...removing.pair,
+        });
     return accept({ expunged: true as const });
   });
 }

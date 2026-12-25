@@ -99,6 +99,10 @@ const pageOf = (parent: Parent): Id<string> | null =>
 const containerOf = (parent: Parent): number | null =>
   parent !== null && "container" in parent ? parent.container.receipt : null;
 
+// The number of the receipt whose giver a file's own repeats.
+const giverOf = (parent: Parent): number | null =>
+  parent !== null && "container" in parent ? parent.container.giverReceipt : null;
+
 // Whether a part served with either of two fetches made for one member would be recorded alike.
 const madeAlike = (one: Fetch, other: Fetch): boolean =>
   one.signedInAs === other.signedInAs && canonicalJson(one.directedBy) === canonicalJson(other.directedBy);
@@ -128,8 +132,10 @@ function parentOf(
     if (!within(seen, outer)) return refuse("container_restricted");
     const { hops, fetched, source, addressCut } = held.receipt;
     const documents = [document, ...held.cutFrom];
-    const { fetch, depth, page, seq } = held;
-    return accept({ container: { hops, fetched, fetch, source, depth, documents, page, addressCut, receipt: seq } });
+    const { fetch, depth, page, seq: receipt, giverReceipt } = held;
+    return accept({
+      container: { hops, fetched, fetch, source, depth, documents, page, addressCut, receipt, giverReceipt },
+    });
   }
   if (observed.route === "with_page") {
     const document = observed.pageDocument;
@@ -263,6 +269,7 @@ export function recordReceipt(
       cut_from: built.cutFrom.length === 0 ? null : canonicalJson(built.cutFrom),
       page_document: observed.route === "with_page" ? observed.pageDocument : pageOf(parent.value),
       container_receipt: containerOf(parent.value),
+      giver_receipt: giverOf(parent.value),
     }),
     "a receipt's row",
   );

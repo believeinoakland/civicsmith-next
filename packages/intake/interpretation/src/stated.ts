@@ -10,11 +10,12 @@ import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { orNull, rowsOf } from "./found.ts";
 import { type UnitGiven, wordsBetween } from "./given.ts";
+import { dropData, saidOf, writeData } from "./measured.ts";
 import { dropWords, writeWords } from "./names.ts";
 import { placeAfter, positionAt } from "./positions.ts";
 import { enteredAt, isTold, runIn, type State, seesDocument, textStands, unitsAt } from "./state.ts";
 import { STATED, STATED_OWED, STATED_TEXT } from "./tables.ts";
-import { accept, limitOf, must, refuse, writtenOf } from "./values.ts";
+import { accept, limitOf, must, reasonOf, refuse } from "./values.ts";
 
 // ---- the document's words at a place now ----
 
@@ -75,7 +76,29 @@ export function placeHeld(given: JsonValue): Extent {
   return read.extent;
 }
 
-/** Whether the document's text now has what each thing of a reading was held to: of names, one for each. */
+/** Which of some quotes the document has now, each at its place; `null` for one where nothing is read there. */
+export function quotesStand(
+  state: State,
+  ctx: CallContext,
+  document: string,
+  given: readonly C.SaidAt[],
+): readonly (boolean | null)[] {
+  const asked = given.map(({ place, quote }) => ({ place: placeHeld(place), quote }));
+  const quotesOf = new Map<string, { readonly place: Extent; readonly quotes: string[] }>();
+  for (const { place, quote } of asked) {
+    const canonical = canonicalExtent(place);
+    const one = quotesOf.get(canonical) ?? { place, quotes: [] };
+    one.quotes.push(quote);
+    quotesOf.set(canonical, one);
+  }
+  // Many stand at one place, whose text may be long: it is walked once.
+  const there = new Map(
+    [...quotesOf].map(([canonical, { place, quotes }]) => [canonical, quotesAt(state, ctx, document, place, quotes)]),
+  );
+  return asked.map(({ place, quote }) => there.get(canonicalExtent(place))?.has(quote) ?? null);
+}
+
+/** Whether the document's text now has what each thing of a reading was held to: of names and of data, one for each. */
 export function stillStands(
   state: State,
   ctx: CallContext,
@@ -92,19 +115,15 @@ export function stillStands(
     const there = quotesAt(state, ctx, document, placeHeld(content.place), quotes);
     return [there === null ? null : quotes.every(there.has)];
   }
-  const asked = content.names.map(({ place, quote }) => ({ place: placeHeld(place), quote }));
-  const quotesOf = new Map<string, { readonly place: Extent; readonly quotes: string[] }>();
-  for (const { place, quote } of asked) {
-    const canonical = canonicalExtent(place);
-    const one = quotesOf.get(canonical) ?? { place, quotes: [] };
-    one.quotes.push(quote);
-    quotesOf.set(canonical, one);
-  }
-  // Many names stand at one place, whose text may be long: it is walked once.
-  const there = new Map(
-    [...quotesOf].map(([canonical, { place, quotes }]) => [canonical, quotesAt(state, ctx, document, place, quotes)]),
-  );
-  return asked.map(({ place, quote }) => there.get(canonicalExtent(place))?.has(quote) ?? null);
+  if (content.of === "names") return quotesStand(state, ctx, document, content.names);
+  const said = content.data.map(saidOf);
+  const there = quotesStand(state, ctx, document, said.flat());
+  let to = 0;
+  return said.map(({ length }) => {
+    to += length;
+    const own = there.slice(to - length, to);
+    return own.includes(false) ? false : own.includes(null) ? null : true;
+  });
 }
 
 // ---- what is held ----
@@ -160,7 +179,7 @@ export const releaseOwed = (tx: Transaction, document: string): void =>
 
 // ---- stating one ----
 
-/** A reading a member puts their name to. `stands` has one for each name, or the one of a table or a cleaned text. */
+/** A reading a member puts their name to. `stands` has one for each name or datum, or the one of a table or a cleaned text. */
 export type Stating = {
   readonly document: string;
   readonly content: C.ReadingContent;
@@ -189,6 +208,7 @@ export function writeStated(state: State, tx: Transaction, ctx: CallContext, sta
     writeWords(tx, { document, entered, stated }, content.names);
     owe(state, tx, stated, document);
   }
+  if (content.of === "data") writeData(tx, { document, entered, stated }, content.data);
   return stated;
 }
 
@@ -200,6 +220,10 @@ function holdsShown(state: State, ctx: CallContext, row: Row): Holds {
   const content = holdsOf(state, String(row.stated));
   const stands = JSON.parse(String(row.stands)) as readonly never[];
   const still = stillStands(state, ctx, String(row.document), content, orNull(row.words));
+  if (content.of === "data") {
+    const data = content.data.map((said, n) => ({ ...said, stands: stands[n] as never, still: still[n] ?? null }));
+    return { of: "data", data };
+  }
   if (content.of !== "names") return { ...content, stands: stands[0] as never, still: still[0] ?? null };
   const names = content.names.map((name, n) => ({ ...name, stands: stands[n] as never, still: still[n] ?? null }));
   return { of: "names", names };
@@ -236,7 +260,7 @@ export function statedShown(state: State, ctx: CallContext, stated: string): C.S
 }
 
 /** Whether the document is seen and in use, whether or not it has a text now; or why not. */
-function inUse(state: State, ctx: CallContext, document: string) {
+export function inUse(state: State, ctx: CallContext, document: string) {
   const text = textStands(state, ctx, document);
   if (text.ok || (text.code !== "document_unknown" && text.code !== "document_not_in_use")) return accept(true);
   const { code, ok, ...detail } = text;
@@ -277,7 +301,7 @@ export async function withdrawRun(state: State, ctx: CallContext, asked: { state
   const row = rowAt(state, asked.stated);
   if (row === undefined || row.by_actor !== ctx.caller || !seesDocument(state, ctx, String(row.document)))
     return refuse("stated_unknown");
-  const reason = writtenOf(asked.reason);
+  const reason = reasonOf(asked.reason);
   if (!reason.ok) return reason;
   const document = String(row.document);
   // One withdrawn before stays as it was withdrawn then.
@@ -289,6 +313,7 @@ export async function withdrawRun(state: State, ctx: CallContext, asked: { state
           sql`UPDATE ${STATED} SET withdrawn_at = ${state.instant()}, withdrawn_reason = ${reason.value} WHERE stated = ${asked.stated}`,
         );
         dropWords(tx, document, asked.stated);
+        dropData(tx, asked.stated);
         unowe(tx, asked.stated);
         return accept(true);
       }),

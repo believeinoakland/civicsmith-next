@@ -47,6 +47,7 @@ import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type {
   AsJson,
   CitedPassage,
+  DocumentId,
   Entities,
   EntityId,
   EntityKind,
@@ -96,6 +97,7 @@ import {
   forcesOf as forcesOfImpl,
   isMeasure as isMeasureImpl,
   knownThroughOf as knownThroughOfImpl,
+  normDocuments as normDocumentsImpl,
   normOf as normOfImpl,
   normsOfKinds as normsOfKindsImpl,
   portionOf as portionOfImpl,
@@ -483,8 +485,10 @@ export type RefusedPart =
   | "portion_passage";
 
 /** A citation, reason, statement or search place is blank or past its limit, or a citation, or a release's reason, is
- *  not on one line. An act here or of `substrate/norm-binding` tells which (`facts`: `field`), and of one past its
- *  limit its size and the limit (`size`, `bound`). */
+ *  not on one line, or, since nothing can cut it later, a reason kept here begins with a web address, or a place
+ *  searched or a request for records does and names more than the site. An act here or of `substrate/norm-binding` tells
+ *  which (`facts`: `field`), and of one past its limit its size and the limit (`size`, `bound`). */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 
 /** A date is not a real calendar date, or a period's bound is not a date at its precision. */
@@ -1146,8 +1150,10 @@ export const writeOverride: (
 /** Takes a layer's hold, the call's context, a restricted norm of one of the layer's kinds and a reason, one
  *  sentence, and releases it to the team through `kernel/record`'s `releaseRestriction`, as the act of an owner of one
  *  of its projects, never undone: what it was drawn from can't be limited afterward while others see the norm
- *  (`normsResting`). Refuses with the record's code when the record refuses. */
+ *  (`normsResting`). The reason can't be cut later, so one that begins with a web address is refused
+ *  (`text_malformed`). Refuses with the record's code when the record refuses. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const releaseNorm: (
   hold: LayerHold,
   ctx: CallContext,
@@ -1370,6 +1376,18 @@ export const withdrawFact: Op<
 
 /** Takes the handle, the call's context and a norm, and answers the norm, for the layers and the packages above. */
 export const normOf: (norms: Norms, ctx: CallContext, norm: NormId) => Outcome<Norm, NormUnknown> = normOfImpl;
+
+/** Takes the handle, the call's context and a norm, and answers the documents its text is in, or that of the passage
+ *  citing one that is only cited: those the call may see, each once and in id order, with no word of others; none for a
+ *  norm not found. Those of a text kept inside the team are answered to a member's call, and to the scheduler's, whose
+ *  asker keeps from its own caller what that one may not see; to any other, none. No text is answered. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const normDocuments: (
+  norms: Norms,
+  ctx: CallContext,
+  norm: NormId,
+) => Outcome<readonly DocumentId[], NormUnknown> = normDocumentsImpl;
 
 /** Takes the handle, the call's context and a norm, and answers it as `normOf` does, with `kernel/passages` asked of
  *  each passage of its text whether a newer capture is held and holds it (`PassageStanding`); it waits for that. */

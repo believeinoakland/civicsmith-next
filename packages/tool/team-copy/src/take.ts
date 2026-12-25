@@ -3,6 +3,7 @@
 import { canonicalJson, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   beginExport,
+  COPY_LACKS,
   completeExport,
   type ExportedFiles,
   type ExportVerdict,
@@ -12,10 +13,13 @@ import {
   makeManifest,
   manifestPart,
   type RenderingFormat,
+  type SourcePartsProgress,
+  type TeamCopyKind,
   takeFile,
   takeMarkers,
   takePage,
   takeRendering,
+  takeSourcePage,
   verifyExport,
 } from "@civicsmith/slice-export";
 import type { Civicsmith, CopyFolder, ProgramStatus } from "../contract.ts";
@@ -24,6 +28,7 @@ import {
   encode,
   fileName,
   MANIFEST,
+  makingName,
   PARTS,
   type Place,
   pageName,
@@ -31,21 +36,37 @@ import {
   placeName,
   RENDERINGS,
   readText,
+  sourceName,
   TAKING,
 } from "./folder.ts";
-import { ask, placeText, type Session } from "./session.ts";
+import { ask, placeText, type Session, type Signer } from "./session.ts";
 
 export type TakeAsked = {
   readonly address: string;
   readonly reason: string;
+  readonly kind: TeamCopyKind;
   readonly formats: readonly RenderingFormat[];
 };
 
-/** What the folder says of the export it holds: from where, and which. */
-type Taking = { readonly from: string; readonly export: string };
+/** What the folder says of the export it holds: from where, and which; and of a complete copy, who signed for it, as was
+ *  answered when it began, and which making of its parts the folder may hold pages of. */
+type Taking = {
+  readonly from: string;
+  readonly export: string;
+  readonly signed?: Signer;
+  readonly making?: number;
+};
 
 /** How often the whole is made and checked again where the record moved on under it. */
 const ROUNDS = 5;
+
+/** How long to wait before asking again for parts that are being made, and in all in one run, in seconds. */
+const PAUSE = 15;
+const PAUSED_MOST = 600;
+
+/** How many times in one run the parts may be made again. Chance alone has that done one time in two, so an honest
+ *  Civicsmith hardly ever reaches it; one that would never end does. */
+const MAKINGS = 20;
 
 /** The findings that taking again can mend: what a record at work tears among tables read one after another, and what
  *  was lost or damaged on its way into the folder. */
@@ -59,6 +80,8 @@ const TORN: ReadonlySet<string> = new Set([
   "text_missing",
   "history_broken",
   "row_misplaced",
+  "source_page_missing",
+  "source_page_altered",
 ]);
 
 /** What a call answers where it is not refused. */
@@ -69,23 +92,24 @@ type Answered<F extends (...args: never[]) => Promise<unknown>> =
       : never
     : never;
 
-/** The export a folder holds, and whether it was begun by this run, which then said its kind. */
-type Held = { readonly id: string; readonly isBegunNow: boolean };
-
 class Taker {
   readonly #session: Session;
   readonly #civicsmith: Civicsmith;
   readonly #folder: CopyFolder;
   readonly #export: string;
-  /** Whether the kind of the copy is still to be said. */
-  #isKindUnsaid: boolean;
+  #taking: Taking;
+  /** The making the copy was completed with, once it is known. */
+  #sealed: number | null = null;
+  #paused = 0;
+  /** How many makings of the parts this run let go of, none of which counts as a round of its own. */
+  remade = 0;
 
-  constructor(session: Session, civicsmith: Civicsmith, folder: CopyFolder, { id, isBegunNow }: Held) {
+  constructor(session: Session, civicsmith: Civicsmith, folder: CopyFolder, taking: Taking) {
     this.#session = session;
     this.#civicsmith = civicsmith;
     this.#folder = folder;
-    this.#export = id;
-    this.#isKindUnsaid = !isBegunNow;
+    this.#export = taking.export;
+    this.#taking = taking;
   }
 
   /** The code answered is one of those the round is begun again for; any other ends the program. */
@@ -105,9 +129,57 @@ class Taker {
       uncarried: "list",
       markers: "list",
       renderings: "list",
+      sources: "sources",
     } as const;
     const asked = await ask(this.#civicsmith, exportProgress, { export: this.#export }, shape);
-    return this.#answer(asked) ?? this.#session.refused("unreachable");
+    const progress = this.#answer(asked) ?? this.#session.refused("unreachable");
+    await this.#letGo(progress.sources);
+    return progress;
+  }
+
+  /** Destroys what the folder holds of a making of the parts that no longer stands, and says no more than that something
+   *  is taken again, whatever the reason: no answer tells one. Where the copy was completed with another making, as in
+   *  another folder, none is taken again, and that is said. */
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  async #letGo(sources: SourcePartsProgress | null | undefined): Promise<void> {
+    const { making, ...taking } = this.#taking;
+    if (making === undefined || !sources) return;
+    const isCompleted = sources.stands === "completed";
+    if (isCompleted) this.#sealed ??= await this.#sealedMaking();
+    if (making === (sources.stands === "made" ? sources.making : isCompleted ? this.#sealed : null)) return;
+    await this.#remove(makingName(making));
+    await this.#note(taking);
+    if (isCompleted) return this.#session.say("program.parts_other");
+    this.#session.say("program.taking_again");
+    this.remade += 1;
+    if (this.remade > MAKINGS) this.#session.end(2, "program.parts_unmade");
+  }
+
+  /** The making a copy completed was sealed with, which its manifest alone tells. */
+  async #sealedMaking(): Promise<number> {
+    const { manifest } = this.#answer(await this.#manifest()) ?? this.#session.refused("unreachable");
+    const making = manifest.sources?.making;
+    return making !== undefined && Number.isSafeInteger(making) ? making : this.#session.refused("unreachable");
+  }
+
+  #manifest() {
+    const shape = { manifest: "object", fingerprint: "text" } as const;
+    return ask(this.#civicsmith, makeManifest, { export: this.#export }, shape);
+  }
+
+  async #note(taking: Taking): Promise<void> {
+    await note(this.#session, this.#folder, taking);
+    this.#taking = taking;
+  }
+
+  /** Says which kind the copy is and who signed for it, and ends the program where it is not the kind asked for, or where
+   *  members choose passphrases still: for days, in which nothing is worth taking. */
+  // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+  async begin(asked: TeamCopyKind): Promise<void> {
+    const { kind, sources } = await this.progress();
+    this.#session.kind(kind, this.#taking.signed);
+    if (kind !== asked) this.#session.end(2, "program.folder_kind");
+    if (sources?.stands === "choosing") this.#session.end(2, "program.choosing", { ends: sources.until });
   }
 
   async #remove(name: string): Promise<void> {
@@ -175,11 +247,11 @@ class Taker {
   // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
   async pages(torn: ReadonlySet<string>): Promise<boolean> {
     const { kind, completed, tables, uncarried, markers } = await this.progress();
-    if (this.#isKindUnsaid) this.#session.kind(kind);
-    this.#isKindUnsaid = false;
     // A copy completed is not taken apart: it holds what the record no longer does, and only another is without it.
-    if (completed !== null && (tables.some((one) => one.removed) || markers.some((one) => one.stale)))
+    if (completed !== null && (tables.some((one) => one.removed) || markers.some((one) => one.stale))) {
+      if (kind === "complete") this.#session.say("program.parts_unfollowed");
       return this.#session.end(2, "program.outdated");
+    }
     for (const place of uncarried)
       if (await this.#holds(place)) {
         await this.#remove(placeName(place));
@@ -257,15 +329,47 @@ class Taker {
     return true;
   }
 
+  // ---- a complete copy's parts ----
+
+  /** Takes every page of a complete copy's parts that the folder lacks, as it is sealed, waiting while they are made;
+   *  one completed gives none out any more. Answers whether they stood to the end. */
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+  async sources(torn: ReadonlySet<string>): Promise<boolean> {
+    let { sources } = await this.progress();
+    while (sources?.stands === "making") {
+      if (this.#paused >= PAUSED_MOST) return this.#session.end(2, "program.parts_unmade");
+      await this.#session.host.pause(PAUSE);
+      this.#paused += PAUSE;
+      ({ sources } = await this.progress());
+    }
+    if (sources?.stands !== "made") return true;
+    const { making, parts, pages } = sources;
+    // Noted before the first page is there, so that a folder never holds pages of a making it doesn't name.
+    if (this.#taking.making !== making) await this.#note({ ...this.#taking, making });
+    let count = 0;
+    for (let at = 0; at < parts * pages; at += 1) {
+      const place = { part: Math.floor(at / pages), page: at % pages };
+      const name = sourceName(making, place);
+      if ((await this.#folder.size(name)) !== null && !torn.has(name)) continue;
+      const args = { export: this.#export, making, ...place };
+      const asked = await ask(this.#civicsmith, takeSourcePage, args, { body: "text" });
+      const taken = this.#answer(asked, "source_page_unknown");
+      if (taken === null) return false;
+      const bytes = fromBase64(taken.body) ?? this.#session.refused("unreachable");
+      await this.#session.kept(this.#folder.write(name, bytes));
+      count += 1;
+    }
+    if (count > 0) this.#session.say("program.took", { what: "sources", count });
+    return true;
+  }
+
   // ---- the manifest ----
 
   /** Has the manifest made and keeps it, and answers its fingerprint, or `null` where something is still to be taken. */
   // canon:hv0erp — An export carries its own manifest and is checked on both sides
   async manifest(): Promise<Sha256Hex | null> {
-    const made = this.#answer(
-      await ask(this.#civicsmith, makeManifest, { export: this.#export }, { manifest: "object", fingerprint: "text" }),
-      "export_incomplete",
-    );
+    const made = this.#answer(await this.#manifest(), "export_incomplete");
     if (made === null || !Array.isArray(made.manifest.parts)) return null;
     await this.#remove(PARTS);
     for (const part of made.manifest.parts.keys()) {
@@ -287,7 +391,14 @@ class Taker {
   async complete(fingerprint: Sha256Hex): Promise<boolean> {
     const args = { export: this.#export, fingerprint };
     const sealed = await ask(this.#civicsmith, completeExport, args, { completed: "text" });
-    return this.#answer(sealed, "export_incomplete", "manifest_unmade", "manifest_other") !== null;
+    if (this.#answer(sealed, "export_incomplete", "manifest_unmade", "manifest_other") !== null) {
+      // The parts in the folder were just checked against the manifest that is sealed.
+      this.#sealed = this.#taking.making ?? null;
+      return true;
+    }
+    // It may be the parts that are made again, which their progress tells, and then what was taken of them goes.
+    if (this.#taking.making !== undefined) await this.progress();
+    return false;
   }
 
   // ---- renderings ----
@@ -309,13 +420,17 @@ class Taker {
   }
 }
 
-/** The export a folder holds, or one begun now and noted in it. */
+const note = (session: Session, folder: CopyFolder, taking: Taking): Promise<void> =>
+  session.kept(folder.write(TAKING, encode(canonicalJson(taking))));
+
+/** The export a folder holds, or one begun now and noted in it. A complete copy that is under way, whose folder was
+ *  lost, is answered as the one begun. */
 async function takingIn(
   session: Session,
   civicsmith: Civicsmith,
   folder: CopyFolder,
-  { address, reason }: TakeAsked,
-): Promise<Held> {
+  { address, reason, kind }: TakeAsked,
+): Promise<Taking> {
   const noted = await readText(folder, TAKING);
   if (noted.ok) {
     let taking: Partial<Taking> | null;
@@ -326,29 +441,46 @@ async function takingIn(
     }
     if (taking?.from !== address || typeof taking.export !== "string") return session.end(2, "program.folder_other");
     session.say("program.goes_on", { what: taking.export });
-    return { id: taking.export, isBegunNow: false };
+    const { export: id, signed, making } = taking;
+    return {
+      from: address,
+      export: id,
+      // The making becomes part of a name, so only a number is one, whatever the folder holds.
+      ...(Number.isSafeInteger(making) ? { making } : {}),
+      ...(typeof signed?.by === "string" && typeof signed.key === "string" ? { signed } : {}),
+    };
   }
   if (noted.code === "copy_unreadable") return session.end(2, "program.copy_unreadable");
   if ((await folder.size(MANIFEST)) !== null) return session.end(2, "program.folder_other");
-  const begun = await ask(civicsmith, beginExport, { reason }, { export: "text", kind: "text", ends: "text" });
+  session.lacks(COPY_LACKS[kind]);
+  // A reduced copy is asked for as a Civicsmith that knows no other kind is asked for one.
+  const args = kind === "reduced" ? { reason } : { reason, kind };
+  const begun = await ask(civicsmith, beginExport, args, { export: "text", ends: "text", signed: "signed" });
   if (!begun.ok) return session.refused(begun.code);
-  const { export: id, kind, ends } = begun.value;
-  const taking: Taking = { from: address, export: id };
-  await session.kept(folder.write(TAKING, encode(canonicalJson(taking))));
+  const { export: id, ends, signed } = begun.value;
+  const by = signed ? { signed: { by: signed.by, key: signed.key } } : {};
+  const taking: Taking = { from: address, export: id, ...by };
+  await note(session, folder, taking);
   session.say("program.begun", { what: id, ends });
-  session.kind(kind);
-  return { id, isBegunNow: true };
+  return taking;
 }
 
 /** What to take again for what a check found: every table of the package a torn row or history is of, since a text or a
- *  version a row names stands in another table of the same package; a scope's markers; and each file by its name. */
-function tornBy(verdict: ExportVerdict, tables: readonly Place[]): ReadonlySet<string> {
+ *  version a row names stands in another table of the same package; a scope's markers; each file by its name; and each
+ *  page of the parts, while they are given out. */
+function tornBy(
+  verdict: ExportVerdict,
+  { tables, sources }: Pick<Awaited<ReturnType<Taker["progress"]>>, "tables" | "sources">,
+): ReadonlySet<string> {
   const torn = new Set<string>();
   if (verdict.verdict !== "not_verified") return torn;
   for (const { code, at } of verdict.findings.listed) {
     if (!TORN.has(code)) continue;
-    const { scope, owner, files, sha256 } = at;
-    if (files !== undefined && sha256 !== undefined) torn.add(fileName(files, sha256 as Sha256Hex));
+    const { scope, owner, files, sha256, part, page } = at;
+    if (code === "source_page_missing" || code === "source_page_altered") {
+      if (sources?.stands === "made" && part !== undefined && page !== undefined)
+        torn.add(sourceName(sources.making, { part, page }));
+    } else if (files !== undefined && sha256 !== undefined) torn.add(fileName(files, sha256 as Sha256Hex));
     else if (owner === undefined) {
       if (scope !== undefined) torn.add(placeName({ scope, owner: null, table: null }));
     } else for (const one of tables) if (one.scope === scope && one.owner === owner) torn.add(placeName(one));
@@ -361,12 +493,15 @@ function tornBy(verdict: ExportVerdict, tables: readonly Place[]): ReadonlySet<s
 export async function take(session: Session, path: string, asked: TakeAsked): Promise<ProgramStatus> {
   const civicsmith = await session.connect(asked.address);
   const folder = await session.folder(path, true);
-  const held = await takingIn(session, civicsmith, folder, asked);
-  const taker = new Taker(session, civicsmith, folder, held);
+  const taking = await takingIn(session, civicsmith, folder, asked);
+  const taker = new Taker(session, civicsmith, folder, taking);
+  await taker.begin(asked.kind);
   let torn: ReadonlySet<string> = new Set();
   let last: ExportVerdict | null = null;
-  for (let round = 0; round < ROUNDS; round += 1) {
+  for (let round = 0; round < ROUNDS + taker.remade; round += 1) {
     if (!(await taker.pages(torn)) || !(await taker.files(torn))) continue;
+    // The parts come last, since a page of a making that no longer stands is taken for nothing.
+    if (asked.kind === "complete" && !(await taker.sources(torn))) continue;
     torn = new Set();
     const fingerprint = await taker.manifest();
     if (fingerprint === null) continue;
@@ -375,7 +510,7 @@ export async function take(session: Session, path: string, asked: TakeAsked): Pr
     if (!checked.ok) return session.end(2, "program.copy_unreadable");
     last = checked.value;
     if (last.verdict === "not_verified") {
-      torn = tornBy(last, (await taker.progress()).tables);
+      torn = tornBy(last, await taker.progress());
       if (torn.size === 0) break;
       session.say("program.taking_again", { count: torn.size });
       continue;
@@ -384,7 +519,8 @@ export async function take(session: Session, path: string, asked: TakeAsked): Pr
     const { renderings } = await taker.progress();
     const again = renderings.filter((one) => one.removed).map((one) => one.format);
     for (const format of new Set([...asked.formats, ...again])) await taker.rendering(format);
-    session.say("program.completed", { what: held.id });
+    session.say("program.completed", { what: taking.export });
+    if (asked.kind === "complete") session.say("program.parts_unfollowed");
     session.verdict(last);
     await session.describe(copyIn(folder));
     return 0;

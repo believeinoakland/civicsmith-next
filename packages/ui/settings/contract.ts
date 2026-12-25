@@ -64,8 +64,10 @@ export const identity: AnyScreen = defineScreen(identityImpl);
 export const members: AnyScreen = defineScreen(membersImpl);
 
 /** The team's own settings, at `/app/team`, where the team's name in the frame leads: its name, logo and domain, its
- *  languages, zone and default bar, what it has at stake, who holds its hosting, and the copies taken of its record. An
- *  administrator changes them; any other member reads them, but for the last two. */
+ *  languages, zone and default bar, what it has at stake, who holds its hosting, and the copies taken of its record, a
+ *  complete one of which an administrator signs for and may withdraw there. An administrator changes them; any other
+ *  member reads them, but for the last two. Every member chooses the passphrase of their own part of a complete copy
+ *  there, and opens it where one was put back. Opens the kind `team_copy`, at `/app/team/<copy>`. */
 // canon:2qtvrv — Your team
 export const team: AnyScreen = defineScreen(teamImpl);
 

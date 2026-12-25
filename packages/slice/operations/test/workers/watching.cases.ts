@@ -17,7 +17,7 @@ import {
   watches,
   watchReader,
 } from "../../contract.ts";
-import { list, looks, plant, wanted, watchOf } from "./acts.ts";
+import { askWatch, list, looks, plant, wanted, watchOf } from "./acts.ts";
 import {
   type CallerName,
   DAY,
@@ -52,7 +52,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     const document = await w.fetched("ann", MINUTES, TEXT);
-    const first = await w.done("bo", watchDocument, { document, project: TIPS, ...asked });
+    const first = await askWatch(w, "bo", { document, project: TIPS, ...asked });
     assert.deepEqual([first.stood, first.watch.basis, first.watch.behind.member], [false, "asked", "bo"]);
     const again = await w.done("ann", watchDocument, {
       document,
@@ -214,7 +214,7 @@ export const Cases = casesObject({
       await w.refused("ann", changeWatch, { watch, version, page: "as_seen", archiveSave: "ask" }),
       "act_moved_on",
     );
-    const { watch: again, stood } = await w.done("bo", watchDocument, {
+    const { watch: again, stood } = await askWatch(w, "bo", {
       document,
       project: TIPS,
       ...asked,

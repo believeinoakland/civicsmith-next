@@ -5,6 +5,7 @@
 import { parsePortionPath } from "@civicsmith/found-passages";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { joinTransaction, type Row, sql } from "@civicsmith/kernel-store";
 import {
@@ -55,6 +56,7 @@ import {
   json,
   keysAre,
   LINE_BREAK,
+  memberReason,
   memberText,
   NAME_MAX,
   passage,
@@ -212,6 +214,25 @@ function judged(
   return refuse("arguments_malformed");
 }
 
+/** Refuses a proposal's own reasons where a member gives them and one begins with a web address, since each is kept as
+ *  given: its `why`, or the reason a relation is to be written with. What the proposal taken up says already is its
+ *  proposer's, so words that stand in it unchanged are taken. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+function memberWords(
+  proposal: C.NormsProposal,
+  held: C.NormsProposal | null,
+): Outcome<C.NormsProposal, TextMalformed, OffendingItems> {
+  const before = held === null ? [] : reasonsOf(held).map(([, words]) => words);
+  for (const [field, words] of reasonsOf(proposal))
+    if (beginsWithAddress(words) && !before.includes(words)) return textRefused(field, words, REASON_MAX);
+  return accept(proposal);
+}
+
+const reasonsOf = (proposal: C.NormsProposal): readonly (readonly ["why" | "reason", string])[] => [
+  ...Object.values(proposal).map(({ why }: { readonly why: string }) => ["why", why] as const),
+  ...("relation" in proposal ? [["reason", proposal.relation.write.reason] as const] : []),
+];
+
 /** A proposal as held, with who set it aside where one did, its adoption named only where the viewer may see what it
  *  made. */
 function proposalFrom(state: BindingState, ctx: CallContext, row: Row): C.HeldProposal {
@@ -262,6 +283,8 @@ function proposalJudged(
   const read = judged(state, ctx, args.value.proposal);
   if (!read.ok) return read;
   const proposal = read.value;
+  const words = ctx.class === "interface" ? memberWords(proposal, null) : read;
+  if (!words.ok) return words;
   const parts =
     "relation" in proposal ? relationToPropose(state.given.norms, ctx, proposal.relation.write) : accept([]);
   if (!parts.ok) return parts;
@@ -301,7 +324,7 @@ export async function acceptNormsProposalRun(
   const args = parseAcceptance(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  if (memberText(args.value.reason, REASON_MAX) === null) return textRefused("reason", args.value.reason, REASON_MAX);
+  if (memberReason(args.value.reason) === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const row = proposalRow(state, ctx, args.value.proposal);
   if (row === null) return refuse("proposal_unknown");
   const already = decidedBy(row);
@@ -314,6 +337,8 @@ export async function acceptNormsProposalRun(
   const content = read.value;
   // An edit is of what was proposed: a norm stays a norm, and an adoption an adoption.
   if (Object.keys(content)[0] !== Object.keys(held)[0]) return refuse("arguments_malformed");
+  const words = memberWords(content, held);
+  if (!words.ok) return words;
   const taking: Taking = { id: text(row.id) as ProposalId, uptake: uptake.value as unknown as JsonValue };
   const reason = args.value.reason;
   const d = fieldsOf(args.value.declaration);
@@ -390,11 +415,12 @@ export async function setAsideNormsProposalRun(
   state: BindingState,
   ctx: CallContext,
   given: unknown,
-): Answer<ProposalSetAside, ArgumentsMalformed | NotAMember | C.ProposalUnknown | ProposalDecided> {
+): Answer<ProposalSetAside, ArgumentsMalformed | TextMalformed | NotAMember | C.ProposalUnknown | ProposalDecided> {
   const args = parseSettingAside(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const { proposal, reason } = args.value;
+  if (reason !== null && memberReason(reason) === null) return textRefused("reason", reason, REASON_MAX);
   const row = proposalRow(state, ctx, proposal);
   if (row === null) return refuse("proposal_unknown");
   const already = decidedBy(row);

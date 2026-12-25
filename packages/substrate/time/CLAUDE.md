@@ -35,6 +35,8 @@ An event's kind, status and where are statements (`event_stated`), each kept wit
 
 **A source's later row** (`src/import.ts`) moves its event's date and status in place, and corrects forward a vote, a mover or a seconder it stated before. `participant.stated` keeps whom the row names there beside whom a member resolved them to, and a later row is matched by it: so a row that says as before never undoes a member's correction, nor lends one voter's vote to another. Somebody the row once listed with two votes and now lists with one is left with that one.
 
+**A caller's mark** (`src/marks.ts`): each row given under a mark is kept with what the import did for it, nothing too, by the row's attestation (`source_row_done`), so that it goes with the row through a merge or a split. Given again under it, the row is told of as it was then, and is brought in no second time where it states the same (a digest, `said`), whatever another import did since; only the larger event, where it lies in none yet and was not kept out of it, is still set. `substrate/organisations` has the same for lines.
+
 **Limiting a document afterward** (`src/resting.ts`): `eventsResting` tells `intake/withholding` what of time's rests on it outside the projects it is to be limited to, and `eventsOutside` how one event or participant would stand. An event is seen through any one of its attestations and goes only with the last; it stands `loses` where anything held of it goes. A table that comes to name a document or an event is added there.
 
 Export classes: every table is exported; `event_when` is derivable from the attestations, choices and dated facts, and travels as that rule: `timeRebuild` (`src/put-back.ts`) derives the whens again once a copy is put back. `TIME_READINGS` (`src/readings.ts`) says of each other table that its rows name nothing an export follows. A table added is stated there.
@@ -43,6 +45,8 @@ Export classes: every table is exported; `event_when` is derivable from the atte
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 
+**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, since nothing here can cut it later. Of a proposal set aside `parseSettingAside` of `kernel/work` judges the reason, and the act asks `beginsWithAddress` alone.
+
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/civil-time`, `found/passages`, `found/query`, `substrate/entities`. No third-party dependency. Tests also use `found/jurisdictions` and `substrate/traverse`.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/provenance` (whether a reason begins with a web address), `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/civil-time`, `found/passages`, `found/query`, `substrate/entities`. No third-party dependency. Tests also use `found/jurisdictions` and `substrate/traverse`.

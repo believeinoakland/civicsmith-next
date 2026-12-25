@@ -1,5 +1,5 @@
-// File safety's state, which its handle is: what it was given at startup, the slot another package fills, and the work
-// that outlasted its wait. It holds nothing read from storage, so nothing outlives a request.
+// File safety's state, which its handle is: what it was given at startup, and the work that outlasted its wait. It
+// holds nothing read from storage, so nothing outlives a request.
 import type { FileScanner } from "@civicsmith/fleet-file-scanner";
 import { type Instant, type Outcome, parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -13,11 +13,11 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { FileSafety, FileSafetyStart, WaitingFileReader } from "../contract.ts";
+import type { FileSafety, FileSafetyStart, NotSent, OutsideTools } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
 import { timer } from "./platform.ts";
-import { COUNT, DERIVED, MARK } from "./tables.ts";
+import { COUNT, MARK } from "./tables.ts";
 import { at, HOUR } from "./values.ts";
 
 /** What this package counts of itself, by the names a log tool is sent it under. */
@@ -35,9 +35,21 @@ export type OwnFigure =
 /** What came of waiting for a piece of work: its value, or that it goes on. */
 export type Waited<T> = { readonly late: false; readonly value: T } | { readonly late: true };
 
+/** What stands for the outside tools until the door to them is registered: none is on, and nothing is sent. */
+const nothingSent = async (): Promise<{ readonly sent: false; readonly why: Extract<NotSent, "no_longer_on"> }> => ({
+  sent: false,
+  why: "no_longer_on",
+});
+const NO_TOOLS: OutsideTools = Object.freeze({
+  on: () => [],
+  send: nothingSent,
+  resultOf: nothingSent,
+  left: () => undefined,
+});
+
 export class SafetyState {
   readonly given: FileSafetyStart;
-  readonly slots: { waiting: WaitingFileReader | null } = { waiting: null };
+  readonly slots: { tools: OutsideTools | null } = { tools: null };
   /** The work that outlasted its wait, by what it is on. It is kept so that it isn't lost, and is joined by whoever
    *  asks for the same meanwhile; should the object end, its claim in storage expires and it is done again. */
   readonly #going = new Map<string, Promise<unknown>>();
@@ -54,6 +66,11 @@ export class SafetyState {
 
   get scanner(): FileScanner {
     return this.given.scanner;
+  }
+
+  /** The one door to the outside tools. */
+  get tools(): OutsideTools {
+    return this.slots.tools ?? NO_TOOLS;
   }
 
   /** The present as milliseconds since the epoch. */
@@ -144,7 +161,7 @@ export function runIn(tx: Transaction, statement: Statement): readonly Row[] {
   return rowsOf(run(tx, statement));
 }
 
-/** How long an hour's figures are kept for a log tool that could not be reached. */
+/** How long an hour's figures are kept once it is over, for a log tool that could not be reached. */
 export const FIGURES_KEPT_MS = 48 * HOUR;
 
 /** Adds to a figure of the present hour, and drops those of hours no log tool is sent any longer. */
@@ -156,18 +173,6 @@ export function count(state: SafetyState, tx: Transaction, kind: OwnFigure, by =
     sql`INSERT INTO ${COUNT} (hour, kind, figure) VALUES (${hour}, ${kind}, ${by}) ON CONFLICT (hour, kind) DO UPDATE SET figure = figure + ${by}`,
   );
   runIn(tx, sql`DELETE FROM ${COUNT} WHERE hour < ${hour - FIGURES_KEPT_MS}`);
-}
-
-/** Says, before a derived file is put, that it is: so that one nothing comes to name is found and removed. */
-// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export function putting(state: SafetyState, digest: Sha256Hex): void {
-  const from = state.now() + HOUR;
-  state.write(null, (tx) =>
-    runIn(
-      tx,
-      sql`INSERT INTO ${DERIVED} (digest, loose_from) VALUES (${digest}, ${from}) ON CONFLICT (digest) DO UPDATE SET loose_from = ${from}`,
-    ),
-  );
 }
 
 export const digestOf = (value: unknown): Sha256Hex => must(parseSha256(value), "a digest file safety keeps");

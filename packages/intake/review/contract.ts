@@ -1,14 +1,15 @@
 // The contract of `intake/review`: a held copy read over, and released. It gives the whole view of a document, its
 // versions and its repeats; makes what is worked out of a copy, as its digests, the page as it looked and its links
 // with their verdicts; sets documents aside, releases and retires them; says who did what to one; and keeps what a
-// member or a machine says of one: its origin system, that a posted copy matches it, a signed account, that it may bear
-// on a question.
+// member or a machine says of one: its origin system, why it was brought in, that a posted copy matches it, a signed
+// account, that it may bear on a question.
 //
 // The document itself, its files, its arrivals and its grade are `intake/capture`'s, and a page's parts
 // `intake/gathering`'s. This package has the captured bytes by `keptFiles` of `intake/captured-files`, and gives out
 // nothing of a file but once the record says that its document is in use. It lives in the corpus, and every read is
 // answered under the call's sight, but one that says it is internal.
 
+import type { FigureStanding } from "@civicsmith/found-calc";
 import type { LinkRecord } from "@civicsmith/found-html-capture";
 import type { Attesting } from "@civicsmith/intake-attestations";
 import type {
@@ -24,6 +25,7 @@ import type {
   GradeNote,
   InformationId,
   InformationState,
+  NoteNotHere,
   NothingCaptured,
   NotTheCapturer,
   PageUnreadable,
@@ -66,6 +68,7 @@ import type {
   ExpungeGround,
   FileStore,
   HoldAnswer,
+  OwnerLocked,
   OwnerReadings,
   OwnerRebuild,
   PackageDeclaration,
@@ -75,6 +78,11 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { FrontierSource, Looks } from "@civicsmith/slice-looks";
 import { areSetAside as areSetAsideImpl, asideActsOf as asideActsOfImpl } from "./src/aside.ts";
+import {
+  keepReasonBroughtIn as keepReasonBroughtInImpl,
+  reasonsBroughtIn as reasonsBroughtInImpl,
+  registerLaterHeld as registerLaterHeldImpl,
+} from "./src/brought.ts";
 import { companionOf as companionOfImpl, digestsOf as digestsOfImpl } from "./src/copies.ts";
 import {
   addCaptureAccount as addCaptureAccountImpl,
@@ -84,12 +92,14 @@ import {
   corroborateCopy as corroborateCopyImpl,
   declareOrigin as declareOriginImpl,
   documentStanding as documentStandingImpl,
+  giveReasonBroughtIn as giveReasonBroughtInImpl,
   heldAt as heldAtImpl,
   heldCaptures as heldCapturesImpl,
   heldDocument as heldDocumentImpl,
   heldSuggestions as heldSuggestionsImpl,
   linksOf as linksOfImpl,
   linkVerdicts as linkVerdictsImpl,
+  matchesRecorded as matchesRecordedImpl,
   originsDeclared as originsDeclaredImpl,
   REVIEW_PACKAGE as REVIEW_PACKAGEImpl,
   releaseDocuments as releaseDocumentsImpl,
@@ -100,6 +110,8 @@ import {
   setAsideDocuments as setAsideDocumentsImpl,
   suggestHeldCapture as suggestHeldCaptureImpl,
   wantSuggestions as wantSuggestionsImpl,
+  whyBroughtIn as whyBroughtInImpl,
+  withdrawMatch as withdrawMatchImpl,
 } from "./src/declare.ts";
 import {
   cutReviewed as cutReviewedImpl,
@@ -111,6 +123,7 @@ import {
   linkFrontier as linkFrontierImpl,
   registerWatchedReader as registerWatchedReaderImpl,
 } from "./src/links.ts";
+import { reviewLocked as reviewLockedImpl } from "./src/locked.ts";
 import { corroborationOf as corroborationOfImpl } from "./src/matches.ts";
 import { originReader as originReaderImpl } from "./src/origins.ts";
 import { REVIEW_READINGS as REVIEW_READINGSImpl, reviewRebuild as reviewRebuildImpl } from "./src/readings.ts";
@@ -124,12 +137,12 @@ import { newerDocuments as newerDocumentsImpl } from "./src/versions.ts";
 
 /** What this package declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its
  *  tables, no id kind, and its dependencies. In either kind of a team's copy the suggestions made of held captures, how
- *  many were answered, and who wants none, travel as never exported, with no rows. Set-asides, origins declared,
- *  furniture named by a member, verdicts and signed accounts are exported; but the words of an account and the
- *  signature over them stand in a table of their own, since any of them may name somebody: it goes in a complete copy,
- *  and in a reduced one is named with no rows, while that the account was given, by whom, with which key and when, goes
- *  in both. Digests, the page as it looked, the links and the folders read of a page are derived (`reviewRebuild`). No
- *  table here says who a source is. */
+ *  many were answered, and who wants none, travel as never exported, with no rows. Set-asides, reasons for which a
+ *  document was brought in, matches recorded and withdrawn, origins declared, furniture named by a member, verdicts and signed accounts are exported; but the
+ *  words of an account and the signature over them stand in a table of their own, since any of them may name somebody:
+ *  it leaves locked (`reviewLocked`), while that the account was given, by whom, with which key and when, goes in either
+ *  kind of copy. Digests, the page as it looked, the links and the folders read of a page are derived (`reviewRebuild`).
+ *  No table here says who a source is. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
@@ -150,6 +163,13 @@ export type Reviewing = Branded<object, "Reviewing">;
  *  no alarm. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const reviewRebuild: (reviewing: Reviewing) => OwnerRebuild = reviewRebuildImpl;
+
+/** Takes the handle, and returns what this package offers of its table that leaves locked, for the composition root to
+ *  register with `intake/source-parts`: the words and the signature of each account of a capture (`captureAccounts`)
+ *  whose document the member may see. Put back, they stand with their account again, for whoever sees the document
+ *  here; those of an account that isn't here are passed over. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const reviewLocked: (reviewing: Reviewing) => OwnerLocked<CallContext> = reviewLockedImpl;
 
 /** Answers the origin system an address names by itself, as the jurisdiction's profiles measure it, or `null` where
  *  its host serves several or none is measured. */
@@ -231,15 +251,16 @@ export type SetAside = { readonly by: Actor; readonly at: Instant; readonly reas
 
 /** A held document, as the call may see it: its id, its capture and size (`null` for a source cited and not captured,
  *  with why); the name and media type it came with, each a statement; the first note a stranger sent with it, shown as
- *  their words and never as evidence that they are so, `null` for none; the address it is of, and whether that was cut
- *  back as a paid result's is (`cutPaidAddress` of `intake/withholding`), when it says where the document came from and
- *  names no one document; when it entered; its state, and whether it is set aside; its weighing; its grade note; for a
- *  page how whole it is; how its source stands; why it is out of use, `null` where it is not; the projects it is
- *  limited to that the call sees, `null` where it is open; the archive it was cut from, the page it was served with or
- *  the original it is a redacted copy of, where the call may see that; for a redacted copy, what was withheld, what
- *  else it leaves out and who made it, told to whoever may see the copy, `null` for any other; the earlier document it
- *  repeats, as `digestsOf` says, `null` for none; and how many documents that the call may see repeat it
- *  (`repeatsOf`). A redacted copy goes by its original's name, for a call that may see the original, and else by none. */
+ *  their words and never as evidence that they are so, or that its words aren't here (`NoteNotHere` of
+ *  `intake/capture`), `null` for none; the address it is of, and whether that was cut back as a paid result's is
+ *  (`cutPaidAddress` of `intake/withholding`), when it says where the document came from and names no one document;
+ *  when it entered; its state, and whether it is set aside; its weighing; its grade note; for a page how whole it is;
+ *  how its source stands; why it is out of use, `null` where it is not; the projects it is limited to that the call
+ *  sees, `null` where it is open; the archive it was cut from, the page it was served with or the original it is a
+ *  redacted copy of, where the call may see that; for a redacted copy, what was withheld, what else it leaves out and
+ *  who made it, told to whoever may see the copy, `null` for any other; the earlier document it repeats, as `digestsOf`
+ *  says, `null` for none; and how many documents that the call may see repeat it (`repeatsOf`). A redacted copy goes by
+ *  its original's name, for a call that may see the original, and else by none. */
 // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
 // canon:8399w9 — Capture grade
 // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
@@ -256,7 +277,7 @@ export type HeldDocument = {
   readonly uncaptured: string | null;
   readonly name: string | null;
   readonly mediaType: string | null;
-  readonly note: string | null;
+  readonly note: string | NoteNotHere | null;
   readonly address: string | null;
   readonly addressCut: boolean;
   readonly entered: Instant;
@@ -1048,6 +1069,129 @@ export const originsDeclared: Op<
   "look"
 > = originsDeclaredImpl;
 
+/** Why a document was brought in, as it is worked out at each reading. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+export type WhyBroughtIn =
+  /** Somebody gave a reason, and the latest governs. */
+  | "given"
+  /** It came in under a named request, which is its reason: a member named its address. A sweep, a watch, something
+   *  followed or a run is none, nor is a request to capture (`CAPTURE_REQUEST_ID` of `intake/gathering`), which every
+   *  address that a member asks for later has. What was cut from something that came in so, as a file from an archive, came
+   *  in under it too. */
+  | "asked_for"
+  /** It came with a case that was brought in, by itself or cut from something of that case, which is its reason. */
+  | "with_a_case"
+  /** The team held the same data already, in a later or more final state that the call may see, as this one came in, and
+   *  nobody gave a reason. */
+  | "none_yet"
+  /** No such state was held as it came in, so far as the call may see: one that came in after it asks for no reason, though
+   *  it is told (`BroughtIn.later`). Nor does a redacted copy that the team made need one, since nobody brought it in. */
+  | "none_needed"
+  /** Nothing can be read of the data it holds now; or nothing here can ask (`registerLaterHeld`); or more later states are
+   *  held than are told, and each of those told came in after it. */
+  | "cannot_be_told";
+
+/** One reason given for bringing a document in: in which words, by whom and when. */
+export type ReasonBroughtIn = { readonly reason: string; readonly by: Actor; readonly at: Instant };
+
+/** Another document that holds the same data in a later or more final state: which, how settled it says the data is, and
+ *  the words in it that say so. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export type LaterHeld = {
+  readonly document: InformationId;
+  readonly standing: Exclude<FigureStanding, "undetermined">;
+  readonly words: string;
+};
+
+/** Why one document was brought in, for a call that may see it: the answer; every reason given, the latest first; and
+ *  the documents that hold its data in a later or more final state and that the call may see, of which there may be more
+ *  than are told (`LaterHeldTold`), `null` where that can't be told now. Of one that the call may not see nothing here says that there is one, so of one document one member may be
+ *  told `none_yet` and another `none_needed`. Which act or case it came by is not said either, and one that the call may
+ *  not see is no answer. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+// canon:m3nb22 — A count is a disclosure
+export type BroughtIn = {
+  readonly document: InformationId;
+  readonly why: WhyBroughtIn;
+  readonly reasons: readonly ReasonBroughtIn[];
+  readonly later: readonly LaterHeld[] | null;
+};
+
+/** Takes a document and why it is brought in though the team holds the same data in a later or more final state, and keeps
+ *  the reason with it, dated and theirs; the latest governs, and none is taken away. It may be given of any document, though
+ *  none is needed or nobody has read it yet. Whoever reads the document reads it, which the member is told
+ *  before they write it. The document is told as changed (`markChanged` of `intake/capture`). Admitted to a session of a
+ *  member who holds contribute. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+export const giveReasonBroughtIn: Op<
+  { readonly document: string; readonly reason: string },
+  { readonly document: InformationId; readonly given: ReasonBroughtIn },
+  ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | WordsMalformed,
+  "authored"
+> = giveReasonBroughtInImpl;
+
+/** Takes at most 200 documents, and answers, in the order given, why each was brought in, `null` for one the caller may
+ *  not see. Admitted to a member's session. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+export const whyBroughtIn: Op<
+  { readonly documents: readonly string[] },
+  readonly (BroughtIn | null)[],
+  ArgumentsMalformed | NotASession,
+  "look"
+> = whyBroughtInImpl;
+
+/** Takes the handle, the call's context and at most 200 documents, more being a defect that throws, and returns what
+ *  `whyBroughtIn` answers of each. The context is that of the member it is told to, or who stands behind a request, away
+ *  or not; one that sees every project speaks for no member, so it is a defect and throws. A caller that has read the
+ *  later states already, in this turn and for this context, gives them as `held`, one for each document and as
+ *  `LaterHeldReader` answers; the registered reader isn't asked then, so the documents aren't read again. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+export const reasonsBroughtIn: (
+  reviewing: Reviewing,
+  ctx: CallContext,
+  documents: readonly Id<string>[],
+  held?: readonly (LaterHeldTold | null)[],
+) => readonly (BroughtIn | null)[] = reasonsBroughtInImpl;
+
+/** Takes the handle, the open transaction that files a document, which it joins, that document, the reason that was given
+ *  before it was in, by whom and when, and keeps it as `giveReasonBroughtIn` does; one given of the document later than
+ *  that governs still. The caller arms the consumers once its transaction has committed (`armCapture` of
+ *  `intake/capture`).
+ *
+ *  It refuses nothing, since no filing may fail for a reason. The caller judged the words as they were given: they say
+ *  something, are no longer than `WORDS_MAX` of `intake/capture`, and begin with no web address (`beginsWithAddress` of
+ *  `kernel/provenance`), since nobody knew yet which document they would stand with, nor which address of it was cut
+ *  back. Other words, or a document that is not held, are a defect and throw, which undoes the filing. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const keepReasonBroughtIn: (
+  reviewing: Reviewing,
+  tx: Transaction,
+  document: Id<string>,
+  reason: string,
+  by: Actor,
+  at: Instant,
+) => void = keepReasonBroughtInImpl;
+
+/** The documents that hold the same data in a later or more final state and that the call may see, none where there is
+ *  none, and whether there are more than are told here. */
+export type LaterHeldTold = { readonly later: readonly LaterHeld[]; readonly more: boolean };
+
+/** Takes the call's context and at most 200 documents it may see, and answers of each, in the order given, which others
+ *  hold its data in a later or more final state; or `null` where nothing can be read of its data now, as of a document
+ *  held out of use or one of whose data nobody stated what it measures and for which period. They are given together, so
+ *  that what many of them share is read once. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+export type LaterHeldReader = (ctx: CallContext, documents: readonly Id<string>[]) => readonly (LaterHeldTold | null)[];
+
+/** A reader of later states is already registered. */
+export type LaterHeldRegistered = "later_held_registered";
+
+/** Takes the handle and the reader made of what the package that reads documents offers, and registers it; there is one.
+ *  Until it is, no later state is told, and `cannot_be_told` stands in the place of `none_yet` and `none_needed`. */
+export const registerLaterHeld: (reviewing: Reviewing, reader: LaterHeldReader) => Outcome<true, LaterHeldRegistered> =
+  registerLaterHeldImpl;
+
 /** The document was not received, nor obtained in person. */
 export type NotInHand = "not_in_hand";
 
@@ -1057,7 +1201,9 @@ export type NotPosted = "not_posted";
 
 /** Takes a document held in hand, the posted copy the member compared it with and what they compared, and records,
  *  as their own act, that the posted copy matches what they hold: an edge from the first to the second, which keeps
- *  their words as one line, a break in them as a space. It is corroboration, and never co-attestation. Refused where
+ *  their words as one line, a break in them as a space. It is corroboration, and never co-attestation. One that stands
+ *  already stays as it was recorded, and nothing is added; any member who holds contribute can withdraw it
+ *  (`withdrawMatch`), and then it can be recorded again. Refused where
  *  either document is held out of use; the items name which; and, as
  *  `words_malformed`, where what they compared begins with an address, but for either document's own and nothing more,
  *  since a cut reaches that alone (`cutReviewed`). Admitted to a session of a member who holds contribute. */
@@ -1077,8 +1223,53 @@ export const corroborateCopy: Op<
   "authored"
 > = corroborateCopyImpl;
 
+/** No match of the two stands: none was ever recorded, it is withdrawn already, or the two are given the wrong way
+ *  round. */
+export type NotMatched = "not_matched";
+
+/** Takes the document in hand, the posted copy and why, and withdraws the match of the two (`corroborateCopy`), whoever
+ *  recorded it and without asking them, as the caller's own act. From then on it corroborates neither and holds back
+ *  no retiring. Who recorded it, who withdrew it, when and why stay (`matchesRecorded`), and it can be recorded again.
+ *  Nothing is refused for how either document stands, be it held out of use, limited, set aside or retired. The
+ *  reason is kept, refused and later cut as one given to `corroborateCopy` is. Admitted to a session of a member who
+ *  holds contribute. */
+// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+// canon:gse9ge — Retirement is refused while a live edge cites the item
+export const withdrawMatch: Op<
+  { readonly held: string; readonly posted: string; readonly reason: string },
+  { readonly held: InformationId; readonly posted: InformationId },
+  ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | NotMatched | WordsMalformed,
+  "authored"
+> = withdrawMatchImpl;
+
+/** One recording of a match: the document in hand and the posted copy; who recorded it, when and in which words; and who
+ *  withdrew it, when and why, `null` while it stands. One recorded again after a withdrawal is another. */
+// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+export type MatchRecorded = {
+  readonly held: InformationId;
+  readonly posted: InformationId;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+  readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null;
+};
+
+/** Takes a document, a position (or `null`) and a limit, and answers every match recorded of it, whichever of the two it
+ *  is: those that stand first, and the latest recorded first among those that stand and among those withdrawn. One with
+ *  a document that the caller may not see is left out, and nothing says so. They go along in either
+ *  kind of a team's copy. Admitted to a member's session. */
+// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+// canon:m3nb22 — A count is a disclosure
+export const matchesRecorded: Op<
+  { readonly document: string; readonly after: string | null; readonly limit: number },
+  CapturePage<MatchRecorded>,
+  ArgumentsMalformed | NotASession | DocumentUnknown | PositionMalformed,
+  "look"
+> = matchesRecordedImpl;
+
 /** Takes the handle, the call's context and a document, and returns the edges that corroborate it, for
- *  `kernel/provenance`'s `weightOf`, from the documents the call may see; or refuses. */
+ *  `kernel/provenance`'s `weightOf`, from the documents the call may see, a match withdrawn being none of them; or
+ *  refuses. */
 // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
 // canon:2mfdr7 — Weight is source authority, chain integrity and corroboration, side by side and never combined
 export const corroborationOf: (
@@ -1091,8 +1282,9 @@ export const corroborationOf: (
  *  by a key accepted as theirs now. */
 export type SignatureRefused = "signature_refused";
 
-/** A capturing member's signed account of how a capture was made, in their words. The words and the signature are
- *  `null` where a reduced copy of the team's record, put back since, left them behind. */
+/** A capturing member's signed account of how a capture was made, in their words. In a team's copy put back the words
+ *  and the signature are `null` until a part that holds them is opened (`reviewLocked`), and after a reduced copy for
+ *  good. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 export type CaptureAccount = {
   readonly by: Actor;
@@ -1144,11 +1336,15 @@ export const fitLinks: (
 
 /** Takes the handle, the open transaction, which it joins, a document, the ground of its removal, the member whose act
  *  it is and what the litigation hold's check answered of it, and removes what is held of it here: its digests, the
- *  page as it looked, its links with their verdicts and each verdict elsewhere that rests on it, its folder, its
- *  set-asides, declarations, accounts and suggestions. What repeated it is judged anew. The file of the page as it
- *  looked goes from the store at the consumer's next run (`startReview`), since nothing is awaited here. It is a part
- *  of `expungeDocument` of `intake/withholding`, which alone calls it and has judged the ground and the hold. A throw
- *  undoes the whole removal. */
+ *  page as it looked, its links with their verdicts, its folder, its set-asides, declarations, reasons for which it was
+ *  brought in, accounts and suggestions, and, where it is the one in hand, who recorded or withdrew a match of it. Of a
+ *  match with another in hand, the edge and its acts are that one's and stay with it, and are told to nobody
+ *  (`matchesRecorded`). So does a verdict on another page's link that rests on it: it stays that page's, keeps the bare id
+ *  alone of the document removed, and is told to nobody (`linksOf`, `linkVerdicts`); the page's links are judged anew.
+ *  What repeated it is judged anew too. The file of the page as it looked goes from the
+ *  store at the consumer's next run (`startReview`), since nothing is awaited here. It is a part of `expungeDocument`
+ *  of `intake/withholding`, which alone calls it and has judged the ground and the hold. A throw undoes the whole
+ *  removal. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const forgetReviewed: (
@@ -1164,12 +1360,13 @@ export const forgetReviewed: (
  *  drops the addresses that a web archive lists beside the longer one from each document cut there
  *  (`adjacentFrontier`). Where a reason or other words kept here, given with whatever document, are the longer address
  *  and nothing more, the shorter takes its place, but where another's public capture keeps the longer whole, in those
- *  given with a document cut alone: in the reason of a match too (`corroborateCopy`), whoever made it and
- *  whichever side of it a document cut stands on, seen by the call or not. A match's reason
+ *  given with a document cut alone: in the reason of a match and of its withdrawal too (`corroborateCopy`,
+ *  `withdrawMatch`), whoever made it and whichever side of it a document cut stands on, seen by the call or not. Such a reason
  *  that is no longer than the shorter address, as one written without its scheme may be, keeps its own spelling as far
  *  as that address goes. No link leads to such a document from then on, as `PageLink` says, and a verdict
- *  given on it for a link to the longer address goes. So does one given on any document for a link of a page cut back
- *  itself, where which address the link leads to can be told no more, since it would tie the page to the longer one. An
+ *  given on it for a link to the longer address names it no more, stays with its page and is told to nobody. So it is with
+ *  one given on any document for a link of a page cut back itself, where which address the link leads to can be told no
+ *  more, since it would tie the page to the longer one. An
  *  address that stands in a page's own links stays, being the page's words. A signed account that is the longer address
  *  and nothing more stays whole until its author has it expunged, since the signature is over those very words. A reason
  *  of a release or a retirement stays as it was given, which is why one that begins with an address, or is one in any

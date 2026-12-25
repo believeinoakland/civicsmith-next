@@ -35,6 +35,7 @@ import { areaTyped } from "../src/keeping.ts";
 import { OPS } from "../src/ops.ts";
 import { RESPECTS_OFFERED } from "../src/settling.ts";
 import { accountText } from "../src/signing.ts";
+import { figuresGiven } from "../src/stating.ts";
 
 const MEMBER = {
   member: "ana",
@@ -357,6 +358,130 @@ test("a redacted copy can be looked at before it is approved, and one out of use
   assert.ok(limited.keys.includes(asLimited) && !limited.keys.includes(byTeam));
 });
 
+// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+test("a match is listed on either side of it, with who said what of it, and only one that stands can be taken back", () => {
+  const match = { held: "INFO-2", posted: "INFO-1", by: "bo", at: AT, reason: "Page by page.", withdrawn: null };
+  const back = { ...match, reason: "The seals.", withdrawn: { by: "cy", at: AT, reason: "An earlier draft." } };
+  const listing = (over: object, ...items: readonly object[]) =>
+    drawn(document, {
+      readings: { document: holding(over), matched: yes({ given: page(...items), each: [] }) },
+    });
+  const [stands, taken, none] = [listing({}, match, back), listing({}, back), listing({})];
+  assert.equal(stands.acts.filter((op) => op === "withdraw_match").length, 1);
+  assert.ok(!taken.acts.includes("withdraw_match"));
+  for (const words of ["bo", "Page by page.", "The seals.", "cy", "An earlier draft."])
+    assert.ok(stands.text.includes(JSON.stringify(words)), words);
+  assert.deepEqual(
+    [stands, taken, none].map(({ keys }) => keys.includes("screen.document.matched")),
+    [true, true, false],
+  );
+  const inHand = listing({ grade: { ...HELD.grade, rests: "member" } }, { ...match, held: "INFO-1", posted: "INFO-2" });
+  assert.ok(inHand.acts.includes("withdraw_match") && inHand.acts.includes("corroborate_copy"));
+});
+
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+test("a later state is told with the way to it and a line for the reason, and nothing shows where none is needed", () => {
+  const later = [{ document: "INFO-9", standing: "final", words: "Certified results" }];
+  const given = (reason: string) => ({ reason, by: "bo", at: AT });
+  const told = (over: object) =>
+    drawn(document, {
+      readings: {
+        document: holding(),
+        brought: yes({
+          given: [{ document: "INFO-1", why: "none_needed", reasons: [], later: [], ...over }],
+          each: [],
+        }),
+      },
+    });
+  const [asked, said] = [
+    told({ why: "none_yet", later }),
+    told({ why: "given", later, reasons: [given("The page may vanish."), given("It was on the list.")] }),
+  ];
+  for (const words of ["Certified results", "INFO-9"]) assert.ok(asked.text.includes(JSON.stringify(words)), words);
+  assert.ok(asked.keys.includes(codeWord("calc.standing", "final")));
+  // Who will read the reason is said before it is written.
+  assert.ok(asked.keys.includes("screen.document.brought-read") && asked.acts.includes("give_reason_brought_in"));
+  assert.ok(asked.keys.includes(codeWord("review.why-brought-in", "none_yet")));
+  for (const words of ["The page may vanish.", "It was on the list."])
+    assert.ok(said.text.includes(JSON.stringify(words)), words);
+  assert.ok(!said.keys.includes(codeWord("review.why-brought-in", "none_yet")));
+  // A reason that a colleague gives meanwhile leaves the line as it was, with what stands in it.
+  const line = (memory: object, reasons: readonly object[]) =>
+    drawn(document, {
+      memory,
+      readings: {
+        document: holding(),
+        brought: yes({ given: [{ document: "INFO-1", why: "given", later, reasons }], each: [] }),
+      },
+    });
+  assert.ok(
+    asked.text.includes('"brought-0"') && line({ reasoning: true }, [given("It was.")]).text.includes('"brought-0"'),
+  );
+  assert.ok(!line({ reasoning: true }, [given("It was.")]).keys.includes("screen.document.brought-again"));
+  for (const quiet of [told({}), told({ why: "cannot_be_told", later: null }), told({ why: "asked_for" })])
+    assert.ok(!quiet.acts.includes("give_reason_brought_in"));
+});
+
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+test("what a member states of the figures rests on the document's own words, and what they leave out is undetermined", () => {
+  const place = { kind: "pdf-page", ref: "page 1", page: 0 };
+  const chose = (own: string) => ({ key: "unit-1", place, text: `1 ${own}`, own });
+  const nothing = { measures: null, period: null, standing: null, part: null, of: [], stated: 0 };
+  const states = (over: object, fields: Readonly<Record<string, string>> = {}) =>
+    figuresGiven(
+      { ...nothing, ...over },
+      { typed: (name) => fields[name] ?? "", chosen: (name) => fields[name] ?? null },
+    );
+  const counts = { measures: chose("Votes cast, city of Oakland"), of: [{ id: "ENT-1", name: "Oakland" }] };
+  assert.deepEqual(
+    states(
+      { ...counts, standing: chose("Certified results, June") },
+      {
+        "figures-what-0": "votes cast",
+        "figures-standing-0": "final",
+        "figures-words-standing-unit-1-0": "Certified results",
+      },
+    ),
+    {
+      data: {
+        part: null,
+        measures: { what: "votes cast", of: [{ entity: "ENT-1" }], place, quote: "Votes cast, city of Oakland" },
+        period: null,
+        standing: { is: "final", place, quote: "Certified results" },
+      },
+    },
+  );
+  assert.deepEqual(
+    [states({}), states(counts), states({}, { "figures-start-0": "2026-06-02" }), states({ standing: chose("Final") })],
+    ["needed", "what-needed", "period-needed", "standing-needed"].map((one) => ({
+      missing: `screen.document.figures-${one}`,
+    })),
+  );
+  // Whom or where they are of is found among what the team follows.
+  const finds = { for: "figures", words: "oak", chosen: null };
+  const asks = document.asks(
+    { subject: "INFO-1", within: null, secret: null },
+    { ...document.memory, finds },
+    null,
+    null,
+    () => 0,
+  );
+  assert.ok(asks.subjects !== undefined && asks.found === undefined);
+  const mine = { stated: "STAT-1", document: "INFO-1", by: "ana", at: AT, from: null, justification: null };
+  const holds = { of: "data", data: [{ part: null, measures: null, period: null, standing: null, still: false }] };
+  const from = { proposal: "PROP-1", uptake: "as_proposed", machine: { function: "f", version: "1" } };
+  const stated = page(
+    { ...mine, holds, withdrawn: null },
+    { ...mine, stated: "STAT-2", by: "bo", from, holds, withdrawn: null },
+  );
+  const shown = drawn(document, { readings: { document: holding(), text: yes(TEXT), stated: yes(stated) } });
+  assert.ok(shown.acts.includes("state_reading"));
+  assert.ok(shown.keys.includes("screen.document.stated-gone") && shown.keys.includes(codeWord("work", "as_proposed")));
+  const unread = yes({ ...TEXT, state: { ...TEXT.state, text: "waiting", since: AT, stalled: null } });
+  assert.ok(!drawn(document, { readings: { document: holding(), text: unread } }).acts.includes("state_reading"));
+  assert.equal(shown.acts.filter((op) => op === "withdraw_stated_reading").length, 1, "each takes back their own");
+});
+
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 test("the page of a redacted copy says what else it leaves out", () => {
   const redacted = { withheld: [{ class: "health", reason: "r" }], made: "here", leftOut: ["attached_files"] };
@@ -460,8 +585,9 @@ test("two copies stand beside each other, the earlier first, with the words that
 
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 test("an address is watched by the team's setting on public archives, said in words, unless the member chooses either way", () => {
-  const watching = (saving: Reading<never>) =>
+  const watching = (saving: Reading<never>, memory: object = {}) =>
     drawn(document, {
+      memory,
       readings: { document: holding({}, yes(page())), text: yes(TEXT), watches: yes(page()), saving },
     });
   const { keys, text } = watching(yes({ on: true, setBy: null, at: null }));
@@ -470,6 +596,11 @@ test("an address is watched by the team's setting on public archives, said in wo
   assert.ok(keys.includes("screen.add.save-on") && text.includes('"stands":"team_setting"'));
   assert.ok(watching(yes({ on: false, setBy: null, at: null })).keys.includes("screen.add.save-off"));
   assert.ok(watching(refused("failed")).keys.includes("screen.add.save-unread"));
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  // Watched by what the member may not see, it says so once they asked, and asks no more.
+  const unseen = watching(refused("failed"), { watchUnseen: true }).keys;
+  assert.ok(unseen.includes("screen.add.watched") && !unseen.includes("screen.document.watched-by-none"));
+  assert.ok(!unseen.includes("screen.document.watch"));
 });
 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing

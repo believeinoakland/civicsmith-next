@@ -1,44 +1,47 @@
-// The contract of `intake/source-parts`: the source part of a team's copy. It has what is held of sources locked, each
-// member's part under a passphrase of their own, for a complete copy; and in a Civicsmith where a copy was put back it
-// keeps each part closed until its member opens it, then or later. It knows no source: what a member may see of one,
-// and what becomes of it when it is put back, is asked of the packages that hold it (`OwnerLocked` of `kernel/store`).
-// How a copy is asked for, signed and carried is `slice/export`'s, and how it is put back `slice/restore`'s. It lives
-// in the corpus.
+// The contract of `intake/source-parts`: the source part of a team's copy. It has what is held of sources locked, and
+// the words that may name whoever gave the team something, each member's part under a passphrase of their own, for a
+// complete copy; and in a Civicsmith where a copy was put back it keeps each part closed until its member opens it,
+// then or later. It knows no source: what a member may see of one, and what becomes of it when it is put back, is
+// asked of the packages that hold it (`OwnerLocked` of `kernel/store`). How a copy is asked for, signed and carried is
+// `slice/export`'s, and how it is put back `slice/restore`'s. It lives in the corpus.
 //
 // It does no cryptography itself. A passphrase never reaches the program: the member's browser makes of it a lock,
 // which opens nothing, and later the opener of that lock (`PartLocks`). Neither a passphrase nor an opener is ever in a
 // log, an error, an item, a table or an answer.
 
-// Rule: a member's part. It holds what that member could see of any source as the parts were made, as each owner
-// answers it for them, and says nothing of what it leaves out. It holds one thing besides: the keys by which the secrets
-// of the sources in it are known, so that they can answer where the copy is put back. All parts of a copy are made together, in one turn, of
-// what was held at one instant: one for each member active then who had chosen a passphrase, and for each of the others
-// one that is filled with chance and locked by a lock nobody has the opener of. They stand in an order drawn by chance.
-// So neither who made the copy, nor who signed it, nor who holds or opens it can tell whose a part is, how much it
-// holds, how many members chose, or that anything stayed out. Sealed beside its rows is the member it is for, and
-// nothing of the others.
+// Rule: a member's part. It holds what that member could see, as the parts were made, of all that leaves locked, as
+// each owner answers it for them: what is held of any source, and the words that may name whoever gave the team
+// something, which everybody who sees their document reads. It says nothing of what it leaves out. It holds one thing
+// besides: the keys by which the secrets of the sources in it are known, so that they can answer where the copy is put
+// back. All parts of a copy are made together, in one turn, of what was held at one instant: one for each member
+// active then who had chosen a passphrase, and for each of the others one that is filled with chance and locked by a
+// lock nobody has the opener of. They stand in an order drawn by chance. So neither who made the copy, nor who signed
+// it, nor who holds or opens it can tell whose a part is, how much it holds, how many members chose, or that anything
+// stayed out. Sealed beside its rows is the member it is for, and nothing of the others.
 
 // Rule: how long a part is. All parts of a copy are of one length, which goes by none of them: it is `PART_BYTES`, or
-// the first fourfold of it, again and again, that would hold all that is held of sources, everything once, whoever may
-// see it and whoever chose. So it is the same whoever chooses, and tells at most that more than `PART_BYTES`, or a
+// the first fourfold of it, again and again, that would hold all that leaves locked, everything once, whoever may see
+// it and whoever chose. So it is the same whoever chooses, and tells at most that more than `PART_BYTES`, or a
 // fourfold of it, is held.
 
-// Rule: who is told what. Each member who may see something of a source is told in their own session that a complete
-// copy was asked for and by when to choose; and, once the parts are made, whether something they may see is in nobody's
-// part, so that it stayed out, and never what. The administrators, whoever makes the copy and whoever reads it are told
-// in every complete copy alike, by `slice/export`, that something may have stayed out, and nothing here tells them
-// more: no answer to them says who chose, how many did, or that anything did stay out. Every other member is told
-// nothing of a copy here. While the parts of a complete copy put back are kept here, a member who hasn't opened one of
-// them whole counts as one who may see something, since nobody can say that they have none. A row that holds nothing beside
-// its own key, as the mark that something was expunged, which every part has, makes nobody one who may see something,
-// and is told to nobody as left out.
+// Rule: who is told what. Each member who may see something that leaves locked is told in their own session that a
+// complete copy was asked for and by when to choose; and, once the parts are made, whether something they may see is
+// in nobody's part, so that it stayed out, and never what. That is nearly every member, since whoever sees a document
+// with such words is one: so that somebody is asked for a passphrase says nothing of whether they know a source. The
+// administrators, whoever makes the copy and whoever reads it are told in every complete copy alike, by
+// `slice/export`, that something may have stayed out, and nothing here tells them more: no answer to them says who
+// chose, how many did, or that anything did stay out. Every other member is told nothing of a copy here. While the
+// parts of a complete copy put back are kept here, a member who hasn't opened one of them whole counts as one who may
+// see something, since nobody can say that they have none. A row that holds nothing beside its own key, as the mark
+// that something was expunged, which every part has, makes nobody one who may see something, and is told to nobody as
+// left out.
 
 // Rule: the states of a copy's parts.
 //
 // | State | From | Then |
 // |---|---|---|
 // | asked for | `askForParts`, once `slice/export` was asked for a complete copy | a member chooses, and may choose again, their last choice counting; at the instant given nobody chooses any more, and the parts are made |
-// | made | the run after that instant | the pages are taken, in any order and again (`partPage`). Whether they stand is settled once for each making: the first time that `partsMade` is asked after every page of it was given out. They are then made anew, and what was taken of the earlier ones is taken again, where something held of a source was expunged since they were read; and by chance too, one time in two, so that a new making tells nobody that something was expunged. Until then nothing here says that it was; and once they stand, what is expunged later changes nothing here, as after the copy was completed |
+// | made | the run after that instant | the pages are taken, in any order and again (`partPage`). Whether they stand is settled once for each making: the first time that `partsMade` is asked after every page of it was given out. They are then made anew, and what was taken of the earlier ones is taken again, where something that leaves locked was expunged, or a purge of one bundle may have cleared some, since they were read; and by chance too, one time in two, so that a new making tells nobody that something was expunged. Until then nothing here says that it was; and once they stand, what is expunged later changes nothing here, as after the copy was completed |
 // | done with | `endParts`: the copy was completed, or given up, or its time ended; or a purge of the whole store after the parts were asked for, from its moment on and without a call | nobody chooses or is told anything of it any more, but, where `endParts` let go of it before any such purge, that something of theirs stayed out (`SOURCE_PARTS_ITEMS`), which no purge ends; and nothing is made or given out; the locks and the pages are gone with `endParts`; what a copy holds is out of reach |
 //
 // And of one part in a Civicsmith where the copy was put back:
@@ -156,8 +159,8 @@ export const startSourceParts: (
 export type LockedOwnerRegistered = "locked_owner_registered";
 
 /** Takes the handle and what a package offers of its tables that leave locked, and registers it: `intake/inbox`, then
- *  `intake/sources`, then `substrate/people`. What a part holds is put back in that order, so that each finds what it
- *  rests on. */
+ *  `intake/sources`, then `substrate/people`, whose rows are put back in that order, so that each finds what it rests
+ *  on; then `intake/capture`, `intake/review` and `kernel/provenance`, whose words rest on nothing that is locked. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 export const registerLockedOwner: (
   parts: SourceParts,
@@ -184,7 +187,8 @@ export const askForParts: (parts: SourceParts, copy: Id<string>, until: Instant)
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 export const armParts: (parts: SourceParts) => Promise<void> = armPartsImpl;
 
-/** No complete copy of that id is being taken, or the caller may see nothing of a source; the two answer alike. */
+/** No complete copy of that id is being taken, or the caller may see nothing that leaves locked; the two answer
+ *  alike. */
 export type CopyNotAsked = "copy_not_asked";
 /** The instant by which passphrases are chosen has passed. */
 export type ChoosingEnded = "choosing_ended";
@@ -200,8 +204,8 @@ export type ChoiceAsked = {
 };
 
 /** Takes nothing, and answers each complete copy whose parts are asked for and not made yet, the first asked first;
- *  none to a member who may see nothing of a source, as though none were asked for (rule: who is told what). Admitted
- *  to a member's session. */
+ *  none to a member who may see nothing that leaves locked, as though none were asked for (rule: who is told what).
+ *  Admitted to a member's session. */
 export const partsAsked: Op<
   Record<never, never>,
   readonly ChoiceAsked[],
@@ -211,8 +215,8 @@ export const partsAsked: Op<
 
 /** Takes a copy and the lock that the caller's browser made of the passphrase they chose for it, and keeps the lock in
  *  place of any they gave before, answering how it stands. The passphrase itself is never sent, and nobody can say it
- *  again: whoever loses it can never open their part. Admitted to a session of a member who may see something of a
- *  source. */
+ *  again: whoever loses it can never open their part. Admitted to a session of a member who may see something that
+ *  leaves locked. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const lockMyPart: Op<
   { readonly copy: string; readonly lock: string },
@@ -239,8 +243,8 @@ export type PartsMade = {
 /** Takes the handle and a copy, and returns its parts as they stand, or `null` while they are not made, or are to be
  *  made anew. Asked for the first time after every page of a making was given out, it settles whether that making stands
  *  (rule: the states of a copy's parts). So `slice/export` asks it then in the call that completes the copy and no
- *  sooner, and completes it only where the making whose pages it took is answered: a copy completed so holds nothing that
- *  had been expunged by then. */
+ *  sooner, and completes it only where the making whose pages it took is answered: a copy completed so holds nothing
+ *  that had been expunged, or cleared by a purge, by then. */
 export const partsMade: (parts: SourceParts, copy: Id<string>) => PartsMade | null = partsMadeImpl;
 
 /** That making of the parts doesn't stand, or has no such part or page. */
@@ -346,10 +350,10 @@ export type StayedOutCode = "stayed_out_of_copy";
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog, each seen by
  *  the member it is addressed to and by nobody else, an administrator included (rule: who is told what). A To-do for
- *  each copy whose parts are asked for, to each member who may see something of a source and hasn't chosen a passphrase
- *  for it, due when choosing ends: it offers `lockMyPart`, and leaves by itself. And a Noticed item for each copy, to
- *  each member who could see something that is in nobody's part as the parts were made. Where a purge of the
- *  whole store ends a copy being taken, both end (rule: the states of a copy's parts). */
+ *  each copy whose parts are asked for, to each member who may see something that leaves locked and hasn't chosen a
+ *  passphrase for it, due when choosing ends: it offers `lockMyPart`, and leaves by itself. And a Noticed item for
+ *  each copy, to each member who could see something that is in nobody's part as the parts were made. Where a purge of
+ *  the whole store ends a copy being taken, both end (rule: the states of a copy's parts). */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 export const SOURCE_PARTS_ITEMS: readonly [ItemKind<ChooseByCode>, ItemKind<StayedOutCode>] = SOURCE_PARTS_ITEMSImpl;

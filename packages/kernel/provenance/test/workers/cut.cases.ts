@@ -450,6 +450,14 @@ export const Cases = casesObject({
       "paid.example.org /people?q=doe",
       "paid. example.org/?q=doe",
       "https: //paid.example.org/?q=doe",
+      `"${PAID}"`,
+      `“${PAID}”`,
+      `(${PAID})`,
+      `<${PAID}>`,
+      `- ${PAID}`,
+      `\u200b${PAID}`,
+      "[paid.example.org/?q=doe]",
+      "- paid.example.org/?q=doe",
     ];
     for (const reason of addresses) assert.equal(beginsWithAddress(reason), true, reason);
     for (const reason of [
@@ -460,6 +468,9 @@ export const Cases = casesObject({
       "",
       "1.5 pages longer",
       "See paid.example.org/x",
+      `(see ${PAID})`,
+      "§ 5.10 asks for it",
+      "§ 5.10/a",
     ])
       assert.equal(beginsWithAddress(reason), false, reason);
   },

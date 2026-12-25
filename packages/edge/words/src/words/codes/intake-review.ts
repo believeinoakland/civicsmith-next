@@ -72,3 +72,13 @@ export const reviewNotInAbatch = vocabulary<Codes<Review.NotInABatch>>()({
   contested: "It is contested.",
   contested_unread: "It can't be told whether it is contested.",
 });
+
+/** Why a document was brought in: each says where its reason is. */
+export const reviewWhyBroughtIn = vocabulary<Codes<Review.WhyBroughtIn>>()({
+  given: "A member gave a reason for bringing it in.",
+  asked_for: "It came in under a request that a member made for its address, which is its reason.",
+  with_a_case: "It came with a case that your team brought in, which is its reason.",
+  none_yet: "Nobody has given a reason yet for bringing this one in.",
+  none_needed: "It needs no reason, as far as you can see.",
+  cannot_be_told: "Whether it needs a reason can't be told.",
+});

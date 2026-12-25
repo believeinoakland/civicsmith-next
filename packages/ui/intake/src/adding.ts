@@ -57,7 +57,8 @@ export type Memory = {
   /** The question that it was asked for, if any. */
   readonly question: string | null;
   readonly came: CaptureOutcome | null;
-  readonly watch: string | null;
+  /** That the address is watched, once it was asked for: by which watch, or `null` for one the member may not see. */
+  readonly watch: { readonly id: string | null } | null;
   readonly looked: Looked | null;
   readonly turned: Turned;
   readonly cameBy: CameBy | null;

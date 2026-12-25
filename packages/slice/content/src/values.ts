@@ -1,6 +1,7 @@
 // The figures content works by, and values as they enter and as rows hold them.
 import type { Id, Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import { instantAt } from "@civicsmith/kernel-grammar";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 
 export const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -46,6 +47,9 @@ export const within = (value: string, most: number): boolean =>
   value.length <= most || (value.length <= 2 * most && [...value].length <= most);
 /** Whether a value is text a member wrote that is not blank and holds at most so many characters. */
 export const said = (value: string, most: number = WORDS_MAX): boolean => value.trim() !== "" && within(value, most);
+/** Whether words can be the reason of an act, which nothing can cut later, so it begins with no address. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const isRecordReason = (value: string): boolean => said(value) && !beginsWithAddress(value);
 
 /** Whether a typing or an account is not blank, and is no longer than what is kept with a piece, as that is counted. */
 export const isKeepable = (value: string, most: number): boolean => value.trim() !== "" && value.length <= most;

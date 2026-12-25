@@ -1,5 +1,6 @@
 // The shapes read from outside (a member's text, plain JSON) and the limits on what a member writes. Pure: nothing here
 // reads storage or the clock.
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 
 /** The most characters a reason or a denominator holds. */
 export const PROSE_MAX = 2000;
@@ -25,6 +26,14 @@ export function memberText(value: unknown, max = PROSE_MAX): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed.length === 0 || trimmed.length > max ? null : trimmed;
+}
+
+/** What a member gives as an act's reason, as `memberText` reads it, or `null` too where it begins with a web address:
+ *  whatever keeps a reason here keeps it where nothing can cut it later. Every such reason is read by this. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function memberReason(value: unknown): string | null {
+  const reason = memberText(value);
+  return reason === null || beginsWithAddress(reason) ? null : reason;
 }
 
 /** Every string a value from outside holds, keys included: what the hypothesis test is asked about. */

@@ -2,7 +2,7 @@
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import type { CapturePage } from "@civicsmith/intake-capture";
-import type { HeldCapture, HeldSuggestion, reviewForRelease } from "@civicsmith/intake-review";
+import type { BroughtIn, HeldCapture, HeldSuggestion, reviewForRelease } from "@civicsmith/intake-review";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { InquiryPage, QuestionListed, QuestionShown } from "@civicsmith/slice-question-reading";
 import {
@@ -10,6 +10,7 @@ import {
   act,
   age,
   called,
+  each,
   empty,
   field,
   heading,
@@ -22,6 +23,7 @@ import {
   type OpRef,
   paragraph,
   press,
+  type Reading,
   type RefOf,
   type RowParts,
   row,
@@ -39,6 +41,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { besideLater } from "./later.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -62,6 +65,8 @@ type Review = RefOf<typeof reviewForRelease> extends OpRef<infer _A, infer T, in
 type Reads = {
   readonly held: WithProjects<CapturePage<HeldCapture>>;
   readonly aside: CapturePage<HeldCapture>;
+  /** Why each of the page was brought in, with the later states of its figures that the member may see. */
+  readonly brought: { readonly each: readonly Reading<readonly (BroughtIn | null)[]>[] };
   readonly questions: InquiryPage<QuestionListed>;
   /** The project the screen was opened from. */
   readonly project: ProjectStanding;
@@ -152,10 +157,12 @@ function lookedOver({ readings }: Held, document: string): View {
       // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
       held.note === null
         ? null
-        : [
-            paragraph(strong(said("screen.held.note")), called(" "), written(held.note)),
-            layout("small", said("screen.inbox.note-says")),
-          ],
+        : typeof held.note === "string"
+          ? [
+              paragraph(strong(said("screen.held.note")), called(" "), written(held.note)),
+              layout("small", said("screen.inbox.note-says")),
+            ]
+          : paragraph(said("screen.document.note-stayed-behind")),
       list([
         together(
           said("screen.held.weighed"),
@@ -194,16 +201,22 @@ function lookedOver({ readings }: Held, document: string): View {
   );
 }
 
+/** Why each document of the page was brought in, as it was read. */
+const reasonsRead = ({ readings: { brought } }: Held) => (brought.is === "read" ? brought.value.each[0] : brought);
+
 type HeldRow = RowParts & { readonly key: string; readonly pick?: View };
 function heldRow(view: Held, one: HeldCapture): HeldRow {
   const { held, notInABatch } = one;
   const { document } = held;
   const open = view.memory.review === document;
+  const reasons = reasonsRead(view);
+  const why = reasons?.is === "read" ? reasons.value.find((told) => told?.document === document) : null;
   return {
     key: document,
     words: strong(documentNamed(held)),
     beneath: factsOf(view, one),
     says: [
+      why == null ? null : besideLater(why),
       ...(notInABatch.length === 0
         ? []
         : [
@@ -228,6 +241,7 @@ function heldRow(view: Held, one: HeldCapture): HeldRow {
 
 function listed(view: Held): View {
   const { readings, memory, remember } = view;
+  const reasons = reasonsRead(view);
   return state(
     readings.held,
     ({ items, next }) => {
@@ -242,6 +256,8 @@ function listed(view: Held): View {
           hold: { acts: (picked) => onPicked({ picked, names }) },
           empty: empty("screen.held.none-on-page"),
         }),
+        // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+        reasons?.is === "refused" || reasons?.is === "unreached" ? state(reasons, () => together()) : null,
         turning("held", memory.turned, next, (turned) => remember({ turned, review: null })),
       );
     },
@@ -357,6 +373,9 @@ export const held: Screen<Reads, Memory> = {
         items.flatMap(({ askedFor: all }) => all.map(({ project }) => project)),
       ),
       aside: page("set_aside", turnedAside),
+      brought: each(page("held", turned), ({ items }) =>
+        items.length === 0 ? [] : [look(OPS.whyBroughtIn, { documents: items.map(({ held }) => held.document) })],
+      ),
       questions: look(OPS.questions, { states: null, about: null, project: null, after: null, limit: NAMED }),
       ...(subject !== null &&
         isQuestion(subject) && {

@@ -83,6 +83,9 @@
       "path": "packages/kernel/record-declared/test"
     },
     {
+      "path": "packages/kernel/record-forms"
+    },
+    {
       "path": "packages/kernel/record/test"
     },
     {
@@ -137,6 +140,9 @@
       "path": "packages/substrate/money/test"
     },
     {
+      "path": "packages/substrate/money-sums"
+    },
+    {
       "path": "packages/substrate/organisations/test"
     },
     {
@@ -159,6 +165,9 @@
     },
     {
       "path": "packages/substrate/policies/test"
+    },
+    {
+      "path": "packages/substrate/obligation-forms/test"
     },
     {
       "path": "packages/substrate/obligations/test"
@@ -365,7 +374,7 @@
       "path": "packages/slice/register-imports"
     },
     {
-      "path": "packages/slice/inquiry/test"
+      "path": "packages/slice/inquiry"
     },
     {
       "path": "packages/slice/question-reading"

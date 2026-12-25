@@ -10,6 +10,9 @@ import type { Finds } from "./picking.ts";
 /** An answer, with the reading of what was asked of it in turn. */
 export type With<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
 
+/** Readings, with what each entity is called that the figures they tell of are of. */
+export type WithSubjects<T> = T & { readonly called: Reading<Answer<"labelsOf">> | undefined };
+
 export type Text = Answer<"textOf">;
 export type Words = Answer<"readText">;
 export type Unread = Answer<"unreadOf">;
@@ -28,6 +31,8 @@ export type Reads = {
   readonly document: With<Answer<"heldDocument">, Versions>;
   /** The projects it is limited to that the member sees. */
   readonly limits: With<HeldDocument, Answer<"projectStanding">>;
+  /** Why it was brought in, with the documents that hold its data in a later or more final state. */
+  readonly brought: With<Answer<"whyBroughtIn">, HeldDocument>;
   readonly text: Text;
   readonly words: Words;
   readonly unread: Unread;
@@ -60,7 +65,9 @@ export type Reads = {
   /** The marked passage the member opened, with its words. */
   readonly piece: PieceRead;
   readonly typings: Answer<"typingsOf">;
-  readonly proposals: Answer<"openReadingProposals">;
+  readonly proposals: WithSubjects<Answer<"openReadingProposals">>;
+  /** What members stated of it under their own name. */
+  readonly stated: WithSubjects<Answer<"statedReadings">>;
   /** What reading it again would take, and what having pages transcribed would. */
   readonly rereading: Answer<"rereadCost">;
   readonly transcribing: Answer<"transcriptionCost">;
@@ -77,6 +84,8 @@ export type Reads = {
   readonly asserted: With<Answer<"asserted">, HeldDocument>;
   readonly drawn: With<Answer<"connectionsOf">, HeldDocument>;
   readonly placed: With<Answer<"connectionsOf">, Answer<"readTheme">>;
+  /** The matches with a posted copy that members recorded of it, on either side, those taken back too. */
+  readonly matched: With<Answer<"matchesRecorded">, HeldDocument>;
   readonly redactions: Answer<"redactionsOf">;
   /** Who watches its address, as far as the member sees; and what each act on it needs of them. */
   readonly watches: WithProjects<Answer<"watches">>;
@@ -103,7 +112,9 @@ export type ListName =
   | "pieces"
   | "typings"
   | "proposals"
+  | "stated"
   | "drawn"
+  | "matched"
   | "links"
   | "parts"
   | "seen"
@@ -144,6 +155,12 @@ export type Memory = {
    *  next begin empty. */
   readonly names: number;
   readonly testified: number;
+  /** Whether the member is writing why it was brought in, where that is asked for; and how many times they said so here,
+   *  by which the line for the next begins empty. */
+  readonly reasoning: boolean;
+  readonly reasoned: number;
+  /** What the member says of the document's figures, as far as they have. */
+  readonly stating: Stating;
   /** What is to be covered in a copy, as far as the member has said; how many times something was added to it, by which
    *  the fields for the next begin empty; and what was missing as they last pressed to add. */
   readonly covers: readonly Cover[];
@@ -157,9 +174,27 @@ export type Memory = {
   readonly expunged: Answer<"expungeDocument"> | null;
   /** Whether a public archive is asked to save what the watch being set up brings in. */
   readonly save: ArchiveSaveChoice;
+  /** Whether the member asked here for a watch and was told of one they may not see: that the address is watched. */
+  readonly watchUnseen: boolean;
 };
-/** A passage of the page: its key there, its place, and its words. */
-export type Chosen = { readonly key: string; readonly place: Placed; readonly text: string };
+/** A passage of the page: its key there, its place, and its words, as they are shown and as the document has them. */
+export type Chosen = {
+  readonly key: string;
+  readonly place: Placed;
+  readonly text: string;
+  readonly own: string;
+};
+/** The words that say what the figures count, for which period and how settled they are, each a passage of the page; the
+ *  part of the document that holds them, with its words where it is a passage, `null` for the whole; whom or where they are of; and how many times the member said so here, by which the fields for the next begin empty. */
+export type Stating = {
+  readonly measures: Chosen | null;
+  readonly period: Chosen | null;
+  readonly standing: Chosen | null;
+  readonly part: { readonly place: Placed; readonly words: string | null } | null;
+  readonly of: readonly { readonly id: string; readonly name: string }[];
+  readonly stated: number;
+};
+export const STATES_NOTHING: Stating = { measures: null, period: null, standing: null, part: null, of: [], stated: 0 };
 export type Opened =
   | { readonly is: "piece"; readonly address: string }
   | { readonly is: "part"; readonly digest: string }
@@ -194,6 +229,9 @@ export const BEGINS: Memory = {
   transcribe: null,
   names: NAMES,
   testified: 0,
+  reasoning: false,
+  reasoned: 0,
+  stating: STATES_NOTHING,
   covers: [],
   coversAdded: 0,
   coverMissing: null,
@@ -201,6 +239,7 @@ export const BEGINS: Memory = {
   translated: null,
   expunged: null,
   save: "team_setting",
+  watchUnseen: false,
 };
 
 /** What it takes to set another copy beside this one: the two told apart by when their source served them. */

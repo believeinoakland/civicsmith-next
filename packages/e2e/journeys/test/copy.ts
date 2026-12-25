@@ -16,6 +16,7 @@ const SETTINGS = {
   SEAL_KEY: "a key secrets are sealed under, of these walks",
   SOURCE_KEY: "a key callers are digested under, of these walks",
   KNOCK_KEY: "a key knockers are digested under, of these walks",
+  LINK_KEY: "a key removed links are marked under, of these walks",
 };
 
 /** What the fleet's scanner answers: that every file is clean, by signatures of today. */

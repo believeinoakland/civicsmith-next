@@ -91,6 +91,7 @@ import {
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
 } from "@civicsmith/substrate-money";
+import { MONEY_SUMS_PACKAGE, startMoneySums } from "@civicsmith/substrate-money-sums";
 import { type KindRegistration, type LayerRegistration, openNorms, registerLayer } from "@civicsmith/substrate-norms";
 import {
   OBLIGATIONS_PACKAGE,
@@ -734,24 +735,43 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   });
   const never = () => false;
   value(registerTimeHypothesisTest(time, never));
+  const whole: { ctx: CallContext | null } = { ctx: null };
   const money = value(
     startMoney({
       store: bound(MONEY_PACKAGE),
       ops: holdOf(MONEY_PACKAGE),
       dimension: dimensionOf(MONEY_PACKAGE),
       record: meaning(MONEY_PACKAGE),
-      scheduler: schedulerOf(MONEY_PACKAGE),
       work: workOf(MONEY_PACKAGE, MONEY_WORK_KINDS),
       entities,
       time,
       traverse,
       jurisdiction,
       fiscalYear: () => null,
-      contribute,
       clock,
     }),
   );
   value(registerMoneyHypothesisTest(money, never));
+  value(
+    startMoneySums({
+      store: bound(MONEY_SUMS_PACKAGE),
+      ops: holdOf(MONEY_SUMS_PACKAGE),
+      record: meaning(MONEY_SUMS_PACKAGE),
+      scheduler: schedulerOf(MONEY_SUMS_PACKAGE),
+      money,
+      entities,
+      time,
+      traverse,
+      jurisdiction,
+      fiscalYear: () => null,
+      contribute,
+      whole: () => {
+        if (whole.ctx === null) throw new Error("the whole object is not started yet");
+        return whole.ctx;
+      },
+      clock,
+    }),
+  );
   const contracts = value(
     startContracts(
       bound(CONTRACTS_PACKAGE),
@@ -877,7 +897,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     displayName: () => "Oakland Team",
     projects: owners,
   });
-  const whole: { ctx: CallContext | null } = { ctx: null };
   const { inquiries, reading, citing, ...family } = startQuestionFamily({
     holds,
     recordOf: meaning,
@@ -888,6 +907,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     contents,
     capturing,
     reviewing,
+    provenance,
     text,
     interpreting,
     sources,
@@ -903,6 +923,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     hidden,
     owners,
     activeMember,
+    everyProject: () => PROJECTS as unknown as readonly never[],
     ownMatter: (project) => here.ownMatters.has(project),
     demandKinds: () => ["records_act_order"],
     jurisdiction,

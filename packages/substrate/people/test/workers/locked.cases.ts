@@ -4,14 +4,14 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { type LockedRow, purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { expungeOfPerson, linkSourceToPerson, peopleLocked, type SourceLink, sourceLinksOf } from "../../contract.ts";
-import { entity, looked, TEAM, value, type World, world, wrote } from "./support.ts";
+import { entity, looked, type Options, TEAM, value, type World, world, wrote } from "./support.ts";
 
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const OPENED = "2026-12-24T09:00:00.000Z" as Instant;
 
 /** A world with one person and three sources that Ann and Bo may see. */
-async function linking(s: DurableObjectState) {
-  const w = await world(s);
+async function linking(s: DurableObjectState, options: Options = {}) {
+  const w = await world(s, options);
   const pat = await entity(w, "person", "Pat Lee");
   for (const source of ["SRC-1", "SRC-2", "SRC-3"]) w.sources.set(source, ["ann", "bo"]);
   const link = async (source: string, evidence: string, sight: readonly string[], ctx = w.ctx.ann) => {
@@ -25,6 +25,27 @@ const linksOf = (w: World, person: string, ctx: World["ctx"]["ann"]) =>
   looked<unknown, readonly SourceLink[], string>(w, sourceLinksOf, { source: null, person }, ctx);
 
 const evidence = (rows: readonly LockedRow[]) => rows.map(({ table, row }) => [table, row.evidence]);
+
+const DAY = 86_400_000;
+const evidenceOf = (links: readonly SourceLink[]) => links.map((one) => one.evidence);
+
+/** A Civicsmith in which the two were linked, and another, with a key of its own and all that was in the first but its
+ *  source part, in which they were linked again and that link expunged: Ann's part of each. */
+async function removedSince(s: DurableObjectState) {
+  const { w: first, pat, link } = await linking(s);
+  const item = { source: "SRC-1", person: pat };
+  await link("SRC-1", "The older one.", ["ann"]);
+  const older = peopleLocked(first.people).seen(first.ctx.ann);
+  await s.storage.deleteAll();
+  const { w, pat: same, link: linkThere } = await linking(s, { linkKey: "the key of the second installation" });
+  assert.equal(same, pat);
+  w.clock.advance(DAY);
+  await linkThere("SRC-1", "Linked again.", ["ann"]);
+  const again = peopleLocked(w.people).seen(w.ctx.ann);
+  await wrote(w, expungeOfPerson, { item, ground: UNLAWFUL });
+  const since = peopleLocked(w.people).seen(w.ctx.ann);
+  return { w, pat, older, again, since };
+}
 
 export const Cases = casesObject({
   // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
@@ -159,20 +180,140 @@ export const Cases = casesObject({
     await wrote(from, expungeOfPerson, { item, ground: UNLAWFUL });
     const said = seen(from.ctx.ann);
     for (const parts of [
+      [later, earlier],
+      [earlier, later],
+    ]) {
+      await s.storage.deleteAll();
+      const w = await world(s);
+      const { putBack } = peopleLocked(w.people);
+      for (const part of parts) assert.equal(putBack(part, OPENED), 0);
+      assert.deepEqual(evidenceOf(await linksOf(w, pat, w.ctx.ann)), ["Ann's, later."]);
+      assert.deepEqual(await linksOf(w, pat, w.ctx.bo), []);
+      await wrote(w, expungeOfPerson, { item, ground: UNLAWFUL });
+      assert.deepEqual(await linksOf(w, pat, w.ctx.ann), []);
+    }
+    // Ann's removal reaches Bo's link, which she never saw: it was made of the same two, and earlier.
+    for (const parts of [
       [later, earlier, said],
       [said, later, earlier],
     ]) {
       await s.storage.deleteAll();
       const w = await world(s);
       for (const part of parts) assert.equal(peopleLocked(w.people).putBack(part, OPENED), 0);
-      assert.deepEqual(await linksOf(w, pat, w.ctx.ann), []);
-      const read = await linksOf(w, pat, w.ctx.bo);
-      assert.deepEqual(
-        read.map((one) => one.evidence),
-        ["Bo's, earlier."],
-      );
-      await wrote(w, expungeOfPerson, { item, ground: UNLAWFUL }, w.ctx.bo);
-      assert.deepEqual(await linksOf(w, pat, w.ctx.bo), []);
+      assert.deepEqual([await linksOf(w, pat, w.ctx.ann), await linksOf(w, pat, w.ctx.bo)], [[], []]);
     }
   },
+
+  // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "an older part doesn't bring back a link of two who were linked again and that link expunged": async (s) => {
+    const { w, pat, older } = await removedSince(s);
+    assert.equal(peopleLocked(w.people).putBack(older, OPENED), 0);
+    assert.deepEqual(await linksOf(w, pat, w.ctx.ann), []);
+  },
+
+  // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "nor does it after a second move, whichever part is opened first": async (s) => {
+    const { pat, older, since } = await removedSince(s);
+    for (const parts of [
+      [older, since],
+      [since, older],
+    ]) {
+      await s.storage.deleteAll();
+      const w = await world(s, { linkKey: "the key of the third installation" });
+      for (const part of parts) assert.equal(peopleLocked(w.people).putBack(part, OPENED), 0);
+      assert.deepEqual(await linksOf(w, pat, w.ctx.ann), []);
+    }
+  },
+
+  // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+  "a link of the same two made after the one expunged stays, whichever part is opened first": async (s) => {
+    const { w, pat, older, since } = await removedSince(s);
+    w.clock.advance(DAY);
+    const later = { source: "SRC-1", person: pat, evidence: "Made knowing.", sight: ["ann"] };
+    await wrote(w, linkSourceToPerson, later);
+    assert.equal(peopleLocked(w.people).putBack(older, OPENED), 0);
+    assert.deepEqual(evidenceOf(await linksOf(w, pat, w.ctx.ann)), ["Made knowing."]);
+    const last = peopleLocked(w.people).seen(w.ctx.ann);
+    for (const parts of [
+      [older, last, since],
+      [since, last, older],
+    ]) {
+      await s.storage.deleteAll();
+      const there = await world(s);
+      for (const part of parts) assert.equal(peopleLocked(there.people).putBack(part, OPENED), 0);
+      assert.deepEqual(evidenceOf(await linksOf(there, pat, there.ctx.ann)), ["Made knowing."]);
+    }
+  },
+
+  // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+  "a link made anew after the one expunged stays wherever it travels, though the clock says it is no later": async (
+    s,
+  ) => {
+    for (const behind of [0, -5000]) {
+      await s.storage.deleteAll();
+      const { w: from, pat, link } = await linking(s);
+      const item = { source: "SRC-1", person: pat };
+      await link("SRC-1", "Expunged.", ["ann"]);
+      await wrote(from, expungeOfPerson, { item, ground: UNLAWFUL });
+      from.clock.advance(behind);
+      await wrote(from, linkSourceToPerson, { ...item, evidence: "Made knowing.", sight: ["ann"] });
+      const part = peopleLocked(from.people).seen(from.ctx.ann);
+      await s.storage.deleteAll();
+      const w = await world(s);
+      assert.equal(peopleLocked(w.people).putBack(part, OPENED), 0);
+      assert.deepEqual(evidenceOf(await linksOf(w, pat, w.ctx.ann)), ["Made knowing."]);
+    }
+  },
+
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "a part with two thousand links and as many removals opens within what one storage operation may take": async (s) => {
+    const { w, pat, link } = await linking(s);
+    const { seen, putBack } = peopleLocked(w.people);
+    await link("SRC-1", "Kept.", ["ann"]);
+    const [kept] = seen(w.ctx.ann) as readonly [LockedRow];
+    await link("SRC-2", "Expunged.", ["ann"]);
+    await wrote(w, expungeOfPerson, { item: { source: "SRC-2", person: pat }, ground: UNLAWFUL });
+    const removed = seen(w.ctx.ann).find(({ row }) => row.evidence === undefined) as LockedRow;
+    const like = ({ table, key, row }: LockedRow, at: number, other: LockedRow["row"]): LockedRow => {
+      const version = `${key.slice(0, -6)}${900_000 + at}`;
+      return { table, key: version, row: { ...row, ...other, version } };
+    };
+    const many = Array.from({ length: 2000 }, (_, at) => at);
+    const part = [
+      ...many.map((at) => like(kept, at, { source: `SRC-${10 + at}` })),
+      ...many.map((at) => like(removed, 2000 + at, { key: at.toString(16).padStart(64, "5") })),
+    ];
+    assert.equal(putBack(part, OPENED), 0);
+    assert.equal((await linksOf(w, pat, w.ctx.ann)).length, 2001);
+  },
+
+  // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+  "once the installation's key was replaced a removal keeps out its own link alone, until a part brings its fingerprint":
+    async (s) => {
+      const { pat, older, again, since } = await removedSince(s);
+      const w = await world(s, { linkKey: "a key in place of the second one" });
+      const { seen, putBack } = peopleLocked(w.people);
+      const unopened = seen(w.ctx.ann);
+      assert.deepEqual(
+        unopened.map(({ row }) => [row.print, row.key]),
+        [[null, null]],
+      );
+      assert.equal(putBack(older, OPENED), 0);
+      assert.deepEqual(evidenceOf(await linksOf(w, pat, w.ctx.ann)), ["The older one."]);
+      for (const { parts, left } of [
+        { parts: [unopened, again], left: [] },
+        { parts: [unopened, older], left: ["The older one."] },
+        { parts: [older, unopened], left: ["The older one."] },
+      ]) {
+        await s.storage.deleteAll();
+        const last = await world(s);
+        const there = peopleLocked(last.people);
+        for (const part of parts) assert.equal(there.putBack(part, OPENED), 0);
+        assert.deepEqual(evidenceOf(await linksOf(last, pat, last.ctx.ann)), left);
+        assert.equal(there.putBack(since, OPENED), 0);
+        assert.deepEqual(await linksOf(last, pat, last.ctx.ann), []);
+      }
+    },
 });

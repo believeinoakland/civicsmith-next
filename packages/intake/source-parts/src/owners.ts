@@ -15,12 +15,12 @@ export const registerLockedOwner: typeof C.registerLockedOwner = (handle, owner)
 };
 export const lockedOwners: typeof C.lockedOwners = (handle) => State.of(handle).owners.map(({ owner }) => owner);
 
-/** Whether the call may see something of a source, or may hold a part of a copy put back that says so, is kept here and
- *  is closed. */
+/** Whether the call may see something that leaves locked, or may hold a part of a copy put back that says so, is kept
+ *  here and is closed. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export function seesSomething(state: State, ctx: CallContext): boolean {
   const closed = sql`SELECT 1 AS closed FROM ${PUT_BACK} p WHERE EXISTS (SELECT 1 FROM ${PART_PAGE} g WHERE g.copy = p.copy) AND NOT EXISTS (SELECT 1 FROM ${OPENED} o WHERE o.copy = p.copy AND o.member = ${ctx.caller}) LIMIT 1`;
-  const seen = state.owners.some((owner) => owner.seen(ctx).some(saysSomething));
+  const seen = state.owners.some((owner) => owner.seesAny?.(ctx) ?? owner.seen(ctx).some(saysSomething));
   return seen || state.row(closed) !== null;
 }
 

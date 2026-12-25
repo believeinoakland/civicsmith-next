@@ -123,11 +123,11 @@ export function line(
     ground = null,
   }: { by: Actor | null; at: Instant; v?: number | null; ground?: ExpungeGround | null },
 ): void {
-  const { on = null, reason = null, words = null, wait = null, over = null } = said;
+  const { on = null, reason = null, words = null, wait = null, suggestion = null } = said;
   const stood = on?.stood == null ? null : packed(state, on.target, on.stood);
   const [row] = runIn(
     tx,
-    sql`INSERT INTO ${ACT} (question, did, by_actor, at, leg, target, stood, v, wait, over, ground, worded) VALUES (${question}, ${did}, ${by}, ${at}, ${on?.leg ?? null}, ${written(on?.target)}, ${stood}, ${v}, ${wait}, ${over}, ${written(ground)}, ${reason === null && words === null ? 0 : 1}) RETURNING place`,
+    sql`INSERT INTO ${ACT} (question, did, by_actor, at, leg, target, stood, v, wait, proposal, over, limited, stands, ground, worded) VALUES (${question}, ${did}, ${by}, ${at}, ${on?.leg ?? null}, ${written(on?.target)}, ${stood}, ${v}, ${wait}, ${suggestion?.proposal ?? null}, ${suggestion?.over ?? null}, ${suggestion === null ? null : JSON.stringify(suggestion.limited)}, ${suggestion === null ? null : suggestion.stands ? 1 : 0}, ${written(ground)}, ${reason === null && words === null ? 0 : 1}) RETURNING place`,
   );
   if (reason !== null || words !== null)
     runIn(

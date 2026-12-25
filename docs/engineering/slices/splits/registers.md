@@ -1,6 +1,6 @@
 # Splitting `slice/registers`
 
-> **The contracts are in [`contracts/`](contracts/)** (604), and they hold where this drawing says otherwise. `registers` came to 90 KB, and the rule on a register's files (713) made it larger, so it is cut once more, with `slice/register-list` beneath it: [`register-list.md`](register-list.md), which Bob is to see first. `filterFault` is `filterFor`; the files' forms and what is left out of a cell stand in `found/register-files`.
+> **The contracts are in [`contracts/`](contracts/)** (604), and they hold where this drawing says otherwise. `registers` came to 90 KB, and the rule on a register's files (713) made it larger, so it is cut once more, with `slice/register-list` beneath it: [`register-list.md`](register-list.md), to which Bob has agreed (item 770). `filterFault` is `filterFor`; the files' forms and what is left out of a cell stand in `found/register-files`.
 
 > **Mended on reading all the drawings together, 24 December 2026.** `slice/registers` would be the largest source written by one builder beside so large a contract (310 KB, 74). The cut named below is therefore made at once: a pure package, here called `found/register-files`, opens a register's file, unpacks and decodes it, parts it into rows and takes contacts out (about 80 KB of source, 15 of contract; an estimate). `openRegisterFile` and part of `arrivingRow` then rest on it. `register-imports` takes its turns from `slice/follow-readings`, the act of following from `slice/following`, the pause from `slice/standing-acts`.
 
@@ -79,7 +79,7 @@ T1, T5, T6 and T7 are moved in `register-imports`, T2 to T4 in `registers`.
 - How `register-imports` learns that a file was released. It asks at each turn of the one alarm; a reading may then end a turn later than today.
 - Tables change owner. If any copy of a team's data must survive the rewriting, its rows need moving; I found nothing that says whether one does.
 
-**For Bob:** nothing from the split. No answer, refusal or screen changes. Three points of the design stand as they did: refusing an older file (A3, open in the viewer as `q85w3kpdt`) and A5, A7.
+**For Bob:** nothing from the split. No answer, refusal or screen changes. Two points of the design stand as they did, A5 and A7; the third, refusing an older file (A3), Bob has turned down (item 713).
 
 ---
 

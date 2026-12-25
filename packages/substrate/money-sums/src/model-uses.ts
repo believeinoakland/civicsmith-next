@@ -1,0 +1,87 @@
+// What this package's ops tell a model: each op's purpose and the shape its parser takes, by the op's name, in English no
+// member reads. An op that admits the assistant and has no entry here fails as it is declared.
+import { figureStandings } from "@civicsmith/found-calc";
+import { civilPeriodUnits } from "@civicsmith/found-civil-time";
+import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
+
+const { either, list, orNull, record, text, whole, word } = shapes;
+
+const after = orNull(text("The position the page before answered as `next`, or null for the first page."));
+const limit = (most: number) => whole("How many to answer at most.", { least: 1, most });
+const fact = text("The money fact's id.");
+
+const over = either("The period.", [
+  record("A calendar period.", {
+    unit: word(
+      "Its unit.",
+      civilPeriodUnits.filter((unit) => unit !== "fiscal_year"),
+    ),
+  }),
+  record("A body's fiscal year.", {
+    unit: word("A fiscal year.", ["fiscal_year"]),
+    body: text("The body, as its jurisdiction's profile names it; * for every body's."),
+  }),
+  record("A period named by its two days.", {
+    unit: word("Named.", ["named"]),
+    start: text("Its first day, YYYY-MM-DD."),
+    end: text("Its last day, YYYY-MM-DD."),
+  }),
+]);
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+const chosen = orNull(
+  record(
+    "What the member chose for this answer alone; null where they chose nothing. Never choose for them: what waits for a choice is told to them.",
+    {
+      states: orNull(
+        either("Which state counts where a figure is held in several; null where nothing was chosen.", [
+          record("The latest, by the sources' own dates.", { by: word("The latest.", ["latest"]) }),
+          record("That of a standing.", {
+            by: word("A standing.", ["standing"]),
+            standing: word("The standing.", figureStandings),
+          }),
+        ]),
+      ),
+      facts: list("The ids of states chosen by themselves, one for a figure at most.", fact, { most: 500 }),
+      resolution: orNull(
+        either("Over which period facts are added; null for each at its own.", [
+          record("Each at its own period.", { by: word("Natural.", ["natural"]) }),
+          record("Over a longer period.", {
+            by: word("Whether the member asked for it, or accepted one that was suggested.", ["asked", "accepted"]),
+            over,
+          }),
+        ]),
+      ),
+    },
+  ),
+);
+
+/** What each op tells a model, by the op's name. */
+export const modelUses: Readonly<Record<string, ModelUse>> = {
+  money_summable: {
+    purpose:
+      "Find whether some money facts may be added together: which of them count, which are left out, what has to be settled first, and if not, why. It answers no total.",
+    args: record("The facts.", { facts: list("Their ids.", fact, { most: 500 }), chosen }),
+  },
+  money_reconcile: {
+    purpose:
+      "Compare two money facts: how they differ, and whether they state one figure, with the earlier of the two.",
+    args: record("The two facts.", { a: fact, b: text("The other fact's id.") }),
+  },
+  contract_checks: {
+    purpose: "Check the amounts held for a contract against one another, such as payments over the sum committed.",
+    args: record("The contract.", { contract: text("The contract's entity id."), chosen }),
+  },
+  flow_checks: {
+    purpose: "Check the amounts held for one instance of a declared flow against one another.",
+    args: record("The instance.", {
+      progression: text("The declared flow's key."),
+      entity: text("The entity id of the instance."),
+      chosen,
+    }),
+  },
+  detectors: { purpose: "Read the detectors that look for unusual money facts.", args: record("Nothing.", {}) },
+  detector_results: {
+    purpose: "List what the detectors switched on for a project noticed. Each is a prompt to look, not a finding.",
+    args: record("The project.", { project: text("The project's id."), after, limit: limit(500) }),
+  },
+};

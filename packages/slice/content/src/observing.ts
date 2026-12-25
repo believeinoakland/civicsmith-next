@@ -53,6 +53,7 @@ import {
   CONTENT_PAGE_MAX,
   headOf,
   isKeepable,
+  isRecordReason,
   json,
   jsonOrNull,
   OBSERVATION_MAX,
@@ -366,7 +367,7 @@ export function openObservation(
 ): Outcome<ObservationShown, ObservationUnknown | NotTheAuthor | NotAnOwner | OpenAlready | WordsMalformed> {
   const refused = whyNotOpened(state, ctx, observation);
   if (refused !== null) return refuse(refused);
-  if (!said(reason)) return refuse("words_malformed");
+  if (!isRecordReason(reason)) return refuse("words_malformed");
   const id = observation as Id<string>;
   state.write(ctx.caller, (tx) => {
     const opened = releaseRestriction(state.given.record, tx, ctx, { bundle: id, reason: lineOf(reason) });
@@ -414,7 +415,7 @@ export function withdrawObservation(
 ): Outcome<ObservationShown, ObservationUnknown | NotTheAuthor | WithdrawnAlready | WordsMalformed> {
   const refused = whyNotWithdrawn(state, ctx, observation);
   if (refused !== null) return refuse(refused);
-  if (!said(reason)) return refuse("words_malformed");
+  if (!isRecordReason(reason)) return refuse("words_malformed");
   const source = observation as Id<string>;
   state.write(ctx.caller, (tx) => {
     add(tx, OBSERVED_WITHDRAWN, {

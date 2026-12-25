@@ -1,6 +1,6 @@
 // The slots higher packages fill at startup, and what analysis offers through its handle: the reads of the packages
 // above (grade facts, a calculation for a case, stalings) and the source a slot of a lower package is filled with.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { HypothesisTest, SlotClosed } from "@civicsmith/substrate-datasets";
 import type { OccurrenceEvidence } from "@civicsmith/substrate-obligations";
@@ -8,6 +8,7 @@ import type {
   Analysis,
   CalculationForCase,
   GradeFacts,
+  InputDocuments,
   RecomputeStatus,
   Staled,
   StalePosition,
@@ -22,6 +23,13 @@ export function registerHypothesisTest(analysis: Analysis, test: HypothesisTest)
   const state = AnalysisState.of(analysis);
   if (state.served || state.hypothesis !== null) return refuse("slot_closed");
   state.hypothesis = test;
+  return accept(true);
+}
+
+export function registerAccountTest(analysis: Analysis, test: (id: Id<string>) => boolean): Outcome<true, SlotClosed> {
+  const state = AnalysisState.of(analysis);
+  if (state.served || state.account !== null) return refuse("slot_closed");
+  state.account = test;
   return accept(true);
 }
 
@@ -41,7 +49,12 @@ export function gradeFactsOf(
   ctx: CallContext,
   id: unknown,
 ): Outcome<
-  { readonly grade: GradeFacts; readonly accepted: boolean; readonly status: RecomputeStatus },
+  {
+    readonly grade: GradeFacts;
+    readonly accepted: boolean;
+    readonly status: RecomputeStatus;
+    readonly restsOn: () => readonly InputDocuments[];
+  },
   "calculation_unknown"
 > {
   return gradeFactsOfRun(AnalysisState.of(analysis).serve(), ctx, id);

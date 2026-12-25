@@ -1,11 +1,11 @@
 # How `kernel/record` is split a second time
 
-*Paper only, 25 December 2026, under rulings 528 and 529. The first cut, which took out `kernel/record-declared` and `kernel/passages`, is in [`record.md`](record.md) and stands on `main`. Measured from `contract.ts` on `main` (96,463 bytes, bound to its code). The whole contract was read, and which source file reads which table. Both contracts below were put together by script from today's text and measured. No second reader has read this drawing. Bob is to see it before anything is built from it.*
+*Paper only, 25 December 2026, under rulings 528 and 529. The first cut, which took out `kernel/record-declared` and `kernel/passages`, is in [`record.md`](record.md) and stands on `main`. Measured from `contract.ts` on `main` (96,463 bytes, bound to its code). The whole contract was read, and which source file reads which table. Both contracts below were put together by script from today's text and measured. Bob has agreed to it (`qdpvwq3f9`, item 770), and it is built (748): the contracts came to 65,216 and 35,793 bytes.*
 
 **In short**
 - **Two packages:** `kernel/record` **65 KB** (every act and every read, all 14 tables) and, beneath it, `kernel/record-forms` **36 KB** (what each act is asked and answers, and the codes it refuses with).
 - **Nobody who uses the record changes a line.** The record passes the forms on, as it does with `kernel/record-declared`. No code moves, no table, and nothing a member sees.
-- **Why now:** the mend of the reasons that nothing can cut (`n0bhe129h`), written out to be measured, adds 3,560 bytes. With what pull request 688 adds, that makes 100,036 undivided. After the cut it makes 68 and 36.5.
+- **Why:** the package stood 3.5 KB under the limit. A mend of the reasons that nothing can cut (`n0bhe129h`) would have added 3,560 bytes, and 100,036 undivided. By Bob's answer (item 769 (e)) it isn't built: such a reason is refused (749).
 - **Worst cost:** the source stays whole (262 KB, and 342 KB of tests), and an act whose form changes is changed in two contracts.
 - **One job,** with a blind reader. No wave waits for it.
 
@@ -55,7 +55,7 @@ One direction: `kernel/record-declared`, then `kernel/record-forms`, then `kerne
 | Asked | Where it goes | Bytes |
 |---|---|---|
 | `n0bhe129h`: a member's reasons that the record itself keeps (of a move, a limit, an opening, a deletion; with the note of a re-evaluation, an annotation's text and its answer), cut as `cutEdgeNotes` cuts. `n8texng9k`, named in `fc-edge-notes.md` (in git), is the same need noted earlier; only the first is among the open notices | an item beside `cutEdgeNotes`, in `kernel/record`; what it is asked, and how the history tells of it, in the forms | 2.8 and 0.8, as written out |
-| `n07n6945f` and `n41zqmz2g` | pull request 688, open: two comments and some code, no new item | 13 |
+| `n07n6945f` and `n41zqmz2g` | 688, merged: two comments and some code, no new item | 13 |
 | waves 7 to 14, and the six packages | nothing: no contract on paper in [`contracts/`](contracts/) takes an item that the record doesn't have, and the pages in `port/owed/` ask for none | 0 |
 | [`OWED.md`](../port/OWED.md): `documentOutside` for many documents at once | `kernel/passages`, with one item here, if anybody meets it as slow | about 0.9 |
 
@@ -71,18 +71,14 @@ The words of that item are a measure and no contract. Two things for whoever wri
 - **The canon:** one new entry in `hx5g53` for the package, and the sentence in `3va2xz` that names what is passed on.
 - **The bill:** a changed file in `kernel/record` makes `ci` run the tests of everything above it once. That is the same for a change of one line, so the cut is best landed where that run is paid for already.
 
-## When it is built
+## How it was built
 
-One job: the two contracts, the package's frame, the lists of `edge/words`. A blind reader then checks that every item stands in one contract word for word. It is moved, not written, and there is no code to follow it.
+In 748, one job: the two contracts, the package's frame, the lists of `edge/words`. A blind reader then checks that every item stands in one contract word for word. It is moved, not written, and there is no code to follow it.
 
-- **After pull request 688,** which changes `cutEdgeNotes`.
-- **Best in one pull request with the mend of `n0bhe129h`,** if Bob wants those reasons cut: `ci` then runs once for both. The packages that call the new item (`intake/capture`, `intake/review`, `intake/withholding`, `slice/registers`) follow in their own job.
-- **If they are not to be cut,** beside `six-pieces-2-owed`, which also waits for 688 and changes `kernel/authority` and `kernel/credentials`, beneath much the same packages.
-- **It holds nothing up:** no wave needs it, and no branch now being written changes these contracts. Until it is done, nothing is added to `kernel/record` but what 688 brings.
 - **Where it would be cut again:** `kernel/record` at 90, by the last row of the comparison, the tables beneath; the forms at 90, between what changes the record and what reads it. Both are far off.
 - *Tests worth writing first:* none. The compiler tells a form that is missing, and the tests of the acts stand unchanged.
 
-*For Bob:* he has agreed (`qdpvwq3f9`, item 770 (a)). The mend of `n0bhe129h` falls away, so the cut goes by itself. The canon has the new package as `2aj85f`. No member sees a difference.
+*For Bob:* he has agreed (`qdpvwq3f9`, item 770 (a)). The canon has the new package as `2aj85f`. No member sees a difference.
 
 ## The full assignment
 

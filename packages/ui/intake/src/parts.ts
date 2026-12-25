@@ -52,6 +52,8 @@ export const FIND = {
   findIn: ["app", "find-in", ":subject", ":within"],
   registers: ["app", "registers", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
+/** The address of Your team (`ui/settings`, whose contract states it), where a member opens their part of a copy. */
+export const TEAM = ["app", "team", ":subject"] as const;
 /** The way to the public registers, for the project the member came from. */
 export const toRegisters = (project: string | null): View =>
   row({
@@ -112,6 +114,23 @@ export const earlierMissing = (parts: Reading<SourcePartStanding>): View =>
     none: ({ copies }) => copies.length === 0,
     empty: together(),
   });
+
+/** What stands where something of a source is removed for good: once a complete copy was put back, that a part of it which
+ *  nobody has opened may hold it still, and won't bring it back. It goes by the copies alone, never by whose part is open. */
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+export const partMayHold = (parts: Reading<SourcePartStanding>): View =>
+  state(parts, () => layout("note", said("screen.intake.part-may-hold")), {
+    none: ({ copies }) => copies.every(({ kind }) => kind !== "complete"),
+    empty: together(),
+  });
+
+/** The way to where a member opens their own part of a copy, while one is here that they haven't opened whole: it goes by
+ *  their own part and says nothing of another's. */
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+export function toOwnPart(parts: Reading<SourcePartStanding> | undefined): View | null {
+  const own = parts?.is === "read" ? parts.value.copies.find(({ kept, opened }) => kept && opened === null) : undefined;
+  return own === undefined ? null : link(screenAddress(TEAM, { subject: own.copy }), said("screen.source.open-part"));
+}
 
 // ---- a document ----
 

@@ -18,9 +18,10 @@ import {
   heldDocument,
   linksOf,
   linkVerdicts,
+  reviewLocked,
   reviewRebuild,
 } from "../../contract.ts";
-import { bytesOf, codeOf, MINUTE, stateful, TIPS, value, type Who, type World, world } from "./world.ts";
+import { bytesOf, codeOf, DUES, MINUTE, stateful, TIPS, value, type Who, type World, world } from "./world.ts";
 
 const PAGE = "https://city.example.org/minutes/may";
 const SEAL = "https://city.example.org/seal.png";
@@ -251,7 +252,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(await w.done("bo", linkVerdicts, { document, index: 1 }), verdicts);
     assert.deepEqual(value(await digested(w, document)), digests);
-    // The words of the account stayed behind, and that it was given did not.
+    // The words of the account are in no part that was opened, and that it was given came along.
     const accounts = await w.done("ann", captureAccounts, { document });
     assert.deepEqual(
       accounts.map(({ by, words, signature, key: own }) => [by, words, signature, own]),
@@ -259,4 +260,74 @@ export const Cases = casesObject({
     );
     assert.equal(wholenessOf(w.gathering, [document])[0]?.partsHeld, 2);
   },
+
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "in a copy put back an account's words come back with a part, for whoever sees its document, but for what was removed":
+    async (state, env) => {
+      const old = await world(state, env);
+      const [lease, dues, slip, list] = [
+        await old.bring("ann", "a lease"),
+        await old.bring("ann", "of dues", { limitedTo: [DUES] }),
+        await old.bring("ann", "a slip"),
+        await old.bring("ann", "a list"),
+      ];
+      await old.account("ann", lease, "The clerk copied it.");
+      await old.account("ann", lease, "It was the second copy.");
+      await old.account("ann", dues, "Cy lent it to me.");
+      await old.account("ann", slip, "I found it.");
+      await old.account("ann", list, "A friend wrote it.");
+      const offered = reviewLocked(old.reviewing);
+      const counted = offered.expungings();
+      await old.purge(list);
+      assert.ok(offered.expungings() > counted, "a purge of one document is counted");
+
+      const words = (part: ReturnType<typeof offered.seen>) => part.map(({ row }) => row.words).sort();
+      const ann = await old.as("ann");
+      const part = offered.seen(ann);
+      const open = ["I found it.", "It was the second copy.", "The clerk copied it."];
+      assert.deepEqual(words(part), ["Cy lent it to me.", ...open]);
+      assert.deepEqual(offered.seen({ ...ann, session: null, away: true }), part);
+      assert.deepEqual(words(offered.seen(await old.as("bo"))), open);
+      for (const [who, sees] of [["bo", true] as const, ["assistant", false] as const, ["scheduler", false] as const]) {
+        const ctx = await old.as(who);
+        assert.deepEqual([offered.seesAny?.(ctx), offered.seen(ctx).length > 0], [sees, sees], who);
+      }
+      const given = await old.done("cy", captureAccounts, { document: lease });
+      const limited = await old.done("cy", captureAccounts, { document: dues });
+
+      const copy = takeCopy(kernelStore, state, old.store, "@civicsmith/slice-export");
+      await state.storage.deleteAll();
+      const w = await world(state, env);
+      putBack(kernelStore, w.store, "@civicsmith/slice-restore", copy);
+      w.wait(60 * MINUTE);
+      const told = async (who: Who, document: string) => value(await w.ask(who, captureAccounts, { document }));
+      const closed = given.map((one) => ({ ...one, words: null, signature: null }));
+      assert.deepEqual(await told("cy", lease), closed);
+      const back = reviewLocked(w.reviewing);
+      assert.equal(back.seesAny?.(await w.as("ann")), false);
+      await w.expunge(slip);
+
+      const [unread] = part.map((one) => ({ ...one, row: { ...one.row, since: "a later release" } }));
+      assert.ok(unread);
+      const opened = w.now();
+      // An account of the same number that another gave, or at another time, isn't the one the words are of.
+      const others = part.map((one) => ({ ...one, row: { ...one.row, at: opened, words: "Of another." } }));
+      assert.equal(back.putBack([unread, ...others], opened), 1);
+      assert.deepEqual(await told("cy", lease), closed);
+      for (const _ of ["once", "again"]) {
+        assert.equal(back.putBack(part, opened), 0);
+        assert.deepEqual(await told("cy", lease), given);
+        assert.deepEqual(await told("cy", dues), limited);
+        assert.equal(codeOf(await w.ask("bo", captureAccounts, { document: dues })), "document_unknown");
+        assert.deepEqual(
+          words(back.seen(await w.as("ann"))),
+          words(part).filter((one) => one !== "I found it."),
+        );
+      }
+      const before = back.expungings();
+      await w.expunge(lease);
+      assert.ok(back.expungings() > before);
+    },
 });

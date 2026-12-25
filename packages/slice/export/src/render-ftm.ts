@@ -113,7 +113,7 @@ type EventTold = Loose & {
 };
 
 /** An event as an item states it beside its standard's fields. A place held only in a document's words is withheld. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function eventTold(source: Source, event: Event, participants: readonly Json[]): EventTold {
   if (event.where !== null && "stated" in event.where) source.withhold(event.id, "place_in_words");
   const where = event.where !== null && "entity" in event.where ? source.refer(event.id, event.where.entity) : null;

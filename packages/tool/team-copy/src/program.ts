@@ -13,9 +13,9 @@ type Asked =
   | { readonly does: "put-back"; readonly folder: string; readonly asked: PutBackAsked }
   | { readonly does: "let-in"; readonly folder: null; readonly asked: LetInAsked };
 
-/** The options each command takes; `render` may be given again. */
+/** The options each command takes; `render` may be given again, and `complete` stands alone. */
 const OPTIONS: Readonly<Record<string, readonly string[]>> = {
-  take: ["from", "reason", "render"],
+  take: ["from", "reason", "complete", "render"],
   check: ["fingerprint"],
   "put-back": ["to", "reason", "fingerprint"],
   "let-in": ["to", "reason"],
@@ -27,10 +27,13 @@ function readArguments([does = "", folder, ...rest]: readonly string[]): Asked |
   const allowed = Object.hasOwn(OPTIONS, does) ? OPTIONS[does] : undefined;
   if (allowed === undefined || folder === undefined || folder === "" || folder.startsWith("--")) return null;
   const given = new Map<string, string[]>();
-  for (let at = 0; at < rest.length; at += 2) {
-    const [option = "", value] = [rest[at]?.replace(/^--/, ""), rest[at + 1]];
-    if (!rest[at]?.startsWith("--") || !allowed.includes(option) || value === undefined) return null;
+  for (let at = 0; at < rest.length; at += 1) {
+    const option = rest[at]?.replace(/^--/, "") ?? "";
+    if (!rest[at]?.startsWith("--") || !allowed.includes(option)) return null;
     if (option !== "render" && given.has(option)) return null;
+    if (option !== "complete") at += 1;
+    const value = option === "complete" ? "" : rest[at];
+    if (value === undefined) return null;
     given.set(option, [...(given.get(option) ?? []), value]);
   }
   const one = (option: string): string | null => given.get(option)?.[0] ?? null;
@@ -46,7 +49,8 @@ function readArguments([does = "", folder, ...rest]: readonly string[]): Asked |
   if (does === "let-in") return { does, folder: null, asked: { address, reason, member: folder } };
   const formats = given.get("render") ?? [];
   if (!formats.every((format) => Object.hasOwn(RENDERING_FORMATS, format))) return null;
-  return { does: "take", folder, asked: { address, reason, formats: formats as readonly RenderingFormat[] } };
+  const kind = given.has("complete") ? "complete" : "reduced";
+  return { does: "take", folder, asked: { address, reason, kind, formats: formats as readonly RenderingFormat[] } };
 }
 
 // canon:hv0erp — An export carries its own manifest and is checked on both sides

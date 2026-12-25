@@ -37,10 +37,10 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { quoteOf } from "./citing.ts";
-import { WHOLE_DOCUMENT } from "./mending.ts";
 import { OPS } from "./ops.ts";
 import {
   alsoLeftOut,
+  documentAmong,
   documentAt,
   fileWith,
   heldWhy,
@@ -51,9 +51,11 @@ import {
   sentences,
   sizeOf,
   space,
+  turning,
+  WHOLE_DOCUMENT,
 } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
-import type { Cover, DocumentView, Memory, Reads } from "./seen.ts";
+import { type Cover, type DocumentView, type Memory, type Reads, turnedIn, turner } from "./seen.ts";
 
 // ---- outside evidence of when it existed ----
 
@@ -164,15 +166,79 @@ function whoIssued(view: DocumentView, { document, capture }: HeldDocument): Vie
   );
 }
 
-/** Saying that the copy in hand and one that was posted are the same. */
+type Matched = Reads["matched"]["given"]["items"][number];
+/** The other document of a match. */
+export const matchedWith = ({ held, posted }: Pick<Matched, "held" | "posted">, document: string): string =>
+  held === document ? posted : held;
+
+/** One match: with which document, who recorded it, when and in what words; and taking it back, or who did, when and
+ *  why. */
+// canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
+function matchRow(view: DocumentView, one: Matched, read: Reads["matched"]["each"], document: string): RowParts {
+  const { held, posted, by, at, reason, withdrawn } = one;
+  return {
+    key: `match-${held}-${posted}-${at}`,
+    mark: withIcon(withdrawn === null ? "accepted" : "sever"),
+    words: documentAmong(matchedWith(one, document), read),
+    beneath: [said({ key: "screen.document.matched-by", values: { member: by } }), moment(at)],
+    says: together(
+      written(reason),
+      withdrawn === null
+        ? null
+        : paragraph(
+            said({ key: "screen.document.match-taken-back", values: { member: withdrawn.by } }),
+            space,
+            moment(withdrawn.at),
+            called(": "),
+            written(withdrawn.reason),
+          ),
+    ),
+    ...(withdrawn === null &&
+      view.offers(OPS.withdrawMatch) && {
+        end: act(OPS.withdrawMatch, {
+          key: `${held}-${posted}`,
+          tone: "quiet",
+          args: ({ reason: why }) => ({ held, posted, reason: why }),
+        }),
+      }),
+  };
+}
+/** The matches recorded of the document, on whichever side of them it stands: those that count, and beneath them those
+ *  taken back. */
+function matchesOf(view: DocumentView, document: string): View {
+  const turned = turnedIn(view.memory, "matched");
+  return state(view.readings.matched, ({ given: { items, next }, each }) => {
+    const rows = (all: readonly Matched[]): View | null =>
+      all.length === 0 ? null : layout("sheet", ...all.map((one) => row(matchRow(view, one, each, document))));
+    const back = rows(items.filter(({ withdrawn }) => withdrawn !== null));
+    return together(
+      rows(items.filter(({ withdrawn }) => withdrawn === null)),
+      back === null ? null : together(layout("note", said("screen.document.matches-taken-back")), back),
+      items.length === 0 && turned.length > 0 ? empty("screen.document.none-on-page") : null,
+      turning("matched", turned, next, turner(view, "matched")),
+    );
+  });
+}
+
+/** Saying that the copy in hand and one that was posted are the same, and what members said so of either. A document that
+ *  can't be matched from here, and was matched with none that the member may see, shows nothing of it. */
 function matches(view: DocumentView, { document, grade: { rests } }: HeldDocument): View | null {
-  if (!(rests === "member" || rests === "in_person") || !view.offers(OPS.corroborateCopy)) return null;
+  const { matched } = view.readings;
+  if (!(rests === "member" || rests === "in_person") || !view.offers(OPS.corroborateCopy)) {
+    const isNone =
+      matched.is === "waiting" ||
+      (matched.is === "read" &&
+        matched.value.given.items.length === 0 &&
+        turnedIn(view.memory, "matched").length === 0);
+    return isNone ? null : fold("corroborate", "screen.document.matched", matchesOf(view, document));
+  }
   const posted = chosenFor(view.memory, "posted");
   return fold(
     "corroborate",
     "screen.document.corroborate",
     layout(
       "stack",
+      matchesOf(view, document),
       layout("note", said("screen.document.corroborate-says")),
       finder(view, {
         name: "posted",

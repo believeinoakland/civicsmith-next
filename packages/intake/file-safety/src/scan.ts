@@ -5,6 +5,7 @@ import { useJudged } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
+import type { OutsideTool } from "../contract.ts";
 import { addressesDue, lookUp } from "./addresses.ts";
 import { soundAt } from "./altered.ts";
 import { hasArrivals, takeArrived } from "./arrivals.ts";
@@ -17,9 +18,8 @@ import { carryOwed, latestNote, lookBegun, type Noted, note, owedCarries } from 
 import { runIn, type SafetyState } from "./state.ts";
 import { STRUCTURE, structureNoted, structureOf } from "./structure.ts";
 import { BYTES, COPY, FILE, SUBMITTED, TELL } from "./tables.ts";
-import { isOutsideCompany, type ToolRow, toolRows, toolsOn } from "./tool-rows.ts";
 import { ANSWER_MS, CLAIM_MS, DAY, HOUR, msOf, retryAfter, WEEK } from "./values.ts";
-import { noted, notLooked, silenceOf } from "./verdicts.ts";
+import { noted, notLooked, silenceOf, unsent } from "./verdicts.ts";
 
 /** The most bytes a batch of several files holds. */
 const BATCH_BYTES = 64 * 1_048_576;
@@ -237,7 +237,7 @@ function nextScan(
     return { due: state.now() + retryAfter(tries - 1), owed: null, tries };
   }
   // The tools of every file keep their own week, which a scan tried again or made for an opening does not begin anew.
-  const isTheirs = toolRows(state).some((tool) => tool.everyFile && tool.state === "on");
+  const isTheirs = state.tools.on(null).some(({ everyFile }) => everyFile);
   const theirs = isTheirs ? Math.max(state.now(), Number(row.tools_due)) : asked + WEEK;
   return { due: Math.min(asked + WEEK, theirs), owed: asked + WEEK, tries: 0 };
 }
@@ -265,9 +265,9 @@ const takeToolsTurn = (state: SafetyState, { document, file }: FileRow, mark: st
 async function everyFileTools(state: SafetyState, ctx: CallContext, file: FileRow, asked: number): Promise<void> {
   for (const tool of ofEveryFile(state, "scan", file)) {
     const came = await scanBy(state, ctx, tool.tool, file, false);
-    if (!came.sent) continue;
+    const notes = came.sent ? came.notes : unsent(tool.offered, "scan", state.now(), came.why);
     state.write(null, (tx) => {
-      for (const one of came.notes) note(state, tx, ctx, file, one);
+      for (const one of notes) note(state, tx, ctx, file, one);
     });
   }
   for (const tool of ofEveryFile(state, "sandbox", file)) {
@@ -276,7 +276,11 @@ async function everyFileTools(state: SafetyState, ctx: CallContext, file: FileRo
     );
     if (isWithIt !== null) continue;
     const said = await submit(state, ctx, tool.tool, file, false, null);
-    if (said?.sent) state.write(null, (tx) => note(state, tx, ctx, file, said.note));
+    if (said === null) continue;
+    const notes = said.sent ? [said.note] : unsent(tool.offered, "sandbox", state.now(), said.why);
+    state.write(null, (tx) => {
+      for (const one of notes) note(state, tx, ctx, file, one);
+    });
   }
   // The next scan stood at the end of their claim, so that one cut short is made again.
   state.write(null, (tx) =>
@@ -287,10 +291,10 @@ async function everyFileTools(state: SafetyState, ctx: CallContext, file: FileRo
   );
 }
 
-const ofEveryFile = (state: SafetyState, kind: ToolKind, { document }: FileRow): readonly ToolRow[] =>
-  toolsOn(state, kind).filter(
-    ({ everyFile, handling }) => everyFile && !(isOutsideCompany(handling) && limitedTo(state, document) !== null),
-  );
+const ofEveryFile = (state: SafetyState, kind: ToolKind, { document }: FileRow): readonly OutsideTool[] =>
+  state.tools
+    .on(kind)
+    .filter(({ everyFile, outsideCompany }) => everyFile && !(outsideCompany && limitedTo(state, document) !== null));
 
 /** Asks for the copy that a rebuilder set to work on every file makes of each, once the file has a verdict. */
 function copyOfEveryFile(state: SafetyState, file: FileRow): void {
@@ -317,10 +321,10 @@ async function lookUpDue(state: SafetyState, ctx: CallContext, until: number): P
     if (row === null) break;
     did = true;
     const file = fileOf(state, row);
-    state.write(null, (tx) =>
-      runIn(tx, sql`UPDATE ${FILE} SET look_due = ${state.now() + CLAIM_MS} WHERE file_no = ${file.no}`),
-    );
-    await state.within(`addresses ${file.no}`, ANSWER_MS, () => lookUp(state, ctx, file));
+    const claim = state.now() + CLAIM_MS;
+    state.write(null, (tx) => runIn(tx, sql`UPDATE ${FILE} SET look_due = ${claim} WHERE file_no = ${file.no}`));
+    // Under its claim, so that a look begun before a tool was turned on is not joined in place of one that asks it.
+    await state.within(`addresses ${file.no} ${claim}`, ANSWER_MS, () => lookUp(state, ctx, file, claim));
   }
   return did;
 }

@@ -4,11 +4,14 @@ import { type AuthoredNature, describeOp, type LookNature, type Op } from "@civi
 import { parsePackageName } from "@civicsmith/kernel-store";
 import {
   type CheckPlace,
+  type CopySigned,
   EXPORTED_FILES,
   type ExportCopy,
   type ExportVerdict,
   kindOf,
+  lacksOf,
   readManifest,
+  type SourcePartsProgress,
 } from "@civicsmith/slice-export";
 import type {
   Civicsmith,
@@ -32,8 +35,11 @@ export class Ended extends Error {
   }
 }
 
+/** Who signed for a complete copy, and with which key, as far as it is said. */
+export type Signer = Pick<CopySigned, "by" | "key">;
+
 type Filled = Readonly<
-  Partial<Record<"what" | "count" | "code" | "fingerprint" | "ends" | "at" | "password", string | number>>
+  Partial<Record<"what" | "count" | "code" | "fingerprint" | "ends" | "at" | "key" | "password", string | number>>
 >;
 
 const TOLD: ReadonlySet<string> = new Set<Exclude<ToldRefusal, "other">>([
@@ -41,9 +47,15 @@ const TOLD: ReadonlySet<string> = new Set<Exclude<ToldRefusal, "other">>([
   "class_refused",
   "reason_malformed",
   "readings_unready",
+  "sources_unready",
+  "asking_absent",
+  "signer_unaccepted",
   "export_unknown",
   "export_ended",
   "files_unavailable",
+  "manifest_malformed",
+  "form_unknown",
+  "kind_unread",
   "restore_unready",
   "copy_not_empty",
   "copy_disturbed",
@@ -79,7 +91,7 @@ export class Session {
 
   /** Says a code of one of the closed lists; one with no word, as a newer Civicsmith may answer, by the code itself. */
   tell(
-    list: "misfit" | "empty" | "kind" | "left_out" | "verdict" | "found" | "remark" | "unchecked",
+    list: "misfit" | "empty" | "kind" | "lacks" | "left_out" | "verdict" | "found" | "remark" | "unchecked",
     code: string,
     what?: string,
   ): void {
@@ -96,10 +108,10 @@ export class Session {
     throw new Ended(status);
   }
 
-  /** Ends the program for a code a Civicsmith refused with. */
-  refused(code: string): never {
-    if (TOLD.has(code)) return this.end(2, `refused.${code as ToldRefusal}`);
-    return this.end(2, "refused.other", { code: isPlain(code) ? code : "-" });
+  /** Ends the program for a code a Civicsmith refused with: it could not go on, unless the copy itself is refused. */
+  refused(code: string, status: ProgramStatus = 2): never {
+    if (TOLD.has(code)) return this.end(status, `refused.${code as ToldRefusal}`);
+    return this.end(status, "refused.other", { code: isPlain(code) ? code : "-" });
   }
 
   async folder(path: string, make: boolean): Promise<CopyFolder> {
@@ -131,23 +143,31 @@ export class Session {
     if (verdict.fingerprint !== null) this.say("program.fingerprint", { fingerprint: verdict.fingerprint });
   }
 
-  /** Says which kind a copy is, by the code of it, and what that kind leaves out. */
+  /** Says which kind a copy is, by the code of it, and who is stated to have signed for a complete one. */
   // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-  kind(kind: string): void {
+  kind(kind: string, signed: Signer | null | undefined): void {
     this.tell("kind", kind);
-    if (kind === "reduced") this.say("lacks.reduced");
+    if (signed) this.say("program.signed", { what: signed.by, key: signed.key });
   }
 
-  /** Says which kind a copy is and what it leaves out, by its kind and of what members wrote, as its manifest states
-   *  it; nothing where none can be read, which the check says. One made before exports said what they leave out of what
-   *  members wrote says that it does not. */
+  /** Says what a copy leaves out by its kind, each by its code. */
+  // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+  lacks(codes: readonly string[]): void {
+    for (const code of codes) this.tell("lacks", code);
+  }
+
+  /** Says which kind a copy is, who signed for it, and what it leaves out, by its kind and of what members wrote, as its
+   *  manifest states it; nothing where none can be read, which the check says. One made before exports said what they
+   *  leave out of what members wrote says that it does not. */
   // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
   async describe(copy: ExportCopy): Promise<void> {
     const held = await copy.manifest();
     const read = held.ok ? readManifest(held.value) : null;
     if (!read?.ok) return;
-    this.kind(kindOf(read.value.manifest));
-    const { leftOut = [{ what: "unstated" }] } = read.value.manifest;
+    const { manifest } = read.value;
+    this.kind(kindOf(manifest), manifest.signed);
+    this.lacks(lacksOf(manifest));
+    const { leftOut = [{ what: "unstated" }] } = manifest;
     for (const { what } of leftOut) this.tell("left_out", what);
   }
 
@@ -163,7 +183,20 @@ export const placeText = (at: CheckPlace | Place): string =>
     .join(" ") || "-";
 
 /** What a field of an answer is, as far as the program goes by it before a check has read it. */
-type Kind = "text" | "texts" | "mark" | "count" | "offset" | "flag" | "list" | "object" | "verdict" | "any";
+type Kind =
+  | "text"
+  | "texts"
+  | "mark"
+  | "count"
+  | "offset"
+  | "flag"
+  | "list"
+  | "object"
+  | "verdict"
+  | "signed"
+  | "sources"
+  | "given"
+  | "any";
 /** The fields of an answer, or, in a list of one, of each item of a list it holds. */
 type Shape = Readonly<Record<string, Kind | readonly [Shape]>>;
 
@@ -185,6 +218,23 @@ function isVerdict(value: unknown): boolean {
   return isShaped(remarks, LISTED) && (verdict !== "not_verified" || isShaped(findings, LISTED));
 }
 
+// What only a complete copy has: `null` of a reduced one, or nothing at all from a Civicsmith that knows no other.
+const isNone = (value: unknown): boolean => value === null || value === undefined;
+
+const STANDS: readonly unknown[] = [
+  "choosing",
+  "making",
+  "made",
+  "completed",
+] satisfies readonly SourcePartsProgress["stands"][];
+
+function isSources(value: unknown): boolean {
+  if (!isShaped(value, { until: "text", stands: "text" })) return false;
+  const { stands } = value as { readonly stands: string };
+  if (stands === "made") return isShaped(value, { making: "count", parts: "count", pages: "count" });
+  return STANDS.includes(stands);
+}
+
 const KINDS: Readonly<Record<Kind, (value: unknown) => boolean>> = {
   text: isText,
   texts: (value) => Array.isArray(value) && value.every(isText),
@@ -195,6 +245,9 @@ const KINDS: Readonly<Record<Kind, (value: unknown) => boolean>> = {
   list: Array.isArray,
   object: (value) => typeof value === "object" && value !== null,
   verdict: (value) => value === null || isVerdict(value),
+  signed: (value) => isNone(value) || isShaped(value, { by: "text", key: "text" }),
+  sources: (value) => isNone(value) || isSources(value),
+  given: (value) => isNone(value) || isShaped(value, { checked: "count", written: "count" }),
   any: () => true,
 };
 

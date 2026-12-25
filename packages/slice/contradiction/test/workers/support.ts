@@ -149,6 +149,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         phase: "actual",
         stage: "paid",
         adjusts: null,
+        standing: null,
         basis: "cash",
         period: { period: { value: "2026-03-01", precision: "day", zone: ZONE }, fiscal: null },
         debtPart: null,
@@ -308,8 +309,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     turnedOut: C.TurnedOut,
     who: CallerName = "ann",
     name = "as found",
+    claim = "What the two said, and why.",
   ): Promise<ArgsOf<typeof C.concludeCandidate>> {
-    await version(question, name, "What the two said, and why.", who);
+    await version(question, name, claim, who);
     const { seen } = await done(who, readQuestion, { question });
     return { question, seen, version: name, falsifier: { none: true }, drafted: null, turnedOut };
   }

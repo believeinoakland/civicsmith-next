@@ -3,13 +3,16 @@
 // its ends; and the one neighbours read.
 import assert from "node:assert/strict";
 import { neighbours } from "@civicsmith/kernel-dimension";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { OffendingItems } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareNorm,
   type LayerHold,
   NORMS_PACKAGE,
   type Norm,
+  recordForce,
+  recordKnownThrough,
   relationsAt,
   relationsOf,
   releaseNorm,
@@ -315,5 +318,42 @@ export const Cases = casesObject({
     refusedWith(releaseNorm(w.layers.policies, w.ctx.ada, release), "release_unrestricted");
     const open = await norm(w, { kind: "policy", citation: "HSO 5/21" });
     refusedWith(releaseNorm(w.layers.policies, w.ctx.ada, { ...release, norm: open.id }), "release_unrestricted");
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a policy is not released for a reason that begins with a web address": async (s) => {
+    const w = await world(s);
+    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+    const policy = await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, hidden);
+    const release = { norm: policy.id, reason: " https://db.example.com/?q=jane doe" };
+    refusedTelling(releaseNorm(w.layers.policies, w.ctx.ada, release), "text_malformed", [toldPart("field", "reason")]);
+    value(releaseNorm(w.layers.policies, w.ctx.ada, { ...release, reason: `Published at${release.reason}` }));
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "no act keeps a member's reason that begins with a web address": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const n = await norm(w, {}, doc);
+    await portion(w, n, "1");
+    const reason = " https://db.example.com/?q=jane doe";
+    const force = { norm: n.id, path: "1", force: "requires", cites: whole(doc), detail: null };
+    const held = await wrote(w, recordForce, { ...force, reason: `It says so at${reason}` });
+    const override = {
+      by: { norm: n.id, path: "1" as never },
+      target: { norm: n.id, path: "2" as never },
+      until: { revision: true as const },
+      cites: whole(doc),
+      reason,
+    };
+    const answers: Outcome<unknown, string, OffendingItems>[] = [
+      await act(w, declareNorm, declaration(whole(doc), { reason })),
+      await act(w, recordForce, { ...force, reason }),
+      await act(w, recordKnownThrough, { norm: n.id, through: "2026-06-10", source: whole(doc), reason }),
+      await act(w, withdrawFact, { fact: held.id, reason }),
+      await relate(w, w.layers.law, "amends", n, n, { reason }),
+      await writeOverride(w.layers.policies, w.ctx.ann, override),
+    ];
+    for (const refused of answers) refusedTelling(refused, "text_malformed", [toldPart("field", "reason")]);
   },
 });

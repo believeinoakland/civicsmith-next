@@ -150,6 +150,12 @@ export const Cases = casesObject({
     const second = await stating(w, document, "bo");
     const blank = await w.ask("ann", withdrawStated, { stated: first.stated, reason: " " });
     assert.equal(!blank.ok && blank.code, "words_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    const reason = "https://records.example/search?q=trust";
+    const malformed = { ok: false, code: "words_malformed" };
+    assert.deepEqual(await w.ask("ann", withdrawStated, { stated: first.stated, reason }), malformed);
+    const says = { document, names: [trust], justification: reason };
+    assert.deepEqual(await w.ask("ann", stateReading, says), malformed);
     const others = await w.ask("bo", withdrawStated, { stated: first.stated, reason: "Wrong." });
     assert.deepEqual(others, { ok: false, code: "stated_unknown" });
     const gone = await w.done("ann", withdrawStated, { stated: first.stated, reason: "She was wrong." });

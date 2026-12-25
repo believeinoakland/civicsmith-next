@@ -264,6 +264,11 @@ export const Cases = casesObject({
     const office = await entity(w, "office", "Town Clerk");
     const id = await line(w, person, office);
     refusedWith(await act(w, withdrawLine, { line: id, reason: "" }), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(
+      await act(w, withdrawLine, { line: id, reason: "https://db.example.com/?q=jane doe" }),
+      "text_malformed",
+    );
     refusedWith(await act(w, withdrawLine, { line: "LIN-2026-none", reason: "Wrong." }), "line_unknown");
     refusedWith(await act(w, withdrawLine, { line: id, reason: "Wrong." }, w.ctx.sessionless), "not_a_member");
     await wrote(w, withdrawLine, { line: id, reason: "The wrong clerk." });
@@ -406,6 +411,49 @@ export const Cases = casesObject({
           })
         ).items.map(({ id }) => id);
       assert.deepEqual([await listed(false), await listed(true)], [[corrected], [first, corrected]]);
+    },
+
+  "rows given again under a mark are answered as the first time, and what another mark wrote between is told to it alone":
+    async (s) => {
+      const w = await world(s);
+      const { row, importing } = await seated(w);
+      const { written: before = "" } = await importing({});
+      const giving = (rows: readonly unknown[], mark: string) =>
+        wrote(w, importSourceLines, { rows, mark }, w.ctx.scheduler);
+      const until = (day: string) => row({ valid: days("2022-01-01", day) });
+      const second = row({ key: "row-2" });
+      const one = [until("2024-06-30"), second];
+      const other = [until("2025-06-30"), second];
+      const first = await giving(one, "look 1");
+      const [corrected, written] = first as readonly Record<string, string>[];
+      assert.deepEqual(first, [
+        { key: "row-1", corrected: corrected?.corrected, before },
+        { key: "row-2", written: written?.written },
+      ]);
+      const between = await giving(other, "look 2");
+      const latest = (between[0] as unknown as Record<string, string>).corrected;
+      assert.deepEqual(between, [
+        { key: "row-1", corrected: latest, before: corrected?.corrected },
+        { key: "row-2", held: written?.written },
+      ]);
+
+      assert.deepEqual(await giving(one, "look 1"), first);
+      assert.deepEqual(await giving(other, "look 2"), between);
+      const { withdrawn } = await looked<unknown, Line, string>(w, readLine, { line: latest });
+      assert.equal(withdrawn, null, "the line the other one wrote stands");
+      const third = await giving(
+        [until("2025-06-30"), row({ key: "row-2", valid: days("2022-01-01", "2025-01-31") })],
+        "3",
+      );
+      assert.deepEqual(await giving(other, "look 2"), between, "a row found held is told as held by the line it was");
+      assert.deepEqual(third[0], { key: "row-1", held: latest });
+      await wrote(w, expunge, { item: { line: before }, ground: { ground: "unlawful_to_hold" } });
+      assert.deepEqual(
+        (await giving(one, "look 1"))[0],
+        { key: "row-1", written: corrected?.corrected },
+        "one before that was expunged is not named",
+      );
+      refusedWith(await act(w, importSourceLines, { rows: one, mark: "" }, w.ctx.scheduler), "arguments_malformed");
     },
 
   // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends

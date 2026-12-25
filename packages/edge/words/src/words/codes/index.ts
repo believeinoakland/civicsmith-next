@@ -41,17 +41,18 @@ import {
   fileSafety,
   fileSafetyDeeperCheckEndedResult,
   fileSafetyNoteResult,
-  fileSafetyNoView,
   fileSafetyOriginalOpensAfter,
   fileSafetySafeCopyWhy,
   fileSafetyThreatReason,
 } from "./intake-file-safety.ts";
+import { fileTools } from "./intake-file-tools.ts";
 import {
   gathering,
   gatheringArrivalCame,
   gatheringArrivalSignedInAs,
   gatheringAskedByBy,
   gatheringEntryStateEntry,
+  gatheringHeldLater,
   gatheringPagePartKind,
 } from "./intake-gathering.ts";
 import { inbox } from "./intake-inbox.ts";
@@ -64,7 +65,9 @@ import {
   reviewOriginBy,
   reviewPageLinkPartition,
   reviewVerdictBasis,
+  reviewWhyBroughtIn,
 } from "./intake-review.ts";
+import { safeViews } from "./intake-safe-views.ts";
 import { sourceParts } from "./intake-source-parts.ts";
 import {
   sources,
@@ -123,6 +126,7 @@ import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
+import { citing, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
 import { content, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
@@ -167,7 +171,7 @@ import {
   importedImportActDid,
   importedMaterialHeld,
 } from "./slice-import.ts";
-import { inquiry, inquiryLegInIn, inquiryNarrowerPartBecause, inquiryQuestionActDid } from "./slice-inquiry.ts";
+import { inquiry } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
@@ -175,6 +179,7 @@ import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
 import { publicationEditionRefusal } from "./slice-publication.ts";
 import { questionKeeping } from "./slice-question-keeping.ts";
+import { questionReading, questionReadingQuestionActDid } from "./slice-question-reading.ts";
 import {
   registers,
   registersAlertNotRunning,
@@ -203,6 +208,7 @@ import { interestChecks } from "./substrate-interest-checks.ts";
 import { judgments, judgmentsTreatment } from "./substrate-judgments.ts";
 import { law } from "./substrate-law.ts";
 import { money } from "./substrate-money.ts";
+import { moneySums } from "./substrate-money-sums.ts";
 import { normBinding } from "./substrate-norm-binding.ts";
 import { norms, normsInForceAnswerAnswer } from "./substrate-norms.ts";
 import { obligations } from "./substrate-obligations.ts";
@@ -258,6 +264,7 @@ export const VOCABULARIES = {
   capture,
   gathering,
   "gathering.asked-by.by": gatheringAskedByBy,
+  "gathering.held-later": gatheringHeldLater,
   "gathering.arrival.came": gatheringArrivalCame,
   "gathering.arrival.signed-in-as": gatheringArrivalSignedInAs,
   "gathering.page-part.kind": gatheringPagePartKind,
@@ -267,6 +274,7 @@ export const VOCABULARIES = {
   "review.furniture.basis": reviewFurnitureBasis,
   "review.page-link.partition": reviewPageLinkPartition,
   "review.verdict-basis": reviewVerdictBasis,
+  "review.why-brought-in": reviewWhyBroughtIn,
   "review.not-in-abatch": reviewNotInAbatch,
   withholding,
   "withholding.opening-tells": withholdingOpeningTells,
@@ -283,11 +291,12 @@ export const VOCABULARIES = {
   "file-safety": fileSafety,
   "file-safety.note-result": fileSafetyNoteResult,
   "file-safety.threat-reason": fileSafetyThreatReason,
-  "file-safety.no-view": fileSafetyNoView,
   "file-safety.safe-copy.why": fileSafetySafeCopyWhy,
   "file-safety.original-opens.after": fileSafetyOriginalOpensAfter,
   "file-safety.deeper-check.ended.result": fileSafetyDeeperCheckEndedResult,
+  "file-tools": fileTools,
   inbox,
+  "safe-views": safeViews,
   "source-parts": sourceParts,
   sources,
   "sources.consent-doubt.holds": sourcesConsentDoubtHolds,
@@ -373,10 +382,12 @@ export const VOCABULARIES = {
   "import.docket-watch.why": importedDocketWatchWhy,
   "import.expunged-place.at": importedExpungedPlaceAt,
   inquiry,
-  "inquiry.question-act.did": inquiryQuestionActDid,
-  "inquiry.narrower-part.because": inquiryNarrowerPartBecause,
-  "inquiry.leg-in.in": inquiryLegInIn,
   "question-keeping": questionKeeping,
+  "question-reading": questionReading,
+  "question-reading.question-act.did": questionReadingQuestionActDid,
+  citing,
+  "citing.narrower-part.because": citingNarrowerPartBecause,
+  "citing.leg-in.in": citingLegInIn,
   looks,
   "looks.frontier-channel": looksFrontierChannel,
   network,
@@ -418,6 +429,7 @@ export const VOCABULARIES = {
   "judgments.treatment": judgmentsTreatment,
   law,
   money,
+  "money-sums": moneySums,
   "norm-binding": normBinding,
   norms,
   "norms.in-force-answer.answer": normsInForceAnswerAnswer,

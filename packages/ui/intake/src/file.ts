@@ -7,14 +7,12 @@ import type {
   OpeningWarning,
   SafeCopy,
   SafetyPage,
-  SafeView,
   ScanHold,
-  SheetSeen,
   ToolsAsked,
   VerdictNote,
-  ViewShown,
 } from "@civicsmith/intake-file-safety";
 import type { HeldDocument } from "@civicsmith/intake-review";
+import type { SafeView, SheetSeen, ViewShown } from "@civicsmith/intake-safe-views";
 import {
   type Ask,
   act,
@@ -251,7 +249,7 @@ export function shown({ address, make, from, turn }: Showing, seen: ViewShown): 
         turnedAway(
           strong(said("screen.file.view-none")),
           called(" "),
-          said(codeWord("file-safety.no-view", seen.why)),
+          said(codeWord("safe-views", seen.why)),
           "cause" in seen ? [called(" "), scannerSays(seen.cause)] : null,
         ),
         seen.why === "not_drawn" ? make() : null,

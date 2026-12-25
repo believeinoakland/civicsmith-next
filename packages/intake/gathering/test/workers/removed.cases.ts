@@ -27,13 +27,12 @@ import {
   gatheringRebuild,
   pageParts,
   partsOf,
-  requestCapture,
   requestsUnder,
   retryCaptureRequest,
   takeOverCaptureRequest,
 } from "../../contract.ts";
 import { joined, tar, zip } from "./archives.ts";
-import { asking } from "./capturing.cases.ts";
+import { asking, requested, requesting } from "./capturing.cases.ts";
 import { bytesOf, codeOf, DAY, HOUR, value, WATCH, type Who, type World, world } from "./world.ts";
 
 const PAGE = "https://city.example.org/minutes";
@@ -200,7 +199,7 @@ export const Cases = casesObject({
     w.pages.set(PAGE, pageOf(""));
     await captured(w, PAGE);
     w.pages.set(SEARCH, pdf);
-    await w.done("assistant", requestCapture, { address: SEARCH, page: "as_served", signIn: null });
+    await requested(w, requesting(SEARCH));
     const { signIn: _, ...order } = asking(SEARCH);
     w.stands.browser = "browser-absent";
     const by = {
@@ -221,7 +220,7 @@ export const Cases = casesObject({
     const [act] = value(requestsUnder(w.gathering, WATCH, null, 10)).items;
     for (const one of [own, act]) assert.deepEqual([one?.state, one?.address], ["withdrawn", FOUND]);
     // The shorter address names another page, which the run asks for anew.
-    const anew = await w.done("assistant", requestCapture, { address: FOUND, page: "as_served", signIn: null });
+    const anew = await requested(w, requesting(FOUND));
     assert.deepEqual([anew.request === own?.request, anew.state], [false, "waiting"]);
     assert.deepEqual(holds(state, "the+mayor"), []);
   },

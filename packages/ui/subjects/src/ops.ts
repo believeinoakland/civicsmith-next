@@ -17,6 +17,7 @@ import type * as entities from "@civicsmith/substrate-entities";
 import type * as judgments from "@civicsmith/substrate-judgments";
 import type * as law from "@civicsmith/substrate-law";
 import type * as money from "@civicsmith/substrate-money";
+import type * as moneySums from "@civicsmith/substrate-money-sums";
 import type * as binding from "@civicsmith/substrate-norm-binding";
 import type * as norms from "@civicsmith/substrate-norms";
 import type * as obligations from "@civicsmith/substrate-obligations";
@@ -132,17 +133,19 @@ type Owned = Pick<
     | "actInSet"
     | "attestFigure"
     | "authorityChain"
-    | "contractChecks"
     | "createSet"
+    | "factLabelsOf"
     | "fundTypeOf"
     | "moneyOf"
     | "readFact"
     | "readSet"
-    | "reconcile"
     | "recordFact"
+    | "sayWhetherSame"
     | "setAsideMoneyProposal"
     | "setsOf"
+    | "stateStanding"
   > &
+  Pick<typeof moneySums, "contractChecks" | "reconcile"> &
   Pick<
     typeof datasets,
     | "declareTable"
@@ -233,6 +236,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   explore: opRef("explore"),
   expunge: opRef("expunge_organisations_item"),
   expungeOfPerson: opRef("expunge_people_item"),
+  factLabelsOf: opRef("money_fact_labels"),
   factsDue: opRef("facts_due"),
   followLooks: opRef("follow_looks"),
   follows: opRef("follows"),
@@ -312,6 +316,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   responseStatuses: opRef("response_statuses"),
   reviseObligation: opRef("revise_obligation"),
   samePersonCandidates: opRef("same_person_candidates"),
+  sayWhetherSame: opRef("say_whether_money_is_same"),
   search: opRef("search"),
   sequence: opRef("event_sequence"),
   setAsideMoneyProposal: opRef("set_aside_money_proposal"),
@@ -319,6 +324,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   setsOf: opRef("money_sets_of"),
   spotCheck: opRef("spot_check"),
   staffingAt: opRef("staffing_at"),
+  stateStanding: opRef("state_money_standing"),
   stillStanding: opRef("still_standing"),
   structureAt: opRef("structure_at"),
   subjectsNamed: opRef("subjects_named"),

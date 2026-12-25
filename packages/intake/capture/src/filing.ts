@@ -17,7 +17,7 @@ import { type Fetch, type Receipt, recordReceipt, registerBytes } from "@civicsm
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type ArrivalRow, arrivalRows, arrivalsAt, insertArrival, isOwnCopy } from "./arrivals.ts";
+import { type ArrivalRow, arrivalRows, arrivalsAt, insertArrival, isOwnCopy, putNote } from "./arrivals.ts";
 import { comingAgain, putAbove } from "./below.ts";
 import { ARRIVAL_ID, WORDS_MAX } from "./declare.ts";
 import { gradeHeld, isReceiptSeen, isReceivedLetter, letterKept, noteOf } from "./grade.ts";
@@ -39,7 +39,7 @@ import {
   type State,
   seesDocument,
 } from "./state.ts";
-import { ARRIVAL, COURSE, DOCUMENT, HOLDING, NOTE, PURPOSE } from "./tables.ts";
+import { ARRIVAL, COURSE, DOCUMENT, HOLDING, PURPOSE } from "./tables.ts";
 import { accept, isLine, isWords, refuse, textOrNull } from "./values.ts";
 
 type Limits = readonly Id<string>[];
@@ -333,8 +333,7 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
     root_signed_in: flag(root?.signedIn ?? null),
   });
   if (came === "unpacked" && from !== null) putAbove(state, tx, document, from, false);
-  if (filing.note !== null)
-    runIn(tx, sql`INSERT INTO ${NOTE} (arrival, document, words) VALUES (${arrival}, ${document}, ${filing.note})`);
+  if (filing.note !== null) putNote(tx, arrival, document, filing.note);
   recordPurpose(state, tx, document, filing.purpose, behindOf(ctx, filing), at);
   // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
   nameFile(state.given.fileHold, tx, file.capture, {

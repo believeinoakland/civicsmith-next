@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { documentFacts, holdingOf, type InformationId } from "@civicsmith/intake-capture";
-import { admitRegisterPart, archiveEntries, type FileStated } from "@civicsmith/intake-gathering";
+import { admitPulled, admitRegisterPart, archiveEntries, type FileStated } from "@civicsmith/intake-gathering";
 import { setAsideDocuments } from "@civicsmith/intake-review";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import * as storeContract from "@civicsmith/kernel-store";
 import { parsePackageName } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack } from "@civicsmith/workers-test/copies";
 import {
   approveRedaction,
   expungeDocument,
@@ -180,6 +182,45 @@ export const Cases = casesObject({
     assert.ok(file);
     assert.deepEqual(await told("bo", file), [[TIPS], [...given, "container"].sort()]);
   },
+
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "in a copy put back opening tells of a giver, custody and a note that aren't here, and of a redacted copy no custody":
+    async (state, env) => {
+      const w = await world(state, env, { redactor: redactorOf().redactor });
+      const handed = await w.bring("ann", PLAN, { limitedTo: [TIPS] });
+      const copy = await covered(w, "ann", handed, "as_original");
+      const words = bytesOf("a stranger's words");
+      value(await w.outside.put(sha256(words), words));
+      const pulled = {
+        capture: sha256(words),
+        bytes: words.length,
+        receipt: "KNOCK-1",
+        note: "Look at page 4.",
+        name: null,
+        mediaType: null,
+        evidence: "document",
+        letter: "C",
+        weighing: { classification: "fact", criticality: "supporting" },
+        purpose: { question: null, project: null },
+        limitedTo: [TIPS],
+      } as const;
+      const sent = value(await w.inOne("ann", (tx, ctx) => admitPulled(w.gathering, tx, ctx, pulled))).document;
+      const told = async (of: World) => {
+        const { items } = await of.done("bo", limitedDocuments, { after: null, limit: 10 });
+        return [handed, copy, sent].map((document) => {
+          const { tells } = items.find((item) => item.document === document) ?? assert.fail("not listed");
+          return tells.filter((one) => ["giver", "custody", "note"].includes(one));
+        });
+      };
+      const before = [["giver", "custody"], [], ["custody", "note"]];
+      assert.deepEqual(await told(w), before);
+      const taken = w.copy();
+      const team = state.id.toString();
+      await state.storage.deleteAll();
+      const back = await world(state, env, { team });
+      putBack(storeContract, back.store, "@civicsmith/slice-restore", taken);
+      assert.deepEqual(await told(back), before);
+    },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   "what is public, another's, or held openly elsewhere is not limited, and nothing is changed": async (state, env) => {

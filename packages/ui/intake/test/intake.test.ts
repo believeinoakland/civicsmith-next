@@ -9,6 +9,7 @@ import * as gathering from "@civicsmith/intake-gathering";
 import * as inboxOps from "@civicsmith/intake-inbox";
 import * as memberSignIns from "@civicsmith/intake-member-sign-ins";
 import * as review from "@civicsmith/intake-review";
+import * as safeViews from "@civicsmith/intake-safe-views";
 import * as sourceParts from "@civicsmith/intake-source-parts";
 import * as sources from "@civicsmith/intake-sources";
 import * as authority from "@civicsmith/kernel-authority";
@@ -29,6 +30,7 @@ import { LIMITS } from "../src/bring.ts";
 import { file } from "../src/file.ts";
 import { held } from "../src/held.ts";
 import { inbox } from "../src/inbox.ts";
+import { besideLater } from "../src/later.ts";
 import { leads } from "../src/leads.ts";
 import { OPS } from "../src/ops.ts";
 import { source } from "../src/source.ts";
@@ -116,6 +118,7 @@ test("each op is asked for by its own name", () => {
   const ops = {
     ...capture,
     ...fileSafety,
+    ...safeViews,
     ...authority,
     ...content,
     ...operations,
@@ -443,6 +446,24 @@ test("whoever records an agreement on a source's page is warned of the same", ()
   assert.ok(opened(MOVED) && !opened(NEVER_MOVED));
 });
 
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+test("whoever removes something of a source is told that a part nobody opened may hold it, once a complete copy was put back", () => {
+  const HOLDS = "screen.intake.part-may-hold";
+  const back = (kind: string) => yes({ copies: [{ copy: "EXPT-1", kind, kept: false, opened: null }] });
+  const entry = { entry: "e1", revealed: { kind: "name" }, how: "source", knownTo: "member", detail: "held" };
+  const history = [{ ...entry, supersededBy: null, consented: [], readers: [], mayRead: false, by: "bo", at: AT }];
+  const told = (parts: Reading<never>) => [
+    drawn(source, {
+      subject: "SRC-1",
+      memory: { removing: "e1" },
+      readings: { source: yes({ ...SOURCE, history }), parts },
+    }).keys.includes(HOLDS),
+    drawn(inbox, { subject: "INBX-1", readings: { item: yes(ITEM), parts } }).keys.includes(HOLDS),
+  ];
+  assert.deepEqual(told(back("complete")), [true, true]);
+  for (const parts of [back("reduced"), NEVER_MOVED]) assert.deepEqual(told(parts), [false, false]);
+});
+
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 test("an agreement in doubt says so, and lets a member say which holds; a source is named only where they see it", () => {
   const doubt = { withdrawal: "w1", given: "2026-10-03", source: null, since: AT, settled: null };
@@ -513,12 +534,21 @@ test("a detail that a part still closed holds is said to be there, and never tha
     supersededBy: null,
     consented: [],
   };
-  const { keys } = drawn(source, {
-    subject: "SRC-1",
-    memory: { told: { e1: { entry: "e1", value: null, link: null, evidence: null, claim: null } } },
-    readings: { source: yes({ ...SOURCE, history: [entry] }) },
-  });
-  assert.ok(keys.includes("screen.source.still-closed") && !keys.includes("screen.source.not-stored"));
+  const shown = (opened: string | null) =>
+    drawn(source, {
+      subject: "SRC-1",
+      memory: { told: { e1: { entry: "e1", value: null, link: null, evidence: null, claim: null } } },
+      readings: {
+        source: yes({ ...SOURCE, history: [entry] }),
+        parts: yes({ copies: [{ copy: "EXPT-1", kind: "complete", taken: AT, putBack: AT, kept: true, opened }] }),
+      },
+    });
+  for (const opened of [null, AT]) {
+    const { keys, text } = shown(opened);
+    assert.ok(keys.includes("screen.source.still-closed") && !keys.includes("screen.source.not-stored"));
+    // The way to open a part goes by the member's own.
+    assert.equal(text.includes("/app/team/EXPT-1"), opened === null);
+  }
 });
 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
@@ -604,16 +634,21 @@ test("an unscheduled address is listed with why, and each look says what it can'
   }).keys;
   for (const key of ["screen.watched.is-paused", "screen.watched.rendered", "screen.watched.held-back"])
     assert.ok(one.includes(key), key);
+  const came = { outcome: "already_held", document: "INFO-1", capture: "d", confirmed: "same_bytes", grade: GRADE };
   const added = drawn(add, {
     memory: {
-      came: { outcome: "already_held", document: "INFO-1", capture: "d", confirmed: "same_bytes", grade: GRADE },
-      watch: "WATCH-1",
+      came,
+      watch: { id: "WATCH-1" },
       looked: { looks: [{ ...look, route: "archive" }], paused: "pause_unread" },
     },
   }).keys;
   for (const key of ["screen.watched.by-archive", "screen.watched.rendered", codeWord("operations", "pause_unread")])
     assert.ok(added.includes(key), key);
   assert.ok(!added.includes("screen.watched.is-paused"), "a pause that can't be read is not said to stand");
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  const unseen = drawn(add, { memory: { came, watch: { id: null } } });
+  assert.ok(unseen.keys.includes("screen.add.watched") && !unseen.keys.includes("screen.add.set-how-often"));
+  assert.ok(!unseen.acts.includes(OPS.watchDocument.name) && !unseen.acts.includes(OPS.checkNow.name));
 });
 
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
@@ -703,12 +738,43 @@ test("a sweep to be ratified says that a web archive is asked, and each run what
     filed: 0,
     anomaly: null,
   };
-  const { keys } = drawn(watched, {
-    subject: "SWEEP-1",
-    readings: { sweep: yes({ ...sweep, standings: [] }), runs: yes({ items: [run], next: null, paused: null }) },
-  });
+  const readings = { sweep: yes({ ...sweep, standings: [] }), runs: yes({ items: [run], next: null, paused: null }) };
+  const { keys } = drawn(watched, { subject: "SWEEP-1", readings });
   for (const key of ["screen.add.save-tells", "screen.watched.run-passed", codeWord("operations", "budget_spent")])
     assert.ok(keys.includes(key), key);
+
+  // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  const later = { document: "INFO-1", standing: "final", words: "Certified results" };
+  const link = { address: "https://a.example/night.pdf", from: "https://a.example/p", why: "later_held", held: later };
+  const into = (over: object, memory: object = {}) =>
+    drawn(watched, {
+      subject: "SWEEP-1",
+      memory: { passed: 1, ...memory },
+      readings: { ...readings, passed: page({ ...link, ...over }) },
+    });
+  const listed = into({});
+  assert.ok(listed.keys.includes(codeWord("gathering.held-later", "final")) && listed.text.includes('"INFO-1"'));
+  assert.ok(listed.keys.includes("screen.watched.bring") && !listed.acts.includes(OPS.captureAddress.name));
+  const hidden = into({ held: null });
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  assert.ok(!hidden.keys.includes(codeWord("sweeps", "later_held")));
+  assert.ok(hidden.keys.includes("screen.watched.passed-untold") && hidden.keys.includes("screen.watched.bring"));
+  assert.ok(!into({ why: "budget_spent", held: null }).keys.includes("screen.watched.bring"));
+  const key = `${link.from} ${link.address}`;
+  const asked = into({}, { bringing: key });
+  assert.ok(asked.acts.includes(OPS.captureAddress.name));
+  // Who will read the reason, and that it may be left out, is said before it is written.
+  for (const said of ["screen.document.brought-read", "screen.watched.bring-none"])
+    assert.ok(asked.keys.includes(said));
+  const came = { outcome: "already_held", document: "INFO-2", capture: "d", confirmed: "same_bytes", grade: GRADE };
+  assert.ok(into({}, { brought: { link: key, came } }).keys.includes("screen.intake.already-held"));
+
+  // Beside a document that is in already, the other is the one said to be the later.
+  const told = besideLater({ document: "INFO-3", why: "none_yet", reasons: [], later: [later] } as never);
+  const beside = told === null ? [] : keysIn(told);
+  assert.ok(beside.includes("screen.document.brought-later"));
+  assert.ok(!beside.includes(codeWord("gathering.held-later", "final")));
 });
 
 // canon:f5684r — A consent covers one entry for one audience

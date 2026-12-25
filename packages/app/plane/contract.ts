@@ -55,8 +55,9 @@ export type Release = {
  *  - `CAPTURES` and `PUBLISHED`, the two buckets; `ASSETS`, the interface's files.
  *  - Secrets, each drawn by the installation, of 32 random characters or more, kept the same across releases and shared
  *    with no other program: `SEAL_KEY`, which outside secrets are sealed under; `SOURCE_KEY`, which callers' addresses
- *    are digested under; and `KNOCK_KEY`, which the secrets of people who knock are digested under, and which
- *    leaves in the locked part of a complete copy of the team's record, and nowhere else.
+ *    are digested under; `KNOCK_KEY`, which the secrets of people who knock are digested under, and which leaves
+ *    in the locked part of a complete copy of the team's record, and nowhere else; and `LINK_KEY`, which the
+ *    fingerprints of removed links between a source and a person are made under.
  *  - `OPERATOR_TOKEN`, the credential of whoever holds the hosting account. `CLAIM`, the one-time password the founder
  *    claims with: a new one replaces it until the claim is spent. `SIGNING_KEY`, the team's own, an Ed25519 private key.
  *  - `PROFILES`, a JSON list of the jurisdiction profiles chosen at the install, recorded once. A copy meant to be put
@@ -83,6 +84,7 @@ export type Installed = {
   readonly SEAL_KEY: string;
   readonly SOURCE_KEY: string;
   readonly KNOCK_KEY: string;
+  readonly LINK_KEY: string;
   readonly OPERATOR_TOKEN?: string;
   readonly CLAIM?: string;
   readonly SIGNING_KEY?: string;
@@ -217,8 +219,8 @@ export type Asked =
   | { readonly target: Target };
 
 /** The kinds of file a member is given, each with what is asked of it and the package that answers: `original`, a file as
- *  it came, always to save and never to show (`openOriginal`, with the warnings confirmed); `safe_view` and `safe_copy`
- *  (`intake/file-safety`); `waiting_view`, of a file in the inbox; `picture`, of a place in a document, and `copy`, the
+ *  it came, always to save and never to show (`openOriginal`, with the warnings confirmed); `safe_view`
+ *  (`intake/safe-views`) and `safe_copy` (`intake/file-safety`); `waiting_view`, of a file in the inbox; `picture`, of a place in a document, and `copy`, the
  *  copy that would travel with a case (`slice/content`). */
 export type FileAskedOf = {
   readonly original: {

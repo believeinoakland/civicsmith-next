@@ -1,12 +1,12 @@
 // Setting documents aside and restoring them (`state.ts`, table 1).
-import { armCapture, documentsBrought, type InformationId, markChanged, WORDS_MAX } from "@civicsmith/intake-capture";
+import { armCapture, documentsBrought, type InformationId, markChanged } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { actRefused, add, addressIn, among, factsOf, isSeen, positionAt, positionRead, State } from "./state.ts";
+import { actRefused, add, among, factsOf, isSeen, mayBeSaid, positionAt, positionRead, State } from "./state.ts";
 import { ASIDE_ACT } from "./tables.ts";
-import { accept, isWords, limitOf, refuse } from "./values.ts";
+import { accept, limitOf, refuse } from "./values.ts";
 
 const PAGE_MAX = 200;
 
@@ -64,8 +64,8 @@ const move =
         const items = args.documents.filter((document) => judge(state, document) === first) as Id<string>[];
         return refuse(first, { items });
       }
-      const isPast = args.documents.some((document) => addressIn(state, ctx, document, args.reason) === "cut");
-      if (!isWords(args.reason, WORDS_MAX) || isPast) return refuse("words_malformed");
+      if (!args.documents.every((document) => mayBeSaid(state, ctx, document, args.reason)))
+        return refuse("words_malformed");
       const at = state.instant();
       for (const document of args.documents) {
         add(tx, ASIDE_ACT, document, { act, by_actor: ctx.caller, at, reason: args.reason });

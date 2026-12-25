@@ -246,7 +246,8 @@ export const giveWayToCopy: (
 /** What opening a document to the team shows them besides its bytes: */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type OpeningTells =
-  /** who or where it came from, as the member stated it; */
+  /** who or where it came from, as the member stated it; told too where that isn't here, in a team's copy put back, since
+   *  an opened part may bring it (`GiverNotCarried` of `kernel/provenance`), and so of `custody` and `note`; */
   | "giver"
   /** who brought it in; */
   | "receiver"

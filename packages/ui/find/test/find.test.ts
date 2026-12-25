@@ -67,7 +67,7 @@ function drawn<R, M>(screen: Screen<R, M>, { memory, readings = {}, subject = nu
     now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
-  return { keys, acts, says: (key: string) => keys.includes(key) };
+  return { view, keys, acts, says: (key: string) => keys.includes(key) };
 }
 
 // canon:rzqj80 — Every use of another package names an item of its contract
@@ -176,6 +176,69 @@ test("nothing found is said of the whole only where all of it was looked through
     ],
   });
   assert.ok(some.says("screen.find.part-none-so-far") && some.says("screen.intake.page-next"));
+});
+
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+test("what is found says how settled its figures are, which later state is held of them, and its reason or its lack", () => {
+  const settled = { is: "preliminary", reading: "r", place: {}, quote: "Unofficial results" };
+  const document = (id: string, standing: unknown, brought: object) => ({
+    document: id,
+    name: id,
+    address: null,
+    grade: { letter: "B", rests: "fetched", gap: "no_replayable_archive" },
+    entered: AT,
+    heldFrom: null,
+    text: { text: "read", complete: "whole" },
+    releases: [],
+    data: { standing, brought: { document: id, why: "none_needed", reasons: [], later: [], ...brought } },
+  });
+  const certified = { document: "INFO-2", standing: "final", words: "Certified results" };
+  const shown = (why: object, ...others: readonly ReturnType<typeof document>[]) => {
+    const documents = [document("INFO-1", settled, { later: [certified], ...why }), ...others];
+    const hits = documents.map((one) => ({ key: one.document, undetermined: [], document: one.document }));
+    return searched({ lanes: [lane({ hits })], documents });
+  };
+  const alone = shown({ why: "none_yet" });
+  for (const key of ["calc.standing.preliminary", "screen.document.brought-later", "calc.standing.final"])
+    assert.ok(alone.says(key), key);
+  assert.ok(alone.says("review.why-brought-in.none_yet") && alone.says("screen.find.later-open"));
+  const both = shown({ why: "none_yet" }, document("INFO-2", "not_read", {}));
+  assert.ok(both.says("screen.find.earlier-of") && !both.says("screen.document.brought-later"));
+  const reasons = [{ reason: "to show how the count changed", by: "bo", at: AT }];
+  const given = shown({ why: "given", reasons });
+  assert.ok(given.says("screen.find.brought-by") && !given.says("review.why-brought-in.none_yet"));
+  // Whoever may not see the later state reads the reason, and nothing of that state.
+  const unseen = shown({ why: "given", reasons, later: [] });
+  assert.ok(unseen.says("screen.find.brought-by") && !unseen.says("screen.document.brought-later"));
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // That nobody has read the figures and that a later state can't be told are each said.
+  const brought = { why: "cannot_be_told", reasons: [], later: null };
+  const told = (data: object) => {
+    const documents = [{ ...document("INFO-1", settled, {}), data }];
+    return searched({ lanes: [lane({ hits: [{ key: "h", undetermined: [], document: "INFO-1" }] })], documents });
+  };
+  assert.ok(told({ standing: "not_read", brought }).says("interpretation.not_read"));
+  assert.ok(told({ standing: "several", brought }).says("screen.find.later-untold"));
+});
+
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+test("the list of everything held marks a lesser state of the same figures, by the name of the later one", () => {
+  const item = (id: string, data: object) => ({
+    ...{ kind: "document", id, name: id, state: null, changed: AT, awaitsReview: false, marks: null },
+    data,
+  });
+  const later = [{ document: "INFO-2", standing: "final", words: "Certified results" }];
+  const night = { standing: "not_stated", brought: { why: "none_yet", reasons: [], later } };
+  const certified = { standing: "not_stated", brought: { why: "none_needed", reasons: [], later: [] } };
+  const items = [item("INFO-2", certified), item("INFO-1", night)];
+  const within = { in: "whole", widenedFrom: null };
+  const rest = { next: null, limit: 25, total: 2, awaitingReview: 0, leftOut: [], within, unread: false, at: AT };
+  for (const as of ["list", "table"]) {
+    const { says } = drawn(find, { memory: { as }, readings: { listed: yes({ items, ...rest }) } });
+    assert.ok(says("screen.find.earlier-of") && says("review.why-brought-in.none_yet"), as);
+  }
 });
 
 // canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
@@ -308,6 +371,7 @@ test("of a note removed for good it is said by whom and on what ground, and of o
               changed: AT,
               awaitsReview: false,
               marks: { watched: false, flagged: { by: "bo", at: AT, ...told } },
+              data: null,
             },
           ],
           next: null,
@@ -403,6 +467,57 @@ test("what is found is recorded by the act of its own kind, and nothing is until
     assert.deepEqual(foundIn([one], { open: { key: one.key, doing } }).acts, ["ask_standing", op]);
   assert.ok(foundIn([person]).says("screen.find-in.add-fact"));
   assert.ok(!foundIn([body]).says("screen.find-in.add-fact"));
+});
+
+/** What a view's act of this name sends, by what is typed and chosen. */
+function sentBy(view: unknown, op: string, given: object): unknown {
+  if (typeof view !== "object" || view === null) return undefined;
+  const at = view as {
+    readonly is?: string;
+    readonly op?: string;
+    readonly options?: { args: (given: object) => unknown };
+  };
+  if (at.is === "act" && at.op === op) return at.options?.args(given);
+  return Object.values(view)
+    .map((one) => sentBy(one, op, given))
+    .find((one) => one !== undefined);
+}
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+test("a figure found is recorded as settled as its document calls it, in its words and with their passage, and never as final unasked", () => {
+  const paid = match("e", "money", { as: "money", figure: null, fault: "not_a_figure" });
+  const own = { document: paid.document, extent: paid.place };
+  const cover = { kind: "pdf-page", ref: "page 1", page: 0 };
+  const sent = (more: Readonly<Record<string, string>>, elsewhere: object | null = null) => {
+    const given: Readonly<Record<string, string>> = {
+      figure: "$310,000",
+      kind: "payment",
+      phase: "adopted",
+      basis: "undetermined",
+      fiscal: "FY2022",
+      ...more,
+    };
+    const of = (name: string) => given[name.replace("money-", "").replace(`-${paid.key}`, "")];
+    const { view } = foundIn([paid], {
+      asked: { kinds: ["money"], term: null },
+      open: { key: paid.key, doing: "money" },
+      settledBy: { key: paid.key, looking: null, chosen: elsewhere },
+    });
+    return sentBy(view, "record_money_fact", {
+      typed: (name: string) => of(name) ?? "",
+      chosen: (name: string) => of(name) ?? null,
+    }) as { readonly standing?: unknown; readonly missing?: unknown };
+  };
+  assert.equal(sent({}).standing, null);
+  assert.equal(sent({ standing: "not_looked" }).standing, null);
+  assert.deepEqual(sent({ standing: "undetermined" }).standing, { standing: "undetermined" });
+  assert.deepEqual(sent({ standing: "final" }), { missing: "screen.find-in.money-standing-words-needed" });
+  const said = { standing: "preliminary", "standing-words": "unaudited" };
+  const standing = { standing: "preliminary", words: "unaudited" };
+  assert.deepEqual(sent(said).standing, { ...standing, passage: own });
+  assert.deepEqual(sent(said, { id: "INFO-9", name: "Cover", place: cover }).standing, {
+    ...standing,
+    passage: { document: "INFO-9", extent: cover },
+  });
 });
 
 // canon:crnvxr — Find

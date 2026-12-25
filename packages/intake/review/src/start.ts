@@ -9,11 +9,12 @@ import { registerFrontierSource } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { accountRun, accountsRun } from "./accounts.ts";
 import { restoreRun, setAsideRun } from "./aside.ts";
+import { giveReasonRun, whyBroughtInRun } from "./brought.ts";
 import { deriveConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { heldCapturesRun } from "./held.ts";
 import { adjacentFrontier, classifyRun, linkFrontier, linksRun, verdictsRun } from "./links.ts";
-import { corroborateRun, MATCHES } from "./matches.ts";
+import { corroborateRun, MATCHES, matchesRun, withdrawRun } from "./matches.ts";
 import { declareRun, originsRun } from "./origins.ts";
 import { releaseRun, retireRun, reviewRun, standingRun } from "./releasing.ts";
 import { heldDocumentRun, repeatsRun } from "./seen.ts";
@@ -78,7 +79,11 @@ export const startReview: typeof C.startReview = (start) => {
     provide(D.wantSuggestions, PARSE.wantSuggestions, wantRun),
     provide(D.declareOrigin, PARSE.declareOrigin, declareRun),
     provide(D.originsDeclared, PARSE.originsDeclared, originsRun),
+    provide(D.giveReasonBroughtIn, PARSE.giveReasonBroughtIn, giveReasonRun),
+    provide(D.whyBroughtIn, PARSE.whyBroughtIn, whyBroughtInRun),
     provide(D.corroborateCopy, PARSE.corroborateCopy, corroborateRun),
+    provide(D.withdrawMatch, PARSE.withdrawMatch, withdrawRun),
+    provide(D.matchesRecorded, PARSE.matchesRecorded, matchesRun),
     provide(D.addCaptureAccount, PARSE.addCaptureAccount, accountRun),
     provide(D.captureAccounts, PARSE.captureAccounts, accountsRun),
   ];

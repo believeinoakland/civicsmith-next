@@ -137,7 +137,10 @@ function shownWords(view: DocumentView, units: readonly Unit[]): View {
         choose: (key) => {
           const unit = units.find((one) => `unit-${one.unit}` === key);
           remember({
-            passage: unit === undefined ? null : { key: `unit-${unit.unit}`, place: unit.place, text: wordsOf(unit) },
+            passage:
+              unit === undefined
+                ? null
+                : { key: `unit-${unit.unit}`, place: unit.place, text: wordsOf(unit), own: unit.text },
           });
         },
         beneath: onPassage(view),

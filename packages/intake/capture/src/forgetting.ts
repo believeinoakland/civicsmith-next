@@ -6,13 +6,14 @@ import { expunge, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { keepForOthers } from "./below.ts";
 import { Hold, heldRow, runIn } from "./state.ts";
-import { ABOVE, ARRIVAL, CHANGED, COURSE, DOCUMENT, DUE, GONE, HOLDING, NOTE, PURPOSE } from "./tables.ts";
+import { ABOVE, ARRIVAL, CHANGED, COURSE, DOCUMENT, DUE, GONE, HOLDING, NOTE, NOTED, PURPOSE } from "./tables.ts";
 import { must } from "./values.ts";
 
 /** Everything held here of one document, but the names its arrivals had. */
 const OF_A_DOCUMENT: readonly TableDeclaration[] = [
   ARRIVAL,
   NOTE,
+  NOTED,
   PURPOSE,
   COURSE,
   HOLDING,

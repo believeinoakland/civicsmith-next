@@ -4,7 +4,7 @@ import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-
 import type * as C from "../contract.ts";
 import type { Came } from "./observed.ts";
 import { documentRow, runIn, type State } from "./state.ts";
-import { ARRIVAL, NOTE } from "./tables.ts";
+import { ARRIVAL, NOTE, NOTED } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 
 /** An arrival whose mark as a paid result is still to be asked of `PaidReader`, though its document may be gone. */
@@ -169,13 +169,21 @@ export function insertArrival(tx: Transaction, of: ArrivalColumns): void {
 export const arrivalRows = (state: State, document: string): readonly ArrivalRow[] =>
   state.rows(sql`SELECT * FROM ${ARRIVAL} WHERE document = ${document} ORDER BY n`).map(arrivalOf);
 
-/** The words strangers sent with a document, by the arrival each came with. */
+/** Writes the words a stranger sent with an arrival, and that they sent some. */
+export function putNote(tx: Transaction, arrival: string, document: string, words: string): void {
+  runIn(tx, sql`INSERT INTO ${NOTE} (arrival, document, words) VALUES (${arrival}, ${document}, ${words})`);
+  runIn(tx, sql`INSERT INTO ${NOTED} (arrival, document) VALUES (${arrival}, ${document}) ON CONFLICT DO NOTHING`);
+}
+
+/** The words strangers sent with a document, or that they aren't here, by the arrival each came with. */
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
-export const notesOf = (state: State, document: string): ReadonlyMap<string, string> =>
+export const notesOf = (state: State, document: string): ReadonlyMap<string, string | C.NoteNotHere> =>
   new Map(
     state
-      .rows(sql`SELECT arrival, words FROM ${NOTE} WHERE document = ${document}`)
-      .map((row) => [String(row.arrival), String(row.words)]),
+      .rows(
+        sql`SELECT d.arrival, n.words FROM ${NOTED} AS d LEFT JOIN ${NOTE} AS n ON n.arrival = d.arrival WHERE d.document = ${document}`,
+      )
+      .map(({ arrival, words }) => [String(arrival), words === null ? { words: null } : String(words)]),
   );
 
 /** Every arrival that stands whole at an address, the last served first. A source only cited there served nothing. */

@@ -10,6 +10,7 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-html-capture": "workspace:*",
     "@civicsmith/found-recognisers": "workspace:*",

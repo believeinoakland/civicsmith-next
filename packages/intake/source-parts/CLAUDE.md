@@ -1,6 +1,6 @@
 # `intake/source-parts`
 
-The contract is `contract.ts`; it is this package's only export. For a complete copy of a team's record it locks what each member may see of a source under a passphrase of their own; where a copy was put back it keeps each part closed until its member opens it. It knows no source: it asks the packages that hold one (`OwnerLocked` of `kernel/store`). Nobody asks it for a copy until `slice/export` makes a complete one.
+The contract is `contract.ts`; it is this package's only export. For a complete copy of a team's record it locks what each member may see of all that leaves locked, what is held of a source and the words that may name whoever gave the team something, under a passphrase of their own; where a copy was put back it keeps each part closed until its member opens it. It knows no source: it asks the packages that hold one (`OwnerLocked` of `kernel/store`). Nobody asks it for a copy until `slice/export` makes a complete one.
 
 ## Keys this package implements
 
@@ -36,7 +36,7 @@ What a change must keep:
 - `src/form.ts` is the form of a part: pages of 1 MiB as they are kept and carried, the first line, and one line of JSON for each row, with chance after the last.
 - `src/making.ts` makes the parts at the alarm. A member's rows are kept in memory as lines, each once however many members see it; pages are sealed and written one by one, since all parts together may be larger than an object's memory.
 - What stayed out is told by what a row says, value by value, inside lists and objects too (`src/staying-out.ts`): a member who alone may see one of them, or sees it more exactly, is told, though the row is in another's part. An instant that is held holds its day.
-- What a member sees of a source is looked for at each reading of their queue, whether or not a copy is taken, so that the time it takes tells of none.
+- Whether a member sees anything that leaves locked is looked for at each reading of their queue, whether or not a copy is taken, so that the time it takes tells of none.
 - `askForParts` and `partsMade` await nothing, since their caller writes beside them with no wait between, so they arm no alarm: the caller awaits `armParts` after them.
 - A purge of the whole store ends a copy being taken by clearing its mark, the one table a purge clears (`UNDER_WAY` of `src/tables.ts`), so no clock has a say in it. The copy's row still says "asked" or "made", and `copyOf` of `src/states.ts` alone puts the two together. So nothing goes by the column `state` alone, and what a making writes after a wait looks again (`isStillMade`).
 - An opened part is written over at the next firing, which `openMyPart` arms; the owners' own consumers run at the same one. It arms it too where the part stays closed or an owner throws, since what came back by then is work for them (`waking` of `src/state.ts`).

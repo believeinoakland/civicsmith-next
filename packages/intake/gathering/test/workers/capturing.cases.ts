@@ -6,9 +6,12 @@ import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type CaptureOutcome,
+  type CaptureRequest,
   captureAddress,
   captureRequests,
   captureUnder,
+  type RunSignIn,
+  requestCapture,
   requestsEnded,
   type StandingOrder,
 } from "../../contract.ts";
@@ -36,6 +39,18 @@ export const asking = (address: string, over = {}) => ({
   signIn: null,
   ...over,
 });
+/** The arguments by which the run asks for an address, that it says no words of. */
+export const requesting = (address: string, signIn: RunSignIn | null = null) => ({
+  address,
+  words: null as string | null,
+  page: "as_served" as const,
+  signIn,
+});
+/** The request that the run makes. */
+export async function requested(w: World, args: ReturnType<typeof requesting>): Promise<CaptureRequest> {
+  const answer = await w.done("assistant", requestCapture, args);
+  return "outcome" in answer ? assert.fail("it was listed") : answer;
+}
 const capture = (w: World, address: string, over = {}, who: Who = "ann"): Promise<CaptureOutcome> =>
   w.done(who, captureAddress, asking(address, over));
 const only = async (w: World, who: Who = "ann") => {

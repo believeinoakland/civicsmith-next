@@ -72,7 +72,7 @@ import {
 } from "./events.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { relationOf } from "./relations.ts";
-import { idText, isObject, LIST_MAX, memberText, text, textOrNull } from "./shapes.ts";
+import { idText, isObject, LIST_MAX, memberReason, memberText, text, textOrNull } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import {
   ALIAS,
@@ -463,7 +463,7 @@ function chooseGoverningNow(
   if (!isMember(ctx)) return refuse("not_a_member");
   const event = seenStanding(state, ctx, args.value.event);
   if (event === null) return refuse("event_unknown");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const choosable = state.rows(
     sql`SELECT a.id FROM ${ATTESTATION} a WHERE a.id = ${args.value.attestation} AND a.event = ${event} AND (a.value IS NOT NULL OR a.dated_fact IS NOT NULL)`,
@@ -632,7 +632,7 @@ export async function correctParticipantRun(
   if (event === null || !attestationOfEventSeen(state, ctx, event, old.attestation)) return refuse("part_unknown");
   const entity = entityHeld(state, ctx, args.value.entity);
   if (entity === null) return refuse("entity_unknown");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   if (entity === old.entity) return accept({ participant: participantOf(old), cascade: NOTHING_MOVED });
   return inTransaction(state, ctx, (tx) => {
@@ -666,7 +666,7 @@ export async function mergeEventsRun(
   const absorb = seenStanding(state, ctx, args.value.absorb);
   if (keep === null || absorb === null) return refuse("event_unknown");
   if (keep === absorb) return refuse("arguments_malformed");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const reached = inTransaction(state, ctx, (tx) => {
     const now = state.now();
@@ -764,7 +764,7 @@ export async function splitEventRun(
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   if (held.filter((id) => attestationOfEventSeen(state, ctx, event, id)).length <= moving.length)
     return refuse("split_empty");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const list = canonicalJson(moving);
   const done = inTransaction(state, ctx, (tx) => {
@@ -894,7 +894,7 @@ export async function withdrawEventRelationRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const [row] = state.rows(sql`SELECT id FROM ${RELATION} WHERE id = ${args.value.relation} AND withdrawn_at IS NULL`);
   if (row === undefined) return refuse("part_unknown");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   return inTransaction(state, ctx, (tx) => {
     runIn(
@@ -918,7 +918,7 @@ export async function aliasActRun(
   const args = parseAliasAct(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const act = idText(args.value.act);
   if (act === null) return refuse("arguments_malformed");

@@ -22,17 +22,16 @@ import { markAltered } from "./arrivals.ts";
 import { REBUILDING } from "./asked.ts";
 import { type Claimed, claimDue } from "./claims.ts";
 import { askRefused, callWhy, toolNotes } from "./deeper.ts";
-import { derivedPieces, putWhole, wholeOf } from "./derived.ts";
+import { derivedPieces, type Gone, isStill, letGo, putWhole, wholeOf } from "./derived.ts";
+import { sendTo } from "./door.ts";
 import { askedFile, type FileRow, limitedTo, ownSession, rowOf, targetOf } from "./files.ts";
 import { isUnchecked, judged } from "./judge.ts";
 import { lookBegun, type Noted, note, noteRow, noteShown } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
 import { count, digestOf, runIn, type SafetyState } from "./state.ts";
 import { COPY } from "./tables.ts";
-import { isOutsideCompany, toolsOn } from "./tool-rows.ts";
-import { sendTo } from "./tools.ts";
 import { ANSWER_MS, DAY, json, numberOrNull, OPENING_MS, retryAfter, TRIES_MOST, WEEK, written } from "./values.ts";
-import { noted, notLooked, silenceOf } from "./verdicts.ts";
+import { noted, notLooked, silenceOf, unsent } from "./verdicts.ts";
 
 type NotMadeWhy = Extract<SafeCopy, { copy: "not_made" }>["why"];
 
@@ -153,15 +152,12 @@ export async function doCopies(
   return did;
 }
 
-const isStill = (tx: Transaction, { row, mark }: Claimed): boolean =>
-  runIn(tx, sql`SELECT 1 AS held FROM ${COPY} WHERE copy_no = ${Number(row.copy_no)} AND claim = ${mark}`).length > 0;
-
 function giveUp(state: SafetyState, claimed: Claimed, why: NotMadeWhy): void {
   state.write(null, (tx) => {
     if (!isStill(tx, claimed)) return;
     runIn(
       tx,
-      sql`UPDATE ${COPY} SET state = 'not_made', why = ${why}, due = NULL, claim = NULL WHERE copy_no = ${Number(claimed.row.copy_no)}`,
+      sql`UPDATE ${COPY} SET state = 'not_made', why = ${why}, due = NULL, claim = NULL, digest = NULL WHERE copy_no = ${Number(claimed.row.copy_no)}`,
     );
   });
 }
@@ -183,7 +179,8 @@ async function makeCopy(state: SafetyState, ctx: CallContext, claimed: Claimed):
   let why: NotMadeWhy = "no_longer_on";
   let mayPass = false;
   for (const tool of json<readonly string[]>(row.tools)) {
-    const came = await rebuild(state, ctx, tool, file, asReceiver);
+    const came = await rebuild(state, ctx, claimed, tool, file, asReceiver);
+    if (came === "gone") return;
     if ("tool" in came) return keepCopy(state, ctx, claimed, file, came);
     // The word of a tool that was sent the file says more than that another was not on.
     if (came.why !== "no_longer_on") why = came.why;
@@ -195,7 +192,7 @@ async function makeCopy(state: SafetyState, ctx: CallContext, claimed: Claimed):
     if (isStill(tx, claimed))
       runIn(
         tx,
-        sql`UPDATE ${COPY} SET claim = NULL, tries = ${tries}, due = ${state.now() + retryAfter(tries - 1)} WHERE copy_no = ${Number(row.copy_no)}`,
+        sql`UPDATE ${COPY} SET claim = NULL, digest = NULL, tries = ${tries}, due = ${state.now() + retryAfter(tries - 1)} WHERE copy_no = ${Number(row.copy_no)}`,
       );
   });
 }
@@ -203,10 +200,11 @@ async function makeCopy(state: SafetyState, ctx: CallContext, claimed: Claimed):
 async function rebuild(
   state: SafetyState,
   ctx: CallContext,
+  claimed: Claimed,
   id: string,
   file: FileRow,
   asReceiver: boolean,
-): Promise<Rebuilt | { readonly why: NotMadeWhy; readonly again: boolean }> {
+): Promise<Rebuilt | Gone | { readonly why: NotMadeWhy; readonly again: boolean }> {
   let begun = 0;
   const answer = await sendTo(state, ctx, id, file.document, asReceiver, (tool) => {
     begun = lookBegun(state, file);
@@ -233,10 +231,10 @@ async function rebuild(
     return whole.code === "too_large"
       ? { why: "too_large", again: false }
       : { why: "service-unreachable", again: true };
-  const put = await putWhole(state, whole.value);
-  if (!put.ok) return { why: "file_unreadable", again: true };
+  const put = await putWhole(state, claimed, whole.value);
+  if (!put.ok) return put.code === "gone" ? put.code : { why: "file_unreadable", again: true };
   return {
-    tool: answer.tool.offered,
+    tool: answer.offered,
     digest: put.value,
     size: whole.value.length,
     mediaType: got.contentType,
@@ -265,8 +263,8 @@ async function scanCopy(
     : [notLooked("clamav", "copy", asked, silenceOf(answer))];
   const notes = said.length > 0 ? said : [notLooked("clamav", "copy", asked, "scanner_unreachable")];
   if (!everyTool) return { notes, asked };
-  for (const tool of toolsOn(state, "scan").filter(({ everyFile }) => everyFile)) {
-    if (isOutsideCompany(tool.handling) && limitedTo(state, document) !== null) continue;
+  for (const tool of state.tools.on("scan").filter(({ everyFile }) => everyFile)) {
+    if (tool.outsideCompany && limitedTo(state, document) !== null) continue;
     const begun = state.now();
     const also = await sendTo(state, ctx, tool.tool, document, false, (call) =>
       state.scanner.scanWith({ target, tool: call }),
@@ -275,6 +273,7 @@ async function scanCopy(
       notes.push(
         ...toolNotes(state, tool.offered, also.answer, begun).map((one) => ({ ...one, looked: "copy" as const })),
       );
+    else notes.push(...unsent(tool.offered, "copy", begun, also.why));
   }
   return { notes, asked };
 }
@@ -310,12 +309,18 @@ async function keepCopy(
 ): Promise<void> {
   const looked = await scanCopy(state, ctx, file.document, { file: made.digest, bytes: made.size }, true);
   state.write(null, (tx) => {
-    if (!isStill(tx, claimed)) return;
+    const no = Number(claimed.row.copy_no);
+    if (!isStill(tx, claimed)) return letGo(state, tx, made.digest);
+    // One removed as it was put is named no more, and is made again.
+    if (runIn(tx, sql`SELECT digest FROM ${COPY} WHERE copy_no = ${no}`)[0]?.digest !== made.digest) {
+      runIn(tx, sql`UPDATE ${COPY} SET claim = NULL, digest = NULL, due = ${state.now()} WHERE copy_no = ${no}`);
+      return;
+    }
     const { keepsBack } = noteCopy(state, tx, ctx, file, looked, true);
     const [to, due] = keepsBack === null ? ["made", looked.asked + WEEK] : ["kept_back", null];
     runIn(
       tx,
-      sql`UPDATE ${COPY} SET state = ${to}, claim = NULL, due = ${due}, tool = ${made.tool}, digest = ${keepsBack === null ? made.digest : null}, size = ${made.size}, media_type = ${made.mediaType}, removed = ${written(made.removed)}, removed_in_all = ${made.removedInAll}, made = ${state.instant()}, clean_at = ${keepsBack === null ? looked.asked : null}, note = ${keepsBack} WHERE copy_no = ${Number(claimed.row.copy_no)}`,
+      sql`UPDATE ${COPY} SET state = ${to}, claim = NULL, due = ${due}, tool = ${made.tool}, digest = ${keepsBack === null ? made.digest : null}, size = ${made.size}, media_type = ${made.mediaType}, removed = ${written(made.removed)}, removed_in_all = ${made.removedInAll}, made = ${state.instant()}, clean_at = ${keepsBack === null ? looked.asked : null}, note = ${keepsBack} WHERE copy_no = ${no}`,
     );
     count(state, tx, "safe_copies");
   });
@@ -366,9 +371,15 @@ export async function safeCopyBytes(
   if (!found.ok) return found;
   const row = found.value;
   if (!hasVerdict(state, row)) return refuse("no_verdict");
+  const mayHave = (): boolean => ownSession(state, ctx) && askedFile(state, ctx, asked).ok;
   const open = (copy: Row): Outcome<DerivedOpened, NotMade> => {
     const [digest, size] = [digestOf(copy.digest), Number(copy.size)];
-    return accept({ bytes: derivedPieces(state, digest, size), size, digest, mediaType: String(copy.media_type) });
+    return accept({
+      bytes: derivedPieces(state, digest, size, mayHave),
+      size,
+      digest,
+      mediaType: String(copy.media_type),
+    });
   };
   const isFresh = (copy: Row): boolean => Number(copy.clean_at ?? 0) >= state.now() - WEEK;
   const held = copyRow(state, row);

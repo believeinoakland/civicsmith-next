@@ -19,6 +19,7 @@
     "@civicsmith/intake-inbox": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/intake-review": "workspace:*",
+    "@civicsmith/intake-safe-views": "workspace:*",
     "@civicsmith/intake-source-parts": "workspace:*",
     "@civicsmith/intake-sources": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",

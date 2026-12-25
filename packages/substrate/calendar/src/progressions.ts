@@ -65,6 +65,7 @@ import {
   isObject,
   json,
   keysAre,
+  memberReason,
   memberText,
   NAME_MAX,
   passage,
@@ -176,11 +177,13 @@ function basisOf(
   ctx: CallContext,
   value: unknown,
   unchecked: UncheckedBound | null,
-): DefinitionBasis | null | "basis_missing" | "passage_unknown" {
+): DefinitionBasis | null | "basis_missing" | "text_malformed" | "passage_unknown" {
   if (value === null) return null;
   if (!isObject(value) || !keysAre(value, [], ["statement", "cites"])) return "basis_missing";
   const statement = memberText(value.statement);
   if (statement === null || value.cites === undefined || value.cites === null) return "basis_missing";
+  // The statement is the reason the definition is declared for.
+  if (memberReason(statement) === null) return "text_malformed";
   const cites = value.cites;
   if (isObject(cites) && keysAre(cites, ["norm"])) {
     const norm = idText(cites.norm);
@@ -210,6 +213,7 @@ export async function declareProgressionRun(
   | "not_a_member"
   | "stages_malformed"
   | "basis_missing"
+  | "text_malformed"
   | "version_not_current"
   | "passage_unknown"
   | CitationRefused
@@ -237,7 +241,7 @@ export async function declareProgressionRun(
   if ((current === null) !== (revises === null) || (current !== null && revises !== current.version))
     return refuse("version_not_current");
   const basis = basisOf(state, ctx, stated, judged.value[0] ?? null);
-  if (basis === "basis_missing" || basis === "passage_unknown") return refuse(basis);
+  if (typeof basis === "string") return refuse(basis);
   if (current !== null && basis === null) return refuse("basis_missing");
   const followed = [...new Set(follows)];
   if (
@@ -647,7 +651,7 @@ export async function placeInStageRun(
   const args = parsePlace(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const def = definition(state, args.value.progression, null);
   if (def === null) return refuse("progression_unknown");
@@ -719,7 +723,7 @@ export async function dischargeStageRun(
   const cited: CitedPassage | string = document;
   const id = typeof cited === "string" ? cited : cited.document;
   if (!state.sees(ctx, id)) return refuse("passage_unknown");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const stage = args.value.stage;
   const done = inTransaction(state, ctx, (tx) => {
@@ -758,7 +762,7 @@ export async function decideQuestionRun(
   if (def === null) return refuse("progression_unknown");
   if (!def.stages.some((s) => s.key === args.value.stage)) return refuse("stage_unknown");
   if (version !== def.version) return refuse("version_not_current");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const at = state.now();
   const stage = args.value.stage;

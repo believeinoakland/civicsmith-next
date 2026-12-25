@@ -2,8 +2,10 @@
 import assert from "node:assert/strict";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
+import { deleteBundle } from "@civicsmith/kernel-record";
 import * as kernelStore from "@civicsmith/kernel-store";
 import {
+  askHold,
   type Exporter,
   exportRows,
   exportTables,
@@ -16,14 +18,31 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   captureUnstated,
+  cutReceiptAddress,
   determineAuthority,
+  expungeDocument,
   type Observation,
   PROVENANCE_READINGS,
+  provenanceLocked,
   type Receipt,
   receiptsOf,
   registerActReader,
 } from "../../contract.ts";
-import { capture, digest, direct, id, pkg, unpackedFrom, uploaded, value, world } from "./support.ts";
+import {
+  type Captured,
+  CYS,
+  capture,
+  damaged,
+  digest,
+  direct,
+  id,
+  inTx,
+  pkg,
+  unpackedFrom,
+  uploaded,
+  value,
+  world,
+} from "./support.ts";
 
 const rowsOf = (exporter: Exporter, table: string): readonly Row[] =>
   value(exportRows(exporter, "corpus", PROVENANCE_READINGS.owner, table, null, 1000)).rows;
@@ -44,7 +63,9 @@ export const Cases = casesObject({
       const w = await world(s);
       const exporter = value(nameExporter(w.store, pkg("slice-export")));
       const travelling = exportTables(exporter, "corpus")
-        .filter((one) => one.owner === PROVENANCE_READINGS.owner && one.exportClass !== "never")
+        .filter(
+          (one) => one.owner === PROVENANCE_READINGS.owner && !["never", "leaves_locked"].includes(one.exportClass),
+        )
         .map((one) => String(one.table));
       assert.deepEqual(Object.keys(PROVENANCE_READINGS.tables).sort(), travelling.sort());
       const whole = digest("whole");
@@ -142,7 +163,7 @@ export const Cases = casesObject({
   // canon:xvmk0h — A source's records are exempt from purge and never leak
   // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
   // canon:r6x1v0 — A capture may be published only with its route and authority stated
-  "in a copy put back every receipt is read, one whose giver never left says so, a file may still be cut from it or published, and no number is given twice":
+  "in a copy put back every receipt is read, one whose giver isn't here says so, a file may still be cut from it or published, and no number is given twice":
     async (s) => {
       const old = await world(s, async () => false);
       const all = () => [
@@ -206,6 +227,119 @@ export const Cases = casesObject({
         [1, 2, 3, 4, 6, 7],
         "the fifth was purged before the copy was taken",
       );
+    },
+
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "what a member's part holds of givers, notes and attestations comes back to each receipt and to each file cut from it meanwhile, its container expunged or not, and never what was removed or cut here":
+    async (s) => {
+      const paid = "https://paid.example.org/people/results?name=jane+doe";
+      const old = await world(s, async () => false);
+      const packet = capture(old, digest("packet"), uploaded("Dana Ortiz, city clerk"));
+      const inner = capture(old, digest("inner"), unpackedFrom(old, digest("packet"), "inner.zip"));
+      const box = capture(old, digest("box"), {
+        route: "in_person",
+        locator: { locator: "in_hand", custody: "handed to me by Dana Ortiz" },
+        madeAt: "2026-12-01T18:00:00Z" as Instant,
+        deviceOrSetting: "at the home of Ruth Bell",
+        attestation: "Dana Ortiz gave me this.",
+      });
+      const linked = capture(old, digest("linked"), {
+        route: "upload",
+        locator: { locator: "address", address: paid },
+        source: { source: "stated", giver: paid },
+      });
+      // An address may be told in more than its query: words searched for may stand after `#`.
+      const anchored = ["https://paid.example.org/search#q=jane+doe", "https://open.example.org/report#page=2"].map(
+        (address) =>
+          capture(old, digest(address), {
+            route: "upload",
+            locator: { locator: "address", address: address.replace("#page=2", "") },
+            source: { source: "stated", giver: address },
+          }),
+      );
+      const [searched, paged] = anchored;
+      assert.ok(searched && paged);
+      const gone = capture(old, digest("gone"), uploaded("Ruth Bell"));
+      const cys = capture(old, digest("cys"), uploaded("A friend of Cy's"), { ctx: old.ctx.cy, restrictedTo: [CYS] });
+      // As a file cut from a record made in person was kept, before this table left locked, where the words weren't here.
+      const bare = capture(old, digest("bare"), direct());
+      const [{ seq } = {}] = s.storage.sql
+        .exec("SELECT max(seq) AS seq FROM corpus__kernel_provenance__receipts")
+        .toArray();
+      const words = { name: null, custody: null, attested: '{"kind":"member_attestation"}' };
+      damaged(old, "givers", { seq: Number(seq), document: bare.document, ...words });
+      const offered = provenanceLocked(old.provenance);
+      const part = offered.seen(old.ctx.ann);
+      const documents = (rows: typeof part) => rows.map(({ row }) => row.document);
+      const anns = [packet, inner, box, linked, searched, paged, gone].map(({ document }) => document);
+      assert.deepEqual(documents(part), anns);
+      assert.deepEqual(offered.seen(old.ctx.away), part);
+      assert.deepEqual(documents(offered.seen(old.ctx.cy)), [...anns, cys.document]);
+      const sees = (["ann", "assistant", "scheduler", "operator"] as const).map((who) => [
+        offered.seesAny?.(old.ctx[who]),
+        offered.seen(old.ctx[who]).length > 0,
+      ]);
+      assert.deepEqual(sees, [[true, true], ...Array.from({ length: 3 }, () => [false, false])]);
+
+      const copy = takeCopy(kernelStore, s, old.store, PROVENANCE_READINGS.owner);
+      await s.storage.deleteAll();
+      const w = await world(s, async () => false);
+      putBack(kernelStore, w.store, PROVENANCE_READINGS.owner, copy);
+      const back = provenanceLocked(w.provenance);
+      const [leaf, memo] = [
+        capture(w, digest("leaf"), unpackedFrom(w, digest("inner"), "leaf.pdf")),
+        capture(w, digest("memo"), unpackedFrom(w, digest("box"), "memo.pdf")),
+      ];
+      const expunged = async ({ document, version: base }: Captured) =>
+        value(
+          await askHold(w.intakeStore, { form: "whole" }, (hold) =>
+            inTx(w.intakeStore, (tx) => {
+              value(deleteBundle(w.intake, tx, w.ctx.ann, { bundle: document, base, reason: "Not ours." }));
+              const ground = { ground: "confidential" } as const;
+              return expungeDocument(w.provenance, tx, w.ctx.ann, { document, ground, hold });
+            }),
+          ),
+        );
+      await expunged(box);
+      await expunged(gone);
+      const kept = "https://paid.example.org/people/results";
+      const search = "https://paid.example.org/search";
+      const cutTo = async ({ receipt }: Captured, shorter: string) =>
+        value(
+          await askHold(w.intakeStore, { form: "whole" }, (hold) =>
+            inTx(w.intakeStore, (tx) =>
+              cutReceiptAddress(w.provenance, tx, w.ctx.ann, { arrivals: [receipt], kept: shorter, hold }),
+            ),
+          ),
+        );
+      await cutTo(linked, kept);
+      await cutTo(searched, search);
+      const at = "2026-12-25T09:00:00.000Z" as Instant;
+      const read = ({ receipt }: Captured) => receiptsOf(w.provenance, w.ctx.ann, receipt.capture)[0];
+      // A part made after the archive itself was removed there holds the row of the file alone.
+      const ofInner = part.filter(({ row }) => row.document === inner.document);
+      assert.equal(back.putBack(ofInner, at), 0);
+      assert.deepEqual(read(inner), inner.receipt);
+      assert.deepEqual(read(leaf)?.hops.slice(1), inner.receipt.hops);
+      assert.deepEqual(read(packet)?.source, { source: "not_carried", was: "stated" });
+
+      const [unread] = part.map((one) => ({ ...one, row: { ...one.row, since: "a later release" } }));
+      assert.ok(unread);
+      assert.equal(back.putBack([...part, unread], at), 1);
+      assert.deepEqual(read(packet), packet.receipt);
+      assert.deepEqual(read(leaf)?.source, packet.receipt.source);
+      assert.deepEqual(read(memo)?.hops.slice(1), box.receipt.hops);
+      assert.deepEqual(read(linked)?.source, { source: "stated", giver: kept });
+      assert.deepEqual(read(searched)?.source, { source: "stated", giver: search });
+      assert.deepEqual(read(paged), paged.receipt);
+      const givers = () => s.storage.sql.exec("SELECT * FROM corpus__kernel_provenance__givers ORDER BY seq").toArray();
+      const held = givers();
+      assert.equal(held.length, 7, "of what was expunged here nothing came back but to the file cut from it");
+      assert.ok(!JSON.stringify(held).includes("jane"));
+      assert.equal(back.putBack(part, at), 0);
+      assert.deepEqual(givers(), held);
     },
 
   // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there

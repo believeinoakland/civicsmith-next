@@ -15,6 +15,7 @@ import {
   parseStoreName,
   projectStore,
   purge,
+  purgesSoFar,
   read,
   registerHoldCheck,
   run,
@@ -218,7 +219,9 @@ export const Cases = casesObject({
     async (state) => {
       const { store, app, record, notes, entries, bundles } = setUp(state);
       value(registerHoldCheck(store, asked(false).check));
+      const before = purgesSoFar(app);
       const report = value(await purge(store, STORE_NAME, { form: "bundle", bundle: "B1" as Id<string> }));
+      assert.equal(purgesSoFar(app), before + 1);
       assert.deepEqual(report, {
         form: "bundle",
         counts: [

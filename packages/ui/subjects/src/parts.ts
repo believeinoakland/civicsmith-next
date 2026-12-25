@@ -154,13 +154,26 @@ const LABELS_MOST = 500;
 
 /** Asks for something, and for the names of what it names. */
 export const named = <T>(ask: Ask<T>, ids: (given: T) => Ids): Ask<Named<T>> =>
-  taken(namedBeside<T, never>(ask, ids, null), ({ given, names }) => ({ given, names }));
+  taken(
+    namedWith<T, never>(ask, ids, () => []),
+    ({ given, names }) => ({ given, names }),
+  );
 /** The same, with one thing more asked beside the names, which is read, refused or waiting by itself. */
-export function namedBeside<T, U>(
+export const namedBeside = <T, U>(
   ask: Ask<T>,
   ids: (given: T) => Ids,
   also: Ask<U> | null,
-): Ask<Named<T> & { readonly beside: Reading<U> }> {
+): Ask<Named<T> & { readonly beside: Reading<U> }> =>
+  taken(
+    namedWith(ask, ids, () => (also === null ? [] : [also])),
+    ({ beside, ...rest }) => ({ ...rest, beside: beside[0] ?? { is: "waiting" } }),
+  );
+/** The same, with whatever the answer calls for asked beside the names: what came of each, in the order asked. */
+export function namedWith<T, U>(
+  ask: Ask<T>,
+  ids: (given: T) => Ids,
+  also: (given: T) => readonly Ask<U>[],
+): Ask<Named<T> & { readonly beside: readonly Reading<U>[] }> {
   type Asked = Came | { readonly of: "beside"; readonly beside: U };
   type Wanted = readonly [entities: readonly string[], documents: readonly string[], events: readonly string[]];
   const wanted = (given: T): Wanted => {
@@ -182,7 +195,7 @@ export function namedBeside<T, U>(
           taken(look(OPS.heldDocument, { document }), (held): Came => ({ of: "document", held })),
         ),
         ...events.map((id) => taken(look(OPS.readEvent, { event: id }), (event): Came => ({ of: "event", event }))),
-        ...(also === null ? [] : [taken(also, (beside): Asked => ({ of: "beside", beside }))]),
+        ...also(given).map((one) => taken(one, (beside): Asked => ({ of: "beside", beside }))),
       ];
     }),
     ({ given, each: came }) => {
@@ -192,15 +205,16 @@ export function namedBeside<T, U>(
       for (const one of came.slice(0, pages))
         if (one.is === "read" && one.value.of === "labels")
           for (const label of one.value.labels) labels.set(label.id, label);
-      const last = came.at(-1);
-      const beside: Reading<U> =
-        last === undefined
-          ? { is: "waiting" }
-          : last.is !== "read"
-            ? last
-            : last.value.of === "beside"
-              ? { is: "read", value: last.value.beside }
-              : { is: "waiting" };
+      const beside = came
+        .slice(pages + documents.length + events.length)
+        .map(
+          (one): Reading<U> =>
+            one.is !== "read"
+              ? one
+              : one.value.of === "beside"
+                ? { is: "read", value: one.value.beside }
+                : { is: "waiting" },
+        );
       return {
         given,
         beside,

@@ -39,6 +39,7 @@ import type {
   CalculationId,
   EvidenceOf,
   GradeFacts,
+  InputDocuments,
   Recompute,
   RecomputeStatus,
   RefusedPart,
@@ -61,6 +62,7 @@ import {
   parseTrial,
   STALING_ID,
 } from "./declare.ts";
+import { documentsBehind } from "./documents.ts";
 import { evidenceOf, keepEvidence, type Started, startedSeen } from "./evidence.ts";
 import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
 import { bindInput, calculationRow, countedSeen, gradeSeen, inputsHeld, refSeen, THRESHOLD_NAME } from "./inputs.ts";
@@ -68,7 +70,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
 import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
 import { type EvaluationRead, keepRows } from "./settings.ts";
-import { idText, isObject, json, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
+import { idText, isObject, json, memberReason, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
 import { bindingRests } from "./stated.ts";
 import { CALC_EVIDENCE, CALC_INPUT, CALCULATION, STALED, STALENESS_CURSOR, WORKBOOK_BINDING } from "./tables.ts";
@@ -285,7 +287,7 @@ export async function acceptRun(
   const args = parseAcceptCalculation(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason);
   const open = () => {
     const row = calculationRow(state, ctx, args.value.calculation);
@@ -663,14 +665,20 @@ const STEPS_SHEET = "steps";
 
 // ---- for the packages above ----
 
-/** A calculation's grade facts, status and acceptance, for a call that may see it whole. */
+/** A calculation's grade facts, status and acceptance, and the documents behind its inputs, for a call that may see it
+ *  whole. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export function gradeFactsOfRun(
   state: AnalysisState,
   ctx: CallContext,
   id: unknown,
 ): Outcome<
-  { readonly grade: GradeFacts; readonly accepted: boolean; readonly status: RecomputeStatus },
+  {
+    readonly grade: GradeFacts;
+    readonly accepted: boolean;
+    readonly status: RecomputeStatus;
+    readonly restsOn: () => readonly InputDocuments[];
+  },
   "calculation_unknown"
 > {
   const parsed = parseId(CALCULATION_ID, id);
@@ -681,6 +689,7 @@ export function gradeFactsOfRun(
     grade: gradeSeen(state, ctx, row),
     accepted: row.accepted_by !== null,
     status: statusSeen(state, ctx, row),
+    restsOn: () => documentsBehind(state, ctx, row),
   });
 }
 

@@ -28,7 +28,7 @@ export function conflictsAbout(j: Jurisdiction, key: string): string[] {
     .filter((at) => at === key || at.startsWith(`${key}.`) || at.startsWith(`${key}[`));
 }
 
-type Subject = "weekend" | "weekend_counting" | "week_start" | "computation" | "fiscal_year" | "closure_list";
+type Subject = "weekend" | "weekend_counting" | "week_start" | "computation" | "closure_list";
 
 /** Why a fact the count needs is missing: withheld as a conflict, or not held. */
 export function missing(

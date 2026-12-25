@@ -25,7 +25,7 @@ import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseAddIdentifier, parseByIdentifier, parseWithdrawIdentifier } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { heldEntity, holdNamed, identifierOf } from "./registry.ts";
-import { asJson, isObject, memberText, PROSE_MAX, passageOrNone } from "./shapes.ts";
+import { asJson, isObject, memberReason, passageOrNone } from "./shapes.ts";
 import { type EntitiesState, heldBound, runIn, text } from "./state.ts";
 import { IDENTIFIER } from "./tables.ts";
 
@@ -175,7 +175,7 @@ export async function withdrawIdentifierRun(
       sql`SELECT seq FROM ${IDENTIFIER} WHERE entity = ${entity} AND space = ${space.space} AND (normal = ${normal} OR value = ${written}) AND withdrawn_at IS NULL ORDER BY seq LIMIT 1`,
     );
     if (held === undefined) return refuse("identifier_absent");
-    const reason = memberText(args.value.reason, PROSE_MAX, false);
+    const reason = memberReason(args.value.reason);
     if (reason === null) return refuse("text_malformed");
     runIn(
       tx,

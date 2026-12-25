@@ -69,7 +69,11 @@ import {
   obtainStorageObject as obtainStorageObjectImpl,
   storagePlace as storagePlaceImpl,
 } from "./src/place.ts";
-import { lastWholePurge as lastWholePurgeImpl, purge as purgeImpl } from "./src/purge.ts";
+import {
+  lastWholePurge as lastWholePurgeImpl,
+  purge as purgeImpl,
+  purgesSoFar as purgesSoFarImpl,
+} from "./src/purge.ts";
 import { SAYS_NOTHING as SAYS_NOTHINGImpl, versionsReading as versionsReadingImpl } from "./src/readings.ts";
 import {
   closeRestoration as closeRestorationImpl,
@@ -248,10 +252,10 @@ export type AdministratorsOnly = "administrators_only";
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type NeverExported = "never";
-/** The table's rows are a source's: they leave in a complete copy alone, and there only locked, each member's part
- *  under a passphrase of their own. No reader of an export is given one, in either kind of copy: every copy names the
- *  table and carries no row of it outside those parts, and the table's owner answers, member by member, what is to be
- *  locked (`OwnerLocked`). While no complete copy is made, they leave in none. */
+/** The table's rows are a source's, or words that may name whoever gave the team something: they leave in a complete
+ *  copy alone, and there only locked, each member's part under a passphrase of their own. No reader of an export is
+ *  given one, in either kind of copy: every copy names the table and carries no row of it outside those parts, and the
+ *  table's owner answers, member by member, what is to be locked (`OwnerLocked`). */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export type LeavesLocked = "leaves_locked";
@@ -885,6 +889,13 @@ export const purge: (
 // canon:0c6kn6 — Purge
 export const lastWholePurge: (store: PackageStore) => Instant | null = lastWholePurgeImpl;
 
+/** Takes a package's handle and returns how many purges have changed the package's scope: each of the whole store, and
+ *  each of one bundle that cleared a row of any table there, whosever. It only grows, so a package that kept what it
+ *  read knows by it that some of that may have been cleared since. That the number changed says that something was
+ *  purged, so it is told to nobody. */
+// canon:0c6kn6 — Purge
+export const purgesSoFar: (store: PackageStore) => number = purgesSoFarImpl;
+
 // ---- the export ----
 
 /** The one reader of every declared table, held by the package the composition root names. It reads and never writes a
@@ -1294,17 +1305,22 @@ export type LockedRow = { readonly table: string; readonly key: string; readonly
 /** What one package offers of its tables of the class `leaves_locked`, which its contract gives. `seen` takes the
  *  context of a call made for one member, who may be away, `kernel/ops`' own (`Call`), answers as in a session of
  *  theirs, and answers every row that member may see, at once, whole and awaiting nothing, so that all that is locked
- *  is of one instant. `expungings` answers how many rows were ever expunged of these tables, by which it is known that
- *  what was read before is to be read anew. `putBack` takes rows as `seen` answered them, whoever they were for, and
- *  the instant their part was opened, and writes them into its tables in one transaction of its own, keeping what is
- *  held there: the same rows again change nothing, and what two parts say of one row is put together, but nothing comes
- *  back that was expunged there, or that another part says was expunged. It answers how many of them it couldn't read,
- *  which it leaves out. What it puts back is seen by nobody who couldn't have seen it where it came from. */
+ *  is of one instant. `seesAny`, where a package gives it, answers whether one of those rows says something beside its
+ *  key, and stops at the first; it is for whoever asks no more than that, at each look. `expungings` answers how many
+ *  rows were ever expunged of these tables, and, where a purge of one bundle clears rows of any, how many purges there
+ *  were besides (`purgesSoFar`), by which it is known that what was read before is to be read anew. `putBack` takes
+ *  rows as `seen` answered them, whoever they were for, and the instant their part was opened, and writes them into
+ *  its tables in one transaction of its own, keeping what is held there: the same rows again change nothing, and what
+ *  two parts say of one row is put together, but nothing comes back that was expunged there, or that another part says
+ *  was expunged. It answers how many of them it couldn't read, which it leaves out. What it puts back is seen by
+ *  nobody who couldn't have seen it where it came from, unless a member's act here has shown its document to more
+ *  members since. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export type OwnerLocked<Call> = {
   readonly owner: PackageName;
   readonly seen: (call: Call) => readonly LockedRow[];
+  readonly seesAny?: (call: Call) => boolean;
   readonly expungings: () => number;
   readonly putBack: (rows: readonly LockedRow[], opened: Instant) => number;
 };

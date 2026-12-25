@@ -98,3 +98,11 @@ export function lastWholePurge(store: PackageStore): Instant | null {
   const [last] = state.exec(`SELECT at FROM ${purgesOf(scope)} WHERE form = 'whole' ORDER BY position DESC LIMIT 1`);
   return last === undefined ? null : (String(last.at) as Instant);
 }
+
+// Each purge that changed a scope left one row there, which nothing removes.
+// canon:0c6kn6 — Purge
+export function purgesSoFar(store: PackageStore): number {
+  const { store: state, scope } = Handle.of(store);
+  const [held] = state.exec(`SELECT count(*) AS n FROM ${purgesOf(scope)}`);
+  return Number(held?.n);
+}

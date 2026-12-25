@@ -16,6 +16,7 @@ import {
 } from "@civicsmith/intake-captured-files";
 import { FETCH_PACKAGE, FETCH_READINGS } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
+import { FILE_TOOLS_PACKAGE, FILE_TOOLS_READINGS } from "@civicsmith/intake-file-tools";
 import { GATHERING_PACKAGE, GATHERING_READINGS, type Gathering, gatheringRebuild } from "@civicsmith/intake-gathering";
 import { INBOX_PACKAGE, INBOX_READINGS } from "@civicsmith/intake-inbox";
 import {
@@ -26,6 +27,7 @@ import {
 } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
 import { REVIEW_PACKAGE, REVIEW_READINGS, type Reviewing, reviewRebuild } from "@civicsmith/intake-review";
+import { SAFE_VIEWS_PACKAGE, SAFE_VIEWS_READINGS } from "@civicsmith/intake-safe-views";
 import { SOURCE_PARTS_PACKAGE, SOURCE_PARTS_READINGS } from "@civicsmith/intake-source-parts";
 import { SOURCES_PACKAGE, SOURCES_READINGS } from "@civicsmith/intake-sources";
 import { TEXT_PACKAGE, TEXT_READINGS, type TextKeeping, textRebuild } from "@civicsmith/intake-text";
@@ -51,7 +53,7 @@ import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-ca
 import { AI_USE_PACKAGE, AI_USE_READINGS } from "@civicsmith/slice-ai-use";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
-import { CITING_PACKAGE, CITING_READINGS } from "@civicsmith/slice-citing";
+import { CITING_PACKAGE, CITING_READINGS, type Citing, citingRebuild } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
 import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS } from "@civicsmith/slice-contradiction";
 import {
@@ -66,7 +68,7 @@ import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find"
 import { FOLLOWING_PACKAGE, FOLLOWING_READINGS, type Following, followingRebuild } from "@civicsmith/slice-following";
 import { GUIDES_PACKAGE, GUIDES_READINGS, type Guides, guidesRebuild } from "@civicsmith/slice-guides";
 import { IMPORT_PACKAGE, IMPORT_READINGS } from "@civicsmith/slice-import";
-import { INQUIRY_PACKAGE, INQUIRY_READINGS } from "@civicsmith/slice-inquiry";
+import { INQUIRY_PACKAGE, INQUIRY_READINGS, type Inquiries, inquiryRebuild } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, LOOKS_READINGS, type Looks, looksRebuild } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD } from "@civicsmith/slice-network";
 import {
@@ -93,7 +95,18 @@ import {
   type Publication,
   publicationRebuild,
 } from "@civicsmith/slice-publication";
-import { QUESTION_READING_PACKAGE, QUESTION_READING_READINGS } from "@civicsmith/slice-question-reading";
+import {
+  type HeldQuestions,
+  QUESTION_KEEPING_PACKAGE,
+  QUESTION_KEEPING_READINGS,
+  questionKeepingRebuild,
+} from "@civicsmith/slice-question-keeping";
+import {
+  QUESTION_READING_PACKAGE,
+  QUESTION_READING_READINGS,
+  type QuestionReading,
+  questionReadingRebuild,
+} from "@civicsmith/slice-question-reading";
 import { REGISTERS_PACKAGE, REGISTERS_READINGS, type Registers, registersRebuild } from "@civicsmith/slice-registers";
 import { RENDITIONS_PACKAGE, RENDITIONS_READINGS } from "@civicsmith/slice-renditions";
 import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
@@ -122,6 +135,7 @@ import { INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS } from "@civicsmith/s
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE } from "@civicsmith/substrate-law";
 import { MONEY_PACKAGE, MONEY_READINGS } from "@civicsmith/substrate-money";
+import { MONEY_SUMS_PACKAGE, MONEY_SUMS_READINGS } from "@civicsmith/substrate-money-sums";
 import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
@@ -166,6 +180,8 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   REVIEW_PACKAGE,
   WITHHOLDING_PACKAGE,
   FILE_SAFETY_PACKAGE,
+  FILE_TOOLS_PACKAGE,
+  SAFE_VIEWS_PACKAGE,
   TEXT_PACKAGE,
   INTERPRETATION_PACKAGE,
   ACQUISITION_PACKAGE,
@@ -175,6 +191,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   SOURCES_PACKAGE,
   SOURCE_PARTS_PACKAGE,
   MONEY_PACKAGE,
+  MONEY_SUMS_PACKAGE,
   CONTRACTS_PACKAGE,
   ORGANISATIONS_PACKAGE,
   PEOPLE_PACKAGE,
@@ -194,6 +211,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   PUBLICATION_PACKAGE,
   NETWORK_PACKAGE,
   PUBLIC_READ_PACKAGE,
+  QUESTION_KEEPING_PACKAGE,
   INQUIRY_PACKAGE,
   QUESTION_READING_PACKAGE,
   CITING_PACKAGE,
@@ -245,6 +263,8 @@ export const READINGS: readonly OwnerReadings[] = [
   REVIEW_READINGS,
   WITHHOLDING_READINGS,
   FILE_SAFETY_READINGS,
+  FILE_TOOLS_READINGS,
+  SAFE_VIEWS_READINGS,
   TEXT_READINGS,
   INTERPRETATION_READINGS,
   ACQUISITION_READINGS,
@@ -254,6 +274,7 @@ export const READINGS: readonly OwnerReadings[] = [
   SOURCES_READINGS,
   SOURCE_PARTS_READINGS,
   MONEY_READINGS,
+  MONEY_SUMS_READINGS,
   CONTRACTS_READINGS,
   ORGANISATIONS_READINGS,
   PEOPLE_READINGS,
@@ -270,6 +291,7 @@ export const READINGS: readonly OwnerReadings[] = [
   PUBLICATION_READINGS,
   NETWORK_READINGS,
   PUBLIC_READ_READINGS,
+  QUESTION_KEEPING_READINGS,
   INQUIRY_READINGS,
   QUESTION_READING_READINGS,
   CITING_READINGS,
@@ -299,6 +321,7 @@ export const RESTING: readonly Declared[] = [
   TIME_PACKAGE,
   CALENDAR_PACKAGE,
   MONEY_PACKAGE,
+  MONEY_SUMS_PACKAGE,
   ORGANISATIONS_PACKAGE,
   PEOPLE_PACKAGE,
   NORMS_PACKAGE,
@@ -328,7 +351,14 @@ export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
   scope: "meaning",
   tables: Object.freeze([]),
   idKinds: Object.freeze([]),
-  dependsOn: Object.freeze([AUTHORITY_PACKAGE.name, INQUIRY_PACKAGE.name]),
+  dependsOn: Object.freeze([
+    AUTHORITY_PACKAGE.name,
+    BIAS_PACKAGE.name,
+    FOLLOWING_PACKAGE.name,
+    IMPORT_PACKAGE.name,
+    QUESTION_READING_PACKAGE.name,
+    TIES_PACKAGE.name,
+  ]),
 });
 /** Its name to the record in the projects' own scope, through which it reads what a project's bundles cite. */
 export const PLANE_PROJECTS: PackageDeclaration<"project"> = Object.freeze({
@@ -360,6 +390,10 @@ export const rebuildsOf = (made: {
   readonly publicDocket: PublicDocket;
   readonly publication: Publication;
   readonly publicRead: PublicRead;
+  readonly held: HeldQuestions;
+  readonly inquiries: Inquiries;
+  readonly reading: QuestionReading;
+  readonly citing: Citing;
   readonly reviewCopies: ReviewCopies;
   readonly guides: Guides;
   readonly acts: StandingActs;
@@ -385,6 +419,10 @@ export const rebuildsOf = (made: {
   publicDocketRebuild(made.publicDocket),
   publicationRebuild(made.publication),
   publicReadRebuild(made.publicRead),
+  questionKeepingRebuild(made.held),
+  inquiryRebuild(made.inquiries),
+  questionReadingRebuild(made.reading),
+  citingRebuild(made.citing),
   reviewCopiesRebuild(made.reviewCopies),
   guidesRebuild(made.guides),
   standingActsRebuild(made.acts),

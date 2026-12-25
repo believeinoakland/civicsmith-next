@@ -21,6 +21,12 @@ type Told =
   | "street_address"
   | "notShown"
   | "machineRead"
+  | "part"
+  | "measures"
+  | "period"
+  | "standing"
+  | "what"
+  | "of"
   | "textMissing"
   | "wordsDiffer"
   | "picturesDiffer"
@@ -40,6 +46,8 @@ type Met = Codes<
   | At<Interpretation.PartsToInterpret, "of">
   | Interpretation.NameGrade
   | At<Interpretation.StatedReading, "holds.of">
+  | Extract<Interpretation.StandingTold, string>
+  | Interpretation.DataState["state"]
   | At<Interpretation.Stands<{ readonly text: true }>, "on">
 >;
 
@@ -63,6 +71,19 @@ export const interpretation = vocabulary<Met, Record<never, never>, typeof ELSEW
     phone: "Telephone numbers",
     street_address: "Street addresses",
     notShown: "Too long to give here",
+    part: "Part of the document",
+    measures: "What it measures",
+    period: "Period",
+    standing: "How settled it is",
+    what: "What is counted",
+    of: "Whom or where it is of",
+    data: "Figures it holds",
+    several: "Several that differ",
+    not_stated: "The document doesn't say",
+    not_read: "Nobody has said yet",
+    later: "A later or more final state",
+    earlier: "An earlier or less final state",
+    undetermined: "Which is the later can't be told",
     machineRead: "Read by a machine from a picture",
     textMissing: "Some text of one of the two was not read.",
     wordsDiffer: "Words outside this list's entries differ.",

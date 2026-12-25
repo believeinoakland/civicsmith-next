@@ -14,12 +14,11 @@ import {
   type PagePart,
   pageParts,
   partsOf,
-  requestCapture,
   requestsEnded,
   type StandingOrder,
   takeOverCaptureRequest,
 } from "../../contract.ts";
-import { asking } from "./capturing.cases.ts";
+import { asking, requested, requesting } from "./capturing.cases.ts";
 import { bytesOf, DAY, HOUR, value, WATCH, type Who, type World, world } from "./world.ts";
 
 const PAGE = "https://city.example.org/minutes";
@@ -312,7 +311,7 @@ export const Cases = casesObject({
     w.active.add("ann");
     w.pages.set(`${PAGE}/2`, pageOf(`<i>2</i><img src="/gone.png">`));
     w.pages.set(GONE, { ...png("gone"), stands: "browser-absent" });
-    await w.done("assistant", requestCapture, { address: `${PAGE}/2`, page: "as_served", signIn: null });
+    await requested(w, requesting(`${PAGE}/2`));
     await w.settle();
     const open = await only(w, "assistant");
     assert.deepEqual([open.state, open.outstanding], ["captured", 1]);
@@ -339,7 +338,7 @@ export const Cases = casesObject({
     const place = { site: "city.example.org", whose: "own" } as const;
     const again = async () => {
       const signIn = { place, opening: (await w.openForRun(place.site)) as never };
-      return w.done("assistant", requestCapture, { address: PAGE, page: "as_served", signIn });
+      return requested(w, requesting(PAGE, signIn));
     };
     assert.equal((await again()).document, null);
     await w.settle();

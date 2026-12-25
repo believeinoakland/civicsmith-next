@@ -17,8 +17,8 @@
 // `intake/capture`'s arrivals are there, under the names they had. So each that a person gave, a knock pulled from the
 // inbox too, reads as `unstated` until a member states who gave it anew (`recordGiver`) or a part that says it is
 // opened. A package that kept there that something was withdrawn may not take `none` or `unstated` as its having ended.
-// Paid marks travel in every copy; so does that a document was shown genuine, by what, by whom and when, whose words
-// stay behind. Until a complete copy is made, by `slice/export`, every copy put back reads as after a reduced one.
+// Paid marks travel in every copy; so does that a document was shown genuine, by what, by whom and when. The words
+// that say how leave locked too, in the part of each member who may see the document.
 //
 // What is put back is seen by nobody who couldn't have seen it where it came from: while that rests on something still
 // closed, only by those who recorded it or are named to read it. What was expunged here, or cut back for a paid result,
@@ -163,11 +163,11 @@ import { sourceReader as sourceReaderImpl } from "./src/view.ts";
 // ---- binding ----
 
 /** What this package declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its
- *  tables, no id kind and its dependencies. Every table is exempt from purge. What is held of a source leaves locked
- *  (rule: a copy put back), and `kernel/store` keeps back the mark of what was expunged there. Paid marks travel in
- *  every copy, and so do that a document was shown genuine, by what, by whom and when, what each document was made
- *  from and since when each Civicsmith held the record; the words that show it genuine, and why a member said so, stay
- *  behind in every copy. What is still to be told, the addresses cut back and the places read to never leave. */
+ *  tables, no id kind and its dependencies. Every table is exempt from purge. What is held of a source, and the
+ *  words that show a document genuine with why a member said so, leave locked (rule: a copy put back), and
+ *  `kernel/store` keeps back the mark of what was expunged there. Paid marks travel in every copy, and so do that a
+ *  document was shown genuine, by what, by whom and when, what each document was made from and since when each
+ *  Civicsmith held the record. What is still to be told, the addresses cut back and the places read to never leave. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
@@ -241,12 +241,12 @@ export const startSources: (
  *  the composition root to register with `intake/source-parts` after that of `intake/inbox`. A member's part holds of
  *  each source they may see what `source`, `consents`, `giversStated` and `detailReads` would answer them in a session
  *  of their own, with what only readers are told where they are one, their own word on whether they know the source,
- *  and each question put to the source (`askConsent`) about what they see; who gave a document since expunged, not who
- *  said so or why; and not that anything was left out, but, by a mark that names nothing, that a detail not only its
- *  readers saw was expunged. It is asked with the context of a member who is away. What two parts hold of one thing is
- *  put back as both say it together, but for what was expunged or cut back here. A statement of who gave an arrival
- *  governs by when it was made, one made here meanwhile among them; but a knock's sender is its giver for good,
- *  whatever was stated here meanwhile. */
+ *  and each question put to the source (`askConsent`) about what they see; the words of each statement of what shows a
+ *  document genuine that they may see; who gave a document since expunged, not who said so or why; and not that anything
+ *  was left out, but, by a mark that names nothing, that a detail not only its readers saw was expunged. It is asked with
+ *  the context of a member who is away. What two parts hold of one thing is put back as both say it together, but for
+ *  what was expunged or cut back here. A statement of who gave an arrival governs by when it was made, one made here
+ *  meanwhile among them; but a knock's sender is its giver for good, whatever was stated here meanwhile. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 export const sourcesLocked: (sources: Sources) => OwnerLocked<CallContext> = sourcesLockedImpl;
@@ -503,15 +503,16 @@ export type ShownGenuine = {
   readonly how: string;
 };
 
-/** What shows a document genuine, as it is kept: as the member stated it; or, in a team's copy put back, which left the
- *  words behind, by what kind of thing alone (rule: a copy put back). A case says how a document was shown genuine, so
- *  one whose words stayed behind is stated again by a member before a case relies on it. */
+/** What shows a document genuine, as it is kept: as the member stated it; or, in a team's copy put back, by
+ *  what kind of thing alone, until a part that holds the words is opened, and after a reduced copy for good (rule: a
+ *  copy put back). A case says how a document was shown genuine, so one without its words is stated again by a member
+ *  before a case relies on it. */
 // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type GenuineKept = ShownGenuine | { readonly by: ShownGenuine["by"]; readonly who: null; readonly how: null };
 
 /** One statement of what shows a document genuine, `null` where nothing does, or no longer: and who said so, when, and
- *  why. The reason stays with the team, and is `null` where it stayed behind with the words (`GenuineKept`). */
+ *  why. The reason stays with the team, and is `null` where the words aren't here (`GenuineKept`). */
 export type GenuineStated = {
   readonly shown: GenuineKept | null;
   readonly by: Actor;

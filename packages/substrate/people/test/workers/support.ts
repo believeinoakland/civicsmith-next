@@ -290,6 +290,8 @@ export type Options = {
   readonly passageReader?: boolean;
   /** The litigation hold's check (one that finds none unless said otherwise). */
   readonly holds?: HoldCheck;
+  /** The key the fingerprints of removed links are made under. */
+  readonly linkKey?: string;
   readonly before?: (people: People, start: PeopleStart) => void;
 };
 
@@ -398,14 +400,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       ops: value(bindOpsPackage(ops, MONEY_PACKAGE)),
       dimension: value(bindDimensionPackage(dimensions, MONEY_PACKAGE)),
       record: value(bindRecordPackage(record, stores.meaning, MONEY_PACKAGE, [])),
-      scheduler: value(bindSchedulerPackage(scheduler, MONEY_PACKAGE)),
       work: value(bindWorkPackage(work, MONEY_PACKAGE.name, MONEY_WORK_KINDS as never)),
       entities,
       time,
       traverse,
       jurisdiction: () => current,
       fiscalYear: () => null,
-      contribute: () => false,
       clock,
     }),
   );
@@ -438,6 +438,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     organisations,
     jurisdiction: () => current,
     clock,
+    linkKey: options.linkKey ?? "a key links' fingerprints are made under, of these cases",
   };
   const people = value(startPeople(start));
   const sources = new Map<string, readonly string[]>();

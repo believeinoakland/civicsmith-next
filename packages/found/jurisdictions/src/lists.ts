@@ -45,6 +45,7 @@ export const sections = Object.freeze([
   "language_words",
   "address_form",
   "localities",
+  "public_registers",
 ] as const);
 export const idSpaces = Object.freeze([
   "enactment",
@@ -518,3 +519,13 @@ export const factStatuses = Object.freeze(["researched", "ruled"] as const);
 
 // canon:r6728c — Every evidence scale shares one A to D scale: A easiest for someone else to check, D a person's word alone
 export const grades = Object.freeze(["A", "B", "C", "D"] as const);
+
+export const registerWordSays = Object.freeze([
+  "partial",
+  "preliminary",
+  "final",
+  "amended",
+  "quarter",
+  "year",
+  "plain",
+] as const);

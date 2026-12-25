@@ -37,7 +37,7 @@ import { PRODUCED_BY, parseReport, parseResolve, parseTestify } from "./declare.
 import { heldSpaces, identifierHolders } from "./identifiers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { entityIdOf, heldEntity, holdNamed } from "./registry.ts";
-import { documentId, fold, memberText, PROSE_MAX, reference, referenceKey } from "./shapes.ts";
+import { documentId, fold, memberReason, reference, referenceKey } from "./shapes.ts";
 import { EntitiesState, heldBound, runIn, text, uncheckedOf } from "./state.ts";
 import { ALIAS, CHANGE, DISPUTE, LAST_POSITION, REFERENCE, RESOLUTION, STALE } from "./tables.ts";
 
@@ -384,7 +384,7 @@ export async function testifyRun(
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
     const entity = heldEntity(state, args.value.entity, tx);
     if (entity === null) return refuse("entity_unknown");
-    const basis = memberText(args.value.basis, PROSE_MAX, false);
+    const basis = memberReason(args.value.basis);
     if (basis === null) return refuse("text_malformed");
     const refKey = keepReference(tx, document, ref, judged.value[0] ?? null);
     hold(state, tx, { document, refKey, entity, method: "testimony", author: ctx.caller, matched: ref.text, basis });
@@ -449,7 +449,7 @@ export async function reportRun(
       sql`SELECT 1 AS held FROM ${RESOLUTION} WHERE document = ${document} AND ref_key = ${refKey} AND entity = ${entity}`,
     );
     if (held.length === 0) return refuse("resolution_unknown");
-    const reason = memberText(args.value.reason, PROSE_MAX, false);
+    const reason = memberReason(args.value.reason);
     if (reason === null) return refuse("text_malformed");
     const [count] = runIn(
       tx,

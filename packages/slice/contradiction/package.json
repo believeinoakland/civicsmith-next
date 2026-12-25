@@ -28,6 +28,7 @@
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-notice": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
@@ -39,6 +40,7 @@
     "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
+    "@civicsmith/substrate-money-sums": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*"
   },
@@ -52,7 +54,6 @@
     "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",
-    "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",

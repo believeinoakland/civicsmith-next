@@ -734,6 +734,7 @@ export const SCREEN_WORDS = {
   "screen.find.as-list": { en: "A list" },
   "screen.find.as-table": { en: "One table" },
   "screen.find.awaits-review": { en: "waiting for review" },
+  "screen.find.brought-by": { en: "{member} gave this reason for bringing it in:" },
   "screen.find.browse-narrowed": { en: "Only what you chose above is listed." },
   "screen.find.browse-says": {
     en: "With no words to look for, this lists everything your team holds that you can see.",
@@ -784,6 +785,7 @@ export const SCREEN_WORDS = {
   "screen.find.cut-no-page": {
     en: "In this order, what was left out is on no page. Search without the order to go on.",
   },
+  "screen.find.earlier-of": { en: "An earlier or less final state of the figures in" },
   "screen.find.empty-browses": { en: "Leave it empty to see everything your team holds." },
   "screen.find.empty-returns": { en: "Search with nothing typed to go back to everything your team holds." },
   "screen.find.everything": { en: "Everything" },
@@ -903,6 +905,14 @@ export const SCREEN_WORDS = {
   "screen.find.lane-ties": { en: "Connections" },
   "screen.find.lane-time": { en: "Dates and events" },
   "screen.find.last-found": { en: "last found" },
+  "screen.find.later-more": { en: "More documents that hold these figures so: {count}." },
+  "screen.find.later-open": { en: "Open that document" },
+  "screen.find.later-unlooked": {
+    en: "Too many documents hold these figures to look here for a later state of them. This document's own page looks.",
+  },
+  "screen.find.later-untold": {
+    en: "Whether your team holds its figures in a later state can't be told: nobody has said yet what they count and when, or the document is out of use.",
+  },
   "screen.find.left-out": { en: "It was left out." },
   "screen.find.left-out-kinds": { en: "Not listed, because they can't be narrowed this way:" },
   "screen.find.look": { en: "Look for it" },
@@ -994,6 +1004,7 @@ export const SCREEN_WORDS = {
     en: "Looks for these words in everything your team holds that you can see. No record is kept of what you search for.",
   },
   "screen.find.search-registers": { en: "Search the public registers for this name" },
+  "screen.find.settled": { en: "How settled its figures are:" },
   "screen.find.show": { en: "Show" },
   "screen.find.show-as": { en: "Show as" },
   "screen.find.show-as-help": {
@@ -1164,6 +1175,21 @@ export const SCREEN_WORDS = {
   "screen.find-in.money-stage": { en: "How far an actual figure has gone" },
   "screen.find-in.money-stage-help": { en: "Only for an actual figure." },
   "screen.find-in.money-stage-needed": { en: "Choose how far the money has gone first, since the figure is actual." },
+  "screen.find-in.money-standing": { en: "How settled does the document call it?" },
+  "screen.find-in.money-standing-elsewhere": { en: "Where those words stand, if not in this passage" },
+  "screen.find-in.money-standing-elsewhere-help": {
+    en: "Look for a passage that has them, such as the cover of the report.",
+  },
+  "screen.find-in.money-standing-help": {
+    en: "Only what the document itself says. Leave this out if you haven't looked: it is then shown as undetermined, and never as final.",
+  },
+  "screen.find-in.money-standing-needed": { en: "Choose how settled the document calls it, or take its words out." },
+  "screen.find-in.money-standing-not-looked": { en: "I haven't looked" },
+  "screen.find-in.money-standing-words": { en: "Its own words for that" },
+  "screen.find-in.money-standing-words-help": { en: "Such as: unaudited. Leave this empty where it doesn't say." },
+  "screen.find-in.money-standing-words-needed": {
+    en: "Copy the words with which the document says how settled the figure is.",
+  },
   "screen.find-in.no-language": {
     en: "Money, dates and requirements could not be looked for, because Civicsmith has no words for the language of the places your team works in.",
   },
@@ -1873,9 +1899,14 @@ export const SCREEN_WORDS = {
   "screen.intake.not-attested": { en: "Nobody outside can yet confirm when these exact bytes existed." },
   "screen.intake.open-earlier": { en: "Open the earlier copy" },
   "screen.intake.open-it": { en: "Open it" },
+  "screen.intake.open-later": { en: "Open that document" },
   "screen.intake.page-back": { en: "The page before" },
   "screen.intake.page-means": { en: "Turns the pages of this list." },
   "screen.intake.page-next": { en: "The next page" },
+  "screen.intake.part-may-hold": {
+    en: "Your team's record was put back from a complete copy. A part of it that nobody has opened here may still hold this, locked. Opening that part won't bring it back.",
+    protected: true,
+  },
   "screen.intake.parts-coming": { en: "Parts of the page still to come: {count}" },
   "screen.intake.parts-missing": { en: "Parts of the page that could not be kept: {count}" },
   "screen.intake.reads-differently": {
@@ -2089,7 +2120,7 @@ export const SCREEN_WORDS = {
   "screen.source.genuine-which": { en: "Which document" },
   "screen.source.genuine-who": { en: "Which office or public copy, by name or address" },
   "screen.source.genuine-words-stayed": {
-    en: "The words that say how stayed behind when your team's record was put back from a copy. A member has to say it again before a published case relies on it.",
+    en: "The words that say how aren't here. Your team's record was put back from a copy, and they stayed behind or are in a member's part that hasn't been opened. Until they are back, a member has to say it again before a published case relies on it.",
   },
   "screen.source.how": { en: "How it became known" },
   "screen.source.how-needed": { en: "Say how it became known first." },
@@ -2122,6 +2153,9 @@ export const SCREEN_WORDS = {
   "screen.source.nothing-known": { en: "Nothing has been recorded that you can see." },
   "screen.source.open-agreed": { en: "They agreed to it" },
   "screen.source.open-now": { en: "What your team may be told now" },
+  "screen.source.open-part": {
+    en: "Open your part of the copy",
+  },
   "screen.source.open-public": { en: "Anyone can already read it at" },
   "screen.source.other": { en: "The other source" },
   "screen.source.other-apart": { en: "The two stay apart in the record: this says only that they may be one person." },
@@ -2305,6 +2339,12 @@ export const SCREEN_WORDS = {
     en: "This is asked for the whole team. To ask for a project, open this page from that project.",
   },
   "screen.watched.body-card": { en: "A public body whose meetings, votes and members are read." },
+  "screen.watched.bring": { en: "Bring it in all the same" },
+  "screen.watched.bring-it": { en: "Bring it in" },
+  "screen.watched.bring-means": { en: "Opens what is asked before it is brought in, here." },
+  "screen.watched.bring-none": {
+    en: "You can leave this empty. The document then says that nobody has given a reason yet.",
+  },
   "screen.watched.by-archive": { en: "From a public web archive's copy, not from the source itself" },
   "screen.watched.came-by": { en: "How it came to be watched" },
   "screen.watched.card": { en: "Something your team's Civicsmith looks at by itself." },
@@ -2347,6 +2387,7 @@ export const SCREEN_WORDS = {
   "screen.watched.for": { en: "Watched for" },
   "screen.watched.for-team": { en: "The whole team" },
   "screen.watched.formats": { en: "Only files of these kinds" },
+  "screen.watched.goes-on-add": { en: "It goes on by itself, and stands among your requests on the page Add." },
   "screen.watched.goes-on-paused": { en: "Still paused" },
   "screen.watched.gone-once": { en: "Another look a day later will tell whether it is gone." },
   "screen.watched.gone-twice": { en: "A second look a day later found the same." },
@@ -2409,6 +2450,12 @@ export const SCREEN_WORDS = {
   "screen.watched.own-words": { en: "Another reason, in your own words" },
   "screen.watched.pages": { en: "Pages it starts from" },
   "screen.watched.pages-help": { en: "The pages that list the documents, one on each line." },
+  "screen.watched.passed-from": { en: "Listed on" },
+  "screen.watched.passed-none": { en: "No link it passed over is kept any more." },
+  "screen.watched.passed-over": { en: "What run {number} passed over" },
+  "screen.watched.passed-show": { en: "Show what it passed over" },
+  "screen.watched.passed-show-means": { en: "Lists each link that this run matched and didn't fetch, with why." },
+  "screen.watched.passed-untold": { en: "This run didn't fetch it. Nothing here can tell you more of why." },
   "screen.watched.paths": { en: "Only under" },
   "screen.watched.pause": { en: "Pause the watching" },
   "screen.watched.paused-by": { en: "Paused by {member}" },
@@ -2474,6 +2521,7 @@ export const SCREEN_WORDS = {
   "screen.watched.sweeps-none": { en: "There are no sweeps that you can see." },
   "screen.watched.taken-out": { en: "Stopped" },
   "screen.watched.title": { en: "Watched addresses" },
+  "screen.watched.to-add": { en: "See your requests" },
   "screen.watched.turn": { en: "How it stands" },
   "screen.watched.under": { en: "Fetched in the name of" },
   "screen.watched.waiting": { en: "Waiting for a member" },
@@ -2501,7 +2549,7 @@ export const SCREEN_WORDS = {
   "screen.document.a-question": { en: "A question" },
   "screen.document.a-subject": { en: "Somebody or something your team follows" },
   "screen.document.account-stayed-behind": {
-    en: "The words and the signature of this account were left out of the copy that your team's record was put back from.",
+    en: "The words and the signature of this account aren't here. Your team's record was put back from a copy, and they stayed behind or are in a member's part that hasn't been opened.",
   },
   "screen.document.about-arrival": { en: "Say more about this" },
   "screen.document.about-arrival-means": { en: "Opens a form for who gave it, and for a result from a paid service." },
@@ -2573,6 +2621,14 @@ export const SCREEN_WORDS = {
     en: "A file can hold more than its text: pictures, tables, comments, changes somebody made, hidden parts.",
   },
   "screen.document.beside-the-text": { en: "Part of the file, and not of the text itself" },
+  "screen.document.brought-again": { en: "Say something else of why it was brought in" },
+  "screen.document.brought-by": { en: "{member} gave this reason on" },
+  "screen.document.brought-earlier": { en: "What was said before" },
+  "screen.document.brought-help": { en: "For example, to show how the count changed." },
+  "screen.document.brought-later": { en: "Your team also holds these figures in a later or more final state." },
+  "screen.document.brought-needed": { en: "Write the reason first." },
+  "screen.document.brought-read": { en: "Whoever reads this document reads your reason." },
+  "screen.document.brought-why": { en: "Why this document is here too" },
   "screen.document.by-page": { en: "The words" },
   "screen.document.came-from": { en: "Where this document came from" },
   "screen.document.came-from-means": {
@@ -2730,6 +2786,54 @@ export const SCREEN_WORDS = {
   "screen.document.every-verdict-means": {
     en: "Lists every judgment of whether the copy held is the one this page pointed to, the oldest first.",
   },
+  "screen.document.figures": { en: "Say what its figures are" },
+  "screen.document.figures-act": { en: "State this" },
+  "screen.document.figures-add": { en: "Add this one" },
+  "screen.document.figures-add-means": { en: "The figures are of it, or of what is there." },
+  "screen.document.figures-choose": { en: "Choose a passage on the page above first." },
+  "screen.document.figures-chosen": { en: "The words that say so:" },
+  "screen.document.figures-end": { en: "The last day" },
+  "screen.document.figures-how": { en: "What the document calls its figures" },
+  "screen.document.figures-how-help": {
+    en: "Only what the document says itself. Leave it out where the document doesn't say.",
+  },
+  "screen.document.figures-measures": { en: "What they count" },
+  "screen.document.figures-needed": {
+    en: "Say at least one thing of the figures first, and choose the words that say so.",
+  },
+  "screen.document.figures-of": { en: "Of whom, or where" },
+  "screen.document.figures-of-chosen": { en: "Of:" },
+  "screen.document.figures-part": { en: "Which figures these are" },
+  "screen.document.figures-part-around": { en: "Only those on its page, or in its table" },
+  "screen.document.figures-part-help": {
+    en: "If only some of the document's figures are these, choose a passage among them on the page above, and say so here.",
+  },
+  "screen.document.figures-part-means": { en: "What you state is then said of these figures alone." },
+  "screen.document.figures-part-passage": { en: "Only those in the passage I chose" },
+  "screen.document.figures-part-stands": { en: "You state this of the figures in:" },
+  "screen.document.figures-part-whole": { en: "All the document's figures" },
+  "screen.document.figures-period": { en: "For which period" },
+  "screen.document.figures-period-needed": {
+    en: "Say the kind of period with its first and last day, and choose the words that say so.",
+  },
+  "screen.document.figures-says": {
+    en: "State under your name what this document's figures count, for which period, and how settled it says they are. Choose the words that say each on the page above. What you leave out is undetermined, and no figures are taken for final that the document doesn't call so.",
+  },
+  "screen.document.figures-standing": { en: "How settled they are" },
+  "screen.document.figures-standing-needed": {
+    en: "Say what the document calls its figures, and choose the words that say so.",
+  },
+  "screen.document.figures-start": { en: "The first day" },
+  "screen.document.figures-take": { en: "The passage I chose says so" },
+  "screen.document.figures-take-means": { en: "Keeps the passage you chose on the page as the words that say this." },
+  "screen.document.figures-unit": { en: "What kind of period" },
+  "screen.document.figures-what": { en: "What is counted" },
+  "screen.document.figures-what-help": { en: "In a few words, for example votes cast." },
+  "screen.document.figures-what-needed": {
+    en: "Say what is counted, find whom or where it is of, and choose the words that say so.",
+  },
+  "screen.document.figures-words": { en: "The exact words, if only some of these say so" },
+  "screen.document.figures-words-help": { en: "Copy them as they stand in the document." },
   "screen.document.file-changed": { en: "last changed on" },
   "screen.document.file-changed-by": { en: "last changed by" },
   "screen.document.file-created": { en: "made on" },
@@ -2857,6 +2961,10 @@ export const SCREEN_WORDS = {
   "screen.document.marks-unread-because": {
     en: "because Civicsmith did not answer whether anything contradicts these passages",
   },
+  "screen.document.match-taken-back": { en: "{member} took it back on" },
+  "screen.document.matched": { en: "What it was matched with" },
+  "screen.document.matched-by": { en: "{member} said that the two match" },
+  "screen.document.matches-taken-back": { en: "These were taken back, and no longer count." },
   "screen.document.may-act": { en: "This part could act if the file were opened. Civicsmith never runs it." },
   "screen.document.may-be-read-later": { en: "it may be read later" },
   "screen.document.member-confirmed": { en: "{member} confirmed it:" },
@@ -2923,8 +3031,20 @@ export const SCREEN_WORDS = {
   "screen.document.not-read-says": {
     en: "These words can't be searched or cited yet. The file itself keeps everything.",
   },
+  "screen.document.stated": { en: "What members state of it" },
+  "screen.document.stated-back": { en: "Taken back" },
+  "screen.document.stated-back-on": { en: "Taken back on" },
+  "screen.document.stated-by": { en: "{member} stated on" },
+  "screen.document.stated-from-member": { en: "Taken up from what a member proposed" },
+  "screen.document.stated-gone": { en: "These words no longer stand there, as the document is read now" },
+  "screen.document.stated-unread": {
+    en: "Nothing is read at that place now, so it can't be told whether these words still stand there.",
+  },
   "screen.document.text-noted": { en: "What else to know of its text" },
   "screen.document.text-noted-says": { en: "No words are missing for any of this." },
+  "screen.document.note-stayed-behind": {
+    en: "Whoever sent it wrote a note with it, whose words aren't here. Your team's record was put back from a copy, and they stayed behind or are in a member's part that hasn't been opened.",
+  },
   "screen.document.nothing-to-read": { en: "There are no words to show here. What stands above says why." },
   "screen.document.of-its-file": { en: "This copy's file" },
   "screen.document.only-version": { en: "This is the only copy held of this address." },
@@ -4549,16 +4669,124 @@ export const SCREEN_WORDS = {
   },
   "screen.team.bar-title": { en: "Your team's usual bar" },
   "screen.team.copies": { en: "Copies of your team's record" },
+  "screen.team.copies-list": {
+    en: "Copies begun until now",
+  },
   "screen.team.copies-none": { en: "No copy has been taken." },
   "screen.team.copies-says": {
     en: "Whoever holds the hosting account can take a copy of your team's record, with a program on their own computer. It can't be done from here. Each copy is listed for good, with its kind and the reason given, for every administrator to see.",
   },
+  "screen.team.copy-begins-next": {
+    en: "Once you have signed, whoever holds the hosting account begins the copy, with a program on their own computer. They can until {hours} hours before the end of the day you name, and the exact time stands here once you have signed. A copy that wasn't begun in time needs a new signature. A file still waiting in the inbox stays behind unless it is pulled first.",
+    protected: true,
+  },
+  "screen.team.copy-choosing-over": {
+    en: "It has been begun, and the time to choose passphrases has ended.",
+  },
+  "screen.team.copy-choosing-until": {
+    en: "It has been begun. Members choose their passphrases until",
+  },
+  "screen.team.copy-complete": {
+    en: "A complete copy",
+  },
+  "screen.team.copy-complete-says": {
+    en: "A complete copy holds your team's whole record, but for what is listed below. What is held of your sources, and words that may name who gave something, are locked in it with passphrases that only the members who may see them choose. It is taken only if an administrator signs for it.",
+  },
+  "screen.team.copy-day": {
+    en: "The day by which members choose their passphrases",
+  },
+  "screen.team.copy-day-help": {
+    en: "The end of that day, by your team's time zone. What nobody who may see it has locked by then stays out of the copy.",
+  },
+  "screen.team.copy-day-named": {
+    en: "Passphrases by",
+  },
+  "screen.team.copy-day-needed": {
+    en: "Name the day by which passphrases are chosen first.",
+  },
+  "screen.team.copy-day-outside": {
+    en: "That day can't be named now. Choose one from the first to the last shown above.",
+  },
+  "screen.team.copy-days": {
+    en: "The days you can name now",
+  },
   "screen.team.copy-finished": { en: "finished" },
+  "screen.team.copy-gives-way": {
+    en: "The copy signed for before has not been begun. If you sign for another, that one can't be begun any more.",
+  },
   "screen.team.copy-holds": { en: "{rows} entries of the record, {files} files" },
+  "screen.team.copy-key": {
+    en: "The key you sign with",
+  },
+  "screen.team.copy-key-device": {
+    en: "Your browser will ask you once to confirm with your device or security key. If you decline, nothing is signed.",
+  },
+  "screen.team.copy-key-file": {
+    en: "A key from its file",
+  },
+  "screen.team.copy-key-needed": {
+    en: "Choose the key you sign with first.",
+  },
+  "screen.team.copy-key-none": {
+    en: "To sign for a complete copy you need a signing key of your own that an administrator has approved. You make and register one on your account.",
+  },
   "screen.team.copy-lacks": {
-    en: "A reduced copy leaves out who your team's sources are, what is held of them, and the words that say why a document is genuine, since those may name somebody.",
+    en: "A reduced copy leaves out who your team's sources are, what is held of them, and words that may name who gave something. Like a complete one, it leaves out leads that their authors haven't shared.",
+  },
+  "screen.team.copy-lacks-leads": {
+    en: "Leads that their authors haven't shared. Each author is told, so that they can keep their own.",
+  },
+  "screen.team.copy-last": {
+    en: "The last complete copy asked for",
+  },
+  "screen.team.copy-leaves-out": {
+    en: "What a complete copy leaves out",
+  },
+  "screen.team.copy-reason": {
+    en: "Why your team needs this copy",
+  },
+  "screen.team.copy-reason-help": {
+    en: "It is part of what you sign. Every administrator reads it, and it stays in the list of copies and in the copy itself, so name no source in it.",
+  },
+  "screen.team.copy-reason-needed": {
+    en: "Say why your team needs this copy first.",
+  },
+  "screen.team.copy-signature-not": {
+    en: "It does not open anything that is locked in the copy, and by itself it does not prove that a copy somebody shows is the one you permitted.",
+    protected: true,
+  },
+  "screen.team.copy-signature-says": {
+    en: "Your signature says that you permit one complete copy of your team's record to be taken, for this reason, with passphrases chosen by this day.",
+    protected: true,
+  },
+  "screen.team.copy-signed-by": {
+    en: "Signed for by {member}",
+  },
+  "screen.team.copy-signed-text": {
+    en: "The whole text that you sign",
+  },
+  "screen.team.copy-stop": {
+    en: "Any administrator can withdraw it until it is finished.",
+  },
+  "screen.team.copy-team-unnamed": {
+    en: "Your team's short name can't be told yet, so nothing can be signed for it.",
+  },
+  "screen.team.copy-text-changed": {
+    en: "The text to be signed has just changed. Read it once more, and then sign.",
+  },
+  "screen.team.copy-text-waits": {
+    en: "It stands here once you have named the day and given the reason.",
+  },
+  "screen.team.copy-to-begin": {
+    en: "Whoever holds the hosting account begins it next, with a program on their own computer. They can until",
+  },
+  "screen.team.copy-unaccepted": {
+    en: "Whoever signed for it is no administrator now, or their key is no longer approved, so this copy can't be begun or finished. Withdraw it, and sign for another if your team needs one.",
   },
   "screen.team.copy-unfinished": { en: "begun, not finished" },
+  "screen.team.copy-withdrawn-by": {
+    en: "Withdrawn by {member}",
+  },
   "screen.team.court-title": { en: "What a court can reach" },
   "screen.team.court-unchosen": { en: "nobody has chosen yet, so members are not told" },
   "screen.team.earlier": { en: "Earlier statements: {count}" },
@@ -4580,6 +4808,93 @@ export const SCREEN_WORDS = {
   "screen.team.name-title": { en: "Name and look" },
   "screen.team.none-stated": { en: "None stated" },
   "screen.team.now": { en: "Now:" },
+  "screen.team.part": {
+    en: "Your part of a copy",
+  },
+  "screen.team.part-choose": {
+    en: "Choose a passphrase for a complete copy",
+  },
+  "screen.team.part-choose-by": { en: "Choose it by" },
+  "screen.team.part-choosing-over": {
+    en: "The time to choose a passphrase for this copy has ended.",
+  },
+  "screen.team.part-chosen": {
+    en: "You chose a passphrase.",
+  },
+  "screen.team.part-chosen-again": {
+    en: "You can choose another until the day ends, and only the last one counts.",
+  },
+  "screen.team.part-doubts": {
+    en: "If an agreement that was recorded here meanwhile stands against a withdrawal that came back, your queue asks which holds, and the source's page says so.",
+  },
+  "screen.team.part-locks": {
+    en: "A complete copy of your team's record was asked for. Your passphrase locks what you may see of your team's sources in it, and the words you can read that may name who gave something. Whatever nobody locks in time stays out of the copy.",
+  },
+  "screen.team.part-lost": {
+    en: "Nobody can replace a lost passphrase or open your part without it, not even an administrator. Keep it where you will find it after your team has moved.",
+    protected: true,
+  },
+  "screen.team.part-nobody": {
+    en: "Your passphrase never leaves this browser. Nobody is told whether you chose one, whoever takes the copy and your administrators included.",
+  },
+  "screen.team.part-none": {
+    en: "There is no passphrase for you to choose now, and no part of yours to open.",
+  },
+  "screen.team.part-open": {
+    en: "Open your part of a copy",
+  },
+  "screen.team.part-open-says": {
+    en: "Your team's record was put back from a complete copy. If you chose a passphrase for that copy in time, what you could see then of your team's sources, and the words you could read that may name who gave something, are locked in your part of it until you open that with the same passphrase. If you chose none, you have no part to open.",
+  },
+  "screen.team.part-opened": {
+    en: "Your part of the copy is open.",
+  },
+  "screen.team.part-passphrase": {
+    en: "A passphrase for this copy",
+  },
+  "screen.team.part-passphrase-again": {
+    en: "The same passphrase again",
+  },
+  "screen.team.part-passphrase-help": {
+    en: "At least 12 characters. Several words are easy to remember. Don't use your password.",
+  },
+  "screen.team.part-passphrase-needed": {
+    en: "Type your passphrase first.",
+  },
+  "screen.team.part-passphrase-open": {
+    en: "The passphrase you chose for this copy",
+  },
+  "screen.team.part-put-back": {
+    en: "and put back here",
+  },
+  "screen.team.part-rest-back": {
+    en: "The rest of your part came back.",
+  },
+  "screen.team.part-seconds": {
+    en: "Your browser may take some seconds to work with a passphrase.",
+  },
+  "screen.team.part-sources": {
+    en: "Once it is open, sources in it who gave a secret phrase can answer your team by it again. Until then they aren't known here by it. After a reduced copy they never are.",
+  },
+  "screen.team.part-sources-answer": {
+    en: "Sources in it who gave a secret phrase can answer your team by it again.",
+  },
+  "screen.team.part-stays": {
+    en: "A file still waiting in the inbox stays behind unless it is pulled first. So does your part of an earlier copy if you haven't opened all of it here.",
+    protected: true,
+  },
+  "screen.team.part-taken": {
+    en: "The copy taken",
+  },
+  "screen.team.part-unopened-why": {
+    en: "If it doesn't open, any of these may be why, and nobody can tell you which: it isn't the passphrase you chose for this copy, you chose none in time, or this copy's parts aren't kept here.",
+  },
+  "screen.team.part-unread": {
+    en: "This version of Civicsmith can't read {count} of the entries in it. They are kept, locked. Open your part again with the same passphrase once your team's Civicsmith has been updated. Trying too early does no harm.",
+  },
+  "screen.team.part-until-open": {
+    en: "Until all of it is open, it stays behind in any further copy of your team's record.",
+  },
   "screen.team.purpose": { en: "What your team is called, how it is reached, and what holds for all its members." },
   "screen.team.says": { en: "What was chosen when your team's Civicsmith was set up. All of it can be changed here." },
   "screen.team.says-member": { en: "What your team has said about itself, and what holds for all its members." },
@@ -5812,6 +6127,9 @@ export const SCREEN_WORDS = {
     en: "There is nothing to set side by side for this contract yet. Read in what was committed and what was paid.",
   },
   "screen.money.column-amount": { en: "Amount" },
+  "screen.money.column-amount-means": {
+    en: "As its source prints it. Beneath it stands what the source says of how settled it is, or why that isn't known.",
+  },
   "screen.money.column-figure": { en: "Figure" },
   "screen.money.column-from": { en: "From" },
   "screen.money.column-moved": { en: "When it moved" },
@@ -5836,7 +6154,9 @@ export const SCREEN_WORDS = {
   "screen.money.compared-close": { en: "Close the comparison" },
   "screen.money.compared-close-means": { en: "Takes the comparison away. Nothing else changes." },
   "screen.money.compared-differ": { en: "They differ in this. Both stay as they are." },
+  "screen.money.compared-earlier": { en: "The earlier one, by the sources' own dates:" },
   "screen.money.compared-period": { en: "because the period of one of them can't be told" },
+  "screen.money.compared-withdrawn": { en: "Which of the two is earlier isn't told, since one of them was withdrawn." },
   "screen.money.concerns": { en: "What it is about" },
   "screen.money.concerns-help": {
     en: "A contract, a place or anything else that the source says the money is for. You can leave this out.",
@@ -5846,7 +6166,28 @@ export const SCREEN_WORDS = {
     en: "What was committed on it, its change orders included, is set against what was paid.",
   },
   "screen.money.count": { en: "figures included: {count}" },
+  "screen.money.count-amended": { en: "Count those their source calls amended" },
+  "screen.money.count-final": { en: "Count those their source calls final" },
+  "screen.money.count-latest": { en: "Count the latest of each" },
+  "screen.money.count-latest-means": {
+    en: "Of figures that state one payment, the one whose source has the latest date is counted. It holds for this answer alone, and nothing is recorded.",
+  },
+  "screen.money.count-means": { en: "It holds for this answer alone, and nothing is recorded." },
+  "screen.money.count-partial": { en: "Count those their source calls partial" },
+  "screen.money.count-preliminary": { en: "Count those their source calls preliminary" },
+  "screen.money.count-standing-means": {
+    en: "Of figures that state one payment, the one its source calls so is counted. It holds for this answer alone, and nothing is recorded.",
+  },
+  "screen.money.count-this": { en: "Count this one" },
+  "screen.money.count-undo": { en: "Take back what you chose here" },
+  "screen.money.count-undo-means": { en: "The answer stands again as it did before you chose." },
+  "screen.money.counted": { en: "The figures that were counted" },
+  "screen.money.counted-apart": { en: "figures chosen one by one: {count}" },
+  "screen.money.counted-over": { en: "Added up over" },
+  "screen.money.counted-unchosen": { en: "nothing was chosen" },
+  "screen.money.counted-which": { en: "Where sources differ, this counts" },
   "screen.money.debt-part": { en: "Part of the debt" },
+  "screen.money.each-its-own": { en: "Each states a payment of its own." },
   "screen.money.entered-by": { en: "entered by {member}" },
   "screen.money.figure": { en: "The figure, as printed" },
   "screen.money.figure-card": { en: "A figure from one source." },
@@ -5880,6 +6221,7 @@ export const SCREEN_WORDS = {
   "screen.money.label-help": { en: "Such as Sewer fund transfers, FY2022." },
   "screen.money.label-needed": { en: "Give the trail a name." },
   "screen.money.leave-out": { en: "Leave out with a reason" },
+  "screen.money.left-out": { en: "Left out" },
   "screen.money.level-content": { en: "Looked for in what was read of documents." },
   "screen.money.level-documents": { en: "Looked for in the documents your team holds." },
   "screen.money.level-internet": { en: "Looked for on the open web too." },
@@ -5888,6 +6230,10 @@ export const SCREEN_WORDS = {
   "screen.money.look-help": { en: "A body, a fund, a contract, a company or a person that your team follows." },
   "screen.money.look-in-document": { en: "Look for it in this document" },
   "screen.money.look-whom": { en: "Whose money?" },
+  "screen.money.may-be-one": { en: "These may state the same payment" },
+  "screen.money.may-be-one-brief": { en: "may be one payment with another" },
+  "screen.money.may-be-one-more": { en: "There are more than are listed here." },
+  "screen.money.may-be-one-says": { en: "Nobody has said whether they do. Until somebody does, no sum counts them." },
   "screen.money.moved": { en: "The event in which it moved" },
   "screen.money.moved-help": { en: "It gives the figure its day. You can leave this out." },
   "screen.money.moved-helps": {
@@ -5912,6 +6258,13 @@ export const SCREEN_WORDS = {
   "screen.money.of-this": { en: "What your team's record holds of its money" },
   "screen.money.one-figure": { en: "One figure" },
   "screen.money.one-says": { en: "A figure is what one source says of one amount." },
+  "screen.money.others": { en: "Said to be another payment" },
+  "screen.money.over": { en: "Choose the period they are added up over" },
+  "screen.money.over-help": {
+    en: "A figure that doesn't lie whole within the period is left out, and listed with why. For a fiscal year or an election cycle, give its first and last day. It holds for this answer alone.",
+  },
+  "screen.money.over-needed": { en: "Give both its first and its last day." },
+  "screen.money.over-which": { en: "Added up over which period?" },
   "screen.money.parties-grade": { en: "How surely the two sides are who they are said to be:" },
   "screen.money.parties-ungraded": { en: "Neither side is matched to anybody in your team's record." },
   "screen.money.party-help": {
@@ -5957,24 +6310,83 @@ export const SCREEN_WORDS = {
     en: "It is recorded with its source. Then say in the list below whether it belongs to the trail.",
   },
   "screen.money.reading": { en: "Some figures are still being read." },
+  "screen.money.said-by": { en: "said by {member}" },
+  "screen.money.said-of-them": { en: "What members said of these" },
+  "screen.money.say-each": { en: "Each states its own payment" },
+  "screen.money.say-one": { en: "They state one payment" },
+  "screen.money.say-one-all": { en: "All of them state one payment" },
+  "screen.money.say-two": { en: "They state two payments" },
   "screen.money.says": { en: "Follow money from where it came from to where it went, one figure at a time." },
   "screen.money.search": { en: "Search" },
   "screen.money.some-unread": {
     en: "Some figures of this trail could not be read just now, or are no longer there for you to see.",
   },
   "screen.money.source": { en: "The passage that prints it" },
+  "screen.money.source-on-page": { en: "its source stands on its own page" },
+  "screen.money.source-unread": { en: "its source could not be read just now" },
+  "screen.money.source-waiting": { en: "its source is still being read" },
   "screen.money.stage": { en: "How far had it gone?" },
   "screen.money.stage-needed": { en: "Say how far the money had gone." },
+  "screen.money.standing": { en: "How settled does its source call it?" },
+  "screen.money.standing-help": {
+    en: "Only what a source itself says. Leave this out if you haven't looked: it is then shown as undetermined, and never as final.",
+  },
+  "screen.money.standing-help-held": { en: "Only what a source itself says. What was said before stays readable." },
+  "screen.money.standing-history": { en: "What members said of how settled it is" },
+  "screen.money.standing-in-row": { en: "in its row of the table" },
+  "screen.money.standing-needed": { en: "Choose how settled its source calls it." },
+  "screen.money.standing-none": { en: "how settled it is isn't known" },
+  "screen.money.standing-not-looked": { en: "I haven't looked" },
+  "screen.money.standing-not-read": { en: "nobody has looked how settled it is" },
+  "screen.money.standing-not-stated": { en: "its source doesn't say how settled it is" },
+  "screen.money.standing-passage-above": {
+    en: "Choose the passage only if the words stand somewhere else than in the one you chose above, such as on the cover.",
+  },
+  "screen.money.standing-passage-any": { en: "Choose the passage that has these words." },
+  "screen.money.standing-passage-needed": { en: "Choose the passage that has these words." },
+  "screen.money.standing-passage-own": {
+    en: "Choose the passage only if the words stand somewhere else than where the figure was read, such as on the cover.",
+  },
+  "screen.money.standing-passage-row": {
+    en: "Choose the passage only if the words stand somewhere else than in the figure's own row.",
+  },
+  "screen.money.standing-row-other": { en: "its row says something else of how settled it is" },
+  "screen.money.standing-say": { en: "Say how settled its source calls it" },
+  "screen.money.standing-words-help": { en: "Such as: unaudited." },
+  "screen.money.standing-words-needed": { en: "Copy the words with which the source says how settled it is." },
   "screen.money.start": { en: "Start a money trail" },
   "screen.money.start-says": {
     en: "A trail gathers the figures that one question needs. You say why each belongs, or doesn't.",
   },
   "screen.money.started-by": { en: "started by {member}" },
+  "screen.money.state-is-earlier": { en: "earlier than this one" },
+  "screen.money.state-is-later": { en: "later than this one" },
+  "screen.money.state-latest": { en: "the latest of its {count} sources" },
+  "screen.money.state-order-untold": { en: "Which of the two is later can't be told from their sources' dates." },
+  "screen.money.state-superseded": { en: "a later one of its {count} sources is held" },
+  "screen.money.state-untold": {
+    en: "one of its {count} sources; the latest can't be told",
+  },
+  "screen.money.states": { en: "The sources that state this payment" },
+  "screen.money.states-says": {
+    en: "The latest by the sources' own dates stands first, and none is said to be right. A sum counts one of them at most.",
+  },
+  "screen.money.states-unread": { en: "The other sources of this figure could not be read just now." },
+  "screen.money.states-untold": {
+    en: "Which of them is the latest can't be told from their sources' dates, and none is said to be right. A sum counts one of them at most.",
+  },
+  "screen.money.states-waiting": { en: "The other sources of this figure are still being read." },
+  "screen.money.suggested": { en: "They can be added up over a longer period" },
+  "screen.money.suggested-accept": { en: "Add them up over this period" },
+  "screen.money.suggested-says": {
+    en: "This is a suggestion, and counts only once you take it. A figure that doesn't lie whole within the period is then left out, and listed with why.",
+  },
   "screen.money.table-row": { en: "row {row} of a table your team read in" },
   "screen.money.table-use-untold": { en: "because it isn't known whether the document of this table may be used" },
   "screen.money.tension": {
     en: "Each column says what the figure's own source says. A new source adds a figure beside this one and changes nothing. Where two sources disagree, both stay.",
   },
+  "screen.money.this-one": { en: "this figure" },
   "screen.money.title": { en: "Money trail" },
   "screen.money.trail-cut": { en: "Only the first 100 figures of this trail are shown." },
   "screen.money.trail-empty": {
@@ -5984,6 +6396,11 @@ export const SCREEN_WORDS = {
   "screen.money.trails-apart": { en: "Money trails of no project" },
   "screen.money.unread": { en: "because it could not be read just now" },
   "screen.money.vouched": { en: "Vouched for by {members}" },
+  "screen.money.wait-choose": { en: "Which of these counts?" },
+  "screen.money.wait-one-or-two": { en: "One payment, or more?" },
+  "screen.money.wait-some-only": {
+    en: "Nobody has said whether they state one payment. If only some of them do, open one of those and say so there. Until then no sum counts them.",
+  },
   "screen.money.withdrawn": { en: "withdrawn" },
   "screen.money.withdrawn-by": { en: "Withdrawn by {member}:" },
   "screen.money.written-help": { en: "In the words of the source, without an address or a telephone number." },

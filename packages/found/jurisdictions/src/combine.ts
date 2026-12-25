@@ -15,6 +15,7 @@ import { copy, deepFreeze, get } from "./held.ts";
 import { addressingKey } from "./legislative.ts";
 import { idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
 import { townFacts, townNames } from "./localities.ts";
+import { registerLists } from "./registers.ts";
 import { validate } from "./validate.ts";
 
 // A deadline's fields that hold one value under its rule and what it applies to; its citations are joined instead.
@@ -980,6 +981,32 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
       e.profile = given[0].profile;
       e.bases = given.map((g: Raw) => ({ profile: g.profile, basis: g.n.basis }));
       view.local_names.push(e);
+    }
+  }
+
+  // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+  if (has("public_registers")) {
+    view.public_registers = {};
+    for (const { name, key } of registerLists) {
+      if (name === "limits") {
+        // A limit is held as each profile states it, never withheld: the reader tells what they say of one together.
+        const v: Raw[] = [];
+        for (const p of profiles) union(v, p.public_registers?.limits, p.id);
+        if (v.length > 0) view.public_registers.limits = strip(v);
+        continue;
+      }
+      const byKey = new Map<Raw, Raw>();
+      for (const p of profiles)
+        for (const e of p.public_registers?.[name] || []) {
+          if (!byKey.has(e[key])) byKey.set(e[key], []);
+          byKey.get(e[key]).push({ profile: p.id, value: e, basis: e.basis });
+        }
+      const kept: Raw[] = [];
+      for (const [k, given] of byKey) {
+        if (agree(given)) kept.push(keep(given));
+        else conflict(`public_registers.${name}[${k}]`, given);
+      }
+      if (byKey.size > 0) view.public_registers[name] = kept;
     }
   }
 

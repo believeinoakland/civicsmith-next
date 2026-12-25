@@ -34,6 +34,9 @@
       "path": "../../kernel/passages"
     },
     {
+      "path": "../../kernel/provenance"
+    },
+    {
       "path": "../../kernel/record"
     },
     {
@@ -62,6 +65,9 @@
     },
     {
       "path": "../norms"
+    },
+    {
+      "path": "../obligation-forms"
     },
     {
       "path": "../organisations"

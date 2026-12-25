@@ -33,7 +33,8 @@ const REBUILDING = [
   "substrate-time",
 ];
 
-/** What is entered again in the new copy, drawn anew there, or lost: its rows never leave. */
+/** What is entered again in the new copy, drawn anew there, or lost: its rows never leave, but for `givers`, which
+ *  leaves only locked, so that this reduced copy has none of it. */
 const NEVER_LEFT = [
   "corpus__kernel_provenance__givers",
   "head__kernel_credentials__attempt_key",

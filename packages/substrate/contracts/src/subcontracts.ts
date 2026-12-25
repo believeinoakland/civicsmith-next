@@ -11,6 +11,7 @@ import type {
 } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Row, sql, transact } from "@civicsmith/kernel-store";
 import type { CitedPassage, DocumentId, EntityId } from "@civicsmith/substrate-entities";
 import type {
@@ -34,7 +35,15 @@ import { SUBCONTRACT } from "./tables.ts";
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** The most characters a reason holds. */
-export const REASON_MAX = 2000;
+const REASON_MAX = 2000;
+
+/** A member's own reason, trimmed, or `null` where it is blank, longer than its limit or begins with a web address:
+ *  whatever keeps a reason here keeps it where nothing can cut it later. Every reason a member gives is read by this. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function memberReason(value: string): string | null {
+  const reason = value.trim();
+  return reason.length === 0 || reason.length > REASON_MAX || beginsWithAddress(reason) ? null : reason;
+}
 
 /** The hub bound of `subcontract_of`. */
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
@@ -135,8 +144,8 @@ export async function withdrawSubcontractRun(
   const subcontract = contractOf(state, ctx, args.value.subcontract);
   const contract = contractOf(state, ctx, args.value.contract);
   if (subcontract === null || contract === null) return refuse("not_a_contract");
-  const reason = args.value.reason.trim();
-  if (reason.length === 0 || reason.length > REASON_MAX) return refuse("text_malformed");
+  const reason = memberReason(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
     const held = standing(state, ctx, tx, subcontract, contract);
     if (held.length === 0) return refuse("subcontract_absent");

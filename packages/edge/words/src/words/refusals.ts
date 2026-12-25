@@ -9,11 +9,13 @@ import type * as Attestations from "@civicsmith/intake-attestations";
 import type * as Capture from "@civicsmith/intake-capture";
 import type * as Fetch from "@civicsmith/intake-fetch";
 import type * as FileSafety from "@civicsmith/intake-file-safety";
+import type * as FileTools from "@civicsmith/intake-file-tools";
 import type * as Gathering from "@civicsmith/intake-gathering";
 import type * as Inbox from "@civicsmith/intake-inbox";
 import type * as Interpretation from "@civicsmith/intake-interpretation";
 import type * as MemberSignIns from "@civicsmith/intake-member-sign-ins";
 import type * as Review from "@civicsmith/intake-review";
+import type * as SafeViews from "@civicsmith/intake-safe-views";
 import type * as SourceParts from "@civicsmith/intake-source-parts";
 import type * as Sources from "@civicsmith/intake-sources";
 import type * as Text from "@civicsmith/intake-text";
@@ -50,7 +52,6 @@ import type * as Operations from "@civicsmith/slice-operations";
 import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
-import type * as QuestionKeeping from "@civicsmith/slice-question-keeping";
 import type * as QuestionReading from "@civicsmith/slice-question-reading";
 import type * as RegisterImports from "@civicsmith/slice-register-imports";
 import type * as Registers from "@civicsmith/slice-registers";
@@ -72,6 +73,7 @@ import type * as InterestChecks from "@civicsmith/substrate-interest-checks";
 import type * as Judgments from "@civicsmith/substrate-judgments";
 import type * as Law from "@civicsmith/substrate-law";
 import type * as Money from "@civicsmith/substrate-money";
+import type * as MoneySums from "@civicsmith/substrate-money-sums";
 import type * as NormBinding from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import type * as Obligations from "@civicsmith/substrate-obligations";
@@ -94,11 +96,13 @@ type OfOps =
   | RefusedBy<typeof Capture>
   | RefusedBy<typeof Fetch>
   | RefusedBy<typeof FileSafety>
+  | RefusedBy<typeof FileTools>
   | RefusedBy<typeof Gathering>
   | RefusedBy<typeof Inbox>
   | RefusedBy<typeof Interpretation>
   | RefusedBy<typeof MemberSignIns>
   | RefusedBy<typeof Review>
+  | RefusedBy<typeof SafeViews>
   | RefusedBy<typeof SourceParts>
   | RefusedBy<typeof Sources>
   | RefusedBy<typeof Text>
@@ -153,6 +157,7 @@ type OfOps =
   | RefusedBy<typeof Judgments>
   | RefusedBy<typeof Law>
   | RefusedBy<typeof Money>
+  | RefusedBy<typeof MoneySums>
   | RefusedBy<typeof NormBinding>
   | RefusedBy<typeof Norms>
   | RefusedBy<typeof Obligations>
@@ -196,7 +201,6 @@ type OfOthers = Codes<
   | Publication.FileWithheld
   | Publication.FileDeleted
   | Publication.FileLost
-  | QuestionKeeping.QuestionEarlier
 >;
 
 export const REFUSALS = {
@@ -266,6 +270,10 @@ export const REFUSALS = {
   names_malformed: [
     "No name is given, there are too many at once, or one of them is blank or too long.",
     "Give each name with the passage it stands in.",
+  ],
+  data_malformed: [
+    "Something said of the document's figures is missing, too long or doesn't fit, or there is too much at once.",
+    "Say what they measure, of whom and for which days, each with the words of the document that say so.",
   ],
   grade_offered: [
     "A proposal cannot grade itself. Civicsmith works out grades from what a proposal cites.",
@@ -393,6 +401,10 @@ export const REFUSALS = {
   not_in_hand: [
     "This wasn't given to you or obtained in person.",
     "Use this only for something a person gave you or you collected yourself.",
+  ],
+  not_matched: [
+    "No match of these two documents stands.",
+    "Open either document to see its matches, and who took one back.",
   ],
   not_posted: [
     "The posted copy did not come from its publisher or an archive, is limited to certain projects, was retired, or is this same document.",
@@ -1635,7 +1647,7 @@ export const REFUSALS = {
     "Ask how far the copy is, and take the pages it names.",
   ],
   sources_unready: [
-    "What is held of your team's sources can't all be locked for a complete copy yet.",
+    "What is held of your team's sources, and words that may name who gave something, can't all be locked for a complete copy yet.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working. A reduced copy can still be taken.",
   ],
   team_unrecorded: [
@@ -1865,6 +1877,10 @@ export const REFUSALS = {
     "The connection cited can't be worked out again as it was.",
     "Look at the connection, and cite it as it now stands.",
   ],
+  drawings_untold: [
+    "Your team's record was put back a short time ago, and the projects haven't all said yet which questions they use.",
+    "Try again in a little while.",
+  ],
   drawn_on: ["Other projects draw on this question.", "Each of them decides for itself. They are named here."],
   effect_malformed: [
     "A bias statement of this kind can't do that, or it would raise a grade.",
@@ -1873,6 +1889,10 @@ export const REFUSALS = {
   ground_left_empty: [
     "Taking this out would leave a set of reasons with nothing in it.",
     "Group the reasons anew first.",
+  ],
+  held_unmarked: [
+    "This already rests on that thing on the other side, and one of the two would be a hunch and the other not.",
+    "Change or take back the other one first.",
   ],
   hunch_uncleared: [
     "This question holds that as a hunch that was never cleared, so it can't come in now as something more.",
@@ -1909,7 +1929,7 @@ export const REFUSALS = {
     "Add something else that does first.",
   ],
   no_passage: [
-    "This does not rest on a passage in a document, so there is no narrower part to choose.",
+    "This does not rest on a passage in a document, so there is no narrower part to choose and no other copy of it to take.",
     "There is nothing more to do.",
   ],
   not_a_hunch: ["This is not a hunch.", "There is nothing more to do."],
@@ -1980,7 +2000,10 @@ export const REFUSALS = {
     "What you cite is limited to certain projects, and this question is not.",
     "Decide whether the question should be limited too, or cite it all the same.",
   ],
-  target_retired: ["What you cite has been retired, dismissed, divided or deleted.", "Cite what took its place."],
+  target_retired: [
+    "What you cite has been retired, withdrawn, dismissed, divided or deleted.",
+    "Cite what took its place.",
+  ],
   target_unknown: ["There is nothing like that to cite, that you can see.", "Choose it again."],
   version_concluded_on: ["The question's answer stands on this version.", "Reopen the question first."],
   version_legless: ["This version would rest on nothing.", "Add at least one thing it rests on."],
@@ -2353,6 +2376,10 @@ export const REFUSALS = {
     "A figure is linked to a duty from the duty's side.",
     "Open the duty and cite the figure there.",
   ],
+  choice_unknown: [
+    "What was chosen to count isn't one of these figures, or two were chosen for one payment.",
+    "Choose one of the figures named for each payment.",
+  ],
   detector_unknown: ["There is no such check on money, or no such version of it.", "Choose one from the list."],
   fact_unknown: ["There is no such figure that you can see.", "Choose it again."],
   fact_withdrawn: ["This has already been withdrawn.", "There is nothing more to do."],
@@ -2367,6 +2394,10 @@ export const REFUSALS = {
   lines_unreadable: [
     "Positions and ties can't be read just now.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
+  ],
+  not_one_figure: [
+    "These figures can't state one payment: what their sources say of them differs.",
+    "Compare what is named here, or say that they are two.",
   ],
   parameter_unknown: ["This check has no such setting.", "Choose from its settings."],
   population_refused: [
@@ -2383,6 +2414,7 @@ export const REFUSALS = {
     "A figure has exactly one source, and here there is none or more than one.",
     "Choose the one it comes from.",
   ],
+  same_standing: ["That is what your team says of these figures already.", "There is nothing more to do."],
   stage_mismatch: [
     "That stage does not fit this kind of money.",
     "A stage is given for money already committed, spent or collected, and only then.",
@@ -3048,6 +3080,20 @@ export const REFUSALS = {
   ...OUTSIDE_REFUSALS,
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 
+/** A text about a norm, refused by the norms' core, by a package that passes the core's refusal on, or by such a package
+ *  of a text of its own. It names every cause of the core's, since the same code of such a package stands for both, though
+ *  a text of the package's own may be refused for fewer. */
+const NORM_TEXT_MALFORMED = [
+  "The text is empty, longer than fits, has more lines than it may, is a reason that begins with a web address, or says where you looked by more of an address than its site.",
+  "Write something, shorten it, or put a word of your own before the address. Nothing is ever cut off for you.",
+] as const satisfies RefusalPair;
+
+/** A text refused by a package that takes no reason beginning with a web address, since nothing there can cut it later. */
+const REASON_TEXT_MALFORMED = [
+  "The text is empty, longer than fits, or is a reason that begins with a web address.",
+  "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",
+] as const satisfies RefusalPair;
+
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
@@ -3055,6 +3101,7 @@ export const OWNERS_REFUSALS = {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
     finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   authority: {
     nothing_to_expunge: [
@@ -3064,6 +3111,7 @@ export const OWNERS_REFUSALS = {
   },
   calendar: {
     fact_unknown: ["The places your team works in hold no such local fact.", "Choose one from the list."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   capture: {
     words_malformed: [
@@ -3074,11 +3122,25 @@ export const OWNERS_REFUSALS = {
   "case-drafts": {
     entry_unknown: ["That list has no such entry.", "Read the draft again and choose an entry it has."],
   },
+  citing: {
+    opens_to_team: [
+      "Not everybody who sees this question sees this suggestion, and taking it up here would show it to them for good.",
+      "If that is what you want, accept it and show the team; if not, leave it or set it aside.",
+    ],
+    not_limited: ["Everybody who sees this question sees this suggestion already.", "Accept it as any other."],
+  },
   content: {
     not_an_owner: [
       "The member who wrote this has left, so only an owner of its project can do this now.",
       "Ask one of the project's owners.",
     ],
+    words_malformed: [
+      "The text is empty, longer than fits here, or is a reason that begins with a web address.",
+      "Write something, shorten it, or say why before you give the address.",
+    ],
+  },
+  contracts: {
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   contradiction: {
     hunch_uncleared: [
@@ -3095,6 +3157,10 @@ export const OWNERS_REFUSALS = {
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
     set_unknown: ["There is no such set or sample that you can see.", "Go back to the list of sets."],
     ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  entities: {
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   export: {
     signature_refused: [
@@ -3102,12 +3168,20 @@ export const OWNERS_REFUSALS = {
       "Sign again with your current key, over the words as they are shown.",
     ],
     part_unknown: ["This export has no part of that number.", "Go back to the export to see its parts."],
+    reason_malformed: [
+      "The reason is empty, longer than fits, or begins with a web address.",
+      "Say why in your own words, or shorten it.",
+    ],
   },
   feed: {
     case_unknown: ["There is no such question or project that you can see.", "Go back to your list."],
   },
   "file-safety": {
     hold_unknown: ["There is no such held file that you can see.", "Go back to the list of held files."],
+    words_malformed: [
+      "The reason is empty, longer than fits here, or begins with a web address.",
+      "Write something, shorten it, or say why before you give the address.",
+    ],
   },
   find: {
     term_malformed: [
@@ -3139,6 +3213,10 @@ export const OWNERS_REFUSALS = {
       "Choose one of the letters offered for received copies.",
     ],
     part_unknown: ["The page has no such part.", "Open the page again and choose a part it shows."],
+    words_malformed: [
+      "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
+      "Write something, shorten it, put it on a single line, or say why before you give the address.",
+    ],
   },
   import: {
     not_accepted: ["A finding named here is not accepted, or no longer.", "Reload the page to see which are."],
@@ -3149,31 +3227,56 @@ export const OWNERS_REFUSALS = {
   },
   "interest-checks": {
     check_unknown: ["There is no such check, or no such version of it.", "Choose one from the list of checks."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  interpretation: {
+    words_malformed: [
+      "The reason is empty, longer than fits here, or begins with a web address.",
+      "Write something, shorten it, or say why before you give the address.",
+    ],
+  },
+  judgments: {
+    text_malformed: NORM_TEXT_MALFORMED,
+  },
+  law: {
+    text_malformed: NORM_TEXT_MALFORMED,
   },
   looks: {
     part_unknown: ["That is not a part of the list of places nobody has looked.", "Choose one of the parts offered."],
   },
   money: {
     set_unknown: ["There is no such set of money figures.", "Go back to the list of sets."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "money-sums": {
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   "norm-binding": {
     fact_unknown: ["There is no such fact about a rule that you can see.", "Open the rule to see its facts."],
+    text_malformed: NORM_TEXT_MALFORMED,
   },
   norms: {
     set_unknown: ["There is no such set.", "Choose one of the sets offered."],
     fact_unknown: ["There is no such fact about a rule that you can see.", "Open the rule to see its facts."],
+    text_malformed: NORM_TEXT_MALFORMED,
   },
   obligations: {
     matter_unknown: ["There is no such proceeding or document that you can see.", "Choose it again."],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   organisations: {
     line_unknown: [
       "There is no such position, membership or tie that you can see.",
       "Open the person's or body's page.",
     ],
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   people: {
     fact_unknown: ["There is no such fact about this person that you can see.", "Open the person's page."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  policies: {
+    text_malformed: NORM_TEXT_MALFORMED,
   },
   "public-docket": {
     entry_unknown: [
@@ -3219,6 +3322,9 @@ export const OWNERS_REFUSALS = {
       "Write something, shorten it, put it on a single line, or say why before you give the address.",
     ],
   },
+  standards: {
+    text_malformed: NORM_TEXT_MALFORMED,
+  },
   ties: {
     not_the_author: ["Only the member who made this connection, or an administrator, can do that.", "Ask that member."],
     proposal_set_aside: [
@@ -3226,6 +3332,10 @@ export const OWNERS_REFUSALS = {
       "Place it there yourself if you now think it belongs.",
     ],
     rule_unknown: ["There is no such rule for finding connections.", "Choose one from the list."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  time: {
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   withholding: {
     words_malformed: [
@@ -3240,9 +3350,12 @@ export const OWNERS_REFUSALS = {
   calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;
   "case-drafts": OwnRefusals<typeof CaseDrafts>;
+  citing: OwnRefusals<typeof Citing>;
   content: OwnRefusals<typeof Content>;
+  contracts: OwnRefusals<typeof Contracts>;
   contradiction: OwnRefusals<typeof Contradiction>;
   datasets: OwnRefusals<typeof Datasets>;
+  entities: OwnRefusals<typeof Entities>;
   export: OwnRefusals<typeof Export>;
   feed: OwnRefusals<typeof Feed>;
   "file-safety": OwnRefusals<typeof FileSafety>;
@@ -3252,16 +3365,23 @@ export const OWNERS_REFUSALS = {
   import: OwnRefusals<typeof Import>;
   inquiry: OwnRefusals<typeof Inquiry>;
   "interest-checks": OwnRefusals<typeof InterestChecks>;
+  interpretation: OwnRefusals<typeof Interpretation>;
+  judgments: OwnRefusals<typeof Judgments>;
+  law: OwnRefusals<typeof Law>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
+  "money-sums": OwnRefusals<typeof MoneySums>;
   "norm-binding": OwnRefusals<typeof NormBinding>;
   norms: OwnRefusals<typeof Norms>;
   obligations: OwnRefusals<typeof Obligations>;
   organisations: OwnRefusals<typeof Organisations>;
   people: OwnRefusals<typeof People>;
+  policies: OwnRefusals<typeof Policies>;
   "public-docket": OwnRefusals<typeof PublicDocket>;
   registers: OwnRefusals<typeof Registers>;
   review: OwnRefusals<typeof Review>;
+  standards: OwnRefusals<typeof Standards>;
   ties: OwnRefusals<typeof Ties>;
+  time: OwnRefusals<typeof Time>;
   withholding: OwnRefusals<typeof Withholding>;
 };

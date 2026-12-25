@@ -21,6 +21,9 @@
 //   what a member stated, how they took it up, and whether it was withdrawn                        STATED
 //   what stood behind it as they did                                                               STATED, `stands`
 //   whether its words still stand                                                                  `stillStands` of `stated.ts`, each time
+//   which data of which documents is said to be of one measure and period                          DATA_SAID, `measured.ts`
+//   how settled a document says its data is, and which state of the same data is the later         `states.ts`, each time
+//   whom a subject's name stands for, and which of two documents is the later                      the slot `dimensions`
 //   whether a stated name is still to be resolved                                                  STATED_OWED
 //   whether a program is measured, and what reading a document serves                              the slot `above`
 //
@@ -66,10 +69,13 @@
 //   open      `declineReading`                                                 set_aside, for good
 //   open      either is refused; the document is read again, or out of use     open; not listed while it is out of use
 //   nothing   `stateReading`, or `acceptReading` of anything but parts         stated, its names found and owed
-//   stated    `withdrawStated`                                                 withdrawn, for good: found and owed no more
+//   stated    `withdrawStated`                                                 withdrawn, for good: found and owed no more,
+//                                                                              and its data counted no more
 //   any       the document is expunged                                         nothing, a tombstone left
 //   any       a team's copy is put back                                        no proposal; a stated reading as it was, and
 //                                                                              its names, where it wasn't withdrawn, owed
+//
+// Data is told of by a stated reading alone, and only while the document has all its words (`states.ts`).
 //
 // Neither is told while the document is out of use, nor, once its altered bytes are sound again, before it is read anew
 // (`isTold`).
@@ -116,6 +122,7 @@ export class State {
   readonly given: C.InterpretationStart;
   above: C.AboveInterpretation | null = null;
   purposeWords: C.PurposeWordsReader | null = null;
+  dimensions: Parameters<typeof C.registerDimensions>[1] | null = null;
   /** The hold by which what a kind's reader finds is landed: another object than the handle, so that who has the one
    *  can't do what the other lets. */
   readonly landing: Landing;

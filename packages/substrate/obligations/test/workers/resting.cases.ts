@@ -12,8 +12,10 @@ import {
   matchOccurrence,
   type ObligationId,
   type Occurrences,
+  obligationRests,
   occurrencesOf,
   proposeToObligations,
+  reviseObligation,
   withdrawObligation,
 } from "../../contract.ts";
 import {
@@ -225,5 +227,35 @@ export const Cases = casesObject({
       const of = (...ids: string[]) => ids.map((id) => stands(id as Id<string>));
       assert.deepEqual(of(goes, apart, hidden, "DUT-none"), ["goes", "apart", "hidden", "apart"]);
       assert.deepEqual(of(unsure, sure), [null, "goes"]);
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "an obligation tells what all its versions are seen by, not all of it where it rests on a dependency, and hidden is as not held":
+    async (s) => {
+      const w = await world(s);
+      const office = await entity(w);
+      const n = await norm(w);
+      const { document: terms, contract, clause } = await contractClause(w);
+      const [first, second] = [captured(w), captured(w)];
+      const paid = [await payment(w, office, office), await payment(w, office, office)];
+      const under = (doc: string, fact: string | undefined) =>
+        fields(office, n, {
+          source: { kind: "clause", clause, contract },
+          performance: { act: "pay the grant", moneyFacts: [fact], reaches: [] },
+          exceptions: [{ words: "in winter", cites: page(doc) }],
+        });
+      const duty = await declared(w, under(first, paid[0]));
+      const revision = { obligation: duty, changes: under(second, paid[1]), reason: "The terms were amended." };
+      await wrote(w, reviseObligation, revision);
+      const on = [terms, first, second, ...paid].toSorted();
+      assert.deepEqual(value(obligationRests(w.obligations, w.ctx.bo, duty)), { on, all: true });
+      const source = { kind: "dependency", why: "The vote waits for the report." };
+      const waiting = await declared(w, fields(office, n, { source, matter: { document: first } }));
+      assert.deepEqual(value(obligationRests(w.obligations, w.ctx.bo, waiting)), { on: [first], all: false });
+      const hidden = await declared(w, fields(office, n, { matter: { document: captured(w, true) } }));
+      const absent = obligationRests(w.obligations, w.ctx.bo, "DUT-none");
+      assert.equal(absent.ok ? null : absent.code, "obligation_unknown");
+      assert.deepEqual(obligationRests(w.obligations, w.ctx.bo, hidden), absent);
     },
 });

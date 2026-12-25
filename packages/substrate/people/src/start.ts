@@ -12,10 +12,11 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { registerRowKind } from "@civicsmith/kernel-record";
-import type { People, PeopleStart, RegistrationRefused } from "../contract.ts";
+import type { LinkKeyMalformed, People, PeopleStart, RegistrationRefused } from "../contract.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
 import { peopleFind } from "./find.ts";
+import { parseLinkKey } from "./fingerprint.ts";
 import {
   claimIdentityRun,
   claimRow,
@@ -53,10 +54,12 @@ export function startPeople(
   start: PeopleStart,
 ): Outcome<
   People,
-  RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
+  LinkKeyMalformed | RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
 > {
-  const state = new PeopleState(start);
+  const linkKey = parseLinkKey(start.linkKey);
+  if (linkKey === null) return refuse("link_key_malformed");
+  const state = new PeopleState(start, linkKey);
   const rowKinds = [
     registerRowKind(state.record, D.IDENTITY_CLAIM_ID, (id, ctx) => {
       const row = claimRow(state, id);

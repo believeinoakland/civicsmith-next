@@ -326,7 +326,10 @@ export type TimePart =
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
 
-/** A reason, basis, statement or how a fact was checked is blank or past its limit. */
+/** A reason, basis, statement or how a fact was checked is blank or past its limit, or, since nothing can cut it later,
+ *  a member's reason begins with a web address, the statement of a definition's basis and how a fact was checked being
+ *  such reasons. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 
 /** A date is not a real date, or its zone is unknown, or its band is not one the engine reads. */
@@ -985,13 +988,29 @@ export type FollowsUnreadable = "follows_unreadable";
  *  where the row names somebody else. Of two votes it once stated of one person, the one it no longer states gives way
  *  likewise to the other. A participant or a vote the row no longer states stays, since a row may be read in part. It
  *  answers the events written, those whose date moved, those of whom a participant was corrected, and what the cascade
- *  reached and could not reach. The only way the machine writes an event by itself. It carries no rung, on the ground
+ *  reached and could not reach.
+ *
+ *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows;
+ *  left out or `null`, there is none. Each row given under a mark is kept with it, and what was done for it, in
+ *  the same transaction. So a caller that was stopped before it kept the answer gives the same rows again under the same mark,
+ *  and is answered also what was done for them under it before, each event once in each list, by the event that the row
+ *  attests now, where events were merged or split since. A row given under the mark before, and that states the
+ *  same, brings nothing in again, whatever another import did since: at most its event is set within the larger one it
+ *  states, where that one was not held before; `cascade` tells of this call alone. What was done under another mark, or none, is not told. No read tells a mark.
+ *
+ *  The only way the machine writes an event by itself. It carries no rung, on the ground
  *  of machinery. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export const importSourceRows: Op<
-  { readonly body: string; readonly from: string; readonly to: string; readonly rows: readonly unknown[] },
+  {
+    readonly body: string;
+    readonly from: string;
+    readonly to: string;
+    readonly rows: readonly unknown[];
+    readonly mark?: string | null;
+  },
   {
     readonly written: readonly EventId[];
     readonly moved: readonly EventId[];
@@ -1489,12 +1508,13 @@ export const acceptTimeProposal: Op<
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
  *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
  *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see. */
+ *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
+ *  other that isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideTimeProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideTimeProposalImpl;

@@ -12,7 +12,7 @@ import { parsePlacingsIn, parsePlacingsOf, parseTakeOut } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { definition, eventByAct, instanceOf, standsAs } from "./progressions.ts";
 import { endCounted } from "./scan.ts";
-import { idText, json, memberText, text, textOrNull } from "./shapes.ts";
+import { idText, json, memberReason, text, textOrNull } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
 import { PLACEMENT, SETTLED, TAKEN_OUT } from "./tables.ts";
 import { eventIdOf } from "./time.ts";
@@ -42,7 +42,7 @@ export async function takeOutOfStageRun(
   const args = parseTakeOut(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const def = definition(state, args.value.progression, null);
   if (def === null) return refuse("progression_unknown");

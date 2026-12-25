@@ -24,6 +24,7 @@ import type {
   HoldAnswer,
   HoldInPlace,
   HoldUnknown,
+  OwnerLocked,
   OwnerReadings,
   PackageDeclaration,
   PackageName,
@@ -49,6 +50,7 @@ import {
 } from "./src/determine.ts";
 import { registerActReader as registerActReaderImpl } from "./src/direction.ts";
 import { expungeDocument as expungeDocumentImpl } from "./src/expunge.ts";
+import { provenanceLocked as provenanceLockedImpl } from "./src/locked.ts";
 import { PROVENANCE_READINGS as PROVENANCE_READINGSImpl } from "./src/readings.ts";
 import {
   awaitingDetermination as awaitingDeterminationImpl,
@@ -78,18 +80,18 @@ export type Provenance = Branded<object, "Provenance">;
 export type CheckUnregistered = "check_unregistered";
 
 /** What provenance declares to the store, to ops and to the record: its name, the corpus, its tables, and no id kind.
- *  The composition root binds it once to each, and passes the handle, the hold and the ops hold they return to
- *  `startProvenance`. */
+ *  The one table that may name whoever gave something leaves locked (`provenanceLocked`). The composition root binds
+ *  it once to each, and passes the handle, the hold and the ops hold they return to `startProvenance`. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = PROVENANCE_PACKAGEImpl;
 
 /** What provenance's rows name, for an export: a row of the register, its capture as a captured file; a list of parts,
  *  the captured files its capture's bytes are held in. Its other tables name nothing a check follows: a receipt says
  *  that a giver, what a member wrote of a record made or obtained in person, or a directing act is withheld; the first
- *  two never leave, and the acts leave for administrators only, as do the last numbers given to a receipt and to a
- *  removal, so that a copy put back gives none of them again, and what is told of bytes removed from another home on
- *  any ground but the confidential (`removedElsewhere`). The composition root registers it with the package that
- *  exports the record. */
+ *  two leave only locked (`provenanceLocked`), and the acts for administrators only, as do the last numbers given to a
+ *  receipt and to a removal, so that a copy put back gives none of them again, and what is told of bytes removed from
+ *  another home on any ground but the confidential (`removedElsewhere`). The composition root registers it with the
+ *  package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const PROVENANCE_READINGS: OwnerReadings = PROVENANCE_READINGSImpl;
@@ -122,8 +124,9 @@ export type InHandLocator = { readonly locator: "in_hand"; readonly custody: str
 // canon:kky4fa — Locator
 // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
 export type Locator = AddressLocator | InHandLocator;
-/** In a team's copy put back, where a document was held in hand: that it was, its custody notes having never left the
- *  copy it was received in, since they may name whoever gave it. */
+/** In a team's copy put back, where a document was held in hand: that it was. Its custody notes may name whoever gave
+ *  it, so they are not here until a part of that copy that holds them is opened (`provenanceLocked`), and after a
+ *  reduced copy never. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export type InHandNotCarried = { readonly locator: "in_hand"; readonly custody: null };
 
@@ -140,11 +143,11 @@ export type StatedAssertion = "stated";
  *  edition only says that it is theirs), the member for a record made in person, for what their own browser fetched or for a
  *  redacted copy they made themselves, or the system for a file cut from a container or a copy it redacted; for
  *  material someone gave it is where that came from: the giver in the member's own words, or, for an unnamed sender,
- *  the id of the knock's receipt, which names no one; and `null` where that never left the copy it was received in
- *  (`GiverNotCarried`). The receipt's `source` says which. `at` is `null` where no time is asserted: for material
- *  someone gave, for a file of an imported case, and for a publisher reached through an archive that didn't say when it
- *  took the bytes, whose evidence, of the kind `archive_claim`, then gives `archived_at` as `not_told`. Built by the
- *  system, never accepted from a caller. */
+ *  the id of the knock's receipt, which names no one; and `null` where that is not here (`GiverNotCarried`). The
+ *  receipt's `source` says which. `at` is `null` where no time is asserted: for material someone gave, for a file of
+ *  an imported case, and for a publisher reached through an archive that didn't say when it took the bytes, whose
+ *  evidence, of the kind `archive_claim`, then gives `archived_at` as `not_told`. Built by the system, never accepted
+ *  from a caller. */
 // canon:8tkvq7 — Hop
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
@@ -327,7 +330,8 @@ export type OwnBrowser = {
 export type ReceivedSource = StatedGiver | UnnamedSender | OwnBrowser;
 
 /** In a team's copy put back, where material received before came from: that someone gave it, stated by the member or
- *  with no name (`was`). Who, no export carries, so it is not known here and never will be. */
+ *  with no name (`was`). Who is not here until a part of that copy that holds it is opened (`provenanceLocked`), and
+ *  after a reduced copy never; which of the two it will be can't be told. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 export type GiverNotCarried = {
@@ -542,8 +546,8 @@ export type ContentAuthority = Determined | Undetermined;
  *  made the page's. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy, or a file
  *  of another team's case that was given as files. In a
  *  team's copy put back, a receipt recorded before says that its giver, its custody notes and the words of a member's
- *  attestation were not carried, and all else as it did. Every
- *  item that answers a receipt answers it as the call may see it: what directed its fetch is withheld as
+ *  attestation are not here, until a part that holds them is opened (`provenanceLocked`), and all else as it did.
+ *  Every item that answers a receipt answers it as the call may see it: what directed its fetch is withheld as
  *  `registerActReader` says. */
 // canon:pspvfz — Provenance
 // canon:hpw9ba — The capturing member is never recorded as the source
@@ -718,9 +722,10 @@ export const isCutBack: (address: string, kept: string) => boolean = isCutBackIm
 export const isSameAddress: (text: string, address: string) => boolean = isSameAddressImpl;
 
 /** Takes a reason as it is given, and answers whether it begins with a web address, with its scheme or without, spaces
- *  typed in the scheme, beside the dots of the host or after it included, and so
- *  might be one and nothing more: what follows can't be told from words that were searched for. An act whose reason is
- *  kept where it can't be cut refuses such a one, so that no paid result's address ever stands there alone. */
+ *  typed in the scheme, beside the dots of the host or after it included, and so might be one and nothing more: what
+ *  follows can't be told from words that were searched for. A quote, a bracket, a dash or an unseen character before the
+ *  address is no word before it. An act whose reason is kept where it can't be cut refuses such a one, so
+ *  that no paid result's address ever stands there alone. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const beginsWithAddress: (reason: string) => boolean = beginsWithAddressImpl;
 
@@ -1176,6 +1181,27 @@ export const removedElsewhere: (
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const removalHolders: (provenance: Provenance, removal: RemovalNumber) => readonly Id<string>[] =
   removalHoldersImpl;
+
+// ---- what leaves locked ----
+
+/** Takes provenance's handle, and returns what provenance offers of its table that leaves locked, for the composition
+ *  root to register with `intake/source-parts`: of each receipt that the member may see, the giver or the knock's
+ *  receipt, the custody notes, and what a member wrote of a record made or obtained in person. Whoever sees a receipt
+ *  reads all of these, so every part that holds one holds the same of it. A row names its receipt by the document and
+ *  the instant, since its number alone may be another receipt's where the copy is put back; and it says whether the
+ *  giver is the address the capture came at, and never that address, which may be cut before the copy is completed. It
+ *  answers nothing in a call that is neither a member's own nor for one who is away.
+ *
+ *  Put back, they stand with their receipt again, for whoever sees it here; and with that of each file cut from it here
+ *  meanwhile, which had no giver to repeat, also where the archive itself was removed since. What is held here already
+ *  stays as it is. A row that has neither here, since its document was removed or came in after the copy's tables were
+ *  taken, is passed over, and is not counted as one that couldn't be read. A giver that is the address the capture came
+ *  at and nothing more comes back cut where that address was cut here since (`cutReceiptAddress`). */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const provenanceLocked: (provenance: Provenance) => OwnerLocked<CallContext> = provenanceLockedImpl;
 
 // ---- weight ----
 

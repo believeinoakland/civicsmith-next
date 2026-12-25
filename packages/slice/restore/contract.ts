@@ -5,10 +5,11 @@
 // bytes, and nothing names one until the rows are written. Every step is a small call, and a broken connection, or a
 // restart, goes on from where it stood. Its own tables live in the head.
 //
-// A complete copy brings what is held of sources too, locked, in the parts that `intake/source-parts` made of it. Their
-// pages are given twice as every page is: to be checked, and none is kept; and, once the whole copy is found good, to
-// be kept there, sealed. So a copy that is refused, or given up for another, leaves none of them behind. Nobody can
-// open a part here: its member does, in the new Civicsmith, then or later.
+// A complete copy brings what is held of sources too, and the words that may name who gave something, locked, in the
+// parts that `intake/source-parts` made of it. Their pages are given twice as every page is: to be checked, and none is
+// kept; and, once the whole copy is found good, to be kept there, sealed. So a copy that is refused, or given up for
+// another, leaves none of them behind. Nobody can open a part here: its member does, in the new Civicsmith, then or
+// later.
 
 import type { SourceParts } from "@civicsmith/intake-source-parts";
 import type {
@@ -212,15 +213,15 @@ export type TableAt = { readonly scope: Scope; readonly owner: PackageName; read
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export type Misfit = "table_unknown" | "table_newer" | "table_not_rebuilt" | "table_only_locked" | "table_repeated";
 
-/** Why a table comes back empty: its rows never leave the team, in any copy, so what it held is to be entered again; or
- *  they are a source's, which leave only in a complete copy, and there locked: a reduced one holds none of them
- *  (`only_locked`), and those of a complete one are kept closed here, whatever of them was locked, until the members
- *  who may see them open their parts (`kept_closed`); or the copy does not state it, as one an earlier release took
- *  does not state a table added since; or the copy withheld its rows, stating that they stay out of it, though here
- *  they travel: an earlier release may have kept them back, or whoever made the copy left them out, and nothing here
- *  can tell which. `in_part` is a table whose rows never leave and that does not come back empty: its
- *  owner gives it again those of its rows that stand in a table that travels too (`OwnerRebuild.inPart`), as leads that
- *  were shared, and the rest is lost. */
+/** Why a table comes back empty: its rows never leave the team, in any copy, so what it held is to be entered again;
+ *  or they are a source's, or words that may name who gave something, which leave only in a complete copy, and there
+ *  locked: a reduced one holds none of them (`only_locked`), and those of a complete one are kept closed here,
+ *  whatever of them was locked, until the members who may see them open their parts (`kept_closed`); or the copy does
+ *  not state it, as one an earlier release took does not state a table added since; or the copy withheld its rows,
+ *  stating that they stay out of it, though here they travel: an earlier release may have kept them back, or whoever
+ *  made the copy left them out, and nothing here can tell which. `in_part` is a table whose rows never leave and that
+ *  does not come back empty: its owner gives it again those of its rows that stand in a table that travels too
+ *  (`OwnerRebuild.inPart`), as leads that were shared, and the rest is lost. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export type NotCarried = "never_leaves" | "only_locked" | "kept_closed" | "in_part" | "unstated" | "withheld";

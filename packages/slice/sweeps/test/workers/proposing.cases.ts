@@ -1,6 +1,7 @@
 // What is proposed: by the assistant or a member, taken up as a member's own act or set aside; and what a search is told.
 import assert from "node:assert/strict";
 import { readBundle } from "@civicsmith/kernel-record";
+import type { Acceptance } from "@civicsmith/kernel-work";
 import { changeRequest, looksFor, namedRequests, watches } from "@civicsmith/slice-operations";
 import { actHistory, OPERATIONS_TEAM_TEXTS, stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -13,7 +14,20 @@ import {
   type StandingProposal,
   sweeps,
 } from "../../contract.ts";
-import { type CallerName, DUES, HUSH, id, page, request, SITE, sweep, TIPS, type World, world } from "./support.ts";
+import {
+  type CallerName,
+  DUES,
+  from,
+  HUSH,
+  id,
+  page,
+  request,
+  SITE,
+  sweep,
+  TIPS,
+  type World,
+  world,
+} from "./support.ts";
 
 const MINUTES = `${SITE}/minutes.txt`;
 const TEXT = "The council met on 4 May.\n";
@@ -31,6 +45,11 @@ const propose = async (w: World, who: CallerName, proposal: StandingProposal, as
 };
 const open = async (w: World, who: CallerName, asked: string | null = null) =>
   (await w.done(who, openStandingProposals, { request: asked, after: null, limit: 50 })).items;
+/** Takes a proposal up as a member who may see whatever act it becomes. */
+const takeUp = async (w: World, who: CallerName, taken: Acceptance<StandingProposal>) => {
+  const { act } = await w.done(who, acceptStanding, taken);
+  return { act: act ?? assert.fail("the act is not seen") };
+};
 const textOf = async (w: World, act: string) => {
   const held = readBundle(w.aboveRecord, await w.as("ann"), id(act));
   assert.ok(held.ok);
@@ -66,7 +85,7 @@ export const Cases = casesObject({
         await w.refused("cy", acceptStanding, { proposal, taken: { uptake: "as_proposed" } }),
         "proposal_unknown",
       );
-      const { act } = await w.done("bo", acceptStanding, { proposal, taken: { uptake: "as_proposed" } });
+      const { act } = await takeUp(w, "bo", { proposal, taken: { uptake: "as_proposed" } });
       const [planted] = (await w.done("ann", namedRequests, page())).items;
       assert.deepEqual(
         [planted?.request, planted?.behind.member, planted?.from],
@@ -121,7 +140,7 @@ export const Cases = casesObject({
       await w.refused("ann", acceptStanding, taken({ ...proposed, fields: sweep({ scope: [] }) })),
       "fields_refused",
     );
-    const { act } = await w.done("ann", acceptStanding, taken({ ...proposed, fields: sweep({ title: "Agendas" }) }));
+    const { act } = await takeUp(w, "ann", taken({ ...proposed, fields: sweep({ title: "Agendas" }) }));
     const [drafted] = (await w.done("ann", sweeps, page())).items;
     assert.deepEqual(
       [drafted?.sweep, drafted?.state, drafted?.fields.title, drafted?.from?.uptake],
@@ -146,17 +165,34 @@ export const Cases = casesObject({
     } as const;
     const first = await propose(w, "run", watching);
     const second = await propose(w, "run", watching);
-    const { act } = await w.done("ann", acceptStanding, { proposal: first, taken: { uptake: "as_proposed" } });
+    const { act } = await takeUp(w, "ann", { proposal: first, taken: { uptake: "as_proposed" } });
     const list = async () => (await w.done("ann", watches, { ...page(), address: null, document: null })).items;
     const [watch] = await list();
     assert.deepEqual([watch?.watch, watch?.page, watch?.from?.proposal], [act, "as_seen", first]);
-    const again = await w.done("ann", acceptStanding, { proposal: second, taken: { uptake: "as_proposed" } });
+    const again = await takeUp(w, "ann", { proposal: second, taken: { uptake: "as_proposed" } });
     assert.equal(again.act, act);
     assert.equal((await list())[0]?.from?.proposal, first);
     // The second is kept in the history of the watch that stood.
     const [entry] = (await w.done("bo", actHistory, { act, after: null, limit: 1 })).items;
     assert.ok(entry?.did === "changed" && entry.from?.proposal === second);
   },
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "taken up where the project's watch is judged against a document the member may not see, no act is told, and the watch keeps the uptake":
+    async (state, env) => {
+      const w = await world(state, env);
+      const hidden = await w.read("The minutes as they came in confidence.\n", from(MINUTES));
+      await w.limit("ann", hidden, [TIPS, DUES]);
+      const open = await w.fetched("ann", MINUTES, TEXT);
+      const as = { of: "watch", project: TIPS, page: "as_served", archiveSave: "declined", until: null, why } as const;
+      const first = await propose(w, "ann", { ...as, document: hidden });
+      const { act } = await takeUp(w, "ann", { proposal: first, taken: { uptake: "as_proposed" } });
+      const proposal = await propose(w, "kit", { ...as, document: open });
+      const taken = { proposal, taken: { uptake: "as_proposed" } } as const;
+      assert.deepEqual(await w.done("kit", acceptStanding, taken), { act: null });
+      const [entry] = (await w.done("ann", actHistory, { act, after: null, limit: 1 })).items;
+      assert.ok(entry?.did === "changed" && entry.from?.proposal === proposal && entry.by === "kit");
+    },
   "a proposal made to the whole team is taken up for the whole team alone": async (state, env) => {
     const w = await world(state, env);
     const team = asking({ project: null });
@@ -166,7 +202,7 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", acceptStanding, { proposal, taken }), "other_project");
     }
     assert.equal((await open(w, "sam")).length, 1);
-    const { act } = await w.done("ann", acceptStanding, { proposal, taken: { uptake: "as_proposed" } });
+    const { act } = await takeUp(w, "ann", { proposal, taken: { uptake: "as_proposed" } });
     const [made] = (await w.done("sam", actHistory, { act, after: null, limit: 5 })).items;
     assert.ok(made?.did === "made" && made.from?.proposal === proposal);
   },

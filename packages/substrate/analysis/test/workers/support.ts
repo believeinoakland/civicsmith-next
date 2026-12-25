@@ -23,6 +23,7 @@ import {
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
+  parseId,
   type Sha256Hex,
   sha256,
   type TeamSlug,
@@ -172,6 +173,7 @@ import {
   type Analysis,
   type AnalysisStart,
   occurrenceEvidence,
+  registerAccountTest,
   registerHypothesisTest,
   registerSuggestionsReader,
   type SheetEngine,
@@ -299,16 +301,21 @@ const JUDGMENTS: LayerRegistration = {
 // ---- the world ----
 
 const DOC = value(declareIdKind("DOC", "sequential", null, false));
+/** The id kind of a member's own account, which this fake intake holds as `slice/content` would. */
+const OBS = value(declareIdKind("OBS", "opaque", null, false));
 const INTAKE: PackageDeclaration<"corpus"> = {
   name: pkg("slice-intake"),
   scope: "corpus",
   tables: [],
-  idKinds: [DOC],
+  idKinds: [DOC, OBS],
   dependsOn: [PROVENANCE_PACKAGE.name],
 };
 const machine = { states: ["captured"], legacyStates: [], transitions: [], retired: [], lowest: "captured" };
 const documentType = value(
   declareBundleType("document" as ObjectTypeName, DOC, [{ version: 1, headings: [] as Heading[], machine }]),
+);
+const accountType = value(
+  declareBundleType("observation" as ObjectTypeName, OBS, [{ version: 1, headings: [] as Heading[], machine }]),
 );
 
 /** A capture the fake reader holds: its bytes, the document it lies in, its capture grade, and the size it is said to
@@ -434,7 +441,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
-  const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType, accountType]));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -502,14 +509,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       ops: value(bindOpsPackage(ops, MONEY_PACKAGE)),
       dimension: value(bindDimensionPackage(dimensions, MONEY_PACKAGE)),
       record: value(bindRecordPackage(kernel, stores.meaning, MONEY_PACKAGE, [])),
-      scheduler: value(bindSchedulerPackage(scheduler, MONEY_PACKAGE)),
       work: value(bindWorkPackage(work, MONEY_PACKAGE.name, MONEY_WORK_KINDS as never)),
       entities,
       time,
       traverse,
       jurisdiction: () => current,
       fiscalYear: () => null,
-      contribute: () => false,
       clock,
     }),
   );
@@ -650,6 +655,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const isHypothesis = (id: string) => fakes.hypotheses.has(id);
   value(registerDatasetsHypothesisTest(datasets, isHypothesis));
   if (options.hypothesisTest !== false) value(registerHypothesisTest(analysis, isHypothesis));
+  value(registerAccountTest(analysis, (id) => parseId(OBS, id).ok));
   if (options.suggestionsReader !== false)
     value(registerSuggestionsReader(analysis, (member) => fakes.suggesting.has(member)));
   options.before?.(analysis, start);
@@ -747,12 +753,12 @@ export const later = (w: World, minutes: number) => w.clock.set(w.clock.now() + 
 
 // ---- what the record holds ----
 
-function documentText(author: string, cites: readonly string[]): string {
+function documentText(author: string, cites: readonly string[], type: "document" | "observation"): string {
   return writeDocument(
     {
       id: "X-2026-0000",
-      object_type: "document",
-      schema: "document@1",
+      object_type: type,
+      schema: `${type}@1`,
       title: "A capture",
       current_state: "captured",
       prior_state: null,
@@ -774,7 +780,19 @@ let captures = 0;
 
 /** A captured document, held team-wide, or restricted to project A where asked, written by the author given and citing
  *  what is given; answers its id. */
-export function captured(w: World, restricted = false, author = "tester", cites: readonly string[] = []): string {
+export const captured = (w: World, restricted = false, author = "tester", cites: readonly string[] = []): string =>
+  bundled(w, "document", restricted, author, cites);
+
+/** A member's own account, held team-wide, whose words are a file of its own and no captured one; answers its id. */
+export const account = (w: World, author = "ann"): string => bundled(w, "observation", false, author, []);
+
+function bundled(
+  w: World,
+  type: "document" | "observation",
+  restricted: boolean,
+  author: string,
+  cites: readonly string[],
+): string {
   captures += 1;
   const digest: Sha256Hex = sha256(`capture ${captures} ${Math.random()}`);
   let made: Promoted | undefined;
@@ -785,17 +803,19 @@ export function captured(w: World, restricted = false, author = "tester", cites:
       (t) => {
         const promoted = promote(w.intake.hold, t, w.ctx.ada, {
           target: {
-            create: "document" as ObjectTypeName,
+            create: type as ObjectTypeName,
             year: 2026,
             slug: null,
             ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
           },
           writer: { writer: "authored" },
           files: [
-            { held: "inline", path: "bundle.md", text: documentText(author, cites), sha256: null },
-            { held: "large", path: "capture.bin", sha256: digest, bytes: 1000 },
+            { held: "inline", path: "bundle.md", text: documentText(author, cites, type), sha256: null },
+            type === "document"
+              ? { held: "large", path: "capture.bin", sha256: digest, bytes: 1000 }
+              : { held: "inline", path: "account.md", text: "I stood there.", sha256: null },
           ],
-          capture: "capture.bin",
+          ...(type === "document" ? { capture: "capture.bin" } : {}),
           resolves: [],
         });
         if (!promoted.ok) return promoted;
@@ -939,6 +959,7 @@ export async function payment(
       phase: "actual",
       stage: "paid",
       adjusts: null,
+      standing: null,
       basis: "cash",
       period: { period: day("2025-03-01"), fiscal: null },
       debtPart: null,
@@ -1014,18 +1035,19 @@ export async function attested(w: World, event: string, on: string, restricted =
 }
 
 /** An event only a hidden document states. */
-export async function hiddenEvent(
+export const hiddenEvent = (w: World, kind: string, on: string, concerns: readonly string[] = []): Promise<Event> =>
+  statedEvent(w, captured(w, true), kind, on, concerns, true);
+
+/** An event that the document given states, restricted where that is. */
+export async function statedEvent(
   w: World,
+  document: string,
   kind: string,
   on: string,
   concerns: readonly string[] = [],
+  restricted = false,
 ): Promise<Event> {
-  const document = captured(w, true);
-  const [fact] = await wrote(w, recordDatedFacts, {
-    document,
-    requestedBy: captured(w, true, "tester", [document]),
-    facts: [{ passage: page(document), kind: "issued", value: day(on), method: "reader", grade: "B" }],
-  });
+  const fact = await issuedOn(w, document, on, restricted);
   return wrote(w, holdEvent, {
     kind,
     status: "scheduled",
@@ -1037,13 +1059,19 @@ export async function hiddenEvent(
 }
 
 /** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A), and
- *  events of the kinds given, each a use of the power a member linked; answers the office and the events. */
+ *  events of the kinds given, each a use of the power a member linked; answers the office, the events, the power and the document that holds the
+ *  norm's text. */
 export async function heldUses(
   w: World,
   kinds: readonly string[],
   restricted = false,
   trigger: (clerk: EntityId) => unknown = () => ({ kind: "date", date: day("2026-02-02") }),
-): Promise<{ readonly clerk: EntityId; readonly events: readonly Event[]; readonly power: string }> {
+): Promise<{
+  readonly clerk: EntityId;
+  readonly events: readonly Event[];
+  readonly power: string;
+  readonly ordinance: string;
+}> {
   const clerk = await entity(w);
   const doc = captured(w, restricted);
   const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
@@ -1089,7 +1117,7 @@ export async function heldUses(
     await wrote(w, linkUse, { obligation: power.obligation, event: one.id, linked: true, reason: "it cites § 12" });
     events.push(one);
   }
-  return { clerk, events, power: power.obligation };
+  return { clerk, events, power: power.obligation, ordinance: doc };
 }
 
 /** The one occurrence the power of `heldUses` derives, by its key. */

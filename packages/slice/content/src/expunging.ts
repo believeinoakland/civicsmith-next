@@ -33,7 +33,7 @@ import { forgetRows } from "./forget.ts";
 import { accept, refuse } from "./outcome.ts";
 import { add, ContentState, nextPosition } from "./state.ts";
 import { EXPUNGED, OBSERVED_WITHDRAWN } from "./tables.ts";
-import { FEED_MOST, json, limitOf, said, textOrNull, written } from "./values.ts";
+import { FEED_MOST, isRecordReason, json, limitOf, textOrNull, written } from "./values.ts";
 
 // ---- the packages that keep the ids of observations ----
 
@@ -86,7 +86,7 @@ export async function expungeObservation(
   const forgetters = everyForgetter(state);
   const refused = groundRefused(state, ground);
   if (refused !== null) return refuse(refused);
-  if (!said(reason)) return refuse("words_malformed");
+  if (!isRecordReason(reason)) return refuse("words_malformed");
   const id = observation as ObservationId;
   return askHold(state.given.store, { form: "bundle", bundle: id }, (hold) =>
     state.commit(ctx.caller, (tx) => expungeIn(state, tx, ctx, { id, ground, reason, hold, forgetters })),

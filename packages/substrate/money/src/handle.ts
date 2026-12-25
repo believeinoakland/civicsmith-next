@@ -1,14 +1,12 @@
 // The slots higher packages fill at startup, the reads money offers the packages above through its handle, and what it
-// offers the slots of lower packages: contracts' money reader and time's money lane.
+// offers a slot of `substrate/time`: the money lane.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { ContractMoneyReader } from "@civicsmith/substrate-contracts";
 import type { AsJson, CitedPassage, EntityId, Page } from "@civicsmith/substrate-entities";
-import { eventOf, type TimelineItem, type TimelineSource } from "@civicsmith/substrate-time";
-import type * as C from "../contract.ts";
+import { dateGiven, type Event, eventOf, type TimelineItem, type TimelineSource } from "@civicsmith/substrate-time";
 import type {
   AccountingPeriod,
   BindingResolver,
@@ -18,14 +16,12 @@ import type {
   Money,
   MoneyFact,
   MoneyFactId,
-  PositionReader,
   SlotClosed,
 } from "../contract.ts";
-import { contractMoney, dateOf, debtService } from "./checks.ts";
 import { MONEY_FACT_ID } from "./declare.ts";
-import { detectorNoticedByRead } from "./detectors.ts";
 import { concernsSeen, factSeen, factView, flowEnd, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
+import { rowNow } from "./period.ts";
 import { factOfRun, factsOfPartyRun } from "./reads.ts";
 import { json, text } from "./shapes.ts";
 import { MoneyState } from "./state.ts";
@@ -47,13 +43,6 @@ export function registerLineReader(money: Money, reader: LineReader): Outcome<tr
   const state = MoneyState.of(money);
   return fillOnce(state, state.slots.lines !== null, () => {
     state.slots.lines = reader;
-  });
-}
-
-export function registerPositionReader(money: Money, reader: PositionReader): Outcome<true, SlotClosed> {
-  const state = MoneyState.of(money);
-  return fillOnce(state, state.slots.position !== null, () => {
-    state.slots.position = reader;
   });
 }
 
@@ -114,23 +103,21 @@ export function factsListed(
     if (seen.length > limit || last === undefined || rows.length < LISTED_BATCH) break;
     cursor = text(last.id);
   }
-  const items = seen.slice(0, limit).map((row) => factView(state, ctx, row));
+  const items = seen.slice(0, limit).map((row) => factView(state, ctx, rowNow(state, ctx, row)));
   return accept({ items, next: seen.length > limit ? (items.at(-1)?.id ?? null) : null });
 }
-
-export const detectorNoticedBy: typeof C.detectorNoticedBy = (money, ctx, asked) =>
-  detectorNoticedByRead(MoneyState.of(money).serve(), ctx, asked);
 
 export function flowKind(money: Money): RelationshipKindName {
   return MoneyState.of(money).flowKind();
 }
 
-export function contractMoneyReader(money: Money): ContractMoneyReader {
-  const state = MoneyState.of(money);
-  return {
-    money: (ctx, contract) => contractMoney(state.serve(), ctx, contract),
-    debtService: (ctx, contract) => debtService(state.serve(), ctx, contract),
-  };
+/** The when an amount is placed at, of the events its fact concerns in the order it names them: the first dated one
+ *  governs, and while that one is put off and its new day not known, or once it is canceled, none does; another event
+ *  never stands in. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+function dateOf(events: readonly Event[]): AsJson<DateTime> | null {
+  const governing = events.find((event) => event.when !== null);
+  return governing === undefined ? null : dateGiven(governing);
 }
 
 /** The local day a date-time's value starts on, as `YYYY-MM-DD`. */

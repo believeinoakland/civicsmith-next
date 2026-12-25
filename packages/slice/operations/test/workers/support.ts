@@ -210,6 +210,7 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   ann: { projects: [TIPS, DUES], skeleton: [], administers: false },
   bo: { projects: [TIPS], skeleton: [], administers: false },
   cy: { projects: [DUES], skeleton: [], administers: false },
+  kit: { projects: [TIPS], skeleton: [], administers: false, keptAway: [DUES] },
   sam: { projects: [HUSH], skeleton: [], administers: false },
   ada: { projects: [TIPS, DUES], skeleton: [], administers: true },
 };
@@ -217,6 +218,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: session("ann"),
   bo: session("bo"),
   cy: session("cy"),
+  kit: session("kit"),
   sam: session("sam"),
   ada: session("ada"),
   run: {
@@ -229,7 +231,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
-export type CallerName = "ann" | "bo" | "cy" | "sam" | "ada" | "run" | "away" | "scheduler";
+export type CallerName = "ann" | "bo" | "cy" | "kit" | "sam" | "ada" | "run" | "away" | "scheduler";
 
 /** What an address answers: bytes with their type, and the size stated where a case has it state one; a status with
  *  none; where it redirects; nothing at all; or that the team's own browser is not there, or stops at it. */

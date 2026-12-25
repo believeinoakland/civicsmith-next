@@ -35,7 +35,7 @@ const json = (value: unknown): string => canonicalJson(value as JsonValue);
 const hopsOf = (row: Row): readonly Hop[] => JSON.parse(text(row, "hops")) as Hop[];
 
 /** The address an arrival came at, a file's being its outermost container's; `null` for what was held in hand. */
-function cameAt(row: Row): string | null {
+export function cameAt(row: Row): string | null {
   const locator = hopsOf(row)[Number(row.depth)]?.asserts.locator;
   return locator?.locator === "address" ? locator.address : null;
 }
