@@ -1,0 +1,302 @@
+[
+  {
+    "id": "n9ks6g4d0",
+    "package": "r4pxde",
+    "kind": "requirement",
+    "subject": "m99y27",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "m99y27",
+        "parent": "jgdprv",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "provisional",
+        "title": "A source's disclosures, details, read log and marks are never exported",
+        "why": "A copy that leaves the team is out of the reach of every rule that protects a source.",
+        "body": "A source's disclosures, stored details, read log and paid-service marks are, like the link from a source to a person, never exported.",
+        "status": "current"
+      },
+      "after": {
+        "key": "m99y27",
+        "parent": "jgdprv",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them",
+        "why": "A copy that leaves the team is out of the reach of every rule that protects a source, so what is in it stays closed to whoever makes, signs, steals or receives it.",
+        "body": "A source's disclosures, stored details, consents, withdrawals and read log, and the link from a source to a person, leave the team only in a complete copy, and there only locked. Each member who may see any of it chooses a passphrase for the copy, in their own session, and it opens what that member may see and nothing more. Neither whoever makes the copy nor the administrator who signs it holds one. What nobody who may see it has locked by the day the administrator named stays out: its members are told so themselves, and everybody else only that this can happen. A lost passphrase can't be replaced. The marks of a paid service travel in every copy.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nqbtwf5qa",
+    "package": "r4pxde",
+    "kind": "requirement",
+    "subject": "xvmk0h",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "xvmk0h",
+        "parent": "jgdprv",
+        "pos": 6,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A source's records are exempt from purge and never leak",
+        "why": "The link from a source to a person is the most dangerous fact the team can hold.",
+        "body": "The tables holding a source's disclosures, stored details, read log and paid-service marks are exempt from purge. A detail's value is never written to a log, an error or a notice to another part of the system. The link from a source to a person is never exported.",
+        "status": "current"
+      },
+      "after": {
+        "key": "xvmk0h",
+        "parent": "jgdprv",
+        "pos": 6,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A source's records are exempt from purge and never leak",
+        "why": "The link from a source to a person is the most dangerous fact the team can hold.",
+        "body": "The tables holding a source's disclosures, stored details, read log and paid-service marks are exempt from purge. A detail's value is never written to a log, an error or a notice to another part of the system. The link from a source to a person leaves the team only locked, in a complete copy.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nvfwbefak",
+    "package": "r4pxde",
+    "kind": "requirement",
+    "subject": "jgdprv",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "jgdprv",
+        "parent": "pq4twv",
+        "pos": 0,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Consent and the protection of a source",
+        "why": "The team is never the first to make a detail about a source more public.",
+        "body": "What may be shown about a source, how a source consents or withdraws, and what is never exported or logged.",
+        "status": "current"
+      },
+      "after": {
+        "key": "jgdprv",
+        "parent": "pq4twv",
+        "pos": 0,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Consent and the protection of a source",
+        "why": "The team is never the first to make a detail about a source more public.",
+        "body": "What may be shown about a source, how a source consents or withdraws, how what is held of a source is locked in a team's copy, and what is never logged.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n10v7b8rm",
+    "package": "r4pxde",
+    "kind": "requirement",
+    "subject": "c9t9tb",
+    "since": "c9np3wkax",
+    "sources": [
+      "c9np3wkax"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:28:49.346Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c9np3wkax",
+    "diff": {
+      "before": {
+        "key": "c9t9tb",
+        "parent": "5fgybq",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it",
+        "why": "A reader who cannot know the source can still judge what stands behind it.",
+        "body": "Where a published case relies on a source whose identity is withheld, it states why the name is withheld; which member knows the source and vouches for them; how the source knows, as far as that is safe to say; and whether anything independent supports it, or that nothing does. Where the member who vouches is not named in the case either, a finding that relies on the source cannot be signed without independent evidence.",
+        "status": "current"
+      },
+      "after": {
+        "key": "c9t9tb",
+        "parent": "5fgybq",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it",
+        "why": "A reader who cannot know the source can still judge what stands behind it.",
+        "body": "Where a published case relies on a source whose identity is withheld, it states why the name is withheld; which member knows the source and vouches for them; how the source knows, as far as that is safe to say; and whether anything independent supports it, or that nothing does. Where the member who vouches is not named in the case either, a finding that relies on the source cannot be signed without independent evidence.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c9np3wkax",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "ndsvsgqpd",
+    "package": "r4pxde",
+    "kind": "requirement",
+    "subject": "r4pxde",
+    "since": "c9np3wkax",
+    "sources": [
+      "c9np3wkax"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:28:49.346Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c9np3wkax",
+    "diff": {
+      "before": {
+        "key": "r4pxde",
+        "parent": "ywmjnp",
+        "pos": 4,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`intake/inbox`: what arrives from people who are not members",
+        "why": "Together with `intake/sources` it passes the size that a contract is held to.",
+        "body": "What a person who is not a member sends: the doorbell and its bounds, each item with its file, words and contact, the secret by which a sender returns under a pseudonym, what members did with an item, and its removal. Who a source is, and what they consent to, is `intake/sources`'. Until `intake/sources` is split, this package only passes on items of that one, and implements the same entries.",
+        "status": "current"
+      },
+      "after": {
+        "key": "r4pxde",
+        "parent": "ywmjnp",
+        "pos": 4,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`intake/inbox`: what arrives from people who are not members",
+        "why": "Together with `intake/sources` it passes the size that a contract is held to.",
+        "body": "What a person who is not a member sends: the doorbell and its bounds, each item with its file, words and contact, the secret by which a sender returns under a pseudonym, what members did with an item, and its removal. Who a source is, and what they consent to, is `intake/sources`'. The inbox holds that a sender exists, and says of an item to nobody more than its kind's owner allows.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c9np3wkax",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/inbox/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nqfwknevb",
+    "package": "r4pxde",
+    "kind": "requirement",
+    "subject": "qbvmsv",
+    "since": "c9np3wkax",
+    "sources": [
+      "c9np3wkax"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T06:28:49.346Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c9np3wkax",
+    "diff": {
+      "before": {
+        "key": "qbvmsv",
+        "parent": "tshxfv",
+        "pos": 11,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine",
+        "why": "A reader is told what a newsroom or a court would ask, and a genuine document is not marked down for who handed it over.",
+        "body": "In a published case, a document from a source whose identity is withheld is graded one letter below what the same facts would earn from a named source. It keeps its letter where it is shown independently to be genuine, such as by the office that issued it or by a copy from a public source, and the case says how. A person's spoken account is graded D, named or not. Either is always marked \"source withheld\". The grading method computes the letter from the recorded facts, that the source is withheld and how the document was shown to be genuine, so a checker recomputes it.",
+        "status": "current"
+      },
+      "after": {
+        "key": "qbvmsv",
+        "parent": "tshxfv",
+        "pos": 11,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine",
+        "why": "A reader is told what a newsroom or a court would ask, and a genuine document is not marked down for who handed it over.",
+        "body": "In a published case, a document from a source whose identity is withheld is graded one letter below what the same facts would earn from a named source. It keeps its letter where it is shown independently to be genuine, such as by the office that issued it or by a copy from a public source, and the case says how. A person's spoken account is graded D, named or not. Either is always marked \"source withheld\". The grading method computes the letter from the recorded facts, that the source is withheld and how the document was shown to be genuine, so a checker recomputes it.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c9np3wkax",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  }
+]

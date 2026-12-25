@@ -1,0 +1,20 @@
+[
+  {
+    "id": "n54nn1h4a",
+    "package": "4c80v3",
+    "kind": "contract",
+    "subject": "substrate/organisations: who must act is not stated",
+    "since": "report by ci 2026-12-25T11:36:07.309Z",
+    "sources": [
+      "report by ci 2026-12-25T11:36:07.309Z"
+    ],
+    "detail": "In the contract of 4c80v3:\nThe change of this contract (merge 642636ff4b8e) doesn't say which packages must act on it.\n\nNot stated:\n- registerRosterSource (changed), used by edge/words, ui/entry, ui/settings, ui/subjects, app/plane, substrate/analysis, substrate/datasets\n- TableKey (changed), used by edge/words, ui/entry, ui/settings, ui/subjects\n\nDecide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.",
+    "state": "open",
+    "at": "2026-12-25T11:36:07.309Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "4c80v3"
+  }
+]

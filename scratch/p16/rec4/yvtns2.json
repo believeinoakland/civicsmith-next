@@ -1,0 +1,645 @@
+[
+  {
+    "id": "n0z3rwbpw",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "ctgmk2",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "ctgmk2",
+        "parent": "nwsy0m",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A case file is imported into a new, read-only project; a newer edition arrives beside the old",
+        "why": "",
+        "body": "A Civicsmith copy imports a case file into a new, read-only project. A newer edition arrives beside the old, not over it. All editions of one case share that project, where they are shown to be of one publisher. Copies that disagree are kept apart, each in a project of its own that names the other.",
+        "status": "current"
+      },
+      "after": {
+        "key": "ctgmk2",
+        "parent": "nwsy0m",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A case file is imported into a new, read-only project; a newer edition arrives beside the old",
+        "why": "",
+        "body": "A Civicsmith copy imports a case file into a new, read-only project. A newer edition arrives beside the old, not over it. All editions of one case share that project, where they are shown to be of one publisher. Copies that disagree are kept apart, each in a project of its own that names the other.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n12q8j724",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "e7763z",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "e7763z",
+        "parent": "kkweer",
+        "pos": 1,
+        "kind": "principle",
+        "standing": "settled",
+        "title": "Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was",
+        "why": "",
+        "body": "A case imported from another team carries the other team's name and its origin mark wherever it appears, and nothing in it can be edited. Its look always tells confirmed findings from unconfirmed ones: each finding carries one of \"Not yet checked\", \"Recreated\", \"Recreated in part\" or \"Did not recreate\", each with its own mark and words, so the difference shows without color. A finding the team accepted adds \"Accepted by our team\". Using the case in the team's own work is a further act.",
+        "status": "current"
+      },
+      "after": {
+        "key": "e7763z",
+        "parent": "kkweer",
+        "pos": 1,
+        "kind": "principle",
+        "standing": "settled",
+        "title": "Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was",
+        "why": "",
+        "body": "A case imported from another team carries the other team's name and its origin mark wherever it appears, and nothing in it can be edited. Its look always tells confirmed findings from unconfirmed ones: each finding carries one of \"Not yet checked\", \"Recreated\", \"Recreated in part\" or \"Did not recreate\", each with its own mark and words, so the difference shows without color. A finding the team accepted adds \"Accepted by our team\". Using the case in the team's own work is a further act.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n6srfds31",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "d9hd76",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "d9hd76",
+        "parent": "qwqfex",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A consumer's work: its order, its cost and what it shows",
+        "why": "",
+        "body": "How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.",
+        "status": "current"
+      },
+      "after": {
+        "key": "d9hd76",
+        "parent": "qwqfex",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A consumer's work: its order, its cost and what it shows",
+        "why": "",
+        "body": "How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n97se6fr0",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "c0y74n",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "c0y74n",
+        "parent": "j2nj9k",
+        "pos": 11,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it",
+        "why": "",
+        "body": "Another team's work cited here shows as \"flagged\" only from a member's recorded evaluation naming the specific issue, never a machine's. A flag stays inside the team. It is seen by those who may see the work that cites the flagged edition, and by the member who raised it; to anyone else nothing says that there is one. A member who sees it clears it with a reason. A published case that relies on the flagged work discloses any flag still open on it, and is never blocked by one.",
+        "status": "current"
+      },
+      "after": {
+        "key": "c0y74n",
+        "parent": "j2nj9k",
+        "pos": 11,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it",
+        "why": "",
+        "body": "Another team's work cited here shows as \"flagged\" only from a member's recorded evaluation naming the specific issue, never a machine's. A flag stays inside the team. It is seen by those who may see the work that cites the flagged edition, and by the member who raised it; to anyone else nothing says that there is one. A member who sees it clears it with a reason. A published case that relies on the flagged work discloses any flag still open on it, and is never blocked by one.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "ncxyk72p9",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "yvtns2",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "yvtns2",
+        "parent": "z5e3v3",
+        "pos": 10,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/import-lens`: an imported case under this team's own view",
+        "why": "Together with `slice/import` it passes the size that a contract is held to.",
+        "body": "An imported case under this team's own view: this team's statements applied to it, its results worked out again, and its findings set beside the team's own questions. The edition held is `slice/import`'s. Until `slice/import` is split, this package only passes on items of that one, and implements the same entries.",
+        "status": "current"
+      },
+      "after": {
+        "key": "yvtns2",
+        "parent": "z5e3v3",
+        "pos": 10,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/import-lens`: an imported case under this team's own view",
+        "why": "Together with `slice/import` it passes the size that a contract is held to.",
+        "body": "An imported case under this team's own view: this team's statements applied to it, its results worked out again against the team's bar or a project's, and a project's own redoing of the work set beside the source's. The edition held is `slice/import-keeping`'s.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/import-lens/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ng7phh881",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "72gswq",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "72gswq",
+        "parent": "r23y9v",
+        "pos": 9,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A citing copy that cannot reach a publisher's docket says so, never that nothing changed",
+        "why": "",
+        "body": "A citing copy that cannot reach a publisher's docket says \"Could not read the publisher's docket\", never that nothing changed.",
+        "status": "current"
+      },
+      "after": {
+        "key": "72gswq",
+        "parent": "r23y9v",
+        "pos": 9,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A citing copy that cannot reach a publisher's docket says so, never that nothing changed",
+        "why": "",
+        "body": "A citing copy that cannot reach a publisher's docket says \"Could not read the publisher's docket\", never that nothing changed.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nhmj5kf30",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "pvj60k",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "pvj60k",
+        "parent": "f5vcfd",
+        "pos": 6,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition",
+        "why": "",
+        "body": "A copy can be set to watch the published cases of other teams that it cites or follows. When a new edition appears, it tells the members whose work rests on the cited edition, through the team's own queue. Only a new edition or a withdrawal reaches the work that rests on it; any other entry on a watched docket reaches only the member who set the watch. Nothing is pushed between teams.",
+        "status": "current"
+      },
+      "after": {
+        "key": "pvj60k",
+        "parent": "f5vcfd",
+        "pos": 6,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition",
+        "why": "",
+        "body": "A copy can be set to watch the published cases of other teams that it cites or follows. When a new edition appears, it tells the members whose work rests on the cited edition, through the team's own queue. Only a new edition or a withdrawal reaches the work that rests on it; any other entry on a watched docket reaches only the member who set the watch. Nothing is pushed between teams.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "njy56kr6e",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "t036mr",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "t036mr",
+        "parent": "zs27f9",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An imported case is read-only, and its findings are confirmed on import",
+        "why": "Credibility is demonstrated by the work, so what another team published is inherited as a fact of publication, never as credibility.",
+        "body": "A case from another team is imported read-only and may be an evidentiary basis for further work; each of its findings is confirmed on import before anything rests on it. What is inherited is the fact of publication, disclosed in the provenance chain with the grade adjusted accordingly, never the credibility of the content. A file of the imported case has the letter its publishers gave it, B at most, and C where they gave none.",
+        "status": "current"
+      },
+      "after": {
+        "key": "t036mr",
+        "parent": "zs27f9",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An imported case is read-only, and its findings are confirmed on import",
+        "why": "Credibility is demonstrated by the work, so what another team published is inherited as a fact of publication, never as credibility.",
+        "body": "A case from another team is imported read-only and may be an evidentiary basis for further work; each of its findings is confirmed on import before anything rests on it. What is inherited is the fact of publication, disclosed in the provenance chain with the grade adjusted accordingly, never the credibility of the content. A file of the imported case has the letter its publishers gave it, B at most, and C where they gave none.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nkxhexw07",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "5mwm51",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "5mwm51",
+        "parent": "yzp8kg",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Recovery from interruption, and overlapping runs",
+        "why": "Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work.",
+        "body": "How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.",
+        "status": "current"
+      },
+      "after": {
+        "key": "5mwm51",
+        "parent": "yzp8kg",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Recovery from interruption, and overlapping runs",
+        "why": "Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work.",
+        "body": "How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nnhaf0y08",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "hps4gm",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "hps4gm",
+        "parent": "nwsy0m",
+        "pos": 10,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "No case file is \"import-only\": it always carries the complete edition",
+        "why": "",
+        "body": "No case file is \"import-only\": it always carries the complete edition.",
+        "status": "current"
+      },
+      "after": {
+        "key": "hps4gm",
+        "parent": "nwsy0m",
+        "pos": 10,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "No case file is \"import-only\": it always carries the complete edition",
+        "why": "",
+        "body": "No case file is \"import-only\": it always carries the complete edition.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "np81abxry",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "nzqapm",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "nzqapm",
+        "parent": "nwsy0m",
+        "pos": 3,
+        "kind": "design",
+        "standing": "settled",
+        "title": "Import, recreation and acceptance",
+        "why": "",
+        "body": "A member brings in another team's case file. The checker recreates each finding and reports one of three results. The team sees each finding against its own bar, and may accept. From then on its own findings may rest on the accepted ones, marked as another team's.",
+        "status": "current"
+      },
+      "after": {
+        "key": "nzqapm",
+        "parent": "nwsy0m",
+        "pos": 3,
+        "kind": "design",
+        "standing": "settled",
+        "title": "Import, recreation and acceptance",
+        "why": "",
+        "body": "A member brings in another team's case file. The checker recreates each finding and reports one of three results. The team sees each finding against its own bar, and may accept. From then on its own findings may rest on the accepted ones, marked as another team's.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "npq4f5jpw",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "f5vcfd",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "f5vcfd",
+        "parent": "6jnfrx",
+        "pos": 3,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Accepting another team's case",
+        "why": "",
+        "body": "After another team's case is imported and its findings recreated, the importing team accepts by its own reasoned act. What an accepted finding becomes in the importer's record, and what happens when the source withdraws or revises.",
+        "status": "current"
+      },
+      "after": {
+        "key": "f5vcfd",
+        "parent": "6jnfrx",
+        "pos": 3,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Accepting another team's case",
+        "why": "",
+        "body": "After another team's case is imported and its findings recreated, the importing team accepts by its own reasoned act. What an accepted finding becomes in the importer's record, and what happens when the source withdraws or revises.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nt61wfkrj",
+    "package": "yvtns2",
+    "kind": "requirement",
+    "subject": "renb8p",
+    "since": "cfwrbn23h",
+    "sources": [
+      "cfwrbn23h"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:41:15.699Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfwrbn23h",
+    "diff": {
+      "before": {
+        "key": "renb8p",
+        "parent": "nwsy0m",
+        "pos": 8,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Recreating is not endorsing",
+        "why": "",
+        "body": "\"Recreating is not endorsing: it shows the case intact and consistent, not true.\"",
+        "status": "current"
+      },
+      "after": {
+        "key": "renb8p",
+        "parent": "nwsy0m",
+        "pos": 8,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Recreating is not endorsing",
+        "why": "",
+        "body": "\"Recreating is not endorsing: it shows the case intact and consistent, not true.\"",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfwrbn23h",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 647 (a session, under Bob's delegation). Import's family, by its contracts on paper (pull request #605): slice/import-keeping has an entry of its own, the entries say what slice/import, slice/import-arrivals and slice/import-lens each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 647 rests on open questions (qb8436jb9, qd8st048v), and pvj60k isn't touched."
+        }
+      ],
+      "sites": []
+    }
+  }
+]

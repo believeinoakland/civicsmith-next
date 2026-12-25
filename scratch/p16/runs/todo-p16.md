@@ -170,3 +170,4 @@
 - six-contracts-3, -4 started 11:59; -5-plans when 1, 3, 4 have committed; -6 when 5 has. determinations was cut in two (slice/success-records).
 - 652 (w9-contradiction-users) merging.
 - 651, 652, 653 merged. Records and handoff 4 being written (claude/p16-records-4).
+- 654 (determinations, success-records contracts) merging; officeReadAs in substrate/organisations before its code.

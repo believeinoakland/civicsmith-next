@@ -5,7 +5,7 @@ S=/tmp/claude-0/s/952222146101/scratchpad; cd /home/user/civicsmith-next || exit
 open=" $(gh api 'repos/believeinoakland/civicsmith-next/pulls?state=open&per_page=100' --jq '.[].head.ref' | tr '\n' ' ') " || exit 1
 git worktree list --porcelain | sed -n 's#^branch refs/heads/##p' | while read -r b; do
   case $open in *" $b "*) continue;; esac
-  case $b in claude/w[3-9]*|claude/p16-*|claude/sf-*) [ "$(git rev-parse "$b")" = "$(git rev-parse -q --verify "origin/$b")" ] || git push -q origin "$b" 2>&1 | tail -1;; esac; done
+  case $b in claude/friendly-*|claude/p16-scratch) continue;; claude/*) [ "$(git rev-parse "$b")" = "$(git rev-parse -q --verify "origin/$b")" ] || git push -q origin "$b" 2>&1 | tail -1;; esac; done
 export GIT_INDEX_FILE=$S/save.index; rm -f "$GIT_INDEX_FILE"
 T=$S/save.tree; rm -rf "$T"; mkdir -p "$T/scratch/p16"
 python3 "$S/runs/copy.py" "$S" "$T/scratch/p16"

@@ -1,0 +1,906 @@
+[
+  {
+    "id": "nee07ts06",
+    "package": "w2v7z3",
+    "kind": "flaw",
+    "subject": "NotCaptured",
+    "since": "report by a11-notices 2026-12-24T23:16:01.815Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:01.815Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 28).\n\nWhat goes wrong: A capture that our own time limit broke off twice, of a source that can't go on where it stopped, is told as `source_failed`, `no_answer` (src/advance.ts). No word here says that the stop was ours.\n\nWhat it breaks: 8ghvb1; and what 9vj5qy has of a pacing refusal, that it is a fact about the team's copy and never about the source.\n\nHow sure: Seen in the code of main.\n\nWho mends it, and when: Wave 4 of splits/ORDER.md, by the contract job of capture and the job that writes the piece anew (531). The code of pull request 400 mends it and isn't used (harvest map §6 item 530): the package is written anew from its contract.",
+    "state": "open",
+    "at": "2026-12-24T23:16:01.815Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "w2v7z3"
+  },
+  {
+    "id": "n9n5sk9q0",
+    "package": "w2v7z3",
+    "kind": "flaw",
+    "subject": "digestsOf",
+    "since": "report by a11-notices 2026-12-24T23:16:02.152Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:02.152Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 29).\n\nWhat goes wrong: For a document that is cited and was never captured it answers `not_derived_yet`, \"the copy is not made yet\", for good (src/derive.ts).\n\nWhat it breaks: The meaning of `NotDerivedYet` in this contract; 8ghvb1.\n\nHow sure: Seen in the code of main.\n\nWho mends it, and when: Wave 4 of splits/ORDER.md, by the contract job of capture and the job that writes the piece anew (531). The code of pull request 400 mends it and isn't used (harvest map §6 item 530): the package is written anew from its contract.",
+    "state": "open",
+    "at": "2026-12-24T23:16:02.152Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "w2v7z3"
+  },
+  {
+    "id": "njh20b4hs",
+    "package": "w2v7z3",
+    "kind": "flaw",
+    "subject": "captureUnder",
+    "since": "report by a11-notices 2026-12-24T23:16:02.495Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:02.495Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 30).\n\nWhat goes wrong: `Captured` and `AlreadyHeld` don't say by which route a document came nor when an archive took the copy. Where only an archive shows that a source went back to the earlier text, slice/operations passes over that look (`isTold`, `writeSource` in src/judging.ts), so the return isn't told, nor is the same change when it comes again.\n\nWhat it breaks: vxyv0j: a change raises a flag for a member; 0904w6.\n\nHow sure: Stated in the contract, and seen in the code of slice/operations.\n\nWho mends it, and when: Wave 4 of splits/ORDER.md, by the contract job of capture, and by its users in the same wave (slice/operations). No branch has a mend; OWED.md has the row.",
+    "state": "open",
+    "at": "2026-12-24T23:16:02.495Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "w2v7z3"
+  },
+  {
+    "id": "nsrappgfp",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "j69h1r",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "after": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/capture/contract.ts",
+          "line": 273,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/intake/capture/contract.ts",
+          "line": 289,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/intake/capture/src/readings.ts",
+          "line": 29,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/intake/capture/src/rebuild.ts",
+          "line": 14,
+          "declaration": "captureRebuild"
+        },
+        {
+          "path": "packages/intake/capture/test/declared.test.ts",
+          "line": 21,
+          "declaration": "what captures were for, requests, uploads and suggestions never leave, and what is derived travels as its rule"
+        },
+        {
+          "path": "packages/intake/capture/test/workers/rebuilt.cases.ts",
+          "line": 144,
+          "declaration": "Cases.every file is given again, and pages, parts, links and digests read as they did once the documents are in use"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n37hemscx",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "c3bj1m",
+    "since": "cf7zm6my7",
+    "sources": [
+      "cf7zm6my7"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T02:47:07.293Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cf7zm6my7",
+    "diff": {
+      "before": {
+        "key": "c3bj1m",
+        "parent": "cs5frs",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Contemporaneity is established by four routes, strongest first",
+        "why": "",
+        "body": "Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.",
+        "status": "current"
+      },
+      "after": {
+        "key": "c3bj1m",
+        "parent": "cs5frs",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Contemporaneity is established by four routes, strongest first",
+        "why": "",
+        "body": "Contemporaneity is established, strongest first, by: monitoring across the interval with no change detected; a timestamp over the target's hash that predates the page's retrieval; a third-party archive holding the target at the date, which is a copy of that same day, in UTC, with the same bytes as the version held; two captures of identical bytes either side of the retrieval. A server's own modification date is recorded and never sufficient alone.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cf7zm6my7",
+          "reason": "Harvest map §6 item 558 (b) (Bob, 25 December 2026, \"As recommended.\" on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/capture/contract.ts",
+          "line": 2165,
+          "declaration": "VerdictBasis"
+        },
+        {
+          "path": "packages/intake/capture/contract.ts",
+          "line": 2259,
+          "declaration": "WatchedReader"
+        },
+        {
+          "path": "packages/intake/capture/contract.ts",
+          "line": 2265,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/intake/capture/src/links.ts",
+          "line": 225,
+          "declaration": "judge"
+        },
+        {
+          "path": "packages/intake/capture/test/workers/edges.cases.ts",
+          "line": 380,
+          "declaration": "Cases.a page a member saved says nothing of when it was retrieved, until its source serves it"
+        },
+        {
+          "path": "packages/intake/capture/test/workers/links.cases.ts",
+          "line": 179,
+          "declaration": "Cases.whether a link's target is the version pointed at is said only on what was seen, and each verdict is kept"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n881bme8q",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "8fe7av",
+    "since": "cf7zm6my7",
+    "sources": [
+      "cf7zm6my7"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T02:47:07.293Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cf7zm6my7",
+    "diff": {
+      "before": null,
+      "after": {
+        "key": "8fe7av",
+        "parent": "cs5frs",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "open",
+        "title": "Showing a link's version by a web archive's copy is not built",
+        "why": "",
+        "body": "Showing by a web archive's copy which version a link pointed at is ruled and not built, since Civicsmith doesn't keep which copy an archive held on which day. Until it does, no link gets an answer in this way; the other three routes work.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cf7zm6my7",
+          "reason": "Harvest map §6 item 558 (b) (Bob, 25 December 2026, \"As recommended.\" on q9hz3kaad): how near in time a web archive's copy must be to show which version a link pointed at."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n08atcwr5",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "5mwm51",
+    "since": "cgge8dx1b",
+    "sources": [
+      "cgge8dx1b"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T04:30:53.940Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cgge8dx1b",
+    "diff": {
+      "before": {
+        "key": "5mwm51",
+        "parent": "yzp8kg",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Recovery from interruption, and overlapping runs",
+        "why": "Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work.",
+        "body": "How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.",
+        "status": "current"
+      },
+      "after": {
+        "key": "5mwm51",
+        "parent": "yzp8kg",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Recovery from interruption, and overlapping runs",
+        "why": "Every platform worth using stops a routine mid-flight; a system that needs its cleanup code to run will lose or duplicate work.",
+        "body": "How every part that runs unattended survives being stopped at any instant, and how overlapping runs avoid creating anything twice. The common ground states the base rule, that every off-kernel component may be stopped at any instant and recovers by the ordinary path; this holds how it is met.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cgge8dx1b",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/capture/test/workers/requests.cases.ts",
+          "line": 290,
+          "declaration": "Cases.a run's page that came publicly and waits to be rendered is asked for anew once the run is signed in"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n16sk35x1",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "rrsk3k",
+    "since": "cgge8dx1b",
+    "sources": [
+      "cgge8dx1b"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T04:30:53.940Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cgge8dx1b",
+    "diff": {
+      "before": {
+        "key": "rrsk3k",
+        "parent": "pjbs0x",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does",
+        "why": "",
+        "body": "The system fetches on its own only what a member has authorized in the record: a named request for a specific document or source, or a ratified sweep that names a query, a scope and a budget. \"Fetching is policy-governed, never caller-governed\": this holds for the system's unattended fetching. Beyond it, two fetches are directed, and nothing else directs one: a member capturing an address they name; and the assistant requesting a capture of a public address it discovered while working the question, or of one that differs from it only by a date or a short number. This holds where the address found stands in the results of a search or in a page the system fetched during the run, or in a document of the record that the assistant read in the run and that isn't confidential. The system compares a changed address with the found one, allows only a few in a run, and records how each was reached. Any other address the assistant works out is suggested to the member.",
+        "status": "current"
+      },
+      "after": {
+        "key": "rrsk3k",
+        "parent": "pjbs0x",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does",
+        "why": "",
+        "body": "The system fetches on its own only what a member has authorized in the record: a named request for a specific document or source, or a ratified sweep that names a query, a scope and a budget. \"Fetching is policy-governed, never caller-governed\": this holds for the system's unattended fetching. Beyond it, two fetches are directed, and nothing else directs one: a member capturing an address they name; and the assistant requesting a capture of a public address it discovered while working the question, or of one that differs from it only by a date or a short number. This holds where the address found stands in the results of a search or in a page the system fetched during the run, or in a document of the record that the assistant read in the run and that isn't confidential. The system compares a changed address with the found one, allows only a few in a run, and records how each was reached. Any other address the assistant works out is suggested to the member.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cgge8dx1b",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/capture/contract.ts",
+          "line": 799,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/intake/capture/contract.ts",
+          "line": 874,
+          "declaration": "AskedBy"
+        },
+        {
+          "path": "packages/intake/capture/src/asking.ts",
+          "line": 67,
+          "declaration": "captureNow"
+        },
+        {
+          "path": "packages/intake/capture/src/requests.ts",
+          "line": 115,
+          "declaration": "(file)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n25pk42h3",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "n1rbbn",
+    "since": "cgge8dx1b",
+    "sources": [
+      "cgge8dx1b"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T04:30:53.940Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cgge8dx1b",
+    "diff": {
+      "before": {
+        "key": "n1rbbn",
+        "parent": "p970vg",
+        "pos": 1,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Volatile regions",
+        "why": "",
+        "body": "How a page is compared with its known-volatile regions normalized, without touching the raw bytes or asking a member.",
+        "status": "current"
+      },
+      "after": {
+        "key": "n1rbbn",
+        "parent": "p970vg",
+        "pos": 1,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Volatile regions",
+        "why": "",
+        "body": "How a page is compared with its known-volatile regions normalized, without touching the raw bytes or asking a member.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cgge8dx1b",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nbdg78tnw",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "ybn987",
+    "since": "cgge8dx1b",
+    "sources": [
+      "cgge8dx1b",
+      "c9np3wkax"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T04:30:53.940Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cgge8dx1b",
+    "diff": {
+      "before": {
+        "key": "ybn987",
+        "parent": "1815qk",
+        "pos": 2,
+        "kind": "design",
+        "standing": "settled",
+        "title": "Capture and acquisition are two halves of one intake family of packages",
+        "why": "The two halves together are past any sensible size for a single package, and a package publishes exactly one contract.",
+        "body": "Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox` and `intake/sources`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.",
+        "status": "current"
+      },
+      "after": {
+        "key": "ybn987",
+        "parent": "1815qk",
+        "pos": 2,
+        "kind": "design",
+        "standing": "settled",
+        "title": "Capture and acquisition are two halves of one intake family of packages",
+        "why": "The two halves together are past any sensible size for a single package, and a package publishes exactly one contract.",
+        "body": "Capture is the evidentiary transfer of a document into the store. Acquisition is parsing what a captured document contains. They are two halves of one intake, a family of packages, each with its own contract: on the capture side `intake/addresses`, `intake/fetch`, `intake/member-sign-ins`, `intake/attestations`, `intake/captured-files`, `intake/capture`, `intake/gathering`, `intake/review`, `intake/withholding`, `intake/file-safety`, `intake/inbox`, `intake/sources` and `intake/source-parts`; on the other `intake/text`, `intake/interpretation` and `intake/acquisition`.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cgge8dx1b",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        },
+        {
+          "id": "c9np3wkax",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 618 (a session, under Bob's delegation). The family of sources, by its contracts on paper (pull request #552): the entries say what intake/inbox and intake/sources each hold, and which entries each implements; intake/source-parts and found/part-locks, which lock and open the source part of a team's copy (item 556, Bob, 25 December 2026), have entries of their own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/capture/CLAUDE.md",
+          "line": 14,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "newcerc1j",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "d9hd76",
+    "since": "cgge8dx1b",
+    "sources": [
+      "cgge8dx1b"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T04:30:53.940Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cgge8dx1b",
+    "diff": {
+      "before": {
+        "key": "d9hd76",
+        "parent": "qwqfex",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A consumer's work: its order, its cost and what it shows",
+        "why": "",
+        "body": "How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.",
+        "status": "current"
+      },
+      "after": {
+        "key": "d9hd76",
+        "parent": "qwqfex",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A consumer's work: its order, its cost and what it shows",
+        "why": "",
+        "body": "How a consumer orders work that exceeds its batch, what a consumer may never pretend, what its running shows and to whom, which clocks hang on the alarm, and what a consumer costs a team.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cgge8dx1b",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nn8bgz41h",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "08pw87",
+    "since": "cgge8dx1b",
+    "sources": [
+      "cgge8dx1b"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T04:30:53.940Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cgge8dx1b",
+    "diff": {
+      "before": {
+        "key": "08pw87",
+        "parent": "4ygd6e",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Only an authenticated member releases an item, in their own signed-in session",
+        "why": "Whoever releases an item must be someone who answers for it.",
+        "body": "An item is released only by an authenticated member, in their own signed-in session. A named identity that is not a member is refused, whatever it calls itself.",
+        "status": "current"
+      },
+      "after": {
+        "key": "08pw87",
+        "parent": "4ygd6e",
+        "pos": 3,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Only an authenticated member releases an item, in their own signed-in session",
+        "why": "Whoever releases an item must be someone who answers for it.",
+        "body": "An item is released only by an authenticated member, in their own signed-in session. A named identity that is not a member is refused, whatever it calls itself.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cgge8dx1b",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/capture/contract.ts",
+          "line": 2502,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/intake/capture/src/declare.ts",
+          "line": 533,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/intake/capture/test/declared.test.ts",
+          "line": 55,
+          "declaration": "the assistant looks and proposes alone, no other machine calls, and a release is attested"
+        },
+        {
+          "path": "packages/intake/capture/test/workers/acts.cases.ts",
+          "line": 68,
+          "declaration": "Cases.a member releases a document they reviewed, and it is theirs and nobody's machine's"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ntrkq2gwa",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "qq843j",
+    "since": "cgge8dx1b",
+    "sources": [
+      "cgge8dx1b"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T04:30:53.940Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cgge8dx1b",
+    "diff": {
+      "before": {
+        "key": "qq843j",
+        "parent": "c074ee",
+        "pos": 9,
+        "kind": "design",
+        "standing": "settled",
+        "title": "The items this construct generates",
+        "why": "",
+        "body": "- The clock: a required successor in a progression is overdue (Noticed).\n- The clock: a recheck or deadline sweep is due (Status).\n- The clock: archive-fallback eligibility reached (Status).\n- Data flow: a monitored source was modified, or removed (Noticed).\n- Data flow: a source is unreachable; and, distinguishably, held by the instance's own pacing (Status).\n- Data flow: a duplicate document was detected (Noticed).\n- Data flow: a link's verdict was established or changed when its target arrived (Noticed).\n- Data flow: a capture a member walked away from has completed (Status).\n- Data flow: a capture stopped at a platform ceiling with parts outstanding (Status).\n- Data flow: a shell was captured and is not citable (Status).\n- Sweeps: the five sweep conditions (Status).",
+        "status": "current"
+      },
+      "after": {
+        "key": "qq843j",
+        "parent": "c074ee",
+        "pos": 9,
+        "kind": "design",
+        "standing": "settled",
+        "title": "The items this construct generates",
+        "why": "",
+        "body": "- The clock: a required successor in a progression is overdue (Noticed).\n- The clock: a recheck or deadline sweep is due (Status).\n- The clock: archive-fallback eligibility reached (Status).\n- Data flow: a monitored source was modified, or removed (Noticed).\n- Data flow: a source is unreachable; and, distinguishably, held by the instance's own pacing (Status).\n- Data flow: a duplicate document was detected (Noticed).\n- Data flow: a link's verdict was established or changed when its target arrived (Noticed).\n- Data flow: a capture a member walked away from has completed (Status).\n- Data flow: a capture stopped at a platform ceiling with parts outstanding (Status).\n- Data flow: a shell was captured and is not citable (Status).\n- Sweeps: the five sweep conditions (Status).",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cgge8dx1b",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nvqj8gnc4",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "w2v7z3",
+    "since": "cgge8dx1b",
+    "sources": [
+      "cgge8dx1b"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T04:30:53.940Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cgge8dx1b",
+    "diff": {
+      "before": {
+        "key": "w2v7z3",
+        "parent": "ywmjnp",
+        "pos": 2,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`intake/capture`: the evidentiary transfer of a document into the store",
+        "why": "",
+        "body": "The transfer of a document into the record as evidence: a member's address or upload, a page with its parts, an archive with its files, the capture's grade, requests to capture, what is held and what is released, set aside or retired. Capture is unconditional; what decides use is `intake/file-safety`.",
+        "status": "current"
+      },
+      "after": {
+        "key": "w2v7z3",
+        "parent": "ywmjnp",
+        "pos": 2,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`intake/capture`: the evidentiary transfer of a document into the store",
+        "why": "",
+        "body": "A document as evidence: the one act by which a file becomes one, whichever route brought it; how, when and by whom each copy arrived; the capture's grade; its weighing, how its source stands, what it was captured for, whom it is limited to and who holds it. Capture is unconditional; what decides use is `intake/file-safety`.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cgge8dx1b",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/capture/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nvrs040ge",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "f40kxj",
+    "since": "cgge8dx1b",
+    "sources": [
+      "cgge8dx1b"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T04:30:53.940Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cgge8dx1b",
+    "diff": {
+      "before": {
+        "key": "f40kxj",
+        "parent": "ewcafk",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Regions and digests",
+        "why": "A byte difference reported as a change of substance is one of the ways the record claims more than it holds.",
+        "body": "The three kinds of region a document has, how a stack recognizer declares them, and the three digests that let the record tell a change of substance from a change of machinery or furniture. The volatile-region families that comparison normalizes are under Intake and capture › One capture, one home.",
+        "status": "current"
+      },
+      "after": {
+        "key": "f40kxj",
+        "parent": "ewcafk",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Regions and digests",
+        "why": "A byte difference reported as a change of substance is one of the ways the record claims more than it holds.",
+        "body": "The three kinds of region a document has, how a stack recognizer declares them, and the three digests that let the record tell a change of substance from a change of machinery or furniture. The volatile-region families that comparison normalizes are under Intake and capture › One capture, one home.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cgge8dx1b",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 593 (a session, under Bob's delegation). Capture's family, by its contracts on paper (pull request #524): the entries say what each of the five packages holds, intake/captured-files gets one, and the entries that four implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/intake/capture/src/derive.ts",
+          "line": 75,
+          "declaration": "handlerOf"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nxgkhyfaz",
+    "package": "w2v7z3",
+    "kind": "requirement",
+    "subject": "vkn739",
+    "since": "chh8ns34c",
+    "sources": [
+      "chh8ns34c"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T04:59:08.567Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "chh8ns34c",
+    "diff": {
+      "before": {
+        "key": "vkn739",
+        "parent": "rzm1jd",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases",
+        "why": "",
+        "body": "No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not. The street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.\n\nA captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.",
+        "status": "current"
+      },
+      "after": {
+        "key": "vkn739",
+        "parent": "rzm1jd",
+        "pos": 5,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases",
+        "why": "",
+        "body": "No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A member may keep a home address or phone number in their own private notes. Home addresses and phone numbers are never published, with two exceptions. A home address printed in a document that a published case carries may be left visible there by a member who gives a reason. Otherwise it is covered in the copy the case carries. A person's phone number printed in such a document is covered in that copy too, and is not left visible. In a response to a published case, the sender's own home address is published as they sent it, once they were told so; a response with anyone else's is listed as received, and the sender is asked to send it again without the address. A town or a neighborhood is not an address in this sense.\n\nA captured document is kept as it was received, and what it holds of these is not lifted out of it. The phone number and address of an office or an organization are not personal, and this rule does not reach them. Otherwise any personal fact a cited document states may be held.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "chh8ns34c",
+          "reason": "Harvest map §6 item 596 (Bob, 25 December 2026, \"Option 2\" on q7d14h1n7): the streets stay in the lists of what agendas, minutes and staff reports name."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nfbztdag1",
+    "package": "w2v7z3",
+    "kind": "flaw",
+    "subject": "56px7a",
+    "since": "report by vm:22568 2026-12-25T08:27:05.831Z",
+    "sources": [
+      "report by vm:22568 2026-12-25T08:27:05.831Z"
+    ],
+    "detail": "What goes wrong: the clock that the cases of many packages keep (`test/workers/time.ts`, a copy in each) can end a wait of seconds while real work still goes on, so that a case fails on a loaded machine and passes alone.\n- Twelve copies and `tools/world/src/time.ts` end a timer after 20 milliseconds of real time (`WORK`) in which no wait they count is open: `slice/content`, `find`, `following`, `registers`, `operations`, `case-drafts`, `standing`, `inquiry`, `import`, `steps`, `docket`, `contradiction`, and `intake/acquisition` beside them. They don't count the parts of an upload, nor `sign`, `verify`, `deriveBits` and `exportKey`; and only `following`, `registers`, `operations` and `case-drafts` count the reading of a file's bytes (`arrayBuffer` of what a bucket gives).\n- The copies of `intake/capture` and `intake/sources` count some waits, and those of `intake/fetch`, `attestations` and `member-sign-ins` count none: what they don't count loses to any timer.\n\nWhat it breaks: 56px7a. A red there says nothing of the code, and costs a run.\n\nHow sure: proven in `intake/file-safety`, whose clock was the same as `tools/world`'s: with the reading of a file's bytes held back by 100 milliseconds the case of `negpjgnty` answered `structure_waiting` every time. In the others seen by reading alone.\n\nWhat mends it: the clock of `intake/file-safety` (`test/workers/time.ts`), which counts everything the platform answers later and ends a timer only once nothing is left to do, with no span of real time in it. One clock kept in `tools/`, which every package's cases take, would mend them all and leave nothing to copy.",
+    "state": "open",
+    "at": "2026-12-25T08:27:05.831Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "w2v7z3"
+  },
+  {
+    "id": "nk12mkxt0",
+    "package": "w2v7z3",
+    "kind": "flaw",
+    "subject": "setDocumentEdge",
+    "since": "report by vm:17236 2026-12-25T09:03:45.635Z",
+    "sources": [
+      "report by vm:17236 2026-12-25T09:03:45.635Z"
+    ],
+    "detail": "On claude/w4-capture and claude/w4-review, not on main: `setDocumentEdge` can't withdraw a link from a page that the call doesn't see, and no other item of the contract does. Two promises of `intake/review` fail by it.\n\n`retireDocument`: a member retires a document that a page they may not see links to. The document is retired while that link stands, though the links are to go first (gse9ge). The record marks the page for re-evaluation, as if it had cited the document; the consumer then withdraws the link, and the mark stays. Where the member sees the page, there is no mark.\n\n`fitLinks`: such a page's link keeps the document from being limited (`restriction_cited` of `limitDocuments`), though a page's link is to keep nobody from it (72kdx3).\n\nRecommended: an item of this contract that takes the hold, the transaction, the context, the kind of edge and the document led to, and calls `withdrawEdges` of `kernel/record`, which is on main and not yet on these branches. `retireDocument` calls it before `moveDocument`; `fitLinks` before the limiting, and writes again the links that may stand. The steps are in docs/engineering/slices/port/owed/w4-review.md, \"Owed by others\".",
+    "state": "open",
+    "at": "2026-12-25T09:03:45.635Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "w2v7z3"
+  },
+  {
+    "id": "n8psfhbz8",
+    "package": "w2v7z3",
+    "kind": "flaw",
+    "subject": "cutArrivals",
+    "since": "report by w4-withholding 2026-12-25T09:18:12.613Z",
+    "sources": [
+      "report by w4-withholding 2026-12-25T09:18:12.613Z"
+    ],
+    "detail": "What goes wrong: a redacted copy keeps the reason of each removal in the arrival by which it was filed (`copy_said`). Where such a reason is the longer address of a paid result and nothing more, a cut of that address leaves it there, and whoever sees the copy still reads the words searched for (`CopySaid.withheld`). The original's arrival is cut; the copy is another document, which no arrival reached is of.\n\nWhat it breaks: pv4be6 (a reason is such a place where it is the address and nothing more); `cutPaidAddress` of `intake/withholding`, \"in every place that kept that very address\". `intake/withholding` cuts the reasons it keeps itself (its `cutOwn`, src/cutting.ts).\n\nHow sure: seen by running it: a document captured at https://records.example.com/people/search?name=J+Doe&page=2, a copy redacted and approved with that address as the removal's reason, then the cut.\n\nRecommended: `cutArrivals` puts the shorter address in place of such a reason in what a redacted copy says of itself, for the copies made from each document cut, and where the longer address stands whole nowhere, in every other. An address counts as the same however it is spelled (`normalizeAddress` of `found/html-capture`).\n\nWho mends it, and when: the contract is `intake/capture`'s of claude/w4-capture, so before the four pieces of capture land.",
+    "state": "open",
+    "at": "2026-12-25T09:18:12.613Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "w2v7z3"
+  },
+  {
+    "id": "nc86kyx0k",
+    "package": "w2v7z3",
+    "kind": "contract",
+    "subject": "kernel/provenance.cutReceiptAddress, ReceiptCut",
+    "since": "report by ci 2026-12-25T09:48:16.756Z",
+    "sources": [
+      "report by ci 2026-12-25T09:48:16.756Z"
+    ],
+    "detail": "In the contract of 7fkkct:\nIts author says who must act, and how (merge 4cc8a2147feb): `kernel/provenance` cutReceiptAddress, ReceiptCut -> `intake/capture`: give, in the same call as the arrivals cut, the arrival of each redacted copy whose reasons may be the longer address, and tell each document so reached in `factsChanged`.\n\ncutReceiptAddress, changed.\nBefore:\n/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the context of * the member's own call and a cut, and puts the shorter address in the place of the longer in each receipt given, and * in each receipt of a file cut from it that was built from this arrival's receipt, at any depth, one cut back by itself * before included, unless what that one was left is shorter still: in the locators of its hops, where a file's inner * path still follows it, where an address that names no host stands whole as an origin's name, and as the address actually fetched, whatever that was, since where the longer * led may hold the same words. What says from which address a run made the receipt's own goes too, since the two * differ by a date or a number alone. All else a receipt states stays, its number too; or refuses, writing nothing. Every * other receipt keeps its address, another arrival of the same document or of the same bytes included: which arrivals * a mark reaches is the caller's to say. One given that has no receipt, or whose receipt states no address, is passed * over, and a second cut may cut further. A file whose container is gone is given itself. The address a page's part * came at is its own arrival's, never its page's. Where the shorter address is the receipt's own already, it stays at * its address, and only what it was fetched from is cut and what says from which address a run made it taken out: so * is an arrival given whose own address keeps its words, but was made from the one cut back. * * The longer address is destroyed as an expunging on the confidential ground destroys, so while a hold stands, or it * cannot be told whether one does, it is refused; and it is made through the store's `expunge`, so a tombstone of that * ground names each receipt by its number, beside the row that took its place. A shorter address that is not the * receipt's own cut back (`isCutBack`) is a defect and throws, so nothing lengthens one already cut; and so is an answer * asked of one bundle when a receipt of another is given. * Internal: it applies no sight, and answers nothing of what it reached. It works only when the caller's transaction is * open in provenance's scope: passing any other is a defect and throws. */ export const cutReceiptAddress: ( provenance: Provenance, tx: Transaction, ctx: CallContext, cut: ReceiptCut, ) => Outcome<true, CutUnauthored | HoldInPlace | HoldUnknown>;\nAfter:\n/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the context of * the member's own call and a cut, and puts the shorter address in the place of the longer in each receipt given, and * in each receipt of a file cut from it that was built from this arrival's receipt, at any depth, one cut back by * itself before included, unless what that one was left is shorter still: in the locators of its hops, where a file's * inner path still follows it, where an address that names no host stands whole as an origin's name, and as the * address actually fetched, whatever that was, since where the longer led may hold the same words. What says from * which address a run made the receipt's own goes too, since the two differ by a date or a number alone; and a giver * stated as that address and nothing more is stated as the shorter. In the receipt of a redacted copy given beside * them, and in each of a file cut from that copy, the shorter address takes the place of each removal's reason that is * an address at which an arrival given came, or from which it was fetched, and nothing more; and so in each * determination, whichever member made it, of a document and capture whose receipt is reached here, for an issuer or * another origin that is one. A text is the address and nothing more whatever spaces stand around it, over http, https * or no scheme named, in whichever letter case its host is, encoding its characters are in or order its query has, * with or without empty parts of the query and a slash that closes the path or a part of the query, without the * address' own login or `#` part, and with a `#` part of its own that holds no space, unless the address names its * page by one (`#/`, `#!`). Whatever holds more words stays, being its author's. A copy's receipt names its original * by the bytes alone, which may have other homes, so a copy that isn't given keeps its reasons: the caller gives each * copy of what it cuts. A determination keeps its number too, so `authoritiesDetermined` doesn't tell it again. All * else a receipt states stays, its number too; or refuses, writing nothing. Every other receipt keeps its address, * another arrival of the same document or of the same bytes included: which arrivals a mark reaches is the caller's to * say. One given that has no receipt, or whose receipt and determinations state none of these, is passed over, and a * second cut may cut further. A file whose container is gone is given itself. The address a page's part came at is its * own arrival's, never its page's. Where the shorter address is the receipt's own already, it stays at its address, * and only what it was fetched from is cut and what says from which address a run made it taken out: so is an arrival * given whose own address keeps its words, but was made from the one cut back. * * The longer address is destroyed as an expunging on the confidential ground destroys, so while a hold stands, or it * cannot be told whether one does, it is refused; and it is made through the store's `expunge`, so a tombstone of that * ground names each receipt or determination by its number, beside the row that took its place. A shorter address that * is not the receipt's own cut back (`isCutBack`) is a defect and throws, so nothing lengthens one already cut; and so * is an answer asked of one bundle when a receipt of another is given. * Internal: it applies no sight, and answers nothing of what it reached. It works only when the caller's transaction is * open in provenance's scope: passing any other is a defect and throws. */ export const cutReceiptAddress: ( provenance: Provenance, tx: Transaction, ctx: CallContext, cut: ReceiptCut, ) => Outcome<true, CutUnauthored | HoldInPlace | HoldUnknown>;\n\nReceiptCut, changed.\nBefore:\n/** An address to cut back: the arrivals that came at it, each by its document and the instant of its receipt, the * shorter address they are kept under from now on, and what the litigation hold's check answered of the whole store * (`kernel/store`'s `askHold`), since one act may reach several documents. */ export type ReceiptCut = { readonly arrivals: readonly { readonly document: Id<string>; readonly at: Instant }[]; readonly kept: string; readonly hold: HoldAnswer; };\nAfter:\n/** An address to cut back: the arrivals that came at it, and beside them those of the redacted copies in whose removals * it may stand as a reason, each by its document and the instant of its receipt, the shorter address that is kept from * now on, and what the litigation hold's check answered of the whole store (`kernel/store`'s `askHold`), since one act * may reach several documents. */ export type ReceiptCut = { readonly arrivals: readonly { readonly document: Id<string>; readonly at: Instant }[]; readonly kept: string; readonly hold: HoldAnswer; };",
+    "state": "open",
+    "at": "2026-12-25T09:48:16.756Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "7fkkct"
+  },
+  {
+    "id": "nv22nhc78",
+    "package": "w2v7z3",
+    "kind": "flaw",
+    "subject": "CAPTURE_PACKAGE",
+    "since": "report by vm:1610 2026-12-25T10:00:20.517Z",
+    "sources": [
+      "report by vm:1610 2026-12-25T10:00:20.517Z"
+    ],
+    "detail": "A stranger's note and the words of an account of how a capture was made, with their signature, leave in a team's copy today.\n\nOn `main`, `src/tables.ts` declares both tables `exported`: `arrival`, whose column `note` holds the words a stranger sent with a file, and `account`, whose columns `words` and `signature` hold a signed account. Every copy is a reduced one, which leaves out who a source is, and words that may name somebody stay behind (`5871np`). So any copy taken now carries words that may name who gave the material.\n\nEach is to be `never` until the class for them is decided (`qs50tj6m6`, on `j69h1r`), the rest of its row travelling as it does, and `CAPTURE_PACKAGE` is to say so. The new code has it so already, not yet merged: `note` as a table of its own on `claude/w4-capture`, and `account_words` of `intake/review` on `claude/w4-review`. The notice closes with the later of the two, once neither table of `intake/capture` on `main` holds the words.",
+    "state": "open",
+    "at": "2026-12-25T10:00:20.517Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "w2v7z3"
+  }
+]

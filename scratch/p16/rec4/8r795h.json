@@ -1,0 +1,255 @@
+[
+  {
+    "id": "nwzbapbnm",
+    "package": "8r795h",
+    "kind": "flaw",
+    "subject": "concludeQuestion",
+    "since": "report by a11-notices 2026-12-24T23:15:58.384Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:58.384Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, rows 20 and 22).\n\nWhat goes wrong: 1. A question opened on a conflict that went with an expunged document can never be concluded, only set aside: `ConcludedElsewhere` has no end, and nothing hands the question back.\n2. A question that nobody asked can be concluded, or divided, and then never opened to the team, since nobody is its asker.\n\nWhat it breaks: Its own promise that a member concludes a question; 3b8zze.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C2 and C1.",
+    "state": "open",
+    "at": "2026-12-24T23:15:58.384Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "8r795h"
+  },
+  {
+    "id": "nwn652cc4",
+    "package": "8r795h",
+    "kind": "flaw",
+    "subject": "makeTeamQuestion",
+    "since": "report by a11-notices 2026-12-24T23:15:58.734Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:58.734Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 22).\n\nWhat goes wrong: A question that was surfaced and then concluded or divided before anybody asked it can't be opened to the team: this act is admitted \"to nobody while nobody has asked it\", and `takeUpForTeam` takes only one still surfaced.\n\nWhat it breaks: 3b8zze: a member opens the question to the team by one act.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C1.",
+    "state": "open",
+    "at": "2026-12-24T23:15:58.734Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "8r795h"
+  },
+  {
+    "id": "n0x4kyta4",
+    "package": "8r795h",
+    "kind": "flaw",
+    "subject": "QuestionAct",
+    "since": "report by a11-notices 2026-12-24T23:15:59.428Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:59.428Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 23).\n\nWhat goes wrong: A reason that was expunged reads as if none was given (`null`), and no read gives the ground of the removal. `HunchClearedShown.reason` can't be empty at all.\n\nWhat it breaks: d5kpaf, 2fvj3r: the fact and the authority of a removal stay visible.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C7.",
+    "state": "open",
+    "at": "2026-12-24T23:15:59.428Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "8r795h"
+  },
+  {
+    "id": "nsebscrpg",
+    "package": "8r795h",
+    "kind": "flaw",
+    "subject": "QuestionOrigin",
+    "since": "report by a11-notices 2026-12-24T23:15:59.773Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:59.773Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 24).\n\nWhat goes wrong: A question that the machine raised through another package reads `package` with that package's name for it, and nothing of the machine: not the run, from what and why, nor who took it up.\n\nWhat it breaks: 0m0wv0: a machine-surfaced question looks like one wherever it is shown; b386fv.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C3.",
+    "state": "open",
+    "at": "2026-12-24T23:15:59.773Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "8r795h"
+  },
+  {
+    "id": "nh6bnf90p",
+    "package": "8r795h",
+    "kind": "flaw",
+    "subject": "LegUncitable",
+    "since": "report by a11-notices 2026-12-24T23:16:00.113Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:00.113Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 25).\n\nWhat goes wrong: A version whose document was limited to a project meanwhile is written, or taken up again, without a word: no code here names a limit, and `writeVersion` has no way to say that it is cited knowingly, as `citeLeg` and `openFor` have.\n\nWhat it breaks: 72kdx3, and the rule of `TargetLimited` in this contract.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C5.",
+    "state": "open",
+    "at": "2026-12-24T23:16:00.113Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "8r795h"
+  },
+  {
+    "id": "nc31fb0qs",
+    "package": "8r795h",
+    "kind": "flaw",
+    "subject": "RequirementHeld",
+    "since": "report by a11-notices 2026-12-24T23:16:00.440Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:00.440Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 26).\n\nWhat goes wrong: A requirement whose question was divided can never be asked about again: a divided question is closed for good and its parts name no requirement, yet it still counts as the one that asks (src/asking.ts takes every question there is).\n\nWhat it breaks: 3k3wbp.\n\nHow sure: Seen in the code of main.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C6.",
+    "state": "open",
+    "at": "2026-12-24T23:16:00.440Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "8r795h"
+  },
+  {
+    "id": "nb2csc3hn",
+    "package": "8r795h",
+    "kind": "flaw",
+    "subject": "drawingsMovedAfter",
+    "since": "report by a11-notices 2026-12-24T23:16:00.780Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:00.780Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 27).\n\nWhat goes wrong: In a copy put back this feed starts below what its readers have read, since its rows leave with no export and inquiry offers slice/restore no rebuild. So conflicts between projects' conclusions go unseen.\n\nWhat it breaks: The promise that positions only increase; tkdmtt.\n\nHow sure: Seen in the code of main.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C8.",
+    "state": "open",
+    "at": "2026-12-24T23:16:00.780Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "8r795h"
+  },
+  {
+    "id": "nv84d3xgn",
+    "package": "8r795h",
+    "kind": "flaw",
+    "subject": "acceptSuggestedVersion",
+    "since": "report by a11-notices 2026-12-24T23:16:01.132Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:01.132Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).\n\nWhat goes wrong: Taking up an account that was suggested in a run over a hidden project makes it the team's for good, without the project, and the act says nothing of that. Its rung is \"reversible\", but what everybody has read can't be hidden again.\n\nWhat it breaks: 3b8zze: an account suggested there is seen by those who see the project, and opening is an act that says it is for good and asks for a reason; jzwjqt.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C11.",
+    "state": "open",
+    "at": "2026-12-24T23:16:01.132Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "8r795h"
+  },
+  {
+    "id": "nhcsqv9qm",
+    "package": "8r795h",
+    "kind": "flaw",
+    "subject": "LegMoved",
+    "since": "report by a11-notices 2026-12-24T23:16:01.465Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:01.465Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).\n\nWhat goes wrong: Whether a leg was changed since the member read it is judged by its instant alone (src/citing.ts). Of two changes within one millisecond the second is taken for the one that was read, and is written over.\n\nWhat it breaks: 343836: a write over a stale base is never silently applied.\n\nHow sure: Seen in the code of main.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of inquiry changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in inquiry-build.md, section 5, C10.",
+    "state": "open",
+    "at": "2026-12-24T23:16:01.465Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "8r795h"
+  },
+  {
+    "id": "n67v3w6ae",
+    "package": "8r795h",
+    "kind": "flaw",
+    "subject": "BasisShown",
+    "since": "report by vm:2937 2026-12-24T23:38:28.348Z",
+    "sources": [
+      "report by vm:2937 2026-12-24T23:38:28.348Z"
+    ],
+    "detail": "What goes wrong: in a copy put back, a leg that names a purged document is shown to a member, with the purged thing's id. On the first copy it is withheld from every member, because `kernel/record`'s `purgedBundle` answers `true`. The ids that a purge cleared never leave with an export (`RECORD_PACKAGE`), so in a copy put back `purgedBundle` answers `false` and `wholeRestriction` answers `null`, as of a thing never held, and the leg counts as one the caller may see.\n\nWhat it breaks: arfayn: what names a purged item is withheld from every member, whoever could see the item before.\n\nHow sure: seen in the code (`#hides` in src/sight.ts, and what the record's contract says of the two items); no run was made. It needs a purge of one document and then a copy put back.\n\nWho mends it, and when: the contract job of inquiry in wave 8 of splits/ORDER.md, in the design's F1 (docs/engineering/slices/contracts/inquiry-build.md): the kept limit of a leg must hold a third word, purged, written while `purgedBundle` still answers it, so that it travels with the leg. The record can't mend it: an id that a purge cleared is named to no one.",
+    "state": "open",
+    "at": "2026-12-24T23:38:28.348Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "8r795h"
+  },
+  {
+    "id": "npgfr9p8z",
+    "package": "8r795h",
+    "kind": "requirement",
+    "subject": "8r795h",
+    "since": "cv8v5801m",
+    "sources": [
+      "cv8v5801m"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T10:49:30.559Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cv8v5801m",
+    "diff": {
+      "before": {
+        "key": "8r795h",
+        "parent": "de4wrd",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/inquiry`: asking questions, and what the team does with one as a whole",
+        "why": "",
+        "body": "A question is asked by a member or raised by the machine, taken up, reworded, tied to what it is about, opened to the team, set aside and reopened here, and waited on; and here is kept which projects draw on it. A question is the team's; what a project makes of it is `slice/projects`'.",
+        "status": "current"
+      },
+      "after": {
+        "key": "8r795h",
+        "parent": "de4wrd",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/inquiry`: asking questions, and what the team does with one as a whole",
+        "why": "",
+        "body": "A question is asked by a member or raised by the machine, taken up, reworded, tied to what it is about, opened to the team, set aside and reopened here, and waited on; and here is kept which projects draw on it. A question is the team's; what a project makes of it is `slice/project-stances`'.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cv8v5801m",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 674 (a session, under Bob's delegation). The projects' family, by its contracts on paper (pull request #637): slice/project-stances and slice/project-journal have an entry of their own, slice/projects says what it keeps, and the entries that the one package implements are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. One point of item 674 rests on an open question (q45jh8qfz), and 8q1yq0 isn't touched."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/inquiry/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "np5jffa8d",
+    "package": "8r795h",
+    "kind": "flaw",
+    "subject": "moveVersion",
+    "since": "report by vm:32632 2026-12-25T11:31:31.293Z",
+    "sources": [
+      "report by vm:32632 2026-12-25T11:31:31.293Z"
+    ],
+    "detail": "What goes wrong: a version older than a hunch, which has as ordinary evidence what the question now holds as a hunch, can still be accepted (`moveVersion`), and stood on and concluded on by a project (`acceptOwnVersion`, `versionStanding`). Its leg counts as evidence there. Since the pull request of claude/w8-question-users the question's own conclusion refuses it (`hunch_uncleared`, `concludeQuestion` and `concludeFor`), and `writeVersion` writes such a leg as a hunch; accepting does neither.\n\nWhat it breaks: crekvg: a hunch counts for nothing until it is cleared.\n\nHow sure: seen in the code (`moveRun` in src/versions.ts and `acceptOwnVersion` in src/handle.ts ask `uncitableAgain` alone, which knows no hunch); not run.\n\nWho mends it, and when: the landing of inquiry's family in wave 8, as its papers have it (docs/engineering/slices/splits/contracts/slice-citing.ts: `moveVersion` and `acceptOwnVersion` refuse `hunch_uncleared`; `VersionStanding.unmarkedHunch` tells a project of a version it stands on), and `slice/projects` by docs/engineering/slices/port/owed/w8-inquiry-contracts.md.",
+    "state": "open",
+    "at": "2026-12-25T11:31:31.293Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "8r795h"
+  }
+]

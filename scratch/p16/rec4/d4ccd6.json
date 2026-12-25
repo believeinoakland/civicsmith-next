@@ -1,0 +1,602 @@
+[
+  {
+    "id": "n1h83awd4",
+    "package": "d4ccd6",
+    "kind": "requirement",
+    "subject": "sfza3r",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "sfza3r",
+        "parent": "e7j2hw",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A wait on a question is seen wherever the question is; a reminder only by the member who asked for it",
+        "why": "",
+        "body": "A wait on a question (\"the district's reply, due 1 November\") is seen wherever the question is seen, by handle, naming the project it was set in only if that project is not hidden. A reminder a member asked for is seen by that member alone.",
+        "status": "current"
+      },
+      "after": {
+        "key": "sfza3r",
+        "parent": "e7j2hw",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A wait on a question is seen wherever the question is; a reminder only by the member who asked for it",
+        "why": "",
+        "body": "A wait on a question (\"the district's reply, due 1 November\") is seen wherever the question is seen, by handle, naming the project it was set in only if that project is not hidden. A reminder a member asked for is seen by that member alone.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n3xmabdby",
+    "package": "d4ccd6",
+    "kind": "requirement",
+    "subject": "dadj9w",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "dadj9w",
+        "parent": "zf5w1f",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Hunch debt and bias debt",
+        "why": "The two terms sound alike and mean opposite things for publication, and the distinction was once misread by the person who ruled it.",
+        "body": "Read these first. Hunch debt is disqualifying: a case cannot be published while a hunch it leans on is uncleared. Bias debt is disclosed: it travels with the work and never blocks. The test that separates them is whether the unsettled thing makes the record claim more than it can support.",
+        "status": "current"
+      },
+      "after": {
+        "key": "dadj9w",
+        "parent": "zf5w1f",
+        "pos": 4,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Hunch debt and bias debt",
+        "why": "The two terms sound alike and mean opposite things for publication, and the distinction was once misread by the person who ruled it.",
+        "body": "Read these first. Hunch debt is disqualifying: a case cannot be published while a hunch it leans on is uncleared. Bias debt is disclosed: it travels with the work and never blocks. The test that separates them is whether the unsettled thing makes the record claim more than it can support.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n56gc3ktg",
+    "package": "d4ccd6",
+    "kind": "requirement",
+    "subject": "fa7ast",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "fa7ast",
+        "parent": "55na36",
+        "pos": 5,
+        "kind": "design",
+        "standing": "settled",
+        "title": "Dated waits on an inquiry, each saying what, from whom and by when",
+        "why": "",
+        "body": "Dated waits on an inquiry are planned, each saying what, from whom and by when.",
+        "status": "current"
+      },
+      "after": {
+        "key": "fa7ast",
+        "parent": "55na36",
+        "pos": 5,
+        "kind": "design",
+        "standing": "settled",
+        "title": "Dated waits on an inquiry, each saying what, from whom and by when",
+        "why": "",
+        "body": "Dated waits on an inquiry are planned, each saying what, from whom and by when.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "n8k5dsb1q",
+    "package": "d4ccd6",
+    "kind": "requirement",
+    "subject": "hn6nna",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "hn6nna",
+        "parent": "cgw0sz",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A machine-surfaced question nobody acts on is deferred with its reason, and never vanishes",
+        "why": "",
+        "body": "A machine-surfaced question nobody has acted on for thirty days is deferred with the reason recorded. It never vanishes, and a member can still take it up.",
+        "status": "current"
+      },
+      "after": {
+        "key": "hn6nna",
+        "parent": "cgw0sz",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A machine-surfaced question nobody acts on is deferred with its reason, and never vanishes",
+        "why": "",
+        "body": "A machine-surfaced question nobody has acted on for thirty days is deferred with the reason recorded. It never vanishes, and a member can still take it up.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nh3e4mg64",
+    "package": "d4ccd6",
+    "kind": "requirement",
+    "subject": "zc1gmq",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "zc1gmq",
+        "parent": "yq9cpy",
+        "pos": 6,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Grades and strength",
+        "why": "The threat model is symmetric: someone may damage a publisher, and someone may make claims that reach far beyond what the evidence can support. The second is the more dangerous half, and ours.",
+        "body": "What a leg earns on each of three axes, and how a claim's strength is read from its basis. How grades are earned and bounded for every record is in Common ground › The record › Grades, strength and their ceilings.",
+        "status": "current"
+      },
+      "after": {
+        "key": "zc1gmq",
+        "parent": "yq9cpy",
+        "pos": 6,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Grades and strength",
+        "why": "The threat model is symmetric: someone may damage a publisher, and someone may make claims that reach far beyond what the evidence can support. The second is the more dangerous half, and ours.",
+        "body": "What a leg earns on each of three axes, and how a claim's strength is read from its basis. How grades are earned and bounded for every record is in Common ground › The record › Grades, strength and their ceilings.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nj9nmfnrd",
+    "package": "d4ccd6",
+    "kind": "requirement",
+    "subject": "m9mq7p",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "m9mq7p",
+        "parent": "hf783n",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A question asked in a member's own private matter stays there until the member makes it a team question",
+        "why": "The sentence a member asks about their own life is as private as the matter itself.",
+        "body": "A question asked in a hidden project that nobody but its creator has ever joined is seen only in that project, with what it rests on, until the member makes it a team question. Every other question a member asks is the team's from the moment it is asked.",
+        "status": "current"
+      },
+      "after": {
+        "key": "m9mq7p",
+        "parent": "hf783n",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A question asked in a member's own private matter stays there until the member makes it a team question",
+        "why": "The sentence a member asks about their own life is as private as the matter itself.",
+        "body": "A question asked in a hidden project that nobody but its creator has ever joined is seen only in that project, with what it rests on, until the member makes it a team question. Every other question a member asks is the team's from the moment it is asked.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "njb6thgp1",
+    "package": "d4ccd6",
+    "kind": "requirement",
+    "subject": "9knbjw",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "9knbjw",
+        "parent": "2je6bp",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A question several projects draw on",
+        "why": "",
+        "body": "A question may serve several projects, each with its own relationship to it, and none affecting another's. Where a question leads to a claim that a rule was broken, the determination belongs to Action. What a question shows of the projects that draw on it is in the common ground.",
+        "status": "current"
+      },
+      "after": {
+        "key": "9knbjw",
+        "parent": "2je6bp",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "A question several projects draw on",
+        "why": "",
+        "body": "A question may serve several projects, each with its own relationship to it, and none affecting another's. Where a question leads to a claim that a rule was broken, the determination belongs to Action. What a question shows of the projects that draw on it is in the common ground.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "njnq35rhz",
+    "package": "d4ccd6",
+    "kind": "requirement",
+    "subject": "q990ap",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "q990ap",
+        "parent": "34qcye",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A leg on an edition since deleted is undetermined until a member cites something else",
+        "why": "Nobody can check any longer what the deleted edition's letter stood on, and counting the leg for nothing could make the finding read stronger.",
+        "body": "A leg on an edition since deleted is undetermined until a member cites something else, such as a later edition or the question itself. The letter the deleted edition froze is not counted. Nothing newly cites that edition.",
+        "status": "current"
+      },
+      "after": {
+        "key": "q990ap",
+        "parent": "34qcye",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A leg on an edition since deleted is undetermined until a member cites something else",
+        "why": "Nobody can check any longer what the deleted edition's letter stood on, and counting the leg for nothing could make the finding read stronger.",
+        "body": "A leg on an edition since deleted is undetermined until a member cites something else, such as a later edition or the question itself. The letter the deleted edition froze is not counted. Nothing newly cites that edition.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nmfjrk4g5",
+    "package": "d4ccd6",
+    "kind": "requirement",
+    "subject": "v2dfzs",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "v2dfzs",
+        "parent": "hy0e10",
+        "pos": 3,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Grades, strength and their ceilings",
+        "why": "",
+        "body": "How grades are earned, never set above what the evidence carries, and the ceilings that bound them.",
+        "status": "current"
+      },
+      "after": {
+        "key": "v2dfzs",
+        "parent": "hy0e10",
+        "pos": 3,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Grades, strength and their ceilings",
+        "why": "",
+        "body": "How grades are earned, never set above what the evidence carries, and the ceilings that bound them.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nqv2548yr",
+    "package": "d4ccd6",
+    "kind": "requirement",
+    "subject": "hf783n",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "hf783n",
+        "parent": "2je6bp",
+        "pos": 9,
+        "kind": "group",
+        "standing": "settled",
+        "title": "People, and a member's own matter",
+        "why": "",
+        "body": "Whom an investigation may concern, what the system may gather about a person, whom a case may name, and how a member's own matter with a public body is helped without exposing the private person concerned.",
+        "status": "current"
+      },
+      "after": {
+        "key": "hf783n",
+        "parent": "2je6bp",
+        "pos": 9,
+        "kind": "group",
+        "standing": "settled",
+        "title": "People, and a member's own matter",
+        "why": "",
+        "body": "Whom an investigation may concern, what the system may gather about a person, whom a case may name, and how a member's own matter with a public body is helped without exposing the private person concerned.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nvz5s3pgq",
+    "package": "d4ccd6",
+    "kind": "requirement",
+    "subject": "d4ccd6",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "d4ccd6",
+        "parent": "de4wrd",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/citing`: what members do with a question's evidence",
+        "why": "Together with `slice/inquiry` it passes the size that a contract is held to.",
+        "body": "The acts on a question's evidence: adding and changing legs, sets of reasons, hunches and statements of bias, narrowing a passage and moving to a newer copy; accounts, and what the assistant suggests; concluding and dividing a question; and the questions that other packages open. The question as it is kept is `slice/inquiry`'s. Until `slice/inquiry` is split, this package only passes on items of that one, and implements the same entries.",
+        "status": "current"
+      },
+      "after": {
+        "key": "d4ccd6",
+        "parent": "de4wrd",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/citing`: what members do with a question's evidence",
+        "why": "Together with `slice/inquiry` it passes the size that a contract is held to.",
+        "body": "The acts on a question's evidence: adding and changing legs, sets of reasons, hunches and statements of bias, narrowing a passage and moving to a newer copy; accounts, and what the assistant suggests; concluding and dividing a question, and removing from it what may not be held; and the questions that other packages open. The question as it is kept is `slice/question-keeping`'s.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/citing/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nxsdr69fn",
+    "package": "d4ccd6",
+    "kind": "requirement",
+    "subject": "k1fvq1",
+    "since": "cmxddat6x",
+    "sources": [
+      "cmxddat6x"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:47:53.570Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cmxddat6x",
+    "diff": {
+      "before": {
+        "key": "k1fvq1",
+        "parent": "zc1gmq",
+        "pos": 3,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Sets of reasons",
+        "why": "",
+        "body": "How legs combine: legs that are all needed, and independent sets of reasons that a member asserts are each enough by themselves.",
+        "status": "current"
+      },
+      "after": {
+        "key": "k1fvq1",
+        "parent": "zc1gmq",
+        "pos": 3,
+        "kind": "group",
+        "standing": "settled",
+        "title": "Sets of reasons",
+        "why": "",
+        "body": "How legs combine: legs that are all needed, and independent sets of reasons that a member asserts are each enough by themselves.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cmxddat6x",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 640 (a session, under Bob's delegation). Inquiry's family, by its contracts on paper (pull request #591): slice/question-keeping has an entry of its own, the entries say what slice/inquiry, slice/question-reading and slice/citing each hold, and the entries that the three implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/citing/CLAUDE.md",
+          "line": 25,
+          "declaration": "package"
+        }
+      ]
+    }
+  }
+]

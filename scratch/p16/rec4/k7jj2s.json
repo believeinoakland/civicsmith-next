@@ -1,0 +1,38 @@
+[
+  {
+    "id": "n5adq6qny",
+    "package": "k7jj2s",
+    "kind": "contract",
+    "subject": "substrate/obligations: who must act is not stated",
+    "since": "report by ci 2026-12-25T11:36:06.080Z",
+    "sources": [
+      "report by ci 2026-12-25T11:36:06.080Z"
+    ],
+    "detail": "In the contract of k7jj2s:\nThe change of this contract (merge 642636ff4b8e) doesn't say which packages must act on it.\n\nNot stated:\n- Obligations (changed), used by edge/words, ui/subjects, slice/action, slice/case-preparation, slice/following, slice/inquiry, slice/plans, slice/question-reading, slice/understanding, substrate/analysis, substrate/datasets, substrate/patterns\n\nDecide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.",
+    "state": "open",
+    "at": "2026-12-25T11:36:06.080Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "k7jj2s"
+  },
+  {
+    "id": "nptfga6r6",
+    "package": "k7jj2s",
+    "kind": "flaw",
+    "subject": "overdueNoticed",
+    "since": "report by vm:17472 2026-12-25T11:36:59.680Z",
+    "sources": [
+      "report by vm:17472 2026-12-25T11:36:59.680Z"
+    ],
+    "detail": "Found while building `overdueNow` (branch claude/w11-beneath).\n\nWhat goes wrong: the consumer `obligation-transitions` looks for the instances of an obligation's trigger up to the present day alone (`recordPart`, src/transitions.ts). Where the due date is counted back from the trigger, as a notice three days before a meeting, the occurrence of a meeting still to come is recorded only on the day of the meeting itself. So `overdueNoticed` tells that the notice is overdue days after it was, `liveDeadlines` gives calendar no deadline for it while it could still be met, and `transitionsOf` and `stateKnownOn` know nothing of it.\n\nWhat it breaks: 6t0dsw, an overdue occurrence reaches members, and c6qy4p, the facts a live deadline reads are listed; and the words of `startObligations`, that the consumer derives each adopted obligation's occurrences as of the firing's instant.\n\nHow sure: reproduced by a probe in the package's own tests' world: a vote on 22 March with a lead of three days, read on 20 March after a whole pass: `overdueNoticed` answers none, and the one on 22 March. `overdueNow` answers it on 20 March.\n\nWho mends it, and when: whoever changes substrate/obligations next. `lastDayBy` of src/overdue-now.ts finds how far ahead a due date counted back reaches. `occurrencesOf` with no days given, `arisingIn` and `everyDutyMet` stop at the instant's day too, and say so: judge them with it.",
+    "state": "open",
+    "at": "2026-12-25T11:36:59.680Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "k7jj2s"
+  }
+]

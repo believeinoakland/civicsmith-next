@@ -1,0 +1,188 @@
+[
+  {
+    "id": "nemag8xpe",
+    "package": "sjx0qb",
+    "kind": "flaw",
+    "subject": "PlanShown",
+    "since": "report by a11-notices 2026-12-24T23:16:18.473Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:18.473Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C1).\n\nWhat goes wrong: A suspected matter never becomes determined. A member would add another in its place, and what served the first (options, watches, scenarios) stays with the one taken off.\n\nWhat it breaks: 99rc80: a determination makes a matter determined.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C1.",
+    "state": "open",
+    "at": "2026-12-24T23:16:18.473Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "sjx0qb"
+  },
+  {
+    "id": "n4tscx3jk",
+    "package": "sjx0qb",
+    "kind": "flaw",
+    "subject": "startPlans",
+    "since": "report by a11-notices 2026-12-24T23:16:18.798Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:18.798Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C2).\n\nWhat goes wrong: A plan cites its questions by an edge, and the record refuses to dismiss or divide a question that is cited. So a question that any plan is about, a closed one included, can never be dismissed.\n\nWhat it breaks: cfwc8v, and `matter_not_live` of this contract, which counts on it.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C2.",
+    "state": "open",
+    "at": "2026-12-24T23:16:18.798Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "sjx0qb"
+  },
+  {
+    "id": "np8r8egk5",
+    "package": "sjx0qb",
+    "kind": "flaw",
+    "subject": "MatterStands",
+    "since": "report by a11-notices 2026-12-24T23:16:19.115Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:19.115Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C4).\n\nWhat goes wrong: What is withheld has no form, or is lost: there is no `undetermined`, though a cure may lie in a project the reader can't see; and a member who sees less strips a matter by writing the option again.\n\nWhat it breaks: 8ghvb1.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C4.",
+    "state": "open",
+    "at": "2026-12-24T23:16:19.115Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "sjx0qb"
+  },
+  {
+    "id": "nxm14zc0f",
+    "package": "sjx0qb",
+    "kind": "flaw",
+    "subject": "OptionDate",
+    "since": "report by a11-notices 2026-12-24T23:16:19.428Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:19.428Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C5).\n\nWhat goes wrong: An option written again loses its reminders and its tie to the action's clock, or gives them to the wrong date: a date's key can't be given back.\n\nWhat it breaks: dt26kx, n6t54g.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C5.",
+    "state": "open",
+    "at": "2026-12-24T23:16:19.428Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "sjx0qb"
+  },
+  {
+    "id": "n2t9pdhcp",
+    "package": "sjx0qb",
+    "kind": "flaw",
+    "subject": "PLAN_ITEMS",
+    "since": "report by a11-notices 2026-12-24T23:16:19.755Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:19.755Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C6).\n\nWhat goes wrong: A mark on a plan can blame the wrong reply (the change may have come weeks before), be settled for a colleague who was never shown it, or never leave.\n\nWhat it breaks: Its own promise that a mark says after which reply it came; rmtb4v.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C6.",
+    "state": "open",
+    "at": "2026-12-24T23:16:19.755Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "sjx0qb"
+  },
+  {
+    "id": "ntyfccyqs",
+    "package": "sjx0qb",
+    "kind": "flaw",
+    "subject": "layOutScenario",
+    "since": "report by a11-notices 2026-12-24T23:16:20.072Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:20.072Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C12).\n\nWhat goes wrong: A scenario can't be laid out again once one of its options is done: every option in a phase must still read chosen.\n\nWhat it breaks: Its own promise that a judgment stands on where its phase is still there.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C12.",
+    "state": "open",
+    "at": "2026-12-24T23:16:20.072Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "sjx0qb"
+  },
+  {
+    "id": "n81m164bb",
+    "package": "sjx0qb",
+    "kind": "flaw",
+    "subject": "OptionOrigin",
+    "since": "report by a11-notices 2026-12-24T23:16:20.397Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:16:20.397Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C13).\n\nWhat goes wrong: How a proposal was taken up, as proposed, edited or in the member's own words, isn't told.\n\nWhat it breaks: b386fv: the record keeps which.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C13.",
+    "state": "open",
+    "at": "2026-12-24T23:16:20.397Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "sjx0qb"
+  },
+  {
+    "id": "n8r7adkta",
+    "package": "sjx0qb",
+    "kind": "requirement",
+    "subject": "j69h1r",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "after": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/plans/contract.ts",
+          "line": 134,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/plans/contract.ts",
+          "line": 138,
+          "declaration": "(file)"
+        }
+      ]
+    }
+  }
+]

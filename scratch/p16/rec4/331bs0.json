@@ -1,0 +1,165 @@
+[
+  {
+    "id": "n115fsra4",
+    "package": "331bs0",
+    "kind": "flaw",
+    "subject": "expungeFollowWords",
+    "since": "report by a11-notices 2026-12-24T23:15:56.664Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:56.664Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 16).\n\nWhat goes wrong: The address and the identifier that a follow reads can't be expunged by any act. The contract says that they \"are not reached here\", though a court order may ask it.\n\nWhat it breaks: 9vk4q9, 2tmbhk.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, A.",
+    "state": "open",
+    "at": "2026-12-24T23:15:56.664Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "331bs0"
+  },
+  {
+    "id": "n78qx3m7p",
+    "package": "331bs0",
+    "kind": "flaw",
+    "subject": "followWordsExpungedUnderHold",
+    "since": "report by a11-notices 2026-12-24T23:15:57.010Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:57.010Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 17).\n\nWhat goes wrong: An expunging under a hold is told with its project alone, not with what the hold was asked of. Of an item flagged it gives nothing, so the hold's placer can't be found and told.\n\nWhat it breaks: 5qbxm3: whoever placed the hold is told.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, B.",
+    "state": "open",
+    "at": "2026-12-24T23:15:57.010Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "331bs0"
+  },
+  {
+    "id": "nakhwgshs",
+    "package": "331bs0",
+    "kind": "flaw",
+    "subject": "SecondLook",
+    "since": "report by a11-notices 2026-12-24T23:15:57.335Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:57.335Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, row 18).\n\nWhat goes wrong: A note that was removed for good reads as an empty note, without saying that it was removed, by whom, or on what ground.\n\nWhat it breaks: 2fvj3r: a tombstone states the fact and the authority of a removal.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, C.",
+    "state": "open",
+    "at": "2026-12-24T23:15:57.335Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "331bs0"
+  },
+  {
+    "id": "nvxazjeqv",
+    "package": "331bs0",
+    "kind": "flaw",
+    "subject": "FollowReading",
+    "since": "report by a11-notices 2026-12-24T23:15:57.676Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:57.676Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).\n\nWhat goes wrong: Where a file was held from use when it was looked at, and a member releases it later, the look stays \"undetermined\". The next look then finds the same bytes as the last one served (`servedBefore`, src/counting.ts) and says that nothing changed. So the change is never told.\n\nWhat it breaks: e7asd4 and vxyv0j: a change raises a flag for a member.\n\nHow sure: Seen in the code of main.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, F.",
+    "state": "open",
+    "at": "2026-12-24T23:15:57.676Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "331bs0"
+  },
+  {
+    "id": "npsqh258p",
+    "package": "331bs0",
+    "kind": "flaw",
+    "subject": "acceptFollow",
+    "since": "report by a11-notices 2026-12-24T23:15:58.031Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:15:58.031Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 3).\n\nWhat goes wrong: A member may take up a proposal made to the whole team with an edit that names a hidden project (`judgeAsked` asks only that they have joined it). The proposal then leaves everybody's list, and how it was taken up stands only in the history of a follow that they can't see.\n\nWhat it breaks: b386fv: the record keeps how a proposal was taken up. The contract is silent.\n\nHow sure: Seen in the code of main.\n\nWho mends it, and when: Wave 8 of splits/ORDER.md: the contract job of following changes the contract, and the jobs that write the pieces anew keep it (531). No branch has a mend; the design is in following-build.md, section 5, K: such an edit is refused.",
+    "state": "open",
+    "at": "2026-12-24T23:15:58.031Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "331bs0"
+  },
+  {
+    "id": "n4xy4nd6h",
+    "package": "331bs0",
+    "kind": "requirement",
+    "subject": "331bs0",
+    "since": "cg4hb0qk8",
+    "sources": [
+      "cg4hb0qk8"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T08:34:45.149Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cg4hb0qk8",
+    "diff": {
+      "before": {
+        "key": "331bs0",
+        "parent": "hdn4pz",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/following`: following bodies, registers, portals and policies",
+        "why": "It reads several dimensions, where monitoring and sweeps read none, and the two together pass the size a package is held to.",
+        "body": "Following a public body, a register, a portal or a policy, and watching an item until a date: how documents about a followed thing keep arriving, and how its legislative rows and changed policies reach the dimensions that hold them.",
+        "status": "current"
+      },
+      "after": {
+        "key": "331bs0",
+        "parent": "hdn4pz",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/following`: what members follow, and the policies the team watches",
+        "why": "It reads several dimensions, where monitoring and sweeps read none, and the two together pass the size a package is held to.",
+        "body": "What members follow: a public body, a register, a register's answer for one identifier, a dataset or a policy portal, and the watch of every policy the team holds from a public address. It keeps what is followed, for which project, who stands behind it, its last day and its history; what is proposed for following; and the act by which words that may not be held are taken out. It tells members what changed. When a thing is read and what came is `slice/follow-readings`', and who relies on it `slice/watches`'.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cg4hb0qk8",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 634 (a session, under Bob's delegation). Following's family, by its contracts on paper (pull request #586): the entries say what slice/follow-readings, slice/following and slice/watches each hold, the entries that the three implemented alike are divided as the contracts hold them, and found/row-changes has an entry of its own. Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/following/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nm7bt8c7x",
+    "package": "331bs0",
+    "kind": "flaw",
+    "subject": "Follow",
+    "since": "report by vm:20821 2026-12-25T09:04:47.360Z",
+    "sources": [
+      "report by vm:20821 2026-12-25T09:04:47.360Z"
+    ],
+    "detail": "What goes wrong: `Follow` doesn't say why the last reading of a follow that runs reached nothing. `Follow.failing` gives how many readings in a row, since when, and how many the team's own Civicsmith held back or broke off; `FollowReading` gives counts; `FollowRunning.why` is there only for a follow that isn't run. The code (`FollowUnreadCode`) is told in the item `FOLLOW_UNREAD` alone.\n\nWhat it breaks: mz962p: a follow that is not being read says so, with the reason, wherever follows are listed. The lists of ui/intake and ui/find now say that it isn't read and since when, and can't say why.\n\nHow sure: Stated in the contract, on main and in the paper of wave 8 (docs/engineering/slices/splits/contracts/slice-following.ts, `Follow.failing`).\n\nWho mends it, and when: Wave 8, claude/w8-following: `Follow.failing` tells `why` and `leadsTo` as `ReadingsTold.failing` of slice/follow-readings has them on paper. ui/intake (`failingTold`, src/found.ts), ui/find (`failingTold`, src/registers-watch.ts) and ui/subjects then say it.",
+    "state": "open",
+    "at": "2026-12-25T09:04:47.360Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "331bs0"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "n41zqmz2g",
+    "package": "3va2xz",
+    "kind": "flaw",
+    "subject": "EdgesWithdrawn",
+    "since": "report by vm:26135 2026-12-25T10:04:10.880Z",
+    "sources": [
+      "report by vm:26135 2026-12-25T10:04:10.880Z"
+    ],
+    "detail": "No item of the contract cuts words out of an edge's note. `pv4be6` says that a reason which is a paid result's address and nothing more is cut back with that address. The reason of a match (`corroborateCopy` of `intake/review`) is the note of an authored edge, `matches_posted`, in the bundle of the document held in hand. It stands there in the live version and in every version since the match.\n\nWhy the items that exist can't do it. `intake/capture` could write a new version whose edge has the shorter address (`promote`) and expunge the earlier ones (`expungeHistory`). Three things go wrong by that:\n1. The member who cuts becomes the author of the match, and what told who made it is expunged. Where another member made the match, the record then says it of the wrong one.\n2. `withdrawEdges` counts no edge as a machine's across an expunged version. So no page's link in that bundle could be withdrawn any more, and each would keep its target from being limited or retired (`72kdx3`, `gse9ge`).\n3. The bundle may be limited to projects the member who cuts isn't in, and `promote` refuses it then.\n\nWhat it breaks: `pv4be6`, for a match's reason alone; `cutReviewed` of `intake/review` says in its comment that such a reason stays for now.\n\nHow sure: seen by reading `src/expunge.ts` and `src/withdraw.ts`; not run.\n\nRecommended: an item beside `withdrawEdges`, for the package that owns the bundles' type. It takes the hold, the transaction, the context of a member's own call, a kind of edge, the bundles whose edges are meant (from or to each), a function or a list of pairs from a note to the shorter one, and the litigation hold's answer. It writes the shorter note in the live version and in each held version, whoever sees the bundle; each version keeps its key, its writer and its instant, and a tombstone on the confidential ground names each version so rewritten. It answers nothing of what it reached.\n\nWho then acts: `intake/capture` offers it to `intake/review`, whose `cutReviewed` calls it for each document cut, on whichever side of the match it stands.",
+    "state": "open",
+    "at": "2026-12-25T10:04:10.880Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "3va2xz"
+  }
+]

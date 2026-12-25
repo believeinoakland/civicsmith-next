@@ -1,0 +1,41 @@
+[
+  {
+    "id": "nwakscy76",
+    "package": "za5the",
+    "kind": "requirement",
+    "subject": "zypght",
+    "since": "c8dgw7wcc",
+    "sources": [
+      "c8dgw7wcc"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T05:38:41.159Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c8dgw7wcc",
+    "diff": {
+      "before": null,
+      "after": {
+        "key": "zypght",
+        "parent": "39gqg7",
+        "pos": 0,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An administrator's unused invitation stops working once somebody else becomes an administrator",
+        "why": "Otherwise one administrator could keep unused invitations in reserve, and use them later to outvote the others.",
+        "body": "An administrator's invitation that was sent and not yet used stops working once somebody else becomes an administrator. The endorsements it has are kept, the new administrator is asked for theirs, and then a new link is sent.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c8dgw7wcc",
+          "reason": "Harvest map §6 item 607 (Bob, 25 December 2026, \"As recommended.\" on q3jr50re4): an administrator's invitation sent and not used stops working once somebody else becomes an administrator, and the newcomer endorses too."
+        }
+      ],
+      "sites": []
+    }
+  }
+]

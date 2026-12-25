@@ -1,0 +1,20 @@
+[
+  {
+    "id": "nawcfdas3",
+    "package": "gsxg34",
+    "kind": "contract",
+    "subject": "kernel/record.standsOutside",
+    "since": "report by ci 2026-12-25T02:44:07.525Z",
+    "sources": [
+      "report by ci 2026-12-25T02:44:07.525Z"
+    ],
+    "detail": "In the contract of 3va2xz:\nIts author says who must act, and how (merge 371fe2698bad): `kernel/record` `standsOutside` -> `substrate/ties`, `substrate/analysis`: comments of their contracts, and the `CLAUDE.md` of `substrate/ties`, call it `kernel/record`'s; it is `kernel/passages`'. No code changes.\n\nstandsOutside, removed.\nBefore:\n/** Takes a package's hold and the readers of how rows stand, each under the prefix of the registered row kind it answers * for, and returns the reader of how anything the record can name stands: a row as its kind's reader says, and `null` * where its kind was given none; anything else as `documentOutside` says. For a package whose own facts name whatever * the record holds, given by the composition root. Each is begun as it is first asked, so that one may itself ask what * this returns. A prefix of no registered row kind is a defect and throws when the * reader is asked. Internal: it applies no sight. */ export const standsOutside: (hold: RecordHold, rows: Readonly<Record<string, OutsideReader>>) => OutsideReader;",
+    "state": "open",
+    "at": "2026-12-25T02:44:07.525Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "3va2xz"
+  }
+]

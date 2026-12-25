@@ -1,0 +1,204 @@
+[
+  {
+    "id": "n5t3mz6jr",
+    "package": "4pg0fn",
+    "kind": "requirement",
+    "subject": "4pg0fn",
+    "since": "cq2kc0mjf",
+    "sources": [
+      "cq2kc0mjf"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:34:56.158Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cq2kc0mjf",
+    "diff": {
+      "before": {
+        "key": "4pg0fn",
+        "parent": "z5e3v3",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/review-copies`: the copy of a draft that readers are given",
+        "why": "Together with `slice/case-drafts` it passes the size that a contract is held to.",
+        "body": "The copy of a draft that its readers are given: the evidence drawn into it and what is missing, who outside the team may read it, and their comments and acknowledgments. The draft and its words are `slice/case-drafts`'. Until `slice/case-drafts` is split, this package only passes on items of that one, and implements the same entries.",
+        "status": "current"
+      },
+      "after": {
+        "key": "4pg0fn",
+        "parent": "z5e3v3",
+        "pos": 5,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/review-copies`: the copy of a draft that readers are given",
+        "why": "Together with `slice/case-drafts` it passes the size that a contract is held to.",
+        "body": "The copy of a draft that its readers are given: the evidence drawn into it and what is missing, who outside the team may read it, what such a reader is shown, their comments and acknowledgments, and removing what a draft may not hold. The draft and its words are `slice/case-drafts`', and this package writes none of them.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cq2kc0mjf",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 644 (a session, under Bob's delegation). The drafts' family, by its contracts on paper (pull request #602): the entries say what slice/case-drafts and slice/review-copies each hold, and the entries that the two implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. Two points of item 644 rest on open questions (qemvg2wn7, q8x8b8y9a), and nothing of them is folded."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/review-copies/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n9m031w7p",
+    "package": "4pg0fn",
+    "kind": "requirement",
+    "subject": "pkszen",
+    "since": "cq2kc0mjf",
+    "sources": [
+      "cq2kc0mjf"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:34:56.158Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cq2kc0mjf",
+    "diff": {
+      "before": {
+        "key": "pkszen",
+        "parent": "34qcye",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "The assistant may draft the statement of what changed, labeled as machine work",
+        "why": "",
+        "body": "The assistant may draft the statement of what changed, labeled as machine work until a member adopts or rewrites it. The draft is a description of what changed and, as far as the system can tell, why; it is not a diff. The signed statement is the team's, and the record keeps that it began as a machine draft.",
+        "status": "current"
+      },
+      "after": {
+        "key": "pkszen",
+        "parent": "34qcye",
+        "pos": 7,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "The assistant may draft the statement of what changed, labeled as machine work",
+        "why": "",
+        "body": "The assistant may draft the statement of what changed, labeled as machine work until a member adopts or rewrites it. The draft is a description of what changed and, as far as the system can tell, why; it is not a diff. The signed statement is the team's, and the record keeps that it began as a machine draft.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cq2kc0mjf",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 644 (a session, under Bob's delegation). The drafts' family, by its contracts on paper (pull request #602): the entries say what slice/case-drafts and slice/review-copies each hold, and the entries that the two implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. Two points of item 644 rest on open questions (qemvg2wn7, q8x8b8y9a), and nothing of them is folded."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nmx058bbq",
+    "package": "4pg0fn",
+    "kind": "requirement",
+    "subject": "6am29r",
+    "since": "cq2kc0mjf",
+    "sources": [
+      "cq2kc0mjf"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:34:56.158Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cq2kc0mjf",
+    "diff": {
+      "before": {
+        "key": "6am29r",
+        "parent": "8wh3r9",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "The acknowledgment",
+        "why": "Including a bias is acknowledged and signed off by the publisher at the time of export, not by a pre-check checkbox.",
+        "body": "The publisher's own account, fresh for each edition, of what the lens did to this edition's findings: who writes it, where it travels, and why it is a disclosure and never a bar.",
+        "status": "current"
+      },
+      "after": {
+        "key": "6am29r",
+        "parent": "8wh3r9",
+        "pos": 2,
+        "kind": "group",
+        "standing": "settled",
+        "title": "The acknowledgment",
+        "why": "Including a bias is acknowledged and signed off by the publisher at the time of export, not by a pre-check checkbox.",
+        "body": "The publisher's own account, fresh for each edition, of what the lens did to this edition's findings: who writes it, where it travels, and why it is a disclosure and never a bar.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cq2kc0mjf",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 644 (a session, under Bob's delegation). The drafts' family, by its contracts on paper (pull request #602): the entries say what slice/case-drafts and slice/review-copies each hold, and the entries that the two implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. Two points of item 644 rest on open questions (qemvg2wn7, q8x8b8y9a), and nothing of them is folded."
+        }
+      ],
+      "sites": []
+    }
+  },
+  {
+    "id": "nwws2gr4v",
+    "package": "4pg0fn",
+    "kind": "requirement",
+    "subject": "m115rj",
+    "since": "cq2kc0mjf",
+    "sources": [
+      "cq2kc0mjf"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T09:34:56.158Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cq2kc0mjf",
+    "diff": {
+      "before": {
+        "key": "m115rj",
+        "parent": "5rg9ka",
+        "pos": 4,
+        "kind": "design",
+        "standing": "settled",
+        "title": "The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs",
+        "why": "The account is the member's authored work, whether or not they start from a draft.",
+        "body": "The system may draft a case's written account from the evidence, in more than one framing, each labeled as the system's. The member writes the account, from a draft or from nothing, and it is published as the member's. It becomes the member's only by the member's own act.",
+        "status": "current"
+      },
+      "after": {
+        "key": "m115rj",
+        "parent": "5rg9ka",
+        "pos": 4,
+        "kind": "design",
+        "standing": "settled",
+        "title": "The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs",
+        "why": "The account is the member's authored work, whether or not they start from a draft.",
+        "body": "The system may draft a case's written account from the evidence, in more than one framing, each labeled as the system's. The member writes the account, from a draft or from nothing, and it is published as the member's. It becomes the member's only by the member's own act.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cq2kc0mjf",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 644 (a session, under Bob's delegation). The drafts' family, by its contracts on paper (pull request #602): the entries say what slice/case-drafts and slice/review-copies each hold, and the entries that the two implemented alike are divided as the contracts hold them. Technical (items 208 and 243): nothing a member meets changes. Two points of item 644 rest on open questions (qemvg2wn7, q8x8b8y9a), and nothing of them is folded."
+        }
+      ],
+      "sites": []
+    }
+  }
+]

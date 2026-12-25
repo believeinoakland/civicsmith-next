@@ -1,0 +1,20 @@
+[
+  {
+    "id": "n7wcwehw9",
+    "package": "bb0wwv",
+    "kind": "contract",
+    "subject": "substrate/money: who must act is not stated",
+    "since": "report by ci 2026-12-25T11:36:04.665Z",
+    "sources": [
+      "report by ci 2026-12-25T11:36:04.665Z"
+    ],
+    "detail": "In the contract of bb0wwv:\nThe change of this contract (merge 642636ff4b8e) doesn't say which packages must act on it.\n\nNot stated:\n- AdoptedBinding (changed), used by edge/words, ui/find, substrate/datasets\n- BindingKey (changed), used by edge/words, ui/find\n- BindingResolver (changed), used by edge/words, ui/find, substrate/datasets\n- BoundRow (changed), used by edge/words, ui/find, substrate/datasets\n- registerBindingResolver (changed), used by edge/words, ui/find, app/plane, slice/contradiction, substrate/analysis, substrate/datasets, substrate/obligations, substrate/organisations\n- TableKey (changed), used by edge/words, ui/find\n- writeFactsFromTable (changed), used by edge/words, ui/find, substrate/datasets\n\nDecide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.",
+    "state": "open",
+    "at": "2026-12-25T11:36:04.665Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "bb0wwv"
+  }
+]

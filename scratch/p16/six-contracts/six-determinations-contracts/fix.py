@@ -117,7 +117,7 @@ def dropkey(name,k):
     global L
     m=re.search(r'((?:^// canon:[^\n]*\n)+)export (?:declare )?(?:const|type) '+name+r'\b',L,re.M); x=re.sub(r'// canon:'+k+r'[^\n]*\n','',m[1]); assert x!=m[1]
     L=L[:m.start(1)]+x+L[m.end(1):]
-dropkey('expungeFromDeterminations','21ce86'); dropkey('BreachRestored','v2vz12'); dropkey('FindingPin','e2accy'); dropkey('judgeFinding','baeeyv'); dropkey('determinationsOnFindings','m6s7s4')
+dropkey('expungeFromDeterminations','21ce86'); dropkey('breachEnded','kx7enk'); dropkey('judgeFinding','pqeqn9'); dropkey('BreachRestored','v2vz12'); dropkey('FindingPin','e2accy'); dropkey('judgeFinding','baeeyv'); dropkey('determinationsOnFindings','m6s7s4')
 # ---- shorter, in what this unit wrote
 head('Rule: acts that meet.','An act reads and judges, waiting for what must be waited for, and in the transaction that writes reads again, without waiting, all it rests on, and refuses by what it then finds. So of two acts on one thing the second is refused by what the first left, and none writes back words expunged meanwhile.','An act judges, waiting for what must be waited for, and in the transaction that writes reads all it rests on again and refuses by what it then finds. So of two acts on one thing the second is refused by what the first left, and none writes back words expunged meanwhile.')
 head('Rule: the day of the act.','An act with no date asks the norm nothing, and both are undetermined for that reason. No other day ever stands in for it.','An act with no date asks the norm nothing: both are undetermined for that reason, and no other day stands in for it.')
@@ -125,13 +125,15 @@ refdoc('breachEnded','That one never says whether it means that the norm is kept
 refdoc('judgeFinding','Whoever rests on a finding asks this and judges none of it again: `slice/filings` for a text. It is a promise, so whoever writes asks `findingStands` of the pin once more in the transaction.','For `slice/filings`, which judges none of it again. It is a promise, so whoever writes asks `findingStands` of the pin once more in the transaction.')
 refdoc('determinationsOnFindings','of which nothing is asked, since that case may ask this in turn. For what a case states. It answers at once.','of which nothing is asked, since that case may ask this in turn. It answers at once.')
 refdoc('consequenceOf',"returns the part as `consequencesOf` answers it, a replaced one too, or refuses. It answers at once.","returns the part, a replaced one too, or refuses. It answers at once.")
-refdoc('determinationWhole',"answers it whole, as `readDetermination` does: a promise, since what is said of another team's work is one.","answers it as `readDetermination` does: a promise, as what is said of another team's work is.")
+refdoc('determinationWhole',"answers it whole, as `readDetermination` does: a promise, since what is said of another team's work is one.","answers it as `readDetermination` does. It is a promise.")
 refdoc('supersede',' A new one that finds the norm complied with doesn\'t say whether it is kept now or never was broken: whoever ends an escalation says that.','')
 refdoc('supersede','The harm of a breach, what was said of it and its cures go on to the new one where it finds the breach too, and stay with the earlier where it does not (rule: where a breach is read).','The harm and the cures of a breach go on to the new one where it finds the breach too (rule: where a breach is read).')
 refdoc('RowsMissing','The page says what was required and what was done of every norm judged, and a case that stated the determination without could not be prepared','A case that stated the determination without could not be prepared')
 refdoc('DeterminationHeld',' Nothing in it has to be waited for.','')
 refdoc('PersonNotNamed',' Nobody is recorded as harmed whom no document names.','')
 refdoc('DeterminationsConsumer','As it runs it also goes through the determinations that stand, a batch at a time, so what a lost signal hid is found.','It also goes through the determinations that stand, a batch at a time, for what a lost signal hid.')
+refdoc('FindingPin',' Whoever rests on a finding keeps it, and learns by it what became of that finding since.','')
+refdoc('DeterminationsConsumer','It takes a bounded batch a firing, writes what it found before it moves its positions, wants no wake with nothing to read, and asks no AI and no outside host. A read never waits for it, but for a newer copy. What has waited longest goes first.','It takes a bounded batch a firing, the longest waiting first, writes what it found before it moves its positions, wants no wake with nothing to read, and asks no AI and no outside host. A read never waits for it, but for a newer copy.')
 # ---- V12
 keys={'Did':['rq3rct'],'Row':['rq3rct'],'QuestionNotOpen':['yh2xs7'],'Measure':['34yx72'],'UnitDiffers':['34yx72'],'ConsequenceShown':['34yx72'],'FigureRead':['5f7ksw'],'Extent':['5f7ksw','zxxqde'],'consequencesOf':['zxxqde','esbb23'],'BreachStands':['7tkt9r']}
 title=dict(re.findall(r'// canon:(\w{6}) — (.*)',L))

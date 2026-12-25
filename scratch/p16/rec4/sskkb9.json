@@ -1,0 +1,82 @@
+[
+  {
+    "id": "n1v52gsta",
+    "package": "sskkb9",
+    "kind": "requirement",
+    "subject": "r90enf",
+    "since": "c774ah494",
+    "sources": [
+      "c774ah494"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T07:09:43.462Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c774ah494",
+    "diff": {
+      "before": {
+        "key": "r90enf",
+        "parent": "p3zq2a",
+        "pos": 11,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A region read below the floor is undetermined, and its text is discarded",
+        "why": "",
+        "body": "A region read below the floor is undetermined. Its text is discarded: not kept beside a flag, and not indexed.",
+        "status": "current"
+      },
+      "after": {
+        "key": "r90enf",
+        "parent": "p3zq2a",
+        "pos": 11,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A region read below the floor is undetermined, and its text is discarded",
+        "why": "",
+        "body": "A region read below the floor is undetermined. Its text is discarded: not kept beside a flag, and not indexed. Until a floor is measured there is none: what an engine read above the legibility limit is kept, shown and labeled.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c774ah494",
+          "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 620 (a session, under Bob's delegation). Acquisition's family, by its contracts on paper (pull request #561): the entries say what intake/text, intake/interpretation and intake/acquisition each hold, and the entries that the three implemented alike are divided as the contracts hold them. That no floor on an engine's confidence holds until one is measured is item 392 (b). Technical (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/found/text-chain/contract.ts",
+          "line": 437,
+          "declaration": "UndeterminedRegion"
+        },
+        {
+          "path": "packages/found/text-chain/contract.ts",
+          "line": 463,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/found/text-chain/src/confidence.ts",
+          "line": 43,
+          "declaration": "applyConfidenceFloor"
+        },
+        {
+          "path": "packages/found/text-chain/test/regions.test.ts",
+          "line": 40,
+          "declaration": "a region below the floor or with a refused confidence becomes undetermined, its text gone, its anchor kept"
+        },
+        {
+          "path": "packages/found/text-chain/test/regions.test.ts",
+          "line": 78,
+          "declaration": "a floor is a number from 0 to 1, and a region that is not an object is undetermined"
+        },
+        {
+          "path": "packages/found/text-chain/test/regions.test.ts",
+          "line": 103,
+          "declaration": "a stated none is never floored, having no number to compare"
+        }
+      ]
+    }
+  }
+]

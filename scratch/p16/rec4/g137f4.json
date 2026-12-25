@@ -1,0 +1,188 @@
+[
+  {
+    "id": "nycr84pmv",
+    "package": "g137f4",
+    "kind": "flaw",
+    "subject": "FaceLine",
+    "since": "report by a11-notices 2026-12-24T23:44:44.262Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:44:44.262Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C2).\n\nWhat goes wrong: Findings that a text cites itself are not disclosed on it: the lines give only what its action rests on.\n\nWhat it breaks: mdja54.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C2.",
+    "state": "open",
+    "at": "2026-12-24T23:44:44.262Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "g137f4"
+  },
+  {
+    "id": "nn26qb5gn",
+    "package": "g137f4",
+    "kind": "flaw",
+    "subject": "TextSent",
+    "since": "report by a11-notices 2026-12-24T23:44:44.675Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:44:44.675Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C3).\n\nWhat goes wrong: A sending recorded on the wrong text and then taken back leaves that text closed for good.\n\nWhat it breaks: `takeBackEntry` of slice/action: the entry counts for nothing from then on.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C3.",
+    "state": "open",
+    "at": "2026-12-24T23:44:44.675Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "g137f4"
+  },
+  {
+    "id": "nd769mwqm",
+    "package": "g137f4",
+    "kind": "flaw",
+    "subject": "TextCite",
+    "since": "report by a11-notices 2026-12-24T23:44:45.094Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:44:45.094Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C4).\n\nWhat goes wrong: A cite that the caller may not see has no form, and a revision wants every cite given again. So a colleague who sees less strips it, or is refused.\n\nWhat it breaks: ens6rx.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C4.",
+    "state": "open",
+    "at": "2026-12-24T23:44:45.094Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "g137f4"
+  },
+  {
+    "id": "npkrne1nr",
+    "package": "g137f4",
+    "kind": "flaw",
+    "subject": "TextShown",
+    "since": "report by a11-notices 2026-12-24T23:44:45.537Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:44:45.537Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C5).\n\nWhat goes wrong: A blank is filled by what whoever prepares the text may see, and everybody who sees the action then reads it. So it can tell a colleague what they may not see.\n\nWhat it breaks: The sight every read is held to.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C5.",
+    "state": "open",
+    "at": "2026-12-24T23:44:45.537Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "g137f4"
+  },
+  {
+    "id": "n4n4mt5xs",
+    "package": "g137f4",
+    "kind": "flaw",
+    "subject": "TextMoved",
+    "since": "report by a11-notices 2026-12-24T23:44:45.937Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:44:45.937Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C7).\n\nWhat goes wrong: A sentence pointed out between the reading and the approving isn't told, and a reason nobody saw counts as answered.\n\nWhat it breaks: 343836.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C7.",
+    "state": "open",
+    "at": "2026-12-24T23:44:45.937Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "g137f4"
+  },
+  {
+    "id": "nb42zqkk4",
+    "package": "g137f4",
+    "kind": "flaw",
+    "subject": "Approval",
+    "since": "report by a11-notices 2026-12-24T23:44:46.357Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:44:46.357Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C12).\n\nWhat goes wrong: Removed words can't be said to be removed: `file` and `text` have no empty form, and an approval isn't among what can be named.\n\nWhat it breaks: 9vk4q9, etn4a5.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C12.",
+    "state": "open",
+    "at": "2026-12-24T23:44:46.357Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "g137f4"
+  },
+  {
+    "id": "nhhkz177h",
+    "package": "g137f4",
+    "kind": "flaw",
+    "subject": "approveText",
+    "since": "report by a11-notices 2026-12-24T23:44:46.753Z",
+    "sources": [
+      "report by a11-notices 2026-12-24T23:44:46.753Z"
+    ],
+    "detail": "A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C13).\n\nWhat goes wrong: Words expunged in an action stay in the approved files, whose stamped bytes copy them.\n\nWhat it breaks: 2tmbhk, 9vk4q9.\n\nHow sure: Stated in the contract; no run was made.\n\nWho mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/filings-build.md, section 5, C13.",
+    "state": "open",
+    "at": "2026-12-24T23:44:46.753Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "g137f4"
+  },
+  {
+    "id": "ny5y1n583",
+    "package": "g137f4",
+    "kind": "requirement",
+    "subject": "j69h1r",
+    "since": "c6b88sc25",
+    "sources": [
+      "c6b88sc25"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T00:46:22.110Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c6b88sc25",
+    "diff": {
+      "before": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "after": {
+        "key": "j69h1r",
+        "parent": "k3t5xz",
+        "pos": 1,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "An export carries every declared table by its export class, naming what travels without rows",
+        "why": "",
+        "body": "The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. A table that can be rebuilt travels as its rule, not its rows.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c6b88sc25",
+          "reason": "Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/filings/contract.ts",
+          "line": 130,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/filings/contract.ts",
+          "line": 134,
+          "declaration": "(file)"
+        }
+      ]
+    }
+  }
+]

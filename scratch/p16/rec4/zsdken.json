@@ -1,0 +1,72 @@
+[
+  {
+    "id": "n2jkf3f68",
+    "package": "zsdken",
+    "kind": "requirement",
+    "subject": "zvg7vw",
+    "since": "cfc11wdxt",
+    "sources": [
+      "cfc11wdxt"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-25T04:59:09.858Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cfc11wdxt",
+    "diff": {
+      "before": {
+        "key": "zvg7vw",
+        "parent": "rxpkca",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way",
+        "why": "",
+        "body": "Any member who can see an action, an entry, a case or a project may place a litigation hold on it with a reason, and a member may release it the same way. A hold on a project covers the records that name it as their focus. It also covers a policy captured from that project's confidential material.",
+        "status": "current"
+      },
+      "after": {
+        "key": "zvg7vw",
+        "parent": "rxpkca",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way",
+        "why": "",
+        "body": "Any member who can see an action, an entry, a case or a project may place a litigation hold on it with a reason, and a member may release it the same way. A hold on a project covers the records that name it as their focus. It also covers a policy captured from that project's confidential material. Every hold covers what prompted it as well, with its document, such as a lawyer's letter that nobody had filed under the action, or a filing on a case's public docket; and the notices recorded as sent about the hold.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cfc11wdxt",
+          "reason": "Harvest map §6 item 598 (a) (Bob, 25 December 2026, \"As recommended.\" on qnyhe57s7): a litigation hold also covers what prompted it, and the notices about it."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/kernel/record-declared/contract.ts",
+          "line": 512,
+          "declaration": "FocusReader"
+        },
+        {
+          "path": "packages/kernel/record-declared/contract.ts",
+          "line": 526,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/kernel/record-declared/src/readers.ts",
+          "line": 51,
+          "declaration": "registerFocusReader"
+        },
+        {
+          "path": "packages/kernel/record-declared/test/declared.test.ts",
+          "line": 226,
+          "declaration": "a type's owner alone says, once and at startup, what its files name, its focus and who limits and releases it"
+        }
+      ]
+    }
+  }
+]
