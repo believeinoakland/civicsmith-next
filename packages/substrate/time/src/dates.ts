@@ -120,6 +120,24 @@ export function startOf(when: DateTime | null): string | null {
   return "refused" in span ? null : span.earliest;
 }
 
+/** More digits than the year of any instant `found/civil-time` answers has. */
+const YEAR_DIGITS = 15;
+const SIGNED_YEAR = /^([+-])(\d+)(-.*)$/;
+const INSTANT_KEY = /^(\d{4}|[.:]\d{15})-\d{2}-\d{2}T[\d:.]+Z$/;
+
+/** An instant as text that sorts as the instants do, whatever the year: one of a year written in four digits as it is;
+ *  one before the year 0 before those, its year counted up from the earliest; one after 9999 after them. All come after
+ *  "-" and before "~". */
+export function instantKey(instant: string): string {
+  const [, sign, year, rest] = SIGNED_YEAR.exec(instant) ?? [];
+  if (year === undefined) return instant;
+  const counted = sign === "+" ? year : String(10 ** YEAR_DIGITS - Number(year));
+  return `${sign === "+" ? ":" : "."}${counted.padStart(YEAR_DIGITS, "0")}${rest}`;
+}
+
+/** Whether a text is written as `instantKey` writes one. */
+export const isInstantKey = (value: string): boolean => INSTANT_KEY.test(value);
+
 /** The latest instant a when covers, for ordering; `null` for an open or unknown end. */
 export function endOf(when: DateTime | null): string | null {
   if (when === null) return null;

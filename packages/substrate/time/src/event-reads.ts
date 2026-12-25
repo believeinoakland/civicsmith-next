@@ -17,7 +17,7 @@ import type {
   Timeline,
   TimelineItem,
 } from "../contract.ts";
-import { days, daysAround, order, startOf, within } from "./dates.ts";
+import { days, daysAround, instantKey, isInstantKey, order, startOf, within } from "./dates.ts";
 import {
   parseEventArgs,
   parseEventForAct,
@@ -144,7 +144,16 @@ function viewsOf(state: TimeState, ctx: CallContext, ids: readonly EventId[]): r
 /** The key events are ordered by: those whose when has an open or unknown start, which may lie before any other; then
  *  those placed, by the earliest instant their when covers; then the undated; each by id. A read cut at its limit so
  *  answers first what a later window of days may not reach. */
-const sortKey = (when: DateTime | null, id: string): string => `${when === null ? "~" : (startOf(when) ?? "-")}|${id}`;
+const sortKey = (when: DateTime | null, id: string): string => {
+  const start = startOf(when);
+  return `${when === null ? "~" : start === null ? "-" : instantKey(start)}|${id}`;
+};
+
+/** A position from outside that `sortKey` can have given. */
+const isPosition = (after: string): boolean => {
+  const [place = "", id = ""] = after.split("|", 2);
+  return id.startsWith("EVT-") && (place === "-" || place === "~" || isInstantKey(place));
+};
 
 const byKey = (a: { readonly key: string }, b: { readonly key: string }): number =>
   a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
@@ -202,7 +211,7 @@ export async function eventsForRun(
   const range = days(args.value.from, args.value.to);
   if (range === undefined) return refuse("date_malformed");
   const after = args.value.after;
-  if (after !== null && !/^(-|~|\d{4}-\d{2}-\d{2}T[\d:.]+Z)\|EVT-/.test(after)) return refuse("position_malformed");
+  if (after !== null && !isPosition(after)) return refuse("position_malformed");
   const zone = state.zone() ?? "UTC";
   const items = placedInOrder(state, ctx, linkedEvents(state, ctx, entity, kinds, null, stretchOf(range, after)))
     .filter((event) => within(event.when, range, zone))
