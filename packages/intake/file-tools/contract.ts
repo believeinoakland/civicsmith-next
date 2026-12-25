@@ -23,7 +23,7 @@
 //   its administrator was shown, after it was `not_offered`. It is used for nothing.
 // - `on`: it passed a test (`testSecurityTool`). Then a tool of web reputation is owed its list, and every address is
 //   looked up again (`lookUpAgain` of `intake/file-safety`, then `armFileSafety`); and a log tool is owed the figures
-//   from that hour on.
+//   from that hour on, or, where it was on already, from the first it was not sent.
 // - `on` and spent (`budgetSpent`): as many calls were counted this month as its budget. It gets nothing more about a
 //   file or an address until the next calendar month, which is counted by UTC, and then goes on by itself. What it
 //   was sent already is asked for still, and its list and the figures go on.
@@ -83,6 +83,19 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
+import {
+  addSecurityTool as addSecurityToolImpl,
+  FILE_TOOLS_PACKAGE as FILE_TOOLS_PACKAGEImpl,
+  removeSecurityTool as removeSecurityToolImpl,
+  securityTools as securityToolsImpl,
+  testSecurityTool as testSecurityToolImpl,
+  toolCatalog as toolCatalogImpl,
+} from "./src/declare.ts";
+import { FILE_TOOLS_ITEMS as FILE_TOOLS_ITEMSImpl } from "./src/items.ts";
+import { TOOL_KEY as TOOL_KEYImpl } from "./src/keys.ts";
+import { FILE_TOOLS_READINGS as FILE_TOOLS_READINGSImpl } from "./src/readings.ts";
+import { startFileTools as startFileToolsImpl } from "./src/start.ts";
+import { MONTHLY_BUDGET as MONTHLY_BUDGETImpl } from "./src/values.ts";
 
 // ---- binding ----
 
@@ -93,17 +106,17 @@ import type {
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 // canon:m3nb22 — A count is a disclosure
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
-export declare const FILE_TOOLS_PACKAGE: PackageDeclaration<CorpusScope>;
+export const FILE_TOOLS_PACKAGE: PackageDeclaration<CorpusScope> = FILE_TOOLS_PACKAGEImpl;
 
 /** What this package's exported rows name, for an export: nothing, since it exports none. The composition root
  *  registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const FILE_TOOLS_READINGS: OwnerReadings;
+export const FILE_TOOLS_READINGS: OwnerReadings = FILE_TOOLS_READINGSImpl;
 
 /** What the keys of outside tools are sealed for: they open in an administrator's own call, for a tool's test; in a
  *  member's, for what they ask of a tool; and in the scheduler's, for work that goes on by itself. */
 // canon:mnm1vy — AI providers and file safety tools have two catalogs, sharing only the sealed keeping of a secret
-export declare const TOOL_KEY: SecretPurpose;
+export const TOOL_KEY: SecretPurpose = TOOL_KEYImpl;
 
 /** This package's handle, which the composition root keeps. No item takes it: what others have of this package is its
  *  ops, and the slot it fills. */
@@ -172,13 +185,13 @@ export type RegistrationRefused = "registration_refused";
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const startFileTools: (
+export const startFileTools: (
   start: FileToolsStart,
 ) => Outcome<
   FileTools,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startFileToolsImpl;
 
 // ---- the team's tools ----
 
@@ -225,12 +238,12 @@ export type ToolCatalogShown = {
 // canon:yb6yrq — The built-in scanner, the renderer and the catalog
 // canon:51abrn — A team chooses its file safety tools from a catalog; the built-in scanner is the default
 // canon:pe24m0 — Security
-export declare const toolCatalog: Op<
+export const toolCatalog: Op<
   Record<never, never>,
   ToolCatalogShown,
   ArgumentsMalformed | NotASession | NotAnAdministrator | ScannerAbsent | ScannerUnreachable,
   "look"
->;
+> = toolCatalogImpl;
 
 /** A tool the team added, never with a secret: its id; which tool; its region and server; how it handles what it is
  *  sent, as its maker or, for a generic one, the administrator states; whether it works on every file by itself,
@@ -274,19 +287,19 @@ export type SecurityTool = {
 /** Takes nothing, and answers the team's tools, in the order they were added. Admitted to an administrator's
  *  session. */
 // canon:pe24m0 — Security
-export declare const securityTools: Op<
+export const securityTools: Op<
   Record<never, never>,
   readonly SecurityTool[],
   ArgumentsMalformed | NotASession | NotAnAdministrator,
   "look"
->;
+> = securityToolsImpl;
 
 /** A tool's budget where none is chosen, and the least and most that may be: calls a calendar month. One that works
  *  on every file makes a call for each file each week, so its budget is to be chosen by how many the team holds. Only
  *  calls about a file or an address are counted. A tool's tests, the lists it is asked for, what a sandbox is asked
  *  of a file it was sent already and the hourly figures a tool is sent are not, so a budget set at the limit of a
  *  paid plan can overrun that plan: the screen that asks for the budget says so. */
-export declare const MONTHLY_BUDGET: { readonly usual: 900; readonly least: 1; readonly most: 100_000 };
+export const MONTHLY_BUDGET: { readonly usual: 900; readonly least: 1; readonly most: 100_000 } = MONTHLY_BUDGETImpl;
 
 /** Why a tool was not added. A code that ends in a name says which setting, credential or part of the statement it is
  *  about. */
@@ -337,7 +350,7 @@ export type SecretsUnready = "secrets_unready";
 // canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
 // canon:mnm1vy — AI providers and file safety tools have two catalogs, sharing only the sealed keeping of a secret
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
-export declare const addSecurityTool: Op<
+export const addSecurityTool: Op<
   {
     readonly offered: string;
     readonly region: string | null;
@@ -358,7 +371,7 @@ export declare const addSecurityTool: Op<
   | ToolNotAdded
   | SecretsUnready,
   "authored"
->;
+> = addSecurityToolImpl;
 
 /** The team has no tool of that id. */
 export type ToolUnknown = "tool_unknown";
@@ -368,12 +381,12 @@ export type ToolUnknown = "tool_unknown";
  *  `handling_changed` or `not_offered` stays so, untested. Admitted to an administrator's session. */
 // canon:4w69tv — Enabling a tool is an administrator's act after its handling statement is shown, and a tool is used only after a test
 // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
-export declare const testSecurityTool: Op<
+export const testSecurityTool: Op<
   { readonly tool: string },
   SecurityTool,
   ArgumentsMalformed | NotASession | NotAnAdministrator | ToolUnknown,
   "authored"
->;
+> = testSecurityToolImpl;
 
 /** Takes a tool, and removes it with its credentials: it is never called again. Its notes stay, and what it cleared
  *  stays cleared. A hold for what it found or warned of stands and ends as any other does (`releaseHold` of
@@ -383,12 +396,12 @@ export declare const testSecurityTool: Op<
 // canon:jde5sn — A "found" verdict from any engine places a scan hold naming the findings and engines it covers
 // canon:pe24m0 — Security
 // canon:k5rbvw — Verdict notes are append-only, and a re-scan adds a note
-export declare const removeSecurityTool: Op<
+export const removeSecurityTool: Op<
   { readonly tool: string },
   { readonly removed: ToolId },
   ArgumentsMalformed | NotASession | NotAnAdministrator | ToolUnknown,
   "authored"
->;
+> = removeSecurityToolImpl;
 
 // ---- what members are told ----
 
@@ -415,4 +428,4 @@ export type CopyLeftCode = "copy_left";
 // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
 // canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export declare const FILE_TOOLS_ITEMS: readonly [ItemKind<ToolTroubleCode>, ItemKind<CopyLeftCode>];
+export const FILE_TOOLS_ITEMS: readonly [ItemKind<ToolTroubleCode>, ItemKind<CopyLeftCode>] = FILE_TOOLS_ITEMSImpl;

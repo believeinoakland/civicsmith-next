@@ -9,6 +9,7 @@ import type * as Attestations from "@civicsmith/intake-attestations";
 import type * as Capture from "@civicsmith/intake-capture";
 import type * as Fetch from "@civicsmith/intake-fetch";
 import type * as FileSafety from "@civicsmith/intake-file-safety";
+import type * as FileTools from "@civicsmith/intake-file-tools";
 import type * as Gathering from "@civicsmith/intake-gathering";
 import type * as Inbox from "@civicsmith/intake-inbox";
 import type * as Interpretation from "@civicsmith/intake-interpretation";
@@ -95,6 +96,7 @@ type OfOps =
   | RefusedBy<typeof Capture>
   | RefusedBy<typeof Fetch>
   | RefusedBy<typeof FileSafety>
+  | RefusedBy<typeof FileTools>
   | RefusedBy<typeof Gathering>
   | RefusedBy<typeof Inbox>
   | RefusedBy<typeof Interpretation>

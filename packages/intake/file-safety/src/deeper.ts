@@ -12,20 +12,20 @@ import type {
   FileUnknown,
   NoTool,
   NoteResult,
+  NotSent,
   ToolsChanged,
 } from "../contract.ts";
 import { areThose, CHECKING, isNotTheirs, toolsAsked, toolsFor } from "./asked.ts";
 import { claimDue } from "./claims.ts";
+import { type NotSentAs, sendTo } from "./door.ts";
 import { askedFile, type FileRow, isHeld, limitedTo, rowOf, sourceOf, targetOf } from "./files.ts";
 import { lookBegun, type Noted, note } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
 import { count, runIn, type SafetyState } from "./state.ts";
 import { STRUCTURE, structureNoted, structureOf } from "./structure.ts";
 import { DEEPER, SUBMITTED } from "./tables.ts";
-import { toolRow } from "./tool-rows.ts";
-import { callFor, keepLeft, type NotSent, type NotSentAs, sendTo } from "./tools.ts";
 import { ANSWER_MS, DAY, json, MINUTE, msOf, retryAfter, TRIES_MOST, textOrNull, written } from "./values.ts";
-import { noted, notLooked, silenceOf } from "./verdicts.ts";
+import { noted, notLooked, silenceOf, unsent } from "./verdicts.ts";
 
 type Part = {
   readonly tool: VerdictTool | "structure";
@@ -259,11 +259,10 @@ async function runTool(
   const id = part.by ?? "";
   // Whoever asked of a document limited then was the one who may; of one open then, nobody was asked for that.
   const asReceiver = Number(row.was_open) === 0;
-  const isSandbox = toolRow(state, id)?.kinds.includes("sandbox") === true;
+  const isSandbox = state.tools.on("sandbox").some(({ tool }) => tool === id);
   const passed = (why: NotSent): void => {
     if (why === "forgotten") return;
-    if (why === "not_ready")
-      keep(part, [notLooked(part.tool, isSandbox ? "sandbox" : "scan", state.now(), "service-unreachable")]);
+    if (why === "not_ready") keep(part, unsent(part.tool, isSandbox ? "sandbox" : "scan", state.now(), why));
     else state.write(null, (tx) => passOver(tx, state, check, part, why));
   };
   if (isSandbox) {
@@ -291,7 +290,7 @@ export async function scanBy(
     asked = lookBegun(state, file);
     return state.scanner.scanWith({ target: targetOf(state, file), tool });
   });
-  return answer.sent ? { sent: true, notes: toolNotes(state, answer.tool.offered, answer.answer, asked) } : answer;
+  return answer.sent ? { sent: true, notes: toolNotes(state, answer.offered, answer.answer, asked) } : answer;
 }
 
 type ScanAnswer = Awaited<ReturnType<SafetyState["scanner"]["scanWith"]>>;
@@ -312,9 +311,12 @@ export function toolNotes(
         answer.code === "private-mode-not-honored" ? "private-mode-not-honored" : "service-unreachable",
       ),
     ];
-  state.write(null, (tx) => {
-    for (const { copyLeft } of answer.verdicts) keepLeft(state, tx, offered, copyLeft);
-  });
+  // At once and by itself, so that it is told whatever becomes of the notes.
+  const left = answer.verdicts.flatMap(({ copyLeft }) => copyLeft ?? []);
+  if (left.length > 0)
+    state.write(null, (tx) => {
+      for (const name of left) state.tools.left(tx, offered, name);
+    });
   const said = answer.verdicts.flatMap((verdict) => noted(verdict, "scan", asked) ?? []);
   return said.length > 0 ? said : [notLooked(offered, "scan", asked, "service-unreachable")];
 }
@@ -334,7 +336,7 @@ export async function submit(
     return state.scanner.submitToSandbox({ target: targetOf(state, file), tool });
   });
   if (!answer.sent) return answer;
-  const { offered } = answer.tool;
+  const { offered } = answer;
   const got = answer.answer;
   if (!got.ok) return { sent: true, note: notLooked(offered, "sandbox", asked, callWhy(got.code)) };
   state.write(null, (tx) => {
@@ -377,7 +379,6 @@ export function callWhy(code: string): NonNullable<Noted["why"]> {
 async function askSandbox(state: SafetyState, ctx: CallContext, row: Row): Promise<void> {
   const [document, id] = [String(row.document) as Id<string>, String(row.tool)];
   const file = rowOf(state, document, String(row.file));
-  const tool = toolRow(state, id);
   const check = textOrNull<DeeperCheckId>(row.deeper);
   const offered = String(row.offered) as OfferedToolId;
   const end = (notes: readonly Noted[]): void => {
@@ -397,16 +398,18 @@ async function askSandbox(state: SafetyState, ctx: CallContext, row: Row): Promi
     if (check !== null) endIfDone(state, check);
   };
   const asked = msOf(String(row.submitted_at));
-  // What was sent was sent: only the tool's being off keeps its answer from being asked for, and no file goes again.
-  if (tool === null || tool.state !== "on") return end([notLooked(offered, "sandbox", asked, "service-unreachable")]);
-  const answer = await callFor(state, ctx, id, (call) =>
+  const came = await state.tools.resultOf(ctx, id, (call) =>
     state.scanner.sandboxResult({
       tool: call,
       reference: String(row.reference),
       submittedAt: String(row.submitted_at),
     }),
   );
-  if (answer !== null && answer.ok) {
+  // What was sent was sent: only the tool's being off keeps its answer from being asked for, and no file goes again.
+  if (!came.sent && came.why === "no_longer_on")
+    return end([notLooked(offered, "sandbox", asked, "service-unreachable")]);
+  const answer = came.sent ? came.answer : null;
+  if (answer?.ok) {
     if (answer.state === "running") return state.write(null, (tx) => putOff(tx, row, state.now() + answer.pollAfterMs));
     const said = answer.verdicts.flatMap((verdict) => noted(verdict, "sandbox", asked) ?? []);
     return end(said.length > 0 ? said : [notLooked(offered, "sandbox", asked, "service-unreachable")]);

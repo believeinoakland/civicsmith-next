@@ -23,16 +23,15 @@ import { REBUILDING } from "./asked.ts";
 import { type Claimed, claimDue } from "./claims.ts";
 import { askRefused, callWhy, toolNotes } from "./deeper.ts";
 import { derivedPieces, type Gone, isStill, letGo, putWhole, wholeOf } from "./derived.ts";
+import { sendTo } from "./door.ts";
 import { askedFile, type FileRow, limitedTo, ownSession, rowOf, targetOf } from "./files.ts";
 import { isUnchecked, judged } from "./judge.ts";
 import { lookBegun, type Noted, note, noteRow, noteShown } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
 import { count, digestOf, runIn, type SafetyState } from "./state.ts";
 import { COPY } from "./tables.ts";
-import { isOutsideCompany, toolsOn } from "./tool-rows.ts";
-import { sendTo } from "./tools.ts";
 import { ANSWER_MS, DAY, json, numberOrNull, OPENING_MS, retryAfter, TRIES_MOST, WEEK, written } from "./values.ts";
-import { noted, notLooked, silenceOf } from "./verdicts.ts";
+import { noted, notLooked, silenceOf, unsent } from "./verdicts.ts";
 
 type NotMadeWhy = Extract<SafeCopy, { copy: "not_made" }>["why"];
 
@@ -235,7 +234,7 @@ async function rebuild(
   const put = await putWhole(state, claimed, whole.value);
   if (!put.ok) return put.code === "gone" ? put.code : { why: "file_unreadable", again: true };
   return {
-    tool: answer.tool.offered,
+    tool: answer.offered,
     digest: put.value,
     size: whole.value.length,
     mediaType: got.contentType,
@@ -264,8 +263,8 @@ async function scanCopy(
     : [notLooked("clamav", "copy", asked, silenceOf(answer))];
   const notes = said.length > 0 ? said : [notLooked("clamav", "copy", asked, "scanner_unreachable")];
   if (!everyTool) return { notes, asked };
-  for (const tool of toolsOn(state, "scan").filter(({ everyFile }) => everyFile)) {
-    if (isOutsideCompany(tool.handling) && limitedTo(state, document) !== null) continue;
+  for (const tool of state.tools.on("scan").filter(({ everyFile }) => everyFile)) {
+    if (tool.outsideCompany && limitedTo(state, document) !== null) continue;
     const begun = state.now();
     const also = await sendTo(state, ctx, tool.tool, document, false, (call) =>
       state.scanner.scanWith({ target, tool: call }),
@@ -274,6 +273,7 @@ async function scanCopy(
       notes.push(
         ...toolNotes(state, tool.offered, also.answer, begun).map((one) => ({ ...one, looked: "copy" as const })),
       );
+    else notes.push(...unsent(tool.offered, "copy", begun, also.why));
   }
   return { notes, asked };
 }

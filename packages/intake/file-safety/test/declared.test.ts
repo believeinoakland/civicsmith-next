@@ -30,14 +30,14 @@ test("notes, holds and whether bytes were altered are exported, and nothing else
 test("every table with a row of a document names it, so that a purge of one takes them", () => {
   assert.deepEqual(
     where(({ bundleColumn }) => bundleColumn === null),
-    ["count", "derived_file", "left_copy", "mark", "spent", "tool"],
+    ["count", "derived_file", "mark"],
   );
 });
 
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:a7gg5j — A hold is released by two different members, each with a reason
 test("the assistant only reads what is said of a file, and no other machine calls anything", () => {
-  assert.equal(ops.length, 15);
+  assert.equal(ops.length, 10);
   const open = (to: string) =>
     ops.filter(({ classes }) => classes.includes(to as never)).map(({ name }) => String(name));
   assert.deepEqual(open("assistant").sort(), ["file_safety_of", "verdict_notes"]);
@@ -55,7 +55,7 @@ test("releasing a hold and taking that back are reasoned, and what goes to an ou
       .filter(({ weight }) => weight?.effectOutside)
       .map(({ name }) => String(name))
       .sort(),
-    ["ask_deeper_check", "ask_safe_copy", "test_security_tool"],
+    ["ask_deeper_check", "ask_safe_copy"],
   );
 });
 

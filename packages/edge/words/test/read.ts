@@ -581,7 +581,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   relation_unknown: ["substrate/entities", "substrate/ties"],
   rows_over: ["substrate/money", "substrate/organisations"],
   rule_unknown: ["substrate/calendar", "substrate/obligations"],
-  secrets_unready: ["intake/file-safety", "kernel/members"],
+  secrets_unready: ["intake/file-tools", "kernel/members"],
   set_unknown: ["slice/bias"],
   sign_in_paused: ["kernel/credentials", "kernel/members"],
   signature_refused: ["intake/review"],
