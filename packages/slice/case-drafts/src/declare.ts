@@ -36,10 +36,10 @@ import { TABLES } from "./tables.ts";
 const DEPENDENCIES = [
   "found-civil-time",
   "found-jurisdictions",
-  "intake-capture",
   "intake-file-safety",
   "intake-inbox",
   "intake-sources",
+  "intake-withholding",
   "kernel-authority",
   "kernel-grammar",
   "kernel-notice",

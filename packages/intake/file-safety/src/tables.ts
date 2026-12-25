@@ -1,5 +1,5 @@
-// File safety's tables, in the corpus scope: the files taken in and when each is next scanned, their verdict notes and
-// holds, the views and copies made, the deeper checks, the team's tools and their use, and the hourly counts. No table
+// File safety's tables, in the corpus scope: the files taken in and when each is next scanned, whether their stored
+// bytes are still theirs, their verdict notes and holds, the views and copies made, the deeper checks, the team's tools and their use, and the hourly counts. No table
 // holds a member beside a file, but for those whose words released a hold.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
@@ -29,8 +29,10 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
     `the table ${name}`,
   );
 
-/** Each file of each document, as it arrived; `is_a` as capture says what it is. `altered_at` is since when what the storage holds is not its bytes; where `due` is `NULL` beside it, capture gave it as not sound, and it waits to be given again.
- *  `due` is when it is next scanned, and while a run has it, when that run's claim ends; `claim` marks it. `owed` is
+/** Each file of each document, as it arrived; `is_a` as capture says what it is. `due` is when it is
+ *  next scanned, and while a run has it, when that run's claim ends; `claim` marks it. One whose bytes are altered
+ *  (`BYTES`) waits with no scan until they are found whole; where `due` is `NULL`, capture gave it as not sound, and it
+ *  waits to be given again. `altered_at` is written and read no more: `BYTES` took over what stood in it. `owed` is
  *  when its weekly scan fell due, which no claim and no scan that failed moves, and `null` until it was first scanned:
  *  where that gave no answer, when it was first to be tried again.
  *  `look_due` is the same for its web addresses, and `tools_due` for the tools that work on every file. `listed_at` is when every address of it came to be listed. */
@@ -41,6 +43,26 @@ export const FILE = table("file", { key: ["document", "file"], ofDocument: true 
   sql`CREATE INDEX ${t}_by_due ON ${t} (scanned, due) WHERE due IS NOT NULL`,
   sql`CREATE INDEX ${t}_by_owed ON ${t} (owed) WHERE owed IS NOT NULL`,
   sql`CREATE INDEX ${t}_by_look ON ${t} (look_due) WHERE look_due IS NOT NULL`,
+]);
+
+/** Of each file whose stored bytes were ever found to be others than those captured: since when they are, `NULL` once
+ *  they were found whole again, and when that was last (`altered.ts`). It leaves with a team's copy, since what was read
+ *  before then may be of other bytes there too. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export const BYTES = table("bytes", { key: ["document", "file"], exportClass: "exported", ofDocument: true }, (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, file TEXT NOT NULL, altered_at TEXT, sound_at TEXT, PRIMARY KEY (document, file))`,
+  sql`INSERT INTO ${t} (document, file, altered_at) SELECT document, file, altered_at FROM ${FILE} WHERE altered_at IS NOT NULL`,
+]);
+
+/** The readings of stored files whole that are owed, under way or last made. `wanted` is the latest instant at which one
+ *  asked for must have begun, `NULL` where nobody waits; `due` when it is next taken up, or while a call has it, when that
+ *  call's `claim` ends, and `NULL` where none is owed. `begun`, `at_byte` and `so_far` are how far one under way has
+ *  come; `whole` is when the last that found the file whole was begun, and `ended` when the last ended. None travels: a
+ *  reading half made says nothing of another storage. */
+export const READING = table("reading", { key: ["document", "file"], ofDocument: true }, (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, file TEXT NOT NULL, wanted INTEGER, due INTEGER, claim TEXT, tries INTEGER NOT NULL DEFAULT 0, begun INTEGER, at_byte INTEGER, so_far TEXT, whole INTEGER, ended INTEGER, PRIMARY KEY (document, file))`,
+  sql`CREATE INDEX ${t}_by_due ON ${t} (due) WHERE due IS NOT NULL`,
+  sql`INSERT INTO ${t} (document, file, due) SELECT document, file, due FROM ${FILE} WHERE altered_at IS NOT NULL AND due IS NOT NULL`,
 ]);
 
 /** The verdict notes. A row is only ever added, and leaves with its document: it is no append-only table, since a
@@ -156,6 +178,8 @@ export const MARK = table("mark", { key: ["name"] }, (t) => [
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FILE,
+  BYTES,
+  READING,
   NOTE,
   HOLD,
   CHANGE,

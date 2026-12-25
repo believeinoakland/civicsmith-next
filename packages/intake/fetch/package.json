@@ -23,6 +23,7 @@
     "@civicsmith/kernel-store": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

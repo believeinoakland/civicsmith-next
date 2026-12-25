@@ -18,11 +18,11 @@ import type {
   ThreatGrade,
   WarningsUnconfirmed,
 } from "../contract.ts";
-import { markAltered } from "./altered.ts";
+import { markAltered } from "./arrivals.ts";
 import { CHECKING, REBUILDING, toolsAsked } from "./asked.ts";
 import { checkShown, hasFreshCheck, latestCheck } from "./deeper.ts";
 import { inPieces } from "./derived.ts";
-import { askedFile, type FileRow, ownSession, rowOf, targetOf } from "./files.ts";
+import { askedFile, type FileRow, ownSession, targetOf } from "./files.ts";
 import { gradeOf } from "./grade.ts";
 import { shown } from "./hold-rows.ts";
 import { type Judged, judged, useFrom } from "./judge.ts";
@@ -67,14 +67,17 @@ export async function fileSafetyOf(
   if (!found.ok) return found;
   const row = found.value;
   const threat = await gradeOf(state, ctx, row);
-  // Judged after the last wait, so that the parts of one answer agree.
-  const of = judged(state, row);
+  // Asked for and judged anew after the last wait, so that the parts of one answer agree, and one taken from the
+  // caller's sight meanwhile is not told of.
+  const still = askedFile(state, ctx, asked);
+  if (!still.ok) return still;
+  const of = judged(state, still.value);
   const latest = latestNote(state, row, "scan", "clamav");
   const check = latestCheck(state, row);
   return accept({
     document: row.document,
     file: row.file,
-    use: useFrom(state, row, of),
+    use: useFrom(state, still.value, of),
     threat,
     holds: of.holds.map((hold) => shown(state, hold)),
     latestScan: latest === null ? null : noteShown(state, ctx, latest),
@@ -111,7 +114,10 @@ export async function openOriginal(
   if (!found.ok) return found;
   const row = found.value;
   const threat = await gradeOf(state, ctx, row);
-  const of = judged(state, row);
+  // After each wait the file is asked for anew: it may have been expunged, or taken from the caller's sight.
+  const graded = askedFile(state, ctx, asked);
+  if (!graded.ok) return graded;
+  const of = judged(state, graded.value);
   if (of.why !== null) return refuse("file_not_in_use", { why: of.why });
   const opens = opensAs(state, row, of, threat);
   if (opens.opens === "after_warnings" && !opens.confirm.every((warning) => confirmed.includes(warning)))
@@ -121,20 +127,22 @@ export async function openOriginal(
     const scanned = await state.within(`opening ${row.document} ${row.file}`, OPENING_MS, () =>
       scanNow(state, ctx, row),
     );
+    const seen = askedFile(state, ctx, asked);
+    if (!seen.ok) return seen;
     if (scanned.late) return refuse("scan_pending");
-    const now = judged(state, rowOf(state, row.document, row.file) ?? row);
+    const now = judged(state, seen.value);
     if (now.why !== null) return refuse("file_not_in_use", { why: now.why });
     if (!isFresh(state, now)) return refuse("scan_not_fresh");
   }
   const { raw } = state.given;
+  const begun = lookBegun(state, row);
   const size = await raw.size(row.file);
-  if (!size.ok) return size;
-  if (size.value !== row.bytes) markAltered(state, ctx, row);
-  // It may have been withdrawn, or taken from the caller's sight, while the storage was asked.
+  if (size.ok && size.value !== row.bytes) markAltered(state, ctx, row, begun);
   const still = askedFile(state, ctx, asked);
   if (!still.ok) return still;
   const { why } = judged(state, still.value);
   if (why !== null) return refuse("file_not_in_use", { why });
+  if (!size.ok) return size;
   return accept({
     bytes: inPieces(row.bytes, async (offset, length) => {
       const got = await raw.read(row.file, offset, length);
