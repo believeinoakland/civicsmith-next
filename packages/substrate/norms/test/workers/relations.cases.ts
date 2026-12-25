@@ -316,4 +316,14 @@ export const Cases = casesObject({
     const open = await norm(w, { kind: "policy", citation: "HSO 5/21" });
     refusedWith(releaseNorm(w.layers.policies, w.ctx.ada, { ...release, norm: open.id }), "release_unrestricted");
   },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a policy is not released for a reason that begins with a web address": async (s) => {
+    const w = await world(s);
+    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+    const policy = await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, hidden);
+    const release = { norm: policy.id, reason: " https://db.example.com/?q=jane doe" };
+    refusedTelling(releaseNorm(w.layers.policies, w.ctx.ada, release), "text_malformed", [toldPart("field", "reason")]);
+    value(releaseNorm(w.layers.policies, w.ctx.ada, { ...release, reason: `Published at${release.reason}` }));
+  },
 });
