@@ -76,7 +76,7 @@ import {
 import { bindWorkPackage, createWork, registerRoute, type WorkHold, type WorkRequest } from "@civicsmith/kernel-work";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 
-export { DAY, HOUR, MINUTE, SECOND, START, WEEK } from "@civicsmith/clock";
+export { DAY, HOUR, MINUTE, SECOND, START, type TestClock, WEEK } from "@civicsmith/clock";
 
 /** What an outcome holds; a refusal fails the test and shows itself whole. */
 export function value<T>(
