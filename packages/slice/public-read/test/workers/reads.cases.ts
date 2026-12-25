@@ -14,7 +14,7 @@ import { canonicalJson, type Id, type JsonValue, sha256 } from "@civicsmith/kern
 import { readCaseDocument } from "@civicsmith/slice-case-document";
 import { type Material } from "@civicsmith/slice-case-facts";
 import { checkCaseDocument } from "@civicsmith/slice-case-judging";
-import { numbersOf, publicDocketRebuild } from "@civicsmith/slice-public-docket";
+import { publicDocketRebuild, putBackAt, settleNumbers } from "@civicsmith/slice-public-docket";
 import { caseFileOf, publishEdition, readyEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { rebuilt } from "@civicsmith/workers-test/copies";
@@ -26,10 +26,12 @@ import {
   publicDataPath,
   publicPath,
   readPublicPath,
+  readPulledPage,
   showMatterStake,
   startPublicRead,
 } from "../../contract.ts";
 import {
+  ANA_M,
   act,
   ask,
   bytesOf,
@@ -222,24 +224,67 @@ export const Cases = casesObject({
     },
 
   // canon:krb8v7 — A published case is revised only as a new edition
-  "in a copy put back a case, its docket and its feed are read as before, though its numbers aren't settled": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const { of } = await published(w);
-    const read = async () => {
-      const one = await page(w, { at: "case", case: of, edition: null });
-      const docket = await page(w, { at: "docket", case: of, after: null });
-      const feed = await page(w, { at: "feed", case: of });
-      return [one.docketEntries, docket.entries, feed.entries];
-    };
-    const before = await read();
-    assert.equal(before[0], 2);
-    rebuilt(publicDocketRebuild(w.docket));
-    assert.equal(numbersOf(w.docket, of).numbers, "to_compare");
-    assert.deepEqual(await read(), before);
-  },
+  "in a copy put back a case is read as before, and each page and file of it says that something later may be missing":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { of, first } = await published(w);
+      const read = async () => {
+        const one = await page(w, { at: "case", case: of, edition: null });
+        const docket = await page(w, { at: "docket", case: of, after: null });
+        const feed = await page(w, { at: "feed", case: of });
+        const entry = await page(w, { at: "entry", case: of, entry: 1 });
+        const seals = await page(w, { at: "seals", case: of, edition: 1, after: null });
+        const [listed] = (await page(w, { at: "cases", after: null })).cases;
+        const [found] = (await page(w, { at: "finding", question: LEASE_Q, after: null })).published;
+        assert.ok(listed !== undefined && found !== undefined);
+        const pages = [one, docket, feed, entry, seals, listed, found];
+        return {
+          pages: pages.map(({ laterMissing: _, ...rest }) => rest),
+          lacking: pages.map((its) => its.laterMissing),
+        };
+      };
+      const text = { at: "file", sha256: first.document } as const;
+      const carrying = async () => {
+        const [its, answer] = [
+          await page(w, { at: "fingerprint", sha256: first.document }),
+          value(await open(w, text)),
+        ];
+        assert.ok(its.found === "published" && answer.as === "file");
+        assert.deepEqual(its.laterMissing, answer.file.laterMissing);
+        return { lacking: answer.file.laterMissing, tag: answer.tag };
+      };
+      const never = async () => {
+        const its = await page(w, { at: "fingerprint", sha256: sha256("never published") });
+        return its.found === "not_published" ? its.putBackAt : its.found;
+      };
+      const before = await read();
+      assert.deepEqual([before.lacking, await never()], [Array(7).fill(null), null]);
+      assert.deepEqual(await carrying(), { lacking: [], tag: first.document });
+
+      rebuilt(publicDocketRebuild(w.docket));
+      const since = putBackAt(w.docket);
+      const during = await read();
+      assert.deepEqual(during.pages, before.pages);
+      assert.deepEqual(during.lacking, Array(7).fill({ numbers: "to_compare", since }));
+      const { lacking, tag } = await carrying();
+      assert.deepEqual([lacking, await never()], [[of], since]);
+      // Whoever holds the file from before is told, and so are they once it is settled.
+      assert.equal(value(await open(w, text, first.document)).as, "file");
+      assert.equal(value(await open(w, text, tag)).as, "unchanged");
+      const asked = { at: "case", case: of, edition: null } as const;
+      const given = await page(w, asked);
+      assert.deepEqual(value(readPulledPage(asked, canonicalJson(given as unknown as JsonValue))), given);
+
+      const [edition, entry] = [given.edition, (await page(w, { at: "docket", case: of, after: null })).entries.at(-1)];
+      assert.ok(entry !== undefined);
+      const last = {
+        edition: { number: edition.edition, sha256: edition.sha256 },
+        entry: { number: entry.entry, sha256: entry.sha256 },
+      };
+      value(settleNumbers(w.docket, { case: of, project: PROJECT }, last, ANA_M));
+      assert.deepEqual(await read(), before);
+      assert.deepEqual(await carrying(), { lacking: [], tag: first.document });
+    },
 
   // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
   // canon:5ph26k — A case has no strength of its own

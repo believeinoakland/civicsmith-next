@@ -216,6 +216,7 @@ export function judgeEntry(
     publishedOn(through),
     ...(body.kind === "new_edition" ? [publishedOn(body.newer)] : []),
     ...("received" in body ? [body.received] : []),
+    ...(body.kind === "response_withdrawn" ? [body.withdrawn] : []),
     ...(body.kind === "outcome" ? [body.on] : []),
   ];
   if (entry.date > dayAt(kernel.now(), "latest") || notBefore.some((day) => day > entry.date))

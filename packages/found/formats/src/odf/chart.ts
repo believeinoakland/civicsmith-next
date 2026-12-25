@@ -4,6 +4,7 @@
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
 import { cellOf, repeats, valueOf } from "../ods.ts";
+import { inLine } from "../office/graphics.ts";
 import { Gathered, hasPart } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
@@ -67,7 +68,7 @@ class ChartWords implements TreeReader {
   /** A cell takes as many columns as it stands for, the empty ones counted once one after them says something. */
   private stands({ lines, value, times }: NonNullable<ChartWords["cell"]>): void {
     const said = lines.join(" ");
-    const text = isVisible(said) ? said : value;
+    const text = inLine(isVisible(said) ? said : value);
     if (this.row === null) return;
     if (text === "") {
       this.blanks += times;

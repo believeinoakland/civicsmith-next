@@ -54,8 +54,17 @@ export const publicDocket = vocabulary<Met, typeof UNMET>()({
   photo_copy: "A copy of the photo, without the camera's details",
   cleaned_copy: "A copy cleaned of hidden details",
   sure: "Nothing later was published than is shown here",
-  to_compare: "This copy was put back, and something later may be missing",
-  later_lost: "Something later was published, and this copy lacks it",
+  to_compare: "This team's Civicsmith was put back from a saved copy, and something later may be missing",
+  later_lost: "Something later was published, and this team's Civicsmith lacks it",
+});
+
+/** What an order did, where a stamp says that it was done. An order to delete withholds and destroys nothing by itself. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export const publicDocketStampEffect = vocabulary<Codes<At<PublicDocket.Stamp, "effect">>>()({
+  remove: "Removed from what readers see",
+  redact: "Covered",
+  seal: "Sealed",
+  delete: "Withheld from readers, and ordered to be deleted",
 });
 
 export const publicDocketEntryBodyKind = vocabulary<Codes<At<PublicDocket.EntryBody, "kind">>>()({
@@ -70,6 +79,7 @@ export const publicDocketEntryBodyKind = vocabulary<Codes<At<PublicDocket.EntryB
   statement: "Statement",
   new_edition: "New edition",
   response: "Response",
+  response_withdrawn: "Response withdrawn before it was listed",
   reaction: "Reaction",
   standing_granted: "Right to have responses listed, given",
   standing_withdrawn: "Right to have responses listed, ended",

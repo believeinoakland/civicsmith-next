@@ -385,6 +385,21 @@ export const Cases = casesObject({
     },
 
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "a document whose file an order withholds is told of in its place, by an entry of the docket that brings it too":
+    async (state, env) => {
+      const w = await world(state, env);
+      const of = await published(w);
+      const read = async () => (await page(w, { at: "case", case: of, edition: 1 })).documentsTaken;
+      const entry = await place(w, of, response("the minutes of the port board"));
+      assert.deepEqual(await read(), []);
+      const by = { case: of, entry: await place(w, of, ordered({ part: "entry", entry })) };
+      refused(await open(w, { at: "file", sha256: MINUTES }), "file_withheld", { order: by });
+      assert.deepEqual(await read(), [{ at: 0, withheld: by }]);
+      await place(w, of, unseal(by.entry));
+      assert.deepEqual(await read(), []);
+    },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
   "an opened seal that names what an order withholds is withheld whole, its week unsaid, by its digest too": async (
     state,
     env,

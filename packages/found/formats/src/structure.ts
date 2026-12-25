@@ -37,11 +37,11 @@ const none = (): Lists => ({ tables: [], named: [], images: [], links: [], envel
 const listsOf = (read: StructureStretch | DocumentStructure): Partial<StructureLists> =>
   "lists" in read ? read.lists : read;
 
-// What of an item may be long: its texts, names and addresses. What the last two hold is of the active list: an address
-// a file is fetched from, and the names in a macro project.
-const LONG = ["text", "url", "name", "target", "type", "author", "date", "initials"] as const;
+// What of an item may be long: its texts, names and addresses. What `link` and `macros` hold is of the active list: an address
+// a file is fetched from, and the names in a macro project; and of the envelope's, the sheet a hidden part is of.
+const LONG = ["text", "url", "name", "target", "type", "author", "date", "initials", "sheet"] as const;
 const LONG_LISTS = ["modules", "autoRun", "suspicious", "events"] as const;
-const WITHIN = ["link", "macros"] as const;
+const WITHIN = ["link", "macros", "hidden"] as const;
 
 /** The texts, names and addresses an item is made of, its places aside. */
 function wordsOf(item: object): string {

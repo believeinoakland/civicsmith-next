@@ -48,6 +48,10 @@ export const DOCKET_FORMAT: DocketFormat = "civicsmith-docket/1";
 
 export const DOCKET_ENTRY_MAX = 64 * 1024;
 
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+export const WITHDRAWN_RESPONSE =
+  "A response to this case was sent to its docket and was withdrawn before it was listed.";
+
 export const writeDocketEntry = (entry: DocketEntry): string => canonicalJson(entry as unknown as JsonValue);
 
 const digest: Shape<Sha256Hex> = when((value) => parseSha256(value).ok);
@@ -129,6 +133,12 @@ const body: Shape<EntryBody> = tagged<EntryBody, "kind">("kind", {
     summary: text,
   }),
   receipt: object({ kind: word("receipt"), ...listed, from, received: day, reason: text }),
+  response_withdrawn: object({
+    kind: word("response_withdrawn"),
+    ...listed,
+    withdrawn: day,
+    says: word(WITHDRAWN_RESPONSE),
+  }),
   new_edition: object({ kind: word("new_edition"), ...listed, newer: ordinal, whatChanged: some(text) }),
   disclosure: object({ kind: word("disclosure"), ...listed, says: text, captured: orNull(capture) }),
   outcome: object({

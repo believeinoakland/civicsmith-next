@@ -1564,6 +1564,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **698** [The published record is two packages in code, and what an order reaches is judged by the document](rulings/698.md). 25 December, a session, under Bob's delegation
 - **699** [A window of an entity's events is found by the days each event covers](rulings/699.md). 25 December, a session, under Bob's delegation
 - **700** [The inbox and the sources are two packages in code, and no part of an older copy brings back what was expunged](rulings/700.md). 25 December, a session, under Bob's delegation
+- **701** [`slice/docket-inbox` is started before its code, and passes on what `slice/docket` has](rulings/701.md). 25 December, a session, under Bob's delegation
+- **702** [A document of a published case is destroyed alone, in code](rulings/702.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

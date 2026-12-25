@@ -1,6 +1,6 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 14:04 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, what runs and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 14:32 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, what runs and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
 **Port #16 is about to stop, and Bob starts Port #17** in a new container. It tells this session when it has taken over. Bob is away since 25 December, about 06:13 UTC.
 
@@ -11,12 +11,12 @@ As of 25 December 2026, 14:04 UTC, kept by Arch #12. One page, replaced whole ea
 | Wave | Code on `main` | Code not there yet |
 |---|---|---|
 | 1 to 4 | all; last, capture's four pieces (667, item [694](rulings/694.md)) | |
-| 5 | `substrate/analysis` (648), `found/part-locks`, the users; `slice/public-docket` and `publication` (676, item [698](rulings/698.md)); `intake/inbox` and `sources` (680, item [700](rulings/700.md)) | publication's second landing (one document destroyed alone, `claude/w5-document-deletion`), then `w5-removed-shown`; `intake/source-parts` (`p3j3mz`), no folder |
+| 5 | `substrate/analysis` (648), `found/part-locks`, the users; `slice/public-docket` and `publication` (676, item [698](rulings/698.md)), and one document destroyed alone (686, item [702](rulings/702.md)); `intake/inbox` and `sources` (680, item [700](rulings/700.md)) | `w5-removed-shown` (687, open; its `ci` failed in `slice/import`'s tests at 14:26 UTC); `intake/source-parts` (`p3j3mz`), no folder |
 | 6 | `intake/file-safety`'s part (599), the starts, users and test worlds | `intake/text`, `interpretation`, `acquisition` |
 | 7 | the users of `slice/operations` (661) | `slice/operations`, `standing-acts`, `sweeps`; `slice/content` |
 | 8 | `found/row-changes` (`k4j3ry`), starts and users of both families | the pieces of `slice/following` and `slice/inquiry`; `slice/question-keeping` (`hsvq7f`), no folder |
 | 9 | `found/register-files` (`epffy2`; 673, item [696](rulings/696.md)); the start of `slice/contradiction-acts` | the pieces of all four families; `slice/import-keeping` (`353q5p`), no folder |
-| 10 | none | the docket's three (626, item [661](rulings/661.md)); `slice/docket-inbox` (`txae3x`) has its start on `claude/w10-docket-users`, finished; the other two aren't folded, on purpose |
+| 10 | the start of `slice/docket-inbox` (`txae3x`), the users and the test world (684, item [701](rulings/701.md)) | the docket's three (626, item [661](rulings/661.md)); the other two aren't folded, on purpose |
 | 11 | what it needs beneath (660) | `slice/understanding`; `reevaluation` (`we8618`) and `aspirations` (`h8rsqy`), no folder |
 | 12 | none | `slice/projects`; `project-stances` (`9hk1d7`) and `project-journal` (`a0xz54`), no folder |
 | 13 | none | `slice/case-preparation`; `case-evidence` (`54g6gd`) and `case-checks` (`1jgapv`), no folder; first `tiesMark`, `standingMark` and `originsMark` beneath |
@@ -35,13 +35,13 @@ The four cuts are before Bob ("With Bob", Cuts): should he decide otherwise, tha
 
 **Beside the waves,** the log of looks forgets what it took from a document that is expunged (678, item [697](rulings/697.md)), and `substrate/time` finds an entity's events by the days they cover (681, item [699](rulings/699.md)).
 
-**What the canon words as not built,** read against the code of 667, 676 and 680: `8fe7av` holds. `399deg` holds until publication's second landing, which retires it or leaves the owner's act to the docket. `wp95fe` is narrowed (`cnc4fzrha`) to three things: the note of what was done and why on an edition reached, which that landing builds; telling whoever would build on it (`slice/public-read`, `slice/import`); and the owner's act that lifts a refusal (`slice/docket-signing`). `71d1gb` is the docket's. `x6f6q1` and `jc4gqp` each leave out one unsigned fact that the code keeps, until `qpbfggyy6` is answered.
+**What the canon words as not built,** read against the code of 667, 676, 680 and 686: `8fe7av` holds. `399deg` is retired (`c3t4vvz9y`): 686 built it whole, the owner's act in `slice/docket` with it. `wp95fe` is narrowed to three things: why, on an edition from which an order only withholds, and telling whoever would build on one, both in 687 but for `slice/import`'s telling; and the owner's act that lifts a refusal (`slice/docket-signing`). When 687 has merged, narrow it to `slice/import`'s telling and that act. `71d1gb` is the docket's. `x6f6q1` and `jc4gqp` each leave out one unsigned fact that the code keeps, until `qpbfggyy6` is answered.
 
 ## Folds that wait
 
 All in `docs/canon-index/population/rulings/`. A fold sets an entry's whole text, so read the entry again first.
 
-- **For code, the docket's second** (wave 10), tried on a copy of the canon in memory: `fold-529-w10-docket-2-pieces-WAITS.json`. The porting session asks for it right before the pull request of the three pieces lands, never sooner. The first is applied (`c4xbxszcq`; `slice/docket-inbox` is `txae3x`). The second retires `71d1gb` and `399deg`: where publication's landing retired `399deg` already, take that op out. `slice/docket-signing` gets a new key, since a fold can't bring `7j5xwa` back. Narrow `wp95fe` with it, since the owner's act that lifts a refusal comes then.
+- **For code, the docket's second** (wave 10), tried on a copy of the canon in memory: `fold-529-w10-docket-2-pieces-WAITS.json`. The porting session asks for it right before the pull request of the three pieces lands, never sooner. The first is applied (`c4xbxszcq`; `slice/docket-inbox` is `txae3x`). The second retires `71d1gb`, and no longer `399deg`, which is gone. `slice/docket-signing` gets a new key, since a fold can't bring `7j5xwa` back. Narrow `wp95fe` with it, since the owner's act that lifts a refusal comes then.
 - **For an answer of Bob's, seven,** none tried; each only if he agrees as recommended:
   - `fold-683-norm-moved-WAITS.json` (`e2accy`): `q6nvarze9` and `qngg4eeww`, both. The title changes, and the lines that cite it with it.
   - `fold-686-one-judgment-WAITS.json` (`jd70fs`): `q4s27xpmw`.
@@ -58,8 +58,8 @@ A new family is folded by one worker, by the words in its page under `port/owed/
 
 ## To do first
 
-1. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. The last recorded are of 25 December, 04:53 UTC (items [606](rulings/606.md) and [607](rulings/607.md)); at 14:04 UTC there was none newer. Some 15 older ones there were judged on 24 December to need nothing.
-2. Next free item: 701. The decisions of every porting pull request merged up to 681 are numbered (581, 607, 610, 618, 642 and 655 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
+1. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. The last recorded are of 25 December, 04:53 UTC (items [606](rulings/606.md) and [607](rulings/607.md)); at 14:29 UTC there was none newer. Some 15 older ones there were judged on 24 December to need nothing.
+2. Next free item: 703. The decisions of every porting pull request merged up to 686 are numbered (581, 607, 610, 618, 642 and 655 hold none). 687 and 688, open at 14:31 UTC, each hold some; 688's correct item [694](rulings/694.md) (4). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
 
 ## With Bob
 
@@ -134,7 +134,7 @@ A new family is folded by one worker, by the words in its page under `port/owed/
   - `q1kgew5dq`: may a member take off a step what another added to it ([684](rulings/684.md) (5))
 
 **Documents and registers.** *Releases:* nothing that waits; it confirms what is built, or written on paper.
-  - `qrfn5ddzx`: may a web address alone be the reason for an act on a document, where it couldn't be taken out later
+  - `q4qrhvshn`: may a web address alone be the reason for an act on a document, where it couldn't be taken out later; it replaces `qrfn5ddzx`, closed ([694](rulings/694.md) (4))
   - `q04xw76cs`: is a ten-digit number in a budget or table dropped because it could be a telephone number
   - `qkz15nwk3`: may a small piece of a packed register's text, addresses and telephone numbers in it, be kept while it is read ([696](rulings/696.md) (2))
   - `q85w3kpdt`: an older file of a public register, brought in after a newer one, is refused ([646](rulings/646.md))

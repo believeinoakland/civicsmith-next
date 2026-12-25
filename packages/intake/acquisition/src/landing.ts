@@ -296,16 +296,22 @@ function besideOf({
     ],
     [
       "envelope",
-      lists.envelope.map((one) => ({
-        of: "envelope",
-        item: one.item,
-        change: one.item === "tracked-change" ? one.change : null,
-        place: plainly(one.place),
-        at: plainly(one.at),
-        author: one.author,
-        date: one.date,
-        text: one.text,
-      })),
+      lists.envelope.flatMap((one): BesideItem[] => {
+        // What a workbook hides is listed once its text is read, with the places it takes (`hidden.ts`).
+        if (one.item === "hidden-part") return [];
+        return [
+          {
+            of: "envelope",
+            item: one.item,
+            change: one.item === "tracked-change" ? one.change : null,
+            place: plainly(one.place),
+            at: plainly(one.at),
+            author: one.author,
+            date: one.date,
+            text: one.text,
+          },
+        ];
+      }),
     ],
     [
       "active",

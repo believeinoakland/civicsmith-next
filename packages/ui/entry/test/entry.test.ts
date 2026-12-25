@@ -93,12 +93,31 @@ test("a list or a name that could not be read is never said to be none", () => {
   assert.ok(!founding.includes("screen.setup.second-says"));
 });
 
+const LISTED = {
+  case: "c",
+  title: "T",
+  newest: 1,
+  publishedAt: "2026-12-24T00:00:00.000Z",
+  standing: { withdrawn: false, deletedBy: null, stamps: [] as readonly unknown[] },
+  firstReliedOn: null as unknown,
+  laterMissing: null as unknown,
+};
+
+// canon:krb8v7 — A published case is revised only as a new edition
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+test("the front page says beside a case that something later may be missing, and that a document in it was destroyed", () => {
+  const text = (one: object) =>
+    drawn(front, { readings: { team: UNREAD, cases: yes({ cases: [{ ...LISTED, ...one }] }) } }).text;
+  const later = { laterMissing: { numbers: "to_compare", since: "2026-12-24T00:00:00.000Z" } };
+  const destroyed = { standing: { ...LISTED.standing, stamps: [{ is: "document_deleted" }] } };
+  assert.ok(text(later).includes("to_compare") && !text({}).includes("to_compare"));
+  assert.ok(text(destroyed).includes("document_deleted") && !text({}).includes("document_deleted"));
+});
+
 // canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
 test("a published case says its first finding as the list gives it, or that an order withholds it", () => {
   const listed = (firstReliedOn: unknown) => {
-    const standing = { withdrawn: false, deletedBy: null };
-    const one = { case: "c", title: "T", newest: 1, publishedAt: "2026-12-24T00:00:00.000Z", standing, firstReliedOn };
-    return drawn(front, { readings: { team: UNREAD, cases: yes({ cases: [one] }) } });
+    return drawn(front, { readings: { team: UNREAD, cases: yes({ cases: [{ ...LISTED, firstReliedOn }] }) } });
   };
   assert.ok(listed("The bridge was not inspected.").text.includes("The bridge was not inspected."));
   assert.notDeepEqual(listed({ withheld: "o" }).keys, listed(null).keys);

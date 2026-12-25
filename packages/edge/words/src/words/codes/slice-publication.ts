@@ -9,6 +9,7 @@ type Met = Codes<
   | Publication.LinkAs
   | At<Publication.CaseArchives, "state">
   | At<Publication.FilePlace, "as">
+  | At<Publication.RemovedFrom, "conclusions">
 >;
 
 export const publication = vocabulary<Met>()({
@@ -22,5 +23,6 @@ export const publication = vocabulary<Met>()({
   written: "Ready",
   stopped: "Stopped",
   entry: "An entry of the docket",
+  unchanged: "This edition's conclusions weren't changed, though what it still carries may no longer support them.",
   captured_copy: "The copy an entry of the docket carries",
 });

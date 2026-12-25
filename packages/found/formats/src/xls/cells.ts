@@ -47,7 +47,62 @@ export type Survey = {
   /** How many cells stand off the grid or have a record too short to hold them, and how many records of several numbers
    * do not hold as many as they state. */
   readonly lost: number;
+  readonly hidden: Hidden;
 };
+
+/** What a sheet says of its hidden rows and columns: which are, the first and the last of each run one after the other,
+ * from zero, since a sheet of as many runs as rows takes much memory in any other form; and how many records of them are
+ * too short to tell. */
+export type Hidden = { readonly columns: Uint16Array; readonly rows: Uint16Array; readonly lost: number };
+const NONE_HIDDEN: Hidden = { columns: new Uint16Array(0), rows: new Uint16Array(0), lost: 0 };
+
+/** A sheet's hidden runs, its columns first. */
+export function hiddenRuns(hidden: Hidden): readonly HiddenRun[] {
+  const runs: HiddenRun[] = [];
+  for (const what of ["columns", "rows"] as const)
+    for (let at = 0; at < hidden[what].length; at += 2)
+      runs.push({ what, first: (hidden[what][at] ?? 0) + 1, last: (hidden[what][at + 1] ?? 0) + 1 });
+  return runs;
+}
+
+/** Gathers what a sheet's records say of its hidden rows and columns. */
+class HiddenRecords {
+  private readonly rows: Uint8Array;
+  private readonly columns = new Uint8Array(GRID_COLUMNS);
+  // Whether a row that no record tells of is hidden.
+  private rest = false;
+  private lost = 0;
+  constructor(rows: number) {
+    this.rows = new Uint8Array(rows);
+  }
+  record({ id, data }: Records): void {
+    const least = HIDING.get(id);
+    if (least === undefined) return;
+    if (data.length < least) this.lost++;
+    else if (id === ID.defaultRowHeight) this.rest = (u16(data, 0) & 2) !== 0;
+    else if (id === ID.row) {
+      const row = u16(data, 0);
+      // Of a row told of twice, one that says it is hidden counts.
+      if (row < this.rows.length) this.rows[row] = Math.max(this.rows[row] ?? 0, (u16(data, 12) & 0x20) !== 0 ? 2 : 1);
+    } else if ((u16(data, 8) & 1) !== 0) this.columns.fill(1, u16(data, 0), u16(data, 2) + 1);
+  }
+  get all(): Hidden {
+    const { rest, lost } = this;
+    const rows = runsOf(this.rows, (told) => told === 2 || (rest && told === 0));
+    return { columns: runsOf(this.columns, (told) => told === 1), rows, lost };
+  }
+}
+
+/** The runs of those that `is` holds for, the first and the last of each. */
+function runsOf(told: Uint8Array, is: (told: number) => boolean): Uint16Array {
+  const ends: number[] = [];
+  for (let at = 0; at < told.length; at++) {
+    if (!is(told[at] ?? 0)) continue;
+    if (at > 0 && is(told[at - 1] ?? 0)) ends[ends.length - 1] = at;
+    else ends.push(at, at);
+  }
+  return Uint16Array.from(ends);
+}
 
 // The cells held at once where a sheet's are not in order, one whose record is long counted as several: as many bytes of
 // a record take the room of a cell.
@@ -65,13 +120,19 @@ const SINGLE: ReadonlyMap<number, number> = new Map([
   [ID.boolErr, 8],
   [ID.formula, 22],
 ]);
+/** The records that say what is hidden, each with the least bytes that say it. */
+const HIDING: ReadonlyMap<number, number> = new Map([
+  [ID.row, 14],
+  [ID.colInfo, 10],
+  [ID.defaultRowHeight, 2],
+]);
 /** How many whole numbers a record of several holds, after its row and first column and before its last. */
 const numbersIn = (data: Uint8Array): number => Math.max(0, Math.floor((data.length - 6) / 6));
 
 /** Whether the kind of substream found is one that holds cells. */
 const holdsCells = (kind: number): boolean => kind === KIND.sheet || kind === KIND.macro;
 
-/** Counts a sheet's cells without reading what they hold. */
+/** Counts a sheet's cells without reading what they hold, and tells what of it is hidden. */
 export async function survey(
   book: Book,
   sheet: XlsSheet,
@@ -79,6 +140,7 @@ export async function survey(
 ): Promise<Survey | DocumentRefusal> {
   const rows = new Uint32Array(gridRows(book.texts));
   const used = { row: 0, column: 0 };
+  const hidden = new HiddenRecords(rows.length);
   let ordered = true;
   let last = -1;
   let lost = 0;
@@ -96,7 +158,9 @@ export async function survey(
   };
   const walked = await walkSubstream(
     recordsOf(book, sheet),
-    ({ id, data }) => {
+    (r) => {
+      const { id, data } = r;
+      hidden.record(r);
       const row = u16(data, 0);
       const column = u16(data, 2);
       const least = SINGLE.get(id);
@@ -117,7 +181,7 @@ export async function survey(
   if (walked.head.kind === KIND.globals) return malformed(sheet.part);
   // A chart's substream keeps a copy of the figures it draws, which are no cells of the workbook's.
   if (!holdsCells(walked.head.kind))
-    return { ordered: true, used: { row: 0, column: 0 }, parts: [], cut: walked.cut, lost: 0 };
+    return { ordered: true, used: { row: 0, column: 0 }, parts: [], cut: walked.cut, lost: 0, hidden: NONE_HIDDEN };
   const parts: [number, number][] = [];
   if (!ordered)
     for (let first = 0, row = 0, count = 0; row < used.row; row++) {
@@ -127,7 +191,7 @@ export async function survey(
       first = row + 1;
       count = 0;
     }
-  return { ordered, used, parts, cut: walked.cut, lost };
+  return { ordered, used, parts, cut: walked.cut, lost, hidden: hidden.all };
 }
 
 /** What a walk of a sheet's cells is asked: to spell their formulas; to give each cell, a row at a time and in order;
@@ -139,9 +203,8 @@ export type CellsAsked = {
   breathe?(): Promise<void>;
 };
 
-/** What a walk told beyond the cells: how many were stated again, the later one being the cell's; and the rows and
- * columns that are hidden. */
-export type CellsWalked = { readonly ok: true; readonly again: number; readonly hidden: readonly HiddenRun[] };
+/** What a walk told beyond the cells: how many were stated again, the later one being the cell's. */
+export type CellsWalked = { readonly ok: true; readonly again: number };
 
 /** Gives a sheet's cells in the order of its rows and columns. */
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
@@ -155,7 +218,6 @@ export async function walkCells(
   if (surveyed.used.row === 0) return onePass(book, sheet, asked, null, () => {});
   if (surveyed.ordered) return onePass(book, sheet, asked, null, give);
   let again = 0;
-  let hidden: readonly HiddenRun[] = [];
   for (const part of surveyed.parts) {
     // By their places, so of a cell stated again and again only the last is held.
     const cells = new Map<number, Cell>();
@@ -170,14 +232,13 @@ export async function walkCells(
     });
     if (held.refusal !== null) return held.refusal;
     if (!walked.ok) return walked;
-    hidden = walked.hidden;
     for (const at of [...cells.keys()].sort((a, b) => a - b)) {
       const cell = cells.get(at);
       if (cell !== undefined) give(cell);
     }
     if (asked.stop?.() === true) break;
   }
-  return { ok: true, again, hidden };
+  return { ok: true, again };
 }
 
 /** What several cells share: the kind of its record, a formula moved to each, an array's or a table's; the record's
@@ -201,10 +262,6 @@ async function onePass(
   const book = ownOf(workbook, sheet);
   const { texts } = book;
   const lastRow = gridRows(texts);
-  const hiddenRows = new Set<number>();
-  const shownRows = new Set<number>();
-  const hiddenColumns = new Set<number>();
-  let restHidden = false;
   // What the walk keeps to its end: the masters, and what the sheet's own links lead to.
   const held = new Taken();
   const own = new Links(
@@ -330,16 +387,6 @@ async function onePass(
         case ID.boolErr:
           add(row, column, style, { is: data[7] === 0 ? "boolean" : "error", n: data[6] ?? 0 });
           return undefined;
-        case ID.row:
-          ((u16(data, 12) & 0x20) !== 0 ? hiddenRows : shownRows).add(row);
-          return undefined;
-        case ID.defaultRowHeight:
-          restHidden = (row & 2) !== 0;
-          return undefined;
-        case ID.colInfo:
-          if ((u16(data, 8) & 1) !== 0)
-            for (let at = row; at <= column && at < GRID_COLUMNS; at++) hiddenColumns.add(at);
-          return undefined;
         case ID.externSheet:
           own.externSheet(data);
           return undefined;
@@ -356,9 +403,7 @@ async function onePass(
   if (held.refusal !== null) return held.refusal;
   if (walked === null) return malformed(sheet.part);
   if (!walked.ok) return walked;
-  // Where every row is hidden that says nothing of itself, one that says nothing is.
-  if (restHidden) for (let row = 0; row < lastRow; row++) if (!shownRows.has(row)) hiddenRows.add(row);
-  return { ok: true, again: 0, hidden: [...runsOf("columns", hiddenColumns), ...runsOf("rows", hiddenRows)] };
+  return { ok: true, again: 0 };
 
   async function stringOf(r: Records): Promise<string | null> {
     const { data } = r;
@@ -395,16 +440,6 @@ function textOf(book: Book, data: Uint8Array, style: number, runs: boolean): Hel
 }
 
 const rangeOf = (data: Uint8Array): string => rangeName(u16(data, 0), data[4] ?? 0, u16(data, 2), data[5] ?? 0);
-
-function runsOf(what: HiddenRun["what"], all: ReadonlySet<number>): HiddenRun[] {
-  const runs: { what: HiddenRun["what"]; first: number; last: number }[] = [];
-  for (const one of [...all].sort((a, b) => a - b)) {
-    const last = runs.at(-1);
-    if (last !== undefined && last.last === one) last.last = one + 1;
-    else runs.push({ what, first: one + 1, last: one + 1 });
-  }
-  return runs;
-}
 
 /** A number packed into four bytes (MS-XLS 2.5.217): the high half of one, or a whole number, either of them a hundred
  * times the number meant. */

@@ -9,6 +9,7 @@ import {
   type DeletionGround,
   type Delivered,
   type EditionRef,
+  type EditionStanding,
   editionStanding,
   entryKeys,
   type OrderRef,
@@ -21,6 +22,7 @@ import type {
   Naming,
   PublishedCase,
   PublishedLink,
+  RemovingStamp,
   RestingDocument,
   ShownDocument,
   WithheldLink,
@@ -154,6 +156,30 @@ export const publishedEdition: typeof Contract.publishedEdition = (publication, 
     links: linksOf(kernel, ref, standing),
     standing: editionStanding(kernel.start.docket, ref),
   });
+};
+
+/** The stamps by which something is taken now from an edition that stands. */
+const removing = ({ stamps, withheld }: EditionStanding): readonly RemovingStamp[] =>
+  stamps.filter(
+    (one): one is RemovingStamp =>
+      one.is === "document_deleted" ||
+      (one.is === "ordered" && withheld.some(({ by }) => by.case === one.by.case && by.entry === one.by.entry)),
+  );
+
+// canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+export const removedFrom: typeof Contract.removedFrom = (publication, ref) => {
+  const kernel = Kernel.of(publication);
+  if (editionRow(kernel, ref) === null) return refuse("edition_unknown");
+  const { docket } = kernel.start;
+  const standing = editionStanding(docket, ref);
+  const [first, ...rest] = standing.deletedBy === null ? removing(standing) : [];
+  if (first === undefined) return accept(null);
+  let next: number | null = null;
+  for (let edition = standing.newest ?? ref.edition; next === null && edition > ref.edition; edition--) {
+    const later = editionStanding(docket, { case: ref.case, edition });
+    if (later.deletedBy === null && !later.withdrawn && removing(later).length === 0) next = edition;
+  }
+  return accept({ by: [first, ...rest], conclusions: "unchanged", next });
 };
 
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence

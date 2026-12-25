@@ -2,11 +2,17 @@
 // Which finding stands where, and the words themselves, are read from the document as it was signed, and nothing of it
 // leaves here but through the order that would withhold its path.
 import { ratifyStatement, sha256Hex } from "@civicsmith/found-signatures";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { againstBar, type Bar } from "@civicsmith/slice-basis";
 import { type CaseDocument } from "@civicsmith/slice-case-document";
 import { readCaseFilePath } from "@civicsmith/slice-case-judging";
-import { type EditionRef, type OrderRef, type Withholding } from "@civicsmith/slice-public-docket";
+import {
+  type EditionRef,
+  type OrderRef,
+  orderOverFiles,
+  type PublicDocket,
+  type Withholding,
+} from "@civicsmith/slice-public-docket";
 import {
   editionAsSigned,
   editionsOf,
@@ -16,7 +22,15 @@ import {
   type PublishedEdition,
   publishedEdition,
 } from "@civicsmith/slice-publication";
-import type { BarShown, Deleted, EditionShown, FindingOpening, StrengthShown, Withheld } from "../contract.ts";
+import type {
+  BarShown,
+  Deleted,
+  DocumentTaken,
+  EditionShown,
+  FindingOpening,
+  StrengthShown,
+  Withheld,
+} from "../contract.ts";
 import { must } from "./outcome.ts";
 
 /** Whether a path of a document is another, or stands beneath it. */
@@ -232,6 +246,31 @@ export class Shown {
     }
     const { key, question } = this.#statedOf(of.finding);
     return this.at(...key, question);
+  }
+
+  /** Each document that can't be had from the edition now, by its place. An order may name one by an entry that brings it
+   *  too, or by another edition's fingerprint of it, so its own files are asked after, and never the order's parts. */
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  documentsTaken(docket: PublicDocket): readonly DocumentTaken[] {
+    if (this.#signed === null || this.at("materials") !== null) return [];
+    const { case: of, standing } = this.edition;
+    const files = this.#signed.materials.map(({ sha256, travels }): readonly Sha256Hex[] =>
+      "copy" in travels ? [sha256, travels.copy] : [sha256],
+    );
+    const isAnyWithheld = orderOverFiles(docket, files.flat()) !== null;
+    return files.flatMap((its, at) => {
+      const orders = isAnyWithheld ? its.flatMap((one) => orderOverFiles(docket, [one])?.by ?? []) : [];
+      const by = placedFirst(this.edition, orders) ?? orders[0];
+      return [
+        ...standing.stamps.flatMap((one) =>
+          one.is === "document_deleted" && one.material === its[0]
+            ? [{ at, deleted: { case: of, entry: one.entry } }]
+            : [],
+        ),
+        ...(by === undefined ? [] : [{ at, withheld: by }]),
+      ];
+    });
   }
 
   /** The order that withholds the finding's key or the document's digest that a path of the case file is made with, or

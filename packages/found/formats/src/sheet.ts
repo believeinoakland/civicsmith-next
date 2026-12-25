@@ -1,7 +1,7 @@
 // What a spreadsheet reader gives for each cell it walks, whatever the format: its address, its text and kind as the
 // file stores them, its formula, and why its text is undetermined. The readers call `onCell` in the sheet's order.
 
-import type { CellKind, CellUndeterminedCode } from "../contract.ts";
+import type { CellKind, CellUndeterminedCode, HiddenPart, SheetState } from "../contract.ts";
 
 /** One cell that holds a value or a formula. */
 export type WalkedCell = {
@@ -22,9 +22,35 @@ export type WalkedCell = {
 /** A run of hidden rows or columns of a sheet, 1-based and inclusive. */
 export type HiddenRun = { readonly what: "rows" | "columns"; readonly first: number; readonly last: number };
 
-/** What a sheet's walk found besides its cells: its hidden runs, and its part's root element (an XLSX macro sheet's is
- * `macrosheet`). */
-export type SheetWalk = { readonly hidden: readonly HiddenRun[]; readonly root: string };
+/** Makes runs of the hidden rows and columns of a sheet, the rows told in order and so the columns, those that adjoin one
+ * run. `begins` is given each as it begins, and a run goes on until the next one of its kind does. */
+export class HiddenRuns {
+  private readonly begins: (run: HiddenRun) => void;
+  private readonly going = new Map<HiddenRun["what"], { readonly first: number; last: number }>();
+  constructor(begins: (run: HiddenRun) => void) {
+    this.begins = begins;
+  }
+  add(what: HiddenRun["what"], first: number, last: number): void {
+    const going = this.going.get(what);
+    if (going !== undefined && going.last + 1 === first) {
+      going.last = last;
+      return;
+    }
+    const run = { what, first, last };
+    this.going.set(what, run);
+    this.begins(run);
+  }
+}
+
+/** What of a sheet is hidden: the sheet itself, then its runs. */
+export const hiddenParts = ({ name, state }: SheetState, runs: readonly HiddenRun[]): readonly HiddenPart[] => [
+  ...(state === "visible" ? [] : [{ sheet: name, what: "sheet", state } as const]),
+  ...runs.map((run) => ({ sheet: name, ...run })),
+];
+
+/** What a sheet's walk found besides its cells: its hidden runs, how many hidden rows and columns have no place that can
+ * be told, and its part's root element (an XLSX macro sheet's is `macrosheet`). */
+export type SheetWalk = { readonly hidden: readonly HiddenRun[]; readonly untold: number; readonly root: string };
 
 /** The functions whose value changes without their inputs changing; a formula that calls one is volatile. */
 const VOLATILE = /(?:^|[^A-Za-z0-9_.])(?:NOW|TODAY|RAND|RANDBETWEEN|RANDARRAY|OFFSET|INDIRECT|INFO|CELL)\s*\(/i;
