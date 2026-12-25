@@ -74,10 +74,11 @@ export const FILES = table("file", WORKING, (t) => [
 
 const left = (name: string) => table(name, WORKING, (t) => [sql`CREATE TABLE ${t} (sha256 TEXT PRIMARY KEY)`]);
 
-/** The files given for the copies this restoration was begun with before, which may lie in their store, by each store a
- *  file may leave: those the copy at last put back does not hold are removed before a row of it is written. */
+/** The files given for the copies this restoration was begun with before, which may lie in their store, by each store:
+ *  those the copy at last put back does not hold are removed before a row of it is written. */
 export const LEFT = [
   ["captured", left("left")],
+  ["published", left("left_published")],
   ["imported", left("left_imported")],
 ] as const;
 

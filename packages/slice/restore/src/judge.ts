@@ -13,6 +13,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type CopyNotEmpty,
   deleteFile,
+  deleteUnnamedFile,
   type FilesUnavailable,
   openRestoration,
   readFile,
@@ -102,7 +103,7 @@ function begin(state: RestoreState, ctx: CallContext): Answer {
 const REMOVED_AT_ONCE = 200;
 
 // Removes what the copies given up on the way left and this one does not hold, so much at a time, then opens the copy.
-// A published file stays: it is of an edition, which nothing removes.
+// A published one too: the edition may have lost it for cause since that copy, and none here names it.
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 async function ready(state: RestoreState, ctx: CallContext, run: Run, verdict: ExportVerdict): Promise<Answer> {
@@ -118,7 +119,8 @@ async function ready(state: RestoreState, ctx: CallContext, run: Run, verdict: E
     // Begun again meanwhile with another copy, that one judges for itself what it holds.
     const now = openRun(state.query);
     if (!now.ok || now.value.fingerprint !== run.fingerprint) break;
-    const removed = await deleteFile(state.start[files], sha256);
+    const remove = files === "published" ? deleteUnnamedFile : deleteFile;
+    const removed = await remove(state.start[files], sha256);
     if (!removed.ok) return refuse("files_unavailable");
     must(
       state.write(ctx, (_tx, query) => accept(query(sql`DELETE FROM ${table} WHERE sha256 = ${sha256}`))),

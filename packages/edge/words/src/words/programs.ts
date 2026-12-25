@@ -365,7 +365,7 @@ export const TEAM_COPY = {
   "misfit.table_newer": "This part of the record comes from a newer release: {what}",
   "misfit.table_not_rebuilt": "This part of the record can't be put back: {what}",
   "misfit.table_repeated": "The copy names this part of the record twice: {what}",
-  "empty.never_leaves": "This will be empty, because it is never copied out: {what}",
+  "empty.never_leaves": "This will be empty, because it isn't copied out: {what}",
   "empty.in_part": "Only some of this will be there: {what}",
   "empty.unstated": "The copy does not say what became of this: {what}",
   "empty.withheld": "This will be empty, because the copy was made without it: {what}",

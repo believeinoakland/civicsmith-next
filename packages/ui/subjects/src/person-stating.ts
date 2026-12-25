@@ -70,6 +70,8 @@ const OF_AN_OFFICE: readonly Stated[] = [
 const OF_AN_ORGANIZATION: readonly Stated[] = [
   { line: "part_of", end: ORGANIZATIONS },
   { line: "oversees", end: ORGANIZATIONS },
+  // canon:kvrsbe — An obligor that is not a government body names the public body it acts for and the office that enforces the duty
+  { line: "acts_for", end: ORGANIZATIONS },
   { line: "funds", end: null },
   { line: "owns_interest_in", end: null },
   { line: "successor_of", end: ORGANIZATIONS },

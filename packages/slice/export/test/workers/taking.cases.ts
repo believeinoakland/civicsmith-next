@@ -36,6 +36,7 @@ import {
   PROBE,
   PROBE_READINGS,
   refusedWith,
+  remove,
   SECRET,
   TABLES,
   table,
@@ -120,6 +121,22 @@ export const Cases = casesObject({
     refusedWith(await page("nothing"), "table_unknown");
     refusedWith(await page("bulk", "meaning"), "table_unknown");
     refusedWith(await page("bulk", "nowhere"), "table_unknown");
+  },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "a table that leaves only locked is named by the copy with its class, and hands over none": async (s, env) => {
+    const links = table("links", "leaves_locked", ["id"], "id TEXT PRIMARY KEY, said TEXT");
+    const w = await world(s, env, { name: "kept-back", tables: [...TABLES, links] });
+    await fill(w);
+    write(w, sql`INSERT INTO ${links} (id, said) VALUES ('one', 'who gave it'), ('gone', 'who gave it')`);
+    await remove(w, links, { id: "gone" });
+    const holder = await (await Holder.begin(w)).everything();
+    const place = { scope: "corpus", owner: PROBE, table: "links" } as const;
+    refusedWith(await act(w, takePage, { export: holder.export, ...place, index: 0 }), "rows_withheld");
+    await holder.make();
+    const { manifest } = await wrote(w, makeManifest, { export: holder.export });
+    assert.deepEqual(named(manifest.tables).get("links"), { ...place, carried: "none", class: "leaves_locked" });
+    assert.equal(manifest.counts.markers, 0);
   },
 
   // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
