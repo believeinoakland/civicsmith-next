@@ -40,7 +40,7 @@ import {
 import { isTold, runIn, type State, seesDocument, seesPurpose, textStands } from "./state.ts";
 import { digestAt, placeHeld, statedShown, writeStated } from "./stated.ts";
 import { PROPOSAL, PROPOSAL_TEXT, READING_ASK } from "./tables.ts";
-import { accept, must, refuse, shows, writtenOf } from "./values.ts";
+import { accept, must, reasonOf, refuse, shows } from "./values.ts";
 
 type Purpose = C.PartsToInterpret["for"];
 
@@ -356,7 +356,7 @@ export async function stateRun(state: State, ctx: CallContext, { document, justi
   if (!form.ok) return form;
   const text = textRead(state, ctx, document);
   if (!text.ok) return text;
-  const reason = writtenOf(justification);
+  const reason = reasonOf(justification);
   if (!reason.ok) return reason;
   const of = { state, ctx, document, text: text.value };
   const judged = "data" in says ? judgeData(of, says.data) : judgeNames(of, says.names);

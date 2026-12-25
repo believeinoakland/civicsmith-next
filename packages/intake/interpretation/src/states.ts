@@ -1,5 +1,5 @@
 // Which documents hold the same data, in an earlier or a later state: worked out at each call, from what members stated.
-import { type FigureStanding, figureStandings } from "@civicsmith/found-calc";
+import type { FigureStanding } from "@civicsmith/found-calc";
 import { canonicalExtent } from "@civicsmith/found-passages";
 import type { InformationId } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -121,19 +121,26 @@ function sameIn(whom: Whom, data: readonly Held[]): readonly Same[] {
 }
 
 type Told = C.DataState["state"];
-/** How far on a standing is; `null` where none is told. */
-const placeOf = (standing: C.StandingTold | FigureStanding): number | null => {
-  const is = typeof standing === "string" ? standing : standing.is;
-  const place = is === "undetermined" ? -1 : figureStandings.indexOf(is as FigureStanding);
-  return place < 0 ? null : place;
+/** Whether data of each standing is settled; `null` where none is told. */
+const SETTLED: Readonly<Record<FigureStanding | Extract<C.StandingTold, string>, boolean | null>> = {
+  partial: false,
+  preliminary: false,
+  final: true,
+  amended: true,
+  undetermined: null,
+  several: null,
+  not_stated: null,
+  not_read: null,
 };
-/** How another document's state stands to the one asked of, whose own standing is `mine`: by the standings, whatever the
- *  dates say, and by the dates where the standings are alike. */
+const isSettled = (standing: C.StandingTold | FigureStanding): boolean | null =>
+  SETTLED[typeof standing === "string" ? standing : standing.is];
+/** How another document's state stands to the one asked of, which is settled as `mine` says: settled data is the more
+ *  final, whatever the dates say, and the dates decide where both are settled or neither is. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
-function stateBy(mine: number | null, theirs: number | null, dated: Told): Told {
+function stateBy(mine: boolean | null, theirs: boolean | null, dated: Told): Told {
   if (mine === null || theirs === null) return "undetermined";
   if (mine === theirs) return dated;
-  return theirs > mine ? "later" : "earlier";
+  return theirs ? "later" : "earlier";
 }
 
 type Holder = {
@@ -170,14 +177,14 @@ function once<T>(answer: (document: string) => T): (document: string) => T {
   };
 }
 
-/** The states of each thing measured, `mine` being how far on the one asked of is. A document that holds several of them
- *  is seen, dated and has its words looked at once for all. */
+/** The states of each thing measured, `mine` being whether the one asked of is settled. A document that holds several of
+ *  them is seen, dated and has its words looked at once for all. */
 function statesOf(
   state: State,
   ctx: CallContext,
   whom: Whom,
   asked: Id<string> | null,
-  things: readonly { readonly same: Same; readonly mine: number | null }[],
+  things: readonly { readonly same: Same; readonly mine: boolean | null }[],
 ): readonly C.StatesOfData[] {
   const sees = once((document) => seesDocument(state, ctx, document));
   const each = things.map(({ same, mine }) => ({ same, mine, holders: holding(state, whom, sees, same, asked) }));
@@ -200,7 +207,7 @@ function statesOf(
     const [may, not]: [Holder[], Holder[]] = [[], []];
     for (const one of holders) {
       const dated = datedOf(one.document);
-      const mayBeLater = [...one.standings].some((is) => stateBy(mine, placeOf(is), dated) === "later");
+      const mayBeLater = [...one.standings].some((is) => stateBy(mine, isSettled(is), dated) === "later");
       (mayBeLater ? may : not).push(one);
     }
     const later: C.DataState[] = [];
@@ -210,7 +217,7 @@ function statesOf(
       const standing = standingIn(heldBy(document).filter((held) => isWanted(wanted, held)));
       if (standing === "not_read") return;
       const dated = datedOf(document);
-      const told = { document, state: stateBy(mine, placeOf(standing), dated), dated, standing };
+      const told = { document, state: stateBy(mine, isSettled(standing), dated), dated, standing };
       if (told.state === "later") later.push(told);
       else others.set(one, told);
     };
@@ -233,12 +240,12 @@ export const statesOfData: typeof C.statesOfData = (interpreting, ctx, asked) =>
     const use = inUse(state, ctx, document);
     if (!use.ok) return use;
     const own = sameIn(whom, dataOf(state, ctx, document, null));
-    const things = own.map((same) => ({ same, mine: placeOf(standingIn(same.data)) }));
+    const things = own.map((same) => ({ same, mine: isSettled(standingIn(same.data)) }));
     return accept(statesOf(state, ctx, whom, document, things));
   }
   const { measures, period, standing } = asked.described;
   const subjects = measures === null ? null : subjectsOf(whom, measures.of);
   if (measures === null || period === null || subjects === null) return accept([]);
   const same = { measures, period, subjects, data: [] };
-  return accept(statesOf(state, ctx, whom, null, [{ same, mine: placeOf(standing) }]));
+  return accept(statesOf(state, ctx, whom, null, [{ same, mine: isSettled(standing) }]));
 };

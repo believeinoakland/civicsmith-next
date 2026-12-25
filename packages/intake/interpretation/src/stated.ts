@@ -15,7 +15,7 @@ import { dropWords, writeWords } from "./names.ts";
 import { placeAfter, positionAt } from "./positions.ts";
 import { enteredAt, isTold, runIn, type State, seesDocument, textStands, unitsAt } from "./state.ts";
 import { STATED, STATED_OWED, STATED_TEXT } from "./tables.ts";
-import { accept, limitOf, must, refuse, writtenOf } from "./values.ts";
+import { accept, limitOf, must, reasonOf, refuse } from "./values.ts";
 
 // ---- the document's words at a place now ----
 
@@ -301,7 +301,7 @@ export async function withdrawRun(state: State, ctx: CallContext, asked: { state
   const row = rowAt(state, asked.stated);
   if (row === undefined || row.by_actor !== ctx.caller || !seesDocument(state, ctx, String(row.document)))
     return refuse("stated_unknown");
-  const reason = writtenOf(asked.reason);
+  const reason = reasonOf(asked.reason);
   if (!reason.ok) return reason;
   const document = String(row.document);
   // One withdrawn before stays as it was withdrawn then.

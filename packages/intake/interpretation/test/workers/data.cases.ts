@@ -226,6 +226,32 @@ export const Cases = casesObject({
       await w.entity("body", CITY);
       assert.deepEqual(await none({}), []);
     },
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  "of two settled states, and of two unsettled ones, the later is told by the documents' dates alone": async (
+    durable,
+    env,
+  ) => {
+    const w = await world(durable, env, { text: true });
+    await w.entity("institution", CITY);
+    const preliminary = await held(w, "Unofficial results", "preliminary");
+    const partial = await held(w, "First precincts", "partial");
+    const amended = await held(w, "Amended Statement of the Vote", "amended");
+    const certified = await held(w, "Certified Statement of the Vote", "final");
+    const told = async () => {
+      const [ofAmended, ofPreliminary] = [
+        brief(await states(w, "ann", { document: amended })),
+        brief(await states(w, "ann", { document: preliminary })),
+      ];
+      const about = (list: typeof ofAmended, one: string) => list.find(([document]) => document === one)?.[1];
+      return [about(ofAmended, certified), about(ofPreliminary, partial)];
+    };
+    assert.deepEqual(await told(), ["undetermined", "undetermined"]);
+    await dated(w, preliminary, "2026-11-04");
+    await dated(w, partial, "2026-11-10");
+    await dated(w, amended, "2026-11-20");
+    await dated(w, certified, "2026-12-01");
+    assert.deepEqual(await told(), ["later", "later"]);
+  },
   // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
   // canon:m3nb22 — A count is a disclosure
   "a later state that the call may not see changes nothing in what it is told": async (durable, env) => {

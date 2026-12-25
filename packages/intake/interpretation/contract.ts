@@ -1168,7 +1168,9 @@ export const declineReading: Op<
 /** Takes a document, what the member says it names, or says of the data it holds, and what justifies it, such as an interview with an authority, and
  *  holds it as their assertion, answering it: its standing is theirs, never this copy's. Its quotes are held to the
  *  document's words as a proposal's are. Admitted to a session of a member who holds contribute, at the reasoned rung,
- *  the justification being the reason. */
+ *  the justification being the reason; one that begins with a web address is refused, since no cut of an address reaches
+ *  it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:62xrte — A reading a caller carries in is the caller's assertion, with the caller's standing
 export const stateReading: Op<
   { readonly document: string; readonly justification: string } & (
@@ -1199,7 +1201,9 @@ export type StatedWithdrawn = Omit<StatedReading, "holds"> & { readonly holds: S
 
 /** Takes a stated reading of the caller's and a reason, and withdraws it, whether or not its document is in use; it
  *  stays readable, marked. Names already resolved from it stay with `substrate/entities`, where each can be disputed.
- *  Admitted to a member's session, at the reasoned rung. */
+ *  A reason that begins with a web address is refused, since no cut of an address reaches it. Admitted to a member's
+ *  session, at the reasoned rung. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const withdrawStated: Op<
   { readonly stated: string; readonly reason: string },
   StatedWithdrawn,
@@ -1263,9 +1267,10 @@ export type DataDescribed = {
 /** Another document that holds the same data, and how settled it says that is. `dated` is whether it is the later or the
  *  earlier by the two documents' own dates (`statedOrder` of `substrate/time`), which data only described has none of.
  *  `state` is `later` where it holds the data in a later or more final state, and `earlier` where the one asked of does.
- *  The standings decide it first, whatever the dates say: one further on in `figureStandings` of `found/calc` is the more
- *  final. Only where the standings are told and alike do the dates decide. It is `undetermined`, and nobody is to be held
- *  up by it, where either standing isn't told, or where the standings are alike and the order of the dates isn't told. */
+ *  Data said to be `final` or `amended` is the more final beside data said to be `partial` or `preliminary`, whatever the
+ *  dates say. Where both are of the first two, or both of the last two, the dates decide. It is `undetermined`, and
+ *  nobody is to be held up by it, where either standing isn't told, or where the dates should decide and their order
+ *  isn't told. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 export type DataState = {
