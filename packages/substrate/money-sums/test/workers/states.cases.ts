@@ -85,7 +85,8 @@ export const Cases = casesObject({
         const [check] = await looked(w, contractChecks, { contract, chosen });
         assert.ok(check !== undefined);
         assert.deepEqual([sum.chosen, check.chosen], [chosen ?? NOTHING, chosen ?? NOTHING]);
-        const why = (leftOut: readonly { readonly fact: string; readonly why: string }[]) => Object.fromEntries(leftOut.map((one) => [one.fact, one.why]));
+        const why = (leftOut: readonly { readonly fact: string; readonly why: string }[]) =>
+          Object.fromEntries(leftOut.map((one) => [one.fact, one.why]));
         assert.deepEqual(why(check.leftOut), why(sum.leftOut));
         const { chosen: read, paid: side } = value(
           reader.money(w.ctx.ann, contract as never, chosen as MoneyChosenAsked | null),
