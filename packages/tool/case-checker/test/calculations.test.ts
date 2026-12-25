@@ -270,7 +270,8 @@ test("a recipe that counts business days and joins on identifiers is made again 
   assert.deepEqual(parts(bad.answer), [{ on: "input", input: "parcel" }]);
 });
 
-// canon:pmnrez — An older case document is read in the form it was signed in
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+// canon:jfn9af — A result is keyed by recipe, inputs and method version together
 test("a recipe of the later method that combines rows over fiscal years is made again under it", async () => {
   const paid: TableInput = {
     fields: [

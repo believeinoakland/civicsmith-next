@@ -176,8 +176,9 @@ export const calculationKey = (
 
 /** A jurisdiction that knows nothing but which days are closed, on which day a week begins and on which day each body's
  *  fiscal year does. A year whose closed days it does not list is one the engine finds uncovered, once it is asked of a
- *  day that is not closed every week. A body whose year could not be told is withheld by name, as profiles
- *  that differ on it withhold it. */
+ *  day that is not closed every week. A body whose year could not be told is withheld by name, as profiles that differ
+ *  on it withhold it, and stands with no day its year begins on: one that doesn't stand there at all is given every
+ *  body's year. */
 const knowing = (
   calendar: WorkingCalendar | null,
   weekBegins: Weekday | null,
@@ -198,9 +199,7 @@ const knowing = (
           }),
       ...(weekBegins === null ? {} : { week_start: { day: weekBegins } }),
       // By which of its two calendar years it is named is in no result, so a case doesn't state it.
-      fiscal_year: fiscalYears.flatMap(({ body, start }) =>
-        start === null ? [] : [{ body, start, named_by: "start" }],
-      ),
+      fiscal_year: fiscalYears.map(({ body, start }) => ({ body, start: start ?? "", named_by: "start" })),
     },
     conflicts: fiscalYears.flatMap(({ body, start }) =>
       start === null ? [{ code: "fiscal_year", at: `fiscal_year[${body}]`, values: [] }] : [],

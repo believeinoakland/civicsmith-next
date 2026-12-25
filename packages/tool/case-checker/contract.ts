@@ -68,7 +68,9 @@ import { CHECKER_VERSIONS as CHECKER_VERSIONSImpl } from "./src/versions.ts";
 
 // ---- the versions it holds ----
 
-/** The checker's own version, raised by every change that could change an answer. */
+/** The checker's own version, raised by every change that could change an answer once a first case is signed. Until
+ *  then version 1 is open, as version 1 of the publication checks and of the case file's format is. */
+// canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
 export type CheckerVersion = "civicsmith-checker/1";
 
 /** The checker's own version, and every version it holds: of the case file's format, the grading method, the
@@ -702,7 +704,8 @@ export type CheckState =
  *  A file that is missing is said to be, never judged as if it differed, and nothing is judged from an altered one,
  *  with two exceptions: a photo's copy, by step 4, and the case document, which is named as altered, so that no finding
  *  recreates, and is still judged by every step, as the text given. The same `given`, keys and `heldBytes` give the
- *  same answer from the same version of the checker, however often the check paused. Never throws. */
+ *  same answer from the same version of the checker, once that version is no longer open, however often the check
+ *  paused. Never throws. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file

@@ -802,8 +802,9 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *    file came from and when, and since when a row no longer stands. The rest of its text is not in the document, and a
  *    sentence that leans on it needs a leg or a passage that quotes it;
  *  - a calculation: its question, terms and period, the figures it was given and what it came to, as printed, with how
- *    many rows were set aside and how many withdrawn money facts were left out, where any were, and that it was given
- *    transfers between funds where it was; a workbook's results being the values of the cells it names;
+ *    many rows were set aside, how many each step left out of the periods asked for and why, and how many withdrawn
+ *    money facts were left out, where any were, and that it was given transfers between funds where it was; a
+ *    workbook's results being the values of the cells it names;
  *  - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias
  *    statement, a contradiction or the edition before: all the document states of it, for an edition deleted that it
  *    was, when, on which ground, and which entry says why. */
