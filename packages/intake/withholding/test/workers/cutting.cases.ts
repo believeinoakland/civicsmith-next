@@ -216,13 +216,25 @@ export const Cases = casesObject({
       const weighing = { classification: "fact", criticality: "supporting" } as const;
       const weigh = (reason: string) => w.refused("ann", weighDocument, { document, weighing, reason });
       assert.equal(await weigh("https://db.example.com/?q=J Doe"), "words_malformed");
-      assert.equal(await weigh("https://records.example.com/find/J Doe"), "words_malformed");
+      for (const spelled of ["https://records.example.com/find/J Doe", "records.example.com/find/J  Doe/"])
+        assert.equal(await weigh(spelled), "words_malformed");
       await w.done("bo", corroborateCopy, { held, posted: document, reason: `${PATH} ?name=J  Doe& page=2` });
       value(await cut(w, "ann", document));
       const [match] = value(corroborationOf(w.reviewing, await w.as("bo"), held));
       assert.equal(match?.edge.note, PATH);
-      assert.equal(await weigh(`${PATH}?name=J Doe`), "words_malformed");
+      for (const past of [`${PATH}?name=J Doe`, `${PATH} ?name=J  Doe& page=2`])
+        assert.equal(await weigh(past), "words_malformed");
       await w.done("ann", weighDocument, { document: other, weighing, reason: `${PATH}?page=2 names J Doe.` });
+      value(await cut(w, "ann", other, "https://records.example.com/find"));
+      const again = { document: other, weighing, reason: "https://records.example.com/find/J Doe" };
+      assert.equal(await w.refused("ann", weighDocument, again), "words_malformed");
+      // One typed without its scheme keeps its own spelling as far as the shorter address goes, a space in it included.
+      const spaced = await w.fetched("ann", "https://records.example.com/of/J%20Doe?q=1", "found by both");
+      const typed = await w.bring("bo", "in hand too", { limitedTo: [TIPS] });
+      await w.done("bo", corroborateCopy, { held: typed, posted: spaced, reason: "records.example.com/of/J Doe?q=1" });
+      value(await cut(w, "ann", spaced));
+      const [kept] = value(corroborationOf(w.reviewing, await w.as("bo"), typed));
+      assert.equal(kept?.edge.note, "records.example.com/of/J Doe");
     },
 
   "an address a member stated and that of a page's part are cut as a captured one is": async (state, env) => {

@@ -935,9 +935,10 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *  told. Only one that is not the member's, was not signed in and is not marked keeps it whole, being public; then
  *  fetch and the log, which keep an address and not whose it was, keep it too, and `wholeElsewhere` says so. A
  *  reason for a weighing, a release or a retirement, or for limiting, opening, handing on or removing a document stays
- *  as it was given, which is why one that is an address and nothing more, the document's own in any spelling, is refused
- *  (`words_malformed`). So are, from then on, words given with such a document that are what was cut off its address
- *  (`addressSaid` of `intake/capture`): no later cut would reach them. The captured bytes are never touched, so words that stand in the page itself stay,
+ *  as it was given, which is why one that is an address and nothing more, the document's own or another's that the call
+ *  may see in any spelling, is refused (`words_malformed`). So are, from then on, words given with such a document that
+ *  are what was cut off its address, or can't be told from it (`addressSaid` of `intake/capture`): no later cut would
+ *  reach them. One with a space in it that closes as a sentence does is taken for a sentence. The captured bytes are never touched, so words that stand in the page itself stay,
  *  and so does what left before in an export or a published case.
  *
  *  A request of an address so cut asks the source nothing more, since what is left names another page: parts still to

@@ -154,8 +154,9 @@ export function factsOf(state: State, documents: readonly string[]): readonly Fa
 /** Whether the call sees a document. Asked of the record at every read, and never kept. */
 export const isSeen = (state: State, ctx: CallContext, document: string): boolean =>
   factsOf(state, [document])[0] !== null && heldAndVisible(state.given.record, ctx, document as Id<string>).ok;
-/** Whether words given with a document are an address of its that stands whole, or what was cut off one (`addressSaid`
- *  of `intake/capture`). The first can be cut later wherever this package keeps the words, and the second nowhere. */
+/** Whether words given with a document are an address that stands whole, its own or another's, or what was cut off its
+ *  own (`addressSaid` of `intake/capture`). Its own can be cut later where this package cuts the words of an act, so
+ *  only an act whose words it never cuts asks for `whole`; what was cut off is reached by no cut, so each asks for it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const addressIn = (state: State, ctx: CallContext, document: string, words: string): "whole" | "cut" | null =>
   addressSaid(state.given.captureHold, ctx, document as Id<string>, words);

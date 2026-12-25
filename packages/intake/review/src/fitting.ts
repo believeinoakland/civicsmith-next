@@ -130,9 +130,11 @@ function cutWords(tx: Transaction, document: string, cut: AddressShortened, by: 
 function reasonCut(reason: string, { address, kept }: AddressShortened): string | null {
   if (!isSameAddress(reason, address) || isCutBack(kept, reason)) return null;
   if (kept.length < reason.length) return kept;
-  let own = reason.replace(/\s+|[?#].*$/gs, "").replace(/^([a-z]+:\/\/)?[^/@]*@/i, "$1");
-  while (own !== "" && !isCutBack(kept, own)) own = own.slice(0, -1);
-  return own;
+  let own = reason.replace(/[?#].*$/s, "").replace(/^([a-z]+:\/\/)?[^/@]*@/i, "$1");
+  const isShort = () => isCutBack(kept, own) || (/\s/.test(own) && isSameAddress(own, kept));
+  while (own !== "" && !isShort()) own = own.slice(0, -1);
+  own = own.trim();
+  return own.length < reason.length ? own : null;
 }
 
 /** The page's copy and links are made anew, since an address that they resolved against the page's own holds what was

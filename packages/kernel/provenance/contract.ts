@@ -720,8 +720,8 @@ export const isSameAddress: (text: string, address: string) => boolean = isSameA
 /** Takes a reason as it is given, and answers whether it is a web address and nothing more, with its scheme or without.
  *  An act whose reason is kept where it can't be cut refuses such a one, since it may be a paid result's. One with a
  *  space between two words is such an address only where the space stands in its query, or in a `#` part that names a
- *  page, and the text doesn't close with a full stop, a question mark or an exclamation mark: words searched for can't
- *  be told there from words that follow the address. Any other is taken for a sentence, whatever it begins with, an
+ *  page, or before either, and the text doesn't close with a full stop, a question mark or an exclamation mark: words
+ *  searched for can't be told there from words that follow the address, so words that do are refused with it. Any other is taken for a sentence, whatever it begins with, an
  *  address with a space in its path included. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const isAddressAlone: (reason: string) => boolean = isAddressAloneImpl;

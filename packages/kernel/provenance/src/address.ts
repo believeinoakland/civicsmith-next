@@ -45,9 +45,11 @@ const unspaced = (text: string): string => text.replace(/\s+/g, "");
 
 /** Whether a text is a web address and nothing more, with its scheme or without. One with a space between two words is
  *  one still where the space stands in its query, or in a `#` part that names a page, as between words searched for:
- *  those can't be told from words that follow the address, unless they close as a sentence does. */
+ *  those can't be told from words that follow the address, unless they close as a sentence does. A space before the
+ *  query itself is a slip of the typing. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export function isAddressAlone(text: string): boolean {
+export function isAddressAlone(given: string): boolean {
+  const text = given.replace(/\s+(?=\?[^\s?=]+=|#[/!])/, "");
   if (isSpaced(text) && (!/^\s*\S*(?:\?|#[/!])\S/.test(text) || /[.!?]["')\]]*\s*$/.test(text))) return false;
   const one = parsed(unspaced(text));
   return one !== null && (/^\s*[a-z][a-z0-9+.-]*:\/\//i.test(text) || /\.[^.:]{2,}\.?(?::\d+)?$/.test(one.host));

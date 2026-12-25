@@ -187,6 +187,16 @@ export const arrivalsAt = (state: State, normal: string): readonly ArrivalRow[] 
     )
     .map(arrivalOf);
 
+/** Every arrival that stands whole at a web address that begins so, over http or https. */
+export const arrivalsBeneath = (state: State, start: string): readonly ArrivalRow[] =>
+  ["http://", "https://"].flatMap((scheme) =>
+    state
+      .rows(
+        sql`SELECT * FROM ${ARRIVAL} WHERE normal >= ${scheme + start} AND normal < ${`${scheme}${start}\u{ffff}`} AND address_cut = 0 AND came <> 'cited'`,
+      )
+      .map(arrivalOf),
+  );
+
 /** Whether a file cut from this archive, by an arrival of now, was cut from the team's own redacted copy
  *  (`Arrived.fromCopy`): by its first arrival, or because each before the first that is a redacted copy is itself a
  *  cutting from one that counts so. */

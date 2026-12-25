@@ -5,7 +5,15 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { isAddressAlone, isCutBack, isSameAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type ArrivalRow, arrivalOf, arrivalRows, arrivalsAt, cutFromCopy, notesOf } from "./arrivals.ts";
+import {
+  type ArrivalRow,
+  arrivalOf,
+  arrivalRows,
+  arrivalsAt,
+  arrivalsBeneath,
+  cutFromCopy,
+  notesOf,
+} from "./arrivals.ts";
 import { CAPTURE_PAGE_MAX } from "./declare.ts";
 import { arrivalsSeen, isReceiptSeen } from "./grade.ts";
 import { documentRow, Hold, placeRead, placeShown, State, seesDocument } from "./state.ts";
@@ -146,9 +154,24 @@ export const addressServings: typeof C.addressServings = (hold, of) => {
   );
 };
 
-/** Whether words are an address alone that says more than the one kept: a path that goes on, a query, a `#` part. */
-const isPast = (words: string, kept: string): boolean =>
-  isAddressAlone(words) && isCutBack(words, kept) && (words.includes("#") || !isSameAddress(words, kept));
+/** Whether words are an address alone that says more than the one kept: a path that goes on, a query, a `#` part. The
+ *  path cut off may have held a space, so words that go on with one there are judged as those of a query are. */
+function isPast(words: string, kept: string): boolean {
+  const goesOn = (address: string): boolean =>
+    isAddressAlone(address) && isCutBack(address, kept) && (address.includes("#") || !isSameAddress(address, kept));
+  const first = (/^\s*(\S*)/.exec(words)?.[1] ?? "").replace(/[,;:.)\]]+$/, "");
+  return goesOn(words) || (goesOn(first) && isAddressAlone(`${kept}?${words}`));
+}
+/** The arrivals of any document at an address that words are, however they are spelled (`isSameAddress`). */
+function arrivalsSaid(state: State, words: string): readonly ArrivalRow[] {
+  const exact = arrivalsAt(state, normalizeAddress(words));
+  if (!isAddressAlone(words.replace(/\s+/g, ""))) return exact;
+  // The address as far as its first space, encoded character or slash that may be wanting: what every spelling shares.
+  const first = /^\s*(?:https?:\/\/)?([^\s%?#]*)/i.exec(words)?.[1] ?? "";
+  const start = normalizeAddress(`https://${first.replace(/^[^/]*@/, "")}`).replace(/^https:\/\/|\/+$/g, "");
+  const near = arrivalsBeneath(state, start).filter(({ address }) => address !== null && isSameAddress(words, address));
+  return [...exact, ...near];
+}
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function saidOf(state: State, ctx: CallContext, document: string, words: string): "whole" | "cut" | null {
   if (!seesDocument(state, ctx, document)) return null;
@@ -158,7 +181,7 @@ export function saidOf(state: State, ctx: CallContext, document: string, words: 
   if (at.some(({ address, cut }) => !cut && isSameAddress(words, address))) return "whole";
   if (at.some(({ address, cut }) => cut && isPast(words, address))) return "cut";
   // One typed with a space in its path reads as a sentence, but not where a document stands at it.
-  const isHeld = arrivalsAt(state, normalizeAddress(words)).some(
+  const isHeld = arrivalsSaid(state, words).some(
     (one) => seesDocument(state, ctx, one.document) && isReceiptSeen(state, ctx, one),
   );
   return isHeld ? "whole" : null;
