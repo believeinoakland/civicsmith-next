@@ -21,7 +21,7 @@ import {
 } from "@civicsmith/kernel-work";
 import type { Page } from "@civicsmith/substrate-entities";
 import { type HeldProposal, readProposal } from "@civicsmith/substrate-norm-binding";
-import { type NormId, normOf, type ProposalId } from "@civicsmith/substrate-norms";
+import { type NormId, type NormKind, normOf, type ProposalId } from "@civicsmith/substrate-norms";
 import type { ObligationFields, ObligationId, ObligationsProposal, OpenObligationsProposal } from "../contract.ts";
 import { holdObligation, judgeForWrite, matterDocument } from "./acts.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
@@ -39,14 +39,18 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
  *  rests on nothing the call must see. */
 const STAND_IN = { kind: "dependency", why: "the norm still proposed" } as const;
 
-/** A source still a proposal in the norms, from outside: the norms proposal and the portion's path; `null` where the
+/** A source still a proposal in the norms, from outside: the norms proposal, the portion's path and the kind of norm
+ *  proposed; `null` where the
  *  source is another kind, or the code. */
 async function proposedNorm(
   state: ObligationsState,
   ctx: CallContext,
   source: unknown,
 ): Promise<
-  { readonly proposal: ProposalId; readonly path: PortionPath | null } | null | "arguments_malformed" | "norm_unknown"
+  | { readonly proposal: ProposalId; readonly path: PortionPath | null; readonly kind: NormKind | null }
+  | null
+  | "arguments_malformed"
+  | "norm_unknown"
 > {
   if (!isObject(source) || source.kind !== "norm_proposal") return null;
   if (!keysAre(source, ["kind", "proposal", "path"]) || idText(source.proposal) === null) return "arguments_malformed";
@@ -56,7 +60,7 @@ async function proposedNorm(
     proposal: source.proposal as string,
   });
   if (!read.ok || !("norm" in read.value.proposal)) return "norm_unknown";
-  return { proposal: read.value.id, path: path === null ? null : path.path };
+  return { proposal: read.value.id, path: path === null ? null : path.path, kind: read.value.proposal.norm.kind };
 }
 
 /** A proposal from outside, judged: its fields' shape and what they rest on as the call may see it (a source still a
@@ -68,7 +72,13 @@ async function judged(
   ctx: CallContext,
   value: unknown,
 ): Promise<
-  ObligationsProposal | "arguments_malformed" | "passage_unknown" | "norm_unknown" | "clause_unknown" | "entity_unknown"
+  | ObligationsProposal
+  | "arguments_malformed"
+  | "passage_unknown"
+  | "norm_unknown"
+  | "clause_unknown"
+  | "entity_unknown"
+  | "stated_day_refused"
 > {
   if (!isObject(value) || !keysAre(value, ["fields", "clause", "from", "why"])) return "arguments_malformed";
   const clause = memberText(value.clause);
@@ -78,10 +88,16 @@ async function judged(
   if (!isObject(value.fields)) return "arguments_malformed";
   const pending = await proposedNorm(state, ctx, value.fields.source);
   if (typeof pending === "string") return pending;
-  const fields = judgeProposed(state, ctx, pending === null ? value.fields : { ...value.fields, source: STAND_IN });
+  const fields =
+    pending === null
+      ? judgeProposed(state, ctx, value.fields)
+      : judgeProposed(state, ctx, { ...value.fields, source: STAND_IN }, pending.kind);
   if (typeof fields === "string") return fields;
   if (!state.sees(ctx, from.document)) return "passage_unknown";
-  const source = pending === null ? fields.source : { kind: "norm_proposal" as const, ...pending };
+  const source =
+    pending === null
+      ? fields.source
+      : { kind: "norm_proposal" as const, proposal: pending.proposal, path: pending.path };
   return { fields: { ...fields, source }, clause, from, why };
 }
 
@@ -144,7 +160,13 @@ export async function proposeRun(
   given: unknown,
 ): Answer<
   { readonly proposal: WorkProposalId },
-  "arguments_malformed" | CitationCode | "norm_unknown" | "clause_unknown" | "entity_unknown" | "focus_refused"
+  | "arguments_malformed"
+  | CitationCode
+  | "norm_unknown"
+  | "clause_unknown"
+  | "entity_unknown"
+  | "stated_day_refused"
+  | "focus_refused"
 > {
   const args = parseProposed<ObligationsProposal>(given);
   if (!args.ok) return args;

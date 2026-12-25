@@ -239,6 +239,32 @@ export const Cases = casesObject({
   },
 
   // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+  // canon:f1g411 — Every due date carries its basis kind from the start
+  "a search tells a day that a report recommends from the body's own, and one that an order states from one counted":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const cites = page(captured(w));
+      const source = { kind: "recommendation", cites, by: null };
+      const due = (over: object) => ({ due: { date: day("2026-04-01"), cites, ...over } });
+      const counted = await declared(w, fields(clerk, n));
+      const law = await declared(w, fields(clerk, n, due({ basis: "rule", statedBy: "law" })));
+      const report = await declared(
+        w,
+        fields(clerk, n, { source, ...due({ basis: "commitment", statedBy: "report" }) }),
+      );
+      const own = await declared(w, fields(clerk, n, due({ basis: "commitment" })));
+      const by = (field: string, value: string) => ids(w, { fields: [{ field, is: "=", value }] });
+      assert.deepEqual(by("basis", "rule"), [counted, law].sort());
+      assert.deepEqual(by("basis", "commitment"), [report, own].sort());
+      assert.deepEqual(
+        [by("stated_by", "law"), by("stated_by", "report"), by("stated_by", "body")],
+        [[law], [report], [own]],
+      );
+    },
+
+  // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
   "the obligations citing a passage or a part of it are answered, each with who first cited it, to who may see them":
     async (s) => {
       const w = await world(s);
@@ -270,6 +296,10 @@ export const Cases = casesObject({
       );
       const asked = { document: hidden as never, extents: [whole] as never, limit: 10 };
       assert.equal(value(recordedAtIn(w.reader, w.ctx.ann, OWNER, asked)).items.length, 1);
+      // The passage by which an order states a day is one of them.
+      const law = { basis: "rule", statedBy: "law", date: day("2026-04-01"), cites: page(hidden, 1) };
+      await declared(w, fields(clerk, n, { due: law }));
+      assert.equal(value(recordedAtIn(w.reader, w.ctx.ann, OWNER, asked)).items.length, 2);
       assert.deepEqual(value(recordedAtIn(w.reader, w.ctx.bo, OWNER, asked)), { items: [], bounded: false });
     },
 

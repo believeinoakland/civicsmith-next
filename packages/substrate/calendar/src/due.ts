@@ -8,6 +8,7 @@ import {
   type Lead,
   localDay,
   type Office,
+  setBy,
   type TimeRule,
   type Undetermined,
   type When,
@@ -141,29 +142,26 @@ const officeUndetermined = (offices: readonly Office[], anchor: When): DueAnswer
         offices: offices.map((one) => (typeof one === "string" ? one : one.venue)).join("; "),
       },
     },
-    basisKind: "rule",
-    lawSet: true,
+    ...setBy({ basis: "rule" }),
   }) as DueAnswer;
 
 /** An answer undetermined because the date counted from is not held. */
-const anchorUndetermined = (basisKind: DueAnswer["basisKind"], lawSet: boolean): DueAnswer =>
+const anchorUndetermined = (basis: "rule" | "dependency"): DueAnswer =>
   ({
     undetermined: true,
     code: "anchor_undetermined",
     why: { code: "anchor_open_end", fills: {} },
-    basisKind,
-    lawSet,
+    ...setBy({ basis }),
   }) as DueAnswer;
 
 /** Undetermined, since the event counted from was put off: it did not happen on the day it still holds. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-const anchorPostponed = (basisKind: "rule" | "dependency"): DueAnswer =>
+const anchorPostponed = (basis: "rule" | "dependency"): DueAnswer =>
   ({
     undetermined: true,
     code: "anchor_undetermined",
     why: { code: "anchor_postponed", fills: {} },
-    basisKind,
-    lawSet: basisKind === "rule",
+    ...setBy({ basis }),
   }) as DueAnswer;
 
 /** The event a due date is counted from, as the call may see it: its when; or the answer its status settles by itself,
@@ -174,15 +172,14 @@ function eventWhen(
   state: CalendarState,
   ctx: CallContext,
   event: EventId,
-  basisKind: "rule" | "dependency",
+  basis: "rule" | "dependency",
 ): { readonly when: When } | { readonly settled: DueDate } | "event_unknown" | "when_stale" {
   const read = eventOf(state.time, ctx, event);
   if (!read.ok) return read.code === "arguments_malformed" ? "event_unknown" : read.code;
   const view = read.value;
-  if (view.status === "canceled")
-    return { settled: { nothingOwed: "event_canceled", basisKind, lawSet: basisKind === "rule" } };
-  if (view.putOff) return { settled: anchorPostponed(basisKind) };
-  if (view.when === null) return { settled: anchorUndetermined(basisKind, basisKind === "rule") };
+  if (view.status === "canceled") return { settled: { nothingOwed: "event_canceled", ...setBy({ basis }) } };
+  if (view.putOff) return { settled: anchorPostponed(basis) };
+  if (view.when === null) return { settled: anchorUndetermined(basis) };
   return { when: view.when as When };
 }
 
@@ -199,6 +196,17 @@ export function dueDateRun(
   ask: DueAsk,
   seen: ((path: LocalFactPath) => void) | null = null,
 ): Outcome<DueDate, "rule_unknown" | "event_unknown" | "entity_unknown" | "venue_unknown" | "when_stale"> {
+  if (ask.basis === "window") return accept(due(ask));
+  // A day stated is counted from nothing, so no rule, calendar or event is read for it.
+  if ("cites" in ask) {
+    const citation = ask.cites as unknown as JsonValue;
+    if (ask.basis === "rule")
+      return accept(due({ basis: "rule", statedBy: ask.statedBy, date: ask.anchor.at, citation }));
+    const { basis, date } = ask;
+    return accept(
+      due("statedBy" in ask ? { basis, statedBy: ask.statedBy, date, citation } : { basis, date, citation }),
+    );
+  }
   const factOf = factReader(state, seen);
   const jurisdiction = jurisdictionGoverned(state);
   if (ask.basis === "rule") {
@@ -226,9 +234,6 @@ export function dueDateRun(
     }
     return accept(due({ basis: "rule", rule: rule as TimeRule, anchor, jurisdiction, office, factOf }));
   }
-  if (ask.basis === "commitment")
-    return accept(due({ basis: "commitment", date: ask.date, citation: ask.cites as unknown as JsonValue }));
-  if (ask.basis === "window") return accept(due({ basis: "window", date: ask.date }));
   const held = eventWhen(state, ctx, ask.precedes, "dependency");
   if (typeof held === "string") return refuse(held);
   if ("settled" in held) return accept(held.settled);
@@ -276,11 +281,21 @@ export function dueAskOf(
     const at = whenOf(state, anchor.at);
     return at === null ? "date_malformed" : { basis: "rule", rule: value.rule, anchor: { at }, office };
   }
-  if (value.basis === "commitment" && keysAre(value, ["basis", "date", "cites"])) {
-    const cites = passage(value.cites);
-    if (cites === null) return "arguments_malformed";
+  if (value.basis === "rule" && keysAre(value, ["basis", "statedBy", "anchor", "cites"])) {
+    const cites = passage(value.cites) as CitedPassage | null;
+    const { statedBy, anchor } = value;
+    if (statedBy !== "law" || !isObject(anchor) || !keysAre(anchor, ["at"]) || cites === null)
+      return "arguments_malformed";
+    const at = whenOf(state, anchor.at);
+    return at === null ? "date_malformed" : { basis: "rule", statedBy, anchor: { at }, cites };
+  }
+  if (value.basis === "commitment" && keysAre(value, ["basis", "date", "cites"], ["statedBy"])) {
+    const cites = passage(value.cites) as CitedPassage | null;
+    const { basis, statedBy } = value;
+    if (cites === null || ("statedBy" in value && statedBy !== "report")) return "arguments_malformed";
     const date = whenOf(state, value.date);
-    return date === null ? "date_malformed" : { basis: "commitment", date, cites: cites as CitedPassage };
+    if (date === null) return "date_malformed";
+    return statedBy === "report" ? { basis, statedBy, date, cites } : { basis, date, cites };
   }
   if (value.basis === "window" && keysAre(value, ["basis", "date"])) {
     const date = whenOf(state, value.date);
@@ -375,7 +390,8 @@ export async function factsDueRun(
   const view = state.jurisdiction().view as unknown as Loose;
   const zone = isObject(view.time_zone) ? view.time_zone : null;
   for (const deadline of deadlines) {
-    if (deadline.ask.basis !== "rule" && deadline.ask.basis !== "dependency") continue;
+    // A day stated is counted on no fact.
+    if ("cites" in deadline.ask || deadline.ask.basis === "window") continue;
     dueDateRun(state, ctx, deadline.ask, (path) => paths.add(path));
     if (zone !== null && typeof zone.profile === "string") paths.add(`${zone.profile}/time_zone` as LocalFactPath);
   }
@@ -426,7 +442,7 @@ export async function rulesDueRun(
   const today = day;
   const byRule = new Map<string, { dueSince: string | null; deadlines: string[] }>();
   for (const deadline of deadlines) {
-    if (deadline.ask.basis !== "rule") continue;
+    if (!("rule" in deadline.ask)) continue;
     const rule = ruleOf(state, deadline.ask.rule);
     if (rule === null) continue;
     const reread = rereadDue(rule as unknown as Parameters<typeof rereadDue>[0]);

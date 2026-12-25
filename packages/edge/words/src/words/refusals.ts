@@ -2328,6 +2328,10 @@ export const REFUSALS = {
     "Name who can.",
   ],
   exception_unknown: ["This duty has no such exception now.", "Open the duty to see its exceptions."],
+  stated_day_refused: [
+    "A day is the law's only where the duty comes of a law or an order, and a report's only where it comes of a report's recommendation.",
+    "Choose what the duty comes of, or hold the day as one the body stated itself.",
+  ],
   matters_over: ["There are too many matters in one request.", "Choose fewer, up to 200."],
   not_a_pay_obligation: ["This is not a duty to pay, so no payments are matched to it.", "Choose a duty to pay."],
   not_a_power: ["This is not a power, something an office may choose to do.", "Choose a power."],

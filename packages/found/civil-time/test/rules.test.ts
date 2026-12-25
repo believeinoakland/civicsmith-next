@@ -533,6 +533,41 @@ test("a due date carries its basis kind; law sets only a rule's; a dependency mo
   assert.deepEqual([undet.undetermined, undet.basisKind, undet.lawSet], [true, "rule", true]);
 });
 
+// canon:f1g411 — Every due date carries its basis kind from the start
+// canon:fgdedr — Only a rule may be called a deadline the law sets
+test("a day that an order states is a rule's with its citation and nothing counted; a report's and the body's own, no law's, are told apart", () => {
+  const date = day("2026-10-30", LA);
+  const order = due({ basis: "rule", statedBy: "law", date, citation: "Order of 2 October 2026, paragraph 4" });
+  assert.deepEqual(order, {
+    due: date,
+    basisKind: "rule",
+    lawSet: true,
+    statedBy: "law",
+    trace: {
+      basisKind: "rule",
+      statedBy: "law",
+      date,
+      citation: "Order of 2 October 2026, paragraph 4",
+      runtime: runtimeVersions(),
+    },
+  });
+  const report = due({ basis: "commitment", statedBy: "report", date, citation: "Recommendation 3" });
+  const own = due({ basis: "commitment", date, citation: "the body's letter" });
+  assert.deepEqual(
+    [report, own].map((one) => [one.basisKind, one.lawSet, one.statedBy, one.trace.statedBy, one.trace.citation]),
+    [
+      ["commitment", false, "report", "report", "Recommendation 3"],
+      ["commitment", false, "body", "body", "the body's letter"],
+    ],
+  );
+  // One whose day can't be read is still told as what sets it.
+  const unread = due({ basis: "rule", statedBy: "law", date: day("2026-02-30", LA), citation: "Order" });
+  assert.deepEqual(
+    [unread.refused, unread.basisKind, unread.lawSet, unread.statedBy],
+    ["date_invalid", "rule", true, "law"],
+  );
+});
+
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 test("overdue reads the local day in the due's zone, never the UTC day; the team's side takes the earliest candidate, the body's only the latest", () => {

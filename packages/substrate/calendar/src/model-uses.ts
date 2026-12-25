@@ -57,10 +57,22 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
             ]),
           ),
         }),
+        record("A day that a law or an order states itself.", {
+          basis: word("Always rule.", ["rule"]),
+          statedBy: word("Always law.", ["law"]),
+          anchor: record("The day.", { at: dateTime("The day it states. Nothing is counted from it.") }),
+          cites: passage("The passage of the law or the order that states it."),
+        }),
         record("The body's own stated date.", {
           basis: word("Always commitment.", ["commitment"]),
           date: dateTime("The date it stated."),
           cites: passage("The passage that states it."),
+        }),
+        record("A day that a report recommends, which no law sets.", {
+          basis: word("Always commitment.", ["commitment"]),
+          statedBy: word("Always report.", ["report"]),
+          date: dateTime("The day it recommends."),
+          cites: passage("The passage of the report that states it."),
         }),
         record("The team's own date.", {
           basis: word("Always window.", ["window"]),

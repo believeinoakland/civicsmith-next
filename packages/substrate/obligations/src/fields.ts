@@ -10,7 +10,7 @@ import { type ClauseRef, clauseAt, type VersionNumber } from "@civicsmith/substr
 import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { type Binding, binds } from "@civicsmith/substrate-norm-binding";
-import { type Norm, type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
+import { type Norm, type NormId, type NormKind, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type Line, linesOf, sectorsOf } from "@civicsmith/substrate-organisations";
 import type { EventKind } from "@civicsmith/substrate-time";
 import type {
@@ -58,6 +58,7 @@ export type FieldCode =
   | "amount_held"
   | "recurrence_malformed"
   | "rule_unknown"
+  | "stated_day_refused"
   | "status_unknown"
   | "matter_unknown"
   | "proceedings_unreadable"
@@ -268,10 +269,25 @@ function trigger(value: unknown): Trigger | ShapeCode {
   return "vocabulary_unknown";
 }
 
+/** A day said to be a law's or a report's, from outside: the date, or `null` for the trigger's, and its passage. */
+function stated<const B extends string, const S extends string>(
+  value: Readonly<Record<string, unknown>>,
+  basis: B,
+  statedBy: S,
+) {
+  if (!keysAre(value, ["basis", "statedBy", "date", "cites"]) || value.statedBy !== statedBy)
+    return "arguments_malformed";
+  const cites = passage(value.cites);
+  if (cites === null) return "arguments_malformed";
+  const date = value.date === null ? null : when(value.date);
+  return isCode(date) ? date : { basis, statedBy, date, cites };
+}
+
 function due(value: unknown): DueBasis | ShapeCode {
   if (!isObject(value)) return "arguments_malformed";
   switch (value.basis) {
     case "rule": {
+      if ("statedBy" in value) return stated(value, "rule", "law");
       if (!keysAre(value, ["basis", "rule", "office"]) || typeof value.rule !== "string" || value.rule.length === 0)
         return "arguments_malformed";
       const office = idOrNull(value.office);
@@ -279,6 +295,7 @@ function due(value: unknown): DueBasis | ShapeCode {
       return { basis: "rule", rule: value.rule, office: office as EntityId | null };
     }
     case "commitment": {
+      if ("statedBy" in value) return stated(value, "commitment", "report");
       if (!keysAre(value, ["basis", "date", "cites"])) return "arguments_malformed";
       const cites = passage(value.cites);
       if (cites === null) return "arguments_malformed";
@@ -425,14 +442,14 @@ export function hypothesisFence(
   return named.some((value) => idText(value) !== null && test(value as Id<string>)) ? "hypothesis_cited" : null;
 }
 
-/** Every passage the fields cite in their own right (a recommendation's, practice's, a commitment's, an exception's, a
- *  reported status's). */
+/** Every passage the fields cite in their own right (a recommendation's, practice's, a cited due date's, an
+ *  exception's, a reported status's). */
 export function passagesCited(fields: ObligationFields): readonly CitedPassage[] {
   const out: CitedPassage[] = [];
   const s = fields.source;
   if (s.kind === "recommendation") out.push(s.cites);
   if (s.kind === "practice") out.push(...s.cites);
-  if (fields.due.basis === "commitment") out.push(fields.due.cites);
+  if ("cites" in fields.due) out.push(fields.due.cites);
   for (const one of fields.exceptions) out.push(one.cites);
   for (const one of fields.reported) out.push(one.cites);
   return out;
@@ -443,7 +460,7 @@ export function entitiesNamed(fields: ObligationFields): readonly string[] {
   const out: string[] = [fields.obligor, ...fields.observers, ...fields.performance.reaches];
   for (const one of [fields.obligee, fields.actingFor, fields.enforcer]) if (one !== null) out.push(one);
   if (fields.trigger.kind === "event") out.push(fields.trigger.entity);
-  if (fields.due.basis === "rule" && fields.due.office !== null) out.push(fields.due.office);
+  if ("office" in fields.due && fields.due.office !== null) out.push(fields.due.office);
   if (fields.source.kind === "recommendation" && fields.source.by !== null) out.push(fields.source.by);
   if (fields.source.kind === "clause") out.push(fields.source.contract);
   return out;
@@ -465,12 +482,22 @@ function sourceNorm(
   return norm.value;
 }
 
-/** What the fields rest on, as the call may see it: the codes of the first that is not held or not visible. Shared by
- *  judging a write and judging a proposal. */
+/** Whether the due date is said to be a law's or an order's day under a source that is neither, or a report's under one
+ *  that is no recommendation. `law` is whether the source is a law or an order. */
+// canon:f1g411 — Every due date carries its basis kind from the start
+// canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
+const misstated = ({ due, source }: ObligationFields, law: boolean): boolean =>
+  "statedBy" in due && !(due.statedBy === "law" ? law : source.kind === "recommendation");
+
+/** What the fields rest on, as the call may see it: the codes of the first that is not held or not visible, or of a day
+ *  said to be of a source that it can't be of. Shared by judging a write and judging a proposal; `proposed` is the kind
+ *  of a norm still proposed that stands as the source, `null` where the proposal names none, which is judged once it is
+ *  adopted. */
 function judgeHeld(
   state: ObligationsState,
   ctx: CallContext,
   fields: ObligationFields,
+  proposed?: NormKind | null,
 ):
   | "entity_unknown"
   | "norm_unknown"
@@ -478,6 +505,7 @@ function judgeHeld(
   | "clause_unknown"
   | "commitment_refused"
   | "passage_unknown"
+  | "stated_day_refused"
   | null {
   for (const entity of entitiesNamed(fields)) if (!entityOf(state.entities, ctx, entity).ok) return "entity_unknown";
   const norm = sourceNorm(state, ctx, fields.source);
@@ -486,6 +514,8 @@ function judgeHeld(
     const clause = clauseAt(state.contracts, ctx, fields.source.clause);
     if (!clause.ok || clause.value.contract !== fields.source.contract) return "clause_unknown";
   }
+  const kind = proposed === undefined ? (norm?.kind ?? "none") : proposed;
+  if (misstated(fields, kind === null || LAW_KINDS.has(kind))) return "stated_day_refused";
   // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
   if (fields.commitsTo !== null) {
     if (fields.source.kind !== "clause") return "commitment_refused";
@@ -504,16 +534,25 @@ function judgeHeld(
   return null;
 }
 
-/** Judges a proposal's fields: their shape, and what they rest on, as the call may see it. Everything else a
- *  declaration checks is judged when a member takes the proposal up. */
+/** Judges a proposal's fields: their shape, and what they rest on, as the call may see it, with the kind of the norm
+ *  still proposed where that is their source. Everything else a declaration checks is judged when a member takes the
+ *  proposal up. */
 export function judgeProposed(
   state: ObligationsState,
   ctx: CallContext,
   value: unknown,
-): ObligationFields | "arguments_malformed" | "passage_unknown" | "norm_unknown" | "clause_unknown" | "entity_unknown" {
+  proposed?: NormKind | null,
+):
+  | ObligationFields
+  | "arguments_malformed"
+  | "passage_unknown"
+  | "norm_unknown"
+  | "clause_unknown"
+  | "entity_unknown"
+  | "stated_day_refused" {
   const fields = readFields(value);
   if (typeof fields === "string") return "arguments_malformed";
-  const held = judgeHeld(state, ctx, fields);
+  const held = judgeHeld(state, ctx, fields, proposed);
   if (held === "portion_unknown") return "norm_unknown";
   if (held === "commitment_refused") return "arguments_malformed";
   return held ?? fields;
@@ -641,6 +680,10 @@ export function judgeMatter(
   return reader(ctx, at.proceeding) ? null : "matter_unknown";
 }
 
+/** The value with the lead of its due date left out, whose `amount` is of days and never of money. */
+const leadAside = (value: unknown): unknown =>
+  isObject(value) && isObject(value.due) ? { ...value, due: { ...value.due, lead: null } } : value;
+
 /** Judges an obligation's fields from outside, as a declaration or a revision holds them: no hypothesis and no amount
  *  anywhere in them; their shape; what they rest on, as the call may see it; the obligor; the trigger; the due date's
  *  rule; the money facts cited; the reported statuses; and the matter. */
@@ -653,7 +696,7 @@ export async function judgeFields(
 ): Promise<{ readonly ok: true; readonly value: ObligationFields } | { readonly ok: false; readonly code: FieldCode }> {
   const fence = hypothesisFence(state, [value]);
   if (fence !== null) return refuse(fence);
-  if (amountKey(value) !== null) return refuse("amount_held");
+  if (amountKey(leadAside(value)) !== null) return refuse("amount_held");
   const fields = readFields(value);
   if (typeof fields === "string") return refuse(fields);
   const held = judgeHeld(state, ctx, fields);
@@ -674,7 +717,7 @@ export async function judgeFields(
     });
     if ("refused" in expanded) return refuse("recurrence_malformed");
   }
-  if (fields.due.basis === "rule" && !ruleHeld(state, fields.due.rule)) return refuse("rule_unknown");
+  if ("rule" in fields.due && !ruleHeld(state, fields.due.rule)) return refuse("rule_unknown");
   const statuses = responseStatuses(state);
   for (const one of fields.reported) if (!statuses.has(one.status)) return refuse("status_unknown");
   if (fields.matter !== null) {

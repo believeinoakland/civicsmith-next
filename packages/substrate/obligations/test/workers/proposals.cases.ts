@@ -174,8 +174,8 @@ export const Cases = casesObject({
       const proposed = value(
         await act(w, proposeToNorms, { request: requestId(41), proposal: proposedNorm }, w.ctx.assistant),
       ).proposal;
-      const proposal = (source: unknown) => ({
-        fields: fields(clerk, n, { source }),
+      const proposal = (source: unknown, over: Record<string, unknown> = {}) => ({
+        fields: fields(clerk, n, { source, ...over }),
         clause: "§ 30: the clerk files the return",
         from: page(doc),
         why: "the bylaw proposed says so",
@@ -203,6 +203,36 @@ export const Cases = casesObject({
       refusedWith(await propose({ ...pending, proposal: UNHELD_PROPOSAL }), "norm_unknown");
       refusedWith(await propose({ ...pending, colour: 1 }), "arguments_malformed");
     },
+
+  // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
+  "a proposal gives a day as law's only where its source, held or still proposed, is a law or an order": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const n = await norm(w);
+    const doc = captured(w);
+    const due = { basis: "rule", statedBy: "law", date: null, cites: page(doc) };
+    const propose = (source: unknown) => {
+      const proposal = {
+        fields: fields(clerk, n, { source, due }),
+        clause: "§ 30",
+        from: page(doc),
+        why: "it says so",
+      };
+      return act(w, proposeToObligations, { request: requestId(1), proposal }, w.ctx.assistant);
+    };
+    const { contract, clause } = await contractClause(w);
+    refusedWith(await propose({ kind: "clause", clause, contract }), "stated_day_refused");
+    const pending = async (kind: string | null) => {
+      const issuer = { name: "Port Ellery Selectboard" };
+      const said = { citation: "P.E.B.L. § 30", kind, issuer, text: [page(doc)], why: "Cited.", project: null };
+      const sent = { request: requestId(41), proposal: { norm: said } };
+      const { proposal } = value(await act(w, proposeToNorms, sent, w.ctx.assistant));
+      return { kind: "norm_proposal", proposal, path: null };
+    };
+    refusedWith(await propose(await pending("policy")), "stated_day_refused");
+    // Of what kind it is may be left to whoever adopts it, and is judged then.
+    for (const kind of ["ordinance", null]) value(await propose(await pending(kind)));
+  },
 
   // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown

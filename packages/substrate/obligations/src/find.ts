@@ -1,6 +1,7 @@
 // What obligations answer to a search: each obligation the call may see, by its current version, with the words it shows,
 // the entities it names, the passages it rests on, its adopting member's testimony and the days it stands; and which
 // obligations cite a passage in their own right.
+import { setBy } from "@civicsmith/found-civil-time";
 import { type Holding, instantHeld, keysHeld, type Stands } from "@civicsmith/found-query";
 import {
   type FindDeclaration,
@@ -41,13 +42,15 @@ export const OBLIGATION_TYPE = "obligation" as ObjectTypeName;
 // canon:13fwm1 — The tally is bounded and publishes its bound
 const LOOK_MAX = 1000;
 
-/** What may be asked of an obligation: what it is, what it rests on, what starts it and how it falls due; who owes it,
- *  to whom, and who enforces it; the act; and the days it was adopted and withdrawn. */
+/** What may be asked of an obligation: what it is, what it rests on, what starts it, how it falls due and whose the
+ *  date is where one is stated; who owes it, to whom, and who enforces it; the act; and the days it was adopted and
+ *  withdrawn. */
 const FIELDS: readonly FindField[] = Object.freeze([
   findField("modality", "closed", { values: MODALITIES }),
   findField("source", "closed", { values: SOURCE_KINDS }),
   findField("trigger", "closed", { values: ["event", "recurrence", "date", "source"] }),
   findField("basis", "closed", { values: ["rule", "commitment", "window", "dependency"] }),
+  findField("stated_by", "closed", { values: ["law", "report", "body", "team"] }),
   findField("obligor", "id"),
   findField("obligee", "id"),
   findField("enforcer", "id"),
@@ -96,6 +99,7 @@ function foundOf(state: ObligationsState, ctx: CallContext, id: string): FindRec
   const held = seenHeld(state, ctx, id);
   if (held === null) return null;
   const fields = fieldsOf(held);
+  const set = setBy(fields.due);
   const s = fields.source;
   const words: readonly (readonly [string, string])[] = [
     ["act", fields.performance.act],
@@ -108,7 +112,8 @@ function foundOf(state: ObligationsState, ctx: CallContext, id: string): FindRec
     modality: fields.modality,
     source: s.kind,
     trigger: fields.trigger.kind,
-    basis: fields.due.basis,
+    basis: set.basisKind,
+    stated_by: "statedBy" in set ? set.statedBy : null,
     obligor: fields.obligor,
     obligee: fields.obligee,
     enforcer: fields.enforcer,

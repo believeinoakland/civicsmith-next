@@ -136,6 +136,10 @@ export const Cases = casesObject({
         w,
         fields(office, n, { exceptions: [{ words: "in winter", cites: page(doc) }] }),
       );
+      const byDay = await declared(
+        w,
+        fields(office, n, { due: { basis: "rule", statedBy: "law", date: null, cites: page(doc) } }),
+      );
       const byFact = await declared(w, fields(office, n, { performance: { ...pay, moneyFacts: [paid] } }));
       const byMatter = await declared(w, fields(office, n, { matter: { document: doc } }));
       const byEvent = await declared(w, fields(office, n));
@@ -148,7 +152,7 @@ export const Cases = casesObject({
       await wrote(w, linkUse, { obligation: power, event: waiver, linked: true, reason: "It cites the section." });
       const apart = await declared(w, fields(office, n));
       await matched(w, apart, { event: (await event(w, "communication", "2026-02-03")).id });
-      const all = [byPassage, byFact, byMatter, byEvent, byPayment, power];
+      const all = [byPassage, byDay, byFact, byMatter, byEvent, byPayment, power];
       assert.deepEqual(resting(w, doc), [...all].sort());
       for (const obligation of all) await wrote(w, withdrawObligation, { obligation, reason: "Not adopted." });
       assert.deepEqual(resting(w, doc), []);
