@@ -1232,10 +1232,10 @@ export const withdrawLinks: (
   edge: EdgeKind,
   to: Id<string>,
 ) => void = withdrawLinksImpl;
-/** Takes the hold, the open transaction, the context of a member's own call, a kind of edge, a document that the call
- *  sees, a function that answers the shorter of an edge's words, or `null` to leave them, and what the litigation hold's
+/** Takes the hold, the open transaction, the context of a member's own call, a kind of edge, a document that is
+ *  held, a function that answers the shorter of an edge's words, or `null` to leave them, and what the litigation hold's
  *  check answered of the whole store, and cuts the words of each such edge from the document or to it, as `cutEdgeNotes`
- *  of `kernel/record` does: in every version held, whether or not the call sees the document at the other end, each edge
+ *  of `kernel/record` does: in every version held, whether or not the call sees either document, each edge
  *  staying whose it was. By the family's rule: that no hold stands is the caller's to have judged. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const cutEdgeWords: (

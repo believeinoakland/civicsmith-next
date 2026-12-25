@@ -9,7 +9,7 @@ import type * as C from "../contract.ts";
 import { dropMade } from "./derive.ts";
 import { fitVerdicts, judgeLater, mayName } from "./judging.ts";
 import { dueAnew } from "./making.ts";
-import { factsOf, isSeen, runIn, State } from "./state.ts";
+import { factsOf, runIn, State } from "./state.ts";
 import {
   ACCOUNT,
   ACCOUNT_WORDS,
@@ -146,9 +146,7 @@ export const cutReviewed: typeof C.cutReviewed = (handle, open, ctx, cut, hold) 
     fitVerdicts(state, tx, String(document));
   for (const document of cut.documents) {
     cutWords(tx, document, cut, ctx.caller, hold);
-    // The record cuts for nobody who doesn't see the document.
-    if (isSeen(state, ctx, document))
-      cutEdgeWords(state.given.captureHold, tx, ctx, state.matches, document, (words) => reasonCut(words, cut), hold);
+    cutEdgeWords(state.given.captureHold, tx, ctx, state.matches, document, (words) => reasonCut(words, cut), hold);
     for (const table of [FOLDER, BESIDE, COMPANION, LINK])
       runIn(tx, sql`DELETE FROM ${table} WHERE document = ${document}`);
     dueAnew(state, tx, document);

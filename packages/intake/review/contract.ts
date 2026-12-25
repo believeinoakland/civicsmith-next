@@ -1156,7 +1156,7 @@ export const forgetReviewed: (
  *  drops the addresses that a web archive lists beside the longer one from each document cut there
  *  (`adjacentFrontier`). Where a reason or other words kept here of such a document are the longer address and nothing
  *  more, the shorter takes its place: in the reason of a match too (`corroborateCopy`), whoever made it and
- *  whichever side of it the document stands on, where the call sees the document, if not the other. A match's reason
+ *  whichever side of it the document stands on, seen by the call or not. A match's reason
  *  that is no longer than the shorter address, as one written without its scheme may be, keeps its own spelling as far
  *  as that address goes. No link leads to such a document from then on, as `PageLink` says, and a verdict
  *  given on it for a link to the longer address goes. So does one given on any document for a link of a page cut back
