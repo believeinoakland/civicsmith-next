@@ -1,7 +1,7 @@
 // What is proposed or stated of a document, judged before it is held and again as it is taken up: its form, its places,
 // its words against the document's own, and what is left out of all that is named.
 import { type FigureStanding, figureStandings } from "@civicsmith/found-calc";
-import { type CivilPeriodUnit, civilPeriod, civilPeriodUnits, namedPeriod } from "@civicsmith/found-civil-time";
+import { type CivilPeriodUnit, civilPeriod, civilPeriodUnits, namedPeriod, span } from "@civicsmith/found-civil-time";
 import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
 import { appendStep, type Cap, type Chain, derivationCap } from "@civicsmith/found-text-chain";
 import type { Purpose } from "@civicsmith/intake-capture";
@@ -239,10 +239,20 @@ export function judgeNames(of: Of, names: readonly C.NameStated[]): Judged<C.Nam
   return accept(true);
 }
 
-/** Whether a period is one of its unit. Which days a week or a fiscal year has is its body's to say. */
+/** The days from one local day to another. */
+function daysTo(start: string, end: string): number | null {
+  const days = span(`${start}T00:00:00Z`, `${end}T00:00:00Z`, { unit: "days" });
+  return "min" in days ? days.min : null;
+}
+/** Whether a period is one of its unit. On which day a week or a fiscal year begins is its body's to say, and not asked;
+ *  that the one has seven days, and the other ends on the day before the date it began on a year earlier, is the same
+ *  for all. */
 function isPeriod({ unit, start, end }: NonNullable<C.DataStated["period"]>): boolean {
   if ("refused" in namedPeriod(start, end)) return false;
-  if (unit !== "day" && unit !== "month" && unit !== "quarter" && unit !== "year") return true;
+  if (unit === "named") return true;
+  if (unit === "week") return daysTo(start, end) === 6;
+  if (unit === "fiscal_year")
+    return daysTo(end, `${String(Number(start.slice(0, 4)) + 1).padStart(4, "0")}${start.slice(4)}`) === 1;
   const whole = civilPeriod({ date: start, unit });
   return "end" in whole && whole.start === start && whole.end === end;
 }

@@ -63,16 +63,18 @@ export const STATED_TEXT = table(
   { key: ["stated"] },
 );
 
-/** By which stated readings data is said to measure something over some days, the newest document first: `find` is what
- *  is counted and those days, as `measured.ts` writes them. It goes as its reading is withdrawn. */
+/** The data that stated readings say to measure something over some days, the newest document first: `find` is what is
+ *  counted and those days, as `measured.ts` writes them; `n` the number of the datum in its reading; `subjects` whose it
+ *  is, as it was stated, as JSON; and `standing` how settled it was found to be, `null` for nothing found. By these the
+ *  same data is told without a document's reading or text being opened. A row goes as its reading is withdrawn. */
 export const DATA_SAID = table(
   "data_said",
   (t) => [
-    sql`CREATE TABLE ${t} (find TEXT NOT NULL, entered INTEGER NOT NULL, document TEXT NOT NULL, stated TEXT NOT NULL, PRIMARY KEY (find, entered, document, stated)) WITHOUT ROWID`,
+    sql`CREATE TABLE ${t} (find TEXT NOT NULL, entered INTEGER NOT NULL, document TEXT NOT NULL, stated TEXT NOT NULL, n INTEGER NOT NULL, subjects TEXT NOT NULL, standing TEXT, PRIMARY KEY (find, entered, document, stated, n)) WITHOUT ROWID`,
     sql`CREATE INDEX ${t}_by_stated ON ${t} (stated)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
-  { key: ["stated"] },
+  { key: [], derivedFrom: ["stated", "stated_text"] },
 );
 
 // ---- the words by which names are found ----

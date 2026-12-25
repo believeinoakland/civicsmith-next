@@ -53,7 +53,7 @@ Rules a change must keep:
 1. Telephone numbers and streets are left out in one place, as what a reader found is landed, before the words that names are found by are made. Which kinds of document keep streets is one list there, and `NamesRefused` is judged by the same function.
 2. The table before `PART_ASK_ID` is the states of a part. The code follows it.
 3. What text is missing is asked of `intake/text`, never judged here.
-4. What data measures is compared in one place (`measured.ts`, and `subjectsOf` of `states.ts`): what can't be told to be the same is different. Which state is the later is worked out at each call and stored nowhere, and a document that the call may not see is dropped before anything of it is read.
+4. What data measures is compared in one place (`measured.ts`, and `subjectsOf` of `states.ts`): what can't be told to be the same is different. Which state is the later is worked out at each call and stored nowhere, and a document that the call may not see is dropped before its text is read or it is counted.
 5. What a machine proposed and what a member stated are held apart from what was read, and never counted with it.
 
 ## How it is built

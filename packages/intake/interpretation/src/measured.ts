@@ -17,22 +17,22 @@ export const saidOf = ({
   );
 
 /** The words for what is counted, as two are compared: whatever their case and the space between them. A sign stays, since
- *  a share of the votes is no count of them. */
-const wordsFor = (what: string): string => what.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
-/** By what data is found that measures the same over the same days; whose it is, is compared apart. */
+ *  a share of the votes is no count of them, and so does a raised figure or a fraction: "10²" is not "102". */
+export const wordsFor = (what: string): string => what.normalize("NFC").toLowerCase().trim().replace(/\s+/g, " ");
+/** By what data is found that measures the same over the same days; whose it is, is compared apart (`states.ts`). */
 export const findsData = ({ what }: C.DataMeasured, { start, end }: Pick<CivilPeriod, "start" | "end">): string =>
   `${start}/${end} ${wordsFor(what)}`;
 
 type Of = { readonly document: string; readonly entered: number; readonly stated: string };
+/** Writes the rows of what one reading says of data, in place of any it had: one for each datum that can be compared. */
 export function writeData(tx: Transaction, { document, entered, stated }: Of, data: readonly C.DataStated[]): void {
-  const finds = data.flatMap(({ measures, period }) =>
-    measures === null || period === null ? [] : [findsData(measures, period)],
-  );
-  for (const find of new Set(finds))
-    runIn(
-      tx,
-      sql`INSERT INTO ${DATA_SAID} (find, entered, document, stated) VALUES (${find}, ${entered}, ${document}, ${stated})`,
-    );
+  dropData(tx, stated);
+  for (const [n, { measures, period, standing }] of data.entries())
+    if (measures !== null && period !== null)
+      runIn(
+        tx,
+        sql`INSERT INTO ${DATA_SAID} (find, entered, document, stated, n, subjects, standing) VALUES (${findsData(measures, period)}, ${entered}, ${document}, ${stated}, ${n}, ${JSON.stringify(measures.of)}, ${standing?.is ?? null})`,
+      );
 }
 export const dropData = (tx: Transaction, stated: string): void =>
   void runIn(tx, sql`DELETE FROM ${DATA_SAID} WHERE stated = ${stated}`);

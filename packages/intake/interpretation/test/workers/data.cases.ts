@@ -92,6 +92,11 @@ export const Cases = casesObject({
       "standing",
     ]);
     assert.deepEqual(await wrong({ ...good, period: { ...period, unit: "month" } }), ["data_malformed", 1, "period"]);
+    for (const [unit, end] of [
+      ["week", "2026-11-10"],
+      ["fiscal_year", "2026-11-04"],
+    ] as const)
+      assert.deepEqual(await wrong({ ...good, period: { ...period, unit, end } }), ["data_malformed", 1, "period"]);
     assert.deepEqual(await wrong({ ...good, measures: { ...measures, of: [{ entity: "ENT-9" }] } }), [
       "entity_unknown",
       1,
@@ -111,6 +116,11 @@ export const Cases = casesObject({
     const [now] = (await w.done("ann", statedReadings, { document, after: null, limit: 1 })).items;
     assert.ok(now?.holds.of === "data" && now.holds.data[0]?.still === false);
     await w.read(document, "text", report(heading), { build: "b3" });
+    assert.deepEqual(await asked(), words);
+    // Of other data nobody found it said, so the document isn't as settled as this count is.
+    const other = await state(w, document, { ...good, measures: { ...measures, what: "turnout" }, standing: null });
+    assert.equal(await asked(), "several");
+    await w.done("ann", withdrawStated, { stated: other.stated, reason: "It is no turnout." });
     assert.deepEqual(await asked(), words);
     await w.done("ann", withdrawStated, { stated: stated.stated, reason: "It is another count." });
     assert.equal(await asked(), "not_stated");
@@ -150,6 +160,7 @@ export const Cases = casesObject({
   // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
   // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
   // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
   "two states of the same data are told apart by their documents' dates and by how settled each is": async (
     durable,
     env,
@@ -159,6 +170,8 @@ export const Cases = casesObject({
     // Brought in the other way round than they were given out.
     const certified = await held(w, "Certified Statement of the Vote", "final");
     const first = await held(w, "Unofficial results", "preliminary");
+    // By how settled each is alone, where no date is told.
+    assert.deepEqual(brief(await states(w, "ann", { document: first })), [[certified, "later", "undetermined"]]);
     await dated(w, certified, "2026-12-01");
     await dated(w, first, "2026-11-04");
     const [one, ...more] = await states(w, "ann", { document: first });
@@ -168,14 +181,18 @@ export const Cases = casesObject({
       [certified, "later", "later", "Certified Statement of the Vote"],
     );
     assert.deepEqual(brief(await states(w, "ann", { document: certified })), [[first, "earlier", "earlier"]]);
-    assert.deepEqual(brief(await states(w, "ann", described("preliminary"))), [
-      [first, "undetermined", "undetermined"],
+    // The later state leads, though the other entered the record last; and so in a copy put back.
+    const both = [
       [certified, "later", "undetermined"],
-    ]);
+      [first, "undetermined", "undetermined"],
+    ];
+    assert.deepEqual(brief(await states(w, "ann", described("preliminary"))), both);
+    w.putBack();
+    assert.deepEqual(brief(await states(w, "ann", described("preliminary"))), both);
   },
   // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
   // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
-  "which of two is the later isn't told where a sign is lacking or the two differ, nor that two measure the same":
+  "which of two is the later isn't told where a standing is lacking or the dates point the other way, nor that two measure the same":
     async (durable, env) => {
       const w = await world(durable, env, { text: true });
       await w.entity("institution", CITY);
@@ -187,7 +204,7 @@ export const Cases = casesObject({
       const undated = brief(await states(w, "ann", { document: certified }));
       assert.deepEqual(undated, [
         [silent, "undetermined", "later"],
-        [partial, "undetermined", "undetermined"],
+        [partial, "earlier", "undetermined"],
       ]);
       await dated(w, partial, "2026-12-03");
       assert.deepEqual(brief(await states(w, "ann", { document: certified })), [
@@ -197,6 +214,7 @@ export const Cases = casesObject({
       const { measures, period, standing } = described("preliminary").described;
       const none = async (other: object) => states(w, "ann", { described: { measures, period, standing, ...other } });
       assert.deepEqual(await none({ measures: { ...measures, what: "votes cast (%)" } }), []);
+      assert.deepEqual(await none({ measures: { ...measures, what: "ᵛotes cast" } }), []);
       assert.deepEqual(await none({ measures: { ...measures, of: [{ name: "Harborview Port" }] } }), []);
       assert.deepEqual(await none({ period: { unit: "month", start: "2026-11-01", end: "2026-11-30" } }), []);
       assert.deepEqual(await none({ period: null }), []);

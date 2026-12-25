@@ -2,8 +2,8 @@
 
 ## Met
 
-- `intake/interpretation`: "what a document says of the data it holds: what it measures, for which period, and its standing with the passage, else undetermined; read or stated by a member", and "one read: whether the call may see a document that holds the same data in a later or more final state, and which" ([`rulings-figures.md`](rulings-figures.md), "a lesser document (715)", its first line): the content `data` of a reading (`DataStated`), stated (`stateReading`) or proposed and taken up; and `statesOfData`.
-- `intake/interpretation`: "one read by its handle, for a document and in the call's sight: the standing of the data the document holds" ([`fg-contradiction-papers.md`](fg-contradiction-papers.md)): `standingOfData`.
+- `intake/interpretation`: "what a document says of the data it holds: what it measures, for which period, and its standing with the passage, else undetermined; read or stated by a member", and "one read: whether the call may see a document that holds the same data in a later or more final state, and which" ([`rulings-figures.md`](rulings-figures.md), "a lesser document (715)", its first line): the content `data` of a reading (`DataStated`), stated (`stateReading`) or proposed and taken up; and `statesOfData`, which goes by the documents' own dates and by how settled each is, or by whichever of the two tells them apart, and tells those in a later state first.
+- `intake/interpretation`: "one read by its handle, for a document and in the call's sight: the standing of the data the document holds" ([`fg-contradiction-papers.md`](fg-contradiction-papers.md)): `standingOfData`. Data whose standing nobody found, beside other data whose standing is told, makes it `several`.
 - `edge/words`: the words of these codes and refusals.
 
 ## Owed by others
@@ -28,4 +28,5 @@ What each asks of `intake/interpretation`, always in the context of the member w
 - `intake/interpretation` `ReadingContent`, `StatedReading`, `ReadingProposal`, `ReadingWork`, `ReadingProposed` -> none: one more content, `data`; `ui/document`, which shows a proposal, and `edge/words` are in step here, and no screen shows a stated reading by its content yet.
 - `intake/interpretation` `stateReading`, `ContentRefused` -> none: it takes what it took, and data as well; the refusals' words are in `edge/words` here.
 - `intake/interpretation` `startInterpretation`, `InterpretationStart` -> none: the start takes what it took. `registerDimensions` is a slot, which `app/plane` fills here; a test's world needs it only where it asks for states of the same data.
+- `intake/interpretation` `interpretationRebuild` -> none: it makes the rows of the same data again too, and `app/plane` registers it as it did; the stand-in for it in the tests of `slice/restore` names both tables here.
 - `intake/interpretation` * -> none: additions alone, and comments that name them.

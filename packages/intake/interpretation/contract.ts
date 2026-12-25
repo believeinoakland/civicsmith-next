@@ -187,7 +187,8 @@ export const INTERPRETATION_READINGS: OwnerReadings = INTERPRETATION_READINGSImp
 export type Interpreting = Branded<object, "Interpreting">;
 
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back, after
- *  `textRebuild` of `intake/text`: it makes again the words that names are found by. A request to interpret, a proposal,
+ *  `textRebuild` of `intake/text`: it makes again the words that names are found by, and the rows that the same data
+ *  is found by. A request to interpret, a proposal,
  *  and which parts were interpreted never leave a copy, so none of those comes back. A stated reading does, and the
  *  names of one not withdrawn are given to `substrate/entities` once more when its document is in use, which adds nothing
  *  where they were resolved before. A part is interpreted anew once somebody opens it, which draws no dates, or cites it
@@ -978,7 +979,8 @@ export type NamesRefused =
  *  what it `measures`, its `period` or its `standing`) and which `field` of that. */
 export type DataRefused =
   /** It tells of none, or of more than `DATA_MAX`; or one says nothing of its data, names no subject or more than 20, has
-   *  a text that is blank or longer than 2,000 characters, or a period that is none of its unit. */
+   *  a text that is blank or longer than 2,000 characters, or a period that is none of its unit: a week has seven days,
+   *  and a fiscal year twelve months, whatever day they begin on, so a shorter or longer one is `named`. */
   | "data_malformed"
   /** It names an entity by an id that the registry doesn't have. */
   | EntityUnknown;
@@ -1231,8 +1233,10 @@ export const registerDimensions: (
 ) => Outcome<true, DimensionsRegistered> = registerDimensionsImpl;
 
 /** How settled a document says that its data is, in its own words, with the stated reading that has them; that it holds
- *  `several` that differ; that whoever stated something of its data found nothing said of it; or that nothing
- *  stated of it stands. Who found nothing gives way to who found the words. */
+ *  `several` that differ, one whose standing is told and another of which nothing is said being so; that whoever stated
+ *  something of its data found nothing said of it; or that nothing stated of it stands. Of the same data, who found
+ *  nothing gives way to who found the words: data that measures the same of the same days, or that is of the same part
+ *  and told apart by nothing but what one of the two leaves out. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export type StandingTold =
   | ({ readonly is: Exclude<FigureStanding, "undetermined">; readonly reading: StatedReadingId } & SaidAt)
@@ -1259,9 +1263,10 @@ export type DataDescribed = {
 /** Another document that holds the same data, and how settled it says that is. `dated` is whether it is the later or the
  *  earlier by the two documents' own dates (`statedOrder` of `substrate/time`). `state` is `later` where it holds the data
  *  in a later or more final state, a standing further on in `figureStandings` of `found/calc` being the more final, and
- *  `earlier` where the one asked of does. It is `undetermined`, and nobody is to be held up by it, where either standing
- *  or the order of the dates isn't told, or the two point opposite ways. Data only described has no date: it goes by the
- *  standings alone, two alike being `undetermined`. */
+ *  `earlier` where the one asked of does. Where the order of the dates isn't told, as of data only described, which has
+ *  none, it goes by the standings alone; where the standings are alike, by the dates alone. It is `undetermined`, and
+ *  nobody is to be held up by it, where either standing isn't told, where neither tells the two apart, or where the
+ *  standings and the dates point opposite ways. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 export type DataState = {
@@ -1271,8 +1276,9 @@ export type DataState = {
   readonly standing: StandingTold;
 };
 
-/** One thing measured of one period, and the other documents that hold it: at most 100, the last to enter the record
- *  first, and whether there are more. */
+/** One thing measured of one period, and the other documents that hold it: those that hold it in a later state, then the
+ *  others, each the last to enter the record first; at most 100, and whether there are more. So where any holds a later
+ *  state, one that does is told. */
 export type StatesOfData = {
   readonly measures: DataMeasured;
   readonly period: CivilPeriod;
@@ -1285,7 +1291,8 @@ export type StatesOfData = {
  *  the same days. Data whose measure or period isn't told is left out. It is worked out at each call, kept nowhere, and
  *  is the link between two states of the same data. The context is that of the member who asked, or who stands behind a
  *  request, away or not; one that sees every project speaks for no member, so it is a defect and throws. A document that
- *  they may not see is dropped before anything of it is read or counted, and nothing says that there is one. */
+ *  they may not see is dropped before its text is read, it is counted or its date is asked, and nothing says that there is
+ *  one. */
 // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads

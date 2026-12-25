@@ -21,7 +21,7 @@
 //   what a member stated, how they took it up, and whether it was withdrawn                        STATED
 //   what stood behind it as they did                                                               STATED, `stands`
 //   whether its words still stand                                                                  `stillStands` of `stated.ts`, each time
-//   which documents are said to hold data of one measure and period                                DATA_SAID, `measured.ts`
+//   which data of which documents is said to be of one measure and period                          DATA_SAID, `measured.ts`
 //   how settled a document says its data is, and which state of the same data is the later         `states.ts`, each time
 //   whom a subject's name stands for, and which of two documents is the later                      the slot `dimensions`
 //   whether a stated name is still to be resolved                                                  STATED_OWED
