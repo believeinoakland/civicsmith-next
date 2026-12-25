@@ -54,6 +54,8 @@ function planned(
   owner: PackageName | null,
 ) {
   if (before.concludedBy !== owner) return refuse("concluded_elsewhere");
+  // Told before anything of the version: what else stands in the way can't be mended while it is set aside.
+  if (before.aside !== null) return refuse("question_aside");
   const found = versionNamed(state, ctx, before, name);
   if (found === null) return refuse("version_unknown");
   if ("suggested" in found) return refuse("version_not_accepted");
