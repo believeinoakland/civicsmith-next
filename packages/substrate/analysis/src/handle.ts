@@ -8,6 +8,7 @@ import type {
   Analysis,
   CalculationForCase,
   GradeFacts,
+  InputDocuments,
   RecomputeStatus,
   Staled,
   StalePosition,
@@ -41,7 +42,12 @@ export function gradeFactsOf(
   ctx: CallContext,
   id: unknown,
 ): Outcome<
-  { readonly grade: GradeFacts; readonly accepted: boolean; readonly status: RecomputeStatus },
+  {
+    readonly grade: GradeFacts;
+    readonly accepted: boolean;
+    readonly status: RecomputeStatus;
+    readonly restsOn: () => readonly InputDocuments[];
+  },
   "calculation_unknown"
 > {
   return gradeFactsOfRun(AnalysisState.of(analysis).serve(), ctx, id);
