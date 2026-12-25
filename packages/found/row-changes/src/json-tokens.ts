@@ -5,8 +5,10 @@ import { DEPTH_MAX } from "./limits.ts";
 
 /** What meets the tokens. `at` counts characters from the text's start; where a thing ends is the character after it. */
 export interface JsonMeets {
+  /** A value begins, of any kind. */
+  begun?(at: number): void;
   opened(list: boolean, at: number): void;
-  closed(at: number): void;
+  closed(at: number, list: boolean): void;
   named(name: string): void;
   valued(value: JsonValue, from: number, to: number): void;
 }
@@ -116,6 +118,7 @@ export class JsonTokens {
   #meet(code: number, at: number): boolean {
     const next = this.#next;
     const takesValue = next === "value" || next === "value_or_end";
+    if (takesValue && code !== 44 && code !== 58 && code !== 93 && code !== 125) this.#meets.begun?.(at);
     if (code === QUOTE && (takesValue || next === "name" || next === "name_or_end")) this.#begin("string", at);
     else if (code === 123 || code === 91) this.#open(code === 91, takesValue, at);
     else if (code === 125 || code === 93) this.#close(code === 93, at);
@@ -146,7 +149,7 @@ export class JsonTokens {
     }
     this.#lists.pop();
     this.#valueEnded();
-    this.#meets.closed(at + 1);
+    this.#meets.closed(at + 1, list);
   }
 
   #valueEnded(): void {

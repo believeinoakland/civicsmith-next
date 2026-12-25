@@ -1,5 +1,5 @@
 // What readers say: a member's comment and acknowledgment, and a member's recording of what a reader outside sent. What a
-// reader sends stands in the inbox of `intake/sources`, and joins a draft only here, by that member's act.
+// reader sends stands in `intake/inbox`, and joins a draft only here, by that member's act.
 
 import { type InboxItem, inboxItem, itemRecorded } from "@civicsmith/intake-inbox";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";

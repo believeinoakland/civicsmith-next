@@ -126,7 +126,7 @@ const PUBLISHED: Readonly<Record<string, WordKey>> = {
 export function whatItIs({ kind, source }: Pick<TimelineItem, "kind" | "source">): View {
   const own =
     source === "published"
-      ? (PUBLISHED[kind] ?? wordFor("publication.entry-body.kind", kind.replace(/^entry_/, "")))
+      ? (PUBLISHED[kind] ?? wordFor("public-docket.entry-body.kind", kind.replace(/^entry_/, "")))
       : wordFor(source, kind);
   return said(own ?? SOURCES[source] ?? "screen.timeline.from-elsewhere");
 }

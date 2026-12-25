@@ -561,7 +561,7 @@ export type ActRequired = "act_required";
  *  what it learned is kept for the team. It takes in no row. Admitted to a session of a member who holds contribute;
  *  its effect outside the record cannot be taken back. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 export const measureRegister: Op<
   { readonly register: string },
   Register,
@@ -1566,7 +1566,8 @@ export type RegisterWordsItem = { readonly register: string } | { readonly impor
 export type NothingToExpunge = "nothing_to_expunge";
 /** Takes words members wrote here, a ground and a reason, and removes them. Of a register: every version of what was said
  *  of it before the one that stands. Of an import: the import itself, with its filter, its history and its turns, which
- *  no answer then tells of; the rows it brought in stay. A mark stays, with the ground, by whom and when, and the reason
+ *  no answer then tells of; the rows it brought in stay, and so do the addresses that the log of looks says were asked of
+ *  the register, a number of the filter in them included. A mark stays, with the ground, by whom and when, and the reason
  *  is kept for good, so it never holds what was removed, nor begins with a web address (`reason_malformed`). Under a litigation hold the confidential ground is refused, and
  *  the others proceed; a lawful demand only of a kind an active profile lists. Admitted to a session of a member who
  *  holds contribute and, for an import of a project, has joined it; it cannot be taken back. */

@@ -1,12 +1,12 @@
-// Starting sources: what it gives capture, the scheduler and the catalog of what is put before members, and the handler
+// Starting sources: what it gives capture, the inbox, the scheduler and the catalog of what is put before members, and the handler
 // of each op, whose guards are asked before it runs.
 import { type RegistrationRefused, registerPaidReader, type WordsMalformed } from "@civicsmith/intake-capture";
-import { type DemandKindUnlisted } from "@civicsmith/intake-withholding";
-import type { CapabilityMissing, NotAnAdministrator, NotASession } from "@civicsmith/kernel-authority";
+import { bindAnswers, type InboxKindTaken, type ItemUnknown } from "@civicsmith/intake-inbox";
+import type { DemandKindUnlisted } from "@civicsmith/intake-withholding";
+import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import {
-  type AuthoredNature,
   type CallContext,
   type DryRunMismatch,
   type Nature,
@@ -19,10 +19,8 @@ import {
 } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { ExpungeGround, GroundIncomplete } from "@civicsmith/kernel-store";
-import type { ItemUnknown, SecretKeyMalformed, Sources, SourcesStart, SourceUnknown } from "../contract.ts";
-import * as arriving from "./arriving.ts";
+import type { Sources, SourcesStart, SourceUnknown } from "../contract.ts";
 import { mayBeShown } from "./attribution.ts";
-import { turnedAway } from "./bounds.ts";
 import * as consent from "./consent.ts";
 import { consumersOf } from "./consumers.ts";
 import * as D from "./declare.ts";
@@ -30,7 +28,6 @@ import * as disclose from "./disclose.ts";
 import * as genuine from "./genuine.ts";
 import * as givers from "./givers.ts";
 import { sourceTold } from "./history.ts";
-import * as inbox from "./inbox.ts";
 import { sayKnowsSource } from "./knowing.ts";
 import { producerOf } from "./notices.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -38,20 +35,22 @@ import { pageAfter } from "./pages.ts";
 import * as paid from "./paid.ts";
 import { paidReader } from "./paid.ts";
 import * as removing from "./removing.ts";
-import { parseKey } from "./secret.ts";
 import { idOf, SourcesState } from "./state.ts";
 import { said } from "./values.ts";
-import { givenOf, itemRow, ownSession, seesHeld, View } from "./view.ts";
+import { givenOf, itemOf, ownSession, seesHeld, View } from "./view.ts";
 
 type Detail = { readonly package?: string; readonly packageCode?: string };
 type ProvideCode = OpNotOwned | OpNameTaken | DryRunMismatch;
-type StartCode = SecretKeyMalformed | RegistrationRefused | ProvideCode;
+type StartCode = InboxKindTaken | RegistrationRefused | ProvideCode;
 
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export function startSources(start: SourcesStart): Outcome<Sources, StartCode, Detail> {
-  const key = parseKey(start.secretKey);
-  if (key === null) return refuse("secret_key_malformed");
-  const state = new SourcesState(start, key);
+  const state = new SourcesState(start);
+  const answers = bindAnswers(start.inbox, (ctx, { source, to }) =>
+    consent.seesAnswer(new View(state, ctx), source, to),
+  );
+  if (!answers.ok) return refuse(answers.code);
+  state.answers = answers.value;
   const handle: object = state;
   const sources = handle as Sources;
   const refused = register(state, sources);
@@ -88,8 +87,8 @@ function provide(state: SourcesState): ProvideCode | null {
   const itemsOf = (on: string): Items => (on === "" ? {} : { items: [on as Id<string>] });
 
   /** Provides an op whose guards are asked before it runs; one that acts on a thing is asked them of that thing by
-   *  whoever wants to know what the act needs. An act leaves the alarm set for whatever it owes now, a refused one that
-   *  left a file to drop included. */
+   *  whoever wants to know what the act needs. An act leaves the alarm set for whatever it owes now, here and in the
+   *  inbox. */
   const op = <A, T extends JsonValue, C extends string, N extends Nature, G extends C>(
     given: Op<A, T, C, N>,
     guards: Guards<G>,
@@ -133,8 +132,8 @@ function provide(state: SourcesState): ProvideCode | null {
     [
       "item_unknown",
       (ctx, item) => {
-        const row = itemRow(state, item);
-        return row !== null && new View(state, ctx).item(row);
+        const known = itemOf(state, item);
+        return known !== null && new View(state, ctx).item(known);
       },
     ],
   ];
@@ -148,46 +147,16 @@ function provide(state: SourcesState): ProvideCode | null {
   ];
   const NONE: Guards<never> = [];
 
-  // ---- the door ----
+  // ---- what a source answers ----
 
-  op(D.doorbell, NONE, null, (ctx) => accept(arriving.doorbell(state, ctx)));
-  op(D.knock, NONE, null, (ctx, given) => arriving.knock(state, ctx, given));
   op(D.answerAsSource, NONE, null, (ctx, given) => consent.answerAsSource(state, ctx, given));
 
-  // ---- the inbox ----
-
-  op(D.inbox, SESSION, null, (ctx, asked) => inbox.inbox(state, ctx, asked));
-  op(D.inboxItem, SESSION, null, (ctx, { item }) => inbox.inboxItem(state, ctx, item));
-  op(D.knocksTurnedAway, SESSION, null, () => accept(turnedAway(state)));
-  op(
-    D.pullItem,
-    ON_ITEM,
-    ({ item }) => item,
-    (ctx, { item, stated, reason }) =>
-      said(reason) ? inbox.pullItem(state, ctx, item, stated, reason) : refuse("words_malformed"),
-  );
-  provideDiscard();
-  op(
-    D.returnItem,
-    ON_ITEM,
-    ({ item }) => item,
-    (ctx, { item, reason }) => (said(reason) ? inbox.returnItem(state, ctx, item, reason) : refuse("words_malformed")),
-  );
   op(
     D.recordAnswer,
     ON_ITEM,
     ({ item }) => item,
-    (ctx, { item, reason }) =>
-      said(reason) ? consent.recordAnswer(state, ctx, item, reason) : refuse("words_malformed"),
+    (ctx, { item, reason }) => consent.recordAnswer(state, ctx, item, reason),
   );
-  op(D.gatekeeper, SESSION, null, () => accept(inbox.gatekeeper(state)));
-  // canon:y830vm — An administrator's powers beyond membership, and nothing else
-  const ADMINISTERING: Guards<NotASession | NotAnAdministrator> = [
-    ...SESSION,
-    ["not_an_administrator", (ctx) => ctx.sight.administers],
-  ];
-  op(D.setGatekeeper, ADMINISTERING, null, (ctx, { on }) => accept(inbox.setGatekeeper(state, ctx, on)));
-
   // ---- a source ----
 
   op(
@@ -205,9 +174,9 @@ function provide(state: SourcesState): ProvideCode | null {
       const seen = givenOf(state, source)
         .filter((given) => view.given(given))
         .map(({ item, document, arrived, at }) => ({
-          key: item === null ? `${document} ${arrived}` : String(item.item),
+          key: item === null ? `${document} ${arrived}` : item.item,
           item: {
-            item: item === null ? null : idOf<"INBX">(item.item),
+            item: item?.item ?? null,
             document: document === null ? null : idOf<"INFO">(document),
             at: at as ReturnType<SourcesState["instant"]>,
           },
@@ -277,6 +246,12 @@ function provide(state: SourcesState): ProvideCode | null {
     (ctx, { source, of, given, evidence }) =>
       withoutClaim(consent.recordTold(state, ctx, { source, of, gives: "withdrawal", given, evidence })),
   );
+  op(
+    D.settleConsent,
+    ON_SOURCE,
+    ({ source }) => source,
+    (ctx, given) => consent.settleConsent(state, ctx, given),
+  );
   op(D.mayBeShown, SESSION, null, (ctx, { source, audience }) => mayBeShown(state, ctx, source, audience));
 
   // ---- paid results, and removing ----
@@ -288,15 +263,6 @@ function provide(state: SourcesState): ProvideCode | null {
     (ctx, given) => paid.markPaidResult(state, ctx, given),
   );
   op(D.paidMarks, SESSION, null, (ctx, { document }) => paid.paidMarks(state, ctx, document));
-  op(
-    D.expungeItem,
-    ON_ITEM,
-    ({ item }) => item,
-    (ctx, { item, ground, reason }) => {
-      const barred = barring(ground, reason);
-      return barred === null ? removing.expungeItem(state, ctx, item, ground, reason) : refuse(barred);
-    },
-  );
   op(
     D.expungeDetail,
     ON_SOURCE,
@@ -320,34 +286,7 @@ function provide(state: SourcesState): ProvideCode | null {
     if (ground.demand.trim() === "" || ground.demandKind.trim() === "") return "ground_incomplete";
     return state.given.demandKnown(ground.demandKind) ? null : "demand_kind_unlisted";
   }
-
-  /** Provides the discarding of several items. What is asked of each is asked by whoever wants to know what the act
-   *  needs, and by the act of every one; the call itself is held only to what turns on the caller, since what one item is
-   *  refused with is a code of its own. */
-  function provideDiscard(): void {
-    const given: typeof D.discardItems = D.discardItems;
-    const provided = provideOp(
-      state.given.ops,
-      given,
-      async (ctx, { items, reason }) => {
-        const refused = ACTING.find(([, holds]) => !holds(ctx, ""))?.[0];
-        if (refused !== undefined) return refuse(refused);
-        if (!said(reason)) return refuse("words_malformed");
-        const answer = inbox.discardItems(state, ctx, items, reason);
-        await state.arm();
-        return accept(answer);
-      },
-      null,
-      (async (ctx: CallContext, id: Id<string>) =>
-        ON_ITEM.filter(([, holds]) => !holds(ctx, id))
-          .slice(0, 1)
-          .map(([code]) => ({ code, ...itemsOf(id) }))) as unknown as StandingCheck<CodesOf<typeof given>>,
-    );
-    if (!provided.ok) refusals.push(provided.code as ProvideCode);
-  }
 }
-
-type CodesOf<O> = O extends Op<infer _A, infer _T, infer C, AuthoredNature> ? C : never;
 
 /** A withdrawal is never refused for being of a claim. */
 function withoutClaim<T, C extends string>(

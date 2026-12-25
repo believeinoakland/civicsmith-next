@@ -252,7 +252,7 @@ const draftOf = (copy: CopyForReader["copy"], facts: Some & Cited): View =>
           said("screen.review-outside.is-draft"),
         ),
         layout("small", said("screen.review-outside.changed"), called(" "), moment(copy.changed)),
-        // canon:711200 — A part that began as the assistant's draft says so
+        // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
         copy.began.length === 0
           ? null
           : layout(

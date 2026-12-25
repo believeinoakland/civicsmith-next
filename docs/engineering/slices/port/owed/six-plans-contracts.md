@@ -5,7 +5,7 @@ The papers are [`slice-plans.ts`](../../splits/contracts/slice-plans.ts) and [`s
 | | Formatted | Bound |
 |---|---|---|
 | the contract on `main` | 88,390 | 90,755 |
-| `slice-plans.ts` | 87,721 | 89,972 |
+| `slice-plans.ts` | 87,733 | 89,984 |
 | `slice-plan-replies.ts` | 29,522 | 30,664 |
 
 The first has two checkers: the halves part at "scenarios" (53 KB, 35 KB). **Two packages, not one:** with what is asked, one would be some 105,000 bound. What is proposed, and what runs at a reply, goes above, by the line the design names; and with it two reads that keep nothing, the line of time and what the profile sets beside legal options. The lower one stands at the line where a package is cut again: nothing is added to it without a cut first. A key is cited at the item that makes its promise, and not again at that item's parts, refusals and op (`jjnbmj`: "exactly there, and nowhere else"): so 41 citations of the source are left out, each key standing at such an item in the same paper.
@@ -30,7 +30,7 @@ On paper, for the units that write the code to make true; the notices are closed
   - C8: `readActionPlan`. C9: `PlansConsumer`, `plansRebuild`. C11: `remindMeOfOption`, `PLAN_ITEMS`.
   - C10: `cutShort` in `ReplyRun`. C3 of `slice/assistant`: `ReplyRuns.start` is given what the request asks. `slice/plan-replies`.
   - C12, `ntyfccyqs`: `PhaseOptionNotChosen`. C13, `n81m164bb`: `OptionUptake`; a member's own proposal says how it was taken up too.
-  - C14 and item 598 (b): `EscalationEnding` on a matter, where it stands and on the timeline. `ended` says nothing of a breach put right; recognition is offered once a cure stands or the escalation ended as restored.
+  - C14 and item 598 (b): `EscalationEnding` on a matter, where it stands and on the timeline. `ended` tells the ending of the escalation as a whole, and a matter is told or counted as put right only where recognition is offered for it: once a cure of its breach stands, or once an escalation that pursued it alone ended as restored; never after "no breach". Mended on 25 December (`claude/p16-records-5`): the paper offered it wherever the escalation ended as restored, so also to a matter whose own rule was never broken, where another's breach was put right (`qk0f223vx`, option 1, still open with Bob). No type changed: `slice/plans` finds the norms pursued along the determination's line, and the cures, as it does already. *Tradeoff:* where one of several norms was put right and only a new judgment shows it, none is offered, and a member writes that option unprompted. Type-checked anew, as below the table; no error in either paper.
   - C15 to C17: at the items they name; (d) in "who sees a plan", (f), (g), (h) in `slice/plan-replies`.
 - `n8r7adkta` (`j69h1r`, item 556): each package's comment says which tables travel, in a copy of either kind; none is a source's; none is sorted into the class of a complete copy alone (`qs50tj6m6`). Both packages.
 - *An escalation of the matter's own norm:* a determination has one escalation, which pursues only the norms found broken, and a matter is one norm. So where a matter stands, and what is offered for it, asks one that pursued its norm, worked out from `determinationOf` along the line (`supersedes`, `determined`, `at`) and from when the escalation was opened (`escalationsOf`).

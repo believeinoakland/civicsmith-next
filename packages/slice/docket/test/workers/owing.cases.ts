@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { readVersion } from "@civicsmith/slice-citing";
 import { flagCandidate, sayHowTheyDiffer, sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { publish } from "@civicsmith/world-docket/cases";
 import * as C from "../../contract.ts";
-import { publish } from "./editions.ts";
 import { DAY, MINE, MINUTES, OFFICE, outcome, PAGE, published, response, TIPS, type World, world } from "./support.ts";
 
 const REASON = "They cannot both be so.";

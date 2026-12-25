@@ -639,6 +639,10 @@ export const settle = async (w: World): Promise<void> => {
   assert.deepEqual(report.threw, []);
 };
 
+/** The consumers a firing ran, but for the one of `slice/publication` that runs at every firing whatever is due. */
+export const ranOf = async (w: World): Promise<readonly string[]> =>
+  (await fire(w.scheduler)).ran.filter((name) => (name as string) !== "late-archives");
+
 /** Calls an op as the door does: `who` is the credential presented, none being a stranger's. */
 export const ask = async (w: World, op: string, args: object = {}, who: string | undefined = undefined) =>
   (await serve(w.ops, { op, args, credential: who, dryRun: undefined, target: undefined })) as
@@ -806,9 +810,10 @@ export const takeBack = (entry: number): EntryBody => ({
   reason: "It was sent to another team.",
 });
 
-export const deletion = (reason = "It showed something nobody may hold."): EntryBody => ({
-  kind: "deletion",
+export const documentDeletion = (material: Sha256Hex, reason = "It showed something nobody may hold."): EntryBody => ({
+  kind: "document_deletion",
   shelf: "listed",
+  material,
   ground: { is: "unlawful_to_hold" },
   reason,
 });
@@ -830,5 +835,6 @@ export const place = (
 /** Deletes a case's first edition for an order that names it whole, and returns the number of the entry that does. */
 export async function deleteOrdered(w: World, of: Id<"CASE">): Promise<number> {
   const entry = await place(w, of, order("delete", [{ part: "edition" }]));
-  return place(w, of, { ...deletion(), ground: { is: "court_order", order: { case: of, entry } } } as EntryBody);
+  const ground = { is: "court_order", order: { case: of, entry } } as const;
+  return place(w, of, { kind: "deletion", shelf: "listed", ground, reason: "A judge ordered it." });
 }

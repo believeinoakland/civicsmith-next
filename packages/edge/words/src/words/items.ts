@@ -54,6 +54,13 @@ export const ITEMS = {
       lawful_demand: "It was removed because a lawful demand required it.",
     },
   },
+  consent_in_doubt: {
+    name: "An agreement of a source is in doubt",
+    says: {
+      earlier_withdrawal_found:
+        "A withdrawal from before your team's copy was put back came to light. Until a member says which holds, nothing is shown by this agreement.",
+    },
+  },
   scan_hold_placed: {
     name: "A file was held back",
     says: {
@@ -92,9 +99,10 @@ export const ITEMS = {
     },
   },
   removed_file_held: {
-    name: "A file removed elsewhere is still in the inbox",
+    name: "A file removed elsewhere is still held here",
     says: {
-      removed_elsewhere: "The same file was removed elsewhere in your team's record, and is still held in the inbox.",
+      removed_elsewhere:
+        "The same file was removed elsewhere, and is still held here, in your team's record or in its inbox.",
       unlawful_to_hold: "It was removed because it is unlawful to hold.",
       confidential: "It was removed because it was given in confidence.",
       court_order: "It was removed because a court ordered it.",

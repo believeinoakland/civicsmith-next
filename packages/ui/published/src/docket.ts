@@ -2,7 +2,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Answer, Op } from "@civicsmith/kernel-ops";
-import type { docketDoor, sendToDocket } from "@civicsmith/slice-docket";
+import type { docketDoor, sendToDocket } from "@civicsmith/slice-docket-inbox";
 import type { DocketEntry, EntryBody, PublishedEntry } from "@civicsmith/slice-public-docket";
 import type { DocketPage, EntryPage } from "@civicsmith/slice-public-read";
 import {
@@ -98,7 +98,7 @@ function bodyOf(id: string, body: EntryBody): ViewPart {
     case "response":
     case "statement":
       return together(
-        paragraph(strong(called(body.from.name)), called(" · "), said(codeWord("publication", body.from.who))),
+        paragraph(strong(called(body.from.name)), called(" · "), said(codeWord("public-docket", body.from.who))),
         capturedAs(body.captured),
       );
     // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
@@ -131,17 +131,20 @@ function bodyOf(id: string, body: EntryBody): ViewPart {
       return together(paragraph(written(body.says)), body.captured === null ? null : capturedAs(body.captured));
     case "outcome":
       return together(
-        paragraph(said(codeWord("publication", body.outcome)), called(" "), day(body.on)),
+        paragraph(said(codeWord("public-docket", body.outcome)), called(" "), day(body.on)),
         paragraph(written(body.says)),
         body.captured === null ? null : capturedAs(body.captured),
       );
+    // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
     case "deletion":
+    case "document_deletion":
     case "copy_deletion":
       return paragraph(
+        "material" in body ? together(identifier(body.material), called(" · ")) : null,
         "entry" in body
           ? together(link(entryAddress({ case: id, entry: body.entry }), entryNamed(body.entry)), called(" · "))
           : null,
-        said(codeWord("publication", body.ground.is)),
+        said(codeWord("public-docket", body.ground.is)),
         body.ground.is === "court_order"
           ? together(called(" · "), link(entryAddress(body.ground.order), said("screen.published.by-order")))
           : null,
@@ -166,7 +169,7 @@ function bodyOf(id: string, body: EntryBody): ViewPart {
       return paragraph(written(body.reason));
     case "court_order":
       return together(
-        paragraph(said(codeWord("publication", body.order.effect))),
+        paragraph(said(codeWord("public-docket", body.order.effect))),
         paragraph(written(body.says)),
         capturedAs(body.captured),
       );
@@ -189,7 +192,7 @@ const entryOf = (id: string, one: PublishedEntry): View =>
     words: line(
       strong(day(one.date)),
       link(entryAddress({ case: id, entry: one.entry }), entryNamed(one.entry)),
-      said(codeWord("publication.entry-body.kind", one.kind)),
+      said(codeWord("public-docket.entry-body.kind", one.kind)),
       "withheld" in one.says ? null : concerns(one.says.entry),
     ),
     end: said("screen.front.signed"),
@@ -240,7 +243,7 @@ const signedAs = (one: PublishedEntry): ViewPart =>
     ? null
     : subsection(
         "screen.docket-public.signed-text",
-        paragraph(said(codeWord("publication", one.delivered)), called(" · "), moment(one.publishedAt)),
+        paragraph(said(codeWord("public-docket", one.delivered)), called(" · "), moment(one.publishedAt)),
         identifier(one.key),
         toKeep({ text: one.says.text, file: `entry-${one.entry}.txt`, shown: false }),
         toKeep({ text: one.says.signature, file: `entry-${one.entry}.txt.sig`, shown: false }),

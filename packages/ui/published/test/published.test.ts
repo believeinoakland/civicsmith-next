@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import { caseRatifyStatement, NS_RATIFY } from "@civicsmith/found-signatures";
 import { type CaseDocument, writeCaseDocument } from "@civicsmith/slice-case-document";
-import * as docket from "@civicsmith/slice-docket";
+import * as docket from "@civicsmith/slice-docket-inbox";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as reviewCopies from "@civicsmith/slice-review-copies";
 import {
@@ -468,7 +468,7 @@ test("the print of a case an order withholds part of carries every word of the r
 });
 
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 test("an edition named elsewhere says what has become of it, an ended order says so, and a deleted edition holds no file", () => {
   const stamp = { at: AT_ONCE, is: "ordered", by: ORDER, effect: "seal", parts: [{ part: "edition" }], endedBy: [9] };
@@ -476,7 +476,7 @@ test("an edition named elsewhere says what has become of it, an ended order says
   const { given, each } = paged(whole());
   const editions = [...given.editions, { ...given.editions[0], edition: 1, standing: withdrawn }];
   const head = page({ given: { ...given, editions }, each });
-  assert.ok(head.keys.includes("publication.withdrawn"));
+  assert.ok(head.keys.includes("public-docket.withdrawn"));
   const other = {
     in: { case: "CASE-2026-0002-other", edition: 1 },
     title: "Another case",
@@ -484,9 +484,24 @@ test("an edition named elsewhere says what has become of it, an ended order says
     opening: opening({ strength: strength("C", "C") }),
     standing: withdrawn,
   };
-  assert.ok(page(paged(whole(), {}, [other])).keys.includes("publication.withdrawn"));
+  assert.ok(page(paged(whole(), {}, [other])).keys.includes("public-docket.withdrawn"));
   const stamped = { ...given, edition: { ...given.edition, standing: { ...STANDING, stamps: [stamp] } } };
   assert.ok(page({ given: stamped, each }).text.includes(entryAddress({ case: CASE, entry: 9 })));
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  const went = {
+    at: AT_ONCE,
+    is: "document_deleted",
+    entry: 8,
+    ground: "unlawful_to_hold",
+    material: LETTER,
+    reason: "x",
+  };
+  const without = { ...given, edition: { ...given.edition, standing: { ...STANDING, stamps: [went] } } };
+  const [before, after] = [page({ given, each }), page({ given: without, each })];
+  const count = (keys: readonly string[], key: string) => keys.filter((one) => one === key).length;
+  assert.equal(count(after.keys, "public-docket.unlawful_to_hold"), 2, "on the edition, and in the document's place");
+  assert.ok(after.keys.includes("screen.published.deleted"));
+  assert.ok(before.text.includes(fileAt(shaOf("cleaned"))) && !after.text.includes(fileAt(shaOf("cleaned"))));
   const places = [{ at: { case: CASE, edition: 2 }, deletedBy: ORDER }];
   const { keys } = drawn(publishedCase, {
     address: { subject: CASE },

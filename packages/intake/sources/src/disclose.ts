@@ -1,5 +1,6 @@
 // What becomes known of a source: recording it, and the reading of it by those named for it, each written down.
 import type { CapturePage, PositionMalformed } from "@civicsmith/intake-capture";
+import type { EntryId, SourceId } from "@civicsmith/intake-inbox";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, parseActor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -9,7 +10,6 @@ import type {
   DetailRead,
   DetailWithheld,
   DisclosureMalformed,
-  EntryId,
   EntryUnknown,
   EvidenceMissing,
   EvidenceRead,
@@ -19,18 +19,17 @@ import type {
   Revealing,
   SourceEntry,
   SourceEvidence,
-  SourceId,
   SourceUnknown,
 } from "../contract.ts";
 import { evidenceRead, isEvidence, isPublic } from "./evidence.ts";
 import { detailRow, History, rungOnAll } from "./history.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
-import { add, type SourcesState } from "./state.ts";
+import { add, runIn, type SourcesState } from "./state.ts";
 import { CONSENT, DETAIL, ENTRY, LEARNED_FROM, READER, READING } from "./tables.ts";
 import { documentsOf, tell } from "./telling.ts";
 import { bit, isPastDay, textOrNull, within, written } from "./values.ts";
-import { givenOf, OPENLY, sourceRow, View } from "./view.ts";
+import { givenOf, OPENLY, senderHeld, View } from "./view.ts";
 
 /** The longest detail of a source, in characters. */
 export const DETAIL_MAX = 400;
@@ -111,8 +110,8 @@ export function recordDisclosure(
     if (named !== null && (found === null || found.supersededBy !== null)) return refuse("entry_unknown");
   }
   // canon:f5684r — A consent covers one entry for one audience
-  const claim = confirms === null ? null : (history.find(confirms)?.row ?? null);
-  if (claim !== null && (claim.how !== "hostile" || !isOfOneKind(claim, revealed)))
+  const hostile = confirms === null ? null : (history.find(confirms)?.row ?? null);
+  if (hostile !== null && (hostile.how !== "hostile" || !isOfOneKind(hostile, revealed)))
     return refuse("disclosure_malformed");
   if (!isEvidence(view, ctx, evidence)) return refuse("evidence_missing");
   if (publicAt !== null && !isPublic(state, ctx, publicAt)) return refuse("evidence_missing");
@@ -129,32 +128,21 @@ export function recordDisclosure(
       .filter((one) => view.given(one))
       .map(({ item, document }) => String(item?.item ?? document)),
   );
-  if (Number(sourceRow(state, source)?.gave_openly) === 1) learnedFrom.add(OPENLY);
+  if (senderHeld(state, source)?.openly === true) learnedFrom.add(OPENLY);
   state.write(ctx.caller, (tx) =>
     changing(state, tx, source, () => {
-      add(tx, ENTRY, {
-        entry,
-        source,
-        at: state.instant(),
-        by_member: ctx.caller,
-        kind: revealed.kind,
-        attribute: revealed.kind === "attribute" ? revealed.attribute : null,
-        how: revealing.how,
-        known_to: knownTo,
-        stored: bit(value !== null),
-        supersedes,
-        confirms,
-      });
-      add(tx, DETAIL, {
-        entry,
-        value,
-        link_to: revealed.kind === "link" ? revealed.to : null,
-        evidence: written(evidence),
-        claimed_by: revealing.how === "hostile" ? revealing.claimedBy : null,
-        claimed_on: revealing.how === "hostile" ? revealing.claimedOn : null,
-        public_at: publicAt === null ? null : written(publicAt),
-        public_document: publicAt !== null && "document" in publicAt ? publicAt.document : null,
-      });
+      const attribute = revealed.kind === "attribute" ? revealed.attribute : null;
+      runIn(
+        tx,
+        sql`INSERT INTO ${ENTRY} (entry, source, at, by_member, kind, attribute, how, known_to, stored, supersedes, confirms) VALUES (${entry}, ${source}, ${state.instant()}, ${ctx.caller}, ${revealed.kind}, ${attribute}, ${revealing.how}, ${knownTo}, ${bit(value !== null)}, ${supersedes}, ${confirms})`,
+      );
+      const linkTo = revealed.kind === "link" ? revealed.to : null;
+      const claim = revealing.how === "hostile" ? revealing : null;
+      const publicDocument = publicAt !== null && "document" in publicAt ? publicAt.document : null;
+      runIn(
+        tx,
+        sql`INSERT INTO ${DETAIL} (entry, value, link_to, evidence, claimed_by, claimed_on, public_at, public_document) VALUES (${entry}, ${value}, ${linkTo}, ${written(evidence)}, ${claim?.claimedBy ?? null}, ${claim?.claimedOn ?? null}, ${publicAt === null ? null : written(publicAt)}, ${publicDocument})`,
+      );
       for (const member of readers) add(tx, READER, { entry, member });
       for (const one of learnedFrom) add(tx, LEARNED_FROM, { entry, given: one });
     }),
@@ -239,27 +227,32 @@ export function detailReads(
 ): Outcome<CapturePage<DetailRead>, SourceUnknown | PositionMalformed> {
   const view = new View(state, ctx);
   if (!view.source(source)) return refuse("source_unknown");
+  const seen = readingsSeen(view, ctx, source).map((row) => ({
+    key: String(row.reading),
+    item: {
+      of: row.entry === null ? { consent: String(row.consent) as ConsentId } : { entry: String(row.entry) as EntryId },
+      by: String(row.by_member) as Actor,
+      at: String(row.at) as Instant,
+    },
+  }));
+  return pageAfter(seen, after, limit);
+}
+
+/** The readings of a source's details that the call is told of, newest first. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+export function readingsSeen(view: View, ctx: CallContext, source: string): readonly Row[] {
+  const { state } = view;
   const isSeen = (entry: string | null): boolean => entry === null || view.entryOf(entry);
   const consents = new Map(
     state.rows(sql`SELECT * FROM ${CONSENT} WHERE source = ${source}`).map((row) => [String(row.consent), row]),
   );
-  const seen = state
-    .rows(sql`SELECT * FROM ${READING} WHERE source = ${source} ORDER BY write_order DESC`)
+  return state
+    .rows(sql`SELECT * FROM ${READING} WHERE source = ${source} ORDER BY at DESC, write_order DESC`)
     .filter((row) => {
       const entry = textOrNull(row.entry);
       if (entry !== null) return isSeen(entry) && (ctx.sight.administers || view.reads(entry));
       const consent = consents.get(String(row.consent));
       if (consent === undefined || !isSeen(textOrNull(consent.entry))) return false;
       return ctx.sight.administers || readsConsent(view, consent);
-    })
-    .map((row) => ({
-      key: String(row.reading),
-      item: {
-        of:
-          row.entry === null ? { consent: String(row.consent) as ConsentId } : { entry: String(row.entry) as EntryId },
-        by: String(row.by_member) as Actor,
-        at: String(row.at) as Instant,
-      },
-    }));
-  return pageAfter(seen, after, limit);
+    });
 }

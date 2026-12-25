@@ -1,6 +1,6 @@
 # ruling-606: what the contracts owe to Bob's answer on destroying a document in a published case
 
-Item [606](../../../../harvest/rulings/606.md), folded in the canon (`c0mgmem2q`: `693q64`, `mtb4xp`, `t5w5rx`, `7jqj2r`, `4wkpe7`, `jc4gqp`, and `399deg`, not built). No contract or code has changed. The lines are those of `main` at a6ab284d. Two packages built on `main` do the opposite, and each has a notice: `n7h0qgxn4` (`slice/publication` `DeletionGround`) and `n6qvcnjc7` (`slice/docket` `DeletedWhat`).
+Item [606](../../../../harvest/rulings/606.md), folded in the canon (`c0mgmem2q`: `693q64`, `mtb4xp`, `t5w5rx`, `7jqj2r`, `4wkpe7`, `jc4gqp`; `399deg` is retired since, `c3t4vvz9y`). Pull request 686 built it in the published record and in today's `slice/docket`, and closed the notices `n7h0qgxn4` and `n6qvcnjc7`: [`w5-document-deletion.md`](w5-document-deletion.md) says what it met and what others still owe. The lines below are those of `main` at a6ab284d, before it.
 
 **The rule in short.** Two grounds destroy one document of an edition: an order that requires it, and that it is unlawful to possess. The edition stays, says what was done and why, and keeps its number, its fingerprint, its fingerprint for that document, and its conclusions. A whole edition is deleted on one ground alone: an order that names the whole edition and requires its deletion. The captured copy of a docket entry goes as today.
 
