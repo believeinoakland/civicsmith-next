@@ -30,7 +30,7 @@ import {
   parsePersonArgs,
   parseWithdrawClaim,
 } from "./declare.ts";
-import { connection, entityAt, isTie, lineRow, linesAt, lineView, markDue, testimony } from "./lines.ts";
+import { connection, entityAt, isTie, lineRow, linesAt, lineView, testimony } from "./lines.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { factsOfPerson } from "./people.ts";
 import { isObject, json, keysAre, memberText, passage, text } from "./shapes.ts";
@@ -292,7 +292,6 @@ export async function claimIdentityRun(
       tx,
       sql`INSERT INTO ${IDENTITY_CLAIM} (id, a, b, kind, basis, grade, note, valid, documents, author, made_at) VALUES (${id}, ${a.id}, ${b.id}, ${kind}, ${JSON.stringify(basis)}, ${JSON.stringify(grade)}, ${note}, ${JSON.stringify(valid)}, ${JSON.stringify(documents)}, ${ctx.caller}, ${state.now()})`,
     );
-    markDue(tx, state.nowMs(), ["interest-checks"]);
     return accept(claimOf(runIn(tx, sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${id}`)[0] as Row));
   });
 }

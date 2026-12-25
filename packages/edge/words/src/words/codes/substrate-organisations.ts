@@ -14,7 +14,6 @@ type Met = Codes<
   | Organisations.ClaimKind
   | At<Organisations.Binding, "as">
   | Organisations.ObligationsUnread
-  | At<Organisations.CheckEnd, "side">
 >;
 
 export const organisations = vocabulary<Met>()({
@@ -77,8 +76,6 @@ export const organisations = vocabulary<Met>()({
   obligor: "Owes it",
   obligee: "Is owed it",
   obligations_unread: "What binds this person can't be read just now.",
-  payer: "Who paid",
-  payee: "Who was paid",
 });
 
 export const organisationsPersonFactKind = vocabulary<Codes<Organisations.PersonFactKind>>()({

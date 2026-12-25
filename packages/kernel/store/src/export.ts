@@ -2,6 +2,7 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type {
+  ExportClass,
   ExportedPurge,
   ExportedRows,
   ExportedTable,
@@ -62,6 +63,13 @@ export function nameExporter(
   state.exporter = consumer;
   return accept(new ExporterState(state) as unknown as Exporter);
 }
+
+// Whether what is of a table goes to a reader of an export, by the table's class alone: what leaves locked is had from
+// the table's owner, and from no reader.
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+const travels = (exportClass: ExportClass): exportClass is ExportedRows["exportClass"] =>
+  exportClass !== "never" && exportClass !== "leaves_locked";
 
 function inScope(state: StoreState, scope: Scope): readonly PackageEntry[] {
   if (!SCOPES.includes(scope)) throw new TypeError("a scope is unknown");
@@ -210,9 +218,9 @@ export function exportRows(
   if (found === undefined) return refuse("table_unknown");
   const declared = TableDecl.of(found);
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-  if (declared.exportClass === "never" || declared.derivedFrom.length > 0) return refuse("rows_withheld");
-  if (!Number.isSafeInteger(limit) || limit <= 0) return refuse("limit_malformed");
   const { exportClass } = declared;
+  if (!travels(exportClass) || declared.derivedFrom.length > 0) return refuse("rows_withheld");
+  if (!Number.isSafeInteger(limit) || limit <= 0) return refuse("limit_malformed");
   const physical = physicalName(scope, owner, declared.name);
   if (!tableExists(state, physical)) {
     return after === null ? accept({ exportClass, rows: [], next: null, moves: 0 }) : refuse("position_malformed");
@@ -263,7 +271,7 @@ export function exportTombstones(
     const table = bound
       .find((entry) => entry.name === tombstone.owner)
       ?.tables.find((declared) => declared.name === tombstone.table);
-    if (table === undefined || table.exportClass === "never") return [];
+    if (table === undefined || !travels(table.exportClass)) return [];
     const { hold: _, ...told } = tombstone;
     return [{ ...told, exportClass: table.exportClass, project: page.projects[i] ?? null }];
   });
@@ -325,9 +333,9 @@ export function exportPurges(
   prepare(state);
   const from = Number.isSafeInteger(after) && after > 0 ? after : 0;
   const most = Math.min(limit, PAGE_ROWS);
-  const travels = ({ owner, table }: ExportedPurge["tables"][number]): boolean => {
+  const isNamed = ({ owner, table }: ExportedPurge["tables"][number]): boolean => {
     const declared = bound.find((entry) => entry.name === owner)?.tables.find((one) => one.name === table);
-    return declared !== undefined && declared.exportClass !== "never";
+    return declared !== undefined && travels(declared.exportClass);
   };
   const purges: ExportedPurge[] = [];
   let next = from;
@@ -336,7 +344,7 @@ export function exportPurges(
     from,
   )) {
     const form = String(row.form) as ExportedPurge["form"];
-    const tables = (JSON.parse(String(row.cleared)) as ExportedPurge["tables"]).filter(travels);
+    const tables = (JSON.parse(String(row.cleared)) as ExportedPurge["tables"]).filter(isNamed);
     // A purge of one bundle that names no table would tell that a table withheld held rows of it.
     if (form === "bundle" && tables.length === 0) continue;
     purges.push({ form, at: String(row.at) as ExportedPurge["at"], tables });

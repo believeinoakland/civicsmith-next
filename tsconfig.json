@@ -137,6 +137,9 @@
       "path": "packages/substrate/people"
     },
     {
+      "path": "packages/substrate/interest-checks/test"
+    },
+    {
       "path": "packages/substrate/norms/test"
     },
     {

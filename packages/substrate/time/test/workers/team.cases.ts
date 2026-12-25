@@ -106,6 +106,7 @@ export const Cases = casesObject({
       /** Whether Ann and Bo read the event off; the same is told by what whoever sees everything reads of it. */
       const off = async (id: string) => {
         const offs = eventOffs(w.time, w.ctx.admin, id as Id<string>);
+        const whole = eventOffs(w.time, w.ctx.admin, id as Id<string>, true);
         const read = [];
         for (const ctx of [w.ctx.ann, w.ctx.bo]) {
           const event = value(await act(w, readEvent, { event: id }, ctx));
@@ -114,6 +115,13 @@ export const Cases = casesObject({
           assert.ok(offs !== null && own !== null);
           const sees = (one: AttestationId) => attestationSeen(w.time, ctx, one);
           assert.deepEqual([offReadBy(offs, sees), offReadBy(own, sees)], [read.at(-1), read.at(-1)]);
+          assert.ok(whole !== null);
+          assert.equal(offReadBy(whole, sees), read.at(-1));
+          assert.equal(
+            offReadBy(whole, () => false),
+            false,
+            "read whole, none is taken for seen without being asked of",
+          );
         }
         return read;
       };

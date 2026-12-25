@@ -1,7 +1,7 @@
 // What a copy's tables are to this Civicsmith's: which cannot be put back, which come back empty, and which are.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { RestorableTable, RestoredTable } from "@civicsmith/kernel-store";
-import type { ExportManifest, TableStated } from "@civicsmith/slice-export";
+import { carriedAs, type ExportManifest, type TableStated } from "@civicsmith/slice-export";
 import type { CopyRead, Misfit, NotCarried, TableAt } from "../contract.ts";
 
 const keyOf = ({ scope, owner, table }: TableAt): string => `${scope} ${owner} ${table}`;
@@ -18,7 +18,7 @@ function misfitOf(stated: TableStated, own: RestorableTable | undefined): Misfit
     if (own === undefined) return "table_unknown";
     return own.derivedFrom.length === 0 && stated.step > own.step ? "table_newer" : null;
   }
-  const isKept = own !== undefined && own.exportClass !== "never" && own.derivedFrom.length === 0;
+  const isKept = own !== undefined && carriedAs(own).carried === "rows";
   return stated.carried === "rule" && isKept ? "table_not_rebuilt" : null;
 }
 
@@ -29,12 +29,9 @@ type InPart = (table: RestorableTable) => boolean;
 function lackOf({ carried }: TableStated, own: RestorableTable | undefined, inPart: InPart): NotCarried | null {
   if (carried === "rows" || (own !== undefined && own.derivedFrom.length > 0)) return null;
   if (own === undefined) return carried === "none" ? "never_leaves" : null;
-  if (own.exportClass !== "never") return "withheld";
+  if (carriedAs(own).carried !== "none") return "withheld";
   return inPart(own) ? "in_part" : "never_leaves";
 }
-
-const carriedHere = ({ exportClass, derivedFrom }: RestorableTable): TableStated["carried"] =>
-  exportClass === "never" ? "none" : derivedFrom.length > 0 ? "rule" : "rows";
 
 /** Whether a copy states every table this Civicsmith declares, each carried as it would be here and of its class. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -42,7 +39,7 @@ export function isStatedAlike(manifest: ExportManifest, own: readonly Restorable
   const stated = new Map(manifest.tables.map((table) => [keyOf(table), table]));
   return own.every((table) => {
     const found = stated.get(keyOf(table));
-    return found?.carried === carriedHere(table) && found.class === table.exportClass;
+    return found?.carried === carriedAs(table).carried && found.class === table.exportClass;
   });
 }
 
