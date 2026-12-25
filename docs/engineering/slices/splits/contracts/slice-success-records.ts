@@ -350,7 +350,7 @@ export type OutcomeCarriedAsked =
  *  for a reader and what shows it; who carried it and when; and whether it still holds: `false` once it is one that
  *  `carryOutcome` would refuse, or its words were expunged, when it is shown as that and no edition may state it. The
  *  day is a success's own; of a harm put right, that of the statement; and of a cure, that on which it was linked,
- *  since the day of the act behind it may not be known. */
+ *  since the day of the act behind it may not be known. One that carries a cure the call may not see is not told. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 export type OutcomeCarried = {
   readonly carried: SuccessActId;
@@ -368,9 +368,12 @@ export type OutcomeCarried = {
 };
 /** The outcome waits for that case already. */
 export type AlreadyCarried = "already_carried";
-/** It is no outcome to publish: it is replaced; its cure does not stand; the harm's latest statement says that it is
- *  not addressed; or the determination of the breach, or the one that cures it, is not live, or does not find the
- *  breach any more. */
+/** It is no outcome to publish: it is replaced; its cure does not stand; nobody has said of the harm that it is
+ *  addressed, one that measures zero included, or the latest statement says that it is not; or the determination of the
+ *  breach, or the one that cures it, is not live, or does not find the breach any more. So a harm or a cure is carried
+ *  only while the team's judgment finds the breach: a case states no breach by a judgment that was replaced
+ *  (`outcome_unsupported` of `slice/case-judging`). Once a new one finds the norm complied with, one that waits holds
+ *  no more, and the better state is told by that judgment, or by a success record. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
 export type NothingToCarry = "nothing_to_carry";
 /** Takes an outcome, a published case of the same project, and the words a reader is to have, and carries it: it waits
@@ -431,7 +434,9 @@ export declare const outcomesPublished: (
  *  `movedAfter` goes by what happened here and in `slice/determinations`, and by how each determination on the case's
  *  findings, and each outcome carried to the case, stands at that moment, so that one which fell is told though nobody
  *  noted it yet. A question by which a success is shown counts as a change whenever anything under it moved. One that
- *  rests on a held finding is not told, nor an outcome of one, until its case is known here to be published. */
+ *  rests on a held finding is not told, nor an outcome of one, until its case is known here to be published:
+ *  `determinationsOnFindings` and `outcomeStands` tell both, by themselves and without asking how a prepared case
+ *  stands, and nothing else that may ask it is asked here. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:4v8k5m — A held check is void as soon as anything it covered changes

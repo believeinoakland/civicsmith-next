@@ -2,8 +2,8 @@
 
 *On paper, 25 December 2026, with its contracts written: [`slice-determinations.ts`](contracts/slice-determinations.ts) and [`slice-success-records.ts`](contracts/slice-success-records.ts). Measured on them. No second reader has read it.*
 
-**In short.** Two packages, since what the design and the rulings ask would bring the one contract to some 102 KB bound to its code.
-- `slice/determinations`, **88 KB** bound: the judgment, how it stands, the comparison before it, the harm of a breach, its cures.
+**In short.** Two packages, since what the design and the rulings ask would bring the one contract to some 104 KB bound to its code.
+- `slice/determinations`, **90 KB** bound: the judgment, how it stands, the comparison before it, the harm of a breach, its cures.
 - `slice/success-records`, **30 KB** bound, above it: what changed for the better, what a member carries into a case, and what a case is given to state.
 - Nothing is asked upward and there is no slot between them. The lower one knows nothing of the upper.
 - **Worst cost:** a case is told of a change by two records, the upper package's own and the lower one's feed, so `movedAfter` reads both and how each thing stands.
@@ -12,29 +12,29 @@
 
 | Piece | Holds | Items of today | Assigned | Formatted | Bound | Source, a guess |
 |---|---|---|---|---|---|---|
-| `slice/determinations` | determining, looking again, standing; the pin of a finding; comparisons; harm, whether it was put right, cures; the feed, the To-do, expunging | 129 | 62,147 | 85,258 | **87,992** | 260 KB |
-| `slice/success-records` | success records; outcomes carried; `determinationsForCases`; their expunging | 23 | 10,701 | 28,296 | **29,774** | 75 KB |
+| `slice/determinations` | determining, looking again, standing; the pin of a finding; comparisons; harm, whether it was put right, cures; the feed, the To-do, expunging | 129 | 62,147 | 87,186 | **89,970** | 260 KB |
+| `slice/success-records` | success records; outcomes carried; `determinationsForCases`; their expunging | 23 | 10,701 | 28,941 | **30,419** | 75 KB |
 
 Bytes; three items more stand in both, each its own, and three are gone. The contract was 80,007 formatted, 82,847 bound, on `main` at `ad953ee07`.
 
-The lower one has two checkers, being over 75. The halves part at "the comparison prepared before it": 48 KB before it with the head, 37 after. It has 2 KB of room under 90: what is added next is weighed against the second line below.
+The lower one has two checkers, being over 75. The halves part at "the comparison prepared before it": 49 KB before it with the head, 38 after. It stands at the line of 90 where a package is cut again: nothing is added to it without a cut first.
 
 ## The lines looked at
 
 | What goes out | The lower one then, bound | Cost | Verdict |
 |---|---|---|---|
-| Nothing | about 102 (worked out from the two papers, less the second head and binding and what crosses) | | over the limit of 100 |
-| Success records alone, as the design named them | about 94 | a case's outcomes stay beneath and need a slot upward for a success | still over 90, and a slot |
-| **Success records, with what goes into a case** | **88.0** | three functions beneath, written for it (`consequenceOf`, `cureOf`, `determinationsOnFindings`, 1.5 KB) | **drawn here** |
-| What followed a breach, harm and cures, as well | about 79 | 41 inside names of the judging become contract, some 12 KB, and `supersede` carries harm over through a slot | held back: not needed |
+| Nothing | about 104 (worked out from the two papers, less the second head and binding and what crosses) | | over the limit of 100 |
+| Success records alone, as the design named them | about 96 | a case's outcomes stay beneath and need a slot upward for a success | still over 90, and a slot |
+| **Success records, with what goes into a case** | **90** | four functions beneath, written for it (`consequenceOf`, `cureOf`, `determinationsOnFindings`, `outcomeStands`, 2.5 KB) | **drawn here** |
+| What followed a breach, harm and cures, as well | about 81 | 41 inside names of the judging become contract, some 12 KB, and `supersede` carries harm over through a slot | held back: not needed |
 
 The second and the fourth are estimates from the sections' measured sizes. Why the outcomes go with the successes: an outcome is a success, a harm put right or a cure, and only the upper package sees all three.
 
 ## What crosses
 
-- **To `slice/success-records`:** 22 types, ids, evidence, figures, words and refusals; and `determinationWhole`, `determinationsOnFindings`, `consequenceOf`, `cureOf`, `determinationsChangedAfter`.
+- **To `slice/success-records`:** 22 types, ids, evidence, figures, words and refusals; and `determinationWhole`, `determinationsOnFindings`, `outcomeStands`, `consequenceOf`, `cureOf`, `determinationsChangedAfter`.
 - **Upward:** nothing.
-- **What `determinationsOnFindings` must never do:** ask how a prepared case stands. That case may ask this in turn, and the two would go on without end. One that rests on a held finding is given with no standing.
+- **What `determinationsOnFindings` and `outcomeStands` must never do:** ask how a prepared case stands. That case may ask this in turn, and the two would go on without end. One that rests on a held finding is given with no standing, and so is an outcome of one. `movedAfter` asks these two alone how a thing stands, never `cureOf` or `determinationOf`.
 - **Acts that touch two pieces:** none. No act of one writes in the other, so no transaction is joined. An outcome that stops holding because a determination fell is worked out at the read.
 
 ## Facts with one holder

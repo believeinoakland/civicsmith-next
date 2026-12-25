@@ -12,7 +12,9 @@
 // takes its place, with a reason, and the earlier stays readable.
 //
 // Rule: who sees a record. Each record here names the project it was made in. `gate` of `slice/project-stances` alone
-// says who reads that project's thinking, how far a published case opened it, and who may act in it.
+// says who reads that project's thinking, how far a published case opened it, and who may act in it. A cure is a record
+// of the breach's project, and only who sees both its determinations sees it: to any other it is as none, on either's
+// page too.
 //
 // | `gate` answers | Of a record here |
 // |---|---|
@@ -22,13 +24,14 @@
 //
 // Rule: what is withheld. Whoever sees a record and may not see something it names (`thingsSeen` of
 // `slice/project-stances`; of another determination, the rule above) is told by `withheld` that something is, and not
-// what or how many. Where one thing is named it reads `null`; one of a list, and a row or a norm that names it, is left
-// out whole. Nothing then reads as none, unproven or not established that is only withheld.
+// what or how many. Where one thing is named it reads `null`, a calculation by its id too; one of a list, a row that
+// names it, and a norm of a determination are left out whole. Nothing then reads as none, unproven or not established
+// that is only withheld.
 //
 // Rule: a finding pinned. A determination keeps of each finding it rests on what stood when a member last looked: of an
 // accepted one, since when its acceptance held and every move of its publisher's until then (`movesOf` of
 // `slice/import`). So what was put back since is still seen to have moved. Whoever else rests on a finding keeps the
-// same (`FindingPin`).
+// same (`FindingPin`). What falls by one row falls, though another says that it stands.
 //
 // | Pinned as | It is now | It |
 // |---|---|---|
@@ -39,29 +42,33 @@
 // | published | the newest, or a newer one is out | stands; a newer one stirs |
 // | published | withdrawn, or deleted whole | falls, `edition_withdrawn` or `edition_deleted`, for good |
 // | accepted | in force since the same instant, its publisher having moved nothing | stands |
+// | accepted | that can't be told, or not since when | falls, `acceptance_unread`, while that is so |
 // | accepted | not in force, suspended, expunged, or in force since another instant | falls, `acceptance_ended`, until a member looks |
 // | accepted | its publisher withdrew, replaced or deleted the edition since, though they took that back or a member kept the acceptance | falls, `source_moved`, until a member looks |
 // | published or accepted | a document was deleted from the edition alone | stands, and stirs |
 //
-// Rule: how a determination stands. It is worked out at each read from what it rests on, asks no caller and waits for
-// nothing, and is stored nowhere. What the member found stays beside it, and only a member's act changes that.
+// Rule: how a determination stands. It is worked out at each read, asks no caller and waits for nothing. A norm falls
+// once `determine` would refuse it with the outcome found, and until a member looks, though it was put back: one that
+// reads as it did counts as fallen where, since the last look, what such a refusal turns on (its force, whom it binds,
+// the date of an event) was changed more than once, by the feeds of the norms, of whom they bind and of the record's
+// cascades. What the member found stays beside it, and only a member's act changes that.
 //
 // | It is | When | Moved on by |
 // |---|---|---|
 // | `live` | nothing below holds | |
-// | `undetermined` | a finding pinned fell, or `determine` would now refuse one of its norms with the outcome found (`norm_moved`); with every cause | `reevaluate`, once nothing leaves it so; and by itself, where a check is read again or the norm reads as it did |
+// | `undetermined` | a finding pinned fell, or a norm did (`norm_moved`); with every cause | `reevaluate`, once nothing leaves it so; and by itself, where a check or an acceptance can be read again |
 // | `superseded` | another took its place, whatever else holds | nothing |
 //
 // Rule: the day of the act. A norm is read as it was in force, and as it bound the office, on the day the event gives
 // (`dateGiven` of `substrate/time`), in the team's zone. An act dated less exactly is judged at both ends, and where
-// the two answers differ the answer is undetermined. An act with no date asks the norm nothing, and both are
-// undetermined for that reason. No other day ever stands in for it.
+// the two answers differ the answer is undetermined. An act with no date asks the norm nothing: both are undetermined
+// for that reason, and no other day stands in for it.
 //
 // Rule: where a breach is read. Determinations that took one another's place are one line. A breach is one norm, and
 // one portion of it or the whole, that a determination finds noncompliant; its harm and its cures are read under the
 // last of the line that finds so. With `supersede` they thus go on, with their ids and what was said of them, to a new
 // one that finds the breach too; under one that does not, they stay with the earlier one, where they can still be acted
-// on.
+// on, and go on to a third that finds it again.
 //
 // | Of a breach | Moved by | Comes to |
 // |---|---|---|
@@ -70,11 +77,12 @@
 //
 // Rule: one spelling. A whole norm and a portion of it are two, and a portion is compared by its parsed path; an event
 // is the one its owner reads for it today, since events are merged; an office is the one the record reads in a
-// corrected one's place. An id of another team's finding is never compared with one of ours.
+// corrected one's place, at once, which `substrate/organisations` is to answer (`officeReadAs`) before this is built.
+// An id of another team's finding is never compared with one of ours.
 //
-// Rule: acts that meet. An act reads and judges, waiting for what must be waited for, and in the transaction that
-// writes reads again, without waiting, all it rests on, and refuses by what it then finds. So of two acts on one thing
-// the second is refused by what the first left, and none writes back words expunged meanwhile.
+// Rule: acts that meet. An act judges, waiting for what must be waited for, and in the transaction that writes reads
+// all it rests on again and refuses by what it then finds. So of two acts on one thing the second is refused by what
+// the first left, and none writes back words expunged meanwhile.
 //
 // Rule: what a refusal tells. What it concerns stands in its items by its id, and anything else as a fact
 // (`RefusalFact` of `kernel/ops`): the `field` at fault, a `size` and its `bound`, a `reason`. What a package beneath
@@ -158,9 +166,9 @@ import type { EventId, EventUnknown, Participant, Time } from "@civicsmith/subst
 
 /** What determinations declares to the store and to ops: its name, the meaning scope, its tables, its id kinds and its
  *  dependencies. Every record a member made here, with what stood at each look and the comparison it drew on, leaves
- *  with a copy of either kind, marked with its project; comparisons not yet used, what the consumer noted, the feeds'
- *  positions and the secret behind `DeterminationSeen` never do. No table says who gave the team something, so none is
- *  a source's. A purge of a project's records clears them with what was done on each. */
+ *  with a copy of either kind, marked with its project; comparisons not yet used, what the consumer noted, but that a
+ *  norm fell, the feeds' positions and the secret behind `DeterminationSeen` never do. No table says who gave the team
+ *  something, so none is a source's. A purge of a project's records clears them with what was done on each. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
 export declare const DETERMINATIONS_PACKAGE: PackageDeclaration<MeaningScope>;
@@ -260,12 +268,12 @@ export type RegistrationRefused = "registration_refused";
  *  `slice/reevaluation`) and the record's flags, and what stands no longer in a newer copy, once for each pairing. Of
  *  each determination that so came to read undetermined, or came back by itself, it writes a note, the feed's entry
  *  (`determinationsChangedAfter`) and the To-do together, having worked out in that transaction how it stands, so a
- *  look recorded meanwhile wins; a further cause is added to the note and raises nothing. As it runs it also goes
- *  through the determinations that stand, a batch at a time, so what a lost signal hid is found.
+ *  look recorded meanwhile wins; a further cause is added to the note and raises nothing. It also goes through the
+ *  determinations that stand, a batch at a time, for what a lost signal hid.
  *
- *  It takes a bounded batch a firing, writes what it found before it moves its positions, wants no wake with nothing to
- *  read, and asks no AI and no outside host. A read never waits for it, but for a newer copy. What has waited longest
- *  goes first. */
+ *  It takes a bounded batch a firing, the longest waiting first, writes what it found before it moves its positions,
+ *  wants no wake with nothing to read, and asks no AI and no outside host. A read never waits for it, but for a newer
+ *  copy. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
 // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -411,7 +419,7 @@ export type NotHeld = "not_held";
 /** A prepared case of the caller's project has the finding, and whether its check still holds can't be told now. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type HeldUntold = "held_untold";
-/** Why a finding is not one to rest on; the refusal names it. */
+/** Why a finding is not one to rest on; the refusal names it. An acceptance that can't be read is `not_accepted`. */
 export type FindingRefused = EditionUnknown | FindingUnknown | EditionNotStanding | NotHeld | HeldUntold | NotAccepted;
 
 /** A finding as a determination reads it now. `published`: at the edition pinned, or at the one its held case became,
@@ -441,9 +449,7 @@ export type RestsOn =
  *  `slice/import`). */
 export type RestsOnHeld =
   Exclude<RestsOn, { readonly from: "accepted" }> | { readonly from: "accepted"; readonly finding: ImportedFindingRef };
-/** A finding with what stood when a member last looked at it (rule: a finding pinned), opaque. Whoever rests on a
- *  finding keeps it, and learns by it what became of that finding since. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+/** A finding with what stood when a member last looked at it (rule: a finding pinned), opaque. */
 export type FindingPin = Branded<string, "FindingPin">;
 
 // ---- the outcome for each norm ----
@@ -456,8 +462,9 @@ export type NormOutcome = "compliant" | "noncompliant" | "unclear";
  *  and out of how many. */
 // canon:rq3rct — Measuring conduct against a norm
 export type DidAsked = { readonly piece: PieceAsked } | { readonly calculation: string };
-/** The same as it is read, with the calculation's result and what it is out of, both `null` where the call may not see
- *  them or they can't be read. */
+/** The same as it is read, with the calculation's result and what it is out of, both `null` where they can't be read
+ *  now. A row whose calculation the call may not see is left out whole. */
+// canon:rq3rct — Measuring conduct against a norm
 export type Did =
   | { readonly piece: PieceNamed }
   | { readonly calculation: CalculationId; readonly value: Value | null; readonly outOf: Value | null };
@@ -473,6 +480,7 @@ export type RowAsked = {
 };
 /** One row as it is read. Where the norm does not bind the office, one that diverges reads `below_benchmark`, and never
  *  as a breach. One that names a thing the call may not see is left out whole. */
+// canon:rq3rct — Measuring conduct against a norm
 export type Row = {
   readonly requires: PieceNamed;
   readonly did: Did | null;
@@ -494,6 +502,7 @@ export type OpenAsked =
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 export type QuestionsMissing = "questions_missing";
 /** The question named is answered, set aside or divided. It is reopened first, or another is asked. */
+// canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 export type QuestionNotOpen = "question_not_open";
 
 /** One norm and what the member finds of the act against it, unchecked: the norm, and one portion of it or `null` for
@@ -554,9 +563,9 @@ export type CauseUnshown = "cause_unshown";
  *  could not be prepared (`determination_overstated` of `slice/case-judging`). */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export type CauseOfNoBreach = "cause_of_no_breach";
-/** A norm has no row; or its outcome is not unclear, and no row says what was done. The page says what was required and
- *  what was done of every norm judged, and a case that stated the determination without could not be prepared
- *  (`determination_unsupported` and `determination_overstated` of `slice/case-judging`). */
+/** A norm has no row; or its outcome is not unclear, and no row says what was done. A case that stated the
+ *  determination without could not be prepared (`determination_unsupported` and `determination_overstated` of
+ *  `slice/case-judging`). */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:rq3rct — Measuring conduct against a norm
 export type RowsMissing = "rows_missing";
@@ -624,9 +633,8 @@ export type DeterminationSuperseded = "determination_superseded";
  *  in its place, whatever the earlier reads. The earlier one stays readable, and what rests on it learns of it from
  *  `determinationsChangedAfter`. The comparison the earlier drew on may be named again.
  *
- *  The harm of a breach, what was said of it and its cures go on to the new one where it finds the breach too, and stay
- *  with the earlier where it does not (rule: where a breach is read). A new one that finds the norm complied with
- *  doesn't say whether it is kept now or never was broken: whoever ends an escalation says that. Rung: reasoned. */
+ *  The harm and the cures of a breach go on to the new one where it finds the breach too (rule: where a breach is
+ *  read). Rung: reasoned. */
 // canon:cyhzyr — Matter
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
@@ -640,7 +648,8 @@ export declare const supersede: Op<
 export type ActDiffers = "act_differs";
 
 /** How a determination read when a member looked at it, opaque; given back with an act that judges it again. What was
- *  recorded of its harm or its cures moves it never; what the call may not see does, and nothing says so. */
+ *  recorded of its harm or its cures moves it never; a flag on it or on that harm does, and so does what the call may
+ *  not see, of which nothing is said. */
 // canon:343836 — A write over a stale base is never silently applied
 export type DeterminationSeen = Branded<string, "DeterminationSeen">;
 /** Something it rests on changed since the member read it. Nothing is written: they read it again. */
@@ -648,12 +657,12 @@ export type DeterminationSeen = Branded<string, "DeterminationSeen">;
 export type DeterminationMoved = "determination_moved";
 /** Takes a determination that something moved under, how it read, the findings it is to rest on from now or `null` for
  *  the same as they stand, and why, and records that the member looked again and that every outcome stands. Each
- *  finding is pinned anew, and what stirred begins anew from this look. It changes no outcome, and clears the record's
- *  flag on it and on the harm read under it. To change an outcome, it is superseded.
+ *  finding and norm is pinned anew, and what stirred begins anew from this look. It changes no outcome, and clears the
+ *  record's flag on it and on the harm read under it. To change an outcome, it is superseded.
  *
  *  A finding kept is refused only for what leaves a determination undetermined, so a newer edition refuses none; one
- *  newly named, as in `determine`. So is a norm that leaves it undetermined: a member then supersedes it. Rung:
- *  reasoned. */
+ *  newly named, as in `determine`. So is a norm that `determine` would refuse now, when a member supersedes it; one put
+ *  back is not. Rung: reasoned. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
@@ -680,9 +689,9 @@ export declare const reevaluate: Op<
 
 /** Something that leaves a determination undetermined (rule: how a determination stands): the check behind a held
  *  finding is void, or can't be read; the source team withdrew, deleted or replaced the edition accepted; the team's
- *  acceptance of it ended or began anew; the team's own edition was withdrawn or deleted; or a norm was found not to
- *  have been in force on the act's day, or, of an act found noncompliant with it, not to bind the office or not to be
- *  told to. */
+ *  acceptance of it ended or began anew, or can't be read; the team's own edition was withdrawn or deleted; or a norm
+ *  was found not to have been in force on the act's day, or, of an act found noncompliant with it, not to bind the
+ *  office or not to be told to; or was changed and changed back since. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
@@ -692,6 +701,7 @@ export type Unsettled =
   | "check_unread"
   | "source_moved"
   | "acceptance_ended"
+  | "acceptance_unread"
   | "edition_withdrawn"
   | "edition_deleted"
   | "norm_moved";
@@ -699,8 +709,8 @@ export type Unsettled =
  *  reopened, or something under it moved; a newer edition of its case was published; a document was deleted from its
  *  edition; a norm's force or binding on the act's date reads otherwise; the event was placed at another date, or its
  *  participants changed; a piece stands no longer in the newest copy; a calculation has a changed input; or the record
- *  flagged something it cites. It is told only where the call sees the thing that moved, and `withheld` says that
- *  another may have. */
+ *  flagged something it, or its harm, cites. It is told only where the call sees the thing that moved, and `withheld`
+ *  says that another may have. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type Stirred =
@@ -740,7 +750,7 @@ export type DeterminationListed = {
 /** A determination as it is held: what a list shows; the act with those who acted; what it rests on; each norm whole;
  *  the cause, `null` where none is established; the comparison it drew on, and whether the machine prepared it; the one
  *  it took the place of, with why; each time a member looked again, with why, the oldest first; and what cured it and
- *  what it cures. Nothing in it has to be waited for. */
+ *  what it cures. */
 // canon:cyhzyr — Matter
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type DeterminationHeld = Omit<DeterminationListed, "act" | "norms" | "stirred"> & {
@@ -927,7 +937,7 @@ export type Affected =
       readonly gone: Written["gone"];
     };
 /** The piece given does not name that person: no reference read within its place, as the document reads now, resolves
- *  to them undisputed. Nobody is recorded as harmed whom no document names. */
+ *  to them undisputed. */
 // canon:1rd2xv — A harmed party may be a person, the record names a harmed person a document names, and a source or whistleblower stays protected
 export type PersonNotNamed = "person_not_named";
 
@@ -940,6 +950,7 @@ export type MeasureAsked =
   | { readonly in: "people" }
   | { readonly in: "benefits" | "services" | "count"; readonly each: Wording };
 /** The same as it is read. */
+// canon:34yx72 — A consequence states who or what was affected, the measure and the period
 export type Measure =
   | Exclude<MeasureAsked, { readonly each: Wording }>
   | { readonly in: "benefits" | "services" | "count"; readonly each: Written };
@@ -947,11 +958,12 @@ export type Measure =
  *  here. */
 // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
 export type FigureFrom = { readonly calculation: string } | { readonly fact: string };
-/** A figure computed from the record, read anew each time: where from, its value and its grade, both `null` where the
- *  call may not see what it comes from, or that can no longer be read. A calculation that nobody accepted may be one,
- *  and its grade says what it earns. */
+/** A figure computed from the record, read anew each time: where from, its value and its grade, all `null` where the
+ *  call may not see what it comes from, and the last two where that can no longer be read. A calculation that nobody
+ *  accepted may be one, and its grade says what it earns. */
+// canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
 export type FigureRead = {
-  readonly from: { readonly calculation: CalculationId } | { readonly fact: MoneyFactId };
+  readonly from: { readonly calculation: CalculationId } | { readonly fact: MoneyFactId } | null;
   readonly value: Value | null;
   readonly grade: Grade | null;
 };
@@ -971,6 +983,8 @@ export type ExtentAsked =
     }
   | { readonly state: "undetermined"; readonly why: Wording };
 /** The same as it is read, each as what it is. */
+// canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 export type Extent =
   | ({ readonly state: "computed" } & FigureRead)
   | {
@@ -984,6 +998,7 @@ export type Extent =
 /** An assessed amount is no exact decimal, the most is under the least, or a currency is no three-letter code. */
 export type AmountMalformed = "amount_malformed";
 /** The figure to compute from states another unit or currency than the part's; or, for money or time, states none. */
+// canon:34yx72 — A consequence states who or what was affected, the measure and the period
 export type UnitDiffers = "unit_differs";
 
 /** One part of what a breach did, unchecked: the norm it is a breach of, by its place in the determination; whom it
@@ -1081,13 +1096,15 @@ export type AddressedShown = {
   readonly at: Instant;
 };
 /** One part of a consequence as it is read: what it states; whether the harm came of the act; whether it was put right,
- *  the latest statement first, none where nobody has said; what it replaced and what replaced it; whether what it comes
- *  from moved since; and whether something of it is withheld. */
+ *  the latest statement first, none where nobody has said; what it replaced and what replaced it; what moved or was
+ *  flagged under it since; and whether something of it is withheld. The norm and its portion are `null` where the call
+ *  may not see the norm. */
 // canon:jv5536 — Consequence
+// canon:34yx72 — A consequence states who or what was affected, the measure and the period
 export type ConsequenceShown = {
   readonly consequence: ConsequenceId;
   readonly determination: DeterminationId;
-  readonly norm: NormId;
+  readonly norm: NormId | null;
   readonly portion: PortionPath | null;
   readonly affected: Affected;
   readonly measure: Measure;
@@ -1097,7 +1114,7 @@ export type ConsequenceShown = {
   readonly addressed: readonly AddressedShown[];
   readonly replaces: { readonly consequence: ConsequenceId; readonly why: Written } | null;
   readonly replacedBy: ConsequenceId | null;
-  readonly stirred: readonly Extract<Stirred, "piece_moved" | "figure_moved" | "finding_reopened">[];
+  readonly stirred: readonly Extract<Stirred, "piece_moved" | "figure_moved" | "finding_reopened" | "flagged">[];
   readonly withheld: boolean;
   readonly by: Actor;
   readonly at: Instant;
@@ -1150,6 +1167,8 @@ export type AllAddressed = "addressed" | "not_addressed" | "undetermined" | "non
  *  many unproven, which no total counts as zero, one whose cause is withheld being in neither; and whether all was put
  *  right. */
 // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+// canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
 export declare const consequencesOf: Op<
   { readonly determination: string },
   {
@@ -1166,18 +1185,17 @@ export declare const consequencesOf: Op<
 // ---- what cured a breach ----
 
 /** A cure as it is read: the breach, by its determination and norm; the determination that a later act complied; who
- *  linked them, when and why; when it was ended, with why, or `null`; whether it stands; and whether something of it is
- *  withheld, as where the breach or the curing act lies in a project the call may not see, `null` standing in its
- *  place. It stands while it was not ended, the curing determination, or the newest that took its place, is live and
- *  finds that its act complied with the norm, and the dates of the two acts don't say that it came before the
- *  breach. */
+ *  linked them, when, and why or `null`; when it was ended, with why, or `null`; whether it stands; and whether the
+ *  norm, with its portion, is withheld, both then `null`. It stands while it was not ended, the curing determination,
+ *  or the newest that took its place, is live and finds that its act complied with the norm, and the dates of the two
+ *  acts don't say that it came before the breach. */
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 export type CureShown = {
   readonly cure: DeterminationActId;
-  readonly breach: DeterminationId | null;
+  readonly breach: DeterminationId;
   readonly norm: NormId | null;
   readonly portion: PortionPath | null;
-  readonly by: DeterminationId | null;
+  readonly by: DeterminationId;
   readonly linkedBy: Actor;
   readonly at: Instant;
   readonly why: Written | null;
@@ -1192,10 +1210,11 @@ export type CureShown = {
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 export type NotACure = "not_a_cure";
-/** The breach has a cure standing for that norm. */
+/** The breach has a cure standing for that norm that the call may see. */
 export type CureStands = "cure_stands";
 /** Takes a breach, by its determination and norm, the determination of the later act that cured it, and why or `null`,
- *  and links the two. It ends no escalation and says nothing of the harm done. Rung: reversible. */
+ *  and links the two, in the breach's project; the other's they need not have joined. It ends no escalation and says
+ *  nothing of the harm done. Rung: reversible. */
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 export declare const linkCure: Op<
   {
@@ -1245,7 +1264,6 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export declare const expungeFromDeterminations: Op<
   {
@@ -1280,22 +1298,21 @@ export declare const determinationOf: (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<DeterminationHeld, DeterminationUnknown>;
-/** Takes the same, and answers it whole, as `readDetermination` does: a promise, since what is said of another team's
- *  work is one. */
+/** Takes the same, and answers it as `readDetermination` does. It is a promise. */
 export declare const determinationWhole: (
   determinations: Determinations,
   ctx: CallContext,
   id: unknown,
 ) => Promise<Outcome<DeterminationShown, DeterminationUnknown>>;
-/** Takes the handle, the call's context and a part's id from outside, and returns the part as `consequencesOf` answers
- *  it, a replaced one too, or refuses. It answers at once. */
+/** Takes the handle, the call's context and a part's id from outside, and returns the part, a replaced one too, or
+ *  refuses. It answers at once. */
 export declare const consequenceOf: (
   determinations: Determinations,
   ctx: CallContext,
   id: unknown,
 ) => Outcome<ConsequenceShown, ConsequenceUnknown>;
 /** Takes the handle, the call's context and a cure's id from outside, and returns the cure, one that was ended too, or
- *  refuses. It is seen by who sees the breach or the curing determination. It answers at once. */
+ *  refuses. It answers at once. */
 export declare const cureOf: (
   determinations: Determinations,
   ctx: CallContext,
@@ -1305,12 +1322,9 @@ export declare const cureOf: (
 /** Takes the handle, the call's context, a project from outside, or `null` for work of none, and a finding as given,
  *  and judges whether it is one to rest on: what it is, and the pin to keep of it; or refuses, as `determine` does.
  *  With `null`, and for a project whose thinking the caller may not read, a published or an accepted finding is judged
- *  alike and a held one is `not_held`. Whoever rests on a finding asks this and judges none of it again:
- *  `slice/filings` for a text. It is a promise, so whoever writes asks `findingStands` of the pin once more in the
- *  transaction. */
+ *  alike and a held one is `not_held`. For `slice/filings`, which judges none of it again. It is a promise, so whoever
+ *  writes asks `findingStands` of the pin once more in the transaction. */
 // canon:zx7qjw — A determination rests on published, held or accepted findings
-// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
-// canon:baeeyv — Accepted findings are read-only, marked as another team's, and never stronger than their edition
 export declare const judgeFinding: (
   determinations: Determinations,
   ctx: CallContext,
@@ -1328,18 +1342,33 @@ export declare const findingStands: (
 ) => { readonly rests: RestsOnHeld; readonly because: readonly Unsettled[] };
 /** Takes the handle, a project and questions, and returns the determinations made there that rest on a finding on one
  *  of them, whichever case published it, and whose place none took, with how each stands; `null` for one that rests on
- *  a held finding not yet known to be published, of which nothing is asked, since that case may ask this in turn. For
- *  what a case states. It answers at once. Internal: it applies no sight. */
-// canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
+ *  a held finding not yet known to be published, of which nothing is asked, since that case may ask this in turn. It
+ *  answers at once. Internal: it applies no sight. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export declare const determinationsOnFindings: (
   determinations: Determinations,
   project: Id<string>,
   findings: readonly QuestionId[],
 ) => readonly { readonly determination: DeterminationId; readonly standing: Standing | null }[];
+/** Takes the handle and the id of a part of a harm or of a cure, and returns whether a case may state it as an outcome
+ *  now, the determinations it is of and, for a part, the act of its latest statement; or `null` for none such. A part
+ *  `stands` while nobody replaced it, its latest statement says that it is addressed, and its determination is live; a
+ *  cure, while it stands and the determination of its breach is live. `stands` is `null` where one of those
+ *  determinations rests on a held finding, as above, and nothing is asked of it. It answers at once. Internal: it
+ *  applies no sight. */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+export declare const outcomeStands: (
+  determinations: Determinations,
+  outcome: ConsequenceId | DeterminationActId,
+) => {
+  readonly of: readonly DeterminationId[];
+  readonly statement: DeterminationActId | null;
+  readonly stands: boolean | null;
+} | null;
 
 /** Whether a determination can carry a claim that the office broke a norm: `live`, reading noncompliant with at least
  *  one, given by those norms; `undetermined`; `superseded`; or `no_breach`. */
+// canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
 export type BreachStands =
   | { readonly is: "live"; readonly norms: readonly { readonly norm: NormId; readonly portion: PortionPath | null }[] }
   | { readonly is: "undetermined" | "superseded" | "no_breach" };
@@ -1352,24 +1381,24 @@ export declare const breachStands: (determinations: Determinations, determinatio
 /** What shows that a norm once found broken is complied with again: `determination`, that the newest determination of
  *  the line is live and finds the act compliant with it; `cure`, that a cure of the breach stands, whenever it was
  *  linked; or `null`, that nothing does. A promise to do better is neither. */
-// canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
 export type BreachRestored = {
   readonly norm: NormId;
   readonly portion: PortionPath | null;
   readonly by: "determination" | "cure" | null;
 };
-/** Takes the handle and a determination, and returns, for each norm that it, or one that took its place since, found
- *  broken, what shows it restored; and whether what those breaches did was all put right, over the parts of each
- *  wherever in the line it is read (rule: where a breach is read), so that the harm is still asked for where a new
- *  determination finds the norm complied with. That one never says whether it means that the norm is kept now or that
- *  there was no breach: the member who ends the escalation says it, and for "no breach" asks nothing of what this
- *  returns. `null` for no such determination. It answers at once. Internal: it applies no sight. */
+/** Takes the handle, the call's context and a determination, and returns, for each norm that it, or one that took its
+ *  place since, found broken, what shows it restored; and whether what those breaches did was all put right, over the
+ *  parts of each wherever in the line it is read (rule: where a breach is read), so that the harm is still asked for
+ *  where a new determination finds the norm complied with. Whether that one means that the norm is kept now or that
+ *  there was no breach, the member who ends the escalation says; for "no breach" nothing here is asked. `null` for no
+ *  such determination. It answers at once. Internal: it applies the call's sight to cures alone, so that one hidden
+ *  from the caller shows nothing restored to them. */
 // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
-// canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
 export declare const breachEnded: (
   determinations: Determinations,
+  ctx: CallContext,
   determination: Id<string>,
 ) => { readonly restored: readonly BreachRestored[]; readonly addressed: AllAddressed } | null;
 
