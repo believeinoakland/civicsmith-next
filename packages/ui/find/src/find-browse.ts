@@ -34,6 +34,7 @@ import {
   AT,
   asked,
   asText,
+  besideLater,
   documentAmong,
   itemNamed,
   joined,
@@ -42,6 +43,7 @@ import {
   markedKind,
   placeOf,
   sentences,
+  settledSo,
   space,
   stateOf,
   turning,
@@ -163,6 +165,17 @@ export function onPicked(
   );
 }
 
+/** How settled a listed document's figures are, and a later state of them that the team holds. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+const settledIn = ({ data }: Listed): View | null => (data === null ? null : settledSo(data));
+const laterThan = ({ data }: Listed, items: readonly Listed[]): View | null =>
+  data === null
+    ? null
+    : besideLater(data, (id) => {
+        const other = items.find((one) => one.id === id);
+        return other === undefined ? null : named(other);
+      });
+
 const changedOn = ({ changed }: Listed): View =>
   changed === null ? undetermined(said("screen.find.changed-untold")) : moment(asText(changed));
 
@@ -215,7 +228,7 @@ export function browsing(view: FindView): View {
               {
                 heading: "screen.find.column-item",
                 means: "screen.find.column-item-means",
-                cell: named,
+                cell: (item) => together(named(item), laterThan(item, items)),
                 sortedBy: ({ name }) => name ?? "",
               },
               {
@@ -239,7 +252,12 @@ export function browsing(view: FindView): View {
             ],
             panel: (item) => {
               const marks = marksOf(item);
-              return layout("stack", marks.length === 0 ? null : paragraph(line(...marks)), endOf(item));
+              return layout(
+                "stack",
+                settledIn(item),
+                marks.length === 0 ? null : paragraph(line(...marks)),
+                endOf(item),
+              );
             },
             hold,
             empty: said(EMPTY),
@@ -254,8 +272,10 @@ export function browsing(view: FindView): View {
                 said(kindNamed(item.kind)),
                 item.state === null ? null : stateOf(item.kind, item.state),
                 item.changed === null ? null : together(said("screen.find.changed"), space, changedOn(item)),
+                settledIn(item),
                 ...marksOf(item),
               ),
+              says: laterThan(item, items),
               end: endOf(item),
             })),
             hold,
