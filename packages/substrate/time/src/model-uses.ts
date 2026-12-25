@@ -26,10 +26,6 @@ const days = {
   from: orNull(day("The first day read, in local days; null for no start")),
   to: orNull(day("The last day read, in local days; null for no end")),
 };
-const lead = either("How long before.", [
-  whole("Calendar days."),
-  json("An amount counted as a rule counts: `amount`, and where wanted `count` (calendar or business) and `units`."),
-]);
 
 /** The closed lists what a model is told names. */
 export type Lists = {
@@ -81,85 +77,6 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
       over: list("The entities' and events' ids.", text("An id."), { most: 500 }),
       ...days,
       limit: whole("How many items each lane answers at most.", { least: 1, most: 500 }),
-    }),
-  },
-  expected_meetings: {
-    purpose: "Read a body's meetings its schedule leads one to expect, against those held in the record.",
-    args: record("The body and the days.", {
-      body: text("The body's entity id."),
-      from: day("The first day"),
-      to: day("The last day"),
-      sight: word("own for what the member may see; team for only what every member may see.", ["own", "team"]),
-    }),
-  },
-  propose_deadline: {
-    purpose:
-      "Work out a due date from a rule, a stated date or a lead before an event, with every step. It writes nothing.",
-    args: record("What it is counted from.", {
-      ask: either("One of these.", [
-        record("A rule of the jurisdiction.", {
-          basis: word("Always rule.", ["rule"]),
-          rule: text("The rule's key in the jurisdiction's deadlines."),
-          anchor: either("What starts it.", [
-            record("A date.", { at: dateTime("The date.") }),
-            record("An event.", { event }),
-          ]),
-          office: orNull(
-            either("Whose calendar counts.", [
-              text("The entity id of an office."),
-              record("A venue the team files at.", {
-                venue: text("The kind of action the jurisdiction's profile names the venue under."),
-              }),
-            ]),
-          ),
-        }),
-        record("The body's own stated date.", {
-          basis: word("Always commitment.", ["commitment"]),
-          date: dateTime("The date it stated."),
-          cites: passage("The passage that states it."),
-        }),
-        record("The team's own date.", {
-          basis: word("Always window.", ["window"]),
-          date: dateTime("The date."),
-        }),
-        record("A lead before an event.", {
-          basis: word("Always dependency.", ["dependency"]),
-          precedes: text("The id of the event it must precede."),
-          lead,
-          why: text("Why it must come first."),
-        }),
-      ]),
-    }),
-  },
-  local_fact: {
-    purpose:
-      "Read a fact of the jurisdiction's calendar, such as a year's holidays, and whether a member confirmed it.",
-    args: record("The fact.", { path: text("The fact's path in the jurisdiction's profile.") }),
-  },
-  facts_due: {
-    purpose: "List the calendar facts live deadlines rest on that are due for a member to confirm.",
-    args: record("Which page.", { after, limit: limit(500) }),
-  },
-  read_progression: {
-    purpose: "Read the definition of a progression: the stages something such as a permit or a budget passes through.",
-    args: record("The progression.", {
-      key: text("The progression's key."),
-      version: orNull(whole("The version; null for the current one.", { least: 1 })),
-    }),
-  },
-  read_instance: {
-    purpose: "Read how far one entity has come through a progression, and what is missing or late.",
-    args: record("The progression and the entity.", {
-      progression: text("The progression's key."),
-      entity: text("The entity's id."),
-    }),
-  },
-  instances_for: {
-    purpose: "List the progressions several entities are passing through.",
-    args: record("Which entities.", {
-      over: list("The entities' ids.", text("An id."), { most: 500 }),
-      after,
-      limit: limit(500),
     }),
   },
   open_time_proposals: {

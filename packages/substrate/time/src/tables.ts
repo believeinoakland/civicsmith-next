@@ -101,13 +101,21 @@ export const ATTESTATION = table(
     sql`CREATE INDEX ${t}_by_event ON ${t} (event, seq)`,
     sql`CREATE INDEX ${t}_by_source ON ${t} (system, source_key)`,
     sql`CREATE INDEX ${t}_by_dated_fact ON ${t} (dated_fact)`,
-  ]).concat({
-    step: 2,
-    statements: (t) => [
-      sql`ALTER TABLE ${t} ADD COLUMN in_team_zone INTEGER NOT NULL DEFAULT 0`,
-      sql`UPDATE ${t} SET in_team_zone = 1 WHERE form = 'source_row' AND precision <> 'edtf' AND zone <> 'UTC'`,
-    ],
-  }),
+  ])
+    .concat({
+      step: 2,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN in_team_zone INTEGER NOT NULL DEFAULT 0`,
+        sql`UPDATE ${t} SET in_team_zone = 1 WHERE form = 'source_row' AND precision <> 'edtf' AND zone <> 'UTC'`,
+      ],
+    })
+    .concat({
+      step: 3,
+      // What a document attests is asked of one document after another, which without an index reads every attestation.
+      statements: (t) => [
+        sql`CREATE INDEX ${t}_by_passage ON ${t} (json_extract(passage, '$.document')) WHERE passage IS NOT NULL`,
+      ],
+    }),
 );
 
 /** Every choice of an event's governing attestation, in the order made, with its reason; the latest still on the
@@ -125,7 +133,8 @@ export const CHOICE = table(
 );
 
 /** Each event's when, rebuilt from its governing attestation in the transaction of every change to it: the governing
- *  attestation and the when (as JSON), both `null` where none states a date. */
+ *  attestation and the when (as JSON), both `null` where none states a date. One held before a choice of a purged
+ *  attestation came to count for nothing is handed to the rebuild a purge asks for, by naming that attestation. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export const WHEN = table(
   "event_when",
@@ -133,7 +142,12 @@ export const WHEN = table(
   "mutable",
   [],
   null,
-  created((t) => [sql`CREATE TABLE ${t} (event TEXT PRIMARY KEY, governing TEXT, value TEXT)`]),
+  created((t) => [sql`CREATE TABLE ${t} (event TEXT PRIMARY KEY, governing TEXT, value TEXT)`]).concat({
+    step: 2,
+    statements: (t) => [
+      sql`UPDATE ${t} SET governing = p.attestation FROM (SELECT c.event, c.attestation, max(c.seq) FROM ${CHOICE} c JOIN ${ATTESTATION} a ON a.id = c.attestation AND a.event = c.event GROUP BY c.event) p JOIN ${ATTESTATION} a ON a.id = p.attestation WHERE p.event = ${t}.event AND a.form = 'dated_fact' AND a.dated_fact NOT IN (SELECT id FROM ${DATED_FACT})`,
+    ],
+  }),
   ["attestation", "choice", "dated_fact"],
 );
 
@@ -162,8 +176,9 @@ export const CONCERN = table(
  *  `place`), its value (as JSON, `null` for a where not known), the attestation stating it, whose sight it keeps,
  *  who recorded it and when. The latest a call may see is what it reads. A source's row states one status and one
  *  place (`by_row`), brought to what it now states; what a member states citing the row is their own. A status that
- *  puts the event off keeps what gave the day it was put off from (`PutOffFrom`, as JSON), `null` where it held
- *  none; one made before that was kept takes what gives the event's day as this step runs. */
+ *  puts the event off keeps what gave its day, in the order they governed, and the statuses before it (`PutOff`, as
+ *  JSON), `null` where there is neither; one made before that was kept takes what gives the event's day as the step
+ *  runs, and one that kept a single day's giver takes after it, in that order, the others held when it was made. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const STATED = table(
@@ -188,6 +203,13 @@ export const STATED = table(
       statements: (t) => [
         sql`ALTER TABLE ${t} ADD COLUMN by_row INTEGER NOT NULL DEFAULT 0`,
         sql`UPDATE ${t} SET by_row = 1 WHERE attestation IN (SELECT id FROM ${ATTESTATION} WHERE form = 'source_row') AND seq = (SELECT MIN(o.seq) FROM ${t} o WHERE o.event = ${t}.event AND o.part = ${t}.part AND o.attestation = ${t}.attestation)`,
+      ],
+    })
+    .concat({
+      step: 4,
+      statements: (t) => [
+        // What governed before is kept beside the one held, for a call that may not see that one.
+        sql`UPDATE ${t} SET put_off_from = json_object('after', json('[]'), 'said', json('{}'), 'days', json((SELECT json_group_array(json(o.day)) FROM (SELECT CASE WHEN a.id = json_extract(${t}.put_off_from, '$.by') THEN ${t}.put_off_from ELSE json_object('by', a.id, 'row', CASE a.form WHEN 'source_row' THEN json_object('precision', a.precision, 'value', a.value, 'zone', a.zone) END) END AS day FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = json_extract(${t}.put_off_from, '$.by') OR (a.event = ${t}.event AND coalesce(a.value, f.value) IS NOT NULL AND (a.made_at < ${t}.made_at OR (a.made_at = ${t}.made_at AND a.id <> ${t}.attestation))) ORDER BY a.id <> json_extract(${t}.put_off_from, '$.by'), a.id = ${t}.attestation, (SELECT max(c.seq) FROM ${CHOICE} c WHERE c.event = ${t}.event AND c.attestation = a.id AND c.made_at <= ${t}.made_at) DESC NULLS LAST, a.seq) o))) WHERE put_off_from IS NOT NULL`,
       ],
     }),
 );
@@ -260,92 +282,6 @@ export const CHANGE = table(
   ]),
 );
 
-/** Every version of every progression's definition: its key, version, name, the kinds it follows, its stages and
- *  basis (as JSON), who wrote it and when. */
-// canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
-export const DEFINITION = table(
-  "definition",
-  "exported",
-  "append-only",
-  ["progression", "version"],
-  null,
-  created((t) => [
-    sql`CREATE TABLE ${t} (progression TEXT NOT NULL, version INTEGER NOT NULL, name TEXT NOT NULL, follows TEXT NOT NULL, stages TEXT NOT NULL, basis TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-  ]),
-);
-
-/** Every placement of an event or a document in a stage of an instance, with its grade (as JSON) as placed. */
-// canon:1t7tht — An instance is assembled by following one entity
-export const PLACEMENT = table(
-  "placement",
-  "exported",
-  "mutable",
-  [],
-  null,
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, item TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, UNIQUE (progression, entity, stage, item))`,
-    sql`CREATE INDEX ${t}_by_item ON ${t} (item)`,
-    sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, progression)`,
-  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`] }),
-);
-
-/** Every exception document that discharges a stage's skip, with the bound its passage went unchecked at, or `null`,
- *  and its reason. */
-// canon:7t12ha — A skipped stage is a finding only without an exception document
-export const DISCHARGE = table(
-  "discharge",
-  "exported",
-  "mutable",
-  [],
-  null,
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, document TEXT NOT NULL, unchecked TEXT, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-  ]),
-);
-
-/** Every decision on a derived question, gathered per progression and stage, with the version the member saw. */
-// canon:drcy2j — Derived questions are gathered one per progression and stage
-export const DECISION = table(
-  "decision",
-  "exported",
-  "mutable",
-  [],
-  null,
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, progression TEXT NOT NULL, stage TEXT NOT NULL, version INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-  ]),
-);
-
-/** Every member's act on a local fact, in the order made: its path, the act, the value (as JSON), how they checked,
- *  who and when. */
-// canon:c5aw5h — Each member's confirmation, correction or dispute of a local fact is recorded, and only a member confirms
-export const FACT_ACT = table(
-  "fact_act",
-  "exported",
-  "mutable",
-  [],
-  null,
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, path TEXT NOT NULL, act TEXT NOT NULL, value TEXT NOT NULL, how TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_path ON ${t} (path, seq)`,
-  ]),
-);
-
-/** Every body's recurrence held: its id, body, rule, start, zone, where it comes from (as JSON, with the bound its
- *  passage went unchecked at, or `null`), who held it and when, and its withdrawal. */
-// canon:960hvr — A shipped profile names bodies by its own names, and a recurrence observed on a copy resolves to that copy's entity
-export const RECURRENCE = table(
-  "recurrence",
-  "exported",
-  "mutable",
-  [],
-  null,
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, body TEXT NOT NULL, rule TEXT NOT NULL, start TEXT NOT NULL, zone TEXT NOT NULL, origin TEXT NOT NULL, unchecked TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
-    sql`CREATE INDEX ${t}_by_body ON ${t} (body, seq)`,
-  ]),
-);
-
 /** Every proposal received, held apart under its own id until a member takes it up or sets it aside; the request it
  *  answers (`null` for none); who proposed it and whether as machine work; its uptake; and who set it aside, when and
  *  why. */
@@ -359,68 +295,6 @@ export const PROPOSAL = table(
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, unchecked TEXT, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
   ]),
-);
-
-/** Every stage the overdue scan raised, once each: by its instance and stage, and by what it was counted from and to
- *  (`counted`, as JSON: the item, its when, and the due day), so that one held on another day is raised anew though
- *  the same day is due. With it is the attestation that gave that when (`governing`; `null` where it was timed from
- *  a document, or raised before this was held and its event given another when since). Its id is drawn at random and
- *  says nothing of its place among them; one raised before this table had ids has none until the scan's next run
- *  gives it one, since a migration is given no randomness and no ledger of ids. */
-// canon:dcw5xt — An id carries no count and is never issued again
-// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
-export const RAISED = table(
-  "overdue_raised",
-  "exported",
-  "mutable",
-  [],
-  null,
-  created((t) => [
-    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, due TEXT NOT NULL, day TEXT NOT NULL, derivation TEXT NOT NULL, UNIQUE (progression, entity, stage, due))`,
-  ])
-    .concat({
-      step: 2,
-      statements: (t) => [
-        sql`ALTER TABLE ${t} RENAME COLUMN due TO counted`,
-        sql`UPDATE ${t} SET counted = json_array(json_extract(derivation, '$.from'), json_extract(derivation, '$.fromWhen'), counted)`,
-      ],
-    })
-    .concat({
-      step: 3,
-      statements: (t) => [
-        sql`ALTER TABLE ${t} ADD COLUMN id TEXT`,
-        sql`ALTER TABLE ${t} ADD COLUMN governing TEXT`,
-        sql`CREATE UNIQUE INDEX ${t}_by_id ON ${t} (id)`,
-      ],
-    }),
-);
-
-/** Each stage of an instance that, at the last scan, nobody could read overdue: it, or one after it, holds something
- *  open to the whole team, or a document that excuses it is recorded; with the definition's version it was judged by. A
- *  read of what is overdue passes over them, so what was met long ago costs it nothing; the next scan judges each
- *  afresh. */
-// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
-export const SETTLED = table(
-  "settled_stage",
-  "exported",
-  "mutable",
-  [],
-  null,
-  created((t) => [
-    sql`CREATE TABLE ${t} (progression TEXT NOT NULL, stage TEXT NOT NULL, entity TEXT NOT NULL, version INTEGER NOT NULL, PRIMARY KEY (progression, stage, entity))`,
-  ]),
-  ["definition", "placement", "discharge"],
-);
-
-/** The local days the overdue scan has read, one row each. */
-export const SCANNED = table(
-  "scanned",
-  "exported",
-  "mutable",
-  [],
-  null,
-  created((t) => [sql`CREATE TABLE ${t} (day TEXT PRIMARY KEY)`]),
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -437,14 +311,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RELATION,
   ALIAS,
   CHANGE,
-  DEFINITION,
-  PLACEMENT,
-  DISCHARGE,
-  DECISION,
-  FACT_ACT,
-  RECURRENCE,
   PROPOSAL,
-  RAISED,
-  SETTLED,
-  SCANNED,
 ]);

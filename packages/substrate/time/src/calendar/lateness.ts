@@ -5,24 +5,23 @@ import { bounds, type DateTime, isCalendarDate, localDay } from "@civicsmith/fou
 import { canonicalJson, type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import type { CitedPassage, EntityId, Page } from "@civicsmith/substrate-entities";
-import type { Event, LateStageAsked, LateStageCase, LateStageCount, LateStageMeasure } from "../contract.ts";
-import {
-  attestationSeen,
-  dateGiven,
-  deriveWhen,
-  entityHeld,
-  eventIdOf,
-  eventView,
-  seenStanding,
-  standing,
-} from "./events.ts";
-import { OpenToTeam } from "./open-to-team.ts";
+import type { EntityId, Page } from "@civicsmith/substrate-entities";
+import type {
+  LateStageAsked,
+  LateStageCase,
+  LateStageCount,
+  LateStageMeasure,
+  TeamDocument,
+  TeamEvent,
+  TeamTime,
+} from "../../contract.ts";
+import { entityHeld } from "./acts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { definition, followed, latestOf, stageDue } from "./progressions.ts";
-import { idText, json, text } from "./shapes.ts";
-import { TimeState } from "./state.ts";
-import { ATTESTATION, DATED_FACT, PLACEMENT, RELATION } from "./tables.ts";
+import { idText, text } from "./shapes.ts";
+import type { CalendarState } from "./state.ts";
+import { PLACEMENT } from "./tables.ts";
+import { dateGiven, eventIdOf, eventListed, teamTime } from "./time.ts";
 
 export const LATE_STAGE = "late_stage" as const;
 /** The most cases one measure counts: past it no count is given, since a part of them would be told as the whole. */
@@ -46,7 +45,7 @@ type Judged = {
  *  presupposes one other; the days are a whole number; the entity, where one is named, is registered and of a kind the
  *  progression follows; and nothing else is asked. */
 // canon:s0whc2 — A measure's scope is defined by the registry, never hand-picked
-function judged(state: TimeState, ctx: CallContext, asked: LateStageAsked): Judged | null {
+function judged(state: CalendarState, ctx: CallContext, asked: LateStageAsked): Judged | null {
   const { scope, since, asks } = asked;
   const { stage: key, days } = asks;
   if (Object.keys(asks).length !== 2 || typeof key !== "string" || typeof days !== "number") return null;
@@ -69,7 +68,7 @@ const NO_DAY: Days = { first: null, last: null };
 /** A day stated as a day is that day wherever it is read; any other date falls on the jurisdiction's local days. */
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
-function daysOf(state: TimeState, when: DateTime | null): Days {
+function daysOf(state: CalendarState, when: DateTime | null): Days {
   if (when === null) return NO_DAY;
   if (when.precision === "day") return { first: when.value, last: when.value };
   const span = bounds(when);
@@ -99,83 +98,39 @@ function joined(dates: readonly Days[]): Days {
 /** The days a document may have been published on, by the dates it states of that; it has no when of its own. */
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
-const publishedOn = (state: OpenToTeam, document: string): Days =>
-  joined(
-    state
-      .rows(sql`SELECT value, precision, zone FROM ${DATED_FACT} WHERE document = ${document} AND kind = 'published'`)
-      .map((row) =>
-        daysOf(state, {
-          value: text(row.value),
-          precision: text(row.precision) as DateTime["precision"],
-          zone: text(row.zone),
-        }),
-      ),
-  );
+const publishedOn = (state: CalendarState, { published }: TeamDocument): Days =>
+  joined(published.map((date) => daysOf(state, date as DateTime)));
 
-/** The days an event may have fallen on, by the attestation that governs among those open to the whole team, so that
- *  one resting on a restricted document moves nothing; no day where it was put off or canceled. */
+/** The days an event may have fallen on, as the whole team sees it; no day where it was put off or canceled. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-// canon:m3nb22 — A count is a disclosure
-// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
-function heldOn(state: OpenToTeam, event: Event): Days {
-  const { when } = deriveWhen(state, null, event.id, new Set(event.attestations.map((one) => one.id)));
-  return daysOf(state, dateGiven({ ...event, when }) as DateTime | null);
-}
+const heldOn = (state: CalendarState, event: TeamEvent): Days => daysOf(state, dateGiven(event) as DateTime | null);
 
-/** Something placed in the late stage: the days it may have appeared on, and what it is said to belong to. */
-type Later = { readonly item: string; readonly on: Days; readonly of: ReadonlySet<string> };
-
-/** The standing events each document given attests, where the whole team may see that it does. */
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-function attestedBy(
-  state: OpenToTeam,
-  ctx: CallContext,
-  documents: readonly string[],
-): ReadonlyMap<string, ReadonlySet<string>> {
-  const named = canonicalJson(documents);
-  const events = new Map<string, Set<string>>(documents.map((document) => [document, new Set()]));
-  for (const row of state.rows(
-    sql`SELECT a.event, a.form, a.passage, f.document AS fact_document FROM ${ATTESTATION} a JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event IS NOT NULL AND (f.document IN (SELECT value FROM json_each(${named})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${named})))`,
-  )) {
-    if (!attestationSeen(state, ctx, row)) continue;
-    const event = standing(state, row.event) ?? text(row.event);
-    events.get(text(row.fact_document))?.add(event);
-    if (row.passage !== null) events.get(json<CitedPassage>(row.passage).document)?.add(event);
-  }
-  return events;
-}
+/** Something placed in the late stage: the days it may have appeared on, what it is said to belong to, and whether that
+ *  names any event, one the team does not see among them. */
+type Later = { readonly item: string; readonly on: Days; readonly of: ReadonlySet<string>; readonly names: boolean };
 
 /** A placed event or document as the whole team may see it. An event belongs to what it concerns or answers; a
  *  document, to the events it attests. */
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
-function laterOf(
-  state: OpenToTeam,
-  ctx: CallContext,
-  item: string,
-  attested: ReadonlyMap<string, ReadonlySet<string>>,
-): Later | null {
-  if (eventIdOf(item) === null)
-    return state.sees(ctx, item)
-      ? { item, on: publishedOn(state, item), of: attested.get(item) ?? new Set<string>() }
-      : null;
-  const event = standing(state, item);
-  const view = event === null ? null : eventView(state, ctx, event, true);
-  if (event === null || view === null || typeof view === "string") return null;
-  const answers = state
-    .rows(
-      sql`SELECT r.to_event, a.form, a.passage, f.document AS fact_document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${event} AND r.kind = 'answers' AND r.withdrawn_at IS NULL`,
-    )
-    .filter((row) => attestationSeen(state, ctx, row))
-    .map((row) => text(row.to_event));
-  const named = [...view.concerns, ...answers].map((id) => standing(state, id) ?? id);
-  return { item: event, on: heldOn(state, view), of: new Set(named) };
+function laterOf(state: CalendarState, team: TeamTime, item: Id<string>): Later | null {
+  if (eventIdOf(item) === null) {
+    const document = team.document(item);
+    if (document === null) return null;
+    const { attests } = document;
+    return { item, on: publishedOn(state, document), of: new Set(attests), names: attests.length > 0 };
+  }
+  const event = team.event(item);
+  if (event === null) return null;
+  const of = new Set<string>([...event.concerns, ...event.answers]);
+  const names = event.namesUnseen || [...of].some((id) => eventIdOf(id) !== null);
+  return { item: event.id, on: heldOn(state, event), of, names };
 }
 
 /** One thing the late stage was owed for: the days it may have fallen on, and what belongs to it of the late stage. */
 type Case = { readonly days: Days; readonly later: Map<string, Later> };
 
 /** The latest day a stage may be met on without being late, counted from a day on the local calendar. */
-function lastDay(state: TimeState, from: string, days: number): string | null {
+function lastDay(state: CalendarState, from: string, days: number): string | null {
   if (days === 0) return from;
   const zone = state.zone() ?? "UTC";
   const due = stageDue(state, { due: "after", amount: days, unit: "days" }, { value: from, precision: "day", zone });
@@ -190,7 +145,7 @@ function lastDay(state: TimeState, from: string, days: number): string | null {
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:r6qz6p — A statement of absence names the search level it was found at
-function bears(state: TimeState, one: Case, asked: Judged, today: string): LateStageCase["bears"] {
+function bears(state: CalendarState, one: Case, asked: Judged, today: string): LateStageCase["bears"] {
   const { first, last } = one.days;
   if (first === null || last === null) return "undetermined";
   if (asked.since !== null && first < asked.since) return "undetermined";
@@ -214,8 +169,13 @@ function bears(state: TimeState, one: Case, asked: Judged, today: string): LateS
 // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function casesOf(from: TimeState, ctx: CallContext, asked: Judged, asOf: Instant): readonly LateStageCase[] | null {
-  const state = new OpenToTeam(from);
+function casesOf(
+  state: CalendarState,
+  ctx: CallContext,
+  asked: Judged,
+  asOf: Instant,
+): readonly LateStageCase[] | null {
+  const team = teamTime(state.time, ctx);
   const zone = state.zone() ?? "UTC";
   const now = localDay(instantAt(Date.parse(asOf), "second"), zone);
   if (typeof now !== "string") return null;
@@ -233,15 +193,15 @@ function casesOf(from: TimeState, ctx: CallContext, asked: Judged, asOf: Instant
       instance.later.push(text(row.item));
       continue;
     }
-    const placed = text(row.item);
-    const event = eventIdOf(placed) === null ? null : standing(state, placed);
-    const id = event ?? placed;
+    const placed = text(row.item) as Id<string>;
+    const event = eventIdOf(placed) === null ? null : team.event(placed);
+    const document = eventIdOf(placed) === null ? team.document(placed) : null;
+    if (event === null && document === null) continue;
+    const id = event?.id ?? placed;
     if (!cases.has(id)) {
-      const view = event === null ? null : eventView(state, ctx, event, true);
-      if (view === "event_unknown" || view === "when_stale" || (view === null && !state.sees(ctx, id))) continue;
-      const days = view === null ? publishedOn(state, id) : heldOn(state, view);
+      const days = event !== null ? heldOn(state, event) : document !== null ? publishedOn(state, document) : NO_DAY;
       const outside =
-        view?.status === "canceled" ||
+        event?.status === "canceled" ||
         (days.first !== null && days.first > now) ||
         (asked.since !== null && days.last !== null && days.last < asked.since);
       cases.set(id, outside ? null : { days, later: new Map() });
@@ -250,18 +210,12 @@ function casesOf(from: TimeState, ctx: CallContext, asked: Judged, asOf: Instant
     }
     instance.held.add(id);
   }
-  const placedLate = [...instances.values()].flatMap(({ later }) => later);
-  const attested = attestedBy(
-    state,
-    ctx,
-    placedLate.filter((item) => eventIdOf(item) === null),
-  );
   for (const { held, later } of instances.values())
     for (const item of later) {
-      const one = laterOf(state, ctx, item, attested);
+      const one = laterOf(state, team, item as Id<string>);
       if (one === null) continue;
       const named = [...one.of].filter((id) => cases.has(id));
-      const alone = named.length === 0 && held.size === 1 && ![...one.of].some((id) => eventIdOf(id) !== null);
+      const alone = !one.names && held.size === 1;
       for (const id of alone ? held : named) cases.get(id)?.later.set(one.item, one);
     }
   return [...cases]
@@ -273,7 +227,7 @@ function casesOf(from: TimeState, ctx: CallContext, asked: Judged, asOf: Instant
 
 // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
 // canon:q38tsa — A measure is reported whichever way it cuts
-export const lateStageOf = (serve: () => TimeState): LateStageMeasure => ({
+export const lateStageOf = (serve: () => CalendarState): LateStageMeasure => ({
   judge: (ctx, asked) => judged(serve(), ctx, asked) !== null,
   measure: (ctx, asked, asOf): LateStageCount | null => {
     const state = serve();
@@ -293,7 +247,7 @@ export const lateStageOf = (serve: () => TimeState): LateStageMeasure => ({
     const seen = (cases ?? []).filter(
       ({ item }) =>
         (after === null || item > after) &&
-        (eventIdOf(item) === null ? state.sees(ctx, item) : seenStanding(state, ctx, item) !== null),
+        (eventIdOf(item) === null ? state.sees(ctx, item) : eventListed(state.time, ctx, item) !== null),
     );
     const items = seen.slice(0, Math.max(1, Math.min(Math.trunc(limit) || 1, PAGE_MAX)));
     return accept({ items, next: seen.length > items.length ? (items.at(-1)?.item ?? null) : null });

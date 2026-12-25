@@ -12,13 +12,12 @@ import {
 import { canonicalJson, type Instant, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import type { LocalFact, LocalFactAct, LocalFactPath } from "../contract.ts";
+import type { LocalFact, LocalFactAct, LocalFactPath } from "../../contract.ts";
+import { inTransaction, isMember } from "./acts.ts";
 import { parseActOnLocalFact, parseLocalFact } from "./declare.ts";
-import { inTransaction } from "./event-acts.ts";
-import { isMember } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
 import { asJson, isObject, json, memberText, text } from "./shapes.ts";
-import { runIn, type TimeState } from "./state.ts";
+import { type CalendarState, runIn } from "./state.ts";
 import { FACT_ACT } from "./tables.ts";
 
 type Loose = { readonly [key: string]: unknown };
@@ -202,7 +201,7 @@ export function entryPath(entry: JsonValue): LocalFactPath | null {
 }
 
 /** The members' acts on a path, in the order made. */
-function actsOn(state: TimeState, path: string): readonly LocalFactAct[] {
+function actsOn(state: CalendarState, path: string): readonly LocalFactAct[] {
   return state
     .rows(sql`SELECT act, value, how, author, made_at FROM ${FACT_ACT} WHERE path = ${path} ORDER BY seq`)
     .map((row) => ({
@@ -216,7 +215,7 @@ function actsOn(state: TimeState, path: string): readonly LocalFactAct[] {
 
 /** The local day a number of calendar days after the day, counted by `found/civil-time`, or `null` where it cannot. */
 // canon:wp5k15 — One engine does every day computation
-function daysAfter(state: TimeState, day: string, zone: string, amount: number): string | null {
+function daysAfter(state: CalendarState, day: string, zone: string, amount: number): string | null {
   const counted = evaluateRule({
     rule: { units: "days", amount, count: "calendar", direction: "forward" },
     anchor: { value: day, precision: "day", zone },
@@ -233,7 +232,8 @@ const dayIn = (instant: string, zone: string | null): string | null => {
 };
 
 /** The profile's local day now, or `null` where the profile's zone is not one the engine knows. */
-export const localToday = (state: TimeState): string | null => dayIn(instantAt(state.nowMs(), "second"), state.zone());
+export const localToday = (state: CalendarState): string | null =>
+  dayIn(instantAt(state.nowMs(), "second"), state.zone());
 
 /** Whether a year's holidays are due for confirmation on the local day: from 1 November of the year before. */
 // canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
@@ -246,7 +246,7 @@ export const yearDueOn = (year: number, today: string): boolean => today >= `${y
 // canon:rhp9m3 — Confirmation, of a local fact
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 // canon:1v432c — A holiday year's confirmation lasts to the year's end and is due from 1 November before; hours and zone lapse after 183 days
-export function localFactOf(state: TimeState, path: LocalFactPath, parts: FactParts): LocalFact {
+export function localFactOf(state: CalendarState, path: LocalFactPath, parts: FactParts): LocalFact {
   const view = state.jurisdiction().view as unknown as Loose;
   const held = factIn(view, parts);
   const acts = actsOn(state, path);
@@ -276,7 +276,7 @@ export function localFactOf(state: TimeState, path: LocalFactPath, parts: FactPa
 /** The calendar reader `found/civil-time` counts with: each holiday entry's status on this copy, and the correction
  *  that governs it, read from the members' acts; every entry read is told to `seen` when given. */
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
-export function factReader(state: TimeState, seen: ((path: LocalFactPath) => void) | null = null): FactOf {
+export function factReader(state: CalendarState, seen: ((path: LocalFactPath) => void) | null = null): FactOf {
   return (entry) => {
     const path = entryPath(entry);
     if (path === null) return null;
@@ -325,7 +325,7 @@ function valueOk(parts: FactParts, value: JsonValue): boolean {
 // canon:c5aw5h — Each member's confirmation, correction or dispute of a local fact is recorded, and only a member confirms
 // canon:cgwq62 — A profile's holidays, office hours, weekend and zone are researched facts
 export async function actOnLocalFactRun(
-  state: TimeState,
+  state: CalendarState,
   ctx: CallContext,
   given: unknown,
 ): Promise<
@@ -362,7 +362,7 @@ export async function actOnLocalFactRun(
 }
 
 export async function localFactRun(
-  state: TimeState,
+  state: CalendarState,
   _ctx: CallContext,
   given: unknown,
 ): Promise<Outcome<LocalFact, "arguments_malformed" | "fact_unknown", OffendingItems>> {

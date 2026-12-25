@@ -15,7 +15,7 @@ import {
   registerLiveDeadlines,
   rulesDue,
   setStatus,
-} from "../../contract.ts";
+} from "../../../contract.ts";
 import {
   act,
   DAY,
@@ -31,7 +31,7 @@ import {
   whole,
   world,
   wrote,
-} from "./support.ts";
+} from "../support.ts";
 
 const dueOf = (answer: DueDate): unknown => ("due" in answer ? answer.due : answer);
 

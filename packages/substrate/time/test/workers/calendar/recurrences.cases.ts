@@ -1,10 +1,66 @@
 // A body's recurrences on this copy, and its expected meetings against the meetings held.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { expectedMeetings, holdEvent, holdRecurrence, withdrawRecurrence } from "../../contract.ts";
-import { act, datedFact, document, entity, event, onPage, refusedWith, value, world, wrote } from "./support.ts";
+import {
+  addParticipant,
+  attest,
+  chooseGoverning,
+  type Event,
+  expectedMeetings,
+  holdEvent,
+  holdRecurrence,
+  withdrawRecurrence,
+} from "../../../contract.ts";
+import {
+  act,
+  datedFact,
+  document,
+  entity,
+  event,
+  onPage,
+  refusedWith,
+  value,
+  type World,
+  world,
+  wrote,
+} from "../support.ts";
 
 const PROFILE_PATH = "test-harbor/recurrences/body=Harbor%20Council,dtstart=2026-01-13T19%3A00";
+
+/** An event of the kind given said to concern the target only by a document Bo may not see, attested and governed by
+ *  a public document's fact of the date given, so Bo sees the event and its when, but not what it concerns. */
+async function hiddenlyConcerning(w: World, kind: string, target: string, date: string): Promise<Event> {
+  const secret = await datedFact(w, document(w, true), date);
+  const held = await wrote(w, holdEvent, {
+    kind,
+    status: "scheduled",
+    attestation: { datedFact: secret.id, passage: null },
+    where: null,
+    concerns: [target],
+    within: null,
+  });
+  const open = await datedFact(w, document(w), date);
+  const attested = await wrote(w, attest, { event: held.id, attestation: { datedFact: open.id, passage: null } });
+  const public_ = attested.attestations.find((a) => "datedFact" in a.by && a.by.datedFact === open.id)?.id;
+  const chosen = await wrote(w, chooseGoverning, { event: held.id, attestation: public_, reason: "The public copy." });
+  return chosen.event;
+}
+
+/** A public event of the kind given in which the entity takes part in the role given only through an attestation of a
+ *  document Bo may not see. */
+async function hiddenlyNaming(w: World, kind: string, who: string, role: string, date: string): Promise<Event> {
+  const held = await event(w, kind, date);
+  const secret = await datedFact(w, document(w, true), date);
+  const named = await wrote(w, attest, { event: held.id, attestation: { datedFact: secret.id, passage: null } });
+  await wrote(w, addParticipant, {
+    event: held.id,
+    entity: who,
+    role,
+    attestation: named.attestations.find((a) => "datedFact" in a.by)?.id,
+    vote: null,
+  });
+  return held;
+}
 
 export const Cases = casesObject({
   // canon:960hvr — A shipped profile names bodies by its own names, and a recurrence observed on a copy resolves to that copy's entity
@@ -154,5 +210,26 @@ export const Cases = casesObject({
       }),
       "hypotheses_unreadable",
     );
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a body's meetings are matched against its recurrence only through links the call may see": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    await wrote(w, holdRecurrence, {
+      body: council,
+      rule: "FREQ=MONTHLY;BYDAY=2TU",
+      start: "2026-01-13T19:00",
+      zone: "America/Los_Angeles",
+      from: { profile: "test-harbor/recurrences/body=Harbor%20Council,dtstart=2026-01-13T19%3A00" },
+    });
+    const met = await hiddenlyConcerning(w, "meeting", council, "2026-11-10");
+    const extra = await hiddenlyNaming(w, "meeting", council, "present", "2026-11-20");
+    const read = async (ctx: typeof w.ctx.bo) =>
+      value(await act(w, expectedMeetings, { body: council, from: "2026-11-01", to: "2026-11-30", sight: "own" }, ctx));
+    const ann = await read(w.ctx.ann);
+    assert.deepEqual([ann.expected.map((x) => x.meeting), ann.unexpected], [[met.id], [extra.id]]);
+    const bo = await read(w.ctx.bo);
+    assert.deepEqual([bo.expected.map((x) => x.meeting), bo.unexpected], [[null], []]);
   },
 });
