@@ -5618,7 +5618,7 @@ export const SCREEN_WORDS = {
   "screen.money.moved": { en: "The event in which it moved" },
   "screen.money.moved-help": { en: "It gives the figure its day. You can leave this out." },
   "screen.money.moved-helps": {
-    en: "A passage that dates it would help, such as a ledger line, a journal entry or a report. Record the event on the Timeline, then read the figure in again and name that event.",
+    en: "A passage that dates it would help, such as an entry in the accounts or a report. Record the event on the Timeline, then read the figure in again and name that event.",
   },
   "screen.money.moved-more": { en: "There are more events than are listed here." },
   "screen.money.moved-none": { en: "No event is recorded for them yet." },
@@ -6066,7 +6066,7 @@ export const SCREEN_WORDS = {
   "screen.timeline.year-known": { en: "year known" },
   "screen.standard.access": { en: "How can its text be read?" },
   "screen.standard.access-none": { en: "because nobody has recorded how its text can be read" },
-  "screen.standard.access-unknown": { en: "I don't know" },
+  "screen.standard.access-unknown": { en: "It isn't said" },
   "screen.standard.act-needed": { en: "Say what adopted it: a rule, or something that happened." },
   "screen.standard.adopt-means": { en: "Opens a form for what the proposal leaves open." },
   "screen.standard.adopt-proposed": { en: "Adopt what was proposed" },
