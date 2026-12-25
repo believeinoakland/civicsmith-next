@@ -7,7 +7,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | Package | Now | Pieces |
 |---|---|---|
 | [inquiry](inquiry.md) | 170 | `question-keeping` 68 (69 bound), `inquiry` 43 (45 bound), `question-reading` 73 (75 bound), `citing` 75 (78 bound, two checkers), measured on the contracts |
-| [registers](registers.md), [again](register-list.md) | 115 | `register-list` 44 (45 bound), `registers` 80 (82 bound, two checkers), `register-imports` 75 (78 bound, two checkers), and `found/register-files` 21 (22 bound), measured on the contracts, with the rule on a register's files (713). Bob is to see the second cut first |
+| [registers](registers.md), [again](register-list.md) | 115 | `register-list` 46 (47 bound), `registers` 87 (89 bound, two checkers), `register-imports` 77 (80 bound, two checkers), and `found/register-files` 21 (22 bound), measured on the contracts, with the rule on a register's files (713). Bob is to see the second cut first |
 | [capture](capture.md) | 222 | `captured-files` 27, `capture` 88, `gathering` 81, `review` 64, `withholding` 61 (measured on the contracts, bound to code) |
 | [acquisition](acquisition.md) | 177 | `text` 88 (90 bound), `interpretation` 78 (80 bound), `acquisition` 66 (68 bound), measured on the contracts |
 | [sources](sources.md) | 119 | `inbox` 70, `sources` 90 and `source-parts` 22, as landed |
@@ -66,5 +66,5 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 - Most cuts move tables from one package to another. That is free while nothing is installed; no contract says how it is done where a team's data exists.
 - The size of the source, and not of the contract, may still make a job too large; `ORDER.md` names the likeliest.
 - **`substrate/obligations`** stands at 98,462 of 100,000 bytes, and not at what is said above. Its split is drawn (25 December 2026): [`obligations.md`](obligations.md). No second reader has read it, and nothing is built from it until Bob has answered (`qfs76g4mf`). Till then nothing is added to it.
-- **`slice/registers`** was at the line on paper, at 89,605 bytes, and the rule on a register's files (713) adds some 20,000. Its second cut is drawn and both papers are written (25 December 2026): [`register-list.md`](register-list.md). No second reader has read it, and no code is written from it until Bob has answered.
+- **`slice/registers`** was at the line on paper, at 89,605 bytes, and the rule on a register's files (713) adds some 30,000. Its second cut is drawn, by which it has 88,604, and both papers are written (25 December 2026): [`register-list.md`](register-list.md). No second reader has read it, and no code is written from it until Bob has answered.
 - **`substrate/money`** stands at 93,640 of 100,000 bytes, and the rule on figures (714) adds some 9,700. Its split is drawn (25 December 2026): [`money.md`](money.md). No second reader has read it, and nothing is built from it until Bob has answered (`qcy604rqg`). Till then nothing is added to it.

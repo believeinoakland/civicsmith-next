@@ -75,10 +75,10 @@ import type {
   ColumnRole,
   DataOf,
   DocumentLimited,
-  FileCovers,
   FileDate,
   FileMisstated,
   FileOrigin,
+  FilePassage,
   FileSettled,
   FileStanding,
   PartUnknown,
@@ -93,18 +93,18 @@ import type {
 } from "@civicsmith/slice-register-list";
 import type { PositionMalformed, ReasonMalformed, SlotFilled } from "@civicsmith/slice-standing-acts";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
-import type { Time } from "@civicsmith/substrate-time";
 
 // ---- binding ----
 
 /** What this package declares to the store and to ops: its name, the corpus, its tables and its dependencies. Exported
- *  are the files read, with what each covers, its date, its standing and who said so; the marks left where a row was
- *  removed, and which file was read only by projects others may not see, for administrators alone; how big each
- *  register proved and when; and of each row what no file says: its id, the place of each version among the files, how
- *  it stands and since when, which reading found it so, and what was filled in of its addresses. Its cells are not:
- *  they are made again from the files kept, which are exported as every document is, whoever they name. Never exported
- *  are the indexes, a file still being kept, and who removed a row under a hold. No table keeps what a member searched
- *  for by `searchRegisters`. None asks who gave the team something, so none is a source's. */
+ *  are the files read, with what each covers, its date, its standing, why it came in beside a better one and who said
+ *  so; the marks left where a row was removed, and which file was read only by projects others may not see, for
+ *  administrators alone; how big each register proved and when; and of each row what no file says: its id, the place of
+ *  each version among the files, how it stands and since when, which reading found it so, and what was filled in of its
+ *  addresses. Its cells are not: they are made again from the files kept, which are exported as every document is,
+ *  whoever they name. Never exported are the indexes, a file still being kept, and who removed a row under a hold. No
+ *  table keeps what a member searched for by `searchRegisters`. None asks who gave the team something, so none is a
+ *  source's. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:x2ecqv — A member's own search, view or read is not an observation
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -115,9 +115,9 @@ export type Registers = Branded<object, "Registers">;
 
 /** What is given at startup, among it: this package's own space of derived files, where the indexes of its rows are
  *  held; its holds on ops, the record and the scheduler; the handles of the list of registers, gathering (rows are kept
- *  by it), review (the documents held) and withholding (a document gives way to its copy, or is expunged), and time
- *  (what a document states of its own date); the active profiles' view; the team's time zone, `null` for none, when
- *  days are read in UTC; and whether a kind of lawful demand is one the profiles list. */
+ *  by it), review (the documents held) and withholding (a document gives way to its copy, or is expunged); the active
+ *  profiles' view; the team's time zone, `null` for none, when days are read in UTC; and whether a kind of lawful
+ *  demand is one the profiles list. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type RegistersStart = {
   readonly store: PackageStore;
@@ -133,7 +133,6 @@ export type RegistersStart = {
   readonly safety: FileSafety;
   readonly contents: Contents;
   readonly entities: Entities;
-  readonly time: Time;
   readonly view: ViewReader;
   readonly zone: () => string | null;
   readonly contribute: ContributeReader;
@@ -200,6 +199,7 @@ export type {
   FileDate,
   FileMisstated,
   FileOrigin,
+  FilePassage,
   FileSaid,
   FileSettled,
   FileStanding,
@@ -306,33 +306,52 @@ export type FilterUnanswerable = "filter_unanswerable";
 // ---- the files of a register, side by side and in order ----
 
 /** The id of one file of a register as it was read: opaque. A file is one by its part, the file within its archive and
- *  its SHA-256, whoever read it and however often; but one dated by when it was `served` is another each time its
- *  source gives it, or says that it is unchanged, since the source may give again later what it gave before. */
+ *  its SHA-256, whoever read it and however often. But what this program read at its source is another file each time
+ *  the source gives it, or says that it is unchanged; and a document is another where a later arrival of it tells
+ *  another time at which its source last changed it. So a source that returns to what it gave before is followed: its
+ *  last file says so. */
 export type SourceFileId = Branded<string, "SourceFileId">;
 
 /** Where a file stands among those of the same data; or a version of a row, among what the files that speak of that row
  *  say of it: the `last`, an `earlier` one, or `out_of_order`, beside the others.
  *
- *  A file takes its place by its own date, whichever was brought in first. Of two documents of the record that no
- *  member dated, `statedOrder` of `substrate/time` says which is the later; else `compare` of `found/civil-time` does,
- *  by the two dates. Out of order stands a file of no known date, and one that can't be told from a file that has a
- *  place already, as two of one day: that one keeps its place, and a date stated more finely settles it.
+ *  **The place of a file** goes by its own date as it is noted (`FileDate`), whichever was brought in first; but of one
+ *  this program read at its source by when the source gave it, unless a member dated it, since that is what the source
+ *  says then, whatever date stands in the file, its name or its address. `compare` of `found/civil-time` tells which of
+ *  two is the later. So that a coarse date keeps no finer one out, the files are taken by how finely they are dated, of
+ *  those dated as finely the one whose date begins later first, and each has its place where it can be told from all
+ *  taken before it; any other is out of order, as is one of no known date. So the same files have the same places in
+ *  whatever order they came, but for two of the very same date, of which nothing tells the later: there the first
+ *  brought in has the place, so that what is shown doesn't move for the other, and a date stated more finely settles
+ *  it.
  *
- *  A file by which nothing moved and no row came in takes its place only where a reading of it is told to every member.
- *  One that only a hidden project read so is told to nobody else and nothing goes by it, so a file older than it may be
- *  the `last`, with its date. */
+ *  **Which files count,** in order or out of it: one by which something held came or moved; and one of a reading for an
+ *  import that every member could see as that reading set its first rows against what is held. That is noted with the
+ *  file, so nothing moves when a project is hidden or opened afterwards, or an import is expunged. Any other, which
+ *  only a hidden project read and found all as it was, is told to nobody else and nothing goes by it, so a file older
+ *  than it may be the `last`, with its date. */
 // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
 // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type FileOrder = "last" | "earlier" | "out_of_order";
 
+/** Why a file came in where the team holds a better one of the same data: one later in order, or one that its source
+ *  calls `final` or `amended` where this one's calls it `partial` or `preliminary`, whichever is dated later. A reason
+ *  a member gave, whoever may read the file reading it too; that none was given yet, which refuses nothing and leads
+ *  out by `settleFile`; or that none is needed. It is judged as the file comes in, as far as every member may know, and
+ *  again as a member dates it or states its standing; a better file that comes after it asks nothing of it. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+export type WhyLesser =
+  { readonly reason: string; readonly by: Actor; readonly at: Instant } | "none_given" | "none_needed";
+
 /** The file rows were read from, as it came: its id; which data it holds, and which member confirmed that, and when,
  *  `null` while nobody has; its own date; what its source says of its standing; where it stands (`FileOrder`), `null`
- *  for one by which nothing goes; from where it came; the document of the record it is held as, `null` where this
- *  program read it at its source and did not hold it; the file within an archive, `null` for none; how many bytes, and
- *  their SHA-256, taken over every byte as it passed, whatever was kept; and whether that is of the whole file, of the
- *  one file within its archive, or of the source's answer to a query. Whoever obtains the same file can check a row
- *  against it. The address of an answer for one number holds that number, as its rows do. */
+ *  for one by which nothing goes; why it came in beside a better one; from where it came; the document of the record it
+ *  is held as, `null` where this program read it at its source and did not hold it, or once that was expunged; the file
+ *  within an archive, `null` for none; how many bytes, and their SHA-256, taken over every byte as it passed, whatever
+ *  was kept; and whether that is of the whole file, of the one file within its archive, or of the source's answer to a
+ *  query. Whoever obtains the same file can check a row against it. The address of an answer for one number holds that
+ *  number, as its rows do. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 export type SourceFile = {
@@ -342,6 +361,7 @@ export type SourceFile = {
   readonly dated: FileDate;
   readonly standing: FileStanding;
   readonly order: FileOrder | null;
+  readonly why: WhyLesser;
   readonly origin: FileOrigin;
   readonly document: InformationId | null;
   readonly inside: string | null;
@@ -350,9 +370,12 @@ export type SourceFile = {
   readonly of: "file" | "file_in_archive" | "answer";
 };
 
-/** Takes a register, a part (`null` for all), a position (or `null`) and a limit, and answers its files that something
- *  held came or moved by, and those of readings the call may see: by part and period, the latest first, those out of
- *  order after them. Admitted as `searchRegisters` is. */
+/** A file named: its id, its own date, and from where it came, with when its source gave it. */
+export type FileNamed = Pick<SourceFile, "file" | "dated" | "origin">;
+
+/** Takes a register, a part (`null` for all), a position (or `null`) and a limit, and answers its files that have a
+ *  place or are out of order, and those of readings the call may see: by part and period, the latest first, those out
+ *  of order after them. Admitted as `searchRegisters` is. */
 // canon:m3nb22 — A count is a disclosure
 export declare const filesOfRegister: Op<
   {
@@ -373,20 +396,23 @@ export type SourceFileUnknown = "source_file_unknown";
 /** Rows of the file's data are being kept, or moved to where they now stand. Ask again shortly: that ends by itself. */
 export type FileBeingKept = "file_being_kept";
 
-/** Takes a file and what a member says of it, and notes it with who and when, what was said before staying in its
- *  history. Confirmed as it stood, only the mark goes that nobody had. Dated otherwise it takes its place by the new
- *  date. Said to cover something else, it leaves its data for that other. What each does to the rows, the table at
- *  `RowStanding` says; where they are many `register-rows` moves them, in parts, each row in one commit. Admitted to a
- *  session of a member who holds contribute. */
+/** Takes a file, what a member says of it, and why it came in beside a better one (`WhyLesser`), `null` to leave that;
+ *  and notes it with who and when, what was said before staying in its history. Confirmed as it stood, only the mark
+ *  goes that nobody had. Dated otherwise, or a member's date taken back, it takes the place that its date now gives it,
+ *  or none. Said to cover something else, it leaves its data for that other. What each does to the rows, the tables at
+ *  `RowStanding` say; where they are many `register-rows` moves them, in parts, each row in one commit. A page named
+ *  for a standing is one the whole team may read. Admitted to a session of a member who holds contribute. */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
 export declare const settleFile: Op<
-  { readonly file: string; readonly said: FileSettled },
+  { readonly file: string; readonly said: FileSettled; readonly reason: string | null },
   SourceFile,
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
   | SourceFileUnknown
+  | DocumentUnknown
+  | DocumentLimited
   | FileMisstated
   | ReasonMalformed
   | FileBeingKept,
@@ -404,7 +430,11 @@ export type ReadingId = Branded<string, "ReadingId">;
  *  two rows. Where the register has no key, or a key stands on more than one row of a file, as an original and its
  *  amendment may, each such row is known by its kept cells as written, and rows alike in all of them by how many there
  *  are. No row is dropped or taken for another's change. A row known by its cells has one version: written otherwise it
- *  is another row, and the first is then `not_found`. */
+ *  is another row, and the first is then `not_found`.
+ *
+ *  **An id once given always answers.** Where a file's period was corrected and a row of it alone has its key in the
+ *  other data already, its id names that row from then on, wherever it is asked, and the row answered says its own;
+ *  corrected back, it names again the row it did. */
 // canon:nnapet — The store is accretive
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type RowId = Branded<string, "RowId">;
@@ -422,12 +452,13 @@ export type Cell = {
   readonly read: CellRead;
 };
 
-/** One version of a row: the register as it was then; the document it is kept in and its place there; the file it was
- *  read from and the line it stood on, counted from 1 with the headings; where it stands among the row's versions, by
- *  the files' own dates; when it was read; its cells; and why it is held from use, `null` where it is not, its cells
- *  being then left empty. A row that came to read again as it once did has a version for each time, by the first file
- *  in order that found it so; one document may keep the cells of two of them, and a place in it is told by the file it
- *  was kept from. */
+/** One version of a row, which is what files that follow one another in order say of it alike: the register as it was
+ *  then; the document its cells are kept in and their place there; the file they were kept from and the line it stood
+ *  on, counted from 1 with the headings; the first file in order that is told to have it so, an earlier one where that
+ *  came in later, which is kept no second time; where it stands among the row's versions; when it was read; its cells;
+ *  and why it is held from use, `null` where it is not, its cells being then left empty. A row that came to read again
+ *  as it once did has a version for each time; two of them may have one document and one place, where an earlier file
+ *  came in between. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -437,6 +468,7 @@ export type RowVersion = {
   readonly place: AsJson<SheetRangeExtent>;
   readonly source: SourceFile;
   readonly line: number;
+  readonly from: FileNamed;
   readonly order: FileOrder;
   readonly at: Instant;
   readonly cells: readonly Cell[];
@@ -454,12 +486,15 @@ export type RowMatch = { readonly heading: string; readonly entity: EntityId };
 /** How a row stands in its register, by the last file in order that speaks of it; each of the others with since when it
  *  is known here. `stands`: it was there. `gone`: a file of the same data read whole has no row of its key.
  *  `not_found`: it was looked for and not found, and whether it is gone or reads otherwise cannot be told, since the
- *  source was asked by a filter and answers only what meets it, or some line of the file could not be read, or its key
- *  stands there on other rows, or its register has no key. `not_read`: it is looked for no longer, since a document it
- *  stood in was removed, or a new key does not tell it.
+ *  source was asked by a filter, or its file taken by one, and what doesn't meet it isn't known, or some line of the
+ *  file could not be read, or its key stands there on other rows, or its register has no key. `not_read`: it is looked
+ *  for no longer, since a document it stood in was removed, or a new key does not tell it.
  *
- *  **Which files speak of a row.** One it was read in; and one by whose reading it was looked for, held already as that
- *  reading listed what it covers (`rowsMeeting`). A file of another period never does.
+ *  **Which files speak of a row.** One it was read in, and one of which something is written of it. And one by whose
+ *  reading it was looked for, held already as that reading listed what it covers (`rowsMeeting`), and found as it
+ *  stood: but only where that reading was for an import every member could see, as `FileOrder` has it. That a hidden
+ *  project's reading found this row as it was is told to nobody else, row by row, and nothing of the row goes by it. A
+ *  file of another period never speaks.
  *
  *  **What a file does to a row,** by where it stands among those that speak of that row:
  *
@@ -470,32 +505,46 @@ export type RowMatch = { readonly heading: string; readonly entity: EntityId };
  *  | last | read whole, every line taken, its key nowhere | `gone` | gone |
  *  | last | no such row, in a file or an answer that can't tell so much | `not_found`; one `gone` stays so | not found, if it moved |
  *  | earlier | it as it stood just before the file's date | as it was | nothing |
- *  | earlier | it otherwise than just before, or where it was not | as it was, with one version more, in its place | nothing |
+ *  | earlier | it not so, but as the file after it has it | as it was, no version more: that one is `from` this file | nothing |
+ *  | earlier | it otherwise than either | as it was, with one version more, in its place | nothing |
  *  | earlier | no such row | as it was; its version just before ends there | nothing |
  *  | out of order | any of these | as it was, with one version more, beside the others, where it reads otherwise | nothing |
  *  | last, or alone | a row nobody held | comes in, and `stands` | nothing |
- *  | earlier | a row nobody held | comes in, and stands as the files after it say that speak for what it reads as, `gone` or `not_found`; `stands` where none does | nothing |
- *  | out of order | a row nobody held | comes in, and `stands`, its version out of order | nothing |
+ *  | earlier, or out of order | a row nobody held | comes in, its version there, and stands as the files read before it say, as below | nothing |
  *
  *  What the files after an earlier one said stays theirs: where they found the row as it had stood, it reads so again
  *  from the first of them on. Of a file out of order all it says is kept, row by row, so it can take its place later.
+ *
+ *  **A row that comes in behind files read before it.** They had it nowhere, or dropped it as not wanted, and nobody
+ *  kept which. So the last of them says how the row stands, among those later than its own file (or all in order, where
+ *  that one is out of order) that were read for an import every member could see and can say either: `gone`, where it
+ *  was read whole, every line taken, for every row there is (a filter that asks for nothing), and the register has a
+ *  key; `not_found`, where its filter covers the row as it reads here. Where none says either, the row `stands`, as its
+ *  own file has it. That is written as the row comes in; and a file that hasn't the row, and whose reading had listed
+ *  what it covers before it came in, says the same of it as its last stretch is marked.
  *
  *  **What else moves a row:**
  *
  *  | It happens that | Then |
  *  |---|---|
- *  | two readings of the same data cross | each file takes its place by its date as its rows are compared, whichever was asked for or ended first; it does not speak of a row that came in since it listed what it covers |
+ *  | two readings of the same data cross | each file takes its place as its rows are compared, whichever was asked for or ended first |
  *  | a plan counts | the file is placed likewise, and nothing is written |
- *  | a file is dated, or dated otherwise (`settleFile`) | it says what it said, at its new place, and the files after its old one go by the one before it: the lines above; told only where a row's last version or its standing is then another. Dated back, all is as it was |
- *  | what a file covers is corrected | it says nothing more of these rows, which stand as the files left say. What was kept from it goes to the rows of the same keys in the other data, and there it speaks of those alone until it is read again. A row of no other file goes there whole, under its own id, where its key isn't there yet; else its id names nothing more (`row_unknown`). Told, for each it leaves, as not read |
- *  | a document it stands in is expunged, another keeping it; or a new key doesn't tell it | `not_read`, for good |
+ *  | a file is dated, dated otherwise, or a member's date is taken back (`settleFile`); or another now has the place it had | it says what it said, at its new place, and the files after its old one go by the one before it: the lines above; told only where a row's last version or its standing is then another. Put back, all is as it was |
+ *  | what a file covers is corrected | it says nothing more of these rows, which stand as the files left say. What was kept from it goes to the rows of the same keys in the other data, and there it speaks of those alone until it is read again. A row of no other file goes there whole, under its own id, or is the one that has its key there (`RowId`). Each that goes is told so (`period_corrected`). Corrected back, each is as it was, but for what was read since |
+ *  | a project is hidden or opened, or an import is expunged | none moves: what a file found otherwise is written, and stays. Of an expunged import's files nothing else speaks, so `RegisterRow.asOf` may be an earlier file |
+ *  | a document a file was, or one kept from it, is expunged | the file keeps its place, its date, its fingerprint and what it said of each row still held, and is listed, set side by side and told of in extracts as before, without that document or any words of it. A version whose cells went is none any more |
+ *  | of a row, a document it stands in is expunged, another keeping it; or a new key doesn't tell it | `not_read`, for good: what was expunged comes in by no later file |
+ *  | a kept file is held from use | none moves: its cells are empty until it is released (`RowVersion.heldFrom`) |
  *  | it was removed, or the last file that kept it was expunged | removed, for good (`RowRemovedAlready`) |
  *  | a team's copy is put back | files, dates, places and rows are as they were, and nothing is told |
  *
- *  `since` stays while the standing does. Each move that is told is written with its line in `rowsMovedAfter` and with
- *  the source status of the files the row stands in, which flags what cites them, or none is. So an earlier file, or
- *  one out of order, changes nothing shown of a row held, no status and no flag. A flag raised stays until it is
- *  settled where it stands, though the row comes back. */
+ *  `since` stays while the standing does. Each move that is told is written with its line in `rowsMovedAfter`. Where it
+ *  moved since a later file has the row otherwise, or lacks it, one just read or one a member dates as the last, the
+ *  files the row stands in are `modified` at their source, in the same commit, which flags what cites them. Where a
+ *  member corrects what was said of a file, putting it earlier, taking a date back or naming another period, nothing
+ *  changed at the source: no source status is set, and the line alone tells it. So an earlier file, or one out of
+ *  order, changes nothing shown of a row held, no status and no flag. A flag raised stays until it is settled where it
+ *  stands, though the row comes back. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
@@ -504,18 +553,20 @@ export type RowMatch = { readonly heading: string; readonly entity: EntityId };
 export type RowStanding =
   { readonly standing: "stands" } | { readonly standing: "gone" | "not_found" | "not_read"; readonly since: Instant };
 
-/** Which other row of the same data a row amends, and which amends it, `null` for none held, as a column of the
- *  register says it (`ColumnRole`, `amendment`). The two are states of one entry, held as two rows since the file has
- *  both: each is shown with the other, and whoever takes figures from rows counts them as one figure in two states and
- *  never adds them together. */
+/** Which other row of the same data a row amends, as a column of the register says it (`ColumnRole`, `amendment`): that
+ *  row; `not_held`, where the row says that it amends an entry and no one row held is that entry; `null` where it says
+ *  of none. And every row held that amends it, by their files' order and lines: where each names the entry it amends
+ *  there may be several, and where a number grows with each, the next alone. All are states of one entry, held as rows
+ *  of their own since the file has them all: each is shown with the others, and whoever takes figures from rows counts
+ *  them as one figure in several states and never adds them together. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
-export type RowAmendment = { readonly of: RowId | null; readonly by: RowId | null };
+export type RowAmendment = { readonly of: RowId | "not_held" | null; readonly by: readonly RowId[] };
 
 /** One row: its id and register, and the data it is of; its latest version, which is the last in order, or, while none
  *  is in order, the one read first, `out_of_order` as it says; how many versions there are, and how many of them stand
- *  out of order; how it stands in the register, and the own date of the file that says so; what it amends or is amended
- *  by; whom its numbers match in the registry; and the limit on its use, which goes with it wherever it is shown. It is
- *  what the register says, and no fact, money or connection of the record's. */
+ *  out of order; how it stands in the register, and the file that says so, the last that speaks of it to every member;
+ *  what it amends or is amended by; whom its numbers match in the registry; and the limit on its use, which goes with
+ *  it wherever it is shown. It is what the register says, and no fact, money or connection of the record's. */
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
 // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
 // canon:j89whz — Until rows are read into facts, a ledger's rows are not connections, and a read says so by its search level
@@ -528,7 +579,7 @@ export type RegisterRow = {
   readonly versions: number;
   readonly beside: number;
   readonly standing: RowStanding;
-  readonly asOf: FileDate;
+  readonly asOf: FileNamed;
   readonly amendment: RowAmendment;
   readonly matches: readonly RowMatch[];
   readonly useLimit: UseLimit | null;
@@ -591,9 +642,12 @@ export type RowUnknown = "row_unknown";
  *  A row is removed by `removeRow`; or with the last document that kept it, when that is expunged through
  *  `intake/withholding`. Either way the mark keeps what the row was known by, as a digest keyed by a random number of
  *  the register's, which no answer, item or log gives, and which leaves in a team's copy for administrators alone; and
- *  no reading, of whatever import, brings the row in again: it is passed over, and nothing reopens it. A row that stood
- *  in an expunged document and is kept in another too keeps those versions, and is passed over likewise (`RowStanding`,
- *  `not_read`). A kept file given up for its redacted copy removes only the rows whose cells the copy no longer has. */
+ *  no reading, of whatever import, brings the row in again: it is passed over, and nothing reopens it. The mark holds
+ *  in every period of its part, since a file may be settled to another, or one of a longer period have the same entry,
+ *  for a row of the same key; and in every part of the register for one whose kept cells are all the same. So a row of
+ *  another year under that very key is passed over too, and counted as that. A row that stood in an expunged document
+ *  and is kept in another too keeps those versions, and is passed over likewise (`RowStanding`, `not_read`). A kept
+ *  file given up for its redacted copy removes only the rows whose cells the copy no longer has. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type RowRemovedAlready = "row_removed";
@@ -615,12 +669,15 @@ export declare const readRow: Op<
 export type NotSameData = "not_same_data";
 
 /** How a row differs between two files, as `rowsBetween` answers it: what it did from the first to the second, by the
- *  meanings `RowStanding` gives; and the version each has, `null` where it has none. */
+ *  meanings `RowStanding` gives; the version each has, `null` where it has none, or its cells went with an expunged
+ *  document; and whether the difference can be cited, which it can where what both files say of the row is told to
+ *  every member. */
 export type RowBetween = {
   readonly row: RegisterRow;
   readonly did: "added" | "changed" | "gone" | "not_found";
   readonly before: RowVersion | null;
   readonly after: RowVersion | null;
+  readonly citable: boolean;
 };
 
 /** Takes two files of the same data, which rows (those the second has and the first had not, those that read otherwise,
@@ -628,10 +685,10 @@ export type RowBetween = {
  *  the first is the `earlier`, the `later`, or that can't be told.
  *
  *  Only a row of which both speak is answered, and it is `added` only where the first was read whole. What a file said
- *  of a row is taken from what was written of it; that it found the row as it had stood is told only to a call that
- *  sees its reading. So `others` is always the same: a row may stand in one of the two of which the other says nothing,
- *  or nothing that may be told here. It never says what a difference means, and gives no count. Admitted as
- *  `searchRegisters` is. */
+ *  of a row is told as `RowStanding` has it speak: that a hidden project's reading found the row as it had stood only
+ *  to a call that sees that reading. So `others` is always the same: a row may stand in one of the two of which the
+ *  other says nothing, or nothing that may be told here. It never says what a difference means, and gives no count.
+ *  Admitted as `searchRegisters` is. */
 // canon:xrz93h — The difference between two states of a register can be seen and cited as evidence
 // canon:k96jgc — Following watches and captures, and never says what a change means
 // canon:m3nb22 — A count is a disclosure
@@ -656,13 +713,18 @@ export declare const rowsBetween: Op<
 /** `rowsBetween` answers no difference of that row between the two files. */
 export type NoDifference = "no_difference";
 
+/** One of the two files is told to have the row as it stood only to who sees the reading that found it so, and an
+ *  extract would tell it to everybody. Once that file was read for an import every member may see, such as one for the
+ *  team that covers the row, it can be cited; till then the version each file is told to have can be (`citeRow`). */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export type DifferenceUntold = "difference_untold";
+
 /** Takes two files of the same data and a row that differs between them, and makes that difference something to cite:
  *  each version of the row that one of the two has becomes a piece of content, as `citeRow` makes one, or is found, one
  *  or two of them, the first file's first; answered with the limit on use. Whoever cites the difference cites all of
  *  them. Each travels as an extract that tells what the other file says of the row, so both files are named also where
- *  one of them lacks it (`RowExtract.says`). For that, what each of the two says of this row is written from then on
- *  for every member, though it had found the row as it stood, and the screen says so first. Admitted to a session of a
- *  member who holds contribute. */
+ *  one of them lacks it (`RowExtract.says`). Citing it tells nobody anything new of either file (`RowBetween.citable`).
+ *  Admitted to a session of a member who holds contribute. */
 // canon:xrz93h — The difference between two states of a register can be seen and cited as evidence
 // canon:hf5a4g — Every reference points at content, in one target vocabulary
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
@@ -677,6 +739,7 @@ export declare const citeDifference: Op<
   | RowUnknown
   | RowRemovedAlready
   | NoDifference
+  | DifferenceUntold
   | RowHeld,
   "authored"
 >;
@@ -688,9 +751,10 @@ export type RowHeld = "row_held";
 
 /** Takes a row and which of its versions (by the document it is kept in, `null` for the latest), and makes the whole
  *  row a piece of content, or finds the one that stands, answering how anything cites it, and the limit on its use,
- *  which whatever shows the piece shows with it (`RowPlaces.limitOn`). The piece is of the kept file, whose cells are
- *  the source's own bytes as text, so no reading by a machine lowers it. Admitted to a session of a member who holds
- *  contribute. */
+ *  which whatever shows the piece shows with it (`RowPlaces.limitOn`). Two versions with one place are one piece, since
+ *  the row reads the same in both, and its extract tells which files have it so. The piece is of the kept file, whose
+ *  cells are the source's own bytes as text, so no reading by a machine lowers it. Admitted to a session of a member
+ *  who holds contribute. */
 // canon:hf5a4g — Every reference points at content, in one target vocabulary
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
@@ -702,30 +766,31 @@ export declare const citeRow: Op<
 >;
 
 /** A register's file as it is told outside the team: as `SourceFile` has it, but with no member's name, their reason or
- *  its document, and saying of its period only whether a member confirmed it. Its fingerprint and size are each `null`
- *  of a source's answer to a query from which a column or something of any cell, cited or not, was left out as it
- *  arrived, since what was left out could be found from them by trying. */
+ *  any document of the record, and saying of its period only whether a member confirmed it, and of the words of its
+ *  standing where they stand, but for the document. Its fingerprint and size are each `null` of a source's answer to a
+ *  query from which a column or something of any cell, cited or not, was left out as it arrived, since what was left
+ *  out could be found from them by trying. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 export type FileTraveling = Pick<SourceFile, "data" | "origin" | "inside" | "of"> & {
   readonly confirmed: boolean;
   readonly dated:
     | Exclude<FileDate, { readonly dated: "member" }>
     | { readonly dated: "member"; readonly on: AsJson<When> };
-  readonly standing: Omit<FileStanding, "by">;
+  readonly standing: Pick<FileStanding, "standing" | "words"> & { readonly in: FilePassage["in"] | null };
   readonly bytes: number | null;
   readonly sha256: Sha256Hex | null;
 };
 
 /** A cited row as it travels in a case: that it is an extract; the register as it was described when the row was read;
- *  the headings and cells cited, `written` as `Cell` has it; the file it was read from and the row's line; the
+ *  the headings and cells cited, `written` as `Cell` has it; the file its cells were kept from and the row's line; the
  *  fingerprint of the kept file it is cited in, which does not travel; the headings left out as it arrived; how the row
- *  stands in the register now, and whether a version of it later than the one cited is held; what every other file says
- *  of the row, as far as it is written for every member: `read_so`, as cited, `otherwise`, `gone` or `not_found`, and
- *  whether that file is the earlier or the later, or can't be ordered, with no cell of it; whether another row of the
- *  same data amends it, or it one; the names that may be a person's, so that whoever prepares the case weighs each; and
- *  the limit on its use, which is printed with it. A checker holds the cells to what the case quotes, and a difference
- *  to what the extracts of its pieces say of each other's file, and says that the files themselves must be obtained
- *  from their source to go further. */
+ *  stands in the register now, and whether it reads otherwise in the last version held than as cited; what every other
+ *  file says of the row, as far as it is told to every member: `read_so`, as cited, `otherwise`, `gone` or `not_found`,
+ *  and whether that file is the earlier or the later, or can't be ordered, with no cell of it; which other rows of the
+ *  same data amend it, by how many, and whether it amends one, held or `not_held`; the names that may be a person's, so
+ *  that whoever prepares the case weighs each; and the limit on its use, which is printed with it. A checker holds the
+ *  cells to what the case quotes, and a difference to what the extracts of its pieces say of each other's file, and
+ *  says that the files themselves must be obtained from their source to go further. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 // canon:xrz93h — The difference between two states of a register can be seen and cited as evidence
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
@@ -744,7 +809,7 @@ export type RowExtract = {
     readonly says: "read_so" | "otherwise" | "gone" | "not_found";
     readonly stands: "earlier" | "later" | "undetermined";
   }[];
-  readonly amendment: "amends" | "amended" | "both" | null;
+  readonly amendment: { readonly of: "held" | "not_held" | null; readonly by: number };
   readonly names: readonly string[];
   readonly useLimit: UseLimit | null;
 };
@@ -872,10 +937,11 @@ export declare const rowsRemovedUnderHold: (
 export type RowMovePosition = Branded<number, "RowMovePosition">;
 
 /** Something that changed what is held of a row or of its register: the row reads otherwise in the last version of it,
- *  went from the register, came back, was looked for and not found, or is looked for no longer, or not under the period
- *  it was held under; it was removed here (`removeRow`, or with the last document that kept it); or the limit on its
- *  use changed, or what is said of the register itself, its name, who publishes it or its address, which is told once
- *  for the register, `row` being `null`. */
+ *  went from the register, came back, was looked for and not found, or is looked for no longer; it is held under
+ *  another period since that of a file was corrected, where its id answers for it as before (`RowId`); it was removed
+ *  here (`removeRow`, or with the last document that kept it); or the limit on its use changed, or what is said of the
+ *  register itself, its name, who publishes it or its address, which is told once for the register, `row` being
+ *  `null`. */
 export type RowMoved = {
   readonly position: RowMovePosition;
   readonly register: RegisterId;
@@ -883,7 +949,7 @@ export type RowMoved = {
 } & (
   | {
       readonly row: RowId;
-      readonly did: "changed" | "gone" | "came_back" | "not_found" | "not_read" | "removed";
+      readonly did: "changed" | "gone" | "came_back" | "not_found" | "not_read" | "period_corrected" | "removed";
     }
   | { readonly row: null; readonly did: "use_limit_changed" | "register_changed" }
 );
@@ -927,22 +993,24 @@ export type FileReadFrom = {
 } & Pick<SourceFile, "inside" | "bytes" | "sha256" | "of">;
 
 /** A file as a reading gives it to be set against what is held: where it came from; which data it holds, and who
- *  confirmed that, `null` for one whose period nobody has; its own date and its standing; how far it speaks of rows it
- *  does not hold; and when the rows it was to look for were listed (`rowsMeeting`). */
+ *  confirmed that, `null` for one whose period nobody has; its own date and its standing; the reason a member gave for
+ *  bringing in a lesser file, `null` for none, by which `WhyLesser` is told; how far it speaks of rows it does not
+ *  hold; and when the rows it was to look for were listed (`rowsMeeting`). */
 export type FileToPlace = {
   readonly from: FileReadFrom;
   readonly data: DataOf;
   readonly confirmed: SourceFile["confirmed"];
   readonly dated: FileDate;
   readonly standing: FileStanding;
+  readonly reason: { readonly reason: string; readonly by: Actor; readonly at: Instant } | null;
   readonly speaks: SpeaksFor;
   readonly listed: Instant;
 };
 
 /** Takes the handle and a file as a reading knows it, and answers it as members are told it now, as a member has
  *  settled it since: the one place that says what a file is and where it came from, for a row, a reading and an
- *  extract. Of a document that is one arrival, the first by a fetch, else the first, settled as it is read: its address
- *  is what capture says of it at each telling, and the rest stays as it was noted. */
+ *  extract. Of a document that is one arrival, the last by a fetch when it is read, else the first: its address is what
+ *  capture says of it at each telling, and the rest stays as it was noted. */
 export declare const sourceFileOf: (registers: Registers, file: FileToPlace) => SourceFile;
 
 /** What tells a row among those of its part: a digest of its key, or, where it has none, of its kept cells. Rows of one
@@ -980,11 +1048,13 @@ export declare const arrivingRow: (
 
 // ---- for `slice/register-imports`: comparing, marking and keeping rows ----
 
-/** That rows of a part can be compared now; and `settled`, what a member settled that this very file covers, where it
- *  was read before, `null` where nobody did or the file isn't known yet. A reading goes by it, and one that had listed
- *  its rows by another begins the file anew. */
+/** That rows of a part can be compared now; and `settled`, what a member has settled of this very file, where it was
+ *  read before, `null` where nobody did or the file isn't known yet. A reading goes by it: where it covers something
+ *  else than the reading listed its rows by, that begins the file anew; a date or a standing it takes as it goes on. */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
-export type PartHeld = { readonly settled: FileCovers | null };
+export type PartHeld = {
+  readonly settled: Pick<SourceFile, "data" | "confirmed" | "dated" | "standing"> | null;
+};
 
 /** Takes the handle, a register as it is read, a part and the file once it was read to its end (`null` before), and
  *  answers that the part's rows can be compared; or `null` while they can't: a file of it is being kept, an expunged
@@ -1053,10 +1123,10 @@ export type RowsAgainst = {
 export type RowToKeep = Branded<string, "RowToKeep">;
 
 /** What a stretch came to: how many rows are new, read otherwise as the last said of them, are gone, were not found,
- *  stand as they were, came in `behind` what is shown of a row held, as an earlier version or one out of order, and
- *  were passed over since a member removed them; and the rows to be kept, new or read otherwise. It carries besides,
- *  unseen, how each row is to be marked and what was held then, so `markRows` takes the very value answered, and throws
- *  at any other. */
+ *  stand as they were, among them what an earlier file has as the one after it does, came in `behind` what is shown of
+ *  a row held, as an earlier version or one out of order, and were passed over since a member removed them; and the
+ *  rows to be kept, new or read otherwise. It carries besides, unseen, how each row is to be marked and what was held
+ *  then, so `markRows` takes the very value answered, and throws at any other. */
 export type StretchCompared = Branded<
   {
     readonly rows: {
@@ -1104,8 +1174,9 @@ export declare const setAgainstHeld: (
 ) => Promise<StretchCompared>;
 
 /** Since the stretch was compared something of its part changed: a row or a kept file of it was removed, rows of it
- *  were kept or marked, or what is said of the register changed. Nothing was written. The stretch is compared again,
- *  or, where `registerRead` says that the register changed, the reading ends. */
+ *  were kept or marked, a member settled a file of it, this one too, or what is said of the register changed. Nothing
+ *  was written. `partStands` is asked again, the stretch is compared again, by what it answers of this file, or, where
+ *  `registerRead` says that the register changed, the reading ends. */
 export type ComparedStale = "compared_stale";
 
 /** Takes the handle, the open transaction of the reading, which it joins, the call's context, which reading it is, and
@@ -1127,16 +1198,10 @@ export declare const markRows: (
   compared: StretchCompared,
 ) => Outcome<true, ComparedStale>;
 
-/** Why a file comes in that is an earlier state of data already read, as the document kept of it is told
- *  (`admitRegisterPart` of `intake/gathering`): the member's reason; that none was given yet, which refuses nothing; or
- *  that none is needed, since it is no such file. */
-// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
-export type WhyEarlier = { readonly reason: string } | "none_given" | "none_needed";
-
 /** What is to be kept as one file: the register as it is read; the reading, and which of the files it keeps this is,
  *  counted from 1; the file its rows were read from (`source`), how it was fetched and by which host it was served,
- *  both `null` of a document; why it comes in where it is an earlier state; the member whose bringing in it is; and its
- *  rows, no more than one file holds (`KEPT_FILE_MAX`): given afresh at each call of `rows`. */
+ *  both `null` of a document; the member whose bringing in it is; and its rows, no more than one file holds
+ *  (`KEPT_FILE_MAX`): given afresh at each call of `rows`. */
 export type RowsKeep = {
   readonly read: RegisterRead;
   readonly reading: ReadingId;
@@ -1144,7 +1209,6 @@ export type RowsKeep = {
   readonly source: FileToPlace;
   readonly fetch: PartOfRegister["fetch"];
   readonly servedBy: string | null;
-  readonly why: WhyEarlier;
   readonly by: Actor;
   readonly rows: () => AsyncIterable<RowToKeep>;
 };
@@ -1170,12 +1234,14 @@ export type RegisterMoved = "register_moved";
  *  1. *Meant.* In one commit it asks again whether the register is as it was read, whether the document the rows came
  *     from is in use and limited to nobody, and of each row whether it was removed meanwhile, which leaves it out; and
  *     writes that this file of this reading is to be kept, its rows being put by. While the marks of an expunged file
- *     of the part are still being written it is `compared_stale`, and is asked again once `partStands` answers. From
- *     here on the register is in use (`RegisterInUse`), and no row of the file can be removed until it is kept
- *     (`RowBeingKept`).
- *  2. *Filed.* Bytes the record holds already are this file only where they were filed under this meaning; else the
- *     file is told apart by blank lines, which hold no row, and filed as its own. Of a register a member named, the
- *     file's name gives the id and never their words, which may be expunged (`forgetNamedWords`).
+ *     of the part are still being written it is `compared_stale`, and is asked again once `partStands` answers; so it
+ *     is where a member settled the file to cover something else since its rows were compared. A date they settled is
+ *     gone by as the rows are kept. From here on the register is in use (`RegisterInUse`), and no row of the file can
+ *     be removed until it is kept (`RowBeingKept`).
+ *  2. *Filed,* with why it came in beside a better one (`WhyLesser`). Bytes the record holds already are this file only
+ *     where they were filed under this meaning; else the file is told apart by blank lines, which hold no row, and
+ *     filed as its own. Of a register a member named, the file's name gives the id and never their words, which may be
+ *     expunged (`forgetNamedWords`).
  *  3. *Kept.* In one commit the rows are held, what moved is told, where a row's last version is another now, the files
  *     in which the one before stands are set `modified`, and `also` is called with the transaction, so that a reading's
  *     place moves with its rows. A row that went meanwhile with another file is held as one kept in two files is
@@ -1265,8 +1331,9 @@ export declare const rowsOfReading: (
  *  source said are unchanged, each of which counts as given again then; and notes it. It is the one place that keeps
  *  that a register was read whole, and how big it proved; when what is held changed, `markRows` and `keepRows` note as
  *  they write it. Whether the reading changed something is known here, and decides who is told of it (`RegisterHeld`).
- *  Of a file that is not the last of its data in order no size is noted. A plan's count never is, since a plan is its
- *  maker's alone. */
+ *  A part has one size, whichever periods its files are of: that of the file its source last gave; or, where it gave
+ *  none here, of the document whose own date is the latest of the part's. Of any other no size is noted. A plan's count
+ *  never is, since a plan is its maker's alone. */
 // canon:m3nb22 — A count is a disclosure
 export declare const noteRead: (
   registers: Registers,
@@ -1312,10 +1379,10 @@ export type ImportsSeen = (
 }[];
 
 /** Answers by what filter a reading asked a file, by its SHA-256, narrowed to the number where the file is an answer
- *  for one; and whether every member may see that import; or `null` where the reading is not held, as once its import
- *  was expunged, when its file speaks only of the rows something was written of. By it `slice/registers` judges of
- *  which rows a file speaks, and which files take a place (`FileOrder`), and tells the filter to nobody. It waits for
- *  nothing. */
+ *  for one; and whether every member may see that import now; or `null` where the reading is not held, as once its
+ *  import was expunged, when its file speaks only of the rows something was written of. By it `slice/registers` judges
+ *  of which rows a file speaks (`RowStanding`), and tells the filter to nobody. `open` is asked once, as the first rows
+ *  of the file are marked, and noted with the file (`FileOrder`). It waits for nothing. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type AskedOfFile = (
   reading: ReadingId,

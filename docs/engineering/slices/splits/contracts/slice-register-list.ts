@@ -16,6 +16,7 @@
 import type { FigureStanding } from "@civicsmith/found-calc";
 import type { CivilPeriod, When } from "@civicsmith/found-civil-time";
 import type { View } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import type {
   ColumnLeftOut,
   DayOrder,
@@ -624,20 +625,22 @@ export type DataOf = { readonly part: string; readonly covers: FileCovers };
 
 /** A file's own date, and how it is known.
  *
- *  - `stated`: the file, its name or its address states it, or the document it is states it was published then, as
- *    `substrate/time` held that when the file was read; with the words.
+ *  - `stated`: the file, by its headings or its name, or its address states it, or the document it is states it was
+ *    published then, as the whole team saw that in `substrate/time` when the file was first read; with the words,
+ *    `null` once that document was expunged.
  *  - `changed`: its source says that it was last changed then.
  *  - `served`: the source gave it then, or said that it is unchanged, at the part's own address or in answer to a
- *    query, and says no more. What it gives there is what it says at that moment, so of two such the later given is the
- *    later.
+ *    query, and nothing says more.
  *  - `member`: a member states it, with a reason.
  *  - `undetermined`: nothing tells. When a file was given to the team, or captured by a member, is never its date.
  *
- *  The first that applies is taken, and a member's over any. */
+ *  The first that applies is taken, and a member's over any. It is noted as the file is first read and moves by
+ *  `settleFile` of `slice/registers` alone, whatever is said later of the document. Where a file stands among others is
+ *  `FileOrder`'s there, which goes by this date, but for a file its source gave. */
 // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type FileDate =
-  | { readonly dated: "stated"; readonly on: AsJson<When>; readonly words: string }
+  | { readonly dated: "stated"; readonly on: AsJson<When>; readonly words: string | null }
   | { readonly dated: "changed" | "served"; readonly on: Instant }
   | {
       readonly dated: "member";
@@ -648,22 +651,38 @@ export type FileDate =
     }
   | { readonly dated: "undetermined" };
 
-/** What a file's source says of how final its figures are, in its own words, and the member who found them there,
- *  `null` where they were read; `undetermined`, with no words, where it says nothing. It moves no row: files stand by
- *  their dates alone. */
+/** Where the words stand that something is said of a file by: in its `headings`; in its `name`, or that within its
+ *  archive; in its `address`; on a line of it, counted from 1, such as a title above the headings or a note at its
+ *  foot; or at a place in a document of the record, such as the captured page that offers it. The program reads the
+ *  first three; the last two are where a member found them. `Document` is how the document is named. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export type FilePassage<Document extends string = InformationId> =
+  | { readonly in: "headings" | "name" | "address" }
+  | { readonly in: "line"; readonly line: number }
+  | { readonly in: "document"; readonly document: Document; readonly place: AsJson<Extent> };
+
+/** What a file's source says of how final its figures are, in its own words, and where they stand, both `null` once the
+ *  document that has them was expunged; and the member who found them there, `null` where they were read.
+ *  `undetermined`, with no words, where it says nothing. It moves no row: files stand by their dates. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export type FileStanding = {
   readonly standing: FigureStanding;
   readonly words: string | null;
+  readonly passage: FilePassage | null;
   readonly by: Actor | null;
 };
 
 /** What a file says of itself, before a member has confirmed any of it: what it covers, with the words and where they
- *  stand, `null` where nothing says it, or it could be read two ways; its own date; and its standing. */
+ *  stand, `null` where nothing read says it, or it could be read two ways; its own date; and its standing.
+ *
+ *  Of what is in the file, only its headings and its name within its archive are read for this. What a title above the
+ *  headings, a column of its rows or a note at its foot says is not, and nothing is guessed of its rows: so `null` or
+ *  `undetermined` never means that the file doesn't say it, the screen says so, and a member who finds it there states
+ *  it (`FileSettled`). */
 export type FileSaid = {
   readonly covers: {
     readonly covers: FileCovers;
-    readonly from: "file" | "name" | "address";
+    readonly from: "headings" | "name" | "address";
     readonly words: string;
   } | null;
   readonly dated: FileDate;
@@ -671,10 +690,10 @@ export type FileSaid = {
 };
 
 /** Takes the handle, the call's context, a register as it is read, a part of it, and what is known of a file of that
- *  part (what it tells of itself, `null` while it was not opened; its name and address, each `null` where there is
- *  none; the document it is; when its source says it was last changed; and when the source gave it, `null` for a file
- *  it did not give here), and answers what the file says of itself. A plan and a reading ask it alike. It asks no
- *  source anything. */
+ *  part (its headings, how it is written and its name within its archive, `null` while it was not opened; its name and
+ *  address, each `null` where there is none; the document it is; when its source says it was last changed; and when the
+ *  source gave it, `null` for a file it did not give here), and answers what the file says of itself. A plan and a
+ *  reading ask it alike. It asks no source anything. */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 // canon:8ghvb1 — Undetermined is a first-class answer
 export declare const fileSaid: (
@@ -692,19 +711,29 @@ export declare const fileSaid: (
   },
 ) => FileSaid;
 
-/** What a member says of a file: what it covers, which they confirm or correct so; its own date, with a reason, `null`
- *  to leave it; and its standing, with the source's words for it, `null` to leave it. */
+/** What a member says of a file: what it covers, which they confirm or correct so; its own date, with a reason; and its
+ *  standing, with the source's words for it and where they stand, or that the source says nothing of it. A date or a
+ *  standing is left as it is by `null`; and by `withdrawn` what a member had said is taken back, so that what the file
+ *  says holds again, `undetermined` where that is nothing. */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
 export type FileSettled = {
   readonly covers: FileCovers;
-  readonly date: { readonly on: AsJson<When>; readonly reason: string } | null;
-  readonly standing: { readonly standing: FigureStanding; readonly words: string } | null;
+  readonly date: { readonly on: AsJson<When>; readonly reason: string } | "withdrawn" | null;
+  readonly standing:
+    | {
+        readonly standing: Exclude<FigureStanding, "undetermined">;
+        readonly words: string;
+        readonly passage: FilePassage<string>;
+      }
+    | { readonly standing: "undetermined" }
+    | "withdrawn"
+    | null;
 };
 
 /** What is said of a file can't be so: a period or a date is none, a period ends before it begins, the words of a
- *  standing are blank or too long, or `undetermined` has some; told as the facts `field`, and of what is too long
- *  `size` and `bound`. */
+ *  standing are blank or too long, or the document named has no such place; told as the facts `field`, and of what is
+ *  too long `size` and `bound`. */
 export type FileMisstated = "file_misstated";
 
 /** Where a file came from. `served`: from an address, when, and when the source says it was last changed, `null` where
@@ -759,8 +788,8 @@ export declare const forgetStatedWords: (
 /** What `slice/registers` answers of a register, since it alone holds rows.
  *
  *  - `held`, for a call: what the team holds of it, `null` for nothing; how big a part proved to be when a file of it
- *    was read whole, and when; and whether the call sees an import of it. All as far as the call may know (`Figure`,
- *    `RegisterHeld`).
+ *    was read whole, and when, of whichever period that file is (`noteRead` there); and whether the call sees an import
+ *    of it. All as far as the call may know (`Figure`, `RegisterHeld`).
  *  - `inUse`: whether a file of it is kept or is being kept. It is asked in the commit that corrects a register, and
  *    waits for nothing.
  *  - `moved`: takes the transaction in which a member corrected a register, and tells in it that its limit changed, or
