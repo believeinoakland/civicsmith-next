@@ -7,6 +7,10 @@ import type {
   CallCode,
   ConnectionEnd,
   ConnectionMalformed,
+  GatewayChanged,
+  GatewayCode,
+  GatewayNotGranted,
+  GatewayProvider,
   GatewayProviderMalformed,
   GiveForm,
   Held,
@@ -15,6 +19,7 @@ import type {
   KeyholderBinding,
   NotRegistered,
   OtherProvider,
+  OwnAiNameMalformed,
   PlaceMalformed,
   ProviderId,
   ProviderUnknown,
@@ -92,6 +97,16 @@ const STORE: Table<PlaceMalformed | StoreNotInstalled | StoreCode> = {
   "store-unavailable": true,
   "store-refused": true,
 };
+const FORGET: Table<OwnAiNameMalformed | StoreNotInstalled | GatewayNotGranted | GatewayCode> = {
+  "own-ai-name-malformed": true,
+  "store-not-installed": true,
+  "gateway-not-granted": true,
+  "gateway-unavailable": true,
+  "gateway-refused": true,
+};
+const TELL: Table<
+  OwnAiNameMalformed | AddressNotPublic | StoreNotInstalled | GatewayNotGranted | GatewayCode | GatewayChanged
+> = { ...FORGET, "address-not-public": true, "gateway-changed": true };
 const END_TEST: Table<TestMalformed> = { "test-malformed": true };
 const BEGIN_TEST: Table<TestMalformed | AddressNotPublic | TestTaken> = {
   ...END_TEST,
@@ -264,6 +279,11 @@ export function keyholder(binding: KeyholderBinding | null | undefined): Keyhold
         typeof held === "boolean" ? { ok: true as const, held } : null,
       ),
     dropKey: async (place) => own(await ask("drop-key", { place }), STORE, done),
+    tellGateway: async ({ name, address }) =>
+      own(await ask("tell-gateway", { name, address }), TELL, ({ gateway }) =>
+        isText(gateway) ? { ok: true as const, gateway: gateway as GatewayProvider } : null,
+      ),
+    forgetAtGateway: async (name) => own(await ask("forget-at-gateway", { name }), FORGET, done),
     beginTest: async ({ test, address, credential }) =>
       own(await ask("begin-test", { test, address, credential }), BEGIN_TEST, keyBegunOf),
     endTest: async (test) => own(await ask("end-test", { test }), END_TEST, done),

@@ -1,21 +1,20 @@
 // A body's recurrences on this copy, such as a committee's meeting days, and its expected meetings against the meeting
 // events held, expanded by `found/civil-time` within its bounds and derived on read.
 import { bounds, type DateTime, expandRecurrence, localDay } from "@civicsmith/found-civil-time";
-import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, sql } from "@civicsmith/kernel-store";
 import type { CitationRefused, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
-import type { ExpectedMeetings, LocalFactPath, Recurrence, RecurrenceId } from "../contract.ts";
+import type { Event, ExpectedMeetings, LocalFactPath, Recurrence, RecurrenceId } from "../../contract.ts";
+import { entityHeld, inTransaction, isMember, nextSeq } from "./acts.ts";
 import { mayCite } from "./citing.ts";
 import { days } from "./dates.ts";
 import { parseExpectedMeetings, parseHoldRecurrence, parseWithdrawRecurrence, RECURRENCE_ID } from "./declare.ts";
-import { inTransaction } from "./event-acts.ts";
-import { entityHeld, eventView, hypothesisFence, isMember, linkedEvents, nextSeq } from "./events.ts";
-import { OpenToTeam } from "./open-to-team.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { heldBound, isObject, json, keysAre, memberText, passage, text, uncheckedOf } from "./shapes.ts";
-import { runIn, type TimeState } from "./state.ts";
+import { type CalendarState, runIn } from "./state.ts";
 import { RECURRENCE } from "./tables.ts";
+import { eventIdsConcerning, eventOf, noHypothesisCited, teamTime } from "./time.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -27,7 +26,7 @@ export const recurrencePath = (profile: string, body: string, dtstart: string): 
   `${profile}/recurrences/body=${encodeURIComponent(body)},dtstart=${encodeURIComponent(dtstart)}` as LocalFactPath;
 
 /** Whether the active profiles hold the recurrence a path names. */
-function profileHolds(state: TimeState, path: string): boolean {
+function profileHolds(state: CalendarState, path: string): boolean {
   const list = state.jurisdiction().view.recurrences;
   return (Array.isArray(list) ? list : []).some(
     (entry) =>
@@ -65,7 +64,7 @@ function recurrenceOf(row: Readonly<Record<string, unknown>>): Recurrence {
 // canon:960hvr — A shipped profile names bodies by its own names, and a recurrence observed on a copy resolves to that copy's entity
 // canon:9z0z3r — Recurrence
 export async function holdRecurrenceRun(
-  state: TimeState,
+  state: CalendarState,
   ctx: CallContext,
   given: unknown,
 ): Answer<
@@ -109,8 +108,9 @@ export async function holdRecurrenceRun(
     if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
     origin = { observed: at as CitedPassage };
   } else return refuse("arguments_malformed");
-  const fence = hypothesisFence(state, [body, "observed" in origin ? origin.observed.document : null]);
-  if (fence !== null) return fence;
+  const named: readonly string[] = "observed" in origin ? [body, origin.observed.document] : [body];
+  const fence = noHypothesisCited(state.time, named as readonly Id<string>[]);
+  if (!fence.ok) return fence;
   return inTransaction(state, ctx, (tx) => {
     const seq = nextSeq(tx, RECURRENCE);
     const id = must(allocateId(tx, RECURRENCE_ID, state.year(), null), "a recurrence's id");
@@ -125,7 +125,7 @@ export async function holdRecurrenceRun(
 
 /** Withdraws a standing recurrence, the withdrawal kept with who, when and why. */
 export async function withdrawRecurrenceRun(
-  state: TimeState,
+  state: CalendarState,
   ctx: CallContext,
   given: unknown,
 ): Answer<
@@ -162,8 +162,17 @@ function dayOf(when: DateTime | null, zone: string): string | null {
 
 /** Whether the call may see where a recurrence comes from: a profile, or a document it sees. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export const recurrenceSeen = (state: TimeState, ctx: CallContext, from: Recurrence["from"]): boolean =>
+export const recurrenceSeen = (state: CalendarState, ctx: CallContext, from: Recurrence["from"]): boolean =>
   "profile" in from || state.sees(ctx, from.observed.document);
+
+/** The meetings linked to a body, as the call may see them; one whose when is stale is left out until it is rebuilt. */
+function meetingsSeen(state: CalendarState, ctx: CallContext, body: EntityId): readonly Event[] {
+  const ids = eventIdsConcerning(state.time, ctx, body, "meeting");
+  return (ids.ok ? ids.value : []).flatMap((id) => {
+    const event = eventOf(state.time, ctx, id);
+    return event.ok ? [event.value] : [];
+  });
+}
 
 /** A body's expected meetings against its observed ones over inclusive local days, under the sight asked: each instance
  *  its standing recurrences expand to, with the meeting held on that day or `null` (an absence at the record's meaning,
@@ -175,7 +184,7 @@ export const recurrenceSeen = (state: TimeState, ctx: CallContext, from: Recurre
 // canon:1c53r8 — Absence is never an event
 // canon:r6qz6p — A statement of absence names the search level it was found at
 export async function expectedMeetingsRun(
-  own: TimeState,
+  state: CalendarState,
   ctx: CallContext,
   given: unknown,
 ): Answer<ExpectedMeetings, "arguments_malformed" | "entity_unknown" | "date_malformed"> {
@@ -183,7 +192,7 @@ export async function expectedMeetingsRun(
   if (!args.ok) return args;
   const { sight } = args.value;
   if (sight !== "team" && (sight !== "own" || ctx.class === "scheduler")) return refuse("arguments_malformed");
-  const state = sight === "team" ? new OpenToTeam(own) : own;
+  const team = sight === "team" ? teamTime(state.time, ctx) : null;
   const body = entityHeld(state, ctx, args.value.body);
   if (body === null) return refuse("entity_unknown");
   const range = days(args.value.from, args.value.to);
@@ -192,13 +201,15 @@ export async function expectedMeetingsRun(
   const recurrences = state
     .rows(sql`SELECT * FROM ${RECURRENCE} WHERE body = ${body} AND withdrawn_at IS NULL ORDER BY seq`)
     .map(recurrenceOf)
-    .filter((recurrence) => recurrenceSeen(state, ctx, recurrence.from));
+    .filter(({ from: origin }) =>
+      team === null || "profile" in origin
+        ? recurrenceSeen(state, ctx, origin)
+        : team.document(origin.observed.document as Id<string>) !== null,
+    );
   // The body's meetings are those linked to it by an attestation within the sight asked.
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  const meetings = linkedEvents(state, ctx, body, ["meeting"], null).flatMap((id) => {
-    const view = eventView(state, ctx, id);
-    return typeof view === "string" ? [] : [view];
-  });
+  const meetings: readonly Pick<Event, "id" | "when">[] =
+    team === null ? meetingsSeen(state, ctx, body) : team.events(body, "meeting");
   const zone = state.zone() ?? "UTC";
   const matched = new Set<string>();
   const expected: ExpectedMeetings["expected"][number][] = [];
@@ -215,7 +226,9 @@ export async function expectedMeetingsRun(
     truncated ||= expansion.truncated;
     for (const instance of expansion.instances) {
       const day = instance.value.slice(0, 10);
-      const meeting = meetings.find((m) => !matched.has(m.id) && dayOf(m.when, recurrence.zone) === day);
+      const meeting = meetings.find(
+        (m) => !matched.has(m.id) && dayOf(m.when as DateTime | null, recurrence.zone) === day,
+      );
       if (meeting !== undefined) matched.add(meeting.id);
       expected.push({
         instance: {
@@ -231,7 +244,7 @@ export async function expectedMeetingsRun(
   const unexpected = meetings
     .filter((m) => !matched.has(m.id))
     .filter((m) => {
-      const day = dayOf(m.when, zone);
+      const day = dayOf(m.when as DateTime | null, zone);
       return day !== null && day >= from && day <= to;
     })
     .map((m) => m.id);

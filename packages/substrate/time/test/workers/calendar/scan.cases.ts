@@ -23,8 +23,9 @@ import {
   readEvent,
   setStatus,
   TIME_PACKAGE,
-} from "../../contract.ts";
-import { ATTESTATION, RAISED, STATED, WHEN } from "../../src/tables.ts";
+} from "../../../contract.ts";
+import { RAISED } from "../../../src/calendar/tables.ts";
+import { ATTESTATION, STATED, WHEN } from "../../../src/tables.ts";
 import {
   act,
   actor,
@@ -42,7 +43,7 @@ import {
   world,
   writing,
   wrote,
-} from "./support.ts";
+} from "../support.ts";
 
 export const Cases = casesObject({
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
@@ -495,7 +496,13 @@ export const Cases = casesObject({
       value(read(after, sql`SELECT put_off_from FROM ${STATED} ORDER BY seq`)).map((row) =>
         row.put_off_from === null ? null : JSON.parse(String(row.put_off_from)),
       ),
-      [{ by: "att-1", row: null }, { by: "att-2", row: JSON.parse(day("2026-10-01")) }, null, null, null],
+      [
+        { after: [], days: [{ by: "att-1", row: null }], said: {} },
+        { after: [], days: [{ by: "att-2", row: JSON.parse(day("2026-10-01")) }], said: {} },
+        null,
+        null,
+        null,
+      ],
     );
   },
 });

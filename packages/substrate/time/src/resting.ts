@@ -17,19 +17,7 @@ import type { EventId, Time } from "../contract.ts";
 import { standing } from "./events.ts";
 import { json, text } from "./shapes.ts";
 import { TimeState } from "./state.ts";
-import {
-  ALIAS,
-  ATTESTATION,
-  CONCERN,
-  DATED_FACT,
-  DEFINITION,
-  DISCHARGE,
-  EVENT,
-  PARTICIPANT,
-  PLACEMENT,
-  RELATION,
-  STATED,
-} from "./tables.ts";
+import { ALIAS, ATTESTATION, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION, STATED } from "./tables.ts";
 
 /** Something still seen outside the projects, part of which goes with the documents. */
 const LEFT_BEHIND: readonly StandsOutside[] = ["apart", "goes"];
@@ -109,9 +97,10 @@ export function eventsOutside(time: Time, asked: LimitAsked): (event: Id<string>
   };
 }
 
+/** The reader of what of events rests on documents about to be limited, with what calendar keeps that rests on them. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function eventsResting(time: Time): RestingReader {
+export function restingWith(time: Time, above: (asked: LimitAsked) => readonly KeptOnDocuments[]): RestingReader {
   const state = TimeState.of(time);
   return (documents, within, projects) => {
     state.serve();
@@ -147,12 +136,6 @@ export function eventsResting(time: Time): RestingReader {
       const ends = [relation.from_event, relation.to_event].map((end) => outside.seen(text(end)));
       if (stated !== "hidden") kept.push({ id: text(relation.id) as Id<string>, on: [stated, ...ends] });
     }
-    // What a member did for the whole team by naming one of them, told by the entity its instance follows, or the key of
-    // the progression. An excuse names a document, or a passage of one.
-    for (const row of state.rows(
-      sql`SELECT entity AS id FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${limited})) OR item IN (SELECT value FROM json_each(${going})) UNION SELECT entity FROM ${DISCHARGE} WHERE coalesce(json_extract(document, '$.document'), json_extract(document, '$')) IN (SELECT value FROM json_each(${limited})) UNION SELECT progression FROM ${DEFINITION} WHERE json_extract(basis, '$.cites.document') IN (SELECT value FROM json_each(${limited}))`,
-    ))
-      kept.push({ id: text(row.id) as Id<string>, on: LEFT_BEHIND });
-    return restingOutside(state.record, asked, kept);
+    return restingOutside(state.record, asked, [...kept, ...above(asked)]);
   };
 }
