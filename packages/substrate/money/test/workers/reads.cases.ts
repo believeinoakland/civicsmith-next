@@ -4,6 +4,7 @@ import { setTeamFiscalYear } from "@civicsmith/kernel-instance";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  factLabelsOf,
   factOf,
   factsFromPassage,
   factsListed,
@@ -171,6 +172,51 @@ export const Cases = casesObject({
       refusedWith(await act(w, moneyOf, ask({ entity: "ENT-2026-9999" })), "entity_unknown");
       refusedWith(await act(w, moneyOf, ask({ after: "nowhere" })), "position_malformed");
       refusedWith(await act(w, moneyOf, ask({ limit: 501 })), "arguments_malformed");
+    },
+
+  // canon:m6svhy — A money fact follows its source's visibility
+  "what a short name is made of is answered for each id in the order given, one hidden and one not held told alike":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const city = await entity(w, "body", "Town of Harbor");
+      const fund = await entity(w, "fund", "General Fund");
+      const one = await fact(w, doc, { payer: party(city, { asWritten: "the Town" }), payee: { stated: true, fund } });
+      const written = await fact(w, doc, {
+        payer: { stated: true, asWritten: "Acme Paving" },
+        payee: { stated: true, identifier: { space: "vendor", value: "V-100" } },
+      });
+      const hidden = await fact(w, document(w, true));
+      await wrote(w, withdrawFact, { fact: written, reason: "a typo" });
+      const axes = { figure: "$1,000.00", currency: "USD", kind: "payment", phase: "actual", stage: "paid" };
+      const at = { period: day("2026-03-01") };
+      assert.deepEqual(
+        await looked(w, factLabelsOf, { ids: [written, city, hidden, "MNY-2026-9999", "no id", one] }, w.ctx.bo),
+        [
+          {
+            id: written,
+            label: {
+              ...axes,
+              ...at,
+              payer: { stated: true, asWritten: "Acme Paving" },
+              payee: { stated: true, asWritten: "V-100" },
+              withdrawn: true,
+            },
+          },
+          ...[city, hidden, "MNY-2026-9999", "no id"].map((id) => ({ id, label: null })),
+          {
+            id: one,
+            label: {
+              ...axes,
+              ...at,
+              payer: { stated: true, entity: city },
+              payee: { stated: true, entity: fund },
+              withdrawn: false,
+            },
+          },
+        ],
+      );
+      refusedWith(await act(w, factLabelsOf, { ids: Array.from({ length: 501 }, () => one) }), "arguments_malformed");
     },
 
   // canon:m6svhy — A money fact follows its source's visibility

@@ -34,6 +34,15 @@ export const modelUses = (kinds: readonly string[]): Readonly<Record<string, Mod
       limit: limit(200),
     }),
   },
+  entity_directory: {
+    purpose: "List the entities held of some kinds, page by page, the newest registered first or by name.",
+    args: record("What to list.", {
+      kinds: orNull(list("The kinds of entity to list; null for all.", word("A kind.", kinds))),
+      order: word("The latest registered first, or by label.", ["newest", "name"]),
+      after,
+      limit: limit(200),
+    }),
+  },
   entity_by_identifier: {
     purpose: "Find what held an official identifier, such as a parcel or vendor number, on a date.",
     args: record("The identifier and the date.", {
