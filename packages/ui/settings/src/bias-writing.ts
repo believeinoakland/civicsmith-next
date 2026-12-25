@@ -13,6 +13,7 @@ import {
   type Given,
   identifier,
   layout,
+  link,
   list,
   type Missing,
   type Phrase,
@@ -299,6 +300,9 @@ const KIND_MEANS = {
 /** How long a passage's words are shown among several. */
 const QUOTED = 160;
 
+/** People, where someone or something the record doesn't hold yet is added. */
+const PEOPLE = "/app/people";
+
 /** Finding whom or what it is about among what the record holds: free text is never a subject. */
 function about({ readings }: BiasView, edit: Edit, change: (some: Partial<Edit>) => void): View {
   const name = `about-${edit.turn}`;
@@ -316,6 +320,7 @@ function about({ readings }: BiasView, edit: Edit, change: (some: Partial<Edit>)
   return together(
     strong(said("screen.bias.subject")),
     layout("small", said("screen.bias.subject-help")),
+    layout("links", link(PEOPLE, withIcon("subject", said("screen.bias.subject-people")))),
     searchBox(
       { name, label: "screen.bias.subject" },
       press({
