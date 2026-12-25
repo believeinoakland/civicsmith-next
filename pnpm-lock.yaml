@@ -666,6 +666,9 @@ importers:
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
+      '@civicsmith/kernel-record-declared':
+        specifier: workspace:*
+        version: link:../../kernel/record-declared
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
@@ -2208,6 +2211,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../ops
+      '@civicsmith/kernel-record-declared':
+        specifier: workspace:*
+        version: link:../record-declared
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../store
@@ -2218,6 +2224,25 @@ importers:
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/kernel/record-declared:
+    dependencies:
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../ops
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../store
+    devDependencies:
       '@types/node':
         specifier: ^22
         version: 22.20.8

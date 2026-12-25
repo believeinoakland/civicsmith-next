@@ -29,6 +29,33 @@ import type {
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, CallerClass, ForeignCode } from "@civicsmith/kernel-ops";
 import type { Actor, ExpungeGround, PackageDeclaration, PackageName, Scope } from "@civicsmith/kernel-store";
+import { registerAuditCheck as registerAuditCheckImpl, registerCheck as registerCheckImpl } from "./src/checks.ts";
+import { declaredIn as declaredInImpl, keptAt as keptAtImpl } from "./src/declared.ts";
+import {
+  CITES as CITESImpl,
+  declareMechanicalOperation as declareMechanicalOperationImpl,
+  declarePackage as declarePackageImpl,
+  holdDeclared as holdDeclaredImpl,
+  keepAt as keepAtImpl,
+  onProject as onProjectImpl,
+  openDeclarations as openDeclarationsImpl,
+  recordPlace as recordPlaceImpl,
+  registerEdgeKind as registerEdgeKindImpl,
+  registerEveryProjectReader as registerEveryProjectReaderImpl,
+  registerProjectReader as registerProjectReaderImpl,
+  registerTeamReader as registerTeamReaderImpl,
+  startingAt as startingAtImpl,
+} from "./src/kernel.ts";
+import { openProjector as openProjectorImpl, projectorScopes as projectorScopesImpl } from "./src/projector.ts";
+import {
+  registerFileReferences as registerFileReferencesImpl,
+  registerFocusReader as registerFocusReaderImpl,
+  registerReleaseJudge as registerReleaseJudgeImpl,
+  registerRestrictionJudge as registerRestrictionJudgeImpl,
+  registerUseReader as registerUseReaderImpl,
+} from "./src/readers.ts";
+import { registerRowKind as registerRowKindImpl, rowKinds as rowKindsImpl } from "./src/row-kinds.ts";
+import { declareBundleType as declareBundleTypeImpl } from "./src/types.ts";
 
 // ---- the record kernel and a package's hold ----
 
@@ -58,7 +85,7 @@ export type KindNotDeclared = "kind_not_declared";
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
-export declare const onProject: (hold: RecordHold, project: Id<string>) => RecordHold;
+export const onProject: (hold: RecordHold, project: Id<string>) => RecordHold = onProjectImpl;
 
 // ---- the producing team ----
 
@@ -74,10 +101,8 @@ export type TeamReaderRegistered = "team_reader_registered";
  *  composition root, at startup, so the record reads the recorded team without importing the package that records
  *  it. Until one is registered, every creation and revision is refused with `team_unreadable`. */
 // canon:xvg0vd — The store's recorded producing team governs
-export declare const registerTeamReader: (
-  record: RecordKernel,
-  reader: TeamReader,
-) => Outcome<true, TeamReaderRegistered>;
+export const registerTeamReader: (record: RecordKernel, reader: TeamReader) => Outcome<true, TeamReaderRegistered> =
+  registerTeamReaderImpl;
 
 // ---- the projects ----
 
@@ -96,10 +121,10 @@ export type ProjectReaderRegistered = "project_reader_registered";
  *  that keeps them. Until one is registered, a restricted creation by a caller who sees every project, and every
  *  release it is read for, is refused with `projects_unreadable`. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export declare const registerProjectReader: (
+export const registerProjectReader: (
   record: RecordKernel,
   reader: ProjectReader,
-) => Outcome<true, ProjectReaderRegistered>;
+) => Outcome<true, ProjectReaderRegistered> = registerProjectReaderImpl;
 
 /** Answers the id of every project there is, hidden and closed ones included. Read at each use, never kept by the
  *  record, and only to find what cites a bundle for a caller whose sight is every project; a narrower sight names its
@@ -113,10 +138,10 @@ export type EveryProjectReader = () => readonly Id<string>[];
  *  and none is registered, or it fails, whatever needs it throws and writes nothing: a retirement, a gated deletion
  *  and the audit of a retired bundle, for a caller whose sight is every project. */
 // canon:gse9ge — Retirement is refused while a live edge cites the item
-export declare const registerEveryProjectReader: (
+export const registerEveryProjectReader: (
   record: RecordKernel,
   reader: EveryProjectReader,
-) => Outcome<true, ProjectReaderRegistered>;
+) => Outcome<true, ProjectReaderRegistered> = registerEveryProjectReaderImpl;
 
 // ---- use ----
 
@@ -148,7 +173,8 @@ export type UsesUnreadable = "uses_unreadable";
  *  captures holds what it captured only as large files, whatever its size. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-export declare const registerUseReader: (record: RecordKernel, reader: UseReader) => Outcome<true, UseReaderRegistered>;
+export const registerUseReader: (record: RecordKernel, reader: UseReader) => Outcome<true, UseReaderRegistered> =
+  registerUseReaderImpl;
 
 // ---- passages ----
 
@@ -214,7 +240,7 @@ export type SchemasOutOfOrder = "schemas_out_of_order";
 
 /** Takes a type's name, its id kind and its schema versions, and returns the bundle type, or refuses it. Pure: it
  *  registers nothing; the owner passes the result to `bindRecordPackage`. */
-export declare const declareBundleType: (
+export const declareBundleType: (
   name: ObjectTypeName,
   kind: IdKind<string>,
   schemas: readonly {
@@ -228,7 +254,7 @@ export declare const declareBundleType: (
       readonly lowest: string;
     };
   }[],
-) => Outcome<BundleType, StateMalformed | StateUnlisted | SchemasOutOfOrder>;
+) => Outcome<BundleType, StateMalformed | StateUnlisted | SchemasOutOfOrder> = declareBundleTypeImpl;
 
 // ---- edges ----
 
@@ -242,7 +268,7 @@ export type EdgeKind = Branded<string, "EdgeKind">;
  *  no registration of its own; one that registers a kind of that name is refused `edge_kind_taken`. */
 // canon:8cyw13 — The vocabulary of edge kinds is closed
 // canon:x3ec1n — The relationship vocabulary
-export declare const CITES: EdgeKind;
+export const CITES: EdgeKind = CITESImpl;
 
 /** An edge's status. A severed edge discharges support and keeps the connection. */
 // canon:axwz0e — Edge
@@ -268,11 +294,11 @@ export type EdgeKindTaken = "edge_kind_taken";
 /** Takes a package's hold, a kind's name and its meaning, and registers the kind, returning it; or refuses. Called at
  *  startup. A kind is never registered inline by a write: the gate rejects an edge whose kind is not registered. */
 // canon:8cyw13 — The vocabulary of edge kinds is closed
-export declare const registerEdgeKind: (
+export const registerEdgeKind: (
   hold: RecordHold,
   name: string,
   meaning: string,
-) => Outcome<EdgeKind, EdgeKindMalformed | EdgeKindTaken, { readonly heldBy?: PackageName }>;
+) => Outcome<EdgeKind, EdgeKindMalformed | EdgeKindTaken, { readonly heldBy?: PackageName }> = registerEdgeKindImpl;
 
 // ---- facts held as rows ----
 
@@ -301,11 +327,11 @@ export type RowKindTaken = "row_kind_taken";
 // canon:aj9ta0 — Every edge's target resolves
 // canon:thagh6 — An answer's figure is accepted only when it is a money fact or a calculation
 // canon:e7h6gf — The cascade
-export declare const registerRowKind: (
+export const registerRowKind: (
   hold: RecordHold,
   kind: IdKind<string>,
   resolver: RowResolver,
-) => Outcome<true, KindNotDeclared | RowKindTaken>;
+) => Outcome<true, KindNotDeclared | RowKindTaken> = registerRowKindImpl;
 
 // ---- what a bundle holds, and the views read from it ----
 
@@ -390,11 +416,11 @@ export type FileReferencesRegistered = "file_references_registered";
  *  its owner's hold or any other (`FilesUndeclared`). */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export declare const registerFileReferences: (
+export const registerFileReferences: (
   hold: RecordHold,
   type: ObjectTypeName,
   reader: FileReferencesReader,
-) => Outcome<true, TypeNotOwned | FileReferencesRegistered>;
+) => Outcome<true, TypeNotOwned | FileReferencesRegistered> = registerFileReferencesImpl;
 
 /** One revision of a bundle, as its history holds it: the version, the version it replaced (or `null` at creation),
  *  how it was written, its actor and the actor's class, its instant, its files, and the path of the one of them stated
@@ -498,11 +524,11 @@ export type FocusMisplaced = "focus_misplaced";
  *  a hold on which covers each of that type's bundles, and registers it; there is one for each type. Called at startup.
  *  An owner whose bundles never belong to a project registers a reader that answers none. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export declare const registerFocusReader: (
+export const registerFocusReader: (
   hold: RecordHold,
   type: ObjectTypeName,
   reader: FocusReader,
-) => Outcome<true, TypeNotOwned | FocusReaderRegistered | FocusMisplaced>;
+) => Outcome<true, TypeNotOwned | FocusReaderRegistered | FocusMisplaced> = registerFocusReaderImpl;
 
 // ---- the gate: checks and their registration ----
 
@@ -606,10 +632,10 @@ export type ScopesEmpty = "scopes_empty";
  *  record imports no package that registers one. */
 // canon:2psv4g — There is one check codebase
 // canon:39sxw1 — An invariant binds only together with its executable check
-export declare const registerCheck: <C extends string>(
+export const registerCheck: <C extends string>(
   hold: RecordHold,
   check: CheckSpec<C>,
-) => Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty>;
+) => Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty> = registerCheckImpl;
 
 // ---- the one write path ----
 
@@ -646,11 +672,11 @@ export type OperationTaken = "operation_taken";
  *  it; or refuses. Called at startup; an operation's fields are never changed afterwards. */
 // canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
 // canon:ja743p — A mechanical write changes only its operation's declared fields
-export declare const declareMechanicalOperation: (
+export const declareMechanicalOperation: (
   hold: RecordHold,
   name: string,
   fields: readonly string[],
-) => Outcome<MechanicalOperation, OperationMalformed | OperationTaken>;
+) => Outcome<MechanicalOperation, OperationMalformed | OperationTaken> = declareMechanicalOperationImpl;
 
 /** The write names a type the package does not own, or a bundle of such a type. */
 export type TypeNotOwned = "type_not_owned";
@@ -752,11 +778,12 @@ export type RestrictionJudgeMisplaced = "restriction_judge_misplaced";
  *  are held, and registers it; there is one for each type. Called at startup, before the record serves a call. A bundle
  *  of a type whose owner registers none is restricted at its creation or never. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const registerRestrictionJudge: (
+export const registerRestrictionJudge: (
   hold: RecordHold,
   type: ObjectTypeName,
   judge: RestrictionJudge,
-) => Outcome<true, TypeNotOwned | RestrictionJudgeRegistered | RestrictionJudgeMisplaced>;
+) => Outcome<true, TypeNotOwned | RestrictionJudgeRegistered | RestrictionJudgeMisplaced> =
+  registerRestrictionJudgeImpl;
 
 // ---- releasing a restriction ----
 
@@ -776,11 +803,11 @@ export type ReleaseJudgeMisplaced = "release_judge_misplaced";
  *  and registers it; there is one for each type. Called at startup, before the record serves a call. A type whose owner
  *  registers none is released by an owner of one of the bundle's projects, as the project reader reads them. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const registerReleaseJudge: (
+export const registerReleaseJudge: (
   hold: RecordHold,
   type: ObjectTypeName,
   judge: ReleaseJudge,
-) => Outcome<true, TypeNotOwned | ReleaseJudgeRegistered | ReleaseJudgeMisplaced>;
+) => Outcome<true, TypeNotOwned | ReleaseJudgeRegistered | ReleaseJudgeMisplaced> = registerReleaseJudgeImpl;
 
 // ---- the cascade ----
 
@@ -886,11 +913,11 @@ export type ProjectorTaken = "projector_taken";
  *  list of those named is the list of packages trusted with it. */
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
 // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
-export declare const openProjector: (
+export const openProjector: (
   record: RecordKernel,
   consumer: PackageName,
   scopes: readonly Scope[],
-) => Outcome<Projector, ProjectorTaken | ScopesEmpty>;
+) => Outcome<Projector, ProjectorTaken | ScopesEmpty> = openProjectorImpl;
 
 /** Where a projector reads: a team-wide scope, or one project's. A place whose scope the projector was not opened on,
  *  or in which no package is bound to the record, is a defect and throws. */
@@ -917,55 +944,53 @@ export type AuditCheckSpec<C extends string> = Omit<CheckSpec<C>, "judge"> & {
 /** Takes a package's hold and an audit check, and adds it to the catalog under the package's name, returning its
  *  identity; or refuses as `registerCheck` does. Called at startup. */
 // canon:cne6jn — What the audit finds on the record reaches members as a Noticed item
-export declare const registerAuditCheck: <C extends string>(
+export const registerAuditCheck: <C extends string>(
   hold: RecordHold,
   check: AuditCheckSpec<C>,
-) => Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty>;
+) => Outcome<CheckId, CheckMalformed | CheckTaken | ScopesEmpty> = registerAuditCheckImpl;
 
 // ---- what the record and `kernel/passages` ask of what is declared ----
 
 /** A place in every record, for what one package is given for that record as it starts and needs at each call: the
  *  readers registered with it, the handles it is bound with. What is kept there stands in the record kernel itself,
  *  which the composition root holds, and goes with it; so the package holds nothing between requests, but only this
- *  place, which never changes. It is reached with the place alone, so a package gives its place to nobody, and what it
- *  keeps there is changed by no call. `holds` is never set: it says of what type the place is. */
+ *  place, which never changes. It is reached with the place alone, so a package gives its place to nobody, and no call
+ *  leaves what is kept there changed. `holds` is never set: it says of what type the place is. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type RecordPlace<V extends object> = Branded<{ readonly holds?: V }, "RecordPlace">;
 
 /** Returns a new place, empty in every record. A package makes each of its own once, as a constant. */
-export declare const recordPlace: <V extends object>() => RecordPlace<V>;
+export const recordPlace: <V extends object>() => RecordPlace<V> = recordPlaceImpl;
 
 /** Takes the record kernel and a place, and returns what is kept there, `null` for nothing, while startup lasts. Once
  *  the record has served a read or a write it is a defect and throws, as every registration does: a package that keeps
  *  a registration of its own asks this first. */
 // canon:w090xd — The catalog is added to, never changed in place
-export declare const startingAt: <V extends object>(record: RecordKernel, place: RecordPlace<V>) => V | null;
+export const startingAt: <V extends object>(record: RecordKernel, place: RecordPlace<V>) => V | null = startingAtImpl;
 
 /** Takes the record kernel, a place and what is to be kept there. Called at startup; later, or where something is kept
  *  there already, it is a defect and throws. */
 // canon:w090xd — The catalog is added to, never changed in place
-export declare const keepAt: <V extends object>(record: RecordKernel, place: RecordPlace<V>, value: V) => void;
+export const keepAt: <V extends object>(record: RecordKernel, place: RecordPlace<V>, value: V) => void = keepAtImpl;
 
 /** Takes a record kernel, a hold or a projector, and a place, and returns what is kept there for its record, `null`
  *  for nothing. It is asked in a call that is served, and ends the record's startup, whatever it returns: so nothing
  *  is registered after a call was answered without it. A value that this package didn't make is a defect and throws. */
 // canon:w090xd — The catalog is added to, never changed in place
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-export declare const keptAt: <V extends object>(
-  of: RecordKernel | RecordHold | Projector,
-  place: RecordPlace<V>,
-) => V | null;
+export const keptAt: <V extends object>(of: RecordKernel | RecordHold | Projector, place: RecordPlace<V>) => V | null =
+  keptAtImpl;
 
 /** Takes the record's own name, under which the kind of edge it registers itself is held (`CITES`), and returns a
  *  record kernel in which nothing else is declared. For `createRecord` alone, which the composition root calls: a
  *  kernel made by this without it serves no call. */
 // canon:x3ec1n — The relationship vocabulary
-export declare const openDeclarations: (self: PackageName) => RecordKernel;
+export const openDeclarations: (self: PackageName) => RecordKernel = openDeclarationsImpl;
 
 /** Takes the record kernel, what a package declares to the store of its name, its scope and its id kinds, and the
  *  bundle types it owns, and returns the package's hold, or refuses. For `bindRecordPackage` alone, which keeps the
  *  store's handle: a hold for whose package it keeps none reaches nothing, and the record throws at it. */
-export declare const declarePackage: (
+export const declarePackage: (
   record: RecordKernel,
   declaration: Pick<PackageDeclaration, "name" | "scope" | "idKinds">,
   types: readonly BundleType[],
@@ -973,7 +998,7 @@ export declare const declarePackage: (
   RecordHold,
   RecordPackageBound | TypeTaken | TypeDuplicated | KindNotDeclared,
   { readonly heldBy?: PackageName }
->;
+> = declarePackageImpl;
 
 /** What a hold is: its package, that package's scope, and the project it was opened on (`onProject`; `null` for a
  *  team-wide package's, and for one not opened yet). */
@@ -985,17 +1010,17 @@ export type HoldDeclared = {
 
 /** Takes a package's hold and returns what it is. A value that `bindRecordPackage` or `onProject` didn't return is a
  *  defect and throws. */
-export declare const holdDeclared: (hold: RecordHold) => HoldDeclared;
+export const holdDeclared: (hold: RecordHold) => HoldDeclared = holdDeclaredImpl;
 
 /** Takes a projector and returns the scopes it was opened on. A value that `openProjector` didn't return is a defect
  *  and throws. */
-export declare const projectorScopes: (projector: Projector) => readonly Scope[];
+export const projectorScopes: (projector: Projector) => readonly Scope[] = projectorScopesImpl;
 
 /** Takes a package's hold and returns every row kind registered with its record so far (`registerRowKind`), by which
  *  an id is told to be a row's and of which kind. For `kernel/passages` alone, which has only a hold as it judges how
  *  a row stands (its `standsOutside`); of what other packages declared, nothing else is answered to a hold. Neither
  *  the owner nor its resolver is given: whether a row is held and seen is answered by `heldAndVisible`. */
-export declare const rowKinds: (hold: RecordHold) => readonly IdKind<string>[];
+export const rowKinds: (hold: RecordHold) => readonly IdKind<string>[] = rowKindsImpl;
 
 /** A bundle type with the package that owns it and what its owner registered for it: the reader of what its files
  *  name, the reader of its focus, and the judges of its restrictions and of its releases, each `null` where there is
@@ -1051,4 +1076,4 @@ export type Declared = {
  *  hold, since what it gives, the readers and the judges, is no package's to call but the record's. */
 // canon:w090xd — The catalog is added to, never changed in place
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-export declare const declaredIn: (record: RecordKernel) => Declared;
+export const declaredIn: (record: RecordKernel) => Declared = declaredInImpl;

@@ -53,11 +53,11 @@ export function changeState(
   const reach = writeReach(hold, tx, ctx);
   const live = liveOf(hold, reach, ctx, change.bundle);
   if (live === null) return refuse("bundle_unknown");
-  const type = hold.pkg.types.get(live.row.type);
-  if (type === undefined) return refuse("type_not_owned");
+  const type = hold.typeOf(live.row.type);
+  if (type === null) return refuse("type_not_owned");
   if (change.base !== live.row.version) return refuse("base_stale", { live: live.row.version });
   if (!isOneSentence(change.reason) || !frontMatterCarries(change.reason)) return refuse("reason_missing");
-  const machine = type.schema(live.row.stamp)?.machine;
+  const machine = hold.kernel.declared.schema({ type: type.name, version: live.row.stamp })?.machine;
   const from = live.view.state;
   const transition = machine?.transitions.find((edge) => edge.from === from && edge.to === change.to);
   if (machine === undefined || transition === undefined) return refuse("transition_illegal");

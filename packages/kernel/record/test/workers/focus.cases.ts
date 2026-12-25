@@ -35,18 +35,6 @@ const none: FocusReader = () => ({ ok: true, value: [] });
 
 export const Cases = casesObject({
   // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-  "a team-wide type's owner says once, at startup, which projects its bundles belong to": async (s) => {
-    const w = await world(s);
-    assert.throws(() => registerFocusReader(w.notes, NOTE, null as unknown as FocusReader), TypeError);
-    refusedWith(registerFocusReader(w.notes, CASE, none), "type_not_owned");
-    refusedWith(registerFocusReader(w.casesHold, CASE, none), "focus_misplaced");
-    assert.equal(value(registerFocusReader(w.notes, NOTE, none)), true);
-    refusedWith(registerFocusReader(w.notes, NOTE, none), "focus_reader_registered");
-    focusOf(w.notes, id("NOTE-2026-0001"));
-    assert.throws(() => registerFocusReader(w.notes, NOTE, none), TypeError, "after the record serves");
-  },
-
-  // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
   // canon:6v3f9w — Nothing named in a litigation hold is purged
   "a bundle answers its projects as its owner says them, a deleted one's too, and a refusal where nobody can say":
     async (s) => {

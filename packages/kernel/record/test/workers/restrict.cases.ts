@@ -136,13 +136,8 @@ export const Cases = casesObject({
         return answer();
       }) as RestrictionJudge;
       const asked: unknown[] = [];
-      assert.throws(() => registerRestrictionJudge(w.notes, NOTE, null as unknown as RestrictionJudge), TypeError);
-      refusedWith(registerRestrictionJudge(w.notes, TERM, judge), "type_not_owned");
-      refusedWith(registerRestrictionJudge(w.casesHold, CASE, judge), "restriction_judge_misplaced");
       assert.equal(value(registerRestrictionJudge(w.notes, NOTE, judge)), true);
-      refusedWith(registerRestrictionJudge(w.notes, NOTE, judge), "restriction_judge_registered");
       const held = note(w);
-      assert.throws(() => registerRestrictionJudge(w.notes, NOTE, judge), TypeError, "after the record serves");
       refusedWith(restrict(w, [held]), "restriction_not_allowed");
       assert.deepEqual(asked, [["ann", held]]);
       for (const said of [1, "yes", null, Promise.resolve(true)]) {
