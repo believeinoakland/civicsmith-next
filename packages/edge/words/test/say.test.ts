@@ -317,11 +317,35 @@ test("a code the list has no words for is said by its code, never hidden", () =>
   }
 });
 
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+test("each fact a refusal tells is said in its order, by the words of its name and code, or by themselves where there are none", () => {
+  const { facts } = refusalWords({
+    code: "last_owner",
+    op: { name: "record_lead" as OpDescription["name"], owner: owner("slice-looks") },
+    facts: [
+      { name: "size", value: 12 },
+      { name: "not_a_word_here", value: "present" },
+      { name: "bound", value: null },
+      { name: "reason", code: "present" },
+      { name: "reason", code: "not_in_the_list" },
+    ],
+  });
+  const told = (name: unknown, value: unknown) => ({ key: "refusal.fact-told", values: { name, value } });
+  assert.deepEqual(facts, [
+    told({ key: "refusal.fact.size" }, 12),
+    told("not_a_word_here", "present"),
+    told({ key: "refusal.fact.bound" }, { key: "refusal.fact-none" }),
+    told({ key: "refusal.fact.reason" }, { key: foreignCodeWord(owner("slice-looks"), "present") }),
+    told({ key: "refusal.fact.reason" }, "not_in_the_list"),
+  ]);
+  for (const fact of facts) assert.notEqual(say(fact), "");
+});
+
 // ---- what fills a sentence ----
 
-test("no refusal's words need a value, since a refusal carries none but the items it names", () => {
+test("no refusal's sentence and no recommendation needs a value, since what a refusal tells is said beside them", () => {
   for (const { key, en } of words())
-    if (/^(refusal|act)\./.test(key) && !key.startsWith("refusal.unworded."))
+    if (/^(refusal|act)\./.test(key) && !key.startsWith("refusal.unworded.") && key !== "refusal.fact-told")
       assert.deepEqual(placeholdersOf(en), [], key);
 });
 

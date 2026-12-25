@@ -26,6 +26,7 @@ import type {
   Ops,
   OutsideBound,
   PackageOps,
+  RefusalFact,
   RefusedClass,
   RefusedWhy,
   StandingCheck,
@@ -33,7 +34,7 @@ import type {
   Target,
   WouldRefuse,
 } from "../contract.ts";
-import { DeclaredOp } from "./declare.ts";
+import { DeclaredOp, WORDS } from "./declare.ts";
 import { Hold, Kernel, type Provided } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 
@@ -122,12 +123,47 @@ const boundOf = ({ code, field, value, figure }: OutsideBound): OutsideBound =>
     ...(figure === undefined ? {} : { figure }),
   });
 
+export const REFUSAL_FACTS = Object.freeze({ most: 20, nameChars: 40, textChars: 200 });
+
+// How long a value of a refusal's fact is turns on what was given, not on the op, so a long one is cut and not a defect.
+// The cut never leaves half of a character that takes two units.
+const cut = (text: string): string =>
+  text.length <= REFUSAL_FACTS.textChars
+    ? text
+    : `${text.slice(0, REFUSAL_FACTS.textChars - 1).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
+
+// One fact copied to the contract's shape, without anything else it carries.
+function factOf(fact: RefusalFact): RefusalFact {
+  const { name } = fact;
+  if (typeof name !== "string" || name.length > REFUSAL_FACTS.nameChars || !WORDS.test(name))
+    throw new TypeError("ops: a refusal's fact is named by lower-case words");
+  if ("code" in fact) {
+    const { code } = fact;
+    if (typeof code !== "string" || code.trim() === "" || code.length > REFUSAL_FACTS.textChars)
+      throw new TypeError("ops: a refusal's fact carries no code");
+    return Object.freeze({ name, code });
+  }
+  const { value } = fact;
+  if (typeof value === "string") return Object.freeze({ name, value: cut(value) });
+  if (value !== null && !Number.isFinite(value))
+    throw new TypeError("ops: a refusal's fact is a text, a finite number or null");
+  return Object.freeze({ name, value });
+}
+
+function factsOf(facts: readonly RefusalFact[]): readonly RefusalFact[] {
+  if (!Array.isArray(facts) || facts.length > REFUSAL_FACTS.most)
+    throw new TypeError("ops: a refusal tells its facts in a list, within its bound");
+  return Object.freeze(facts.map(factOf));
+}
+
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-const whyOf = ({ heldFor, outside, browser, askAgain }: RefusedWhy): RefusedWhy => ({
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+const whyOf = ({ heldFor, outside, browser, askAgain, facts }: RefusedWhy): RefusedWhy => ({
   ...(heldFor === undefined ? {} : { heldFor }),
   ...(outside === undefined ? {} : { outside: boundOf(outside) }),
   ...(browser === undefined ? {} : { browser }),
   ...(askAgain === undefined ? {} : { askAgain }),
+  ...(facts === undefined ? {} : { facts: factsOf(facts) }),
 });
 
 /** A refusal's detail as the contract states it, without anything else the handler's refusal carries. */

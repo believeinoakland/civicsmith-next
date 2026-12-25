@@ -12,6 +12,7 @@ import {
   needs as needsImpl,
   offered as offeredImpl,
   provideOp as provideOpImpl,
+  REFUSAL_FACTS as refusalFactsImpl,
 } from "./src/dispatch.ts";
 import { parseCountry as parseCountryImpl, serve as serveImpl } from "./src/door.ts";
 import {
@@ -589,23 +590,49 @@ export type OutsideBound = {
   readonly figure?: number | null;
 };
 
+/** One thing a refusal tells beyond its code, so that whoever reads it learns what was wrong: its `name`, one or more
+ *  lower-case words of `[a-z0-9]` joined by underscores, such as `size`, `bound`, `field` or `role`; and either its
+ *  `value`, a text as it stands, a number, or `null` for a thing there is none of; or its `code`, of the op's owner or of
+ *  a package that refused it, which is bound to words at the edge, as no value is. The name says what the thing is, not
+ *  which op refuses, so that it reads alike everywhere.
+ *
+ *  An owner tells only what the caller may know. A thing hidden from the caller is never told or hinted at: not by its
+ *  name, by a count or a size that includes it, or by a fact that is told only where nothing is hidden. What the op does
+ *  not know it leaves out. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+export type RefusalFact =
+  { readonly name: string; readonly value: string | number | null } | { readonly name: string; readonly code: string };
+
+/** The most facts one refusal, or one item's outcome, tells, and the most characters of a fact's name, and of its text or
+ *  code. A longer text reaches the caller cut to that length, its last character an ellipsis. More facts, a name or a code
+ *  that is longer, blank or of another form, and a value that is no text, finite number or `null`, are a defect of the
+ *  op's, and the call throws; so an op that could tell more facts than this chooses which. */
+export const REFUSAL_FACTS: { readonly most: number; readonly nameChars: number; readonly textChars: number } =
+  refusalFactsImpl;
+
 /** Why an item is refused, beyond its code: `heldFor`, the code for which a document the caller may see is held out of
- *  use, or cannot be cited now, as `kernel/record` answers it; `outside`, the bound a cited passage lies outside;
- *  `browser`, the code for what is wrong with the team's own browser, as `intake/fetch` answers it (`BrowserFault`),
- *  where that is why nothing was carried; and `askAgain`, the instant from which the same may be asked again, where the
- *  op knows one, which promises no answer then. The first two are of the one document `items` names; an op whose
- *  refusal names several states neither. The last two are of the call, whatever it names, and an op states them only
- *  where the caller may know them. */
+ *  use, as `kernel/record` answers it, or cannot be cited now, as `kernel/passages` does; `outside`, the bound a cited
+ *  passage lies outside; `browser`, the code for what is wrong with the team's own browser, as `intake/fetch` answers it
+ *  (`BrowserFault`), where that is why nothing was carried; `askAgain`, the instant from which the same may be asked
+ *  again, where the op knows one, which promises no answer then; and `facts`, whatever else the op tells of it, each by
+ *  its name and in the order given (`RefusalFact`, within `REFUSAL_FACTS`), such as a table's size and the bound it is
+ *  over, or the field that is blank. The first two are of the one document `items` names; an op whose refusal names
+ *  several states neither. The others are of the call, whatever it names, or, in one item's outcome, of that item; an op
+ *  states them only where the caller may know them. What one of the other fields says is not told again as a fact. An
+ *  op's parser refuses by its code alone, so a refusal that tells anything more is its handler's. */
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export type RefusedWhy = {
   readonly heldFor?: string;
   readonly outside?: OutsideBound;
   readonly browser?: string;
   readonly askAgain?: Instant;
+  readonly facts?: readonly RefusalFact[];
 };
 
 /** A refusal's detail: the items of the set it was given that the refusal concerns, named so none is left unsaid, and
- *  why. Whatever else a handler's refusal carries goes no further. */
+ *  why, what is told by name in `facts` included. Whatever else a handler's refusal carries goes no further, so an op
+ *  whose contract promises that its refusal names or carries something gives it in one of these fields. */
 // canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
 export type OffendingItems = { readonly items?: readonly Id<string>[] } & RefusedWhy;
 

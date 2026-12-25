@@ -1,7 +1,16 @@
 import type { ItemKindDescription } from "@civicsmith/kernel-notice";
-import type { OpDescription } from "@civicsmith/kernel-ops";
-import type { ActWords, CodeIn, ItemKindKeys, RefusalWords, Refused, VocabularyName, WordKey } from "../contract.ts";
-import { held, keyOfCode, type ListedWord, lacks, lacksRefusal, shortOf, wordAt } from "./list.ts";
+import type { OpDescription, RefusalFact } from "@civicsmith/kernel-ops";
+import type {
+  ActWords,
+  CodeIn,
+  ItemKindKeys,
+  RefusalWords,
+  Refused,
+  Said,
+  VocabularyName,
+  WordKey,
+} from "../contract.ts";
+import { held, keyOfCode, type ListedWord, lacks, lacksRefusal, ofRefusal, shortOf, wordAt } from "./list.ts";
 
 const keyOf = (key: string): WordKey | null => (wordAt(key) === null ? null : (key as WordKey));
 /** The same of a key that may be among the words that have not come. */
@@ -58,24 +67,46 @@ export function foreignCodeWord(owner: OpDescription["owner"], code: string): Wo
   return keyIn(short, code) ?? ownersOwn(short, code) ?? keyOrLacking(`refusal.${code}.says`);
 }
 
+/** The sentence that tells a refusal's fact. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+function factSaid(fact: RefusalFact, owner: OpDescription["owner"] | null): Said {
+  const orItself = (key: WordKey | null, itself: string): Said | string => (key === null ? itself : { key });
+  const name = orItself(keyOf(`refusal.fact.${fact.name}`), fact.name);
+  if ("code" in fact) {
+    const word = owner === null ? null : ofRefusal(() => foreignCodeWord(owner, fact.code));
+    return { key: mustHave("refusal.fact-told"), values: { name, value: orItself(word, fact.code) } };
+  }
+  return {
+    key: mustHave("refusal.fact-told"),
+    values: { name, value: fact.value ?? { key: mustHave("refusal.fact-none") } },
+  };
+}
+
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
-export function refusalWords({ code, op = null }: Refused): RefusalWords {
+export function refusalWords({ code, op = null, facts = [] }: Refused): RefusalWords {
   const short = op === null ? null : shortOf(op.owner);
   // Until it is known whether the owner means something else by the code, the sentence of others may be a wrong one.
   const isOwnerHere = short === null || Object.hasOwn(held().ownersRefusals, short) || held().isWhole;
   const own = short === null ? null : keyOf(`refusal.${short}.${code}.says`);
   const base = own === null ? `refusal.${code}` : `refusal.${short}.${code}`;
   const nothingWritten = mustHave("refusal.nothing-written");
+  const told = facts.map((fact) => factSaid(fact, op === null ? null : op.owner));
   if (!isOwnerHere || keyOf(`${base}.says`) === null) {
     lacksRefusal();
     return {
       says: { key: mustHave("refusal.unworded.says"), values: { code } },
+      facts: told,
       next: { key: mustHave("refusal.unworded.next") },
       nothingWritten,
     };
   }
   const remedy = op === null ? null : keyOf(`act.${op.name}.refused.${code}`);
-  return { says: { key: mustHave(`${base}.says`) }, next: { key: remedy ?? mustHave(`${base}.next`) }, nothingWritten };
+  return {
+    says: { key: mustHave(`${base}.says`) },
+    facts: told,
+    next: { key: remedy ?? mustHave(`${base}.next`) },
+    nothingWritten,
+  };
 }
 
 export function actWords(op: Pick<OpDescription, "name">): ActWords | null {

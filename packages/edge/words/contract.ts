@@ -17,7 +17,7 @@
 
 import type { Branded } from "@civicsmith/kernel-grammar";
 import type { ItemKindDescription } from "@civicsmith/kernel-notice";
-import type { OpDescription } from "@civicsmith/kernel-ops";
+import type { OpDescription, RefusalFact } from "@civicsmith/kernel-ops";
 import type { FeedWords } from "@civicsmith/slice-public-read";
 import type { ToolWords } from "@civicsmith/tool-browser-capture";
 import type { CheckerWords } from "@civicsmith/tool-case-checker";
@@ -54,9 +54,10 @@ export type ScreenWordKey = keyof typeof SCREEN_WORDS;
 /** A word's key: dotted, naming where the word belongs. A mark's and a screen's are written as they are; any other is
  *  answered by a function below. The forms: `weight.<rung>.name` and `.means`; `mark.<mark>.name` and `.means`;
  *  `<vocabulary>.<code>`; `refusal.<code>.says` and `.next`, or `refusal.<package>.<code>.…` where a package means
- *  something else by the code; `act.<op's name>.label`, `.does` and, for its own recommendation, `.refused.<code>`;
- *  `item.<kind>.name` and `item.<kind>.says.<code>`; `checker.`, `team-copy.`, `feed.` and `browser-tool.` before
- *  a program's own key; and `screen.<id>.<part>`.
+ *  something else by the code; `refusal.fact.<name>` for what a fact that a refusal tells is called; `act.<op's
+ *  name>.label`, `.does` and, for its own recommendation, `.refused.<code>`; `item.<kind>.name` and
+ *  `item.<kind>.says.<code>`; `checker.`, `team-copy.`, `feed.` and `browser-tool.` before a program's own key; and
+ *  `screen.<id>.<part>`.
  *
  *  A key stays when its English changes, and when a package is changed or renames a type; a word that comes to mean
  *  something else takes a new key. */
@@ -147,20 +148,32 @@ export const foreignCodeWord: (owner: OpDescription["owner"], code: string) => W
 /** Every code that an op, admission, the door or the public door of a package with code can refuse with. */
 export type RefusalCode = keyof typeof REFUSALS;
 
-/** A refusal as a screen has it: its code; and the op that was refused, as its description names it and its owner, or
- *  `null` where none was found. */
-export type Refused = { readonly code: string; readonly op?: Pick<OpDescription, "name" | "owner"> | null };
+/** A refusal, or one item's, as a screen has it: its code; the op that was refused, as its description names it and its
+ *  owner, or `null` where none was found; and the facts it tells, where it tells any. */
+export type Refused = {
+  readonly code: string;
+  readonly op?: Pick<OpDescription, "name" | "owner"> | null;
+  readonly facts?: readonly RefusalFact[] | undefined;
+};
 
-/** What a member reads of a refusal: the standard sentence for its condition; what to do next or instead; and, for an
- *  act, that nothing was changed. The items a refusal names are shown with it, by whoever may see them. */
+/** What a member reads of a refusal: the standard sentence for its condition; each fact it tells, one to say for each and
+ *  in their order, as "Limit: 1000000"; what to do next or instead; and, for an act, that nothing was changed. The items a
+ *  refusal names are shown with it, by whoever may see them. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 // canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
-export type RefusalWords = { readonly says: Said; readonly next: Said; readonly nothingWritten: WordKey };
+export type RefusalWords = {
+  readonly says: Said;
+  readonly facts: readonly Said[];
+  readonly next: Said;
+  readonly nothingWritten: WordKey;
+};
 
 /** Takes a refusal and returns its words: the sentence of its condition, or the owner's own where it means something else
  *  by the code than others do; and the act's own recommendation where it has one, else the condition's. One with no
  *  words, as a package newer than this list may answer, is said to be that, by its code, never hidden (rule: what a page
- *  is sent). */
+ *  is sent). A fact's name has the same words whatever op tells it; its code has those `foreignCodeWord` gives for the
+ *  op's owner; its value is said as it is given. A name or a code with no words is itself said. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export const refusalWords: (refused: Refused) => RefusalWords = refusalWordsImpl;
 

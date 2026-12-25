@@ -296,9 +296,18 @@ export const OUTSIDE_OWNERS_REFUSALS = {
   readonly sources: OwnRefusals<typeof Sources>;
 } & { readonly [Owner in keyof Asked]: unknown };
 
-/** The words of refusals in general: that nothing was written, and what is said of a code this list has no words for. */
+/** The words of refusals in general: that nothing was written; what is said of a code this list has no words for; and the
+ *  sentence that tells a fact, with what each fact is called. A fact's name means the same whatever op tells it. */
 export const REFUSED_WORDS = {
   "refusal.nothing-written": "Nothing was changed.",
   "refusal.unworded.says": "Civicsmith refused this, for a reason this page has no words for: {code}",
   "refusal.unworded.next": "Reload the page, and tell an administrator of your team if it happens again.",
+  "refusal.fact-told": "{name}: {value}",
+  "refusal.fact-none": "none",
+  "refusal.fact.size": "Size",
+  "refusal.fact.bound": "Limit",
+  "refusal.fact.field": "Field",
+  "refusal.fact.role": "Role",
+  "refusal.fact.result": "Result",
+  "refusal.fact.reason": "Reason",
 } as const;

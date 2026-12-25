@@ -150,6 +150,14 @@ export function lacks(): null {
 /** The same of the words of a refusal, which is said by its code where that will do. */
 export const lacksRefusal = (): null => (isByCode ? null : lacks());
 
+/** Runs a look for a word that a refusal is told with, and passes over what it noted where a code will do. */
+export function ofRefusal<T>(read: () => T): T {
+  const wasLacking = isLacking;
+  const found = read();
+  if (isByCode) isLacking = wasLacking;
+  return found;
+}
+
 export function withWords<T>(read: () => T, refusalsByCode = false): { readonly read: T } | null {
   isLacking = false;
   isByCode = refusalsByCode;
