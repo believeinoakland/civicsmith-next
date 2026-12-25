@@ -1486,6 +1486,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **620** [`intake/acquisition` is divided in three: `intake/text`, `intake/interpretation` and `intake/acquisition`](rulings/620.md). 25 December, a session, under Bob's delegation
 - **621** [An order is held as an obligation from Proceeding, and what sets a date is chosen from cards](rulings/621.md). 25 December, a session, under Bob's delegation
 - **622** [The interest checks read whole and keep each match once](rulings/622.md). 25 December, a session, under Bob's delegation
+- **623** [`slice/content` is divided in two: `slice/content` and `slice/renditions`](rulings/623.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
