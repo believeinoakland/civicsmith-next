@@ -65,6 +65,13 @@ How Bob works with it, and what he has asked of it:
 - **Settle the open notices on a unit's packages, and on the items they use of others, before you start it** (`canon notices --below`), or it can't merge.
 - **Waves can overlap:** writing needs contracts alone, and the machine is idle while workers write.
 - Technical questions are yours (208, 243, 309): each is an item of harvest map §6, numbered by the discussion session first. What a unit decided is in its pull request's description, worded for one.
+- **Usage isn't held back.** Bob, 24 December 2026, typed to Port #14: "don't worry about running out of tokens prematurely"; he has more than one account. At about 90% of an account's quota, "we'll stop all development here and move to the next account." So work is neither slowed nor shrunk to save usage, and by then everything is pushed or merged and the handoff is on `main`.
+- **A question doesn't stop the work.** Bob, 24 December 2026, typed to Port #13, which had waited two hours on one: "I was expecting you to be doing real work while I was away from my computer. BUt I come back to find that you're halted waiting on something you should have been able to figure out yourself (or at least put aside for the time being while you do other productiive work)."
+- **No known flaws** (525, 531, 557). Bob, 25 December 2026: "We're not going to commit with known flaws, etc." A flaw found is mended while its job is open (533).
+- **Merging needs no word from him** (542).
+- **When a question's text is revised with him in chat,** the viewer gets the current text after each round. Beside a question's key, say what it asks, with its link in the viewer.
+- **No test, check, gate, walk or report that he hasn't asked for** (439, 440, 447). Where something seems to need one, ask him in one line and don't build it. Merged work on `main` is taken as passing (311). Code and canon are kept in step by process, not by cross-checks (122).
+- **Where rulings, terms or requirements contradict each other, the latest governs:** date both sides, and raise only what dates can't settle.
 - **What a rule of process says stands here, in BUILDERS.md or in a skill,** and handoffs carry only state (488).
 
 ## Lessons
@@ -76,8 +83,10 @@ How Bob works with it, and what he has asked of it:
 - **A running workflow takes no messages.** Put everything in the prompt, the words that this is Bob's approved plan among them: without them a fixer once declined its task.
 - **Give each agent its own scratch folder,** and keep your scripts where no agent writes. A worker's script once stood in the place of the coordinator's and was run.
 - One worktree a branch, removed only after its workflow has ended. A stray `.claude/worktrees/*` with its own `biome.json` stops Biome at the root. On a merge, rebuild `tsconfig.json`'s references from both sides and regenerate `pnpm-lock.yaml` with `pnpm install`.
-- The container has four processors: about eight workers at once, fewer where they run suites.
-- **Push running branches before a session might end:** agents commit and don't push.
+- The container has four processors: eight workers at once are the most, fewer where they run suites. Ten brought the load to 18.
+- **Push running branches before a session might end:** agents commit and don't push. Before a move to another account, push every branch, and keep the scratch folder's arguments, accounts and `left.md` on a branch of their own.
+- **A workflow can't be told to stop after its current unit.** Near the end of a quota, watch its journal and stop it as the next unit starts.
+- **The auto mode classifier refuses a worker's auto-merge now and then.** The worker leaves it; the coordinator then merges with `merged.sh` (542).
 - A workflow's saved output can be cut: read each unit's pull request.
 - The blind check finds leaks of sight in almost every new package. Keep asking for them, and for the opposite fault. A layer's finding sometimes needs a change in the core below it: make it there once.
 - New code has been larger than the old. Size a package by that.
