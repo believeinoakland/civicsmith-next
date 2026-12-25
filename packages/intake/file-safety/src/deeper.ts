@@ -18,9 +18,10 @@ import type {
 import { areThose, CHECKING, isNotTheirs, toolsAsked, toolsFor } from "./asked.ts";
 import { claimDue } from "./claims.ts";
 import { type NotSentAs, sendTo } from "./door.ts";
-import { askedFile, type FileRow, isHeld, limitedTo, rowOf, sourceOf, targetOf } from "./files.ts";
+import { askedFile, type FileRow, isHeld, limitedTo, rowOf, targetOf } from "./files.ts";
 import { lookBegun, type Noted, note } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
+import { sourceOf } from "./ranges.ts";
 import { count, runIn, type SafetyState } from "./state.ts";
 import { STRUCTURE, structureNoted, structureOf } from "./structure.ts";
 import { DEEPER, SUBMITTED } from "./tables.ts";
@@ -225,7 +226,7 @@ async function runCheck(state: SafetyState, ctx: CallContext, row: Row): Promise
     if (!isHeld(state, file.document, file.file)) return;
     const asked = lookBegun(state, file);
     if (part.tool === STRUCTURE) {
-      const seen = await structureOf(sourceOf(state, file.file, file.bytes), file.mediaType);
+      const seen = await structureOf(sourceOf(state, ctx, file), file.mediaType);
       keep(part, [
         seen === "unavailable"
           ? notLooked(STRUCTURE, STRUCTURE, asked, "file_unreadable")

@@ -7,6 +7,7 @@ import { bindPackage, openStore, parseStoreName, run, sql, transact } from "@civ
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   askDeeperCheck,
+  captureReader,
   FILE_SAFETY_PACKAGE,
   judgeBytes,
   objectForUse,
@@ -111,14 +112,41 @@ export const Cases = casesObject({
   },
 
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a file cut short in the store gives no range that the cut touches, and is held as altered by whoever asks for one":
+    async (state, env) => {
+      const w = await world(state, env);
+      const ann = await w.as("ann");
+      const read = (offset: number, length: number) => (document: Id<string>) =>
+        readForUse(w.safety, ann, document, null, { offset, length });
+      const asks = [
+        [read(0, 100), "file_not_in_use"],
+        [read(10, 1), "file_not_in_use"],
+        [(_: Id<string>, body: string) => captureReader(w.safety)(ann, sha256(body), 100), "document_not_in_use"],
+      ] as const;
+      for (const [i, [ask, code]] of asks.entries()) {
+        const body = `the minutes ${i}`;
+        const document = await w.scanned("ann", body);
+        const { key } = value(await objectForUse(w.safety, ann, document, null));
+        await env.FILES.put(key, bytesOf(body.slice(0, 6)));
+        assert.deepEqual(
+          value(await read(0, 6)(document)).bytes,
+          bytesOf("the mi"),
+          "what still stands there is given",
+        );
+        refusedWith(await ask(document, body), code);
+        assert.equal(await w.why(document), "file_altered");
+      }
+    },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
   "a doubt from an instant still to come is answered once that has come, by a reading begun since": async (
     state,
     env,
   ) => {
     const w = await world(state, env);
     for (const body of ["the minutes", LARGE]) {
-      const document = await w.scanned("ann", body);
       storage(w, body);
+      const document = await w.scanned("ann", body);
       const ahead = w.clock.now() + HOUR;
       for (let i = 0; i < 2; i += 1) assert.equal(value(await judge(w, document, ahead)), "under_way");
       await w.pass(HOUR);

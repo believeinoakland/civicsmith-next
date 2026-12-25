@@ -23,6 +23,7 @@ import { askedFile, documentsOf, type FileRow, sees } from "./files.ts";
 import { judged, useNow } from "./judge.ts";
 import { lookBegun } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
+import { rangeOf } from "./ranges.ts";
 import { digestOf, SafetyState } from "./state.ts";
 import { CHANGE } from "./tables.ts";
 
@@ -64,12 +65,11 @@ export async function readForUse(
   const state = SafetyState.of(safety);
   const found = inUse(state, ctx, document, file);
   if (!found.ok) return found;
-  const { file: digest, bytes: size } = found.value;
-  const read = await state.given.raw.read(digest, range.offset, range.length);
+  const read = await rangeOf(state, ctx, found.value, range.offset, range.length);
   // It may have been withdrawn, or taken from the caller's sight, while the storage was asked, whatever that answered.
   const still = inUse(state, ctx, document, file);
   if (!still.ok) return still;
-  return read.ok ? accept({ bytes: read.value, size }) : read;
+  return read.ok ? accept({ bytes: read.value, size: found.value.bytes }) : read;
 }
 
 export async function objectForUse(
@@ -135,7 +135,7 @@ export const captureReader = (safety: FileSafety) => {
     const { row, document, grade } = found.value;
     if (maxBytes === 0) return accept({ bytes: new Uint8Array(), document, grade });
     if (row.bytes > maxBytes) return refuse("capture_over", { size: row.bytes }) as CaptureRead;
-    const read = row.bytes === 0 ? accept(new Uint8Array()) : await state.given.raw.read(row.file, 0, row.bytes);
+    const read = row.bytes === 0 ? accept(new Uint8Array()) : await rangeOf(state, ctx, row, 0, row.bytes);
     // It may have been withdrawn, or taken from the caller's sight, while the storage was asked, whatever that answered;
     // another document of the same bytes may stand for it.
     const still = readable(ctx, capture);
