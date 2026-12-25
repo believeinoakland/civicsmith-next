@@ -241,8 +241,10 @@ export const Cases = casesObject({
     assert.equal(JSON.stringify(parts.bo).includes("found out"), true);
     assert.equal(JSON.stringify(parts.ann).includes("found out"), false);
     // Cy may see neither the item nor what the order is.
-    for (const trace of [receipt, "24-1181", "found out", "bo"])
+    for (const trace of [receipt, "24-1181", "found out"])
       assert.equal(JSON.stringify(parts.cy).includes(trace), false, trace);
+    // The name stands in quotes, since an id drawn by chance may hold its two letters.
+    assert.doesNotMatch(JSON.stringify(parts.cy), /"bo\\?"/);
     assert.deepEqual(await told(back), []);
     assert.equal(back.putBack(parts.cy), 0);
     assert.deepEqual(await told(back), before);

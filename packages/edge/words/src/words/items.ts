@@ -54,6 +54,13 @@ export const ITEMS = {
       lawful_demand: "It was removed because a lawful demand required it.",
     },
   },
+  consent_in_doubt: {
+    name: "An agreement of a source is in doubt",
+    says: {
+      earlier_withdrawal_found:
+        "A withdrawal from before your team's copy was put back came to light. Until a member says which holds, nothing is shown by this agreement.",
+    },
+  },
   scan_hold_placed: {
     name: "A file was held back",
     says: {

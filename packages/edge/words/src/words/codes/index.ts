@@ -53,6 +53,7 @@ import {
   gatheringEntryStateEntry,
   gatheringPagePartKind,
 } from "./intake-gathering.ts";
+import { inbox } from "./intake-inbox.ts";
 import { memberSignIns, memberSignInsLoginKind } from "./intake-member-sign-ins.ts";
 import {
   review,
@@ -64,6 +65,7 @@ import {
 } from "./intake-review.ts";
 import {
   sources,
+  sourcesConsentDoubtHolds,
   sourcesConsentEntryGives,
   sourcesShownBasis,
   sourcesShownGenuineBy,
@@ -274,7 +276,9 @@ export const VOCABULARIES = {
   "file-safety.safe-copy.why": fileSafetySafeCopyWhy,
   "file-safety.original-opens.after": fileSafetyOriginalOpensAfter,
   "file-safety.deeper-check.ended.result": fileSafetyDeeperCheckEndedResult,
+  inbox,
   sources,
+  "sources.consent-doubt.holds": sourcesConsentDoubtHolds,
   "sources.source-entry.detail": sourcesSourceEntryDetail,
   "sources.consent-entry.gives": sourcesConsentEntryGives,
   "sources.shown.basis": sourcesShownBasis,

@@ -652,9 +652,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["SignInOver"],
     starting: ["ConsumerUnregistered"],
   },
-  "intake/sources": {
-    between_packages: ["InboxKindMalformed", "Rests", "SecretKeyMalformed", "TimestampsShown", "WithheldReason"],
+  "intake/inbox": {
+    between_packages: ["InboxKindMalformed", "SecretKeyMalformed"],
     starting: ["InboxKindTaken"],
+  },
+  "intake/sources": {
+    between_packages: ["ArrivalGiven", "Rests", "TimestampsShown", "WithheldReason", "Withdrawn"],
   },
   "intake/review": {
     starting: ["ContestedReaderRegistered", "WatchedReaderRegistered"],

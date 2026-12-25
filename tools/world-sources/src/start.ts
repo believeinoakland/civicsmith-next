@@ -5,12 +5,19 @@
 import {
   type ActiveMember,
   INBOX_PACKAGE,
+  INBOX_READINGS,
   type Inbox,
   SOURCES_ITEMS,
   startInbox,
   type WaitingForgetter,
 } from "@civicsmith/intake-inbox";
-import { SOURCES_PACKAGE, type Sources, startSources } from "@civicsmith/intake-sources";
+import {
+  SOURCES_PACKAGE,
+  SOURCES_READINGS,
+  type Sources,
+  startSources,
+  WITHDRAWAL_ITEMS,
+} from "@civicsmith/intake-sources";
 import type { KnownDemand } from "@civicsmith/intake-withholding";
 import type { ContributeReader, ProjectReader } from "@civicsmith/kernel-authority";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
@@ -48,6 +55,7 @@ export type SourcesFamilyGiven = {
   readonly capture: Pick<CaptureFamily, "capturing" | "gathering" | "withholding" | "waitingFiles">;
   /** Removes the safe view of a file that waited; does nothing in a world that makes none. */
   readonly forgetWaiting: WaitingForgetter;
+  /** Asked still, though neither takes it: it goes with the next change of the worlds. */
   readonly provenance: Provenance;
   /** The key knockers' secrets are digested under, at least 32 characters. */
   readonly secretKey: string;
@@ -62,8 +70,8 @@ export type SourcesFamilyGiven = {
 /** The two handles. */
 export type SourcesFamily = { readonly inbox: Inbox; readonly sources: Sources };
 
-const INBOX = { of: INBOX_PACKAGE, bundles: [], items: [] };
-const SOURCES = { of: SOURCES_PACKAGE, bundles: [], items: SOURCES_ITEMS };
+const INBOX = { of: INBOX_PACKAGE, bundles: [], items: SOURCES_ITEMS };
+const SOURCES = { of: SOURCES_PACKAGE, bundles: [], items: WITHDRAWAL_ITEMS };
 
 /** What a start made; a refusal ends the test and shows itself whole. */
 function made<T>(started: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string }): T {
@@ -71,34 +79,34 @@ function made<T>(started: { readonly ok: true; readonly value: T } | { readonly 
   return started.value;
 }
 
-/** Starts the two over what a world gives, in the order the composition root starts them. */
+/** Starts the two over what a world gives, in the order the composition root starts them. The team's day is UTC's. */
 export function startSourcesFamily(given: SourcesFamilyGiven): SourcesFamily {
-  const { holds, recordOf, itemsOf, capture, forgetWaiting, provenance, secretKey, ...rest } = given;
+  const { holds, recordOf, itemsOf, capture, forgetWaiting, provenance: _, secretKey, ...rest } = given;
   const { capturing, gathering, withholding, waitingFiles } = capture;
-  const sources = made(
-    startSources({
+  const inbox = made(
+    startInbox({
       ...rest,
-      ...holds(SOURCES.of),
-      record: recordOf(SOURCES.of, SOURCES.bundles),
-      items: itemsOf(SOURCES.of, SOURCES.items),
+      ...holds(INBOX.of),
+      record: recordOf(INBOX.of, INBOX.bundles),
+      items: itemsOf(INBOX.of, INBOX.items),
       waiting: waitingFiles,
       forgetWaiting,
-      provenance,
       capturing,
       gathering,
       withholding,
       secretKey,
     }),
   );
-  const inbox = made(
-    startInbox({
+  const sources = made(
+    startSources({
       ...rest,
-      ...holds(INBOX.of),
-      record: recordOf(INBOX.of, INBOX.bundles),
-      sources,
+      ...holds(SOURCES.of),
+      inbox,
+      record: recordOf(SOURCES.of, SOURCES.bundles),
+      items: itemsOf(SOURCES.of, SOURCES.items),
       capturing,
-      gathering,
       withholding,
+      localDay: (at) => new Date(at).toISOString().slice(0, 10),
     }),
   );
   return { inbox, sources };
@@ -115,6 +123,5 @@ export const SOURCES_FAMILY_HOLDS: readonly {
   readonly items: ItemKinds;
 }[] = [INBOX, SOURCES];
 
-/** What the family's exported rows name, for a world that makes an export or puts one back: nothing yet, since none of
- *  its rows travels. */
-export const SOURCES_FAMILY_READINGS: readonly OwnerReadings[] = [];
+/** What the family's exported rows name, for a world that makes an export or puts one back. */
+export const SOURCES_FAMILY_READINGS: readonly OwnerReadings[] = [INBOX_READINGS, SOURCES_READINGS];

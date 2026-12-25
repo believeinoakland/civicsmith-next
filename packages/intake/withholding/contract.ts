@@ -710,7 +710,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  store within the consumer's next run, unless another document holds them still, or a file of the same bytes waits
  *  outside the record or is being brought in just then; the page as it looked goes from there by then too
  *  (`forgetReviewed` of `intake/review`). The caller is told of the documents they may see, and `WITHHOLDING_ITEMS` and
- *  `intake/sources` tell whoever may act on the rest, as far as the ground allows. All of it goes in one transaction
+ *  `intake/inbox` tell whoever may act on the rest, as far as the ground allows. All of it goes in one transaction
  *  with what every other package keeps of the document (`registerDocumentForgetter`); a throw by any undoes it whole.
  *  Where it came signed in, what the member's browser remembers of each place that it or its parts were asked for
  *  through is forgotten, and the member signs in there again. The reason is kept for good, so it never holds what was
@@ -800,8 +800,9 @@ export const expungedUnderHold: (
  *
  *  Whether a document is a home of the bytes still is `kernel/provenance`'s to say, by the numbers its
  *  `expungeDocument` answered at the removal (`DocumentExpunged.removals`, read by `removalHolders`). It is for
- *  `intake/sources`, whose item that brought the document in gives up what its sender sent, and which tells whoever may
- *  act on an item that still holds the bytes; and for the packages that must tell where else what was removed still
+ *  `intake/inbox`, whose item that brought the document in gives up what its sender sent, and which tells whoever may
+ *  act on an item that still holds the bytes; for `intake/sources`, which removes what was said to show the document
+ *  genuine; and for the packages that must tell where else what was removed still
  *  stands, as in a published case. Each removal leaves the alarm at hand once its opener has armed it, so a reader's
  *  consumer that asks this feed for its wake is run then. Internal: it applies no sight. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

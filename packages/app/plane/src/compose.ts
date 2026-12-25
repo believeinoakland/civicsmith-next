@@ -47,7 +47,7 @@ import {
   registerWatchedReader,
   startReview,
 } from "@civicsmith/intake-review";
-import { SOURCES_PACKAGE, sourceReader, startSources } from "@civicsmith/intake-sources";
+import { SOURCES_PACKAGE, sourceReader, startSources, WITHDRAWAL_ITEMS } from "@civicsmith/intake-sources";
 import { registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civicsmith/intake-text";
 import {
   heldInConfidence,
@@ -581,6 +581,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerRecordProjects(record, owners));
   // The scheduler's own context, which sees the whole record: admitted once everything here has started.
   let whole: CallContext | null = null;
+  /** The day of an instant where the team is, by UTC while it has no time zone. */
+  const teamDay = (at: string): string => {
+    const day = localDay(at, profiles.zone() ?? "UTC");
+    return typeof day === "string" ? day : at.slice(0, 10);
+  };
   const common = {
     contribute: contributeReader(members),
     position,
@@ -931,30 +936,30 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerPassageReader(record, passageReader(contents)));
-  const sources = kept(
-    startSources({
-      ...holds(SOURCES_PACKAGE),
+  const inbox = kept(
+    startInbox({
+      ...holds(INBOX_PACKAGE),
       ...common,
       waiting: waitingFiles(capturing),
       forgetWaiting: (tx, item) => forgetWaiting(safety, tx, item),
-      record: recordOf(SOURCES_PACKAGE),
-      items: itemsOf(SOURCES_PACKAGE, SOURCES_ITEMS),
-      provenance,
+      record: recordOf(INBOX_PACKAGE),
+      items: itemsOf(INBOX_PACKAGE, SOURCES_ITEMS),
       capturing,
       gathering,
       withholding,
       secretKey: env.KNOCK_KEY,
     }),
   );
-  const inbox = kept(
-    startInbox({
-      ...holds(INBOX_PACKAGE),
+  const sources = kept(
+    startSources({
+      ...holds(SOURCES_PACKAGE),
       ...common,
-      record: recordOf(INBOX_PACKAGE),
-      sources,
+      inbox,
+      record: recordOf(SOURCES_PACKAGE),
+      items: itemsOf(SOURCES_PACKAGE, WITHDRAWAL_ITEMS),
       capturing,
-      gathering,
       withholding,
+      localDay: teamDay,
     }),
   );
   kept(registerWaitingFiles(safety, (ctx, item) => waitingFile(inbox, ctx, item)));
@@ -1352,11 +1357,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       docket: publicDocket,
       publication,
       team,
-      today: () => {
-        const now = new Date(clock.now()).toISOString();
-        const day = localDay(now, profiles.zone() ?? "UTC");
-        return typeof day === "string" ? day : now.slice(0, 10);
-      },
+      today: () => teamDay(new Date(clock.now()).toISOString()),
     }),
   );
   // Every dimension has registered by now, which a search needs.

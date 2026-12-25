@@ -120,6 +120,10 @@ export const ACTS = {
   ],
   record_withdrawal: ["Record that the source took it back", "The source's agreement no longer stands from that time."],
   return_item: ["Put back", "The item is among the new ones again."],
+  settle_consent: [
+    "Say which of the two holds",
+    "Either the agreement holds, as though it was given after the source took it back, or it is over. This is said once.",
+  ],
   say_knows_source: [
     "Say whether you know this source",
     "No other member is shown your answer. A published case that does not name the source says which member knows and vouches for them, credited as that member chooses.",
