@@ -9,6 +9,6 @@
 
 ## Must act
 
-- `substrate/datasets` `TextMalformed` -> none: `substrate/analysis`, its one user, is brought into step here.
+- `substrate/datasets` `TextMalformed` -> none: `substrate/analysis` is brought into step here, and the screens show the refusal by its code, whose words are in step.
 - `substrate/analysis` `setAsideAnalysisProposal` -> none: no package calls it yet, and its words are in step.
 - `substrate/ties` `TextMalformed`, `proposeForTheme`, `acceptThemeProposal`, `setAsideThemeProposal` -> none: `ui/document` shows the refusal of the acts it offers by its code, whose words are in step, and no package calls the three on proposals yet.
