@@ -545,7 +545,8 @@ export type ProposalText = "why";
  *  claiming layer's validator as `writeRelation` of `substrate/norms` judges it (`detail_refused`, `detail_not_taken`),
  *  a passage it names the caller may not see refused `passage_unknown`, and the passages and events it names held as
  *  the proposal's own. An event that a proposal names, its detail's included, and the caller may not see is refused
- *  `event_unknown`. */
+ *  `event_unknown`. A `why`, or a relation's reason, that a member gives and that begins with a web address is
+ *  `text_malformed`, here and where a proposal is taken up edited; the assistant's own is taken. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
 export const proposeToNorms: Op<
@@ -635,13 +636,14 @@ export const acceptNormsProposal: Op<
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
  *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
  *  with who set it aside, when and why, which `readProposal` answers. Refused where the caller could not take the
- *  proposal up, or it is already decided. */
+ *  proposal up, or it is already decided. A reason that begins with a web address is `text_malformed`; any other that
+ *  isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideNormsProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown | ProposalAdopted | ProposalAside,
+  ArgumentsMalformed | TextMalformed | NotAMember | ProposalUnknown | ProposalAdopted | ProposalAside,
   "authored"
 > = setAsideNormsProposalImpl;
 

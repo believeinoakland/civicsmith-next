@@ -337,6 +337,9 @@
       "path": "../../substrate/norms"
     },
     {
+      "path": "../../substrate/obligation-forms"
+    },
+    {
       "path": "../../substrate/obligations"
     },
     {

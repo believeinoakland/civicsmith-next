@@ -310,12 +310,15 @@ export const Cases = casesObject({
     const taken = await w.takeUp(candidate);
     const respects = [{ respect: "subject", accepted: null, shownBy: [] }] as const;
     const turnedOut = { kind: "differ", respects, said: SAID, wrongSubject: ["b"] } as const;
-    await w.done("bo", C.concludeCandidate, await w.conclude(taken, turnedOut, "bo"));
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    const claim = "https://db.example.com/?q=jane doe names another office.";
+    await w.done("bo", C.concludeCandidate, await w.conclude(taken, turnedOut, "bo", "as found", claim));
     const disputed = async (side: C.SideShown) =>
       (await w.done("ann", resolutionsFor, { document: String(side.document?.id) })).map((one) =>
-        "entity" in one ? one.disputed?.by : null,
+        "entity" in one && one.disputed !== null ? [one.disputed.by, one.disputed.reason] : null,
       );
-    assert.deepEqual([await disputed(pair.a), await disputed(pair.b)], [[undefined], ["bo"]]);
+    const reason = `The conclusion of the question ${taken} says why.`;
+    assert.deepEqual([await disputed(pair.a), await disputed(pair.b)], [[null], [["bo", reason]]]);
   },
 
   // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
