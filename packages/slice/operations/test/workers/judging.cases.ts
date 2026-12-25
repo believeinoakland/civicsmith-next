@@ -356,8 +356,7 @@ export const Cases = casesObject({
     assert.equal(await status(w, document), "removed", "the source answered since that there is nothing there");
     await archived(w.clock.now());
     assert.equal(await status(w, document), "unchanged");
-    // The archive has no more to give, so that what the source answers is what a look is told.
-    w.here.isArchiveReached = false;
+    // The archive holds its copy still, which hides nothing of what the source answers.
     assert.deepEqual(await gone(), [false, false]);
     await w.pass(DAY);
     assert.deepEqual([await gone(), await status(w, document)], [[true, true], "removed"]);

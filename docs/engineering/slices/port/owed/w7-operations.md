@@ -10,11 +10,11 @@ A watch and a named request are each read by its id, and an archive's copy tells
 - `slice/operations`: that a proposal of a watch that stood is kept in its history (`nhdkf31v4`) came with [`w7-sweeps.md`](w7-sweeps.md), and that a version nobody could tell is compared anew with [`w6-after.md`](w6-after.md). Nothing of either lacked.
 - `slice/operations`: item 716. Nothing removes a whole watch or request, and no address is taken out of the log of looks.
 - `slice/operations`, the notices `n4dgxkmx8` (`zk9t2b`: asking an archive what it lists is no fetch of an act's) and `npftz65np` (`j69h1r`: no table here asks who gave the team something): read, and neither asks anything of the code.
+- `intake/fetch` `FetchBounds`, the flaw notice `n3dcxrhfr`: where an act's archive fallback was due and the source then answered that nothing is there, the archive's copy was all that came back, so the removal was not told while the archive held one. An act that counts its own failures (`archive: "may"`) is told that answer now, and no archive is asked in its place.
 
 ## Owes
 
 - `slice/operations`: what item 715 rules for a standing request (`b7098j`, `1a76ee`) isn't built, as [`rulings-figures.md`](rulings-figures.md) has it.
-- `intake/fetch` `FetchBounds` (`n3dcxrhfr`): where an act's archive fallback is due and the source then answers that nothing is there, the archive's copy is all that comes back, so the removal is not told while the archive holds one.
 
 ## Changed against the paper
 
@@ -23,6 +23,7 @@ A watch and a named request are each read by its id, and an archive's copy tells
 
 ## Must act
 
+- `intake/fetch` `FetchBounds`, `fetchAddress` -> none: only `intake/gathering` passes `archive` on, from a standing order. `slice/operations`, `slice/sweeps` and `slice/following` read "not found" as an answer already, and are told it now where an archive's copy hid it.
 - `slice/operations` `Look`, `watchedReader` -> none: what an archive's copy shows is said more exactly, and no field or answer has another meaning. `ui/intake` shows a look by its fields, and the composition root joins the reader as before.
 - `slice/operations` `OPERATIONS_PACKAGE`, `startOperations` -> none: two looks more are provided, and the start is the same.
 - `slice/operations` * -> none: `readWatch` and `readNamedRequest` are new. `ui/intake` takes them with `readSweep`, in the job after this one.
