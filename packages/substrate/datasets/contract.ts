@@ -379,8 +379,9 @@ export type CellUndetermined = { readonly row: number; readonly column: string; 
  *  was read from no document, and for no other; its columns and declared header; its counts of rows and bytes; the cells
  *  left undetermined (their count, and the first 200); its vintage; the table that superseded it, and in `unordered`
  *  one with the same vintage key and period that neither supersedes it nor is superseded by it (each the latest of those
- *  the call may see, one that no other of them supersedes, and `null` for none; rule: which of two tables is the later);
- *  the project it names as its focus; who declared it and when. */
+ *  the call may see, one that no other of them supersedes, or any one of those that supersede each other in a ring, as
+ *  documents that state different kinds of date can; `null` for none; rule: which of two tables is the later); the
+ *  project it names as its focus; who declared it and when. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
