@@ -780,7 +780,7 @@ export type MarkCounts = Readonly<Record<FindingResult, number | null>> & { read
  *  signed text has shown here (`unverified`), or `null`, which moves nothing and is never left unsaid; the withdrawal
  *  that covers this one; the publisher's deletion of it, which takes nothing from the copy held here; and when the
  *  docket was last read whole, `null` where it never was, when nothing seen says only that nobody looked. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 export type PublisherStanding = {
@@ -1571,7 +1571,7 @@ export type EntrySeen = {
 // canon:47afa3 — A withdrawal is not a correction
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type PublisherMove = {
   readonly entry: number | null;
   readonly key: EntryKey;

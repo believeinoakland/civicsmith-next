@@ -8,6 +8,7 @@
 - `slice/import`: its start takes `reading` in place of `inquiries`, which it used for nothing else.
 - `slice/contradiction`, `slice/import`: they declare to the store and to ops that they depend on `slice/question-reading`, and the first on `slice/citing`, whose ops they call. Without it `readVersion` and `restingOn` would be refused as no dependency's on the day those packages provide them.
 - `app/plane`: gives both. Its case of the door asked `security_period` for a second past the present, which is refused in the last second of an hour; it asks up to the present.
+- `tools/world`: gives contradiction both, two lines; no test starts it so today, and none would tell that they lack.
 - `edge/words`: the words of the three refusals; `hunch_uncleared` has contradiction's own, since it is said there of a version older than the hunch.
 - `slice/case-drafts`, `slice/contradiction`, `slice/docket`, `slice/import`, `slice/steps`: their worlds start the family by `startQuestionFamily`.
 - `slice/case-drafts`, `slice/contradiction`, `slice/docket`, `slice/import`: `nfbztdag1`, their part. They take `tools/clock`, and their copies of the clock are gone.
@@ -23,7 +24,7 @@ What the landing still changes outside its pieces, beside what [`w8-question-sta
 
 ## Must act
 
-- `slice/contradiction` `ContradictionStart` -> none: `app/plane` and the worlds that start it give `reading` and `citing` here.
+- `slice/contradiction` `ContradictionStart` -> none: `app/plane`, `tools/world` and the worlds that start it give `reading` and `citing` here.
 - `slice/contradiction` `concludeCandidate`, `QuestionOver` -> none: both arguments may be left out, and `edge/words` has the words.
 - `slice/contradiction` * -> none: the other items are as they were.
 - `slice/import` `ImportStart` -> none: `app/plane` gives `reading` here.

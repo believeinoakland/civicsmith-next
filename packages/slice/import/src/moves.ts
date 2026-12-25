@@ -215,7 +215,7 @@ export function unverifiedPast(state: ImportState, imported: string, number: num
 
 /** How an edition stands with its publisher, as far as its pages were read here. */
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export function publisherStanding(state: ImportState, edition: Edition): PublisherStanding {
   const docket = state.row(sql`SELECT last_whole FROM ${DOCKET} WHERE imported = ${edition.imported}`);
   const lists = listsOf(state, edition.imported);
