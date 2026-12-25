@@ -26,7 +26,11 @@ const isOnlyLocked = (own: RestorableTable | undefined): boolean => own?.exportC
 // A copy that states such a table in any way but as withheld would bring its rows, or its markers' keys, in the open.
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:xvmk0h — A source's records are exempt from purge and never leak
-function misfitOf(stated: TableStated, own: RestorableTable | undefined): Misfit | null {
+// Nobody here could read what a complete copy's parts hold of a table that isn't kept here, and a part that was opened is
+// let go, so such a copy waits as one with open rows of it does.
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+function misfitOf(kind: TeamCopyKind, stated: TableStated, own: RestorableTable | undefined): Misfit | null {
+  if (own === undefined && kind === "complete" && stated.class === "leaves_locked") return "table_unknown";
   if (isOnlyLocked(own) && stated.carried !== "none") return "table_only_locked";
   if (stated.carried === "rows") {
     if (own === undefined) return "table_unknown";
@@ -83,7 +87,7 @@ export function fitOf(
   const empty: { -readonly [K in keyof CopyRead["empty"][number]]: CopyRead["empty"][number][K] }[] = [];
   for (const stated of manifest.tables) {
     const key = keyOf(stated);
-    const why = seen.has(key) ? "table_repeated" : misfitOf(stated, here.get(key));
+    const why = seen.has(key) ? "table_repeated" : misfitOf(kind, stated, here.get(key));
     seen.add(key);
     if (why !== null) {
       misfits.push({ ...placeOf(stated), why });

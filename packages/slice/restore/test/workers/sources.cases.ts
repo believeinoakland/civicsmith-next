@@ -8,6 +8,7 @@ import { type ExportVerdict, fromBase64, verifyExport } from "@civicsmith/slice-
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { holding } from "@civicsmith/workers-test/copies";
 import {
+  beginRestoration,
   checkSourcePage,
   completeRestoration,
   judgeCopy,
@@ -160,6 +161,19 @@ export const Cases = casesObject({
         assert.deepEqual(others(), before);
       }
     },
+
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  "a complete copy whose parts hold a table this Civicsmith does not keep is refused and the table named": async (
+    s,
+    env,
+  ) => {
+    const copy = await complete(s, env, "later");
+    const w = await world(s, env, { name: "later-new" });
+    const { misfits } = await looked(w, readCopy, { manifest: textOf(copy) });
+    assert.deepEqual(misfits, [{ scope: "corpus", owner: PROBE, table: "giver", why: "table_unknown" }]);
+    const args = { manifest: textOf(copy), fingerprint: fingerprintOf(copy), reason: "Moved." };
+    refusedWith(await act(w, beginRestoration, args), "copy_misfits");
+  },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone

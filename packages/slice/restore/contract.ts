@@ -203,8 +203,8 @@ export type RangeOther = "range_other";
 /** A table as a copy states it, or as this Civicsmith declares it. */
 export type TableAt = { readonly scope: Scope; readonly owner: PackageName; readonly table: string };
 
-/** Why a table of a copy cannot be put back here: it carries rows, and this Civicsmith keeps no such table; its rows are
- *  of a later release's shape; it says it is rebuilt from others, and here nothing rebuilds it; its rows leave only
+/** Why a table of a copy cannot be put back here: it carries rows, or a complete copy has it in its parts, and this
+ *  Civicsmith keeps no such table; its rows are of a later release's shape; it says it is rebuilt from others, and here nothing rebuilds it; its rows leave only
  *  locked here (`leaves_locked`), and the copy states that it carries them open, or what they are rebuilt from, so that
  *  none of them, and no marker of one, is taken from it (`table_only_locked`); or the copy states it twice. A copy that
  *  a later release took waits for this one to be updated. */
