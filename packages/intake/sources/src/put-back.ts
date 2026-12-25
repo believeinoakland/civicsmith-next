@@ -1,6 +1,7 @@
 // What an opened part of a team's copy puts back of sources, beside what is held here. One of its rows that can't be read
 // is left out and counted. What is held afterwards is the same however often, and in whatever order, parts are opened.
 import { arrivalNamed } from "@civicsmith/intake-capture";
+import { itemLetGo } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { isCutBack } from "@civicsmith/kernel-provenance";
 import type { LockedRow, Row, SqlValue, Statement, TableDeclaration, Transaction } from "@civicsmith/kernel-store";
@@ -32,13 +33,17 @@ import { documentsOf, tell } from "./telling.ts";
 import { json, jsonOrNull, msOf, written } from "./values.ts";
 import { governing, itemOf, senderHeld } from "./view.ts";
 
+/** Why what an entry was learned from isn't put back: an item of it is known only to have been expunged; or it couldn't
+ *  be read, and an update may bring it. */
+type Unheld = "expunged" | "unread";
+
 /** One putting back: the instant the part was opened, and the sources of whom it brought anything new. */
 type Putting = {
   readonly state: SourcesState;
   readonly tx: Transaction;
   readonly opened: Instant;
   readonly touched: Set<string>;
-  readonly refused: Set<string>;
+  readonly unheld: ReadonlyMap<string, Unheld>;
 };
 type Put = (putting: Putting, row: Row) => boolean;
 
@@ -232,13 +237,15 @@ const putReader: Put = ({ tx, touched }, row) => {
 };
 
 /** Puts back what an entry was learned from. An item the inbox doesn't hold would read as one that every member could
- *  see, so where one is none of what the entry was learned from is put back, and its recorder and readers alone see
- *  it. */
+ *  see, as one that was cleared here was. So where one is neither held nor cleared, none of what the entry was learned
+ *  from is put back, and its recorder and readers alone see it; it counts as unread with the item, and is read once that
+ *  is. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-const putLearnedFrom: Put = ({ tx, refused, touched }, row) => {
+const putLearnedFrom: Put = ({ tx, unheld, touched }, row) => {
   const entry = entryHere(tx, row.entry);
   if (entry === undefined) return false;
-  if (refused.has(String(row.entry))) return true;
+  const why = unheld.get(String(row.entry));
+  if (why !== undefined) return why === "expunged";
   const known = sql`SELECT 1 FROM ${LEARNED_FROM} WHERE entry = ${row.entry ?? null} AND given = ${row.given ?? null}`;
   if (addNew(tx, LEARNED_FROM, known, row)) touched.add(String(entry.source));
   return true;
@@ -385,13 +392,21 @@ const EACH: readonly (readonly [TableDeclaration, (row: Row) => boolean, Put])[]
   [READING, R.isReading, putReading],
 ];
 
-/** The entries of which a part names something they were learned from that isn't held: an item in no part put back. */
-const unheldIn = (state: SourcesState, rows: readonly Row[]): Set<string> =>
-  new Set(
-    rows
-      .filter(({ given }) => String(given).startsWith("INBX-") && itemOf(state, String(given)) === null)
-      .map(({ entry }) => String(entry)),
-  );
+/** The entries of which a part names an item they were learned from that is neither held nor was cleared here, and why:
+ *  the inbox has put back what it can of the same part by now, which holds each item that its rows of sources name. */
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+function unheldIn(state: SourcesState, rows: readonly Row[]): ReadonlyMap<string, Unheld> {
+  const unheld = new Map<string, Unheld>();
+  for (const { entry, given } of rows) {
+    const item = String(given);
+    if (!item.startsWith("INBX-") || itemOf(state, item) !== null) continue;
+    const why = itemLetGo(state.given.inbox, item as Id<string>);
+    if (why === "cleared") continue;
+    if (why === null) unheld.set(String(entry), "unread");
+    else if (!unheld.has(String(entry))) unheld.set(String(entry), why);
+  }
+  return unheld;
+}
 
 /** Who gives each arrival of some documents now, by whichever statement governs. */
 const giversNow = (state: SourcesState, documents: ReadonlySet<string>): ReadonlyMap<string, readonly string[]> =>
@@ -413,8 +428,8 @@ export function putBack(state: SourcesState, rows: readonly LockedRow[], opened:
   return state.write(null, (tx) => {
     const rungs = new Map([...sources].map((source) => [String(source), rungOnAll(state, String(source))]));
     const gave = giversNow(state, documents);
-    const refused = unheldIn(state, ofTable(LEARNED_FROM));
-    const putting: Putting = { state, tx, opened, touched: new Set(), refused };
+    const unheld = unheldIn(state, ofTable(LEARNED_FROM));
+    const putting: Putting = { state, tx, opened, touched: new Set(), unheld };
     const read = EACH.flatMap(([table, isOne, put]) =>
       ofTable(table)
         .filter(isOne)
