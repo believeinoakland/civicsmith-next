@@ -56,7 +56,7 @@ export const fileCitation: typeof C.fileCitation = (hold, open, ctx, source, why
     page_at: null,
     letter: null,
     letter_by: null,
-    lowered: 0,
+    kept: null,
     unprotected: 0,
     fetched: 0,
     public: Number(address !== null),

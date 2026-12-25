@@ -1,8 +1,9 @@
-// What others have of a document: what was cut or made from it is told what it becomes as it comes once more, so that a
-// purge of it, which nothing here is told of, leaves them that.
+// What others have of a document: what was cut or made from it is told what it becomes as it changes, so that a purge of
+// it, which nothing here is told of, leaves them that.
+import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type ArrivalRow, arrivalOf, cutFromCopy, isOwnCopy } from "./arrivals.ts";
-import { gradeHeld, gradeOfArrival } from "./grade.ts";
+import { type ArrivalRow, arrivalOf, cutFromCopy, isOwnCopy, type Way } from "./arrivals.ts";
+import { gradeHeld, settled, waysOf, waysOfArrival } from "./grade.ts";
 import { isPublic } from "./holding.ts";
 import { nextOf, putChanged, putDue, runIn, type State } from "./state.ts";
 import { ABOVE, ARRIVAL, COURSE } from "./tables.ts";
@@ -26,15 +27,12 @@ function madeBelow(state: State, document: string, areFiles: boolean): readonly 
 /** Writes to an arrival what it has of the document it was cut from or served with, as that stands now. */
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 function keepNow(state: State, tx: Transaction, one: ArrivalRow): void {
-  const graded = gradeOfArrival(state, null, one);
-  if (graded === null) return;
-  const { letter, by, lowered, unprotected } = graded;
+  const ways = waysOfArrival(state, one);
+  if (ways.length === 0) return;
   const fromCopy = one.came === "unpacked" ? Number(cutFromCopy(state, one)) : null;
-  runIn(
-    tx,
-    sql`UPDATE ${ARRIVAL} SET letter = ${letter}, letter_by = ${by}, lowered = ${Number(lowered)}, unprotected = ${Number(unprotected)}, from_copy = ${fromCopy} WHERE arrival = ${one.arrival}`,
-  );
+  runIn(tx, sql`UPDATE ${ARRIVAL} SET kept = ${textOf(ways)}, from_copy = ${fromCopy} WHERE arrival = ${one.arrival}`);
 }
+const textOf = (ways: readonly Way[]): string => canonicalJson(ways as unknown as JsonValue);
 const keepPublic = (tx: Transaction, one: ArrivalRow): void =>
   void runIn(tx, sql`UPDATE ${ARRIVAL} SET public = 1 WHERE arrival = ${one.arrival}`);
 
@@ -47,6 +45,23 @@ export function keepForOthers(state: State, tx: Transaction, document: string): 
     // A copy, and the part of a register's file, have the letter that this one had as they were made.
     if (one.came === "unpacked" || one.came === "with_page") keepNow(state, tx, one);
   }
+  // Of whatever rests on an arrival of it, at any depth, the mark it has now is kept, and not whose arrival it was.
+  for (const row of state.rows(sql`SELECT * FROM ${ARRIVAL} WHERE instr(kept, ${document}) > 0`)) {
+    const { arrival, kept } = arrivalOf(row);
+    const ways = (kept ?? []).map((way) => (way.asked?.document === document ? settled(state, way) : way));
+    runIn(tx, sql`UPDATE ${ARRIVAL} SET kept = ${textOf(ways)} WHERE arrival = ${arrival}`);
+  }
+}
+
+/** Takes a document about to change, and answers what tells each file cut from it, once it has, on what its letter now
+ *  rests, and whether it is of a copy of the team's. */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+export function changing(state: State, document: string): (tx: Transaction) => void {
+  const now = () => `${isOwnCopy(state, document)} ${textOf(waysOf(state, document))}`;
+  const before = now();
+  return (tx) => {
+    if (now() !== before) for (const one of madeBelow(state, document, true)) keepNow(state, tx, one);
+  };
 }
 
 /** Takes a document about to come once more, and answers what is written once it has: a letter that became better, its
@@ -58,9 +73,9 @@ export function comingAgain(
   document: string,
 ): (tx: Transaction, of: Pick<ArrivalRow, "arrival" | "at">) => void {
   const letterOf = (one: string) => gradeHeld(state, null, one).letter;
-  const [wasPublic, wasCopy, letter] = [isPublic(state, document), isOwnCopy(state, document), letterOf(document)];
-  // Nothing betters the highest letter here, and what is no copy of the team's never becomes one.
-  const files = letter === "C" || wasCopy ? madeBelow(state, document, true) : [];
+  const [wasPublic, tell] = [isPublic(state, document), changing(state, document)];
+  // Nothing betters the highest letter here.
+  const files = letterOf(document) === "C" ? madeBelow(state, document, true) : [];
   const before = new Map([document, ...files.map((one) => one.document)].map((one) => [one, letterOf(one)]));
   return (tx, { arrival, at }) => {
     for (const [one, was] of before) {
@@ -73,8 +88,7 @@ export function comingAgain(
       putChanged(tx, one);
       putDue(tx, one);
     }
-    if (letterOf(document) < letter || (wasCopy && !isOwnCopy(state, document)))
-      for (const one of files) keepNow(state, tx, one);
+    tell(tx);
     if (!wasPublic && isPublic(state, document))
       for (const one of madeBelow(state, document, false)) keepPublic(tx, one);
   };

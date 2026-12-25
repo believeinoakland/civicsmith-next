@@ -41,14 +41,15 @@ A change keeps these:
 - `observed.ts` alone turns what was observed into what a row of `arrival` states; `arrivals.ts` reads the rows.
 - `ways.ts` tells how a document came (its arrivals, fetches and observations, and what stands at an address), `brought.ts` who captured it, what for and what was done to it, `facts.ts` what is told of it whole and what others state of it, `feeds.ts` the two feeds, and `waiting.ts` keeps what waits outside the record and arms the alarm.
 - `holding.ts` says whom a document is limited to and who holds it, and limits, opens and hands on; `below.ts` tells what was cut or made from a document what it becomes as it comes once more, or is removed; `forgetting.ts` removes a document; `cutting.ts` cuts an address back; `readings.ts` has the export's readings and the rebuild.
-- `grade.ts` works a letter out at each reading, from the arrivals. A row keeps what a member or an edition put on it, and what another document gave it, which is read only once that one is gone.
+- `grade.ts` works a letter out at each reading, from the arrivals. A row keeps what a member or an edition put on it, and, in `kept`, the ways in on which the letter that another document gives it may rest, read only once that one is gone.
 
 Rules for a change:
 
 - `kernel/provenance` judges what was observed only as it records it, when a document is written already. So `judgeObserved` judges it beforehand by the same rules, those of its `ObservationMalformed`: a change there is made here too. What gets past it throws.
 - Provenance builds a cut file's chain on the way its archive lies least deep, and `depthOf` counts so.
 - An archive may hold itself, at any depth, so whatever goes up from a file to its archives keeps which it has passed.
-- Whatever else comes to rest on the document an arrival names in `from_document` must be written to that arrival by `below.ts` too, as it changes and as that document is removed (`comingAgain`, `keepForOthers`), or it is lost once that one is expunged or purged.
+- Whatever else comes to rest on the document an arrival names in `from_document` must be written to that arrival by `below.ts` too, as it changes and as that document is removed (`comingAgain`, `changing`, `keepForOthers`), or it is lost once that one is expunged or purged.
+- A mark of a paid result is told to nobody here as it is made. So `kept` keeps which arrivals it may be made of, and `PaidReader` is asked of them at each reading, after a purge too. An expunging settles them, and leaves no arrival named.
 - What is owed over an arrival is owed over the document's latest receipt, so an arrival goes without a receipt of its own only where that latest one states the same.
 - A new place that keeps an address, an arrival at another address included, is reached by `cutting.ts`, or a mark of a paid result leaves it whole there.
 - Every list a member pages through takes its positions from `placeShown`, in one numbering, since the record hides one for each package: a new list goes last in `LISTS`.
