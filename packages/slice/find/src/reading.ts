@@ -7,6 +7,7 @@ import {
   INFORMATION_ID,
   type InformationState,
 } from "@civicsmith/intake-capture";
+import { areSetAside } from "@civicsmith/intake-review";
 import { type Id, type Instant, type ObjectTypeName, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { authoritiesHeld } from "@civicsmith/kernel-provenance";
 import { type BundleView, type ProjectorPlace, projectedBundle, type StateName } from "@civicsmith/kernel-record";
@@ -68,13 +69,14 @@ const captureOf = (view: BundleView): Sha256Hex | null =>
 /** What is held now of each document, `null` for one that is held no more. */
 // canon:421g38 — A source's address and authority are searchable
 export function documentsHeld(state: FindState, ids: readonly Id<string>[]): readonly (DocumentHeld | null)[] {
-  const { projector, capturing, provenance } = state.given;
+  const { projector, capturing, reviewing, provenance } = state.given;
   return [...inGroups(ids, DOCUMENTS_AT_ONCE)].flatMap((group) => {
     const views = group.map((id) => {
       const read = projectedBundle(projector, { scope: "corpus" }, id);
       return read.ok ? read.value : null;
     });
     const facts = documentFacts(capturing, group);
+    const aside = areSetAside(reviewing, group);
     const captured = views.flatMap((view) => {
       const capture = view === null ? null : captureOf(view);
       return view === null || capture === null ? [] : [{ document: view.id, capture }];
@@ -83,7 +85,7 @@ export function documentsHeld(state: FindState, ids: readonly Id<string>[]): rea
     const authorities = new Map(captured.map(({ document }, n) => [document, said[n] ?? null]));
     return group.map((id, n) => {
       const [view, told] = [views[n] ?? null, facts[n] ?? null];
-      return view === null || told === null ? null : heldOf(view, told, authorities.get(id) ?? null);
+      return view === null || told === null ? null : heldOf(view, told, aside[n] === true, authorities.get(id) ?? null);
     });
   });
 }
@@ -91,6 +93,7 @@ export function documentsHeld(state: FindState, ids: readonly Id<string>[]): rea
 const heldOf = (
   view: BundleView,
   told: DocumentFacts,
+  setAside: boolean,
   authority: ReturnType<typeof authoritiesHeld>[number],
 ): DocumentHeld => ({
   document: view.id,
@@ -100,7 +103,7 @@ const heldOf = (
   site: siteOf(told.address),
   authority: authority?.status === "determined" ? authority.issuer : null,
   state: told.state,
-  setAside: told.setAside,
+  setAside,
   entered: told.entered,
   changed: view.promotedAt,
 });

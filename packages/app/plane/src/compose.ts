@@ -14,7 +14,8 @@ import {
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
-import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture, waitingFiles } from "@civicsmith/intake-capture";
+import { CAPTURE_PACKAGE, captureHold, INFORMATION, startCapture, waitingFiles } from "@civicsmith/intake-capture";
+import { CAPTURED_FILES_PACKAGE, fileHold, rawFiles, startCapturedFiles } from "@civicsmith/intake-captured-files";
 import { FETCH_PACKAGE, startFetch } from "@civicsmith/intake-fetch";
 import {
   captureReader,
@@ -27,7 +28,7 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
-import { GATHERING_PACKAGE, startGathering } from "@civicsmith/intake-gathering";
+import { GATHERING_ITEMS, GATHERING_PACKAGE, startGathering } from "@civicsmith/intake-gathering";
 import { INBOX_PACKAGE, SOURCES_ITEMS, startInbox, waitingFile } from "@civicsmith/intake-inbox";
 import {
   INTERPRETATION_PACKAGE,
@@ -48,11 +49,12 @@ import {
 import { SOURCES_PACKAGE, sourceReader, startSources } from "@civicsmith/intake-sources";
 import { registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civicsmith/intake-text";
 import {
-  CAPTURE_ITEMS,
   heldInConfidence,
   type RestingReader,
+  registerPublishedReader,
   registerRestingReader,
   startWithholding,
+  WITHHOLDING_ITEMS,
   WITHHOLDING_PACKAGE,
 } from "@civicsmith/intake-withholding";
 import {
@@ -199,7 +201,12 @@ import {
   restingReader as contradictionResting,
   startContradiction,
 } from "@civicsmith/slice-contradiction";
-import { CONTRADICTION_ITEMS, CONTRADICTION_WORK } from "@civicsmith/slice-contradiction-acts";
+import {
+  CONTRADICTION_ACTS_PACKAGE,
+  CONTRADICTION_ITEMS,
+  CONTRADICTION_WORK,
+  startContradictionActs,
+} from "@civicsmith/slice-contradiction-acts";
 import {
   DOCKET_ITEMS,
   DOCKET_PACKAGE,
@@ -258,6 +265,7 @@ import {
 import {
   casesResting,
   PUBLICATION_PACKAGE,
+  publishedPlaces,
   readPosition,
   restingDocuments,
   startPublication,
@@ -345,7 +353,14 @@ import {
   registerPartyReader,
   startContracts,
 } from "@civicsmith/substrate-contracts";
-import { bindingResolver, rosterSource } from "@civicsmith/substrate-datasets";
+import {
+  bindingResolver,
+  DATASETS_PACKAGE,
+  registerHypothesisTest as datasetsHypotheses,
+  datasetsResting,
+  rosterSource,
+  startDatasets,
+} from "@civicsmith/substrate-datasets";
 import {
   ENTITIES_PACKAGE,
   entitiesResting,
@@ -418,6 +433,7 @@ import {
   startOrganisations,
   TIE_ITEMS,
 } from "@civicsmith/substrate-organisations";
+import { PATTERNS_PACKAGE, startPatterns } from "@civicsmith/substrate-patterns";
 import {
   PEOPLE_PACKAGE,
   peopleOutside,
@@ -764,6 +780,53 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       signingKey: env.SIGNING_KEY,
     }),
   );
+  const keyOf: FileKeyReader = (files, digest) =>
+    files === "derived"
+      ? fileKey(bound.name, files, digest, FILE_SAFETY_PACKAGE.name)
+      : fileKey(bound.name, files, digest);
+  const keeping = kept(startCapturedFiles({ ...holds(CAPTURED_FILES_PACKAGE), files: filesOf("captured") }));
+  const capturing = kept(
+    startCapture({
+      ...holds(CAPTURE_PACKAGE),
+      ...common,
+      fileHold: fileHold(keeping),
+      record: recordOf(CAPTURE_PACKAGE, [INFORMATION]),
+      provenance,
+      attesting,
+    }),
+  );
+  /** What the three packages that work on captured documents are given, and no other is. */
+  const documents = { fileHold: fileHold(keeping), capturing, captureHold: captureHold(capturing), provenance, looks };
+  const gathering = kept(
+    startGathering({
+      ...holds(GATHERING_PACKAGE),
+      ...common,
+      ...documents,
+      record: recordOf(GATHERING_PACKAGE),
+      items: itemsOf(GATHERING_PACKAGE, GATHERING_ITEMS),
+      fetching,
+      signIns,
+      largeArchives:
+        fleet.archives === null ? null : { worker: fleet.archives, keyOf: (capture) => keyOf("captured", capture) },
+    }),
+  );
+  const reviewing = kept(
+    startReview({
+      ...holds(REVIEW_PACKAGE),
+      ...common,
+      ...documents,
+      derived: derivedOf(REVIEW_PACKAGE),
+      record: recordOf(REVIEW_PACKAGE),
+      fetching,
+      attesting,
+      gathering,
+      linksTo: linksTo(ties),
+      systemOf: profiles.systemOf,
+      systemKnown: profiles.systemKnown,
+    }),
+  );
+  reviewingMade = reviewing;
+  kept(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
   // Each keeps something of a document and removes it as the document goes: until all have said how, none is removed.
   const forgetters = [
     FILE_SAFETY_PACKAGE,
@@ -775,86 +838,29 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     FIND_PACKAGE,
     STANDING_PACKAGE,
   ].map(({ name }) => name);
-  const restingPackages = RESTING.map(({ name }) => name);
-  const capturing = kept(
-    startCapture({
-      ...holds(CAPTURE_PACKAGE),
-      ...common,
-      files: filesOf("captured"),
-      derived: derivedOf(CAPTURE_PACKAGE),
-      record: recordOf(CAPTURE_PACKAGE, [INFORMATION]),
-      items: itemsOf(CAPTURE_PACKAGE, CAPTURE_ITEMS),
-      provenance,
-      fetching,
-      attesting,
-      signIns,
-      looks,
-      linksTo: linksTo(ties),
-      systemOf: profiles.systemOf,
-      systemKnown: profiles.systemKnown,
-      redactor,
-      forgetters,
-      resting: restingPackages,
-    }),
-  );
-  const gathering = kept(
-    startGathering({
-      ...holds(GATHERING_PACKAGE),
-      ...common,
-      record: recordOf(GATHERING_PACKAGE),
-      provenance,
-      fetching,
-      signIns,
-      looks,
-      capturing,
-    }),
-  );
-  const reviewing = kept(
-    startReview({
-      ...holds(REVIEW_PACKAGE),
-      ...common,
-      derived: derivedOf(REVIEW_PACKAGE),
-      record: recordOf(REVIEW_PACKAGE),
-      provenance,
-      fetching,
-      attesting,
-      looks,
-      capturing,
-      gathering,
-      linksTo: linksTo(ties),
-      systemOf: profiles.systemOf,
-      systemKnown: profiles.systemKnown,
-    }),
-  );
-  reviewingMade = reviewing;
-  kept(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
   const withholding = kept(
     startWithholding({
       ...holds(WITHHOLDING_PACKAGE),
       ...common,
+      ...documents,
       record: recordOf(WITHHOLDING_PACKAGE),
-      provenance,
+      items: itemsOf(WITHHOLDING_PACKAGE, WITHHOLDING_ITEMS),
       attesting,
-      looks,
-      capturing,
       gathering,
       reviewing,
       redactor,
       forgetters,
-      resting: restingPackages,
+      resting: RESTING.map(({ name }) => name),
     }),
   );
-  const keyOf: FileKeyReader = (files, digest) =>
-    files === "derived"
-      ? fileKey(bound.name, files, digest, FILE_SAFETY_PACKAGE.name)
-      : fileKey(bound.name, files, digest);
   const safety = kept(
     startFileSafety({
       ...holds(FILE_SAFETY_PACKAGE),
       ...common,
+      keeping,
       capturing,
       withholding,
-      raw: rawFiles(capturing),
+      raw: rawFiles(keeping),
       derived: derivedOf(FILE_SAFETY_PACKAGE),
       keyOf,
       scanner: fleet.scanner,
@@ -1052,13 +1058,23 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contracts,
     }),
   );
+  const datasets = kept(
+    startDatasets({
+      ...holds(DATASETS_PACKAGE),
+      ...common,
+      record: recordOf(DATASETS_PACKAGE),
+      time,
+      obligations,
+      captures: captureReader(safety),
+    }),
+  );
   const analysis = kept(
     startAnalysis({
       ...dimensional(ANALYSIS_PACKAGE, ANALYSIS_WORK_KINDS),
       ...common,
+      datasets,
       time,
       money,
-      organisations,
       obligations,
       norms,
       bindings,
@@ -1067,6 +1083,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
     }),
   );
+  kept(startPatterns({ ...holds(PATTERNS_PACKAGE), ...common, record: recordOf(PATTERNS_PACKAGE), time, obligations }));
 
   // ---- the slices ----
 
@@ -1091,7 +1108,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     team,
     projects: owners,
     captures: digests,
-    containers: archivesHolding({ provenance, capturing, digests }),
+    containers: archivesHolding({ provenance, capturing, gathering, digests }),
   });
   const publication = kept(
     startPublication({
@@ -1206,6 +1223,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       dimension: dimensionOf(CONTRADICTION_PACKAGE),
       opener: kept(bindQuestionOpener(citing, CONTRADICTION_PACKAGE.name)),
       inquiries,
+      reading,
+      citing,
       contents,
       withholding,
       text,
@@ -1213,6 +1232,19 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
       money,
       norms,
+    }),
+  );
+  kept(
+    startContradictionActs({
+      ...holds(CONTRADICTION_ACTS_PACKAGE),
+      ...common,
+      contradictions,
+      inquiries,
+      reading,
+      contents,
+      withholding,
+      entities,
+      money,
     }),
   );
   const steps = kept(
@@ -1256,6 +1288,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(FOLLOWING_PACKAGE, [FOLLOW_BUNDLE]),
       work: workOf(FOLLOWING_PACKAGE, [FOLLOW_WORK]),
       items: itemsOf(FOLLOWING_PACKAGE, FOLLOWING_ITEMS),
+      acts: operating,
       operating,
       entities,
       time,
@@ -1277,7 +1310,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       work: workOf(REGISTERS_PACKAGE, [REGISTER_WORK]),
       items: itemsOf(REGISTERS_PACKAGE, REGISTERS_ITEMS),
       secrets: kept(bindSecretsPackage(credentials.sealed, REGISTERS_PACKAGE.name, [ALERT_KEY])),
-      operating,
+      acts: operating,
       contents,
       following,
       entities,
@@ -1296,8 +1329,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       files: filesOf("imported"),
       record: recordOf(IMPORT_PACKAGE),
       items: itemsOf(IMPORT_PACKAGE, IMPORT_ITEMS),
-      operating,
-      inquiries,
+      acts: operating,
+      reading,
       bias,
       publication,
       team,
@@ -1455,6 +1488,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [JUDGMENTS_PACKAGE.name]: proceedingsResting(judgments),
     [CONTRACTS_PACKAGE.name]: contractsResting(contracts, wholeNow),
     [OBLIGATIONS_PACKAGE.name]: dutiesResting(obligations, wholeNow),
+    [DATASETS_PACKAGE.name]: datasetsResting(datasets, common.hidden, stands),
     [ANALYSIS_PACKAGE.name]: analysesResting(analysis, common.hidden, stands),
     [PUBLICATION_PACKAGE.name]: casesResting(publication, digests),
     [OPERATIONS_PACKAGE.name]: actsResting(operating),
@@ -1468,6 +1502,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
+  // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+  kept(registerPublishedReader(withholding, publishedPlaces(publication)));
 
   kept(registerPurposeWords(interpreting, purposeWordsReader(reading)));
   kept(registerCited(contents, citedReader(reading)));
@@ -1483,6 +1519,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => moneyHypotheses(money, isHypothesis),
     () => organisationsHypotheses(organisations, isHypothesis),
     () => obligationsHypotheses(obligations, isHypothesis),
+    () => datasetsHypotheses(datasets, isHypothesis),
     () => analysisHypotheses(analysis, isHypothesis),
     () => registerOverlapKinds(ties, [...overlapKinds(organisations), ...Object.values(eventKinds(time).roles)]),
     () => registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]),
@@ -1495,11 +1532,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerMoneyReader(contracts, contractMoneyReader(money)),
     () => registerLineReader(money, lineReader(organisations)),
     () => moneyPositions(money, position),
-    () => registerBindingResolver(money, bindingResolver(analysis)),
+    () => registerBindingResolver(money, bindingResolver(datasets)),
     () => organisationsPositions(organisations, position),
     () => checksPositions(checks, position),
     () => registerBindingReader(people, bindingReader(obligations)),
-    () => registerRosterSource(organisations, "analysis", rosterSource(analysis)),
+    () => registerRosterSource(organisations, "datasets", rosterSource(datasets)),
     () => registerSourceReader(people, sourceReader(sources)),
     () => registerCommitmentsReader(bindings, commitmentsReader(obligations)),
     () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)),
@@ -1589,7 +1626,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     time,
     calendar,
     looks,
+    keeping,
     capturing,
+    gathering,
+    reviewing,
     acquiring,
     contents,
     bias,

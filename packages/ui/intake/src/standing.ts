@@ -46,7 +46,7 @@ const underWay = ({ state: stands, outstanding }: CaptureRequest): boolean =>
   (stands === "captured" && outstanding > 0);
 
 function asker({ askedBy }: CaptureRequest, me: string): View {
-  if (askedBy.by !== "member") return said(codeWord("capture.asked-by.by", askedBy.by));
+  if (askedBy.by !== "member") return said(codeWord("gathering.asked-by.by", askedBy.by));
   return askedBy.member === me
     ? said("screen.add.asked-by-you")
     : said({ key: "screen.add.asked-by", values: { member: askedBy.member } });
@@ -62,7 +62,7 @@ function requested(view: Adding, one: CaptureRequest): View {
     mark: withIcon(MARKS[stands]),
     words: strong(identifier(address)),
     beneath: [
-      said(codeWord("capture", stands)),
+      said(codeWord("gathering", stands)),
       asker(one, view.me?.member ?? ""),
       moment(asked),
       until === null ? null : together(said("screen.intake.until"), called(" "), moment(until)),

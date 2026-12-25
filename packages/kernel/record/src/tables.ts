@@ -16,7 +16,8 @@ function table(declared: Parameters<typeof declareTable>[0]): TableDeclaration {
 
 /** The live record: one row per bundle not deleted, naming its live version, the producing team its creation wrote,
  *  whether a member has authored any live version of it, its pending annotations as its last write left them, and its
- *  re-evaluation flag. */
+ *  re-evaluation flag; and, once notes of its edges were cut (`cutEdgeNotes`), which edges mechanical writes alone had
+ *  made by then, which the versions no longer tell: by their places in the version live at the cut, as JSON. */
 export const BUNDLES = table({
   name: "bundles",
   mode: "mutable",
@@ -36,12 +37,14 @@ export const BUNDLES = table({
         sql`CREATE TRIGGER ${t}_purged AFTER DELETE ON ${t} WHEN NOT EXISTS (SELECT 1 FROM ${REMOVED} AS r WHERE r.bundle = OLD.id) BEGIN INSERT INTO ${PURGED} (bundle, project) VALUES (OLD.id, OLD.project); END`,
       ],
     },
+    { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN machine_edges TEXT`] },
   ],
 });
 
 /** Every version a bundle has had, live or kept as a diverged branch, in the order written: its base, how and by whom
  *  it was written, its instant and stamp, its files (path, how held, digest and size, as JSON), the path of the one
- *  stated to be the captured original, the branches it resolved, and a re-evaluation's note. */
+ *  stated to be the captured original, the branches it resolved, and a re-evaluation's note. Its place is `seq`, never
+ *  `write_order`: a version of which a note was cut stands again as a row added later. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const VERSIONS = table({
   name: "versions",

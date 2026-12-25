@@ -1541,6 +1541,15 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **675** [The worlds of docket, import, case-drafts, steps and standing take the starter of acquisition's family](rulings/675.md). 25 December, a session, under Bob's delegation
 - **676** [Find tells a flag's expunged note before `slice/watches` does](rulings/676.md). 25 December, a session, under Bob's delegation
 - **677** [`slice/question-reading` and `slice/citing` are started before their code moves, and tests start inquiry's family by one starter](rulings/677.md). 25 December, a session, under Bob's delegation
+- **678** [`slice/case-preparation` is divided into three: `slice/case-evidence`, `slice/case-checks` and `slice/case-preparation`](rulings/678.md). 25 December, a session, under Bob's delegation
+- **679** [`slice/action` is divided into four: `slice/action-keeping`, `slice/action`, `slice/litigation-holds` and `slice/action-dates`](rulings/679.md). 25 December, a session, under Bob's delegation
+- **680** [`substrate/analysis` is three packages in code: `substrate/datasets`, `substrate/analysis` and `substrate/patterns`](rulings/680.md). 25 December, a session, under Bob's delegation
+- **681** [The users of inquiry's family take the handle of the package each item will come from, and a conclusion on what became a hunch is refused already](rulings/681.md). 25 December, a session, under Bob's delegation
+- **682** [`slice/case-signing` publishes while its signer is there, and keeps what tells of a withheld source by digest](rulings/682.md). 25 December, a session, under Bob's delegation
+- **683** [`slice/determinations` is cut in two, with `slice/success-records` above it, and what fell and was put back waits for a look](rulings/683.md). 25 December, a session, under Bob's delegation
+- **684** [The ties of a step's product stand in its row, and each is taken back by whoever made it](rulings/684.md). 25 December, a session, under Bob's delegation
+- **685** [`slice/contradiction-acts` is started before its code moves, and tests start contradiction's family by one starter](rulings/685.md). 25 December, a session, under Bob's delegation
+- **686** [In `slice/escalation` a reply waits until a judgment names it, and an escalation has two endings](rulings/686.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

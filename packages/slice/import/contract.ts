@@ -68,8 +68,7 @@ import type { Bias, LensFingerprint } from "@civicsmith/slice-bias";
 import type { CaseDocument, FindingRole, LensStatement } from "@civicsmith/slice-case-document";
 import type { AcceptedWork, CaseCalculation } from "@civicsmith/slice-case-facts";
 import type { Manifest } from "@civicsmith/slice-case-judging";
-import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
-import type { Operating } from "@civicsmith/slice-operations";
+import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type { DeletionGround, DocketEntry, EntryBody, EntryDay, OrderRef } from "@civicsmith/slice-public-docket";
 import type {
   MatterStake,
@@ -80,8 +79,8 @@ import type {
   TeamIdentity,
 } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
-import type { AcceptedFindingReader } from "@civicsmith/slice-question-reading";
-import type { Behind, PauseNow } from "@civicsmith/slice-standing-acts";
+import type { AcceptedFindingReader, QuestionReading } from "@civicsmith/slice-question-reading";
+import type { Behind, PauseNow, StandingActs } from "@civicsmith/slice-standing-acts";
 import type {
   CalculationCheck,
   CaseCheck,
@@ -225,10 +224,11 @@ export type Importing = Branded<object, "Importing">;
 /** What import is given at startup: its store handle; the files of imported cases, which no other package is given; its
  *  holds on ops, the record, the scheduler and the catalog of items, bound with `IMPORT_ITEMS`; the handles of fetch,
  *  capture, gathering (which files a case's documents), review (a document the team holds), withholding (which tells
- *  what was expunged), file safety, provenance, operations, inquiry, bias and the published record; the readers of the
- *  contribute capability, of active members, and of a caller's place in a project; the reader of this team's own slug,
- *  by which a case in its name is known; of the lawful demands its jurisdiction profiles list; and of the name of a
- *  bias statement's subject; the clock and the randomness. */
+ *  what was expunged), file safety, provenance, standing acts (which tells whether unattended fetching is paused),
+ *  `slice/question-reading`, bias and the published record; the readers of the contribute capability, of active
+ *  members, and of a caller's place in a project; the reader of this team's own slug, by which a case in its name is
+ *  known; of the lawful demands its jurisdiction profiles list; and of the name of a bias statement's subject; the
+ *  clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ImportStart = {
   readonly store: PackageStore;
@@ -244,8 +244,8 @@ export type ImportStart = {
   readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
   readonly provenance: Provenance;
-  readonly operating: Operating;
-  readonly inquiries: Inquiries;
+  readonly acts: StandingActs;
+  readonly reading: QuestionReading;
   readonly bias: Bias;
   readonly publication: Publication;
   readonly contribute: ContributeReader;
@@ -309,12 +309,11 @@ export type ImportConsumer =
 
 /** Takes what import is given; registers with the record `IMPORTED_EDITION_ID` as a kind of row, held from when the
  *  edition is, its expunging notwithstanding, and seen by every member and the assistant, so that a leg on one always
- *  resolves and a cascade starts from it; with
- *  fetch, and with provenance, what a bringing in and a docket watch cover, and that every member may see each; with
- *  inquiry the reader of accepted findings (`acceptedFindings`); registers
- *  its consumers and its producer of items; provides every op below; and returns the handle, or refuses. A file store
- *  that is not of imported files is a defect and throws. Called once by the composition root, at startup, which then
- *  fills the slot of `registerProjects`.
+ *  resolves and a cascade starts from it; with fetch, and with provenance, what a bringing in and a docket watch cover,
+ *  and that every member may see each; with `slice/question-reading` the reader of accepted findings
+ *  (`acceptedFindings`); registers its consumers and its producer of items; provides every op below; and returns the
+ *  handle, or refuses. A file store that is not of imported files is a defect and throws. Called once by the
+ *  composition root, at startup, which then fills the slot of `registerProjects`.
  *
  *  Every op that looks admits a member's session and the assistant, which may read what is imported and says whose it
  *  is; every authored op, a session of a member who holds contribute, but for `stopWatching`, by which any member ends
@@ -780,7 +779,7 @@ export type MarkCounts = Readonly<Record<FindingResult, number | null>> & { read
  *  signed text has shown here (`unverified`), or `null`, which moves nothing and is never left unsaid; the withdrawal
  *  that covers this one; the publisher's deletion of it, which takes nothing from the copy held here; and when the
  *  docket was last read whole, `null` where it never was, when nothing seen says only that nobody looked. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 export type PublisherStanding = {
@@ -1571,7 +1570,7 @@ export type EntrySeen = {
 // canon:47afa3 — A withdrawal is not a correction
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type PublisherMove = {
   readonly entry: number | null;
   readonly key: EntryKey;
@@ -1961,11 +1960,11 @@ export const registerProjects: (importing: Importing, reader: ProjectsReader) =>
 
 // ---- for the packages below and above ----
 
-/** Takes the handle, and returns the reader of accepted findings that `startImport` registers with inquiry: in force
- *  only while an acceptance of that very edition is, and it is not suspended or its edition expunged; since when it
- *  stands so, or stands no longer; with the strength the edition published for it, which every finding accepted has,
- *  never what a lens or this team's bar makes of it. It answers `null` where none was ever accepted, and for what it
- *  can't read. */
+/** Takes the handle, and returns the reader of accepted findings that `startImport` registers with
+ *  `slice/question-reading`: in force only while an acceptance of that very edition is, and it is not suspended or its
+ *  edition expunged; since when it stands so, or stands no longer; with the strength the edition published for it,
+ *  which every finding accepted has, never what a lens or this team's bar makes of it. It answers `null` where none was
+ *  ever accepted, and for what it can't read. */
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
 // canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger

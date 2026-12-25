@@ -481,12 +481,12 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const low = await graded(w, "a.txt", "the minutes", "text/plain");
     const opened = value(await open(w, low.document));
-    assert.deepEqual([opened.size, opened.name, opened.mediaType], [11, "a.txt", "text/plain"]);
+    assert.deepEqual([opened.size, opened.name, opened.mediaType], [11, null, "text/plain"], "its source named none");
     assert.deepEqual(await collected(opened.bytes), bytesOf("the minutes"));
-    const high = await w.scanned("ann", "from a stranger");
+    const high = await w.scanned("ann", "from a stranger", { name: "a.txt" });
     for (const confirmed of [[], ["own_device"], ["macros_off"]] as const)
       refusedWith(await open(w, high, confirmed), "warnings_unconfirmed");
-    value(await open(w, high, BOTH));
+    assert.equal(value(await open(w, high, BOTH)).name, "a.txt");
     w.scanner.say("clamav", "bad", foundAs("Win.Test"));
     const bad = await w.scanned("ann", "bad");
     refusedWith(await open(w, bad, BOTH), "file_not_in_use", { why: "scan_hold" });

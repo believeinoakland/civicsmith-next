@@ -4,8 +4,8 @@
 // threat was found, or of which an engine warned, until two members, or a second engine, release it; grades how risky
 // a file is to open; shows a file as an inert view, one that waits in the inbox too, and as a copy rebuilt without its
 // active parts; says when the original opens; and keeps the outside tools a team chose. It keeps no record of who
-// opened, looked at or asked about which file. It is given the captured files as they are (`intake/capture`'s
-// `rawFiles`), and every other package reads captured bytes here, only once they are released. It changes nothing of a
+// opened, looked at or asked about which file. It is given the captured files as they are (`rawFiles` of
+// `intake/captured-files`), and every other package reads captured bytes here, only once they are released. It changes nothing of a
 // capture. It lives in the corpus.
 //
 // Everything is kept for a file of a document, never for bytes alone: two documents of the same bytes are judged apart,
@@ -41,6 +41,7 @@ import type {
   VerdictTool,
 } from "@civicsmith/fleet-file-scanner";
 import type { Capturing, DocumentNotInUse, FileAbsent, RawFiles } from "@civicsmith/intake-capture";
+import type { FileKeeping } from "@civicsmith/intake-captured-files";
 import type { ActiveMemberReader } from "@civicsmith/intake-fetch";
 import type { MayOpen, NotTheReceiver, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
@@ -177,9 +178,9 @@ export type OtherFiguresReader = (
  *  `fileKey` with the team's store given and, for a derived file, this package as its keeper. */
 export type FileKeyReader = (files: CapturedFiles | DerivedFiles, digest: Sha256Hex) => string;
 
-/** What file safety is given at startup: its store handle; capture's handle, and the captured files as they are, which
- *  no other package is given; the handle of withholding, by which it learns who may open a limited document, and
- *  forgets one expunged; its own space of the files the system derives (`kernel/store`'s `derived`), where views and
+/** What file safety is given at startup: its store handle; the captured files' own handle, and the files as they are,
+ *  which no other package is given; capture's handle; the handle of withholding, by which it learns who may open a
+ *  limited document, and forgets one expunged; its own space of the files the system derives (`kernel/store`'s `derived`), where views and
  *  copies are kept; the key of a file; the scanner's client, which answers `scanner-absent` where the team has none;
  *  its holds on ops, the record, the scheduler, the sealed secrets and the catalog of what is put before members, bound
  *  with `FILE_SAFETY_ITEMS`; provenance's handle; the readers of the contribute capability, of active members and of
@@ -188,6 +189,7 @@ export type FileKeyReader = (files: CapturedFiles | DerivedFiles, digest: Sha256
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export type FileSafetyStart = {
   readonly store: PackageStore;
+  readonly keeping: FileKeeping;
   readonly capturing: Capturing;
   readonly withholding: WithholdingActs;
   readonly raw: RawFiles;
@@ -210,11 +212,11 @@ export type FileSafetyStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what file safety is given; registers with capture `useReader`, for what the record does not ask about
- *  (`registerFileUse`), and `forgetDocument` (`registerDocumentForgetter`); registers its consumers and the producers
+/** Takes what file safety is given; registers with `intake/captured-files` `useReader`, for what the record does not ask
+ *  about (`registerFileUse`), and `forgetDocument` (`registerDocumentForgetter`); registers its consumers and the producers
  *  of `FILE_SAFETY_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition
- *  root, at startup, which then gives `useReader` to `kernel/record`, `captureReader` to `substrate/analysis` and
- *  `forgetWaiting` to `intake/sources`, and fills `registerWaitingFiles`.
+ *  root, at startup, which then gives `useReader` to `kernel/record`, `captureReader` to `substrate/datasets` and
+ *  `substrate/analysis` and `forgetWaiting` to `intake/sources`, and fills `registerWaitingFiles`.
  *
  *  `file-scan` takes up every file capture took in (`filesArrived`) at the firing its arrival wakes, scans it, unless
  *  capture gives it as not sound, when it reads `file_altered` unscanned, looks its addresses up with each tool of web
@@ -515,7 +517,7 @@ export const objectForUse: (
 export type CaptureUnknown = "capture_unknown";
 /** The capture holds more bytes than were asked for at most; the detail carries how many. */
 export type CaptureOver = "capture_over";
-/** Takes the handle, and returns the reader `substrate/analysis` is given (`AnalysisStart.captures`): it takes the
+/** Takes the handle, and returns the reader `substrate/datasets` and `substrate/analysis` are given: it takes the
  *  call's context, a capture's digest and the most bytes to read, and answers the bytes, the document whose sight
  *  applies and the capture's grade, or refuses. Where several documents the call may see hold those bytes, it is the
  *  earliest of those in which they are released; and where they are released in none, the refusal names the earliest.

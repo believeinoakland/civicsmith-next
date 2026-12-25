@@ -26,8 +26,10 @@ import type {
 import { obligorBinding } from "./fields.ts";
 import { fieldsOf, inForceOn, seenHeld } from "./held.ts";
 import { occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
-import { allMet, dayOf } from "./occurrences.ts";
+import { allMet } from "./occurrence-reads.ts";
+import { dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
+import { overdueNowRead } from "./overdue-now.ts";
 import { heldUsesRead } from "./powers.ts";
 import { obligationOfRead } from "./reads.ts";
 import { dayBand, isWords, text } from "./shapes.ts";
@@ -199,6 +201,9 @@ export function overdueNoticed(
 ) {
   return overdueNoticedRead(ObligationsState.of(obligations).serve(), ctx, after, limit);
 }
+
+export const overdueNow: typeof C.overdueNow = (obligations, ctx, ask) =>
+  overdueNowRead(ObligationsState.of(obligations).serve(), ctx, ask);
 
 // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
 export const everyDutyMet: typeof C.everyDutyMet = (obligations, ctx, ask) =>

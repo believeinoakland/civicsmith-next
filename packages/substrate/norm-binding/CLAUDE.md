@@ -31,7 +31,7 @@ Whom a norm binds, and what is proposed of norms. **Facts** (`src/facts.ts`), ea
 
 **What changed** (`src/feed.ts`): `newFact` and `withdrawBindingRun` tell the feed in their own transaction, and `bindingsChangedAfter` reads it, by ids alone and with no sight. The same table finds a fact's kind by its id.
 
-**Limiting a document afterward** (`src/resting.ts`): `bindingResting` tells `intake/capture` which norms rest on it by a standing fact here. A kind of fact added is read by `namedBy`, from which this, the sight and the feed all take what it names.
+**Limiting a document afterward** (`src/resting.ts`): `bindingResting` tells `intake/withholding` which norms rest on it by a standing fact here. A kind of fact added is read by `namedBy`, from which this, the sight and the feed all take what it names.
 
 Every table is exported. `NORM_BINDING_READINGS` states that the rows name no file, text or history. What each op that admits the assistant tells a model is in `src/model-uses.ts`; an op added without an entry throws as it is declared.
 

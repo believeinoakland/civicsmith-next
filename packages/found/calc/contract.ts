@@ -284,7 +284,8 @@ export interface Condition {
 }
 
 /** One step of a recipe, named by `as` for the steps after it, of one of the closed grammar's forms. `group` keeps the
- *  identifier the grammar has always had. */
+ *  identifier the grammar has always had. A share's `part` names a `select` whose `from` is the share's `whole`: a
+ *  part that is no selection of its whole is refused as `recipe_invalid`. */
 export type Step = { readonly as: string } & (
   | { readonly op: "select"; readonly from: string; readonly where: readonly Condition[] }
   | { readonly op: "count"; readonly from: string }

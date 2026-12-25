@@ -356,7 +356,7 @@ export const Cases = casesObject({
 
   // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
   // canon:5awp35 — Why a document is held is read from the record, never written separately
-  "a member ties what helped a step, and unties it, but not what an act brought for it": async (state, env) => {
+  "a member ties what helped a step, and takes back their own tie alone": async (state, env) => {
     const w = await world(state, env);
     const { step } = await asked(w);
     const planned = await w.plan("Ask for the ledger", {});
@@ -382,35 +382,31 @@ export const Cases = casesObject({
     assert.equal(await code({ record: document }), "accepted");
     const mine = await w.finds(step, "bo");
     assert.deepEqual(
-      mine.map((one) => one.found === "product" && [one.product, one.by, one.byHand]),
+      mine.map((one) => one.found === "product" && [one.product, one.ties.map(({ by, made }) => [by, made])]),
       [
-        [{ record: document }, "bo", true],
-        [{ piece: { document, address: part } }, "bo", true],
-        [{ lead }, "bo", true],
+        [{ record: document }, [["bo", "by_hand"]]],
+        [{ piece: { document, address: part } }, [["bo", "by_hand"]]],
+        [{ lead }, [["bo", "by_hand"]]],
       ],
     );
     // A lead is its author's alone, so to others the step names none.
     assert.equal((await w.finds(step, "ann")).length, 2);
 
-    const ctx = await w.as("ann");
-    const brought = await C.recordProduct(w.steps, ctx, id(step), { record: document }, REPLY);
-    assert.ok(brought.ok && !brought.value.byHand && brought.value.by === "bo");
-    const again = await C.recordProduct(w.steps, ctx, id(step), { record: document }, REPLY);
-    assert.deepEqual(again, brought);
-    const [first, second] = mine.flatMap((one) => (one.found === "product" ? [one.tied] : []));
+    const [, second] = mine.flatMap((one) => (one.found === "product" ? one.ties.map(({ tied }) => tied) : []));
     const untie = (tied: string | undefined, who: "ann" | "bo" = "bo") =>
       w.refused(who, C.untieProduct, { step, tied: tied ?? "" });
     assert.deepEqual(
-      [await untie("act-none"), await untie(first), await untie(second)],
-      ["product_not_tied", "tie_recorded", "accepted"],
+      [await untie("act-none"), await untie(second, "ann"), await untie(second)],
+      ["product_not_tied", "product_not_tied", "accepted"],
     );
     assert.equal(await untie(second), "product_not_tied");
     assert.equal((await w.finds(step, "ann")).length, 1);
+    const said = { product: { piece: { document, address: part } }, tie: second, made: "by_hand" };
     assert.deepEqual(
       (await w.history(step, "ann")).slice(-2).map((one) => [one.did, one.said]),
       [
-        ["product_tied", { product: { piece: { document, address: part } } }],
-        ["product_untied", { product: { piece: { document, address: part } } }],
+        ["product_tied", said],
+        ["product_untied", said],
       ],
     );
   },
@@ -427,7 +423,7 @@ export const Cases = casesObject({
     const [run, away] = [await w.as("run"), await w.as("away")];
     const bring = async (one: string, product: C.Product) => {
       const answer = await C.recordProduct(w.steps, run, id(one), product, RUN);
-      return answer.ok ? [answer.value.by, answer.value.byHand] : answer.code;
+      return answer.ok ? answer.value.ties.map((one) => [one.by, one.made]) : answer.code;
     };
     assert.deepEqual(
       [
@@ -436,7 +432,7 @@ export const Cases = casesObject({
         await bring(step, { record: id("INFO-none") }),
         await bring(step, { record: document }),
       ],
-      ["step_unknown", "step_not_started", "product_unknown", [null, false]],
+      ["step_unknown", "step_not_started", "product_unknown", [[null, "by_act"]]],
     );
     await assert.rejects(C.recordProduct(w.steps, away, id(step), { record: document }, RUN), TypeError);
     assert.throws(() => C.productWithdrawn(w.steps, away, id(step), { record: document }, RUN), TypeError);
@@ -445,7 +441,7 @@ export const Cases = casesObject({
   // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
   // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
   // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
-  "what an act brought by mistake is taken back when the last act that brought it is, and the record keeps it": async (
+  "what an act brought by mistake is taken back, and the product leaves with the last tie, all of it told": async (
     state,
     env,
   ) => {
@@ -454,130 +450,168 @@ export const Cases = casesObject({
     const document = await w.read("The Board approved the lease.");
     const product = { record: document };
     const [ann, system] = [await w.as("ann"), await w.as("run")];
-    const ties = async () => (await w.finds(step)).flatMap((one) => (one.found === "product" ? [one] : []));
-    const told = async () =>
-      (await w.history(step)).filter((one) => one.did.startsWith("product_")).map((one) => [one.did, one.by, one.said]);
+    const products = async () => (await w.finds(step)).flatMap((one) => (one.found === "product" ? [one] : []));
     const withdraw = (by: C.BroughtBy, ctx = ann) => C.productWithdrawn(w.steps, ctx, id(step), product, by);
     for (const [ctx, by] of [
+      [ann, REPLY],
       [ann, REPLY],
       [ann, ANOTHER],
       [system, RUN],
     ] as const)
       assert.ok((await C.recordProduct(w.steps, ctx, id(step), product, by)).ok);
-    const [first] = await ties();
+    const [one] = await products();
+    const [first, second, third] = one?.ties ?? [];
+    assert.equal(one?.ties.length, 3);
     await w.done("ann", C.endStep, { step, note: null });
     withdraw(REPLY);
     withdraw(REPLY);
     withdraw(ANOTHER);
-    assert.deepEqual(await ties(), [first]);
-    assert.equal((await told()).length, 1);
+    assert.deepEqual(await products(), [{ found: "product", product, ties: [third] }]);
     withdraw(RUN, system);
     withdraw(RUN, system);
-    assert.deepEqual(await ties(), []);
-    assert.deepEqual(await told(), [
-      ["product_tied", "ann", { product }],
-      ["product_untied", null, { product }],
-    ]);
+    assert.deepEqual(await products(), []);
+    const said = (tie: C.ProductTie | undefined) => ({ product, tie: tie?.tied, made: "by_act" });
+    assert.deepEqual(
+      (await w.history(step)).filter(({ did }) => did.startsWith("product_")).map((act) => [act.did, act.by, act.said]),
+      [
+        ["product_tied", "ann", said(first)],
+        ["product_tied", "ann", said(second)],
+        ["product_tied", null, said(third)],
+        ["product_untied", "ann", said(first)],
+        ["product_untied", "ann", said(second)],
+        ["product_untied", null, said(third)],
+      ],
+    );
     // Still held, or the question would be refused.
     assert.deepEqual((await w.done("ann", C.stepsBehind, { product, ...PAGE })).items, []);
   },
 
   // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
-  "what a member had tied by hand is theirs again once the act that brought it too is taken back": async (
+  // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "two members and an act tie one product, each tie goes by itself, and it rests on a member's while one stands":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { step } = await asked(w);
+      const document = await w.read("The Board approved the lease.");
+      const product = { record: document };
+      const ann = await w.as("ann");
+      const tie = async (who: "ann" | "bo") => (await w.done(who, C.tieProduct, { step, product })).product;
+      const untie = (who: "ann" | "bo", one: C.ProductTie | undefined) =>
+        w.refused(who, C.untieProduct, { step, tied: one?.tied ?? "" });
+      const resting = () => C.restingReader(w.steps)([document], [TIPS], [TIPS, DUES]);
+      await tie("bo");
+      w.clock.advance(MINUTE);
+      assert.ok((await C.recordProduct(w.steps, ann, id(step), product, REPLY)).ok);
+      w.clock.advance(MINUTE);
+      const shown = await tie("ann");
+      assert.deepEqual(await tie("ann"), shown);
+      assert.deepEqual(await w.finds(step), [shown]);
+      const [bos, act, anns] = shown.ties;
+      assert.deepEqual(
+        shown.ties.map(({ by, at, made }) => [by, Date.parse(at) - Date.parse(shown.ties[0]?.at ?? ""), made]),
+        [
+          ["bo", 0, "by_hand"],
+          ["ann", MINUTE, "by_act"],
+          ["ann", 2 * MINUTE, "by_hand"],
+        ],
+      );
+      assert.deepEqual([await untie("ann", bos), await untie("ann", act)], ["product_not_tied", "product_not_tied"]);
+      assert.deepEqual([await untie("bo", bos), resting()], ["accepted", [step]]);
+      assert.deepEqual([await untie("ann", anns), resting()], ["accepted", []]);
+      assert.deepEqual(await w.finds(step), [{ found: "product", product, ties: [act] }]);
+      C.productWithdrawn(w.steps, ann, id(step), product, REPLY);
+      assert.deepEqual(await w.finds(step), []);
+      assert.deepEqual(
+        (await w.history(step)).filter(({ did }) => did.startsWith("product_")).map(({ did, by }) => [did, by]),
+        [
+          ...(["bo", "ann", "ann"] as const).map((by) => ["product_tied", by]),
+          ...(["bo", "ann", "ann"] as const).map((by) => ["product_untied", by]),
+        ],
+      );
+    },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "ties of the release before stand each by itself, in the history too, and one an act made then stays": async (
     state,
     env,
   ) => {
-    const w = await world(state, env);
-    const { step } = await asked(w);
-    const document = await w.read("The Board approved the lease.");
-    const product = { record: document };
-    const { product: mine } = await w.done("bo", C.tieProduct, { step, product });
-    w.clock.advance(MINUTE);
-    const ann = await w.as("ann");
-    assert.ok((await C.recordProduct(w.steps, ann, id(step), product, REPLY)).ok);
-    const resting = () => C.restingReader(w.steps)([document], [TIPS], [TIPS, DUES]);
-    assert.deepEqual(resting(), [step]);
-    C.productWithdrawn(w.steps, ann, id(step), product, REPLY);
-    assert.deepEqual(await w.finds(step), [mine]);
-    assert.equal(await w.refused("bo", C.untieProduct, { step, tied: mine.tied }), "accepted");
-  },
-
-  // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "what a member ties by hand after an act brought it is theirs once the act is taken back": async (state, env) => {
-    const w = await world(state, env);
-    const { step } = await asked(w);
-    const document = await w.read("The Board approved the lease.");
-    const product = { record: document };
-    const ann = await w.as("ann");
-    const brought = await C.recordProduct(w.steps, ann, id(step), product, REPLY);
-    w.clock.advance(MINUTE);
-    const tie = async () => (await w.done("bo", C.tieProduct, { step, product })).product;
-    assert.deepEqual(
-      [
-        { ok: true, value: await tie() },
-        { ok: true, value: await tie() },
-      ],
-      [brought, brought],
-    );
-    const ties = (await w.history(step)).filter((one) => one.did === "product_tied");
-    assert.deepEqual(
-      ties.map((one) => one.by),
-      ["ann", "bo"],
-    );
-    assert.deepEqual(C.restingReader(w.steps)([document], [TIPS], [TIPS, DUES]), [step]);
-    w.clock.advance(MINUTE);
-    C.productWithdrawn(w.steps, ann, id(step), product, REPLY);
-    const [, own] = ties;
-    assert.deepEqual(await w.finds(step), [
-      { found: "product", tied: own?.act, product, by: "bo", at: own?.at, byHand: true },
-    ]);
-    assert.equal(await w.refused("bo", C.untieProduct, { step, tied: own?.act ?? "" }), "accepted");
-  },
-
-  // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  "ties of the release before read as they did, and one an act made then is withdrawn by none": async (state, env) => {
     const before = C.STEPS_PACKAGE.tables.map((table) =>
-      value(declareTable({ ...table, migrations: table.migrations.slice(0, 1) })),
+      value(
+        declareTable({ ...table, migrations: table.migrations.slice(0, Math.max(1, table.migrations.length - 1)) }),
+      ),
     );
     const named = (name: string) => before.find((one) => String(one.name) === name) ?? assert.fail(name);
     const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
     const clock = { now: () => START };
     const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
     const steps = value(bindPackage(store, { ...C.STEPS_PACKAGE, tables: before }));
-    const [one, other] = ["STEP-2026-aaaaaaaaaaaaaaaa", "STEP-2026-bbbbbbbbbbbbbbbb"];
+    // Each step is something the record holds, so one stands for what another brought.
+    const [step, both, act] = [
+      "STEP-2026-aaaaaaaaaaaaaaaa",
+      "STEP-2026-bbbbbbbbbbbbbbbb",
+      "STEP-2026-cccccccccccccccc",
+    ] as const;
     const at = new Date(START).toISOString();
     const by = { producedBy: { component: C.STEPS_PACKAGE.name, version: "1.0.0" }, actor: actor("ann") };
     value(
       transact(steps, by, (tx) => {
-        for (const step of [one, other])
-          value(
-            run(
-              tx,
-              sql`INSERT INTO ${named("step")} (step, place, planned_by, at, work_act, state, started, costed) VALUES (${step}, 'team', 'ann', ${at}, 'act-planned', 'under_way', 1, 0)`,
-            ),
+        const write = (statement: ReturnType<typeof sql>) => void value(run(tx, statement));
+        for (const one of [step, both, act])
+          write(
+            sql`INSERT INTO ${named("step")} (step, place, planned_by, at, work_act, state, started, costed) VALUES (${one}, 'team', 'ann', ${at}, 'act-planned', 'under_way', 1, 0)`,
           );
-        // Each step is something the record holds, so one stands for what the other brought.
-        for (const [target, byHand] of [
-          [one, 1],
-          [other, 0],
+        for (const [made, did, target, who] of [
+          ["act-1", "product_tied", step, "bo"],
+          ["act-2", "product_untied", step, "ann"],
+          ["act-3", "product_tied", step, "bo"],
+          ["act-4", "product_tied", both, null],
+          ["act-5", "product_tied", both, "bo"],
         ] as const)
-          value(
-            run(
-              tx,
-              sql`INSERT INTO ${named("product")} (tied, step, kind, target, address, by_actor, at, by_hand) VALUES (${`act-${target}`}, ${one}, 'record', ${target}, '', 'bo', ${at}, ${byHand})`,
-            ),
+          write(
+            sql`INSERT INTO ${named("act")} (act, step, did, by_actor, at, wrote, said) VALUES (${made}, ${step}, ${did}, ${who}, ${at}, 0, ${JSON.stringify({ product: { record: target } })})`,
+          );
+        for (const [tied, target, who, byHand, brought, hand] of [
+          ["act-3", step, "bo", 1, "[]", null],
+          ["act-4", both, null, 1, '["mark"]', "act-5"],
+          ["act-6", act, "bo", 0, '[""]', null],
+        ] as const)
+          write(
+            sql`INSERT INTO ${named("product")} (tied, step, kind, target, address, by_actor, at, by_hand, brought, hand) VALUES (${tied}, ${step}, 'record', ${target}, '', ${who}, ${at}, ${byHand}, ${brought}, ${hand})`,
           );
         return { ok: true, value: true } as const;
       }),
     );
     const w = await world(state, env);
-    const untie = (target: string) => w.refused("bo", C.untieProduct, { step: one, tied: `act-${target}` });
-    const product = { record: id(other) };
+    const { items } = await w.done("bo", C.stepsBehind, { product: { record: id(both) }, ...PAGE });
+    assert.deepEqual(
+      items.map((one) => one.tie.ties),
+      [
+        [
+          { tied: "act-4", by: null, at, made: "by_act" },
+          { tied: "act-5", by: "bo", at, made: "by_hand" },
+        ],
+      ],
+    );
+    assert.deepEqual(
+      (await w.history(step)).map((one) => one.said),
+      [
+        ["act-1", step, "by_hand"],
+        ["act-1", step, "by_hand"],
+        ["act-3", step, "by_hand"],
+        ["act-4", both, "by_act"],
+        ["act-5", both, "by_hand"],
+      ].map(([tie, record, made]) => ({ product: { record }, tie, made })),
+    );
+    const product = { record: id(act) };
     const ann = await w.as("ann");
-    assert.ok((await C.recordProduct(w.steps, ann, id(one), product, REPLY)).ok);
-    C.productWithdrawn(w.steps, ann, id(one), product, REPLY);
-    assert.deepEqual([await untie(one), await untie(other)], ["accepted", "tie_recorded"]);
+    assert.ok((await C.recordProduct(w.steps, ann, id(step), product, REPLY)).ok);
+    C.productWithdrawn(w.steps, ann, id(step), product, REPLY);
+    const untie = (tied: string) => w.refused("bo", C.untieProduct, { step, tied });
+    assert.deepEqual(
+      [await untie("act-3"), await untie("act-5"), await untie("act-6")],
+      ["accepted", "accepted", "product_not_tied"],
+    );
   },
 
   // canon:5awp35 — Why a document is held is read from the record, never written separately

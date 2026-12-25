@@ -51,7 +51,7 @@ export function behindOf(state: ImportState, watchers: readonly Watcher[]) {
 }
 
 function pauseNow(state: ImportState): PauseNow {
-  const pause = fetchingPause(state.given.operating);
+  const pause = fetchingPause(state.given.acts);
   return pause.ok ? pause.value : "pause_unread";
 }
 /** The last reading of a docket as it is told: when it is tried next is said only where it will be, with a member here

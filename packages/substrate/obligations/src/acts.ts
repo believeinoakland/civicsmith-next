@@ -16,8 +16,9 @@ import type {
 } from "../contract.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { OBLIGATION_ID, parseDeclare, parseFromRule, parseRevise, parseWithdraw } from "./declare.ts";
+import { tell } from "./feed.ts";
 import { FIELD_KEYS, type FieldCode, hypothesisFence, judgeFields, passagesCited, ruleHeld } from "./fields.ts";
-import { fieldsOf, matterKey, seenHeld, withdrawalOf } from "./held.ts";
+import { fieldsOf, matterKey, obligationRow, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { canonical, idText, isObject, isWords, memberText, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
@@ -169,11 +170,16 @@ export async function reviseRun(
   const version = held.versions.at(-1) as ObligationVersion;
   const judged = await judgeForWrite(state, ctx, { ...read, ...changes }, [reason], { ...version, fields: read });
   if (!judged.ok) return judged;
+  // Another act may have changed the obligation while the passages were asked for: it is then judged as it stands now.
+  const now = obligationRow(state, held.row.id);
+  if (now?.version !== held.row.version || now?.withdrawn_at !== null) return reviseRun(state, ctx, given);
   const { passagesUndetermined } = judged.value;
   const fields = unseen === null ? judged.value.fields : { ...judged.value.fields, focus: unseen };
   const id = text(held.row.id) as ObligationId;
   const next = Number(held.row.version) + 1;
+  const at = state.now();
   const written = inTransaction(state, ctx, (tx) => {
+    tell(state, tx, { obligation: id, occurrence: null, did: "revised", at });
     must(
       append(tx, VERSION, {
         obligation: id,
@@ -182,7 +188,7 @@ export async function reviseRun(
         undetermined: canonical(passagesUndetermined),
         reason,
         author: ctx.caller,
-        made_at: state.now(),
+        made_at: at,
       }),
       "an obligation's version",
     );
@@ -216,6 +222,7 @@ export async function withdrawRun(
   const id = text(held.row.id) as ObligationId;
   const at: Instant = state.now();
   const written = inTransaction(state, ctx, (tx) => {
+    tell(state, tx, { obligation: id, occurrence: null, did: "withdrawn", at });
     runIn(
       tx,
       sql`UPDATE ${OBLIGATION} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${at}, withdrawn_reason = ${reason} WHERE id = ${id} AND withdrawn_at IS NULL`,

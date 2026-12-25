@@ -1,6 +1,6 @@
 # `w5-publication`: the published record is two packages, `slice/public-docket` and `slice/publication`
 
-The first landing of "In which order", 3, in [`w5-publication-contracts.md`](w5-publication-contracts.md): both contracts with their code, and all that joins them to the rest. Sizes, bound to their code: `slice/public-docket` 87,449 bytes, `slice/publication` 82,696.
+The first landing of "In which order", 3, in [`w5-publication-contracts.md`](w5-publication-contracts.md): both contracts with their code, and all that joins them to the rest. Sizes, bound to their code: `slice/public-docket` 87,449 bytes, `slice/publication` 82,616.
 
 ## Met
 
@@ -13,6 +13,8 @@ Of [`w5-publication-contracts.md`](w5-publication-contracts.md), "Owed by others
 - `slice/docket`: `clearEntry` and `foreseeEntry` are told the document the entry brings (`factsOf`); an order that goes without its copy points to no archived one; a refusal `numbers_unsure`, `material_unlawful` or `bytes_unknown` is passed on. In a copy put back its cases are read as before, and a withdrawal and an order may name an edition that an owner found lost.
 - `slice/public-read`: a docket's position is read by `readDocketPosition`; the pages of a case in a copy put back count the entries held there, since the next number isn't known.
 - `app/plane`: the docket is started first, with `captures` and `containers`, which is no refusal of anything where the register of captures can't be read whole: what can be is given, and an archive found once the rest is mended is withheld then; and publication with `docket` and `begun` (`src/published.ts`); `publicDocketRebuild`; `casesResting` to its slot, as before.
+- `slice/publication`, `app/plane`: what [`w4-capture-family.md`](w4-capture-family.md) asks of them. `publishedPlaces` is the reader `PublishedReader` of `intake/withholding`, and the root registers it in place of its own, whose file's test is gone with it.
+- `app/plane`: an archive limited to projects, of which the team held a file openly already, is told of as an archive of that file (`arrivalsUntold` of `intake/capture`), as `ContainersReader` promises. What brought bytes in so and is no archive, such as a register's file, is left out (`filesInArchive` of `intake/gathering`).
 - `edge/words`: the codes that moved stand under `public-docket`, with the words of `bytes_unknown`, `material_unlawful`, `numbers_unsure` and the three of `NumbersStand`. `ui/published` and `ui/subjects` ask for them there.
 - `tools/world-published`: the docket first; which bytes a document is of, by what the publishers were given (`src/bytes.ts`), each world's apart, or by the world's own record (`captures`), as in `slice/docket`.
 - `slice/restore`: its tests put back a docket's entry by the docket's own tables.

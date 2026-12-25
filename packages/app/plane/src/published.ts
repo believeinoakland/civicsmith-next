@@ -1,7 +1,8 @@
 // What the published record is told of the team's own: of which bytes a document is, which archives hold them, and when a
 // question was first written. By it the record judges what an act would publish; none of it is shown to a reader.
 
-import { arrivalsOf, type Capturing } from "@civicsmith/intake-capture";
+import { arrivalsOf, arrivalsUntold, type Capturing } from "@civicsmith/intake-capture";
+import { filesInArchive, type Gathering } from "@civicsmith/intake-gathering";
 import { heldDocuments, type Reviewing } from "@civicsmith/intake-review";
 import { compareInstants, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -25,23 +26,29 @@ export const digestsOfDocuments =
     );
 
 /** Every archive that some bytes were cut from: whichever documents are of those bytes, the archives each says it was
- *  unpacked from, and so on up from the bytes of each. */
+ *  unpacked from, those that brought it in untold, and so on up from the bytes of each. A limited archive is one that no
+ *  arrival names where the team held its file openly already; and what brought bytes in untold may be a register's file,
+ *  which is no archive. */
 // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 export const archivesHolding =
   (given: {
     readonly provenance: Provenance;
     readonly capturing: Capturing;
+    readonly gathering: Gathering;
     readonly digests: CaptureReader;
   }): ContainersReader =>
   (files) =>
     files.map((file) => {
       const found = new Set<Sha256Hex>();
       const above = (bytes: Sha256Hex): void => {
-        const archives = homesOf(given.provenance, bytes).flatMap((document) =>
-          arrivalsOf(given.capturing, document).flatMap(({ came, from }) =>
+        const archives = homesOf(given.provenance, bytes).flatMap((document) => [
+          ...arrivalsOf(given.capturing, document).flatMap(({ came, from }) =>
             came === "unpacked" && from !== null ? [from] : [],
           ),
-        );
+          ...arrivalsUntold(given.capturing, document).filter(
+            (source) => filesInArchive(given.gathering, source, null, 1).ok,
+          ),
+        ]);
         for (const archive of given.digests([...new Set(archives)]))
           if (archive !== null && archive !== file && !found.has(archive)) {
             found.add(archive);

@@ -5,17 +5,19 @@ import type { Id, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-gramm
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
 import { heldAndVisible } from "@civicsmith/kernel-record";
+import type { CaptureRead } from "@civicsmith/substrate-datasets";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
-import type { CaptureRead } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
+import { CODES_OF, over, passedOn } from "./refusals.ts";
 import type { AnalysisState } from "./state.ts";
 
 /** The codes asking the record of a passage answers. */
 export type CitationCode = "passage_unknown" | "document_not_in_use" | "passages_unreadable";
 
-/** Asks the record of a passage: refused where its document is not seen, not released for use or does not hold it, or
- *  where no passage can be judged at all; else nothing, or that it is undetermined whether the document holds it. */
+/** Asks the record of a passage: refused where its document is not seen; where nothing in it can be cited now, saying
+ *  why; where it does not hold the passage, saying what the passage is outside; or where no passage can be judged at
+ *  all. Else nothing, or that it is undetermined whether the document holds it, at which level and why. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
@@ -25,21 +27,14 @@ export async function judgePassage(
   ctx: CallContext,
   passage: CitedPassage,
 ): Promise<Outcome<readonly PassageUndetermined[], CitationCode, OffendingItems>> {
-  const read = await readPassage(
-    state.record,
-    ctx,
-    { document: passage.document as unknown as Id<string>, extent: passage.extent as unknown as JsonValue },
-    null,
-  );
+  const document = passage.document as Id<string>;
+  const read = await readPassage(state.record, ctx, { document, extent: passage.extent as unknown as JsonValue }, null);
   if (!read.ok)
-    return read.code === "document_not_in_use"
-      ? heldOut([passage.document as Id<string>], read.heldFor ?? null)
-      : refuse(read.code);
+    return read.code === "document_not_in_use" ? heldOut([document], read.heldFor ?? null) : refuse(read.code);
   const { bounds } = read.value;
-  if (!bounds.ok) return refuse("passage_unknown", { items: [passage.document as Id<string>], outside: bounds });
-  return accept(
-    bounds.within === "inside" ? [] : [{ passage, within: bounds.within, level: bounds.level, why: bounds.why }],
-  );
+  if (!bounds.ok) return refuse("passage_unknown", { items: [document], outside: bounds });
+  if (bounds.within === "inside") return accept([]);
+  return accept([{ passage, within: bounds.within, level: bounds.level, why: bounds.why }]);
 }
 
 /** Reads a capture for an act that newly cites it, at most the bytes given (0 for none, to ask only whether it may be
@@ -52,34 +47,33 @@ export async function readCapture<Over extends string>(
   ctx: CallContext,
   capture: string,
   bound: number,
-  over: Over,
+  code: Over,
 ): Promise<Outcome<CaptureRead, "capture_unknown" | "document_not_in_use" | Over | "port_refused", OffendingItems>> {
   const read = await state.captures(ctx, capture as Sha256Hex, bound);
   if (read.ok) return heldOutOfUse(state, ctx, [read.value.document]) ?? read;
   if (read.code === "capture_unknown") return refuse("capture_unknown");
   if (read.code === "document_not_in_use") return notInUse(state, ctx, read.items ?? []);
-  if (read.code === "capture_over") return refuse(over, { size: read.size ?? null, bound });
-  return refuse("port_refused", { portCode: read.code });
+  if (read.code === "capture_over") return over(code, read.size ?? null, bound);
+  return passedOn("port_refused", read.code, CODES_OF.captures);
 }
 
-/** The refusal of the documents given that are held and not released for use, naming them; `null` where none is. What
- *  is no document, a calculation or an event among the ids of a set, has no use to be released for. */
+/** The refusal of the documents given that are held and not released for use, naming them; `null` where none is. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export function heldOutOfUse(state: AnalysisState, ctx: CallContext, documents: readonly string[]) {
-  const waiting = documents.filter((document) => {
+  const waiting = [...new Set(documents)].filter((document) => {
     const held = heldAndVisible(state.record, ctx, document as Id<string>);
     return held.ok && held.value.held === "bundle" && !held.value.inUse;
   });
   return waiting.length === 0 ? null : notInUse(state, ctx, waiting);
 }
 
-/** The refusal naming the documents out of use, with why it is held where it is one alone. */
+/** The refusal of documents not in use, with why where it is one alone: of several, no reason would say whose it is. */
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 function notInUse(state: AnalysisState, ctx: CallContext, documents: readonly string[]) {
-  const items = documents.slice(0, 50) as Id<string>[];
-  const [only] = items;
-  const held = items.length === 1 && only !== undefined ? heldAndVisible(state.record, ctx, only) : null;
-  return heldOut(items, held?.ok && held.value.held === "bundle" ? held.value.heldFor : null);
+  const [first, ...more] = documents as readonly Id<string>[];
+  const held = first === undefined || more.length > 0 ? null : heldAndVisible(state.record, ctx, first);
+  const why = held?.ok && held.value.held === "bundle" ? held.value.heldFor : null;
+  return heldOut(documents.slice(0, 50) as Id<string>[], why);
 }
 
 const heldOut = (items: readonly Id<string>[], heldFor: string | null) =>

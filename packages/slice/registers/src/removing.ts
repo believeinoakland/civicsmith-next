@@ -10,6 +10,7 @@ import { heldDocuments } from "@civicsmith/intake-review";
 import { type DocumentForgetter, giveWayToCopy } from "@civicsmith/intake-withholding";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { bundleHistory, deleteBundle, expungeHistory, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import {
   askHold,
@@ -63,7 +64,8 @@ function groundFault(state: RegistersState, ground: ExpungeGround, reason: strin
   );
   if (!isNamed) return "ground_incomplete";
   if (ground.ground === "lawful_demand" && !state.given.demandKnown(ground.demandKind)) return "demand_kind_unlisted";
-  return said(reason, REASON_MAX) ? null : "reason_malformed";
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  return said(reason, REASON_MAX) && !beginsWithAddress(reason) ? null : "reason_malformed";
 }
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 const holdFault = (ground: ExpungeGround, { stands }: HoldAnswer) =>
@@ -239,6 +241,8 @@ export async function removeRow(
     if (!given.ok) {
       if (given.code === "document_unknown") continue;
       if (given.code === "files_unavailable") throw new TypeError("registers: the files cannot be reached");
+      // A kept file is cut far below every kind's limit (`STRETCH_BYTES`), and its copy is no larger but for blank lines.
+      if (given.code.startsWith("over_limit_")) throw new TypeError("registers: a copy is over its kind's limit");
       return refuse(given.code);
     }
     copies.push(given.value.copy);

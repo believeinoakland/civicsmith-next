@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type ProfileId } from "@civicsmith/found-jurisdictions";
 import { ATTESTATIONS_PACKAGE, ATTESTATIONS_READINGS, startAttestations } from "@civicsmith/intake-attestations";
+import { type Capturing, useJudged } from "@civicsmith/intake-capture";
 import {
   FETCH_PACKAGE,
   FETCH_READINGS,
@@ -15,9 +16,10 @@ import {
   startFetch,
 } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
-import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { archiveEntries, beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments, type Reviewing } from "@civicsmith/intake-review";
+import { approveRedaction, redactDocument } from "@civicsmith/intake-withholding";
 import {
   AUTHORITY_PACKAGE,
   AUTHORITY_READINGS,
@@ -300,6 +302,7 @@ export type Whole = Omit<World, "ctx" | "probe"> & {
     readonly publication: PackageStore;
   };
   readonly provenance: ReturnType<typeof provenanceOf>;
+  readonly capturing: Capturing;
   readonly reviewing: Reviewing;
 };
 const provenanceOf = (...given: Parameters<typeof startProvenance>) => value(startProvenance(...given));
@@ -718,6 +721,7 @@ export async function whole(
     installed: () => void value(installClaim(members.root, ONE_TIME)),
     stores: { docs, notes, docket: onTheDocket.store, publication: published.store },
     provenance,
+    capturing: captureFamily.capturing,
     reviewing,
   };
 }
@@ -911,25 +915,54 @@ function edition(w: Whole, project: string, document: string, capture: Sha256Hex
     });
 }
 
-/** A page somebody handed over, brought in through gathering's ops; answers its document. */
-async function given(w: Whole, ctx: CallContext): Promise<string> {
-  const text =
-    '<!doctype html><title>Minutes</title><p>The board met.</p><a href="https://port.example.gov/">the port</a>';
-  const bytes = new TextEncoder().encode(text);
+/** An upload of a file somebody handed over, whose bytes are all given; answers it. */
+async function begun(w: Whole, ctx: CallContext, bytes: Uint8Array, name: string, mediaType: string): Promise<string> {
   const { upload } = await made(w, ctx, beginUpload, {
-    ...{ sha256: sha256(bytes), bytes: bytes.length, name: "minutes.html", mediaType: "text/html" },
+    ...{ sha256: sha256(bytes), bytes: bytes.length, name, mediaType },
     ...{ arrival: { came: "given", from: "a clerk at the counter", where: null }, evidence: "document", letter: "B" },
     weighing: { classification: "fact", criticality: "supporting" },
     ...{ purpose: { question: null, project: null }, limitedTo: null },
   });
   await made(w, ctx, putUploadPart, { upload, index: 0, bytes });
-  return (await made(w, ctx, finishUpload, { upload })).document;
+  return upload;
+}
+/** A page, an archive of one file, and a redacted copy of the page, brought in through the ops of capture's pieces;
+ *  answers their documents. */
+async function given(w: Whole, ctx: CallContext) {
+  const minutes = (said: string) =>
+    new TextEncoder().encode(
+      `<!doctype html><title>Minutes</title><p>${said}</p><a href="https://port.example.gov/">the port</a>`,
+    );
+  const bring = async (bytes: Uint8Array, name: string, mediaType: string): Promise<string> => {
+    const { document } = await made(w, ctx, finishUpload, { upload: await begun(w, ctx, bytes, name, mediaType) });
+    // Whoever judges files, which isn't started here, says so once it is.
+    useJudged(w.capturing, [document]);
+    return document;
+  };
+  const page = await bring(minutes("The board met."), "minutes.html", "text/html");
+  const packed = new Blob(["The tides of June."]).stream().pipeThrough(new CompressionStream("gzip"));
+  const archive = await bring(
+    new Uint8Array(await new Response(packed).arrayBuffer()),
+    "tides.txt.gz",
+    "application/gzip",
+  );
+  const upload = await begun(w, ctx, minutes("It met."), "copy.html", "text/html");
+  const { redaction } = await made(w, ctx, redactDocument, {
+    document: page,
+    removals: [{ place: { at: "page", page: 0 }, class: "other", reason: "It names a body." }],
+    copy: { made: "by_member", upload },
+  });
+  const copyTo = { copyTo: "team", reason: "Nothing is named." } as const;
+  const { approved } = await made(w, ctx, approveRedaction, { redaction, ...copyTo });
+  const copy = String(approved?.document);
+  useJudged(w.capturing, [copy as never]);
+  return { page, archive, copy };
 }
 
 /** The team, and a row or more of every package that rebuilds tables of its own; answers the project and the lead. */
 export async function filled(
   w: Whole,
-): Promise<{ readonly project: ProjectId; readonly lead: string; readonly page: string }> {
+): Promise<{ readonly project: ProjectId; readonly lead: string } & Awaited<ReturnType<typeof given>>> {
   w.installed();
   await made(w, await w.stranger(), claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });
   const fay = await w.signedIn("fay");
@@ -991,7 +1024,7 @@ export async function filled(
   await made(w, fay, shareLead, { lead, project, reason: "It is ours." });
   await made(w, fay, recordLeadLook, { lead, at: null, state: "looked_absent", result: null, words: "Asked." });
 
-  const page = await given(w, fay);
+  const brought = await given(w, fay);
   edition(w, project, first.bundle, sha256("the lease of pier one"));
   // Publishing is not called here, so what the texts of an edition and an entry give is read by each package from them.
   for (const { owner, rebuild } of w.rebuilds)
@@ -999,5 +1032,18 @@ export async function filled(
       for (let after = rebuild(null); after !== null; after = rebuild(after));
   w.clock.advance(WEEK);
   await w.fired();
-  return { project, lead, page };
+  const { entries } = value(
+    await call(w.caller, fay, archiveEntries, {
+      document: brought.archive,
+      state: "filed",
+      after: null,
+      limit: 9,
+    }),
+  );
+  useJudged(
+    w.capturing,
+    entries.items.flatMap(({ state }) => (state.entry === "filed" ? (state.document ?? []) : [])),
+  );
+  await w.fired();
+  return { project, lead, ...brought };
 }

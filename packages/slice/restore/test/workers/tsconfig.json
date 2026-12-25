@@ -11,6 +11,9 @@
       "path": "../../../../intake/attestations"
     },
     {
+      "path": "../../../../intake/capture"
+    },
+    {
       "path": "../../../../intake/member-sign-ins"
     },
     {
@@ -42,6 +45,9 @@
     },
     {
       "path": "../../../../intake/review"
+    },
+    {
+      "path": "../../../../intake/withholding"
     },
     {
       "path": "../../../../kernel/authority"

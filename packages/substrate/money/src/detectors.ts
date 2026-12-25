@@ -17,6 +17,7 @@ import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kerne
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Row, sql, transact } from "@civicsmith/kernel-store";
 import { type AsJson, entityOf, type Page } from "@civicsmith/substrate-entities";
+import type * as C from "../contract.ts";
 import type {
   CheckParameter,
   CitationRefused,
@@ -630,6 +631,21 @@ export function detectorsConsumer(state: MoneyState): ConsumerSpec {
   };
 }
 
+/** Whether a version's results are shown for a project: its latest gate measured at most 20%, and the detector on. */
+// canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
+function versionShown(state: MoneyState, detector: string, version: number, project: string): boolean {
+  const gate = gateOf(state, detector, version);
+  return gate !== null && gate.falseAlarmRate <= GATE_MAX && switchedOn(state, detector, project);
+}
+
+/** Whether the call may see every fact a result read. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+const resultSeen = (state: MoneyState, ctx: CallContext, row: Row): boolean =>
+  json<HeldNoticed>(row.noticed).facts.every((fact) => {
+    const held = factRow(state, fact);
+    return held !== null && factSeen(state, ctx, held);
+  });
+
 /** A page of what the detectors switched on for a project noticed, with how many of their evaluations were
  *  undetermined, counted apart: only from a version whose latest gate measured at most 20%, only where the call may see
  *  every fact read; every other result withheld and not counted. */
@@ -651,16 +667,8 @@ export async function detectorResultsRun(
     return after === null ? accept({ items: [], next: null, undetermined: 0 }) : refuse("position_malformed");
   const passing = state
     .rows(sql`SELECT * FROM ${DETECTOR_RESULT} ORDER BY seq`)
-    .filter((row) => {
-      const gate = gateOf(state, text(row.detector), Number(row.version));
-      return gate !== null && gate.falseAlarmRate <= GATE_MAX && switchedOn(state, text(row.detector), project);
-    })
-    .filter((row) =>
-      json<HeldNoticed>(row.noticed).facts.every((fact) => {
-        const held = factRow(state, fact);
-        return held !== null && factSeen(state, ctx, held);
-      }),
-    );
+    .filter((row) => versionShown(state, text(row.detector), Number(row.version), project))
+    .filter((row) => resultSeen(state, ctx, row));
   const noticed = passing.filter((row) => row.undetermined === null);
   // A position is a result's own key, a digest, never its number, which would tell how many
   // were withheld before it.
@@ -675,5 +683,54 @@ export async function detectorResultsRun(
     items: page.map(noticedView),
     next: shown.length > limit && last !== undefined ? text(last.result_key) : null,
     undetermined: passing.filter((row) => row.undetermined !== null).length,
+  });
+}
+
+/** How many results a page of one version's reads from storage at a time. */
+const NOTICED_BATCH = 200;
+
+/** A page of what one version noticed that `detectorResults` answers the call for the project, the latest found first,
+ *  read in that order from the index and no further than the page. A position is the last result's key, as there. */
+// canon:m3nb22 — A count is a disclosure
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function detectorNoticedByRead(
+  state: MoneyState,
+  ctx: CallContext,
+  { project, detector, version, after, limit: asked }: Parameters<typeof C.detectorNoticedBy>[2],
+): Outcome<Page<Noticed>, "arguments_malformed" | "detector_unknown" | "position_malformed"> {
+  const limit = pageLimit(asked);
+  if (limit === null || idText(project) === null) return refuse("arguments_malformed");
+  if (!Number.isInteger(version) || versionRow(state, detector, version) === null) return refuse("detector_unknown");
+  const isShown = seesProject(ctx, project) && versionShown(state, detector, version, project);
+  let last: Row | null = null;
+  if (after !== null) {
+    const [row] = state.rows(
+      sql`SELECT * FROM ${DETECTOR_RESULT} WHERE result_key = ${after} AND detector = ${detector} AND version = ${version} AND undetermined IS NULL`,
+    );
+    if (!isShown || row === undefined || !resultSeen(state, ctx, row)) return refuse("position_malformed");
+    last = row;
+  }
+  const seen: Row[] = [];
+  while (isShown && seen.length <= limit) {
+    const rows: readonly Row[] =
+      last === null
+        ? state.rows(
+            sql`SELECT * FROM ${DETECTOR_RESULT} WHERE detector = ${detector} AND version = ${version} AND undetermined IS NULL ORDER BY made_at DESC, result_key DESC LIMIT ${NOTICED_BATCH}`,
+          )
+        : state.rows(
+            sql`SELECT * FROM ${DETECTOR_RESULT} WHERE detector = ${detector} AND version = ${version} AND undetermined IS NULL AND (made_at, result_key) < (${text(last.made_at)}, ${text(last.result_key)}) ORDER BY made_at DESC, result_key DESC LIMIT ${NOTICED_BATCH}`,
+          );
+    for (const row of rows) {
+      if (seen.length > limit) break;
+      if (resultSeen(state, ctx, row)) seen.push(row);
+    }
+    last = rows.at(-1) ?? null;
+    if (rows.length < NOTICED_BATCH) break;
+  }
+  const page = seen.slice(0, limit);
+  const end = page.at(-1);
+  return accept({
+    items: page.map(noticedView),
+    next: seen.length > limit && end !== undefined ? text(end.result_key) : null,
   });
 }

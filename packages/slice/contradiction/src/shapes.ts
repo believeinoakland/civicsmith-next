@@ -25,6 +25,11 @@ export const orNull =
   (check: Check): Check =>
   (value) =>
     value === null || check(value);
+/** An argument that may be left out, which is then not said. */
+export const leftOut =
+  (check: Check): Check =>
+  (value) =>
+    value === undefined || check(value);
 export const list =
   (check: Check, least = 0, most = 1000): Check =>
   (value) =>
@@ -110,7 +115,7 @@ export const ground = either(
   record({ ground: word("lawful_demand"), demandKind: text, demand: text }),
 );
 /** A parser for arguments of the given fields: an object holding each and nothing else. A field left out that may be
- *  `null` reads `null`, but for one whose own reader judges it. */
+ *  `null` reads `null`, but for one whose own reader judges it; one that may be left out (`leftOut`) stays so. */
 export function parser<A>(fields: Fields): (input: unknown) => Outcome<A, ArgumentsMalformed> {
   return (input) => {
     if (!isObject(input) || Object.keys(input).some((key) => !Object.hasOwn(fields, key)))
@@ -118,8 +123,8 @@ export function parser<A>(fields: Fields): (input: unknown) => Outcome<A, Argume
     const out: Record<string, unknown> = {};
     for (const [key, check] of Object.entries(fields)) {
       const given = input[key] === undefined && check !== json && check(null) ? null : input[key];
-      if (given === undefined || !check(given)) return refuse("arguments_malformed");
-      out[key] = given;
+      if (!check(given)) return refuse("arguments_malformed");
+      if (given !== undefined) out[key] = given;
     }
     return accept(out as A);
   };
