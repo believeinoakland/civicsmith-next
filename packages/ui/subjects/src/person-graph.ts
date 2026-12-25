@@ -171,8 +171,10 @@ function drawnAs({ owner, kind, presented }: Hop): Drawn {
           kind: kind === "step_source" ? "source" : kind === "mentioned_together" ? "mention" : "other",
           word: word("ties", kind),
         };
+      case "substrate-calendar":
+        // Its one kind.
+        return { kind: "other", word: "screen.explore.step-stage" };
       case "substrate-time": {
-        if (kind === "placed_in_stage") return { kind: "other", word: "screen.explore.step-stage" };
         if (kind === "event_concerns") return { kind: "other", word: "screen.explore.step-concerns" };
         const role = wordFor("time.role", name);
         return role === null

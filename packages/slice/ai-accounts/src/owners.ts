@@ -38,6 +38,12 @@ export const sameOwner = (a: AccountOwner, b: AccountOwner): boolean => keyOf(a)
 
 export const isSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
 
+/** Whether a call is by a session whose member is active still: they may be deactivated while an act of theirs waits,
+ *  and what it then connected would count as connected since they left. */
+// canon:szpcqh — A member is never deleted
+export const isActiveSession = (state: AiState, ctx: CallContext): boolean =>
+  isSession(ctx) && memberOf(state, ctx.caller).active;
+
 /** Whether a member may own an account now, and when their latest deactivation was. */
 // canon:szpcqh — A member is never deleted
 export function memberOf(state: AiState, member: Actor): { readonly active: boolean; readonly left: string | null } {
@@ -99,7 +105,7 @@ export async function maySet(
   ctx: CallContext,
   given: OwnerGiven,
 ): Promise<Outcome<AccountOwner, NotASession | NotAnAdministrator | PositionCode>> {
-  if (!isSession(ctx)) return refuse("not_a_session");
+  if (!isActiveSession(state, ctx)) return refuse("not_a_session");
   if (given.kind === "own") return accept({ kind: "member", member: ctx.caller });
   if (given.kind === "team") return ctx.sight.administers ? accept(TEAM) : refuse("not_an_administrator");
   const place = await placeIn(state, ctx, given.project);

@@ -48,12 +48,15 @@ type SealCode = SealKeyMissing | "not_a_session";
 /** Seals what opens a sign-in in a provider's program: to the member whose account it is for, or to the team where it
  *  is for an account of the team's or a project's. */
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
-export const sealSignIn = (
+export function sealSignIn(
   state: AiState,
   ctx: CallContext,
-  { owner, ...given }: Sealing & { readonly owner: C.AccountOwner },
-): Promise<Outcome<SealedSecretId, SealCode>> =>
-  seal(state, ctx, AI_PROGRAM_SIGN_IN_PURPOSE, owner.kind === "member" ? owner.member : null, given);
+  of: Sealing & { readonly owner: C.AccountOwner },
+): Promise<Outcome<SealedSecretId, SealCode>> {
+  const { owner, ...given } = of;
+  const to = owner.kind === "member" ? owner.member : null;
+  return seal(state, ctx, AI_PROGRAM_SIGN_IN_PURPOSE, to, given);
+}
 
 /** Seals the same a second time, to the team, for the steps of those a member's account is lent to. */
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it

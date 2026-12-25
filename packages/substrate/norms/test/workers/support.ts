@@ -1,6 +1,6 @@
 // Helpers shared by the cases run in workerd: a store over the case's own object; the record bound in every scope with
 // an intake package that owns captured documents and provenance beside it; the ops kernel with callers admitted
-// through it; entities, traverse, the scheduler, work and time started over them; the core started as the composition
+// through it; entities, the scheduler, work and time started over them; the core started as the composition
 // root starts it, with three test layers registered (laws, policies, standards) and one with a set of its own
 // (judgments); and a test jurisdiction combined by `found/jurisdictions`.
 import assert from "node:assert/strict";
@@ -103,7 +103,6 @@ import {
   TIME_WORK_KIND,
   type Time,
 } from "@civicsmith/substrate-time";
-import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import {
   type DetailPart,
   declareNorm,
@@ -481,7 +480,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   const reader = dimensionsReader(dimensions);
-  const traverse = value(startTraverse(value(bindOpsPackage(ops, TRAVERSE_PACKAGE)), reader));
   const scheduler = value(
     createScheduler(
       value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
@@ -502,7 +500,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       scheduler: value(bindSchedulerPackage(scheduler, TIME_PACKAGE)),
       work: value(bindWorkPackage(work, TIME_PACKAGE.name, [TIME_WORK_KIND as never])),
       entities,
-      traverse,
       jurisdiction: () => current,
       clock,
     }),

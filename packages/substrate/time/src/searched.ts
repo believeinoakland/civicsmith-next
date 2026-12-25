@@ -1,5 +1,5 @@
 // Time's records as a search reads them, under the call's sight: its events, the relations between them and its dated
-// facts; and which of them cite a passage. Calendar's follow them, since one dimension answers for both.
+// facts; and which of them cite a passage.
 import type { DateTime, When } from "@civicsmith/found-civil-time";
 import {
   bearsOn,
@@ -38,20 +38,12 @@ import { boundIn, json, text, uncheckedParts } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ATTESTATION, CONCERN, DATED_FACT, EARNED, EVENT, PARTICIPANT, RELATION, STALE, STATED } from "./tables.ts";
 
-/** Time's record types in its own order, which a position numbers, calendar's numbered on from them. */
+/** Time's record types in its own order, which a position numbers. */
 const TYPES: readonly TimeRecordType[] = ["event", "event_relation", "dated_fact"];
 
-const RECORD_TYPES: readonly ObjectTypeName[] = TYPES.map((name) =>
+export const RECORD_TYPES: readonly ObjectTypeName[] = TYPES.map((name) =>
   must(parseObjectTypeName(name), `the record type ${name}`),
 );
-
-/** What another owner's records add to a search of time's: their types, in the owner's order; its records that may
- *  match, after a place in that order (a type's number and a record's key); and those that cite a document. */
-export type Searched = {
-  readonly types: readonly ObjectTypeName[];
-  readonly records: (ctx: CallContext, ask: CountAsk, after: string | null) => Iterable<FindRecord>;
-  readonly citations: (ctx: CallContext, document: string) => Iterable<RecordedAt>;
-};
 
 const FIELDS: readonly (FindField & { readonly name: TimeField })[] = [
   {
@@ -84,7 +76,7 @@ const BATCH = 200;
 // canon:13fwm1 — The tally is bounded and publishes its bound
 const LOOK_MAX = 2000;
 /** A position in the one order: a type's place in it, and a record's id. */
-const POSITION = /^[0-4]:.+$/;
+const POSITION = /^[0-2]:.+$/;
 
 const UNDATED = (): Stands => "undetermined";
 const part = (name: TimePart, value: FindPart["value"]): FindPart => ({ part: name, value });
@@ -409,42 +401,16 @@ class Look {
   }
 }
 
-/** The records of time that may match, then the others', each owner's in its own order, after a position in the one
- *  order: the others' types are numbered on from time's. */
-function* recordsOf(
-  state: TimeState,
-  others: Searched,
-  ctx: CallContext,
-  ask: CountAsk,
-  after: PagePlace | null,
-): Iterable<FindRecord> {
-  const numbered = after === null ? -1 : Number(after.at[0]) - TYPES.length;
-  if (numbered < 0) yield* new Look(state, ctx).records(ask, after);
-  const from = after === null || numbered < 0 ? null : `${numbered}${after.at.slice(1)}`;
-  for (const record of others.records(ctx, ask, from)) {
-    const at = `${Number(record.place.at[0]) + TYPES.length}${record.place.at.slice(1)}`;
-    yield { ...record, place: { at, id: at } };
-  }
-}
-
-/** Every record type a search is answered with, in the one order. */
-export const recordTypes = (others: Searched): readonly ObjectTypeName[] => [...RECORD_TYPES, ...others.types];
-
-/** What time declares of itself to a search, with another owner's records. Each read marks time as serving, which
- *  closes its slots. */
+/** What time declares of itself to a search. Each read marks time as serving, which closes its slots. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
-export function searchOf(state: TimeState, others: Searched): FindDeclaration {
-  const zone = () => state.serve().zone() ?? "UTC";
-  function* citing(ctx: CallContext, document: string): Iterable<RecordedAt> {
-    yield* new Look(state.serve(), ctx).citations(document);
-    yield* others.citations(ctx, document);
-  }
+export function searchOf(state: TimeState): FindDeclaration {
   return {
     ...searchOver(
       FIELDS,
-      () => ({ zone: zone(), most: LOOK_MAX, places: POSITION }),
-      (ctx, ask) => (after) => recordsOf(state, others, ctx, ask, after),
+      () => ({ zone: state.serve().zone() ?? "UTC", most: LOOK_MAX, places: POSITION }),
+      (ctx, ask) => (after) => new Look(state, ctx).records(ask, after),
     ),
-    recordedAt: (ctx, ask) => accept(recordedWithin(citing(ctx, ask.document), ask, Number.POSITIVE_INFINITY)),
+    recordedAt: (ctx, ask) =>
+      accept(recordedWithin(new Look(state.serve(), ctx).citations(ask.document), ask, Number.POSITIVE_INFINITY)),
   };
 }

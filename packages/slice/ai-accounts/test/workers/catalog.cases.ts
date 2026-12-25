@@ -9,11 +9,12 @@ import {
   connectAccount,
   orderAccounts,
   ownersAi,
+  reconnectAccount,
   removeAccount,
 } from "../../contract.ts";
 import { BUILT_IN, CLOUD, KEYS, listOf, MINI } from "./lists.ts";
 import { listKey } from "./signing.ts";
-import { at, DAY, LIMITS, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
+import { at, DAY, LIMITS, refusedWith, value, type World, world } from "./support.ts";
 
 type Given = Omit<AiList, "unread">;
 const TEAM = { kind: "team" } as const;
@@ -34,7 +35,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, { signedBy: await listKey() });
     assert.deepEqual(await about(w, "no_list"), [{ about: "no_list" }]);
-    const connect = { owner: TEAM, plan: KEYS, name: "n", password: PASSWORD, given: { way: "key" } } as const;
+    const connect = { owner: TEAM, plan: KEYS, name: "n", given: { way: "key" } } as const;
     refusedWith(await w.act(w.fay, connectAccount, { ...connect, told: [], limitsTold: LIMITS }), "plan_unknown");
     await published(w, listOf());
     assert.deepEqual(await about(w, "no_list"), []);
@@ -64,6 +65,9 @@ export const Cases = casesObject({
       const outside = await w.account(w.fay, TEAM);
       const order = async () => (await w.look(w.fay, ownersAi, { of: TEAM })).order.accounts;
       assert.deepEqual(await order(), [outside.account, given.account]);
+      // Connected again by an administrator, it is still the one the team was given.
+      const anew = { account: given.account, given: { way: "built_in" }, limitsTold: [] } as const;
+      assert.equal((await w.done(w.fay, reconnectAccount, anew)).account.connectedBy, null);
       const second = await w.account(w.fay, TEAM);
       assert.deepEqual(await order(), [outside.account, second.account, given.account]);
       await w.done(w.fay, orderAccounts, {

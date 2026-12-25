@@ -1,6 +1,6 @@
 // A member's own API account lent to a project: whose work it pays for, by what limit, and how it ends.
 import assert from "node:assert/strict";
-import { removeParticipant } from "@civicsmith/kernel-authority";
+import { reactivateMember, removeParticipant } from "@civicsmith/kernel-authority";
 import { type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -45,7 +45,7 @@ import {
   withAi,
   withPlan,
 } from "./lists.ts";
-import { actor, at, DAY, LIMITS, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
+import { actor, at, DAY, LIMITS, refusedWith, value, type World, world } from "./support.ts";
 
 const OWN: OwnerGiven = { kind: "own" };
 const calls = (most: number, per: LoanLimit["per"] = "day"): LoanLimit => ({ per, amount: { in: "calls", most } });
@@ -75,7 +75,6 @@ async function keyInProgram(w: World, session: string, account: AiAccountId) {
   const which = {
     for: { account },
     way: "program_key",
-    password: PASSWORD,
     told: [NORTH],
     limitsTold: LIMITS,
   } as const;
@@ -266,6 +265,41 @@ export const Cases = casesObject({
   },
 
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  "a lender back in the project, or in the team, before the upkeep looked lends anew": async (state) => {
+    const { w, ann, bob, cyd, project, account, lend, ask, listed } = await lent(state, calls(9));
+    value(await lend());
+    await w.done(ann, removeParticipant, { project, member: actor("bob"), comment: null });
+    refusedWith(await ask(cyd, "cyd"), "no_account");
+    await w.join(project, ann, "bob", bob);
+    refusedWith(await ask(cyd, "cyd"), "no_account");
+    assert.deepEqual(await listed(), []);
+    value(await lend());
+    value(await ask(cyd, "cyd"));
+
+    // Out and back with no step judged between.
+    w.pass(1);
+    await w.done(ann, removeParticipant, { project, member: actor("bob"), comment: null });
+    await w.join(project, ann, "bob", bob);
+    assert.deepEqual(await listed(), []);
+    refusedWith(await ask(cyd, "cyd"), "no_account");
+    value(await lend());
+    value(await ask(cyd, "cyd"));
+
+    w.pass(1);
+    await w.leave("bob");
+    await w.done(w.fay, reactivateMember, { member: actor("bob") });
+    w.pass(1);
+    const back = await w.signedIn("bob");
+    const given = { way: "key" } as const;
+    const { account: due } = await w.done(back, reconnectAccount, { account, given, limitsTold: LIMITS });
+    w.keys.set(due.keyDue as string, "new");
+    assert.deepEqual((await w.done(back, confirmKeyEntered, { account })).lentTo, []);
+    refusedWith(await ask(cyd, "cyd"), "no_account");
+    value(await lend({}, back));
+    value(await ask(cyd, "cyd"));
+  },
+
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
   // canon:g9d4dd — A member's own subscription serves only that member
   "a loan ends once the account is signed in to in its provider's program, and by a list that makes its plan a subscription":
     async (state) => {
@@ -274,7 +308,7 @@ export const Cases = casesObject({
       const { w, bob, cyd, project, account, lend, ask, listed } = await lent(state, calls(5), list);
       value(await lend());
       const { hold } = value(await ask(cyd, "cyd"));
-      const which = { for: { account }, way: "program", password: PASSWORD, told: [NORTH], limitsTold: LIMITS };
+      const which = { for: { account }, way: "program", told: [NORTH], limitsTold: LIMITS };
       const { signIn } = (await w.done(bob, beginSignIn, which as never)) as SignInShown;
       w.programs.gave();
       const { account: signed } = await w.done(bob, finishSignIn, { signIn });
@@ -355,7 +389,7 @@ export const Cases = casesObject({
 
       // A key at the gateway again needs no seal, and the loan goes on.
       const { account: due } = await w.done(bob, reconnectAccount, {
-        ...{ account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS },
+        ...{ account, given: { way: "key" }, limitsTold: LIMITS },
       });
       assert.equal(await opens(cyd, hold), only());
       w.keys.set(due.keyDue as string, "new");
@@ -392,7 +426,7 @@ export const Cases = casesObject({
     const { w, ann, bob, project, account, lend } = await lent(state, calls(9), KEY_IN_PROGRAM);
     // A sign-in never finished, which the upkeep ends first.
     const seat = { owner: OWN, plan: SEAT, name: "A seat" };
-    const begun = { for: seat, way: "program", password: PASSWORD, told: [NORTH], limitsTold: LIMITS } as const;
+    const begun = { for: seat, way: "program", told: [NORTH], limitsTold: LIMITS } as const;
     await w.done(w.fay, beginSignIn, begun);
     await keyInProgram(w, bob, account);
     value(await lend());
@@ -417,7 +451,7 @@ export const Cases = casesObject({
     const { w, bob, account, lend, ask } = await lent(state);
     value(await lend());
     const { account: waiting } = await w.done(bob, reconnectAccount, {
-      ...{ account, password: PASSWORD, given: { way: "key_at_gateway" }, limitsTold: [] },
+      ...{ account, given: { way: "key_at_gateway" }, limitsTold: [] },
     });
     w.keys.set(waiting.keyDue as string, "new");
     const takes = async (list: object) => {

@@ -15,9 +15,6 @@
     },
     {
       "path": "../../../../kernel/scheduler"
-    },
-    {
-      "path": "../../../traverse"
     }
   ]
 }

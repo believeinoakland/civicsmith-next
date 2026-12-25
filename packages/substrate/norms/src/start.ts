@@ -1,6 +1,5 @@
-// Starting the core: its bundle's checks and its fact id kind registered with `kernel/record`, its in-force read in
-// time's slot, its ops provided, and its handle made, open for the layers' kinds; and the slot the composition root
-// fills before the first call.
+// Starting the core: its bundle's checks and its fact id kind registered with `kernel/record`, its ops provided,
+// and its handle made, open for the layers' kinds; and the slot the composition root fills before the first call.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,
@@ -12,7 +11,6 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { registerCheck, registerFileReferences, registerFocusReader, registerRowKind } from "@civicsmith/kernel-record";
-import { registerInForceResolver } from "@civicsmith/substrate-calendar";
 import type * as C from "../contract.ts";
 import { bindsAtRun, whomItBindsRun } from "./binding.ts";
 import { normFormed, normNeverRevised, supersededOnce } from "./checks.ts";
@@ -29,7 +27,7 @@ import {
   withdrawFactRun,
 } from "./facts.ts";
 import { normFileReferences } from "./file-references.ts";
-import { inForceAtRun, inForceResolver } from "./inforce.ts";
+import { inForceAtRun } from "./inforce.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   acceptNormsProposalRun,
@@ -81,8 +79,6 @@ export function startNorms(
   if (!focus.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: focus.code });
   const held: object = state;
   const norms = held as C.Norms;
-  const slot = registerInForceResolver(start.time, inForceResolver(norms));
-  if (!slot.ok) return refuse("registration_refused", { kernel: "substrate/time", kernelCode: slot.code });
   const provide = <A, T extends JsonValue, Codes extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, Codes, N>,
     run: Run<T>,

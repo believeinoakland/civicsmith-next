@@ -28,8 +28,6 @@ import {
 } from "@civicsmith/kernel-work";
 import type { CitationRefused, Unchecked } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { RAISED_ID, RECURRENCE_ID } from "./calendar/declare.ts";
-import { TABLES as CALENDAR_TABLES } from "./calendar/tables.ts";
 import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
 import { isObject } from "./shapes.ts";
@@ -66,8 +64,8 @@ export const RELATION_ID: IdKind<"EVR"> = must(declareIdKind("EVR", "opaque", nu
 export const TIME_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
-  tables: Object.freeze([...TABLES, ...CALENDAR_TABLES]),
-  idKinds: Object.freeze([EVENT_ID, PARTICIPANT_ID, ATTESTATION_ID, RELATION_ID, RECURRENCE_ID, RAISED_ID]),
+  tables: TABLES,
+  idKinds: Object.freeze([EVENT_ID, PARTICIPANT_ID, ATTESTATION_ID, RELATION_ID]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
     named("@civicsmith/kernel-store"),
@@ -77,7 +75,6 @@ export const TIME_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
     named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-work"),
     named("@civicsmith/substrate-entities"),
-    named("@civicsmith/substrate-traverse"),
   ]),
 }) as PackageDeclaration<MeaningScope>;
 

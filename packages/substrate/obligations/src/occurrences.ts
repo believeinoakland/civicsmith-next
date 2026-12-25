@@ -1,5 +1,5 @@
 // Occurrences, derived on read as of the instant the caller names: one per instance of the obligation's trigger in the
-// window, each with its due date counted by `substrate/time`, its state (from a member's governing match, then measured
+// window, each with its due date counted by `substrate/calendar`, its state (from a member's governing match, then measured
 // evidence, then the due date against the instant), its derivation and its recorded transitions. Nothing here is
 // stored; the members' matches are acts, recorded beside the obligation.
 import {
@@ -352,7 +352,7 @@ const postponed = (basisKind: DueAnswer["basisKind"]): DueAnswer =>
 const timedFromTrigger = (due: ObligationFields["due"]): boolean =>
   due.basis === "rule" || due.basis === "dependency" || due.date === null;
 
-/** A due date undetermined because time could not count it. */
+/** A due date undetermined because calendar could not count it. */
 const uncounted = (basisKind: DueAnswer["basisKind"]): DueAnswer =>
   ({
     undetermined: true,
@@ -391,7 +391,7 @@ export function askOf(fields: ObligationFields, trigger: OccurrenceTrigger): Due
   }
 }
 
-/** An occurrence's due date as derived by `substrate/time`'s `dueDate`, with why it is undetermined. Its trigger's
+/** An occurrence's due date as derived by `substrate/calendar`'s `dueDate`, with why it is undetermined. Its trigger's
  *  status, where it is an event, is judged first and on every basis: for one canceled nothing is owed, even by a date
  *  stated; what is timed from one put off is undetermined until its new day is known. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -414,7 +414,7 @@ export function dueOf(
     return trigger.when === null && !(basis === "dependency" && trigger.kind === "event")
       ? { due: undated(basis), reason: "trigger_undated" }
       : { due: uncounted(basis), reason: "due_not_computed" };
-  const counted = dueDate(state.time, ctx, ask);
+  const counted = dueDate(state.calendar, ctx, ask);
   if (!counted.ok) {
     if (counted.code === "rule_unknown" && ask.basis === "rule") {
       // The profiles no longer hold the rule: civil time is asked to count a rule with none of its fields, and answers

@@ -1,9 +1,8 @@
-// Starting the core: what it registers with the kernel and with time, the layers' registration and its refusals, the
-// one dimension `openNorms` registers, and the commitments slot closing at the first call served.
+// Starting the core: what it registers with the kernel, the layers' registration and its refusals, the one
+// dimension `openNorms` registers, and the commitments slot closing at the first call served.
 import assert from "node:assert/strict";
 import { dimensions, registerDimension } from "@civicsmith/kernel-dimension";
 import { composeId, parseId } from "@civicsmith/kernel-grammar";
-import { registerInForceResolver } from "@civicsmith/substrate-calendar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareNorm,
@@ -78,14 +77,6 @@ export const Cases = casesObject({
     refusedWith(again, "registration_refused");
     assert.equal(!again.ok && again.kernel, "kernel/record");
     assert.equal(!again.ok && typeof again.kernelCode, "string");
-  },
-
-  "startNorms fills time's in-force slot, so a second filler is refused": async (s) => {
-    const w = await world(s);
-    refusedWith(
-      registerInForceResolver(w.time, () => ({ ok: true, value: null })),
-      "slot_closed",
-    );
   },
 
   // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration

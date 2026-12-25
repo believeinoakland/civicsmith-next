@@ -342,9 +342,11 @@ export async function addTeamAccount(
   const place = await placeIn(state, ctx, project);
   if (!place.ok) return place;
   const owner: C.AccountOwner = { kind: "project", project };
-  const held = openedTo(state, owner).find((one) => one.account === account && one.owner.kind === "team");
-  if (held === undefined) return refuse("account_absent");
-  if (ownersList(state, owner).accounts.some((one) => one.account === account)) return refuse("list_mismatched");
+  // Every member sees the team's accounts, so one not opened to projects is refused as that.
+  const held = liveAccount(state, account);
+  if (held?.owner.kind !== "team") return refuse("account_absent");
+  const isListed = ownersList(state, owner).accounts.some((one) => one.account === account);
+  if (openFor(state, held, "projects") === null || isListed) return refuse("list_mismatched");
   state.write(ctx.caller, (put) => {
     putLast(state, put, owner, account);
     putChange(state, put, owner, ctx.caller, "ordered", account, { added: account });

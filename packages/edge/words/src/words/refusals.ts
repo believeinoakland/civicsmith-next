@@ -2442,6 +2442,7 @@ export const REFUSALS = {
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
   order_settled: ["The dates already say which of the two came first.", "There is nothing more to do."],
+  not_placed: ["There is no such item in this stage that you can see.", "Reload the page."],
   progression_unknown: ["There is no such course of stages, or no such version of it.", "Choose one from the list."],
   recurrence_unknown: ["There is no such repeating date that still stands.", "Reload the page."],
   rule_unknown: ["The places your team works in have no such rule for counting days.", "Choose one from the list."],
@@ -2919,6 +2920,9 @@ export const OWNERS_REFUSALS = {
       "Reload the page to see what is still there.",
     ],
   },
+  calendar: {
+    fact_unknown: ["The places your team works in hold no such local fact.", "Choose one from the list."],
+  },
   capture: {
     hand_over_absent: [
       "The time for sending this file is over, or it was sent already.",
@@ -3041,13 +3045,11 @@ export const OWNERS_REFUSALS = {
     ],
     rule_unknown: ["There is no such rule for finding connections.", "Choose one from the list."],
   },
-  time: {
-    fact_unknown: ["The places your team works in hold no such local fact.", "Choose one from the list."],
-  },
   ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
+  calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;
@@ -3066,5 +3068,4 @@ export const OWNERS_REFUSALS = {
   publication: OwnRefusals<typeof Publication>;
   registers: OwnRefusals<typeof Registers>;
   ties: OwnRefusals<typeof Ties>;
-  time: OwnRefusals<typeof Time>;
 };

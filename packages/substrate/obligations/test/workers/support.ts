@@ -81,7 +81,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
-import { registerLiveDeadlines } from "@civicsmith/substrate-calendar";
+import { CALENDAR_PACKAGE, registerLiveDeadlines, startCalendar } from "@civicsmith/substrate-calendar";
 import {
   type ClauseRef,
   CONTRACT_BUNDLE,
@@ -467,6 +467,19 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       scheduler: value(bindSchedulerPackage(scheduler, TIME_PACKAGE)),
       work: value(bindWorkPackage(work, TIME_PACKAGE.name, [TIME_WORK_KIND as never])),
       entities,
+      jurisdiction: () => current,
+      clock,
+    }),
+  );
+  const calendar = value(
+    startCalendar({
+      store: value(bindPackage(store, CALENDAR_PACKAGE)),
+      ops: value(bindOpsPackage(ops, CALENDAR_PACKAGE)),
+      dimension: value(bindDimensionPackage(dimensions, CALENDAR_PACKAGE)),
+      record: value(bindRecordPackage(kernel, stores.meaning, CALENDAR_PACKAGE, [])),
+      scheduler: value(bindSchedulerPackage(scheduler, CALENDAR_PACKAGE)),
+      entities,
+      time,
       traverse,
       jurisdiction: () => current,
       clock,
@@ -555,6 +568,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     work: value(bindWorkPackage(work, OBLIGATIONS_PACKAGE.name, OBLIGATIONS_WORK_KINDS as never)),
     entities,
     time,
+    calendar,
     money,
     organisations,
     norms,
@@ -609,7 +623,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   options.before?.(obligations, start, fresh);
   value(registerBindingReader(organisations, bindingReader(obligations)));
   value(registerCommitmentsReader(norms, commitmentsReader(obligations)));
-  value(registerLiveDeadlines(time, "obligations", liveDeadlines(obligations)));
+  value(registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)));
   await startScheduler(scheduler);
   const caller = value(
     bindOpsPackage(ops, {
@@ -624,6 +638,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         ORGANISATIONS_PACKAGE.name,
         MONEY_PACKAGE.name,
         TIME_PACKAGE.name,
+        CALENDAR_PACKAGE.name,
         ENTITIES_PACKAGE.name,
       ],
     }),

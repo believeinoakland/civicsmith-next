@@ -1417,7 +1417,7 @@ export const contractChecks: Op<
 export type InstanceUnknown = "instance_unknown";
 
 /** Takes a declared flow's key and the entity of its instance, and answers its amount checks, read over the instance
- *  `substrate/time` derives, never stored. A check that read a fact or an event the call's sight may not see is
+ *  `substrate/calendar` derives, never stored. A check that read a fact or an event the call's sight may not see is
  *  withheld from the answer and not counted. */
 // canon:gdeste — An amount check compares held facts on one contract or one declared flow
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites

@@ -415,7 +415,7 @@ export async function inForceAtRun(
     : inForceOf(state, ctx, { instrument: instrument as never, path, date });
 }
 
-/** The read time's slot takes: the in-force read over a whole norm, by the day the date-time falls on in its zone; a
+/** The read calendar's slot takes: the in-force read over a whole norm, by the day the date-time falls on in its zone; a
  *  date-time spanning several days is undetermined; an id naming no norm the call may see is `null`. */
 export function inForceResolver(
   norms: C.Norms,

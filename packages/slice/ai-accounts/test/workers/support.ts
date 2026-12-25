@@ -18,6 +18,7 @@ import {
   inviteMember,
   inviteToProject,
   joinedReader,
+  joinedSinceReader,
   joinProject,
   type ProjectId,
   type ProjectName,
@@ -370,13 +371,8 @@ export async function world(
     }),
   );
   const own = value(bindPackage(store, AI_ACCOUNTS_PACKAGE));
-  const secrets = value(
-    bindSecretsPackage(
-      credentials.sealed,
-      AI_ACCOUNTS_PACKAGE.name,
-      options.purposes ?? [AI_PROGRAM_SIGN_IN_PURPOSE, AI_PROGRAM_LOAN_PURPOSE],
-    ),
-  );
+  const purposes = options.purposes ?? [AI_PROGRAM_SIGN_IN_PURPOSE, AI_PROGRAM_LOAN_PURPOSE];
+  const secrets = value(bindSecretsPackage(credentials.sealed, AI_ACCOUNTS_PACKAGE.name, purposes));
   const root = value(
     startAiAccounts({
       catalog,
@@ -384,11 +380,11 @@ export async function world(
       ops: value(bindOpsPackage(ops, AI_ACCOUNTS_PACKAGE)),
       scheduler: value(bindSchedulerPackage(scheduler, AI_ACCOUNTS_PACKAGE)),
       secrets,
-      confirmPassword: credentials.confirmPassword,
       clock,
       randomness,
       reach,
       joined: joinedReader(authority.root),
+      joinedSince: joinedSinceReader(authority.root),
       hidden: hiddenReader(authority.root),
       projects: projectReader(authority.root),
       custody: custodyReader(members.root),
@@ -506,7 +502,6 @@ export async function world(
       owner,
       plan: given.plan ?? KEYS,
       name: given.name ?? "An account",
-      password: PASSWORD,
       given: given.given ?? { way: "key" },
       told: given.told ?? [NORTH],
       limitsTold: LIMITS,
