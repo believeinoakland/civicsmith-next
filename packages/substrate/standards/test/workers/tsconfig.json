@@ -23,9 +23,6 @@
       "path": "../../../../kernel/scheduler"
     },
     {
-      "path": "../../../traverse"
-    },
-    {
       "path": "../../../norms"
     },
     {

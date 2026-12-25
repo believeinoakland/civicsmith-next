@@ -473,7 +473,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       scheduler: value(bindSchedulerPackage(scheduler, TIME_PACKAGE)),
       work: value(bindWorkPackage(work, TIME_PACKAGE.name, [TIME_WORK_KIND as never])),
       entities,
-      traverse,
       jurisdiction: () => current,
       clock,
     }),

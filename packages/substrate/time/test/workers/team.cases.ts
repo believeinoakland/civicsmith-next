@@ -17,12 +17,17 @@ import {
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type AttestationId,
   attest,
+  attestationSeen,
   chooseGoverning,
+  dateGiven,
   eventKinds,
+  eventOffs,
   holdEvent,
   importSourceRows,
   mergeEvents,
+  offReadBy,
   readEvent,
   relateEvents,
   setStatus,
@@ -87,6 +92,65 @@ export const Cases = casesObject({
       assert.deepEqual(await putOff("2027-01-12", null), [true, true, true]);
       assert.deepEqual(await putOff("2027-01-05", null), [false, true, true]);
       assert.deepEqual(await putOff("2027-01-12", "2027-01-07"), [true, false, false]);
+    },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "whoever sees everything reads whether an event is off to each member, whatever a limited document says of it":
+    async (s) => {
+      const w = await world(s);
+      const by = async (date: string, restricted: boolean) => ({
+        datedFact: (await datedFact(w, document(w, restricted), date)).id,
+        passage: null,
+      });
+      /** Whether Ann and Bo read the event off; the same is told by what whoever sees everything reads of it. */
+      const off = async (id: string) => {
+        const offs = eventOffs(w.time, w.ctx.admin, id as Id<string>);
+        const read = [];
+        for (const ctx of [w.ctx.ann, w.ctx.bo]) {
+          const event = value(await act(w, readEvent, { event: id }, ctx));
+          read.push(dateGiven(event) === null);
+          const own = eventOffs(w.time, ctx, event.id);
+          assert.ok(offs !== null && own !== null);
+          const sees = (one: AttestationId) => attestationSeen(w.time, ctx, one);
+          assert.deepEqual([offReadBy(offs, sees), offReadBy(own, sees)], [read.at(-1), read.at(-1)]);
+        }
+        return read;
+      };
+      const { id } = await event(w, "meeting", "2027-01-12");
+      const status = async (said: string, attestation: object) =>
+        wrote(w, setStatus, { event: id, status: said, attestation });
+      assert.deepEqual(await off(id), [false, false]);
+      await status("canceled", await by("2027-01-12", true));
+      assert.deepEqual(await off(id), [true, false]);
+      await status("postponed", testimony("It is put off."));
+      assert.deepEqual(await off(id), [true, true]);
+      await status("scheduled", await by("2027-01-12", true));
+      assert.deepEqual(await off(id), [false, true]);
+
+      // Moved to the twelfth: from the fifth to whoever sees the limited document, and from no other day to the rest.
+      for (const [hidden, postponed, read] of [
+        ["2027-01-05", false, [false, true]],
+        ["2027-01-05", true, [false, true]],
+        ["2027-01-12", true, [true, true]],
+      ] as const) {
+        const held = await eventOn(w, document(w, true), hidden);
+        if (postponed)
+          await wrote(w, setStatus, { event: held.id, status: "postponed", attestation: await by(hidden, true) });
+        const notice = await by("2027-01-12", false);
+        const { attestations } = await wrote(w, attest, { event: held.id, attestation: notice });
+        const governing = attestations.at(-1)?.id;
+        await wrote(w, chooseGoverning, { event: held.id, attestation: governing, reason: "It is the notice's day." });
+        await wrote(w, setStatus, { event: held.id, status: "rescheduled", attestation: notice });
+        assert.deepEqual(await off(held.id), read, `${hidden}, ${postponed}`);
+        // Put off again and again, by what both see and by what one does not.
+        for (const said of ["postponed", "rescheduled", "postponed", "rescheduled"]) {
+          await wrote(w, setStatus, { event: held.id, status: said, attestation: await by("2027-01-12", true) });
+          await off(held.id);
+          await wrote(w, setStatus, { event: held.id, status: said, attestation: await by("2027-01-12", false) });
+          await off(held.id);
+        }
+      }
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -327,5 +391,54 @@ export const Cases = casesObject({
       { by: "att-1", row: null },
     ];
     assert.deepEqual(JSON.parse(String(kept?.put_off_from)), { days, after: [], said: {} });
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "what put an event off, as held before what gave its day then was kept, reads on after it": async (s) => {
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const opened = () => value(openStore(s.storage, value(parseStoreName("harbor-team")), testClock(), randomness));
+    // The table as its first step made it.
+    const stated = value(declareTable({ ...STATED, migrations: STATED.migrations.slice(0, 1) } as never));
+    const tables = TIME_PACKAGE.tables.map((one) => (one === STATED ? stated : one));
+    const before = value(bindPackage(opened(), { ...TIME_PACKAGE, tables }));
+    const at = "2026-12-01T00:00:00Z";
+    const day = (date: string) => `{"precision":"day","value":"${date}","zone":"America/Los_Angeles"}`;
+    const attested = (seq: number, form: string) =>
+      sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, directness, grade, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${`EVT-2026-${seq}`}, ${form}, ${"direct"}, ${"{}"}, ${"ann"}, ${at})`;
+    const held = (seq: number) =>
+      sql`INSERT INTO ${WHEN} (event, governing, value) VALUES (${`EVT-2026-${seq}`}, ${`att-${seq}`}, ${day("2026-10-01")})`;
+    const status = (event: string, part: string, said: string) =>
+      sql`INSERT INTO ${stated} (event, part, value, attestation, author, made_at) VALUES (${event}, ${part}, ${said}, ${"att-1"}, ${"ann"}, ${at})`;
+    const writing = { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") };
+    value(
+      transact(before, writing, (tx) => {
+        for (const statement of [
+          attested(1, "testimony"),
+          attested(2, "source_row"),
+          held(1),
+          held(2),
+          status("EVT-2026-1", "status", '"rescheduled"'),
+          status("EVT-2026-2", "status", '"postponed"'),
+          status("EVT-2026-3", "status", '"rescheduled"'),
+          status("EVT-2026-1", "status", '"canceled"'),
+          status("EVT-2026-1", "place", "null"),
+        ])
+          value(run(tx, statement));
+        return { ok: true as const, value: null };
+      }),
+    );
+    const after = value(bindPackage(opened(), TIME_PACKAGE));
+    assert.deepEqual(
+      value(read(after, sql`SELECT put_off_from FROM ${STATED} ORDER BY seq`)).map((row) =>
+        row.put_off_from === null ? null : JSON.parse(String(row.put_off_from)),
+      ),
+      [
+        { after: [], days: [{ by: "att-1", row: null }], said: {} },
+        { after: [], days: [{ by: "att-2", row: JSON.parse(day("2026-10-01")) }], said: {} },
+        null,
+        null,
+        null,
+      ],
+    );
   },
 });

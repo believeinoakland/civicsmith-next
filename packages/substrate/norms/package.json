@@ -29,7 +29,6 @@
   },
   "devDependencies": {
     "@civicsmith/kernel-scheduler": "workspace:*",
-    "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",

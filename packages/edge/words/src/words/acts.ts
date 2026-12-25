@@ -691,7 +691,11 @@ export const ACTS = {
     "It is worked out again first, and accepted only if it comes to the same result. Your acceptance can't be taken back.",
   ],
   alias_act: ["Say that this act is the same event", "The event is found by it too. The two can't be parted again."],
-  place_in_stage: ["Place in this stage", "It is shown there, and can't be taken out again."],
+  place_in_stage: ["Place in this stage", "It is shown there until a member takes it out."],
+  take_out_of_stage: [
+    "Take out of this stage",
+    "It no longer counts there. Who placed it and who took it out stay readable.",
+  ],
   adopt_money_binding: ["Say which columns hold the money", "Figures are read from this table by it."],
   bind_workbook_input: ["Say where these cells come from", "The cells are tied to their source."],
   create_calculation: ["Make a calculation", "It is worked out now from what it names."],

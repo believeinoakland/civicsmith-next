@@ -4,8 +4,9 @@ import { cutFetchedAddress, namesAddress, type PublicAddress } from "@civicsmith
 import { cutHandOvers } from "@civicsmith/intake-member-sign-ins";
 import { joinTransaction, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Attesting } from "../contract.ts";
+import { savesUnheld } from "./saves.ts";
 import { AttestationsState, runIn } from "./state.ts";
-import { ATTESTATION, TEAM_RECEIPT, WANTED } from "./tables.ts";
+import { ATTESTATION, TEAM_RECEIPT } from "./tables.ts";
 
 /** The host of a public address, whose form is one, without the `www.` that an archive may drop. */
 const hostOf = (address: PublicAddress): string =>
@@ -32,13 +33,7 @@ export function cutAddress(attesting: Attesting, tx: Transaction, address: Publi
     sql`SELECT DISTINCT copy AS text FROM ${ATTESTATION} WHERE instr(lower(copy), ${host}) > 0`,
     (text) => sql`DELETE FROM ${ATTESTATION} WHERE copy = ${text} RETURNING capture, document`,
   );
-  // A save whose copy went is held no more. It is owed again, for the address of another arrival that asked, which the
-  // copy had spared; the consumer drops it where the document has none.
-  for (const { capture = null, document = null } of gone)
-    runIn(
-      own,
-      sql`UPDATE ${WANTED} SET state = 'owed', since = ${state.now()}, due = ${state.now()}, tries = 0 WHERE capture = ${capture} AND document = ${document} AND kind = 'archive_save' AND state = 'held' AND NOT EXISTS (SELECT 1 FROM ${ATTESTATION} WHERE capture = ${capture} AND document = ${document} AND copy IS NOT NULL)`,
-    );
+  for (const { capture, document } of gone) savesUnheld(state, own, String(capture), String(document));
   each(
     sql`SELECT DISTINCT fetched_from AS text FROM ${TEAM_RECEIPT} WHERE instr(lower(fetched_from), ${host}) > 0`,
     (text) => sql`DELETE FROM ${TEAM_RECEIPT} WHERE fetched_from = ${text}`,

@@ -11,6 +11,12 @@
       "path": "../.."
     },
     {
+      "path": "../../../../found/jurisdictions"
+    },
+    {
+      "path": "../../../traverse"
+    },
+    {
       "path": "../../../../../tools/workers-test/test/workers"
     }
   ]

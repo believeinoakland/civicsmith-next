@@ -219,6 +219,8 @@ export const READ_AS: Readonly<
   },
   "substrate/time": {
     dimension: ["DatedFactGiven"],
+    // Refused by `substrate/calendar`'s `rulesDue` alone.
+    refusal: ["NotAnAdministrator"],
     time: ["AttestationGiven"],
   },
   "tool/case-checker": {
@@ -288,13 +290,13 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   document_not_in_use: [
     "intake/capture",
     "substrate/analysis",
+    "substrate/calendar",
     "substrate/contracts",
     "substrate/entities",
     "substrate/money",
     "substrate/obligations",
     "substrate/organisations",
     "substrate/ties",
-    "substrate/time",
   ],
   document_unknown: [
     "intake/capture",
@@ -382,7 +384,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/analysis",
     "substrate/money",
     "substrate/organisations",
-    "substrate/time",
   ],
   not_an_owner: ["kernel/authority"],
   not_asked: ["slice/contradiction"],
@@ -466,11 +467,11 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   reading_unknown: ["slice/case-drafts"],
   reason_malformed: ["kernel/instance", "slice/export", "slice/operations"],
   reason_missing: ["slice/ai-catalog", "slice/bias", "substrate/analysis"],
-  recurrence_malformed: ["substrate/obligations", "substrate/time"],
+  recurrence_malformed: ["substrate/calendar", "substrate/obligations"],
   relation_self: ["substrate/entities", "substrate/norms"],
   relation_unknown: ["substrate/entities", "substrate/ties"],
   rows_over: ["substrate/money", "substrate/organisations"],
-  rule_unknown: ["substrate/obligations", "substrate/time"],
+  rule_unknown: ["substrate/calendar", "substrate/obligations"],
   secrets_unready: ["intake/file-safety", "kernel/members"],
   set_unknown: ["slice/bias"],
   sign_in_paused: ["kernel/credentials", "kernel/members"],

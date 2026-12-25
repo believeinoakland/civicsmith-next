@@ -11,16 +11,3 @@ test("every table whose rows travel in an export has a reading, and no other doe
   assert.equal(TIME_READINGS.owner, TIME_PACKAGE.name);
   assert.deepEqual(Object.keys(TIME_READINGS.tables).sort(), [...travelling].map(String).sort());
 });
-
-// canon:hv0erp — An export carries its own manifest and is checked on both sides
-test("a progression's versions are read as its history, each over the one before", () => {
-  const read = TIME_READINGS.tables.definition?.read;
-  assert.ok(read);
-  assert.deepEqual(read({ progression: "meetings", version: 1 }, "meaning")?.history, [
-    { item: "progression:meetings", entry: "1", place: 1, base: null },
-  ]);
-  assert.deepEqual(read({ progression: "meetings", version: 2 }, "meaning")?.history, [
-    { item: "progression:meetings", entry: "2", place: 2, base: "1" },
-  ]);
-  assert.equal(read({ progression: "meetings", version: 0 }, "meaning"), null);
-});

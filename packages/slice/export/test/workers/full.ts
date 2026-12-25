@@ -221,7 +221,7 @@ export async function fullWorld(
     jurisdiction: () => current,
     clock,
   });
-  const time = value(startTime({ ...shared(TIME_PACKAGE, [TIME_WORK_KIND]), traverse }));
+  const time = value(startTime({ ...shared(TIME_PACKAGE, [TIME_WORK_KIND]) }));
   value(registerTimeHypothesisTest(time, () => false));
   const money = value(
     startMoney({
