@@ -219,10 +219,11 @@ export type GivingWay = {
  *  the calling package writes in the same commit once the copy is filed and before the document goes; and files the
  *  copy as a redacted copy at the document's letter, sight and weighing, expunging the document as `expungeDocument`
  *  does; or refuses, as where the copy is over its kind's limit, and leaves both as they were. It answers the copy,
- *  which waits for its own verdict, and whether a litigation hold covered the document or could not be asked. That the
- *  member may expunge is the calling package's to have seen, and that the copy holds nothing of what was removed. What
- *  the hold's check answered is handed whole to that package's own forgetter (`DocumentForgetter`), in the same commit.
- *  For the package that keeps the rows of public registers. */
+ *  which waits for its own verdict, and whether a litigation hold covered the document or could not be asked. The
+ *  calling package has seen that the member may expunge, that an active profile lists a demand named, that the words
+ *  can be kept, and that the copy holds nothing of what was removed. What the hold's check answered is handed whole to
+ *  that package's own forgetter (`DocumentForgetter`), in the same commit. For the package that keeps the rows of
+ *  public registers. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -372,7 +373,8 @@ export const whoMayOpen: (
 export type LimitedAlready = "limited_already";
 
 /** Another member brought in as well a document named, or a file or a redacted copy that would be limited with it, or
- *  another document that one of these was cut or made from; the items name it. */
+ *  another document that one of these was cut or made from; the items name it. Where that can't be told, as of an
+ *  archive that the caller may not see or that is held no more, or of an expunged original, it is `RestsElsewhere`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type BroughtByAnother = "brought_by_another";
 
@@ -518,8 +520,9 @@ export type Redactor = (
 >;
 
 /** Takes a document, places that may need redacting, 1 to 1,000, each with its class and why, all of them together at
- *  most 500,000 bytes as JSON in UTF-8, and flags them as candidates, for a member to look at: nothing is removed.
- *  Admitted to a member's session and to the assistant. */
+ *  most 500,000 bytes as JSON in UTF-8, and flags them as candidates, for a member to look at: nothing is removed. A
+ *  place is flagged once while it stands, a machine doesn't bring up again one that a member took or passed over, and
+ *  `flagged` counts what is new. Admitted to a member's session and to the assistant. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const flagForRedaction: Op<
   { readonly document: string; readonly removals: readonly Removal[] },
@@ -533,8 +536,8 @@ export type RedactionId = Branded<string, "RedactionId">;
 
 /** A redaction as it stands: its document, seen by whoever sees that; its removals; whether the copy was made here or
  *  by the member; what the redactor says of it, `null` for a member's own; the copy's digest and size, and why it is
- *  out of use, `null` where it is not; who made it and when;
- *  and, once approved, by whom, and the copy's own document. */
+ *  out of use, `null` where it is not; who made it and when; and, once approved, by whom, and the copy's own document.
+ *  It is left out whole for a reader who may not see that document, and once that is gone. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 export type Redaction = {
@@ -678,11 +681,11 @@ export const approveRedaction: Op<
 
 // ---- expunging ----
 
-/** What an expunging removed: the document; the ground; whether a litigation hold covered it, which the act records;
- *  the documents cut from it that the caller may see, each of which still states what it was cut from until it is
- *  expunged itself; and the documents the caller may see that hold its bytes still: one of the same bytes, an archive
- *  it was cut from, or a page it is a part of. That others hold them is not told here; whom it is told is said by
- *  `WITHHOLDING_ITEMS`. */
+/** What an expunging removed: the document; the ground; whether a litigation hold covered it or could not be asked,
+ *  which the act records; the documents cut from it that the caller may see, each of which still states what it was cut
+ *  from until it is expunged itself; and the documents the caller may see that hold its bytes still: one of the same
+ *  bytes, an archive it was cut from, or a page it is a part of. That others hold them is not told here; whom it is
+ *  told is said by `WITHHOLDING_ITEMS`. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type DocumentExpunged = {
@@ -768,10 +771,10 @@ export const expungedUnderHold: (
  *  in order: on what ground, by whom and when; and what is kept of it while its bytes are still held elsewhere, `null`
  *  once they are not: the projects it was limited to then, `null` where it was open, by which it is judged who could
  *  see it; and its digest where a file of the same bytes waits outside the record (`waitingFiles` of `intake/capture`),
- *  `null` where only documents hold them. In a team's copy put back it is `null` for each document removed before: no
- *  copy carries whom a removed document was limited to, that bytes removed as confidential are held elsewhere, or a
- *  file that waited; whoever holds bytes removed on any ground but the confidential is told all the same
- *  (`WITHHOLDING_ITEMS`).
+ *  `null` where only documents held them as it was removed, so that nothing tells of a file of the same bytes that
+ *  comes to wait later. In a team's copy put back it is `null` for each document removed before: no copy carries whom a
+ *  removed document was limited to, that bytes removed as confidential are held elsewhere, or a file that waited;
+ *  whoever holds bytes removed on any ground but the confidential is told all the same (`WITHHOLDING_ITEMS`).
  *
  *  `stillHeld` is the documents that held its bytes too as it was removed and hold them yet, counted as `holdersOf` of
  *  `intake/capture` counts them: one of the same bytes, an archive it was cut from, or a page it is a part of. It is

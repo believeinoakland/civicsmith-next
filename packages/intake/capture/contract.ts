@@ -3,8 +3,7 @@
 // stands, what it was captured for, whom it is limited to and who holds it. The captured files themselves are
 // `intake/captured-files`', whose items that take no handle are passed on here. Three packages stand on it:
 // `intake/gathering` brings documents in, `intake/review` reads them over and releases them, `intake/withholding`
-// limits, redacts and removes them. Whatever any of them files is filed by one act, `fileDocument`. Capture is
-// unconditional and gives out no content: whether a file may be used is `intake/file-safety`'s to say, and
+// limits, redacts and removes them. Capture is unconditional and gives out no content: whether a file may be used is `intake/file-safety`'s to say, and
 // `kernel/record` carries that answer. It lives in the corpus, and every read is answered under the call's sight, but
 // one that says it is internal.
 //
@@ -12,8 +11,8 @@
 // no sight but where it takes a call's context and says so, and what it answers is told to nobody by itself. One that
 // takes a transaction joins the caller's, open in the corpus, with capture's own store handle, and awaits nothing. It
 // refuses before it writes, so that after a refusal the caller may go on and commit; and what it wrote goes with the
-// caller's transaction where that is undone. A document that is not held, or that doesn't stand as the item asks, is
-// the caller's to have seen to: given one, it throws. Once such a transaction has committed the caller calls
+// caller's transaction where that is undone. Given a document that is not
+// held, or that doesn't stand as the item asks, it throws. Once such a transaction has committed the caller calls
 // `armCapture`.
 
 import type { PageRefusal, PartReason } from "@civicsmith/found-html-capture";
@@ -949,8 +948,8 @@ export const judgeFiling: (
 /** Takes the hold, the caller's open transaction, the call's context, a file ready and what is stated of it, and files
  *  it: as a new document, or as a second sighting where `AlreadyHeld` allows one; or refuses. It is the one act by
  *  which a file becomes a document, whichever route brought it: an address, a file a member brings, the inbox, an
- *  imported case, a public register, an archive, a page's part, or a redaction. That the member may contribute is the
- *  caller's to have seen, and the look, where there is one, is the caller's to record in this same transaction.
+ *  imported case, a public register, an archive, a page's part, or a redaction. The caller has seen
+ *  that the member may contribute, and records the look, where there is one, in this same transaction.
  *
  *  All is judged before anything is written: the filing, as `judgeFiling` judges it, and what holds the bytes now. Then
  *  are written together: the document at `collected`, its sight and who holds it, its weighing and what it was captured
@@ -959,8 +958,8 @@ export const judgeFiling: (
  *  (`oweAttestations` of `intake/attestations`). A second sighting writes no document: its arrival, a receipt where it
  *  has one of its own (`observationsOf`), what it was captured for, and the attestations; the document's name for the
  *  file, given again; and that the document changed and is due (`factsChanged`, `documentsDue`). A file that was not
- *  sound is put again. Last the slot after a filing is called (`registerFollowsFiling`), and what it answers is
- *  `Captured.page`; it is not called where no arrival is recorded (`DocumentFiling.heldOpenly`).
+ *  sound, or was altered since, is put again. Last the slot after a filing is called (`registerFollowsFiling`), and
+ *  what it answers is `Captured.page`; it is not called where no arrival is recorded (`DocumentFiling.heldOpenly`).
  *
  *  A refusal leaves nothing written and the caller's transaction open; the file stays kept, named by whatever named it.
  *  The filler of the slot can't refuse. A throw, its own or a defect here, undoes the caller's whole transaction: the
@@ -1057,7 +1056,7 @@ export const fileCitation: (
  *  address, and whether that was cut back; when it entered; its state; its weighing; its grade note; how its source
  *  stands; why it is out of use, `null` where it is not; the projects it is limited to that the call sees, `null` where
  *  it is open; what it was cut or made from, where the call may see that; and, for a redacted copy, what that says of
- *  itself. A copy filed with no name is told by its original's, to a call that may see the original. */
+ *  itself, and its original's name where the call may see that. */
 export type DocumentSeen = {
   readonly document: InformationId;
   readonly capture: Sha256Hex | null;
@@ -1427,8 +1426,9 @@ export const arrivalNamed: (capturing: Capturing, arrival: Id<string>) => Arriva
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the files taken in since,
  *  in order, as `filesTaken` of `intake/captured-files` answers them, with the position to read on from: each once its
  *  whole is held under its digest, or was found to be its digest's bytes no longer (`FileArrived.sound` of
- *  `intake/captured-files`), and every one to be judged for safety, each as its own. An arrival wakes the alarm, a
- *  pulled one as `admitPulled` of `intake/gathering` says. Internal: it applies no sight. */
+ *  `intake/captured-files`), and again once altered bytes were put again, and every one to be judged for safety, each
+ *  as its own. An arrival wakes the alarm, a pulled one as `admitPulled` of `intake/gathering` says. Internal: it
+ *  applies no sight. */
 // canon:57kkxv — An upload is one capture under the digest of the whole file
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 // canon:1a42tc — The intake package keeps a capture as evidence at once, and releases it to use only after a verdict
