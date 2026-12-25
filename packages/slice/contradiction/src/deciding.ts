@@ -58,9 +58,15 @@ async function evidenceRead(
   if (!eyes.thing(document)) return refuse("shows_nothing");
   const cited = await cite(state.given.contents, ctx, document as Id<string>, place);
   if (cited.ok) return accept({ passage: { document: cited.value.document, address: cited.value.address } });
-  const { code } = cited;
+  const { code, outside, facts: told } = cited;
   if (code === "document_unknown") return refuse("shows_nothing");
-  return refuseOf(code, [document]);
+  const heldFor = code === "document_not_in_use" ? eyes.heldFor(document) : null;
+  return refuse(code, {
+    items: [document as Id<string>],
+    ...(heldFor === null ? {} : { heldFor }),
+    ...(outside === undefined ? {} : { outside }),
+    ...(told === undefined ? {} : { facts: told }),
+  });
 }
 
 export type Differing = {

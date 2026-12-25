@@ -88,9 +88,24 @@ export class ContentState {
     return joinTransaction(open, this.given.store);
   }
 
+  /** Whether content was started with what makes copies. */
+  get isCopying(): boolean {
+    const { derived, capturing, scheduler } = this.given;
+    return derived !== undefined && capturing !== undefined && scheduler !== undefined;
+  }
+
+  /** What makes the copies. Every item of a copy asks for it first, so that one asked for where none is made throws
+   *  before it writes or tells anything. */
+  copies(): Required<Pick<ContentStart, "derived" | "capturing" | "scheduler">> {
+    const { derived, capturing, scheduler } = this.given;
+    if (derived === undefined || capturing === undefined || scheduler === undefined)
+      throw new TypeError("content: no copy is made here, since it was started without what makes one");
+    return { derived, capturing, scheduler };
+  }
+
   /** Has the alarm set for the work content now owes. */
   async arm(): Promise<void> {
-    await arm(this.given.scheduler);
+    await arm(this.copies().scheduler);
   }
 
   /** How far something has come, or 0. */

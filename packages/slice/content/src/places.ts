@@ -7,13 +7,13 @@ import {
   type DocumentFacts,
   type Extent,
   type ExtentBounds,
-  type ExtentUnreadable,
   extentRelation,
   type ImageExtent,
   readExtent,
 } from "@civicsmith/found-passages";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { BoundUntold, PlaceFinding, PlaceMalformed, PlaceOutside } from "../contract.ts";
+import { named } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { PLACE_CHARS_MAX, written } from "./values.ts";
 import type { Part } from "./words.ts";
@@ -37,6 +37,7 @@ export const NO_FACTS: DocumentFacts = Object.freeze({
 });
 
 type PlaceRead = Outcome<Extent, PlaceMalformed, PlaceFinding>;
+type Unread = Exclude<ReturnType<typeof readExtent>, { readonly ok: true }>;
 
 /** The form a person reads of a place, as the readers of its container write them. Nothing of it is what whoever named
  *  the place wrote. */
@@ -67,13 +68,45 @@ export function refOf(place: Extent): string {
   }
 }
 
+const PASSAGES = named("@civicsmith/found-passages");
+const fault = (field: string, reason: string): PlaceFinding => ({
+  facts: [
+    { name: "field", value: field },
+    { name: "reason", code: reason, owner: PASSAGES },
+  ],
+});
+
+/** The field of a place that cannot be read, and why; of a value that is no place at all there is none to name. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+function unread(refused: Unread): PlaceFinding {
+  switch (refused.code) {
+    case "extent_unreadable":
+      return {};
+    case "extent_field_invalid":
+      return fault(refused.field, refused.fault);
+    case "extent_unproduced":
+      return fault("kind", refused.code);
+    case "extent_not_user_space":
+      return fault("space", refused.code);
+    case "extent_ref_missing":
+      return fault("ref", refused.code);
+  }
+}
+
 /** An extent given from outside, `null` being the whole, or why it is none. */
 // canon:wz9xm7 — An extent of an unknown or unreadable kind covers nothing
 export function parsePlace(value: JsonValue | null): PlaceRead {
   if (value === null) return accept(WHOLE);
   const read = readExtent(value);
-  if (!read.ok) return refuse("place_malformed", { bounds: read as ExtentUnreadable });
-  if (written(read.extent).length > PLACE_CHARS_MAX) return refuse("place_malformed");
+  if (!read.ok) return refuse("place_malformed", unread(read));
+  const size = written(read.extent).length;
+  if (size > PLACE_CHARS_MAX)
+    return refuse("place_malformed", {
+      facts: [
+        { name: "size", value: size },
+        { name: "bound", value: PLACE_CHARS_MAX },
+      ],
+    });
   return accept({ ...read.extent, ref: refOf(read.extent) });
 }
 
@@ -86,7 +119,7 @@ export function held(
   facts: DocumentFacts,
 ): Outcome<{ readonly unchecked: BoundUntold | null }, PlaceOutside, PlaceFinding> {
   const bounds: ExtentBounds = checkExtentBounds(place, facts);
-  if (!bounds.ok) return refuse("place_outside", { bounds });
+  if (!bounds.ok) return refuse("place_outside", { outside: bounds });
   return accept({ unchecked: bounds.within === "inside" ? null : { level: bounds.level, why: bounds.why } });
 }
 
