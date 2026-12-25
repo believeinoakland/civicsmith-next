@@ -51,6 +51,7 @@ import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
+  deleteBundle,
   heldAndVisible,
   type Promoted,
   promote,
@@ -654,6 +655,17 @@ function documentText(
 }
 
 let captures = 0;
+
+/** Removes a captured document from the live record by a gated deletion, as Ann. */
+export function removed(w: World, document: string): void {
+  const bundle = document as Id<string>;
+  const base = value(readBundle(w.intake.hold, w.ctx.ann, bundle)).version;
+  value(
+    transact(w.intake.store, attribution(), (tx) =>
+      deleteBundle(w.intake.hold, tx, w.ctx.ann, { bundle, base, reason: "It was filed in error." }),
+    ),
+  );
+}
 
 /** A captured document, created by intake as Ann, or as the context given (its sight restricted to the projects given, if any); with
  *  `receivedAt`, its bytes registered and a receipt of them recorded at that instant. */

@@ -46,6 +46,7 @@ import {
   readOf,
   refusedWith,
   released,
+  removed,
   UNSTATED,
   value,
   type World,
@@ -499,6 +500,22 @@ export const Cases = casesObject({
       const { documents, ended: over } = normHeld(w.norms, cited.id, "2026-07-01") ?? {};
       assert.deepEqual([documents, over], [[], false]);
       assert.equal(normHeld(w.norms, "STD-2026-9999", "2026-07-01"), null);
+    },
+
+  // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
+  "where no call asks, a document deleted from the record is no longer named, and an end that it states ends nothing":
+    async (s) => {
+      const w = await world(s);
+      const [kept, gone] = [captured(w), captured(w)];
+      const period = { start: UNSTATED, end: on("2026-06-30", page(gone, 0)) };
+      const { id } = await wrote(w, declareNorm, declaration([whole(kept), whole(gone)], { kind: "policy", period }));
+      const told = () => {
+        const { documents, ended } = normHeld(w.norms, id, "2026-07-01") ?? {};
+        return { documents, ended };
+      };
+      assert.deepEqual(told(), { documents: [kept, gone], ended: true });
+      removed(w, gone);
+      assert.deepEqual(told(), { documents: [kept], ended: false });
     },
 
   // canon:3by4rc — Measure

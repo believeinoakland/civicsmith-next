@@ -5,7 +5,7 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { heldAndVisible, purgedBundle, type RecordHold, readBundle } from "@civicsmith/kernel-record";
+import { bundleHeld, heldAndVisible, type RecordHold, readBundle } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   type Clock,
@@ -113,10 +113,9 @@ export class TimeState {
   }
 
   /** Whether the record holds the id (a document's bundle, or a row) and the call may see it; with no sight, whatever
-   *  has not been purged, since nothing the record tells without a context says more of one that was held. */
-  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+   *  document the record holds live. */
   sees(ctx: Asker, id: string): boolean {
-    if (ctx === NO_SIGHT) return !purgedBundle(this.record, id as Id<string>);
+    if (ctx === NO_SIGHT) return bundleHeld(this.record, id as Id<string>);
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
   }
 

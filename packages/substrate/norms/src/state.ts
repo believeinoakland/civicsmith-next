@@ -5,7 +5,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible, purgedBundle } from "@civicsmith/kernel-record";
+import { bundleHeld, heldAndVisible } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import { dateGiven, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
@@ -111,12 +111,10 @@ export class NormsState {
   }
 
   /** Whether the record holds the document as a bundle and the call's sight may see it, a restriction included; with no
-   *  sight, whatever has not been purged, since nothing the record tells without a context says more of one that was
-   *  held. */
+   *  sight, whether the record holds it live. */
   // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
   sees(ctx: Asker, document: string): boolean {
-    if (ctx === NO_SIGHT) return !purgedBundle(this.given.record, document as Id<string>);
+    if (ctx === NO_SIGHT) return bundleHeld(this.given.record, document as Id<string>);
     const held = heldAndVisible(this.given.record, ctx, document as Id<string>);
     return held.ok && held.value.held === "bundle";
   }

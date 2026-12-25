@@ -1391,12 +1391,12 @@ export const normDocuments: (
 ) => Outcome<readonly DocumentId[], NormUnknown> = normDocumentsImpl;
 
 /** How a norm stands on a date, whoever may see it: its kind, who declared it, the documents its text is in, each
- *  once, in the text's order (none where its text isn't held; one purged is left out), and the norm that supersedes
- *  it. `ended` is whether the latest day on which its stated end, or an adopted relation that ends the whole of it,
- *  may leave it in force is before the date: `versionInForce`'s answer by the end, given also where the start excludes
- *  the date. It is `false` where no end is stated, where the event it ends by gives no date, within an end known only
- *  as a band, and where its text isn't held. An end stated by a purged document counts as not stated; by one that a
- *  gated deletion took, as it stood. */
+ *  once, in the text's order (none where its text isn't held; one no longer held is left out), and the norm that
+ *  supersedes it. `ended` is whether the latest day on which its stated end, or an adopted relation that ends the whole
+ *  of it, may leave it in force is before the date: `versionInForce`'s answer by the end, given also where the start
+ *  excludes the date. It is `false` where no end is stated, where the event it ends by gives no date, within an end
+ *  known only as a band, and where its text isn't held. An end stated by a document no longer held counts as not
+ *  stated. */
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member

@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible, judge } from "@civicsmith/kernel-record";
-import { run, sql } from "@civicsmith/kernel-store";
+import { deleteBundle, heldAndVisible, judge, readBundle } from "@civicsmith/kernel-record";
+import { run, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addParticipant,
@@ -34,6 +34,7 @@ import {
   documentText,
   entity,
   event,
+  pkg,
   refusedWith,
   testimony,
   value,
@@ -461,4 +462,22 @@ export const Cases = casesObject({
         assert.equal(eventDateHeld(w.time, id), null, status);
       }
     },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "an event dated by nothing but a document deleted from the record gives no date where no call asks": async (s) => {
+    const w = await world(s);
+    const bundle = document(w) as Id<string>;
+    const attestation = { datedFact: (await datedFact(w, bundle, "2026-12-01")).id, passage: null };
+    const meeting = { kind: "meeting", status: "scheduled", where: null, concerns: [], within: null };
+    const { id } = await wrote(w, holdEvent, { ...meeting, attestation });
+    assert.equal(eventDateHeld(w.time, id)?.value, "2026-12-01");
+    const base = value(readBundle(w.docs.hold, w.ctx.admin, bundle)).version;
+    const producedBy = { component: pkg("slice-docs"), version: "1.0.0" };
+    value(
+      transact(w.docs.store, { producedBy, actor: w.ctx.admin.caller }, (tx) =>
+        deleteBundle(w.docs.hold, tx, w.ctx.admin, { bundle, base, reason: "It was filed in error." }),
+      ),
+    );
+    assert.equal(eventDateHeld(w.time, id), null);
+  },
 });
