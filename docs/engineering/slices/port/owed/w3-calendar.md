@@ -9,11 +9,11 @@ Of `w3-calendar-move.md`, `w3-calendar-users.md` and `w3-time-contracts.md`, wha
 - `substrate/calendar`: the flaw `nyxxf5yaz`: a stage overdue again from the same day is raised anew by the next scan, and what was raised before stays left out, to each member by what they see alone. The comment of `overdueRaised` promises it for an event canceled or put off, for a date changed and changed back, and for an item taken out and placed again; it says what holds between two scans, and what a member is told who may not see why it ended.
 - `edge/words`: the act `take_out_of_stage`, the refusal `not_placed`, and `place_in_stage`, which no longer says that an item can't be taken out. `placings_in` and `placings_of` are looks, which have no words.
 - `substrate/time`: `eventOffs`, each way to read whether an event is canceled or put off, with the attestations it rests on (the flaw notice `nn3xdjanm`). The scan keeps it, so what a member is told is exact also where two documents limited to different projects canceled the event between two scans.
+- `slice/bias`: its `CLAUDE.md` names `substrate/calendar` as what fills `registerMeasure` (the flaw notice `nw93zrhr5`).
 - Flaws of the code moved from `substrate/time`, mended here: a stage's due day is counted on the holidays as members corrected or disputed them; every count and local day is in the zone, and on the office's hours, as corrected; a stage owes nothing only once every event it follows is canceled; and a meeting canceled or put off is held on no expected day, and is not told as unexpected.
 
 ## Owed by others
 
-- `slice/bias`: its `CLAUDE.md` says that `substrate/time` fills `registerMeasure`; it is `substrate/calendar` (flaw notice `nw93zrhr5`).
 - `slice/projects`: `InstanceRead.weakest` is `Instance.weakest`, which `main` then has.
 - `ui/document`: "Steps it is threaded to" is `placingsOf`, and one is taken out by `takeOutOfStage`; both are there.
 
