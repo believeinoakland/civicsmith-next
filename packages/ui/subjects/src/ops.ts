@@ -90,10 +90,7 @@ type Owned = Pick<
     | "stillStanding"
   > &
   Pick<typeof norms, "normsIn" | "readNorm"> &
-  Pick<
-    typeof obligations,
-    "arisingIn" | "declareObligation" | "namesOfObligations" | "occurrencesOf" | "readObligation"
-  > &
+  Pick<typeof obligations, "arisingIn" | "namesOfObligations" | "occurrencesOf" | "readObligation"> &
   Pick<typeof traverse, "explore"> &
   Pick<typeof capture, "heldDocument"> &
   Pick<typeof find, "search"> &
@@ -114,7 +111,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   createEntity: opRef("create_entity"),
   datedFactsFor: opRef("dated_facts_for"),
   decideQuestion: opRef("decide_question"),
-  declareObligation: opRef("declare_obligation"),
   declareProgression: opRef("declare_progression"),
   declareRelation: opRef("declare_relation"),
   deriveThrough: opRef("derive_connections_through"),

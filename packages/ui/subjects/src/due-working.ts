@@ -192,30 +192,23 @@ export function dueSaid(due: Settled["due"], notes: Trace["notes"]): View {
   return together(undetermined(said(why)), gapless, ...days);
 }
 
-/** Whose day a stated one is: the body's own, or one that a decision or a report states of it. */
-export type StatedBy = "body" | "court" | "recommendation";
-const STATED = {
-  body: "screen.due-date.set-by-commitment",
-  court: "screen.due-date.set-by-order",
-  recommendation: "screen.due-date.set-by-report",
-} as const satisfies Readonly<Record<StatedBy, WordKey>>;
 /** What sets it, in words: only a rule is a deadline the law sets. */
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 // canon:9080e6 — The member sees the due date's basis
-export const basisSaid = (kind: DueTold["basisKind"], by: StatedBy = "body"): View =>
+export const basisSaid = (kind: DueTold["basisKind"]): View =>
   said(
     kind === "rule"
       ? "screen.due-date.set-by-law"
       : kind === "commitment"
-        ? STATED[by]
+        ? "screen.due-date.set-by-commitment"
         : kind === "dependency"
           ? "screen.due-date.set-by-dependency"
           : "screen.due-date.set-by-window",
   );
 
-/** How it was worked out, whichever way it was: `by`, whose day a stated one is; and `cited`, the passage that states it. */
-export function workedOut(told: DueTold, by: StatedBy = "body", cited: ViewPart = null): View {
-  const basis = basisSaid(told.basisKind, by);
+/** How it was worked out, whichever way it was; `cited` is the passage that states a stated day. */
+export function workedOut(told: DueTold, cited: ViewPart = null): View {
+  const basis = basisSaid(told.basisKind);
   if ("nothingOwed" in told) return together(basis, layout("note", said(codeWord("time", told.nothingOwed))));
   if ("undetermined" in told)
     return together(

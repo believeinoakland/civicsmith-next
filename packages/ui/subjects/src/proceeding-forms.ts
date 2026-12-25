@@ -1,10 +1,8 @@
 // What a member records of a proceeding: entering it from its caption, or correcting that; a party in its role; following
-// its register, or giving a copy of one that needs an account; what an order requires, and of whom by when; and what a
-// decision makes of a law or rule.
+// its register, or giving a copy of one that needs an account; and what a decision makes of a law or rule.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { Follow, FollowSettings } from "@civicsmith/slice-following";
-import type { EntityId } from "@civicsmith/substrate-entities";
 import type { LinkKind, ProceedingFacet } from "@civicsmith/substrate-judgments";
 import {
   act,
@@ -29,7 +27,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseSource, chooseWhom, NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, ELSEWHERE, inLine, note, proceedingAt, zoneIn } from "./parts.ts";
+import { atTimes, ELSEWHERE, inLine, note, proceedingAt } from "./parts.ts";
 import { everyField, isEvery, settings } from "./person-follow.ts";
 import { FORUMS, type Judged, type ProceedingView, recorded, registerIn, type WhomKey } from "./proceeding-page.ts";
 
@@ -331,98 +329,13 @@ export const aCopy = (view: ProceedingView, followed: readonly Follow[]): View =
   );
 };
 
-// ---- its orders ----
+// ---- its decisions ----
 
 const judgments = (judged: readonly Judged[]): readonly Choice[] =>
   judged.map(({ norm, form: is, citation }) => ({
     value: norm,
     words: together(said(codeWord("judgments", is)), called(`: ${citation}`)),
   }));
-
-// canon:w3rmsn — The member holds an order's paragraphs or a grand jury's recommendations as obligations with their reply dates
-// canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
-export function anOrder(view: ProceedingView, proceeding: string, forum: EntityId, judged: readonly Judged[]): View {
-  const { memory, remember, readings } = view;
-  const { made, from } = memory;
-  return form(
-    field({
-      name: `from-${made}`,
-      label: "screen.proceeding.order-from",
-      takes: {
-        one: [
-          { value: "court", words: said("screen.proceeding.order-from-decision") },
-          { value: "recommendation", words: said("screen.proceeding.order-from-report") },
-        ],
-      },
-      choices: "plain",
-      atOnce: { stands: from, choose: (value) => remember({ from: value }) },
-    }),
-    from === "court"
-      ? judged.length === 0
-        ? note("screen.proceeding.no-decisions")
-        : menu(`order-${made}`, "screen.proceeding.which-order", judgments(judged))
-      : null,
-    whomIn(view, "obligor", "screen.proceeding.obligor", "screen.proceeding.obligor-help"),
-    field({ name: `act-${made}`, label: "screen.proceeding.order-act", takes: "lines", ownWords: true }),
-    field({
-      name: `clause-${made}`,
-      label: "screen.proceeding.order-clause",
-      help: "screen.proceeding.order-clause-help",
-      takes: "line",
-    }),
-    field({ name: `by-${made}`, label: "screen.proceeding.order-by", takes: "day" }),
-    sourceIn(view, "screen.proceeding.order-source"),
-    layout(
-      "acts",
-      act(OPS.declareObligation, {
-        key: "order",
-        label: "screen.proceeding.hold-order",
-        tone: "primary",
-        args: ({ typed, chosen }) => {
-          const [what, clause, by] = ["act", "clause", "by"].map((name) => typed(`${name}-${made}`).trim());
-          const [obligor, source, order] = [memory.whom.obligor.chosen, memory.source.chosen, chosen(`order-${made}`)];
-          if (from === "") return { missing: "screen.proceeding.order-from-needed" };
-          if (from === "court" && !order) return { missing: "screen.proceeding.order-needed" };
-          if (obligor === null) return { missing: "screen.proceeding.obligor-needed" };
-          if (!what) return { missing: "screen.proceeding.order-act-needed" };
-          if (!clause) return { missing: "screen.proceeding.order-clause-needed" };
-          if (!by) return { missing: "screen.proceeding.order-by-needed" };
-          if (source === null) return { missing: "screen.subject.source-needed" };
-          // canon:5zvp8j — Every wait says by when; dates are written out, and times carry their zone
-          const place = zoneIn(atTimes(readings.zone));
-          if ("missing" in place) return place;
-          return {
-            clause,
-            fields: {
-              modality: "duty",
-              obligor: obligor.id,
-              obligee: null,
-              actingFor: null,
-              performance: { act: what, moneyFacts: [], reaches: [] },
-              source:
-                from === "court"
-                  ? { kind: "court", norm: order, path: null }
-                  : { kind: "recommendation", cites: source.passage, by: forum },
-              commitsTo: null,
-              trigger: { kind: "date", date: { value: by, precision: "day", zone: place.zone } },
-              // The day is the one the order or the report states, cited: of the four bases a duty takes, the stated one.
-              due: { basis: "commitment", date: null, cites: source.passage },
-              exceptions: [],
-              enforcer: null,
-              observers: [],
-              matter: { proceeding },
-              reported: [],
-              delegation: null,
-              reviews: null,
-              focus: null,
-            },
-          };
-        },
-        then: () => remember(recorded(memory)),
-      }),
-    ),
-  );
-}
 
 const LINKS = {
   interprets: true,

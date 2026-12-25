@@ -19,8 +19,8 @@ import type { Bundle, Named, Turned } from "./parts.ts";
 import type { EventsRead } from "./timeline-page.ts";
 
 /** The forms of the page. One stands open at a time. */
-export type FormName = "" | "party" | "register" | "copy" | "order" | "link" | "correct";
-export type WhomKey = "forum" | "party" | "obligor";
+export type FormName = "" | "party" | "register" | "copy" | "link" | "correct";
+export type WhomKey = "forum" | "party";
 export type Law = Pick<Norm, "id" | "citation">;
 export type Memory = {
   readonly form: FormName;
@@ -28,8 +28,6 @@ export type Memory = {
   readonly made: number;
   readonly source: Looking<Source>;
   readonly whom: Readonly<Record<WhomKey, Looking<Whom>>>;
-  /** Whether a duty comes of a decision held here, or of a report that recommends it. */
-  readonly from: string;
   /** The law or rule a decision is linked to: what it was looked for by, and the one chosen. */
   readonly law: Looking<Law>;
   /** The pages of the list turned to. */
@@ -58,7 +56,6 @@ export type Reads = {
   readonly entity?: Entity;
   readonly read?: Named<ProceedingRead>;
   readonly line?: Timeline;
-  readonly zone?: string | null;
   readonly follows?: { readonly items: readonly Follow[]; readonly next: string | null };
   readonly judged?: Bundle<Page<Judged>, Readonly<Record<string, JudgedAsked>>>;
   readonly orders?: Bundle<{ readonly obligations: readonly Arising[] }, Readonly<Record<string, OrdersAsked>>>;
@@ -73,8 +70,7 @@ export const BEGUN: Memory = {
   form: "",
   made: 0,
   source: NOWHERE,
-  whom: { forum: NOWHERE, party: NOWHERE, obligor: NOWHERE },
-  from: "",
+  whom: { forum: NOWHERE, party: NOWHERE },
   law: NOWHERE,
   turned: [],
   stood: null,
