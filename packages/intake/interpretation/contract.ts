@@ -20,6 +20,8 @@
 // such a call does not reach, and the one function that keeps something for its caller, `interpretCited`, throws for
 // it.
 
+import type { FigureStanding } from "@civicsmith/found-calc";
+import type { CivilPeriod } from "@civicsmith/found-civil-time";
 import type { CellKind, CellUndeterminedCode, Detection } from "@civicsmith/found-formats";
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { Extent } from "@civicsmith/found-passages";
@@ -111,10 +113,13 @@ import type {
   WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type { Looks } from "@civicsmith/slice-looks";
+import type { Entities, EntityUnknown } from "@civicsmith/substrate-entities";
+import type { Time } from "@civicsmith/substrate-time";
 import { interpretCited as interpretCitedImpl } from "./src/asking.ts";
 import { registerPurposeWords as registerPurposeWordsImpl } from "./src/bearing.ts";
 import {
   CLEANED_MAX as CLEANED_MAXImpl,
+  DATA_MAX as DATA_MAXImpl,
   INTERPRETATION_PACKAGE as INTERPRETATION_PACKAGEImpl,
   NAMES_MAX as NAMES_MAXImpl,
   PART_ASK_ID as PART_ASK_IDImpl,
@@ -152,7 +157,12 @@ import { readAsKind as readAsKindImpl } from "./src/reading.ts";
 import { INTERPRETATION_READINGS as INTERPRETATION_READINGSImpl } from "./src/readings.ts";
 import { interpretationRebuild as interpretationRebuildImpl } from "./src/rebuilding.ts";
 import { contentRead as contentReadImpl } from "./src/saying.ts";
-import { registerAbove as registerAboveImpl, startInterpretation as startInterpretationImpl } from "./src/start.ts";
+import {
+  registerAbove as registerAboveImpl,
+  registerDimensions as registerDimensionsImpl,
+  startInterpretation as startInterpretationImpl,
+} from "./src/start.ts";
+import { standingOfData as standingOfDataImpl, statesOfData as statesOfDataImpl } from "./src/states.ts";
 import { kindsTold as kindsToldImpl } from "./src/told.ts";
 
 // ---- binding ----
@@ -194,7 +204,8 @@ export type ViewReader = () => View;
 /** What this package is given at startup: its store handle; the handles of capture, of what is held and withheld of a
  *  document, of file safety, of text and of the log of looks; its holds on ops, the record, the scheduler and the work
  *  kernel, the last bound with `READING_WORK`; the readers of the active profiles and of the contribute capability; the
- *  clock and the randomness. It reaches entities, ties and time through ops alone. */
+ *  clock and the randomness. It reaches entities, ties and time through ops alone, but for what `registerDimensions`
+ *  gives. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type InterpretationStart = {
   readonly store: PackageStore;
@@ -823,7 +834,33 @@ export type TableCellStated = {
   readonly text: string;
 };
 
-/** What a reading apart from the document's own says of it. `names`: what it names. `table`: how the text in a
+/** Whom or what data is of, or where: an entity of the registry by its id, or by an alias, which stands for the one
+ *  entity that has it, looked up at each use, and for nobody where none has it, or several. */
+export type SubjectMeasured = { readonly entity: string } | { readonly name: string };
+
+/** What data measures: what is counted, in a few words, as "votes cast"; and of whom or where. Two are the same where
+ *  the words are, letter for letter but for their case and the space between them, and the entities are, every one of
+ *  them told. Any other two can't be told to be the same, and count as different. */
+// canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
+export type DataMeasured = { readonly what: string; readonly of: readonly SubjectMeasured[] };
+
+/** Where a document says something, and the words there, exactly as it has them. */
+export type SaidAt = { readonly place: JsonValue; readonly quote: string };
+
+/** What a document says of data it holds: the part that holds it, `null` for the whole; and what the data measures, for
+ *  which period and how settled it is, each with the words that say so, never a file's name, an address or the day of
+ *  capture, or `null` where the document doesn't say: undetermined, and no standing so is taken for final. */
+// canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export type DataStated = {
+  readonly part: JsonValue;
+  readonly measures: (DataMeasured & SaidAt) | null;
+  readonly period: (AsData<CivilPeriod> & SaidAt) | null;
+  readonly standing: ({ readonly is: Exclude<FigureStanding, "undetermined"> } & SaidAt) | null;
+};
+
+/** What a reading apart from the document's own says of it. `names`: what it names. `data`: what it says of the data it
+ *  holds. `table`: how the text in a
  *  rectangle of a page stands as a table, each cell's words being the page's own. `cleaned`: the text of a place
  *  cleaned or normalized, which is a further derivation: it is never shown as the document's words, never quoted as
  *  them, and never a transcription. */
@@ -832,6 +869,7 @@ export type TableCellStated = {
 // canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
 export type ReadingContent =
   | { readonly of: "names"; readonly names: readonly NameStated[] }
+  | { readonly of: "data"; readonly data: readonly DataStated[] }
   | {
       readonly of: "table";
       readonly place: JsonValue;
@@ -899,6 +937,9 @@ export const askForReading: Op<
 /** The most things one proposal, or one reading a member states, names. */
 export const NAMES_MAX: 200 = NAMES_MAXImpl;
 
+/** The most data one proposal, or one reading a member states, tells of. */
+export const DATA_MAX: 50 = DATA_MAXImpl;
+
 /** The most cells one proposed table has. */
 export const TABLE_CELLS_MAX: 2_000 = TABLE_CELLS_MAXImpl;
 
@@ -932,10 +973,21 @@ export type NamesRefused =
   | "phone_in_text"
   | "street_address_in_text";
 
-/** Why what a proposal holds is refused: as names are, a table's cells and a part's words being held to the document's
- *  as a name's are; or for one of these. */
+/** Why what is said of a document's data is refused, but for what its words are refused for as a name's are
+ *  (`NamesRefused`). Each refusal tells which of the data (`position`), which thing said of it (`said`: its `part`, or
+ *  what it `measures`, its `period` or its `standing`) and which `field` of that. */
+export type DataRefused =
+  /** It tells of none, or of more than `DATA_MAX`; or one says nothing of its data, names no subject or more than 20, has
+   *  a text that is blank or longer than 2,000 characters, or a period that is none of its unit. */
+  | "data_malformed"
+  /** It names an entity by an id that the registry doesn't have. */
+  | EntityUnknown;
+
+/** Why what a proposal holds is refused: as names are, a table's cells and the words of a part or of data being held to
+ *  the document's as a name's are; as data is; or for one of these. */
 export type ContentRefused =
   | NamesRefused
+  | DataRefused
   /** Its place is no rectangle of a page; or it has no cell or more than `TABLE_CELLS_MAX`, or two of its cells
    *  overlap or one stands outside the table; of a cell, the refusal tells which, as the facts `row` and `column`
    *  (`RefusalFact` of `kernel/ops`). */
@@ -1044,7 +1096,14 @@ export type StatedReading = {
           readonly still: boolean | null;
         })[];
       }
-    | (Exclude<ReadingContent, { readonly of: "names" }> & {
+    | {
+        readonly of: "data";
+        readonly data: readonly (DataStated & {
+          readonly stands: Stands<{ readonly cap: AsData<Cap> }>;
+          readonly still: boolean | null;
+        })[];
+      }
+    | (Exclude<ReadingContent, { readonly of: "names" | "data" }> & {
         readonly stands: Stands<{ readonly cap: AsData<Cap> | null }>;
         readonly still: boolean | null;
       });
@@ -1067,7 +1126,7 @@ export type ReadingTaken =
  *  see; they answer alike. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal and does what it proposes, the uptake kept: names, a table or a cleaned text
+/** Takes the acceptance of a proposal and does what it proposes, the uptake kept: names, data, a table or a cleaned text
  *  become the member's stated reading, names being then resolved as an interpreted part's are; and parts are
  *  interpreted as though the member had asked (`interpretPart`). It answers what it made. What a proposal is refused
  *  for is judged anew, the live calibration of the program that proposed a table included; one refused waits still. A
@@ -1104,13 +1163,16 @@ export const declineReading: Op<
   "authored"
 > = declineReadingImpl;
 
-/** Takes a document, what the member says it names and what justifies it, such as an interview with an authority, and
+/** Takes a document, what the member says it names, or says of the data it holds, and what justifies it, such as an interview with an authority, and
  *  holds it as their assertion, answering it: its standing is theirs, never this copy's. Its quotes are held to the
  *  document's words as a proposal's are. Admitted to a session of a member who holds contribute, at the reasoned rung,
  *  the justification being the reason. */
 // canon:62xrte — A reading a caller carries in is the caller's assertion, with the caller's standing
 export const stateReading: Op<
-  { readonly document: string; readonly names: readonly NameStated[]; readonly justification: string },
+  { readonly document: string; readonly justification: string } & (
+    | { readonly names: readonly NameStated[] }
+    | { readonly data: readonly DataStated[] }
+  ),
   StatedReading,
   | ArgumentsMalformed
   | NotASession
@@ -1120,6 +1182,7 @@ export const stateReading: Op<
   | NoText
   | PlaceRefused
   | NamesRefused
+  | DataRefused
   | WordsMalformed,
   "authored"
 > = stateReadingImpl;
@@ -1151,6 +1214,87 @@ export const statedReadings: Op<
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed,
   "look"
 > = statedReadingsImpl;
+
+// ---- which documents hold the same data ----
+//
+// This section goes by what members stated of a document's data, or took up from a proposal, and have not withdrawn, while
+// the document has every word that it was held to. What is only proposed is no fact here.
+
+/** Those handles are already registered. */
+export type DimensionsRegistered = "dimensions_registered";
+/** Takes the handle, and those of `substrate/entities` and `substrate/time`, and registers them, by which the subjects of
+ *  data and the order of documents are told. Until they are, no name stands for an entity, an entity's id is taken as it
+ *  is given, and no order of two documents is told. */
+export const registerDimensions: (
+  interpreting: Interpreting,
+  dimensions: { readonly entities: Entities; readonly time: Time },
+) => Outcome<true, DimensionsRegistered> = registerDimensionsImpl;
+
+/** How settled a document says that its data is, in its own words, with the stated reading that has them; that it holds
+ *  `several` that differ; that whoever stated something of its data found nothing said of it; or that nothing
+ *  stated of it stands. Who found nothing gives way to who found the words. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export type StandingTold =
+  | ({ readonly is: Exclude<FigureStanding, "undetermined">; readonly reading: StatedReadingId } & SaidAt)
+  | "several"
+  | "not_stated"
+  | "not_read";
+
+/** Takes the handle, the call's context and a document, and returns how settled the document says that the data it holds
+ *  is, all of it together. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export const standingOfData: (
+  interpreting: Interpreting,
+  ctx: CallContext,
+  document: Id<string>,
+) => Outcome<StandingTold, DocumentUnknown | DocumentNotInUse> = standingOfDataImpl;
+
+/** Data as known before its document is held, as from a title. */
+export type DataDescribed = {
+  readonly measures: DataMeasured | null;
+  readonly period: CivilPeriod | null;
+  readonly standing: FigureStanding;
+};
+
+/** Another document that holds the same data, and how settled it says that is. `dated` is whether it is the later or the
+ *  earlier by the two documents' own dates (`statedOrder` of `substrate/time`). `state` is `later` where it holds the data
+ *  in a later or more final state, a standing further on in `figureStandings` of `found/calc` being the more final, and
+ *  `earlier` where the one asked of does. It is `undetermined`, and nobody is to be held up by it, where either standing
+ *  or the order of the dates isn't told, or the two point opposite ways. Data only described has no date: it goes by the
+ *  standings alone, two alike being `undetermined`. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+export type DataState = {
+  readonly document: InformationId;
+  readonly state: "later" | "earlier" | "undetermined";
+  readonly dated: "later" | "earlier" | "undetermined";
+  readonly standing: StandingTold;
+};
+
+/** One thing measured of one period, and the other documents that hold it: at most 100, the last to enter the record
+ *  first, and whether there are more. */
+export type StatesOfData = {
+  readonly measures: DataMeasured;
+  readonly period: CivilPeriod;
+  readonly states: readonly DataState[];
+  readonly more: boolean;
+};
+
+/** Takes the handle, a context, and a document held or data described, and returns, for each thing it measures, which
+ *  other documents that the call may see hold the same data: the same thing measured (`DataMeasured`), of a period of
+ *  the same days. Data whose measure or period isn't told is left out. It is worked out at each call, kept nowhere, and
+ *  is the link between two states of the same data. The context is that of the member who asked, or who stands behind a
+ *  request, away or not; one that sees every project speaks for no member, so it is a defect and throws. A document that
+ *  they may not see is dropped before anything of it is read or counted, and nothing says that there is one. */
+// canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+// canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
+// canon:m3nb22 — A count is a disclosure
+export const statesOfData: (
+  interpreting: Interpreting,
+  ctx: CallContext,
+  asked: { readonly document: Id<string> } | { readonly described: DataDescribed },
+) => Outcome<readonly StatesOfData[], DocumentUnknown | DocumentNotInUse> = statesOfDataImpl;
 
 // ---- two captures of one address ----
 

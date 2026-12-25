@@ -267,6 +267,10 @@ export const REFUSALS = {
     "No name is given, there are too many at once, or one of them is blank or too long.",
     "Give each name with the passage it stands in.",
   ],
+  data_malformed: [
+    "Something said of the document's figures is missing, too long or doesn't fit, or there is too much at once.",
+    "Say what they measure, of whom and for which days, each with the words of the document that say so.",
+  ],
   grade_offered: [
     "A proposal cannot grade itself. Civicsmith works out grades from what a proposal cites.",
     "Set the proposal aside, or ask for it again without a grade.",

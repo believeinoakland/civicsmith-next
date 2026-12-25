@@ -1,5 +1,5 @@
-// Starting: what is registered with other packages, every op provided, and the handle and the hold made; and the slot that
-// the package above fills.
+// Starting: what is registered with other packages, every op provided, and the handle and the hold made; and the slots
+// that are filled after it.
 import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
@@ -46,6 +46,13 @@ export const startInterpretation: typeof C.startInterpretation = (start) => {
     interpreting: state as object as C.Interpreting,
     kinds: state.landing as object as C.KindLanding,
   });
+};
+
+export const registerDimensions: typeof C.registerDimensions = (interpreting, dimensions) => {
+  const state = State.of(interpreting);
+  if (state.dimensions !== null) return refuse("dimensions_registered");
+  state.dimensions = dimensions;
+  return accept(true);
 };
 
 export const registerAbove: typeof C.registerAbove = (kinds, above) => {

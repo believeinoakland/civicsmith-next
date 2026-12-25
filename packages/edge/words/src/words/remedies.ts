@@ -47,6 +47,7 @@ export const REMEDIES = {
   mend_source_sign_ins: { browser_down: "Try again once it works. An administrator can see what is wrong with it." },
   propose_reading: {
     cleaned_malformed: "Propose it again without the cleaned text.",
+    data_malformed: "Propose it again without what it says of the figures.",
     grade_offered: "Propose it again without a grade.",
     parts_malformed: "Propose it again without the parts.",
     table_malformed: "Propose it again without the table.",

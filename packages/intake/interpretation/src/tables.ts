@@ -63,6 +63,18 @@ export const STATED_TEXT = table(
   { key: ["stated"] },
 );
 
+/** By which stated readings data is said to measure something over some days, the newest document first: `find` is what
+ *  is counted and those days, as `measured.ts` writes them. It goes as its reading is withdrawn. */
+export const DATA_SAID = table(
+  "data_said",
+  (t) => [
+    sql`CREATE TABLE ${t} (find TEXT NOT NULL, entered INTEGER NOT NULL, document TEXT NOT NULL, stated TEXT NOT NULL, PRIMARY KEY (find, entered, document, stated)) WITHOUT ROWID`,
+    sql`CREATE INDEX ${t}_by_stated ON ${t} (stated)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  ],
+  { key: ["stated"] },
+);
+
 // ---- the words by which names are found ----
 
 /** By which documents a word or a key of a name is held, the newest document first: `find` is the word or the key, as
@@ -188,6 +200,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FOUND_TEXT,
   STATED,
   STATED_TEXT,
+  DATA_SAID,
   NAME_WORDS,
   PART,
   PART_KIND,
