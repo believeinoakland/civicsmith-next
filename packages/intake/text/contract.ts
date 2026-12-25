@@ -89,17 +89,30 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { CaptureSubject, SubjectAsked } from "@civicsmith/slice-looks";
 import type { TextReader } from "@civicsmith/substrate-ties";
+import { besideOf as besideOfImpl } from "./src/beside.ts";
+import { citedFacts as citedFactsImpl } from "./src/cited.ts";
 import * as clear from "./src/clearing.ts";
 import {
   ACQUISITION_PAGE_MAX as ACQUISITION_PAGE_MAXImpl,
   ASSISTANT_READS as ASSISTANT_READSImpl,
+  besideText as besideTextImpl,
+  linesOf as linesOfImpl,
+  pagesOf as pagesOfImpl,
+  picturesOf as picturesOfImpl,
+  pictureTriesOf as pictureTriesOfImpl,
+  readingsOf as readingsOfImpl,
+  readText as readTextImpl,
   TEXT_PACKAGE as TEXT_PACKAGEImpl,
+  unreadOf as unreadOfImpl,
 } from "./src/declare.ts";
 import * as end from "./src/ending.ts";
+import * as follow from "./src/follows.ts";
 import * as land from "./src/landing.ts";
-import { later } from "./src/later.ts";
+import * as passage from "./src/passages.ts";
 import * as picture from "./src/pictures.ts";
+import * as reads from "./src/reading.ts";
 import { TEXT_READINGS as TEXT_READINGSImpl, textRebuild as textRebuildImpl } from "./src/readings.ts";
+import { textsHeld as textsHeldImpl } from "./src/stands.ts";
 import * as start from "./src/start.ts";
 
 // ---- binding ----
@@ -312,7 +325,7 @@ export const textsHeld: (
   text: TextKeeping,
   ctx: CallContext,
   documents: readonly Id<string>[],
-) => readonly (TextHeld | TextUntold | null)[] = later("textsHeld");
+) => readonly (TextHeld | TextUntold | null)[] = textsHeldImpl;
 
 // ---- what was not read ----
 
@@ -394,7 +407,7 @@ export const unreadOf: Op<
   AcquisitionPage<UnreadItem>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
   "look"
-> = later("unreadOf");
+> = unreadOfImpl;
 
 /** Why a picture beside a document's text is unread: nobody asked for it (`not-reached`); no OCR worker was installed;
  *  or it was asked for, and by the ladder's codes the worker failed, was not given the file, refused it, answered as
@@ -478,7 +491,7 @@ export const picturesOf: Op<
   AcquisitionPage<PictureShown> & { readonly undetermined: boolean },
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
   "look"
-> = later("picturesOf");
+> = picturesOfImpl;
 
 /** One request for a picture beside a document's text that has ended: who asked, when and why; when it ended; the
  *  engine it was tried with, `null` where none was reached; and what it gave. `words`: their chain, the digest of
@@ -512,7 +525,7 @@ export const pictureTriesOf: Op<
   AcquisitionPage<PictureTry>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PlaceMalformed | PictureAbsent | PositionMalformed,
   "look"
-> = later("pictureTriesOf");
+> = pictureTriesOfImpl;
 
 /** One page's account, without its text: who produced it, its characters and glyphs, the digest of its text, what
  *  could not be decoded, and how legible it was; and, for a page an OCR engine read, whether the file it was cut from
@@ -530,7 +543,7 @@ export const pagesOf: Op<
   AcquisitionPage<PageShown>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
   "look"
-> = later("pagesOf");
+> = pagesOfImpl;
 
 /** One reading a document has had: its id, when it ended (`ReadingHeld`), its build, its chain, how whole it was
  *  (`stated`, refused whole), how it compares with the one before it, who asked for it and why, and the programs and
@@ -557,7 +570,7 @@ export const readingsOf: Op<
   AcquisitionPage<ReadingPast>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed,
   "look"
-> = later("readingsOf");
+> = readingsOfImpl;
 
 // ---- reading the text ----
 
@@ -663,7 +676,7 @@ export const readText: Op<
   },
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PlaceRefused | PositionMalformed,
   "look"
-> = later("readText");
+> = readTextImpl;
 
 /** Takes the handle, the call's context and at most `ACQUISITION_PAGE_MAX` units, each named by its document and
  *  number, and returns each in the order asked, or `null` for one whose document the call may not see, is out of use,
@@ -674,7 +687,7 @@ export const unitsNamed: (
   text: TextKeeping,
   ctx: CallContext,
   units: readonly { readonly document: Id<string>; readonly unit: UnitNumber }[],
-) => readonly (UnitShown | null)[] = later("unitsNamed");
+) => readonly (UnitShown | null)[] = reads.unitsNamed;
 
 /** Takes a document, a page or a picture beside its text, by its place, and a position (or `null`) with a limit, and
  *  answers the lines an OCR engine read there, each with the engine's confidence or "none" and the rectangle it came
@@ -693,7 +706,7 @@ export const linesOf: Op<
   AcquisitionPage<AsData<OcrLine>>,
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PlaceRefused | PictureAbsent | PositionMalformed,
   "look"
-> = later("linesOf");
+> = linesOfImpl;
 
 // ---- what a document holds beside its text ----
 
@@ -771,7 +784,7 @@ export const besideText: Op<
   },
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
   "look"
-> = later("besideText");
+> = besideTextImpl;
 
 /** Takes the handle, the call's context, a document and which kind of thing to list, and returns all of them at once,
  *  as `besideText` lists them, with whether they were looked for in all of it; or refuses as it does. It answers the
@@ -784,7 +797,7 @@ export const besideOf: (
 ) => Outcome<
   { readonly items: Iterable<BesideItem>; readonly lookedFor: boolean },
   DocumentUnknown | DocumentNotInUse | NoText
-> = later("besideOf");
+> = besideOfImpl;
 
 // ---- why a reading again is refused ----
 
@@ -832,7 +845,7 @@ export type CitedFacts = {
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export const citedFacts: (text: TextKeeping, document: Id<string>) => Outcome<CitedFacts, NoText | ReadingUnderWay> =
-  later("citedFacts");
+  citedFactsImpl;
 
 /** The passage holds more text than one answer carries; the detail says how many characters. */
 export type PassageOver = "passage_over";
@@ -885,7 +898,7 @@ export const passageText: (
   PassageText,
   DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText | PassageOver,
   { readonly characters?: number } & Partial<PlaceFinding>
-> = later("passageText");
+> = passage.passageText;
 
 /** One piece of the text at a place, as `PassageText` gives it, and whether the file hides it, `false` meaning what it
  *  does in `UnitShown`. */
@@ -907,14 +920,14 @@ export const passageParts: (
   Iterable<PassagePart> & Pick<PassageText, "read">,
   DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText,
   Partial<PlaceFinding>
-> = later("passageParts");
+> = passage.passageParts;
 
 /** Takes the handle, and returns the reader `substrate/ties` is given (`registerTextReader`) of whether a document's
  *  text holds a value exactly as written, the words an engine read in a picture beside it included: `null` where what
  *  is read does not hold it and the text is not read to its end, or some of it is missing (`textLost`), a picture
  *  included. So reading a picture may settle what was `null`, and unsettles nothing by itself. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export const textReader: (text: TextKeeping) => TextReader = later("textReader");
+export const textReader: (text: TextKeeping) => TextReader = passage.textReader;
 
 // ---- the slots that follow a reading ----
 
@@ -996,7 +1009,7 @@ export const unitsHeld: (
   document: Id<string>,
   after: UnitsPosition | null,
   limit: number,
-) => Outcome<UnitsHeld, DocumentUnknown | DocumentNotInUse | NoText | ReadingReplaced> = later("unitsHeld");
+) => Outcome<UnitsHeld, DocumentUnknown | DocumentNotInUse | NoText | ReadingReplaced> = follow.unitsHeld;
 
 /** Answers whether a document is a kept file of a public register, whose rows the package that brings registers in
  *  keeps. It answers `true` from the commit that files the document as one, though the registers' own commit comes
@@ -1073,7 +1086,7 @@ export const readingsAfter: (
     readonly at: Instant;
   }[];
   readonly next: AcquisitionFeedPosition | null;
-} = later("readingsAfter");
+} = follow.readingsAfter;
 
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground, the member and what the litigation hold's check answered of the document, and removes all that is held here
@@ -1100,7 +1113,7 @@ export const captureAsked: (
   text: TextKeeping,
   ctx: CallContext,
   captures: readonly Sha256Hex[],
-) => readonly SubjectAsked<CaptureSubject>[] = later("captureAsked");
+) => readonly SubjectAsked<CaptureSubject>[] = follow.captureAsked;
 
 // ---- landing a reading, for `intake/acquisition` alone ----
 //

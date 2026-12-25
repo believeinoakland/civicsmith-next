@@ -43,22 +43,29 @@ Rules a change must keep:
 
 ## How it is built
 
-An item whose code isn't there is bound to `later` (`src/later.ts`), which throws once it is called. Whoever writes it takes the place of that word in `contract.ts`, and `src/later.ts` goes with the last.
-
 `src/state.ts` begins with what goes through states here, the rows that say which it is in, and which one place answers each fact. Read it first.
 
 - `declare.ts`, `tables.ts`, `readings.ts`: the declaration, the tables, and a reading for each table that travels.
 - `state.ts`: the handle, the hold and the slots; which text of a document is told; the writing of one call.
-- `held.ts`: the rows of one text, read back and written. `missing.ts`: what of it was not read.
+- `held.ts`: the rows of one text, read back and written. `missing.ts`: what of it was not read, whole (`missingOf`, `judged`), at a place (`readAt`), or of what stands beside it (`mayMiss`).
+- `asking.ts`: whether a call may be given a text (`textFor`), the place it names, and the page it is answered. `stands.ts`: where a text stands. `unread.ts`: the reads of what was not read, of pages, pictures and past readings.
 - `gate.ts`: what may land now, and whether a landing goes on. `pieces.ts`: a batch of units as it lands, in whichever text.
 - `landing.ts`: a reading begun and landed, how each page stands, and what a search answers from. `ending.ts`: how it ends.
-- `inPlace.ts`: some pages read again in the text held, from their first words to their end. `carrying.ts`: what a text is given of the one whose place it takes.
-- `pictures.ts`: which pictures stand beside a text, and where; how the words of one land.
+- `in-place.ts`: some pages read again in the text held, from their first words to their end. `carrying.ts`: what a text is given of the one whose place it takes.
+- `picture-places.ts`: which pictures stand beside a text, and where. `pictures.ts`: what was read of them, and how the words of one land. `places.ts`: one place against another.
+- `reading.ts`: the text in order, the units a search names and the lines an engine read. `beside.ts`: what stands beside the text, a kind at a time. `follows.ts`: the units the index asks for, the feed of readings, and what the log of looks is told.
+- `cited.ts`: what a citation is judged against, and whether a place lies in its document. `passages.ts`: the words at a place, and whether a text holds a value. `cells.ts`: the cells of a sheet, cut out of its rows. Pure.
 - `clearing.ts`: what goes, and what is forgotten. `start.ts`: the start and the registrations. `readings.ts` has the rebuild too.
 
 What was read stands in two tables of one shape, since a table travels in a copy whole or not at all: `…_waiting` for a text still landing, and the other for the one its document holds. A text that ends well is moved. A change to one of a pair is made to both, with the columns in one order.
 
 Pages read again in place have no text of their own: their landing's text is the one held, which is of their reading from the first words on. What each page was before stands in `PAGE_PAST`, under the reading before, and the provenance of that one under `before` in `SAYS` until the later one ends. The chain of such a reading is composed here, page by page, and never taken from the ladder's end, since the listener was told of it as each page landed.
+
+What the ladder counted (`counts`), and each page's account as it is stored, stay as the reading had them once a picture is read; `missing.ts` alone takes what was read of pictures since into account, and every answer takes it from there.
+
+A rectangle of a page gives an engine's lines that lie inside it, as `extentRelation` says, and else the whole page, by its place. The cells of a sheet are always cut to the place, so that an empty one gives nothing.
+
+What a reader doesn't give isn't said to be absent: `besideText` answers `lookedFor` `false` for all but the pictures of a PDF, and for what a workbook hides (flaws `n71k0pxpy` and `nzqtje306`; `nse0zh31b` is of a tab inside a cell).
 
 A text that a new landing takes the place of is not taken away as that begins, since the index may not be told then. The next call that lands or ends does it (`clearLeftOver`).
 
@@ -66,7 +73,7 @@ A text that a new landing takes the place of is not taken away as that begins, s
 
 - `intake/capture`: a document's arrivals and facts. `intake/file-safety`: whether it is in use, and since when its bytes are sound. `intake/withholding`: what must be forgotten.
 - `kernel/authority`, `grammar`, `ops`, `record`, `store`: the ops, sight and storage.
-- `found/formats`, `passages`, `reading`, `recognisers`, `text-chain`: the types of what is read, places and chains. `found/runtime-limits`: how many units one batch lands.
-- `slice/looks`, `substrate/ties`: the types of what each asks here.
+- `found/formats`, `passages`, `reading`, `recognisers`, `text-chain`: the types of what is read, places and chains. `found/runtime-limits`: how many units one batch lands, and how much text one answer carries.
+- `slice/looks`, `substrate/ties`: the types of what each asks here, and how many captures the log asks about at once.
 
 No third-party dependency.

@@ -1,7 +1,7 @@
 // Whether anything of a document may land now, and whether a landing of it goes on.
 import { useOf } from "@civicsmith/intake-file-safety";
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Id, Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -39,18 +39,27 @@ export function landingOf(state: State, document: Id<string>): Landing | null {
   return { reading, reads, begun, piece, given, body };
 }
 
-/** Why the call may not land anything of a document now, `null` where it may. */
+/** Why nothing read of a document may be given to a call now, or landed in it, `null` where it may. */
 // canon:taa7n6 — A document held for a file safety verdict is neither extracted nor indexed until a clear verdict releases it
+export function outOfUse(
+  state: State,
+  ctx: CallContext,
+  document: Id<string>,
+): Refused<"document_unknown" | "document_not_in_use" | "nothing_captured", OffendingItems> | null {
+  if (!heldAndVisible(state.given.record, ctx, document).ok) return refuse("document_unknown");
+  const use = useOf(state.given.safety, ctx, document, null);
+  if (!use.ok) return refuse(use.code === "file_unknown" ? "nothing_captured" : use.code);
+  // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+  return use.value.use === "held" ? refuse("document_not_in_use", { items: [document], heldFor: use.value.why }) : null;
+}
+/** Why the call may not land anything of a document now, `null` where it may. */
 export function useRefused(
   state: State,
   ctx: CallContext,
   document: Id<string>,
 ): "document_unknown" | "document_not_in_use" | "nothing_captured" | null {
   promised(!ctx.away, "nothing lands in a call made for a member who is away");
-  if (!heldAndVisible(state.given.record, ctx, document).ok) return "document_unknown";
-  const use = useOf(state.given.safety, ctx, document, null);
-  if (!use.ok) return use.code === "file_unknown" ? "nothing_captured" : use.code;
-  return use.value.use === "held" ? "document_not_in_use" : null;
+  return outOfUse(state, ctx, document)?.code ?? null;
 }
 
 type MayNot = C.LandingOver | "document_unknown" | "document_not_in_use";

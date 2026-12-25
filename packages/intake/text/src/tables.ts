@@ -39,11 +39,11 @@ const pair = (name: string, key: readonly string[], create: Creates): Pair => ({
   waiting: table(`${name}_waiting`, key, create, { exportClass: "never" }),
 });
 
-/** One text of a document: whether it is told; the reading it is of now, and the file it was read from; the earliest
- *  instant any of its words was read since; its title and its count of pages; and how far it was read, in pages or
- *  bytes, with the pieces that landed whole (`read`) and with the piece now landing (`reach`). */
+/** One text of a document: whether it is told; the reading it is of now; the earliest instant any of its words was read
+ *  since; its title and its count of pages; and how far it was read, in pages or bytes, with the pieces that landed whole
+ *  (`read`) and with the piece now landing (`reach`). */
 export const BODY = pair("body", ["body"], (t) => [
-  sql`CREATE TABLE ${t} (body INTEGER PRIMARY KEY, document TEXT NOT NULL, told INTEGER NOT NULL, reading TEXT NOT NULL, capture TEXT NOT NULL, begun TEXT NOT NULL, title TEXT, pages INTEGER, read INTEGER NOT NULL, reach INTEGER NOT NULL)`,
+  sql`CREATE TABLE ${t} (body INTEGER PRIMARY KEY, document TEXT NOT NULL, told INTEGER NOT NULL, reading TEXT NOT NULL, begun TEXT NOT NULL, title TEXT, pages INTEGER, read INTEGER NOT NULL, reach INTEGER NOT NULL)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ]);
 /** The units, in the document's order by `seq`, `at_seq` and `n`: `at_seq` is 0 for the document's own text, and above
@@ -76,11 +76,11 @@ export const BESIDE = pair("beside", ["body", "list", "n"], (t) => [
 export const SAYS = pair("says", ["body", "what", "part"], (t) => [
   sql`CREATE TABLE ${t} (body INTEGER NOT NULL, what TEXT NOT NULL, part INTEGER NOT NULL, document TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (body, what, part)) WITHOUT ROWID`,
 ]);
-/** The account of a reading, which outlives its text. `n` orders those a document has had, and is `null` until the
+/** The account of a reading, which outlives its text. `capture` is the digest of the file it was read from. `n` orders those a document has had, and is `null` until the
  *  reading is one of them. `complete` and `producers` are worked out from its text, and written as that goes, or
  *  at once of one that leaves none. `why` is set for one refused whole and for an attempt that took no place. */
 export const READING = pair("reading", ["reading"], (t) => [
-  sql`CREATE TABLE ${t} (reading TEXT PRIMARY KEY, document TEXT NOT NULL, n INTEGER, at TEXT NOT NULL, build TEXT, asked TEXT, chain TEXT, counts TEXT NOT NULL, words_read INTEGER, words_total INTEGER, tier INTEGER, digest TEXT, compared TEXT, why TEXT, complete TEXT, producers TEXT)`,
+  sql`CREATE TABLE ${t} (reading TEXT PRIMARY KEY, document TEXT NOT NULL, capture TEXT NOT NULL, n INTEGER, at TEXT NOT NULL, build TEXT, asked TEXT, chain TEXT, counts TEXT NOT NULL, words_read INTEGER, words_total INTEGER, tier INTEGER, digest TEXT, compared TEXT, why TEXT, complete TEXT, producers TEXT)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
 ]);
 /** A page as a past reading, or an attempt, had it: who read it and the digest of its text. One that isn't here was as

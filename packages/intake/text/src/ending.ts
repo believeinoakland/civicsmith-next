@@ -29,9 +29,9 @@ import {
   writeMissed,
   writeUnits,
 } from "./held.ts";
-import { endInPlace, gaveWords, recounted, stands } from "./inPlace.ts";
+import { endInPlace, gaveWords, recounted, stands } from "./in-place.ts";
 import { hasPages, pageWithWordsLeft } from "./landing.ts";
-import { completeOf, isMissing, isPictureAlone, missingOf, tierOf, whyUnread } from "./missing.ts";
+import { completeOf, missingOf, tierOf, whyUnread } from "./missing.ts";
 import { settlePictures } from "./pictures.ts";
 import { type Body, LandingHold, type State, Writing } from "./state.ts";
 import { BODY, LANDING, LINES, OF_BODY, PAGE, READING, UNIT } from "./tables.ts";
@@ -165,8 +165,8 @@ function textOf(
   const profile = says(state, body, "profile");
   if (profile === null) throw new Error("text: a text has no profile");
   let whole = carried.halves.length === 0;
-  for (const item of missingOf(state, body, rest === null ? null : restOf(rest)))
-    if (isMissing(item) && !isPictureAlone(item)) {
+  for (const { text } of missingOf(state, body, { ending: rest === null ? null : restOf(rest) }))
+    if (text) {
       whole = false;
       break;
     }
@@ -323,11 +323,11 @@ function refuseWhole(w: Writing, body: Body, why: StatedWhy, profile: C.Document
   dropText(w, body);
   if (was.told) w.index.current(w.theirs, w.document, null);
   w.run(
-    sql`INSERT INTO ${BODY.held} (body, document, told, reading, capture, begun, title, pages, read, reach) VALUES (${body.body}, ${w.document}, 1, ${body.reading}, ${body.capture}, ${body.begun}, ${was.title}, ${was.pages}, 0, 0)`,
+    sql`INSERT INTO ${BODY.held} (body, document, told, reading, begun, title, pages, read, reach) VALUES (${body.body}, ${w.document}, 1, ${body.reading}, ${body.begun}, ${was.title}, ${was.pages}, 0, 0)`,
   );
   say(w, { ...body, side: "held" }, "profile", said);
   w.run(
-    sql`INSERT INTO ${READING.held} (reading, document, n, at, build, asked, counts, why, complete, producers) VALUES (${body.reading}, ${w.document}, ${nextOf(w)}, ${w.at}, ${build}, ${asked === null ? null : packed(asked)}, ${packed({ ...counts, written: 0 })}, ${packed(why)}, 'stated', '[]')`,
+    sql`INSERT INTO ${READING.held} (reading, document, capture, n, at, build, asked, counts, why, complete, producers) VALUES (${body.reading}, ${w.document}, ${body.capture}, ${nextOf(w)}, ${w.at}, ${build}, ${asked === null ? null : packed(asked)}, ${packed({ ...counts, written: 0 })}, ${packed(why)}, 'stated', '[]')`,
   );
   tellEnded(w, null, null);
 }
@@ -392,9 +392,10 @@ function attempted(w: Writing, body: Body, stays: Body, why: StatedWhy, { finish
   if (cut !== null) writeMissed(w, body, [restOf(cut)]);
   if (finished === null) sayGivenUp(w, body);
   else sayProvenance(w, body, finished.provenance);
+  const complete = finished?.stated ? "stated" : completeOf(w.state, textAt(w.state, body));
   moveAccount(w, body.reading);
   w.run(sql`UPDATE ${READING.held} SET why = ${packed(why)} WHERE reading = ${body.reading}`);
-  leavePast(w, body, body.reading, stays, finished?.stated ? "stated" : completeOf(w.state, textAt(w.state, body)));
+  leavePast(w, body, body.reading, stays, complete);
   dropText(w, body, stays);
 }
 function tellFirst(w: Writing, body: Body): void {

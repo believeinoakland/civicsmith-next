@@ -97,7 +97,10 @@ export type Account = {
 export function accountOf(state: State, body: Body): Account {
   const [row] = state.rows(sql`SELECT * FROM ${READING[body.side]} WHERE reading = ${body.reading}`);
   if (row === undefined) throw new Error("text: a text has no account");
-  return {
+  return accountFrom(row);
+}
+export const accountFrom = (row: Row): Account =>
+  ({
     at: row.at,
     n: row.n,
     build: row.build,
@@ -108,8 +111,7 @@ export function accountOf(state: State, body: Body): Account {
     tier: row.tier,
     compared: readOrNull(row.compared),
     why: readOrNull(row.why),
-  } as unknown as Account;
-}
+  }) as unknown as Account;
 
 /** Whether a machine read the words of a page, or of a document without pages (`null`), by the chain they were read
  *  under. A step whose pages can't be told counts, since no reader may take a machine's words for the publisher's. */
@@ -199,18 +201,44 @@ export const indexed = (unit: UnitKept, chain: Chain | null): C.UnitIndexed => (
   machineRead: unit.kind === "picture-words" || machineRead(chain, unit.page),
 });
 
+/** Where a unit stands in the document's order. */
+export type Order = Pick<UnitKept, "seq" | "atSeq" | "n">;
+/** Which units are walked, where not all: those of one page; those of one place, whatever their run; or those whose
+ *  place, or table cell, has a field of one value. */
+export type Among =
+  | { readonly by: "page"; readonly is: number }
+  | { readonly by: "spot"; readonly is: string }
+  | { readonly by: "place" | "cell"; readonly field: string; readonly is: string | number };
 /** A text's units in the document's order, read some at a time as they are walked. */
-export function* unitsOf(state: State, body: Body): Generator<UnitKept> {
-  let after: UnitKept | null = null;
+export function* unitsOf(
+  state: State,
+  body: Body,
+  { from = null, among = null }: { readonly from?: Order | null; readonly among?: Among | null } = {},
+): Generator<UnitKept> {
+  // No unit stands before it: what is shown before a document's first words has the `seq` -1.
+  let after: Order = from ?? { seq: -2, atSeq: 0, n: 0 };
+  const next = (): Statement => {
+    const { seq, atSeq, n } = after;
+    const table = UNIT[body.side];
+    switch (among?.by) {
+      case undefined:
+        return sql`SELECT * FROM ${table} WHERE body = ${body.body} AND (seq, at_seq, n) > (${seq}, ${atSeq}, ${n}) ORDER BY seq, at_seq, n LIMIT ${BATCH}`;
+      case "page":
+        return sql`SELECT * FROM ${table} WHERE body = ${body.body} AND seq = ${among.is} AND page = ${among.is} AND (seq, at_seq, n) > (${seq}, ${atSeq}, ${n}) ORDER BY seq, at_seq, n LIMIT ${BATCH}`;
+      case "spot":
+        return sql`SELECT * FROM ${table} WHERE body = ${body.body} AND spot = ${among.is} AND (seq, at_seq, n) > (${seq}, ${atSeq}, ${n}) ORDER BY seq, at_seq, n LIMIT ${BATCH}`;
+      case "place":
+        return sql`SELECT * FROM ${table} WHERE body = ${body.body} AND place ->> ${`$.${among.field}`} = ${among.is} AND (seq, at_seq, n) > (${seq}, ${atSeq}, ${n}) ORDER BY seq, at_seq, n LIMIT ${BATCH}`;
+      case "cell":
+        return sql`SELECT * FROM ${table} WHERE body = ${body.body} AND cell ->> ${`$.${among.field}`} = ${among.is} AND (seq, at_seq, n) > (${seq}, ${atSeq}, ${n}) ORDER BY seq, at_seq, n LIMIT ${BATCH}`;
+    }
+  };
   for (;;) {
-    const rows: readonly Row[] = state.rows(
-      after === null
-        ? sql`SELECT * FROM ${UNIT[body.side]} WHERE body = ${body.body} ORDER BY seq, at_seq, n LIMIT ${BATCH}`
-        : sql`SELECT * FROM ${UNIT[body.side]} WHERE body = ${body.body} AND (seq, at_seq, n) > (${after.seq}, ${after.atSeq}, ${after.n}) ORDER BY seq, at_seq, n LIMIT ${BATCH}`,
-    );
+    const rows: readonly Row[] = state.rows(next());
     for (const row of rows) {
-      after = unitOf(row);
-      yield after;
+      const unit = unitOf(row);
+      after = unit;
+      yield unit;
     }
     if (rows.length < BATCH) return;
   }
@@ -252,8 +280,9 @@ export function countUnits(state: State, body: Body, page: number | null): { uni
   );
   return { units: Number(row?.units), words: Number(row?.words) };
 }
-export function* pagesIn(state: State, body: Body): Generator<PageKept> {
-  let after = -1;
+/** The accounts of a text's pages, in order, from one page on. */
+export function* pagesIn(state: State, body: Body, from = 0): Generator<PageKept> {
+  let after = from - 1;
   for (;;) {
     const rows = state.rows(
       sql`SELECT page, half, record, digest_checked FROM ${PAGE[body.side]} WHERE body = ${body.body} AND page > ${after} ORDER BY page LIMIT ${BATCH}`,
@@ -279,15 +308,36 @@ export function writeLines(w: Writing, body: Body, spot: string, lines: readonly
       sql`INSERT INTO ${LINES[body.side]} (body, spot, first, document, lines) VALUES (${body.body}, ${spot}, ${first}, ${body.document}, ${packed(lines.slice(first, first + LINES_A_ROW))})`,
     );
 }
+/** The lines an engine read of a page or a picture, in order, from one on, each with its number. */
+export function* linesIn(state: State, body: Body, spot: string, from = 0): Generator<readonly [number, OcrLine]> {
+  let row = from - (from % LINES_A_ROW);
+  for (;;) {
+    const [kept] = state.rows(
+      sql`SELECT lines FROM ${LINES[body.side]} WHERE body = ${body.body} AND spot = ${spot} AND first = ${row}`,
+    );
+    if (kept === undefined) return;
+    for (const [i, line] of (unpacked(String(kept.lines)) as readonly OcrLine[]).entries())
+      if (row + i >= from) yield [row + i, line];
+    row += LINES_A_ROW;
+  }
+}
 /** Each program that read any of a text, once. */
 export function producersOf(state: State, body: Body): readonly PageProducer[] {
   const paged = state.rows(
     sql`SELECT DISTINCT record ->> '$.producers' AS producers FROM ${PAGE[body.side]} WHERE body = ${body.body}`,
   );
-  if (paged.length === 0) return says(state, body, "provenance")?.producers.map(({ producer }) => producer) ?? [];
+  if (paged.length === 0) {
+    const said = says(state, body, "provenance")?.producers.map(({ producer }) => producer);
+    return said ?? (holdsUnits(state, body) ? [itselfOf(accountOf(state, body))] : []);
+  }
   const each = paged.flatMap(({ producers }) => (unpacked(String(producers)) as PageProducer[]).map(packed));
   return [...new Set(each)].map((one) => unpacked(one) as PageProducer);
 }
+/** This program, as who read a document without pages: no worker reads one. */
+const itselfOf = ({ build, chain }: Account): PageProducer => {
+  const tier = chain?.find(({ step }) => step === "layer")?.tier ?? null;
+  return { tier: tier as PageProducer["tier"], program: "main", build, engine: null, version: null };
+};
 /** Who read what, as the ladder said it at the end; `null` for a reading that nobody finished. */
 export function provenanceOf(
   state: State,
@@ -360,17 +410,26 @@ export type Tried = {
     | Omit<Extract<PictureRead, { readonly ok: true }>, "text" | "lines">
     | Extract<C.PictureGave["read"], { readonly ok: false }>;
 };
-/** The words held of a text's pictures, each with the chain it was read by, by the picture's place. */
-export type WordsRead = { readonly unit: UnitKept; readonly chain: Chain };
+/** The words held of a text's pictures, by the picture's place: each with the chain it was read by, and the request it
+ *  came of. */
+export type WordsRead = {
+  readonly unit: UnitKept;
+  readonly chain: Chain;
+  readonly read: Extract<Tried["read"], { readonly ok: true }>;
+  readonly asked: C.ReadingAsked;
+  readonly digestChecked: boolean;
+};
 export function wordsRead(state: State, body: Body): ReadonlyMap<string, WordsRead> {
   const rows = state.rows(
-    sql`SELECT u.*, t.read AS tried_read FROM ${UNIT[body.side]} u JOIN ${PICTURE_TRY} t ON t.n = u.try WHERE u.body = ${body.body} AND u.at_seq > 0 ORDER BY u.seq, u.at_seq, u.n`,
+    sql`SELECT u.*, t.read AS tried_read, t.asked AS tried_asked, t.digest_checked AS tried_checked FROM ${UNIT[body.side]} u JOIN ${PICTURE_TRY} t ON t.n = u.try WHERE u.body = ${body.body} AND u.at_seq > 0 ORDER BY u.seq, u.at_seq, u.n`,
   );
   return new Map(
     rows.map((row) => {
       const read = unpacked(String(row.tried_read)) as Tried["read"];
       if (!read.ok) throw new Error("text: a picture's words came of a request that gave none");
-      return [String(row.spot), { unit: unitOf(row), chain: read.chain }];
+      const asked = unpacked(String(row.tried_asked)) as C.ReadingAsked;
+      const words = { unit: unitOf(row), chain: read.chain, read, asked, digestChecked: row.tried_checked === 1 };
+      return [String(row.spot), words];
     }),
   );
 }

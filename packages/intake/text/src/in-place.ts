@@ -38,7 +38,7 @@ export const gaveWords = ({ body, reading }: Landing): boolean => body.reading =
 export function beginInPlace(w: Writing, reading: C.ReadingId, begun: C.BodyBegun): void {
   const none = packed({ written: 0, skipped: 0, owed: 0, failed: 0 });
   w.run(
-    sql`INSERT INTO ${READING.held} (reading, document, at, build, asked, counts) VALUES (${reading}, ${w.document}, ${w.at}, ${begun.build}, ${begun.asked === null ? null : packed(begun.asked)}, ${none}) ON CONFLICT (reading) DO UPDATE SET build = excluded.build`,
+    sql`INSERT INTO ${READING.held} (reading, document, capture, at, build, asked, counts) VALUES (${reading}, ${w.document}, ${begun.capture}, ${w.at}, ${begun.build}, ${begun.asked === null ? null : packed(begun.asked)}, ${none}) ON CONFLICT (reading) DO UPDATE SET build = excluded.build`,
   );
 }
 

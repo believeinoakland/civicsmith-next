@@ -5,7 +5,8 @@ import type { Chain } from "@civicsmith/found-text-chain";
 import { sql } from "@civicsmith/kernel-store";
 import { dropUnits } from "./clearing.ts";
 import { pageSpot, pagesWithWords, type UnitKept, unitOf, wordsRead } from "./held.ts";
-import { type Beside, picturesBeside, placer } from "./pictures.ts";
+import { type Beside, picturesBeside } from "./picture-places.ts";
+import { placer } from "./pictures.ts";
 import type { Body, State, Writing } from "./state.ts";
 import { BODY, LINES, PAGE, UNIT } from "./tables.ts";
 
