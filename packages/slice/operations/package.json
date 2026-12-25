@@ -37,7 +37,8 @@
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
-    "@civicsmith/slice-looks": "workspace:*"
+    "@civicsmith/slice-looks": "workspace:*",
+    "@civicsmith/slice-standing-acts": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/clock": "workspace:*",

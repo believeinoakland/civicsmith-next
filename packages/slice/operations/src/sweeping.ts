@@ -1,73 +1,73 @@
 // Sweeps: drafting one, changing it, putting it in force, and reading them with their runs and what may need a look.
 
 import { keepBrowser } from "@civicsmith/intake-fetch";
-import type { NotAnOwner, NotJoined } from "@civicsmith/kernel-authority";
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { CapabilityMissing, NotAnOwner, NotASession, NotJoined } from "@civicsmith/kernel-authority";
+import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { VersionKey } from "@civicsmith/kernel-record";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  type ActMovedOn,
+  type ActStanding,
+  type ActUnknown,
+  type ActUptake,
+  type AddressClosed,
+  actRunning,
+  actsInOrder,
+  type FieldsRefused,
+  makeAct,
+  type OperationsPage,
+  type PositionMalformed,
+  type ProjectUnknown,
+  projectJoined,
+  reviseAct,
+  type StandingAct,
+  type SweepId,
+  setGoing,
+} from "@civicsmith/slice-standing-acts";
 import type {
-  ActMovedOn,
-  ActStanding,
-  ActUnknown,
-  FieldsRefused,
   Found,
   LinkPassed,
   LinkSkipped,
-  OperationsPage,
-  PositionMalformed,
-  ProjectUnknown,
-  Ratified,
   RunUnknown,
   Sweep,
   SweepCondition,
   SweepFields,
-  SweepId,
   SweepRun,
   SweepState,
-  TakenOut,
-  TakenUp,
 } from "../contract.ts";
-import { type Began, fieldsOf, hasJoined, isOwner, make, mayJoinIn, revise, setGoing } from "./acting.ts";
 import { backlogOf } from "./backlog.ts";
 import { sweepFaults } from "./fields.ts";
-import { note } from "./history.ts";
 import { isOwnStop } from "./looks.ts";
 import { accept, refuse } from "./outcome.ts";
-import { pauseNow } from "./pausing.ts";
+import { fieldsRefused } from "./refusals.ts";
 import { lastRun, runNumbered, runOf, runsBefore } from "./runs.ts";
-import { behindOf, plan, runningOf } from "./schedule.ts";
-import { actRow, projectsSeen, seenAct, seesHeldProject } from "./sight.ts";
-import { asked, type OperationsState, runIn } from "./state.ts";
-import { ACT, RUN_LINK, RUN_PAGE } from "./tables.ts";
-import { jsonOrNull, pageOf, SILENT_RUNS, textOrNull, written } from "./values.ts";
+import { fieldsOf, heldAct, seenAct } from "./sight.ts";
+import { asked, type OperationsState, pauseNow, plan, runIn } from "./state.ts";
+import { RUN_LINK, RUN_PAGE, SWEEP } from "./tables.ts";
+import { jsonOrNull, pageOf, SILENT_RUNS, textOrNull } from "./values.ts";
 
 /** A sweep as the call is told it. */
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
-export function sweepOf(state: OperationsState, ctx: CallContext, act: Row): Sweep {
-  const name = String(act.act);
-  const project = String(act.project) as Id<string>;
-  const waiting = backlogOf(state, name);
-  const last = lastRun(state, name);
-  const ratified = jsonOrNull<Omit<Ratified, "stillOwner">>(act.ratified);
+export function sweepOf(state: OperationsState, ctx: CallContext, act: StandingAct): Sweep {
+  const { version, state: stands, behind, from, set, stopped } = act;
+  const project = act.project as Id<string>;
+  const waiting = backlogOf(state, act.act);
+  const last = lastRun(state, act.act);
   return {
-    sweep: name as SweepId,
-    version: String(act.version) as VersionKey,
+    sweep: act.act as SweepId,
+    version,
     fields: fieldsOf<SweepFields>(act),
     project,
-    state: String(act.state) as SweepState,
+    state: stands as SweepState,
     // canon:wsngq2 — A ratified sweep keeps running after its ratifier stops being an owner, until it is changed or taken out of force
     ratified:
-      ratified === null
+      set === null
         ? null
-        : {
-            ...ratified,
-            stillOwner: asked(() => state.given.owners(project))?.owners.includes(ratified.by) === true,
-          },
-    takenOut: jsonOrNull<TakenOut>(act.taken_out),
-    behind: behindOf(state, act),
-    from: jsonOrNull<TakenUp>(act.began),
-    running: runningOf(state, act),
+        : { ...set, stillOwner: asked(() => state.given.owners(project))?.owners.includes(set.by) === true },
+    takenOut: stopped,
+    behind,
+    from,
+    running: actRunning(state.given.acts, act),
     waiting,
     conditions: conditionsOf(state, act, waiting),
     last: last === null ? null : runOf(state, ctx, last),
@@ -85,9 +85,13 @@ const isUnhad = (found: Found): boolean =>
 
 /** What about a sweep in force may need a member's look, worked out now. */
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
-export function conditionsOf(state: OperationsState, act: Row, waiting: number | null): readonly SweepCondition[] {
+export function conditionsOf(
+  state: OperationsState,
+  act: StandingAct,
+  waiting: number | null,
+): readonly SweepCondition[] {
   if (act.state !== "in_force") return [];
-  const name = String(act.act);
+  const name = act.act;
   const out: SweepCondition[] = [];
   const ceiling = fieldsOf<SweepFields>(act).budget.backlog;
   const [last] = state.rows(runsBefore(name, 1));
@@ -97,7 +101,10 @@ export function conditionsOf(state: OperationsState, act: Row, waiting: number |
       condition: "held_at_ceiling",
       waiting,
       ceiling,
-      since: textOrNull<Instant>(act.held_since) ?? ended ?? state.instant(),
+      since:
+        textOrNull<Instant>(state.row(sql`SELECT held_since FROM ${SWEEP} WHERE sweep = ${name}`)?.held_since) ??
+        ended ??
+        state.instant(),
     });
   if (last === undefined || ended === null) return out;
   const anomaly = jsonOrNull<{ readonly filed: number; readonly usual: number }>(last.anomaly);
@@ -134,68 +141,64 @@ function emptyRuns(state: OperationsState, sweep: string): readonly Instant[] {
 }
 
 const sweepNow = (state: OperationsState, ctx: CallContext, sweep: string): Sweep =>
-  sweepOf(state, ctx, actRow(state, sweep) as Row);
+  sweepOf(state, ctx, heldAct(state, sweep) as StandingAct);
 
 // ---- drafting, changing, ratifying ----
 
 export type DraftAsked = { readonly fields: SweepFields; readonly project: string };
 
-export const draft = (
+type DraftCode = NotASession | CapabilityMissing | FieldsRefused | AddressClosed | ProjectUnknown | NotJoined;
+
+export function draft(
   state: OperationsState,
   tx: Transaction,
   ctx: CallContext,
   { fields, project }: DraftAsked,
-  began: Began | null,
-): string =>
-  make(state, tx, ctx, { kind: "sweep", enters: "unratified", project, fields, basis: null, addresses: [] }, began);
+  from: ActUptake | null,
+): Outcome<string, DraftCode> {
+  const asked = { project: project as Id<string>, fields: fields as unknown as JsonValue, from };
+  const made = makeAct(state.hold("sweep"), tx, ctx, asked);
+  if (!made.ok) return made;
+  runIn(tx, sql`INSERT INTO ${SWEEP} (sweep) VALUES (${made.value.act})`);
+  plan(state, tx, made.value);
+  return accept(made.value.act);
+}
 
 // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
 export async function draftSweep(
   state: OperationsState,
   ctx: CallContext,
   asked: DraftAsked,
-): Promise<Outcome<Sweep, FieldsRefused | ProjectUnknown | NotJoined>> {
-  if (sweepFaults(asked.fields).length > 0) return refuse("fields_refused");
-  const joined = mayJoinIn(state, ctx, asked.project);
+): Promise<Outcome<Sweep, Exclude<DraftCode, AddressClosed>>> {
+  const findings = sweepFaults(asked.fields);
+  if (findings.length > 0) return fieldsRefused(findings);
+  const joined = projectJoined(state.given.acts, ctx, asked.project);
   if (joined !== null) return refuse(joined);
   keepBrowser(state.given.fetching, ctx);
-  const sweep = state.write(ctx.caller, (tx) => draft(state, tx, ctx, asked, null));
-  return accept(sweepNow(state, ctx, sweep));
+  const drafted = state.commit(ctx.caller, (tx) => draft(state, tx, ctx, asked, null));
+  // A sweep names no address that must be open.
+  if (!drafted.ok) return drafted as Outcome<never, Exclude<DraftCode, AddressClosed>>;
+  await state.arm();
+  return accept(sweepNow(state, ctx, drafted.value));
 }
 
-const ratifies = (state: OperationsState, tx: Transaction, ctx: CallContext, sweep: string): void =>
-  void runIn(
-    tx,
-    sql`UPDATE ${ACT} SET ratified = ${written({ by: ctx.caller, at: state.instant() })} WHERE act = ${sweep}`,
-  );
+type ChangeCode = NotASession | CapabilityMissing | FieldsRefused | ActUnknown | NotJoined | NotAnOwner | ActMovedOn;
 
 // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
 export async function changeSweep(
   state: OperationsState,
   ctx: CallContext,
   { sweep, version, fields }: { readonly sweep: string; readonly version: string; readonly fields: SweepFields },
-): Promise<Outcome<Sweep, FieldsRefused | ActUnknown | NotJoined | NotAnOwner | ActMovedOn>> {
-  const row = seenAct(state, ctx, sweep, "sweep");
-  if (row === null) return refuse("act_unknown");
-  const joined = hasJoined(state, ctx, row);
-  if (joined !== null) return refuse(joined);
-  const inForce = row.state === "in_force";
-  if (inForce && !isOwner(state, ctx, row.project)) return refuse("not_an_owner");
-  if (sweepFaults(fields).length > 0) return refuse("fields_refused");
-  if (row.version !== version) return refuse("act_moved_on");
+): Promise<Outcome<Sweep, ChangeCode>> {
   keepBrowser(state.given.fetching, ctx);
-  state.write(ctx.caller, (tx) => {
-    const now = revise(state, tx, ctx, row, { fields }) as VersionKey;
-    note(state, tx, sweep, ctx.caller, { did: "changed", version: now, from: null });
-    if (inForce) {
-      ratifies(state, tx, ctx, sweep);
-      note(state, tx, sweep, ctx.caller, { did: "ratified", version: now, from: null });
-    }
-    plan(state, tx, sweep);
-  });
+  const change = { fields: fields as unknown as JsonValue, version, from: null, behind: "caller" } as const;
+  const changed = state.commit(ctx.caller, (tx) => reviseAct(state.hold("sweep"), tx, ctx, sweep, change));
+  if (!changed.ok) return changed as Outcome<never, ChangeCode>;
   await state.arm();
-  return accept(sweepNow(state, ctx, sweep));
+  return accept(sweepOf(state, ctx, changed.value));
 }
+
+type RatifyCode = NotASession | ActUnknown | NotAnOwner | ActMovedOn | ActStanding;
 
 // canon:st3efy — Ratify
 // canon:pprf2c — A sweep's scope is ratified up front, and each document's standing is decided afterwards by a member
@@ -203,20 +206,14 @@ export async function ratifySweep(
   state: OperationsState,
   ctx: CallContext,
   { sweep, version }: { readonly sweep: string; readonly version: string },
-): Promise<Outcome<Sweep, ActUnknown | NotAnOwner | ActMovedOn | ActStanding>> {
-  const row = seenAct(state, ctx, sweep, "sweep");
-  if (row === null) return refuse("act_unknown");
-  if (!isOwner(state, ctx, row.project)) return refuse("not_an_owner");
-  if (row.version !== version) return refuse("act_moved_on");
-  if (row.state === "in_force") return refuse("act_standing");
+): Promise<Outcome<Sweep, RatifyCode>> {
   keepBrowser(state.given.fetching, ctx);
-  state.write(ctx.caller, (tx) => {
-    const now = setGoing(state, tx, ctx, sweep, "in_force");
-    ratifies(state, tx, ctx, sweep);
-    note(state, tx, sweep, ctx.caller, { did: "ratified", version: now as VersionKey, from: null });
-  });
+  const going = { fields: null, version, from: null };
+  const ratified = state.commit(ctx.caller, (tx) => setGoing(state.hold("sweep"), tx, ctx, sweep, going));
+  // An owner puts it in force as it says, so neither contribute nor its fields are judged.
+  if (!ratified.ok) return ratified as Outcome<never, RatifyCode>;
   await state.arm();
-  return accept(sweepNow(state, ctx, sweep));
+  return accept(sweepOf(state, ctx, ratified.value));
 }
 
 // ---- reading them ----
@@ -234,26 +231,14 @@ export async function sweeps(
   ctx: CallContext,
   { which, project, after, limit }: SweepsAsked,
 ): Promise<Outcome<OperationsPage<Sweep>, ProjectUnknown | PositionMalformed>> {
-  if (project !== null && !seesHeldProject(state, ctx, project)) return refuse("project_unknown");
-  const from = after === null ? Number.MAX_SAFE_INTEGER : state.orderOf(after);
-  if (from === null) return refuse("position_malformed");
-  const { all, list } = projectsSeen(ctx);
-  const rows = state.rows(
-    sql`SELECT * FROM ${ACT} WHERE kind = 'sweep' AND seq < ${from} AND (${project} IS NULL OR project = ${project}) AND (${all} = 1 OR project IN (SELECT value FROM json_each(${list}))) ORDER BY seq DESC`,
-  );
-  const page = pageOf(
-    rows,
-    limit,
-    (row) => {
-      if (which === "in_force" && row.state !== "in_force") return null;
-      if (which === "not_in_force" && row.state === "in_force") return null;
-      const sweep = sweepOf(state, ctx, row);
-      if (which === "due" && !sweep.running.due) return null;
-      return which === "conditions" && sweep.conditions.length === 0 ? null : sweep;
-    },
-    (row) => state.shown(Number(row.seq)),
-  );
-  return accept({ ...page, paused: pauseNow(state) });
+  const listed = { kinds: ["sweep"], project, among: null, order: "newest", after, limit } as const;
+  return actsInOrder(state.given.acts, ctx, listed, (act) => {
+    if (which === "in_force" && act.state !== "in_force") return null;
+    if (which === "not_in_force" && act.state === "in_force") return null;
+    const sweep = sweepOf(state, ctx, act);
+    if (which === "due" && !sweep.running.due) return null;
+    return which === "conditions" && sweep.conditions.length === 0 ? null : sweep;
+  });
 }
 
 type RunsAsked = { readonly sweep: string; readonly after: string | null; readonly limit: number };

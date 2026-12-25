@@ -6,40 +6,39 @@ import { documentFacts, documentsAt, transportOf } from "@civicsmith/intake-capt
 import { readForUse } from "@civicsmith/intake-file-safety";
 import { type StandingOrder } from "@civicsmith/intake-gathering";
 import { heldDocuments } from "@civicsmith/intake-review";
-import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { actRunning, addressKey, noteTurn, type StandingAct, type TurnOf } from "@civicsmith/slice-standing-acts";
 import type { Found, FoundRemoved, LinkSkipped, ListingRead, RunEnded, SweepFields } from "../contract.ts";
-import { fieldsOf } from "./acting.ts";
-import { bothSchemes, isClosed, isUnder, keyOf } from "./address.ts";
+import { bothSchemes, isClosed, isUnder } from "./address.ts";
 import { backlogOf } from "./backlog.ts";
-import { askUnder, type Came, endOf, requestOf, requestSince, servedOf } from "./fetching.ts";
+import { askUnder, type Came, directing, endOf, requestOf, requestSince, servedOf } from "./fetching.ts";
 import { readable } from "./judging.ts";
+import { turnOf } from "./looking.ts";
 import { dueAfter, isOwnStop } from "./looks.ts";
 import { anomalyOf } from "./runs.ts";
-import { plan, whyNot } from "./schedule.ts";
-import { actRow } from "./sight.ts";
+import { fieldsOf, heldAct } from "./sight.ts";
 import { type OperationsState, runIn } from "./state.ts";
-import { ACT, OPEN, RUN, RUN_LINK, RUN_PAGE, SWEPT } from "./tables.ts";
+import { OPEN, RUN, RUN_LINK, RUN_PAGE, SWEEP, SWEPT } from "./tables.ts";
 import { isCut, type Spent, termOf } from "./term.ts";
-import { at, bit, DAY, idOf, MINUTE, nextCheck, numberOrNull, textOrNull, written } from "./values.ts";
-
-const directing = (sweep: string): StandingOrder["directedBy"] => ({
-  directed: "act",
-  kind: "sweep",
-  act: idOf(sweep),
-});
+import { at, bit, DAY, idOf, json, MINUTE, nextCheck, numberOrNull, written } from "./values.ts";
 
 /** What the sweep's page and what it links to are asked for with: the address, and whether an archive may be asked. */
-type Asking = { readonly address: string; readonly mayArchive: boolean };
+type AskedFor = { readonly address: string; readonly mayArchive: boolean };
 
-const orderFor = (act: Row, fields: SweepFields, { address, mayArchive }: Asking, isPage: boolean): StandingOrder => ({
+const orderFor = (
+  act: StandingAct,
+  fields: SweepFields,
+  { address, mayArchive }: AskedFor,
+  isPage: boolean,
+): StandingOrder => ({
   address,
-  directedBy: directing(String(act.act)),
-  look: { kind: "sweep", act: idOf(act.act) },
+  directedBy: directing(act.act, "sweep"),
+  look: { kind: "sweep", act: act.act },
   page: "as_served",
   weighing: null,
-  purpose: { question: null, project: textOrNull<Id<string>>(act.project) },
+  purpose: { question: null, project: act.project },
   archiveSave: isPage ? "declined" : fields.archiveSave,
   // canon:jzd4tr — A sweep names a scope, source constraints, a cadence and a breadth budget
   formats: isPage || fields.formats.length === 0 ? null : fields.formats,
@@ -57,8 +56,8 @@ export const openRun = (state: OperationsState, sweep: string): Row | null =>
 // ---- beginning and ending ----
 
 /** Begins a sweep's run, its next turn counted from it, and answers its number. */
-export function beginRun(state: OperationsState, act: Row): number {
-  const sweep = String(act.act);
+export function beginRun(state: OperationsState, act: StandingAct): number {
+  const sweep = act.act;
   const { pages } = fieldsOf<SweepFields>(act);
   return state.write(null, (tx) => {
     const now = state.now();
@@ -66,7 +65,7 @@ export function beginRun(state: OperationsState, act: Row): number {
     const n = Number(last?.n) + 1;
     runIn(
       tx,
-      sql`INSERT INTO ${RUN} (sweep, n, began, as_member, version, fetch_ms) VALUES (${sweep}, ${n}, ${at(now)}, ${String(act.behind)}, ${String(act.version)}, ${now})`,
+      sql`INSERT INTO ${RUN} (sweep, n, began, as_member, version, turn, fetch_ms) VALUES (${sweep}, ${n}, ${at(now)}, ${act.behind.member}, ${act.version}, ${written(turnOf(act))}, ${now})`,
     );
     pages.forEach((address, place) => {
       runIn(
@@ -74,8 +73,7 @@ export function beginRun(state: OperationsState, act: Row): number {
         sql`INSERT INTO ${RUN_PAGE} (sweep, n, place, address, read) VALUES (${sweep}, ${n}, ${place}, ${address}, 'not_reached')`,
       );
     });
-    runIn(tx, sql`UPDATE ${ACT} SET looked_ms = ${now}, hold_ms = NULL WHERE act = ${sweep}`);
-    plan(state, tx, sweep);
+    noteTurn(state.hold("sweep"), tx, act, { turn: "taken", next: null, by: act.behind.member });
     return n;
   });
 }
@@ -106,7 +104,7 @@ export function endRun(state: OperationsState, run: Row, cut: RunEnded["cut"]): 
 }
 
 const ceilingOf = (state: OperationsState, sweep: string): number => {
-  const act = actRow(state, sweep);
+  const act = heldAct(state, sweep);
   return act === null ? 0 : fieldsOf<SweepFields>(act).budget.backlog;
 };
 
@@ -115,16 +113,16 @@ const ceilingOf = (state: OperationsState, sweep: string): number => {
 export const noteHeld = (tx: Transaction, sweep: string, waiting: number | null, ceiling: number, now: string): void =>
   void runIn(
     tx,
-    sql`UPDATE ${ACT} SET held_since = CASE WHEN ${waiting === null || waiting >= ceiling ? 1 : 0} = 1 THEN COALESCE(held_since, ${now}) END WHERE act = ${sweep}`,
+    sql`UPDATE ${SWEEP} SET held_since = CASE WHEN ${waiting === null || waiting >= ceiling ? 1 : 0} = 1 THEN COALESCE(held_since, ${now}) END WHERE sweep = ${sweep}`,
   );
 
 /** What cuts a run short now, or `null`. */
 // canon:d43k4p — A sweep does not run while unratified, paused, its project closed, or held
-export function cutOf(state: OperationsState, act: Row, run: Row): RunEnded["cut"] {
-  const [why] = whyNot(state, act);
-  if (why !== undefined) return why;
+export function cutOf(state: OperationsState, act: StandingAct, run: Row): RunEnded["cut"] {
+  const running = actRunning(state.given.acts, act);
+  if (!running.runs) return running.why[0];
   if (act.version !== run.version) return "sweep_changed";
-  return act.due !== null && Number(act.due) <= state.now() ? "next_turn_came" : null;
+  return running.due ? "next_turn_came" : null;
 }
 
 // ---- the listing pages ----
@@ -312,7 +310,7 @@ type Read = "waits" | "more" | "done";
 /** Reads the links of a listing page that was cleared, from where the last go left them. */
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-async function readPage(state: OperationsState, ctx: CallContext, act: Row, page: Row): Promise<Read> {
+async function readPage(state: OperationsState, ctx: CallContext, act: StandingAct, page: Row): Promise<Read> {
   const document = String(page.document);
   const held = readable(state, ctx, document);
   if (held?.found === "waiting") return "waits";
@@ -344,13 +342,13 @@ async function readPage(state: OperationsState, ctx: CallContext, act: Row, page
     if (spent.steps >= MATCHED_AT_ONCE) break;
     end += 1;
     if (isShort || isCut(url)) cut += 1;
-    const key = keyOf(url);
+    const key = addressKey(url);
     if (!found.has(key) && matches(url, words)) found.set(key, { address: url, key });
   }
   const all = listing.entries.length;
   const isDone = end === all;
   state.write(null, (tx) => {
-    const [sweep, n] = [String(page.sweep), Number(page.n)];
+    const [sweep, n] = [act.act, Number(page.n)];
     const [last] = runIn(
       tx,
       sql`SELECT COALESCE(MAX(place), -1) AS place FROM ${RUN_LINK} WHERE sweep = ${sweep} AND n = ${n}`,
@@ -381,15 +379,15 @@ async function readPage(state: OperationsState, ctx: CallContext, act: Row, page
 // ---- the links ----
 
 /** What a sweep says, as a digest: it stays the same when the sweep is only taken over or ratified again. */
-const saysOf = (act: Row): string => sha256(String(act.fields));
+const saysOf = (act: StandingAct): string => sha256(canonicalJson(act.fields));
 
 /** Why a link that matched is not fetched, or `null`. */
 // canon:1g9bz7 — What a sweep's run does
-function skippedAs(state: OperationsState, act: Row, run: Row, link: Row): LinkSkipped | null {
+function skippedAs(state: OperationsState, act: StandingAct, run: Row, link: Row): LinkSkipped | null {
   const address = String(link.address);
   if (isClosed(state, address)) return "address_closed";
   const swept = state.row(
-    sql`SELECT * FROM ${SWEPT} WHERE sweep = ${String(act.act)} AND address_key = ${String(link.address_key)}`,
+    sql`SELECT * FROM ${SWEPT} WHERE sweep = ${act.act} AND address_key = ${String(link.address_key)}`,
   );
   if (Number(swept?.filed) === 1) return "already_filed";
   if (swept?.refused_fields === saysOf(act)) return "format_not_taken_before";
@@ -420,7 +418,7 @@ const setLink = (tx: Transaction, link: Row, state: string, why: string | null =
 
 /** Writes what fetching a link came to, and what the sweep remembers of it. */
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
-function takeLink(state: OperationsState, act: Row, link: Row, came: Came): void {
+function takeLink(state: OperationsState, act: StandingAct, link: Row, came: Came): void {
   const [sweep, key] = [String(link.sweep), String(link.address_key)];
   const now = state.now();
   const document = came.came === "document" ? came.document : null;
@@ -469,7 +467,7 @@ const HOLDS: ReadonlySet<string> = new Set([
 type Step = "on" | "waits" | "done";
 
 /** Does the next piece of a run's work that fetches. */
-async function step(state: OperationsState, ctx: CallContext, act: Row, run: Row): Promise<Step> {
+async function step(state: OperationsState, ctx: CallContext, act: StandingAct, run: Row): Promise<Step> {
   const [sweep, n] = [String(run.sweep), Number(run.n)];
   const fields = fieldsOf<SweepFields>(act);
   const page = state.row(
@@ -484,7 +482,7 @@ async function step(state: OperationsState, ctx: CallContext, act: Row, run: Row
       );
       return "on";
     }
-    const came = await adopted(state, ctx, act, page, () =>
+    const came = await adopted(state, ctx, { act, run, of: page }, () =>
       askUnder(state, ctx, orderFor(act, fields, { address, mayArchive: pageMayArchive(state, page) }, true)),
     );
     if (came === "held") return "waits";
@@ -509,7 +507,7 @@ async function step(state: OperationsState, ctx: CallContext, act: Row, run: Row
   );
   const first = numberOrNull(swept?.failed_ms);
   const mayArchive = first !== null && isDue(state, { times: Number(swept?.failed), first, last: first });
-  const came = await adopted(state, ctx, act, link, () =>
+  const came = await adopted(state, ctx, { act, run, of: link }, () =>
     askUnder(state, ctx, orderFor(act, fields, { address: String(link.address), mayArchive }, false)),
   );
   if (came === "held") {
@@ -536,14 +534,13 @@ async function step(state: OperationsState, ctx: CallContext, act: Row, run: Row
 async function adopted(
   state: OperationsState,
   ctx: CallContext,
-  act: Row,
-  of: Row,
+  { act, run, of }: { readonly act: StandingAct; readonly run: Row; readonly of: Row },
   ask: () => ReturnType<typeof askUnder>,
 ): Promise<Came | "held"> {
-  const sweep = String(act.act);
+  const sweep = act.act;
   const since = numberOrNull(of.asked_ms);
   if (since !== null && of.state !== "todo") {
-    const request = requestSince(state, directing(sweep), String(of.address), since);
+    const request = requestSince(state, directing(sweep, "sweep"), String(of.address), since);
     if (request !== null) {
       const ended = endOf(state, ctx, request, since, null);
       if (ended !== null) return ended;
@@ -566,7 +563,7 @@ async function adopted(
   const came = await ask();
   if (came.came !== "refused") return came;
   if (came.code === "browser_unread") {
-    state.write(null, (tx) => runIn(tx, sql`UPDATE ${ACT} SET blocked = ${state.now()} WHERE act = ${sweep}`));
+    state.write(null, (tx) => noteTurn(state.hold("sweep"), tx, json<TurnOf>(run.turn), { turn: "unsent" }));
     return "held";
   }
   if (HOLDS.has(came.code)) return "held";
@@ -583,7 +580,7 @@ export async function goOn(
   until: number,
 ): Promise<void> {
   for (;;) {
-    const [act, run] = [actRow(state, sweep), runRow(state, sweep, n)];
+    const [act, run] = [heldAct(state, sweep), runRow(state, sweep, n)];
     if (act === null || run === null || run.ended !== null) return;
     const cut = cutOf(state, act, run);
     if (cut !== null) return endRun(state, run, cut);
@@ -602,7 +599,7 @@ export async function goOn(
         ),
       );
     // A refusal that stops the whole sweep is told as what cut the run.
-    const stopped = actRow(state, sweep);
+    const stopped = heldAct(state, sweep);
     const why = stopped === null ? null : cutOf(state, stopped, left);
     if (why !== null) endRun(state, left, why);
     return;
@@ -611,7 +608,7 @@ export async function goOn(
 
 /** Goes on with the links of each listing page of a run that was cleared, up to one with more than one go matches;
  *  answers whether there is one. */
-async function readPages(state: OperationsState, ctx: CallContext, act: Row, run: Row): Promise<boolean> {
+async function readPages(state: OperationsState, ctx: CallContext, act: StandingAct, run: Row): Promise<boolean> {
   for (const page of state.rows(
     sql`SELECT * FROM ${RUN_PAGE} WHERE sweep = ${String(run.sweep)} AND n = ${Number(run.n)} AND read = 'waiting' AND document IS NOT NULL ORDER BY place`,
   ))
@@ -629,7 +626,7 @@ const stillWaits = (state: OperationsState, run: Row): boolean =>
  *  the fetching of what matched to the sweeps' own turn. */
 export async function goOnWaiting(state: OperationsState, ctx: CallContext, run: Row): Promise<void> {
   const [sweep, n] = [String(run.sweep), Number(run.n)];
-  const act = actRow(state, sweep);
+  const act = heldAct(state, sweep);
   if (act === null) return;
   const cut = cutOf(state, act, run);
   if (cut !== null) return endRun(state, run, cut);
@@ -653,8 +650,8 @@ export async function goOnWaiting(state: OperationsState, ctx: CallContext, run:
 /** Takes up a capture of a run's that went on by itself, once it has ended. */
 export function takeUpForRun(state: OperationsState, ctx: CallContext, open: Row): void {
   const sweep = String(open.act);
-  const act = actRow(state, sweep);
-  const request = requestOf(state, directing(sweep), String(open.request));
+  const act = heldAct(state, sweep);
+  const request = act === null ? null : requestOf(state, directing(act.act, "sweep"), String(open.request));
   const ended: Came | null =
     request === null
       ? { came: "found", found: { found: "not_sent", why: "act_not_in_force" }, movedTo: null, route: null }
