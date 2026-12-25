@@ -3,12 +3,16 @@ import { registerWake } from "@civicsmith/intake-capture";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerEdgeKind } from "@civicsmith/kernel-record";
-import { arm } from "@civicsmith/kernel-scheduler";
+import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
+import { fileKeeperOf } from "@civicsmith/kernel-store";
+import { registerFrontierSource } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { accountRun, accountsRun } from "./accounts.ts";
 import { restoreRun, setAsideRun } from "./aside.ts";
+import { deriveConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { heldCapturesRun } from "./held.ts";
+import { adjacentFrontier, classifyRun, linkFrontier, linksRun, verdictsRun } from "./links.ts";
 import { corroborateRun, MATCHES } from "./matches.ts";
 import { declareRun, originsRun } from "./origins.ts";
 import { releaseRun, retireRun, reviewRun, standingRun } from "./releasing.ts";
@@ -19,11 +23,24 @@ import { accept, refuse } from "./values.ts";
 import { heldAtRun } from "./versions.ts";
 
 export const startReview: typeof C.startReview = (start) => {
+  // Another package's files would be removed here as named by no page.
+  if (fileKeeperOf(start.derived) !== D.PACKAGE_NAME)
+    throw new TypeError("review: the derived files given aren't this package's own");
   const matches = registerEdgeKind(start.record, MATCHES.name, MATCHES.meaning);
   if (!matches.ok) return refuse("registration_refused", { package: "kernel/record", packageCode: matches.code });
   const state = new State(start, matches.value);
   const held: object = state;
   registerWake(start.captureHold, D.PACKAGE_NAME, async () => void (await arm(start.scheduler)));
+  const consumer = registerConsumer(start.scheduler, deriveConsumer(state));
+  if (!consumer.ok) return refuse("registration_refused", { package: "kernel/scheduler", packageCode: consumer.code });
+  const handle = held as C.Reviewing;
+  for (const [channel, source] of [
+    ["link", linkFrontier(handle)],
+    ["adjacency", adjacentFrontier(handle)],
+  ] as const) {
+    const registered = registerFrontierSource(start.looks, "documents", channel, source);
+    if (!registered.ok) return refuse("registration_refused", { package: "slice/looks", packageCode: registered.code });
+  }
   /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
   const provide = <A, T extends JsonValue, K extends string, N extends Nature>(
     op: Op<A, T, K, N>,
@@ -45,6 +62,9 @@ export const startReview: typeof C.startReview = (start) => {
     provide(D.heldDocument, PARSE.heldDocument, heldDocumentRun),
     provide(D.repeatsOf, PARSE.repeatsOf, repeatsRun),
     provide(D.heldAt, PARSE.heldAt, heldAtRun),
+    provide(D.linksOf, PARSE.linksOf, linksRun),
+    provide(D.linkVerdicts, PARSE.linkVerdicts, verdictsRun),
+    provide(D.classifyLink, PARSE.classifyLink, classifyRun),
     provide(D.heldCaptures, PARSE.heldCaptures, heldCapturesRun),
     provide(D.setAsideDocuments, PARSE.setAsideDocuments, setAsideRun),
     provide(D.restoreDocuments, PARSE.restoreDocuments, restoreRun),
@@ -65,5 +85,5 @@ export const startReview: typeof C.startReview = (start) => {
   for (const one of provided) if (!one.ok) return refuse(one.code);
   // Drawn now, since a list is read in whatever transaction its caller has open.
   state.secret();
-  return accept(held as C.Reviewing);
+  return accept(handle);
 };

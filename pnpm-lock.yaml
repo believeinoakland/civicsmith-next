@@ -2114,6 +2114,9 @@ importers:
 
   packages/intake/review:
     dependencies:
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../../found/formats-container
       '@civicsmith/found-html-capture':
         specifier: workspace:*
         version: link:../../found/html-capture
@@ -2169,9 +2172,6 @@ importers:
       '@civicsmith/fleet-browser':
         specifier: workspace:*
         version: link:../../fleet/browser
-      '@civicsmith/found-formats-container':
-        specifier: workspace:*
-        version: link:../../found/formats-container
       '@civicsmith/intake-member-sign-ins':
         specifier: workspace:*
         version: link:../member-sign-ins

@@ -1,6 +1,7 @@
 // A ZIP made by hand for the tests, whose files are stored as they are.
 import { crc32 } from "@civicsmith/found-formats-container";
-import { bytesOf, joined } from "./world.ts";
+import { joined } from "./timestamps.ts";
+import { bytesOf } from "./world.ts";
 
 const words = (...values: readonly (readonly [bytes: number, value: number])[]): Uint8Array =>
   Uint8Array.from(

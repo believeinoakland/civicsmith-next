@@ -18,7 +18,7 @@ import {
   stillWaiting,
 } from "../../contract.ts";
 import { zip } from "./archive.ts";
-import { bytesOf, codeOf, DUES, TIPS, value, type Who, type World, world } from "./world.ts";
+import { bytesOf, codeOf, DUES, stateful, TIPS, value, type Who, type World, world } from "./world.ts";
 
 const AGENDA = "https://agendas.example.org/today";
 const all = { of: null, which: "held", after: null, limit: 200 } as const;
@@ -83,12 +83,13 @@ export const Cases = casesObject({
   // canon:m3nb22 — A count is a disclosure
   "a document repeats the earliest one that everybody who sees it may see": async (state, env) => {
     const w = await world(state, env);
-    const kept = await w.bring("ann", "for tips", { limitedTo: [TIPS] });
-    const open = await w.bring("ann", "one");
-    const inBoth = await w.bring("ann", "for both", { limitedTo: [TIPS, DUES] });
-    const also = await w.bring("ann", "for tips too", { limitedTo: [TIPS] });
-    const later = await w.bring("bo", "two");
-    w.alike(kept, open, inBoth, also, later);
+    w.stamping.answers = true;
+    const kept = await w.bring("ann", stateful("one", "The same words."), { limitedTo: [TIPS] });
+    const open = await w.bring("ann", stateful("two", "The same words."));
+    const inBoth = await w.bring("ann", stateful("three", "The same words."), { limitedTo: [TIPS, DUES] });
+    const also = await w.bring("ann", stateful("four", "The same words."), { limitedTo: [TIPS] });
+    const later = await w.bring("bo", stateful("five", "The same words."));
+    await w.settle();
     const told = async (who: Who) =>
       heldDocuments(w.reviewing, await w.as(who), [kept, open, inBoth, also, later]).map(
         (one) => one && [one.repeats, one.repeatedBy],
@@ -120,14 +121,15 @@ export const Cases = casesObject({
   // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
   "a copy that differs only in its machinery from the one just before it is not newer": async (state, env) => {
     const w = await world(state, env);
+    w.stamping.answers = true;
     const newer = newerDocuments(w.reviewing);
     const [a, a2, b, a3] = [
-      await w.fetched("ann", AGENDA, "a"),
-      await w.fetched("ann", AGENDA, "a, rebuilt"),
-      await w.fetched("ann", AGENDA, "b"),
-      await w.fetched("ann", AGENDA, "a, rebuilt again"),
+      await w.fetched("ann", AGENDA, stateful("one", "The lease was approved.")),
+      await w.fetched("ann", AGENDA, stateful("two", "The lease was approved.")),
+      await w.fetched("ann", AGENDA, stateful("three", "The lease was refused.")),
+      await w.fetched("ann", AGENDA, stateful("four", "The lease was approved.")),
     ];
-    w.alike(a, a2, a3);
+    await w.settle();
     assert.deepEqual([newer(a), newer(a2), newer(b), newer(a3)], [[a3, b], [a3, b], [a3], []]);
   },
 

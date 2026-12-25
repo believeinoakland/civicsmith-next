@@ -35,15 +35,28 @@ A change keeps these:
 
 ## How it is built
 
-Its code is being written from its contract. Until an item is, the contract binds it to `later("<item>")` of `src/later.ts`, which throws when it is called. What goes through states, each with its table, and which one place answers each fact stand in the head of `src/state.ts`; the code follows them.
+What goes through states, each with its table, and which one place answers each fact stand in the head of `src/state.ts`; the code follows them, and they change first.
 
 - `declare.ts`: the declaration, each op and its parser. `tables.ts`: the tables of every part. `start.ts`: what is registered, and every op provided.
 - `state.ts`: the handle, transactions, sight, a call's right to act, sealed positions of a page. `values.ts`: outcomes, and checks of what comes from outside.
 - `seen.ts`: the whole view of a document (`heldSeen`), which every answer that shows one takes. `repeats.ts`: what repeats what, judged at each reading from the digests and the limits as they stand, and never kept. `versions.ts`: an address's versions, and which are newer.
 - `aside.ts`: set-asides and restores. `held.ts`: the list of what is still held; it reads `documentsBrought` in whole batches and passes over what is no item, a repeat or a file under its listed archive.
 - `releasing.ts`: what stands in a release's way and what a reviewer was shown (`reviewed`), which the review and the release both ask; releasing, retiring, and who did what. A page's link to a document is withdrawn before the document is retired, and comes back with the transaction if the retirement is refused.
+- `consumer.ts` is `capture-derive`: it reads the feed of what is due, and does some of each kind of work. `making.ts` has where the making of a document stands, a run's claim on it, and what a reader is told (`standsMade`); `derive.ts` makes one document's digests, copy and links; `placing.ts` says where a page's references lead from, and which lead nowhere that is known; `files.ts` puts and removes the derived files; `folders.ts` reads the archives' index.
+- `judging.ts` gives the verdicts on links, says which are furniture by the site's other pages, writes the edges `links_to`, and says which document is held for a link (`targetOf`). `links.ts` tells a call of them, and the log of looks of the addresses. `copies.ts` answers the page as it looked and the digests.
+- `fitting.ts` is what `intake/withholding` calls down: a limiting or an opening, a removal, an address cut back. `readings.ts` is the export's readings and the rebuild.
 - `suggesting.ts`, `origins.ts`, `matches.ts` (the edge `matches_posted`), `accounts.ts`.
+
+## Rules for a change
+
+- A page's copy is worked out from its bytes, its held parts and what it came with, and from nothing of now but the fence: made again it is the same bytes. Its instant is the document's own.
+- A copy names every part that is held, and what is out of use is left out as it is read, never as it is made.
+- A page's copy and links stand as long as they are made of the parts held now (`made_of`). The state of a making is told to no reader.
+- What is judged of a link is told to every reader of its page, so only documents that all of them may see are weighed. A verdict that rests on nothing is kept with the document it was given on, since it tells that one is held.
+- What members and the system say of a link is kept by how the link is written, not by its place, since the place may move as a page is read again.
+- An address resolved against the page's own is never kept once that one was cut back. A link into the page itself is kept with no address.
+- A derived file is noted before it is put, and nobody puts one that is being removed.
 
 ## Dependencies
 
-`intake/gathering`, `intake/capture` and `intake/captured-files`, beneath it; `intake/attestations` (`attestationsOf`, for `reviewForRelease` and a verdict by a timestamp); `intake/fetch` (`archiveFolder`); `slice/looks` (its frontiers); `found/html-capture`, `recognisers`, `signatures`; `kernel/store`, `ops`, `record`, `provenance`, `scheduler`, `credentials` (`keyStanding`), `authority`, `grammar`. `fleet/browser`, `found/formats-container`, `intake/member-sign-ins` and `kernel/notice` serve the tests' world alone. No third-party dependency.
+`intake/gathering`, `intake/capture` and `intake/captured-files`, beneath it; `intake/attestations` (`attestationsOf`, for `reviewForRelease` and a verdict by a timestamp); `intake/fetch` (`archiveFolder`); `slice/looks` (its frontier); `found/html-capture`, `recognisers`, `signatures`, `formats-container` (a page's text); `kernel/store`, `ops`, `record`, `provenance`, `scheduler`, `credentials` (`keyStanding`), `authority`, `grammar`. `fleet/browser`, `intake/member-sign-ins` and `kernel/notice` serve the tests' world alone. No third-party dependency.

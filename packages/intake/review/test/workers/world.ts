@@ -3,15 +3,22 @@
 // the place of what is above it or beside it: who owns questions, what cites a document, and members' signing keys.
 import assert from "node:assert/strict";
 import type { Oversight, Visit } from "@civicsmith/fleet-browser";
-import { NS_RATIFY, normalizeKey } from "@civicsmith/found-signatures";
+import { captureAccountStatement, NS_RATIFY, normalizeKey, TSA_ENDPOINTS } from "@civicsmith/found-signatures";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import {
+  addressServings,
+  armCapture,
+  arrivalsOf,
   CAPTURE_PACKAGE,
   captureHold,
-  documentFacts,
+  cutArrivals,
+  forgetCaptured,
   INFORMATION,
   type InformationId,
+  limitDocuments,
+  openDocuments,
   startCapture,
+  useJudged,
 } from "@civicsmith/intake-capture";
 import {
   CAPTURED_FILES_PACKAGE,
@@ -21,17 +28,19 @@ import {
 } from "@civicsmith/intake-captured-files";
 import { FETCH_PACKAGE, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
+  askForCapture,
   beginUpload,
   captureAddress,
   type FileStated,
   finishUpload,
+  forgetGathered,
   GATHERING_ITEMS,
   GATHERING_PACKAGE,
   putUploadPart,
   startGathering,
 } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
-import { CREDENTIALS_PACKAGE, keyStanding } from "@civicsmith/kernel-credentials";
+import { CREDENTIALS_PACKAGE, keyStanding, type SigningKey } from "@civicsmith/kernel-credentials";
 import {
   declareIdKind,
   type Id,
@@ -81,6 +90,7 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type CorpusScope,
@@ -91,18 +101,27 @@ import {
   parsePackageName,
   parseStoreName,
   registerHoldCheck,
-  run,
-  sql,
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { REVIEW_PACKAGE, registerContested, startReview } from "../../contract.ts";
+import {
+  addCaptureAccount,
+  cutReviewed,
+  fitLinks,
+  forgetReviewed,
+  heldDocument,
+  REVIEW_PACKAGE,
+  registerContested,
+  startReview,
+} from "../../contract.ts";
+import { deriveConsumer } from "../../src/consumer.ts";
 import { State } from "../../src/state.ts";
-import { DIGEST } from "../../src/tables.ts";
+import { granted, joined } from "./timestamps.ts";
 
 export const DAY = 24 * 60 * 60_000;
+const MINUTE = 60_000;
 export const TIPS = "PROJ-2026-aaaaaaaaaaaaaaaa" as Id<string>;
 export const DUES = "PROJ-2026-bbbbbbbbbbbbbbbb" as Id<string>;
 /** Ann is in both projects, bo in `TIPS`, cy in `DUES`. Dee is in none, and holds no capability to contribute; the
@@ -143,6 +162,9 @@ export function value<T>(
 }
 export const codeOf = (outcome: { readonly ok: boolean; readonly code?: string }): string | undefined => outcome.code;
 export const actor = (name: string) => value(parseActor(name));
+/** A page of a site whose every answer carries a state that it writes anew, and which nobody sees. */
+export const stateful = (state: string, words: string): string =>
+  `<!doctype html><html><body><form><input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="${state}" /><input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="${state}2" /></form><p>${words}</p></body></html>`;
 export const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
 export async function* stream(...chunks: readonly Uint8Array[]): AsyncIterable<Uint8Array> {
   yield* chunks;
@@ -214,10 +236,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       project === TIPS || project === DUES ? { owners: [actor("ann")], active: [actor("ann")] } : null) as never),
   );
   value(registerEveryProjectReader(record, () => [TIPS, DUES] as never));
-  /** Why a document is out of use; one not named here is in use. */
+  /** Why a document or a file is out of use; one not named here is in use. */
   const heldFor = new Map<string, string>();
-  const use: Parameters<typeof registerUseReader>[1] = (document) => {
-    const code = heldFor.get(document);
+  const use: Parameters<typeof registerUseReader>[1] = (document, files) => {
+    const code = [document, ...files].map((one) => heldFor.get(one)).find((one) => one !== undefined);
     return code === undefined ? { use: "released" } : { use: "held", code: code as never };
   };
   value(registerUseReader(record, use));
@@ -255,6 +277,15 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const provenance = value(startProvenance(own.store, own.record, own.ops, clock));
   /** What each address serves. */
   const pages = new Map<string, Page>();
+  /** The addresses a web archive's index lists, each copied once, and what the archive answers in place of them. */
+  const index: { originals: readonly string[]; stands: string | null } = { originals: [], stands: null };
+  const indexOf = (address: string): Page | undefined => {
+    if (!address.startsWith("https://web.archive.org/cdx/")) return undefined;
+    if (index.stands !== null) return { type: "application/json", body: new Uint8Array(), stands: index.stands };
+    const rows = index.originals.map((original) => ["20200102000000", original, "text/html", "200", "A".repeat(32)]);
+    const listed = [["timestamp", "original", "mimetype", "statuscode", "digest"], ...rows];
+    return { type: "application/json", body: bytesOf(JSON.stringify(listed)) };
+  };
   const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
   /** Every request that left, in order: its address, and what it was asked with. */
   const sent: { readonly address: string; readonly headers: Readonly<Record<string, string>>; readonly as: unknown }[] =
@@ -270,7 +301,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const served = (address: string, asked: readonly Asked[], as: unknown = null) => {
     const headers = Object.fromEntries(asked.map(({ name, value }) => [name, value]));
     sent.push({ address, headers, as });
-    const page = pages.get(address);
+    const page = pages.get(address) ?? indexOf(address);
     if (page === undefined) return refusal("unreachable");
     if (page.stands !== undefined) return refusal(page.stands);
     const etag = page.headers?.etag;
@@ -326,10 +357,18 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     const asksPassword = shown.asksPassword === true;
     return { ok: true, what: "rendered", observed, document, ended: "settled", asksPassword, ...engine };
   };
+  /** Whether the timestamp authorities answer. */
+  const stamping = { answers: false };
+  type Sent = { readonly address: string; readonly headers: readonly Asked[]; readonly body?: Uint8Array | null };
   const browser = new Proxy(
     {
-      send: async ({ address, headers }: { readonly address: string; readonly headers: readonly Asked[] }) =>
-        stands.browser === null ? served(address, headers) : refusal(stands.browser),
+      send: async ({ address, headers, body }: Sent) => {
+        if (stands.browser !== null) return refusal(stands.browser);
+        if (!stamping.answers || !TSA_ENDPOINTS.includes(address as never)) return served(address, headers);
+        const type = { name: "content-type", value: "application/timestamp-reply" };
+        const answer = granted(body ?? new Uint8Array(), when());
+        return { ok: true, status: 200, headers: [type], body: bodyOf(answer, false), at: when() };
+      },
       visit,
     },
     { get: (target, asked) => Reflect.get(target, asked) ?? unreachable },
@@ -412,10 +451,28 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
 
   const linksTo = value(registerEdgeKind(readings.record, "links_to", "A page carries a link to this document."));
   const given = holds(REVIEW_PACKAGE);
+  /** What stands in the way of putting a derived file, while set: the store fails, or the run is cut off there. */
+  const putting: { stands: "fails" | "cut off" | "cut off before" | null } = { stands: null };
+  const bucket = new Proxy(env.FILES, {
+    get: (files, asked) => {
+      const own = Reflect.get(files, asked);
+      if (typeof own !== "function") return own;
+      return (...of: unknown[]) => {
+        if (putting.stands === "cut off before") return new Promise(() => {});
+        if (asked === "put" && putting.stands !== null) {
+          if (putting.stands === "fails") throw new Error("the store failed");
+          // The file is put, and the run never hears of it.
+          return Promise.resolve(Reflect.apply(own, files, of)).then(() => new Promise(() => {}));
+        }
+        return Reflect.apply(own, files, of);
+      };
+    },
+  });
+  const derived = value(openFiles(bucket, name, "derived", REVIEW_PACKAGE.name));
   const reviewing = value(
     startReview({
       ...given,
-      derived: value(openFiles(env.FILES, name, "derived", REVIEW_PACKAGE.name)),
+      derived,
       provenance,
       fetching,
       attesting,
@@ -465,8 +522,40 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     op: Op<A, T, C, N>,
     args: A,
   ) => value(await ask(who, op, args));
+  const askingFor = (address: string) => ({
+    address,
+    page: "as_served" as const,
+    weighing: { classification: "fact", criticality: "supporting" } as const,
+    purpose: { question: null, project: null },
+    archiveSave: "declined" as const,
+  });
+  const fetchedAs = async (who: Who, address: string, over: object = {}): Promise<InformationId> => {
+    now += 1000;
+    const outcome = await done(who, captureAddress, { ...askingFor(address), signIn: null, ...over });
+    if (!("document" in outcome)) assert.fail(JSON.stringify(outcome));
+    useJudged(capturing, [outcome.document]);
+    return outcome.document;
+  };
+  /** One transaction of this package's, in a member's call. */
+  const acting = <R extends Outcome<unknown, string>>(ctx: CallContext, work: (tx: Transaction) => R): R =>
+    transact(given.store, written(REVIEW_PACKAGE.name, ctx.caller as string as Who), work as never) as R;
+  const sign = async (who: Who, message: Uint8Array) => {
+    const key = await newKey();
+    keys.set(who, key.key);
+    return { key: key.key, signature: await signed(key, message) };
+  };
   return {
     reviewing,
+    keeping,
+    gathering,
+    looks,
+    attesting,
+    index,
+    stamping,
+    putting,
+    derived,
+    store,
+    sent,
     capturing,
     linksTo,
     record: readings.record,
@@ -486,6 +575,16 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     now: () => new Date(now).toISOString() as Instant,
     settle,
     /** Lets time go by, with nothing fired. */
+    /** Lets the consumer begin a run that is cut off once the store has a file, or before. */
+    cutOff: async (isPut = true): Promise<void> => {
+      putting.stands = isPut ? "cut off" : "cut off before";
+      const run = deriveConsumer(State.of(reviewing)).run(
+        await as("scheduler"),
+        new Date(now).toISOString() as Instant,
+      );
+      await Promise.race([run, new Promise((resolve) => setTimeout(resolve, 100))]);
+      putting.stands = null;
+    },
     wait: (milliseconds: number): void => void (now += milliseconds),
     pass: async (milliseconds: number): Promise<void> => {
       now += milliseconds;
@@ -500,6 +599,12 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       return transact(readings.store, written(READINGS.name, who), ((tx: Transaction) => work(tx, ctx)) as never) as R;
     },
     hold: captureHold(capturing),
+    /** Says that a document is out of use, for a reason, or in use again. */
+    use: (document: string, code: string | null): void => {
+      if (code === null) heldFor.delete(document);
+      else heldFor.set(document, code);
+      useJudged(capturing, [document as Id<string>]);
+    },
     /** A file that somebody gave a member, a second after what came before. */
     bring: async (who: Who, words: string | Uint8Array, over: Partial<FileStated> = {}): Promise<InformationId> => {
       now += 1000;
@@ -518,25 +623,97 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
         ...over,
       });
       await done(who, putUploadPart, { upload, index: 0, bytes });
-      return (await done(who, finishUpload, { upload })).document;
+      const { document } = await done(who, finishUpload, { upload });
+      useJudged(capturing, [document]);
+      return document;
     },
-    /** What an address serves now, captured in a member's own call, a second after what came before. */
+    /** What an address serves now, captured in a member's own call, a second after what came before: a page, where the
+     *  words begin as one. */
     fetched: async (who: Who, address: string, words: string, over: object = {}): Promise<InformationId> => {
-      now += 1000;
       const isPage = words.startsWith("<");
-      const body = bytesOf(isPage ? `<!doctype html><title>t</title>${words}` : `%PDF-1.7\n${words}\n%%EOF`);
+      const page = words.startsWith("<!") ? words : `<!doctype html><title>t</title>${words}`;
+      const body = bytesOf(isPage ? page : `%PDF-1.7\n${words}\n%%EOF`);
       pages.set(address, { type: isPage ? "text/html; charset=utf-8" : "application/pdf", body });
-      const outcome = await done(who, captureAddress, {
-        address,
-        page: "as_served",
-        weighing: { classification: "fact", criticality: "supporting" },
-        purpose: { question: null, project: null },
-        archiveSave: "declined",
-        signIn: null,
-        ...over,
-      });
-      return "document" in outcome ? outcome.document : assert.fail(JSON.stringify(outcome));
+      return fetchedAs(who, address, over);
     },
+    fetchedAs,
+    /** Asks for an address that the system then captures as a request's act. */
+    askedFor: async (who: Who, address: string, words: string): Promise<InformationId> => {
+      pages.set(address, { type: "text/html; charset=utf-8", body: bytesOf(`<!doctype html>${words}`) });
+      await done(who, askForCapture, askingFor(address));
+      now += MINUTE;
+      await settle();
+      const [one] = addressServings(captureHold(capturing), { address });
+      const document = one?.document ?? assert.fail("the request brought nothing in");
+      useJudged(capturing, [document]);
+      return document;
+    },
+    /** Signs an account of a capture and adds it; answers the key. */
+    account: async (who: Who, document: Id<string>, words: string): Promise<string> => {
+      const { capture } = await done(who, heldDocument, { document });
+      const { key, signature } = await sign(who, captureAccountStatement(capture as never, words));
+      await done(who, addCaptureAccount, { document, words, signature, key: key as SigningKey });
+      return key;
+    },
+    /** Limits documents to projects, or opens them, as `intake/withholding` does. */
+    limit: async (who: Who, documents: readonly Id<string>[], projects: readonly Id<string>[]) => {
+      const ctx = await as(who);
+      const outcome = acting(ctx, (tx) => {
+        fitLinks(reviewing, tx, ctx, documents, projects);
+        return limitDocuments(captureHold(capturing), tx, ctx, documents, projects, "It is theirs.");
+      });
+      await armCapture(capturing);
+      return outcome;
+    },
+    open: async (who: Who, documents: readonly Id<string>[]) => {
+      const ctx = await as(who);
+      value(
+        acting(ctx, (tx) => {
+          openDocuments(captureHold(capturing), tx, ctx, documents, "It is no secret.");
+          fitLinks(reviewing, tx, ctx, documents, null);
+          return { ok: true, value: true } as const;
+        }),
+      );
+      await armCapture(capturing);
+    },
+    /** Expunges a document, as `intake/withholding` does. */
+    expunge: async (document: Id<string>): Promise<void> => {
+      const ctx = await as("ann");
+      const ground = { ground: "unlawful_to_hold" } as const;
+      value(
+        await askHold(given.store, { form: "bundle", bundle: document }, (hold) =>
+          acting(ctx, (tx) => {
+            forgetGathered(gathering, tx, document, ground, ctx.caller, hold);
+            forgetReviewed(reviewing, tx, document, ground, ctx.caller, hold);
+            forgetCaptured(captureHold(capturing), tx, ctx, document, ground, "It names a child.", hold);
+            return { ok: true, value: true } as const;
+          }),
+        ),
+      );
+      await armCapture(capturing);
+    },
+    /** Cuts the address of ann's own arrival of a document back, as `intake/withholding` does. */
+    cutBack: async (document: Id<string>, kept: string): Promise<void> => {
+      const ctx = await as("ann");
+      const [arrived] = arrivalsOf(capturing, document);
+      value(
+        await askHold(given.store, { form: "whole" }, (hold) =>
+          acting(ctx, (tx) => {
+            const at = arrived?.at ?? assert.fail("it never arrived");
+            const cut = cutArrivals(captureHold(capturing), tx, ctx, hold, document, at, kept);
+            cutReviewed(reviewing, tx, cut, hold);
+            return { ok: true, value: true } as const;
+          }),
+        ),
+      );
+      await armCapture(capturing);
+    },
+    /** The digests of the derived files that the store has. */
+    filesDerived: async (): Promise<readonly string[]> =>
+      (await env.FILES.list()).objects
+        .map((one) => one.key)
+        .filter((key) => key.includes(name) && key.includes("derived"))
+        .map((key) => key.match(/[0-9a-f]{64}/g)?.at(-1) ?? assert.fail(key)),
     /** A question of the team's, or of some projects alone. */
     question: async (restrictedTo?: readonly Id<string>[]): Promise<Id<string>> => {
       const ctx = await as("ann");
@@ -564,22 +741,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       );
       return value(outcome).bundle;
     },
-    /** Says of documents, the first to enter first, that they hold the same but for what a site rebuilds, as the
-     *  consumer `capture-derive` works out of two pages. */
-    alike: (...documents: readonly InformationId[]): void => {
-      const state = State.of(reviewing);
-      const entered = documentFacts(capturing, documents).map((one) => one?.entered);
-      documents.forEach((document, at) => {
-        const row = sql`INSERT INTO ${DIGEST} (document, identity, rendition, evidentiary, normalized, method, entered) VALUES (${document}, ${document}, 'the same', 'the same', '[]', 'by hand', ${entered[at] ?? ""})`;
-        value(state.transact(null, (tx) => ({ ok: true, value: value(run(tx, row)) }) as const));
-      });
-    },
     /** Signs a statement as a member's own key does, once that key is registered. */
-    sign: async (who: Who, message: Uint8Array) => {
-      const key = await newKey();
-      keys.set(who, key.key);
-      return { key: key.key, signature: await signed(key, message) };
-    },
+    sign,
   };
 }
 
@@ -609,7 +772,6 @@ const frontOf = (type: string, cites: string | null): string =>
 
 // ---- a member's signing key, and a signature as `ssh-keygen` makes one ----
 
-export const joined = (...all: readonly Uint8Array[]): Uint8Array => new Uint8Array(all.flatMap((one) => [...one]));
 const u32 = (n: number): Uint8Array => new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
 const field = (of: string | Uint8Array): Uint8Array => {
   const its = typeof of === "string" ? bytesOf(of) : of;
