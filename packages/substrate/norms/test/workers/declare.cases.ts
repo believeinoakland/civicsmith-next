@@ -23,7 +23,9 @@ import {
   pkg,
   portEllery,
   readOf,
+  refusedTelling,
   refusedWith,
+  toldPart,
   UNSTATED,
   value,
   whole,
@@ -332,9 +334,10 @@ export const Cases = casesObject({
     const doc = captured(w);
     const kept = await norm(w, { kind: "policy", citation: "HSO 4/21", detail: { family: "harbour" } }, doc);
     assert.deepEqual(kept.detail, { family: "harbour" });
-    refusedWith(
+    refusedTelling(
       await act(w, declareNorm, declaration(whole(doc), { kind: "policy", detail: { bad: true } })),
       "detail_refused",
+      [{ name: "reason", code: "policy_detail_bad", owner: "@civicsmith/substrate-policies" }],
     );
     refusedWith(
       await act(w, declareNorm, declaration(whole(doc), { detail: { edition: "2024" } })),
@@ -355,20 +358,37 @@ export const Cases = casesObject({
     const doc = captured(w);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     const undated = await event(w, null);
+    // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+    const noWork = { places: ["The clerk's office"], request: null, answer: null };
+    const notFound = (over: object) => ({ held: { state: "not_found", search: { ...noWork, ...over } } });
+    const texts: [Record<string, unknown>, object[]][] = [
+      [{ citation: "  " }, [toldPart("field", "citation")]],
+      ...["\n", "\r", "\u2028", "\u2029"].map((mark): [Record<string, unknown>, object[]] => [
+        { citation: `Harbor Code${mark}5` },
+        [toldPart("field", "citation")],
+      ]),
+      [{ reason: "" }, [toldPart("field", "reason")]],
+      [
+        { reason: ` ${"x".repeat(2001)} ` },
+        [toldPart("field", "reason"), { name: "size", value: 2001 }, { name: "bound", value: 2000 }],
+      ],
+      [{ issuer: { name: " " } }, [toldPart("field", "issuer_name")]],
+      [notFound({ places: [" "] }), [toldPart("field", "search_place")]],
+      [notFound({ request: "" }), [toldPart("field", "search_request")]],
+    ];
+    for (const [over, facts] of texts)
+      refusedTelling(
+        await act(w, declareNorm, declaration(whole(doc), over), w.ctx.bo),
+        "text_malformed",
+        facts,
+        JSON.stringify(over).slice(0, 80),
+      );
     const cases: [Record<string, unknown>, string][] = [
       [{ extra: 1 }, "arguments_malformed"],
       [{ issuer: "the board" }, "arguments_malformed"],
       [{ copy: { declared: "rumour", saysOfItself: [], currentThrough: null } }, "arguments_malformed"],
       [{ basis: { captures: [whole(doc)] } }, "arguments_malformed"],
       [{ basis: { captures: [whole(doc), page(doc, 1)] } }, "arguments_malformed"],
-      [{ citation: "  " }, "text_malformed"],
-      ...["\n", "\r", "\u2028", "\u2029"].map((mark): [Record<string, unknown>, string] => [
-        { citation: `Harbor Code${mark}5` },
-        "text_malformed",
-      ]),
-      [{ reason: "" }, "text_malformed"],
-      [{ reason: "x".repeat(2001) }, "text_malformed"],
-      [{ issuer: { name: " " } }, "text_malformed"],
       [
         {
           period: {

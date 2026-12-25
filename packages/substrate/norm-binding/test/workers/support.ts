@@ -143,6 +143,25 @@ export function refusedWith<T, C extends string, D extends object>(
   assert.deepEqual(outcome.ok ? { ok: true } : { ok: false, code: outcome.code }, { ok: false, code }, label);
 }
 
+/** A refusal by the code, and what it tells of why: each fact by its name with its value, or its code and the package
+ *  whose code it is. */
+export function refusedTelling<T, C extends string, D extends object>(
+  outcome: Outcome<T, C, D>,
+  code: string,
+  facts: readonly object[],
+  label?: string,
+): void {
+  refusedWith(outcome, code, label);
+  assert.deepEqual((outcome as { readonly facts?: unknown }).facts, facts, label);
+}
+
+/** A part of what an act was given, or what a passage had to lie in, as a refusal tells it by the norms core's code. */
+export const toldPart = (name: "field" | "bound", code: string) => ({
+  name,
+  code,
+  owner: "@civicsmith/substrate-norms",
+});
+
 export type TestClock = Clock & { advance(milliseconds: number): void; set(epoch: number): void };
 
 export function testClock(start = Date.UTC(2026, 11, 21, 17, 30, 0, 250)): TestClock {
@@ -295,7 +314,7 @@ export const POLICIES: LayerRegistration = {
 
 /** Standards: a benchmark unbound, a reading-room text kept inside the team; claims `incorporates`, to a standard; a
  *  standard's detail any, naming the passages at `lone` and in `list`; an adoption's and an incorporation's detail
- *  any. */
+ *  any, but for an adoption's `{ bad: true }`, which is refused. */
 export const STANDARDS: LayerRegistration = {
   layer: pkg("substrate-standards"),
   kinds: [
@@ -313,7 +332,10 @@ export const STANDARDS: LayerRegistration = {
       judged.detail === null
         ? { ok: false, code: "edition_missing" as ForeignCode }
         : { ok: true, value: judged.detail },
-    adoption: (_ctx, judged) => ({ ok: true, value: judged.detail }),
+    adoption: (_ctx, judged) =>
+      (judged.detail as { readonly bad?: unknown } | null)?.bad === true
+        ? { ok: false, code: "mode_unknown" as ForeignCode }
+        : { ok: true, value: judged.detail },
   },
 };
 

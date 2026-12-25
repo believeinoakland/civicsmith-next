@@ -43,6 +43,7 @@ import {
 import { type FactKind, factKind, tell } from "./feed.ts";
 import { accept, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
+import { textRefused, toldPart } from "./refusals.ts";
 import {
   calendarDate,
   canonical,
@@ -167,7 +168,7 @@ function adoptionJudged(
   if (!fromDate && !(keysAre(from, ["event"]) && typeof from.event === "string")) return refuse("arguments_malformed");
   if (fromDate && !calendarDate(from.date)) return refuse("date_malformed");
   const reason = reasonOf(a.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return textRefused("reason", a.reason, REASON_MAX);
   const row = state.norm(ctx, a.norm);
   if (row === null) return refuse("norm_unknown");
   if (!fromDate && !state.seesEvent(ctx, from.event)) return refuse("event_unknown");
@@ -202,7 +203,7 @@ function adoptionJudged(
   }
   const norm = row.id;
   const detail = judgeAdoptionDetail(state.given.norms, ctx, { norm, act: judgedAct, detail: a.detail });
-  if (!detail.ok) return refuse(detail.code);
+  if (!detail.ok) return detail;
   const start = fromDate ? { date: from.date as string } : { event: from.event as EventId };
   const heldAct = "norm" in judgedAct ? { norm: judgedAct.norm } : { event: judgedAct.event };
   const actNorm = "norm" in judgedAct ? judgedAct.norm : null;
@@ -293,7 +294,7 @@ function impositionJudged(
   const path = by.path === null ? null : parsePortionPath(by.path);
   if (path !== null && !path.ok) return refuse("arguments_malformed");
   const reason = reasonOf(a.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return textRefused("reason", a.reason, REASON_MAX);
   const row = state.norm(ctx, a.norm);
   const law = state.norm(ctx, by.norm);
   if (row === null || law === null) return refuse("norm_unknown");
@@ -304,8 +305,9 @@ function impositionJudged(
   if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
   if (kindHeld(state.given.norms, law.kind)?.imposes !== true || law.held.state !== "text")
     return refuse("not_an_imposer");
-  if (!within(cites, law.held.text)) return refuse("portion_not_in_text");
-  if (provision !== null && !within(cites, [provision.value.passage])) return refuse("portion_not_in_text");
+  if (!within(cites, law.held.text)) return refuse("portion_not_in_text", { facts: [toldPart("bound", "whole_text")] });
+  if (provision !== null && !within(cites, [provision.value.passage]))
+    return refuse("portion_not_in_text", { facts: [toldPart("bound", "portion_passage")] });
   const norm = row.id;
   return accept({
     cites: [cites],
@@ -361,7 +363,7 @@ export async function declareBenchmarkRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = reasonOf(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const row = state.norm(ctx, args.value.norm);
   if (row === null) return refuse("norm_unknown");
   const body = state.body(ctx, args.value.body);
@@ -466,7 +468,7 @@ export async function withdrawBindingRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = reasonOf(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const { fact } = args.value;
   const seen = factSeen(state, ctx, fact);
   if (seen === null) return refuse("fact_unknown");

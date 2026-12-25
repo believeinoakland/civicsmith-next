@@ -38,6 +38,7 @@ import {
   withdrawalOf,
 } from "./norms.ts";
 import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
+import { textRefused, toldPart } from "./refusals.ts";
 import {
   calendarDate,
   canonical,
@@ -301,12 +302,9 @@ export function relationDetailJudged(
   from: Row,
   to: Row,
   detail: C.RelationWrite["detail"],
-): Outcome<
-  ReturnType<typeof answered>,
-  C.DetailRefused | C.DetailNotTaken,
-  { readonly end?: "from" | "to"; readonly layerCode?: string }
-> {
+): Outcome<ReturnType<typeof answered>, C.DetailRefused | C.DetailNotTaken, RelationDetail> {
   const judged = judgedDetail(
+    layer,
     layer.registration.detail.relation,
     ctx,
     {
@@ -346,7 +344,7 @@ function relationJudged<K extends string>(
   const info = state.kindInfo.get(relation.kind);
   if (info === undefined || (layer !== null && info.layer !== layer)) return refuse("relation_kind_unregistered");
   const reason = memberText(relation.reason, REASON_MAX);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return textRefused("reason", relation.reason, REASON_MAX);
   const fromEnd = endOf(relation.from);
   const toEnd = endOf(relation.to);
   const from = fromEnd === null ? null : state.normRow(ctx, fromEnd.norm);
@@ -357,8 +355,9 @@ function relationJudged<K extends string>(
   if (toEnd.path !== null && !portionSeen(state, ctx, to, portionRow(state, toEnd.norm, toEnd.path)))
     return refuse("portion_unknown");
   if (info.from !== null && !info.from.includes(kindOf(from)))
-    return refuse("relation_ends_refused", { end: "from" as const });
-  if (info.to !== null && !info.to.includes(kindOf(to))) return refuse("relation_ends_refused", { end: "to" as const });
+    return refuse("relation_ends_refused", { end: "from" as const, facts: [toldPart("field", "from")] });
+  if (info.to !== null && !info.to.includes(kindOf(to)))
+    return refuse("relation_ends_refused", { end: "to" as const, facts: [toldPart("field", "to")] });
   if (fromEnd.norm === toEnd.norm && fromEnd.path === toEnd.path) return refuse("relation_self");
   const cites = relation.cites;
   const fromText = heldText(from);
@@ -538,7 +537,7 @@ function overrideJudged(
 ): Ready<C.Override, OverrideCodes> {
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(override.reason, REASON_MAX);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return textRefused("reason", override.reason, REASON_MAX);
   const by = state.normRow(ctx, override.by.norm);
   const target = state.normRow(ctx, override.target.norm);
   if (by === null || target === null) return refuse("norm_unknown");
@@ -597,13 +596,14 @@ export function releaseNorm(
   | C.TextMalformed
   | "release_unrestricted"
   | "release_not_owner"
-  | "projects_unreadable"
+  | "projects_unreadable",
+  OffendingItems
 > {
   const { state, layer } = LayerHoldOf.of(hold);
   state.serve();
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(release.reason, REASON_MAX);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return textRefused("reason", release.reason, REASON_MAX);
   const row = state.normRow(ctx, release.norm);
   if (row === null) return refuse("norm_unknown");
   if (state.kinds.get(kindOf(row))?.layer !== layer) return refuse("kind_not_the_layers");
@@ -614,7 +614,6 @@ export function releaseNorm(
       if (code === "release_unrestricted" || code === "release_not_owner" || code === "projects_unreadable")
         return refuse(code);
       if (code === "bundle_unknown") return refuse("norm_unknown");
-      if (code === "reason_missing") return refuse("text_malformed");
       throw new TypeError(`norms: the record refused a release (${code})`);
     }
     const { by, at } = released.value.entry;

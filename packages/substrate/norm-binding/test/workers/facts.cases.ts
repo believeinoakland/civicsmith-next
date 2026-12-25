@@ -15,7 +15,9 @@ import {
   PROJECT_A,
   page,
   portion,
+  refusedTelling,
   refusedWith,
+  toldPart,
   value,
   whole,
   world,
@@ -92,6 +94,10 @@ export const Cases = casesObject({
     ];
     for (const [over, code0] of cases)
       refusedWith(await act(w, recordAdoption, { ...base, ...over }), code0, JSON.stringify(over));
+    // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+    refusedTelling(await act(w, recordAdoption, { ...base, detail: { bad: true } }), "detail_refused", [
+      { name: "reason", code: "mode_unknown", owner: "@civicsmith/substrate-standards" },
+    ]);
     const dated = await attestedEvent(w, actDoc, "2025-02-01", "vote");
     refusedWith(await act(w, recordAdoption, { ...base, act: { event: dated.id } }), "arguments_malformed");
     // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
@@ -147,7 +153,9 @@ export const Cases = casesObject({
     refusedWith(await act(w, recordImposition, { ...args, by: { norm: law.id, path: "9" } }), "portion_unknown");
     refusedWith(await act(w, recordImposition, { ...args, body: "ENT-2026-9999" }), "entity_unknown");
     refusedWith(await act(w, recordImposition, { ...args, norm: "STD-2026-9999" }), "norm_unknown");
-    refusedWith(await act(w, recordImposition, { ...args, cites: whole(doc) }), "portion_not_in_text");
+    refusedTelling(await act(w, recordImposition, { ...args, cites: whole(doc) }), "portion_not_in_text", [
+      toldPart("bound", "whole_text"),
+    ]);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     refusedWith(await act(w, recordImposition, { ...args, cites: whole(hidden) }, w.ctx.bo), "passage_unknown");
     refusedWith(await act(w, recordImposition, { ...args, by: law.id }), "arguments_malformed");
@@ -186,7 +194,9 @@ export const Cases = casesObject({
       by: { norm: law.id, path: "1" },
       reason: "The Act requires the board to follow it.",
     };
-    refusedWith(await act(w, recordImposition, { ...imposition, cites: page(doc, 1) }), "portion_not_in_text");
+    refusedTelling(await act(w, recordImposition, { ...imposition, cites: page(doc, 1) }), "portion_not_in_text", [
+      toldPart("bound", "portion_passage"),
+    ]);
     assert.equal((await wrote(w, recordImposition, { ...imposition, cites: page(doc, 0) })).by.path, "1");
     assert.equal(
       (await wrote(w, recordImposition, { ...imposition, by: { norm: law.id, path: null }, cites: page(doc, 1) })).by

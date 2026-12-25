@@ -147,7 +147,9 @@ export const Cases = casesObject({
   },
 
   // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
-  "a refusal of what is taken up names the document and why, and no layer's own code": async (s) => {
+  "a refusal of what is taken up names the document and why, and tells a layer's own code as that layer's": async (
+    s,
+  ) => {
     const { w, hold } = await besideWorld(s);
     const doc = captured(w);
     const makes = await proposed(w, doc);
@@ -164,6 +166,7 @@ export const Cases = casesObject({
     assert.deepEqual(await take(w, hold, { relation: { ...makes.relation.relation, kind, to } }), {
       ok: false,
       code: "detail_refused",
+      facts: [{ name: "reason", code: "edition_missing", owner: "@civicsmith/substrate-standards" }],
     });
   },
 

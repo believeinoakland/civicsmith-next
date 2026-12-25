@@ -32,9 +32,10 @@ import {
   withdrawalOf,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
+import { detailRefused, textRefused, toldPart } from "./refusals.ts";
 import { lastRetrievalDay } from "./retrieval.ts";
 import { calendarDate, canonical, json, memberText, passage, passages, REASON_MAX, text, within } from "./shapes.ts";
-import { isMember, type NormsState } from "./state.ts";
+import { isMember, type Layer, type NormsState } from "./state.ts";
 import { FACT, FORCE, KNOWN, OVERRIDE, PORTION, RELATION, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -69,9 +70,10 @@ export function appendRow(
 /** The member's reason, or `null` where it is blank or too long. */
 const reasonOf = (value: unknown) => memberText(value, REASON_MAX);
 
-/** The judgment of a fact's detail by the layer of the norm's kind: what to hold, or the refusal. A layer that gives
- *  no validator takes no detail. */
+/** The judgment of a fact's detail by the layer of the norm's kind: what to hold, or the refusal, which tells the
+ *  layer's own code as that layer's. A layer that gives no validator takes no detail. */
 export function judgedDetail<J, V extends JsonValue | C.NamedDetail>(
+  layer: Layer | undefined,
   validator: ((ctx: CallContext, judged: J) => Outcome<V, string>) | undefined,
   ctx: CallContext,
   judged: J,
@@ -79,11 +81,12 @@ export function judgedDetail<J, V extends JsonValue | C.NamedDetail>(
 ): Outcome<
   V | null,
   C.DetailRefused | C.DetailNotTaken,
-  { readonly end?: "from" | "to"; readonly layerCode?: string }
+  { readonly end?: "from" | "to"; readonly layerCode?: string } & OffendingItems
 > {
-  if (validator === undefined) return detail === null ? accept(null) : refuse("detail_not_taken");
+  if (layer === undefined || validator === undefined)
+    return detail === null ? accept(null) : refuse("detail_not_taken");
   const answer = validator(ctx, judged);
-  return answer.ok ? accept(answer.value) : refuse("detail_refused", { layerCode: answer.code });
+  return answer.ok ? accept(answer.value) : detailRefused(layer, answer.code);
 }
 
 // ---- portions ----
@@ -133,7 +136,15 @@ function portionJudged(
     passage: at as never,
     requires: requires.map((one) => ({ quoted: one as never })),
   };
-  if (!checkPortion(portion, held as never).ok) return refuse("portion_not_in_text");
+  const inText = checkPortion(portion, held as never);
+  if (!inText.ok) {
+    const { which } = inText;
+    const facts =
+      which === "passage"
+        ? [toldPart("field", "passage")]
+        : [toldPart("field", "requirement"), { name: "number", value: which + 1 }];
+    return refuse("portion_not_in_text", { facts });
+  }
   const norm = text(row.id);
   return accept({
     cites: [at, ...requires],
@@ -229,7 +240,7 @@ function forceJudged<K extends string>(
   const cites = passage(args.value.cites);
   if (!path.ok || cites === null) return refuse("arguments_malformed");
   const reason = reasonOf(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const row = state.normRow(ctx, args.value.norm);
   if (row === null) return refuse("norm_unknown");
   if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
@@ -241,17 +252,20 @@ function forceJudged<K extends string>(
   const provision = portionRow(state, norm, path.path);
   if (!portionSeen(state, ctx, row, provision)) return refuse("portion_unknown");
   const own = provision === null ? null : portionPassage(provision);
-  if (own === null || !within(cites, held) || !within(cites, [own])) return refuse("portion_not_in_text");
+  if (!within(cites, held)) return refuse("portion_not_in_text", { facts: [toldPart("bound", "whole_text")] });
+  if (own === null || !within(cites, [own]))
+    return refuse("portion_not_in_text", { facts: [toldPart("bound", "portion_passage")] });
   const force = args.value.force;
   if (!(FORCES as readonly string[]).includes(force)) return refuse("force_unknown");
   const layer = state.kinds.get(kindOf(row))?.layer;
   const judged = judgedDetail(
+    layer,
     layer?.registration.detail.force,
     ctx,
     { kind: kindOf(row), force: force as C.Force, provision: own, detail: args.value.detail },
     args.value.detail,
   );
-  if (!judged.ok) return refuse(judged.code);
+  if (!judged.ok) return judged;
   const detail = answered(judged.value, false);
   // A passage the force's detail names is the norm's own: seen by the caller, and covered by its restriction.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -357,7 +371,7 @@ function knownThroughJudged(
   const through = args.value.through;
   if (!calendarDate(through)) return refuse("date_malformed");
   const reason = reasonOf(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const row = state.normRow(ctx, args.value.norm);
   if (row === null) return refuse("norm_unknown");
   if (!state.sees(ctx, source.document)) return refuse("passage_unknown");
@@ -485,7 +499,7 @@ export async function withdrawFactRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = reasonOf(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const fact = args.value.fact;
   const seen = factSeen(state, ctx, fact);
   if (seen === null || seen.kind === "portion") return refuse("fact_unknown");

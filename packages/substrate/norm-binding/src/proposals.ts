@@ -47,6 +47,7 @@ import { FORCES, NORMS_WORK_KIND, parseAcceptance, parseProposals, parseReadProp
 import { recordAdoptionRun, recordImpositionRun } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { named, proposalRow, proposalSeen } from "./proposal-sight.ts";
+import { textRefused } from "./refusals.ts";
 import {
   CITATION_MAX,
   canonical,
@@ -83,30 +84,36 @@ function endOf(value: unknown): { readonly norm: NormId; readonly path: HeldPort
  *  relation's, which `relationToPropose` judges with its kind and its detail when it is proposed, and the act that
  *  writes it when it is taken up. */
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
-function judged(state: BindingState, ctx: CallContext, value: unknown): C.NormsProposal | Judged {
-  if (!isObject(value) || Object.keys(value).length !== 1) return "arguments_malformed";
+function judged(
+  state: BindingState,
+  ctx: CallContext,
+  value: unknown,
+): Outcome<C.NormsProposal, Judged, OffendingItems> {
+  if (!isObject(value) || Object.keys(value).length !== 1) return refuse("arguments_malformed");
   const seen = (one: CitedPassage) => state.sees(ctx, one.document);
   const why = (p: { readonly why?: unknown }) => memberText(p.why, REASON_MAX);
   if (isObject(value.norm)) {
     const p = value.norm;
-    if (!keysAre(p, ["citation", "kind", "issuer", "text", "why", "project"])) return "arguments_malformed";
+    if (!keysAre(p, ["citation", "kind", "issuer", "text", "why", "project"])) return refuse("arguments_malformed");
     const citation = memberText(p.citation, CITATION_MAX);
     const reason = why(p);
-    if (citation === null || LINE_BREAK.test(citation) || reason === null) return "text_malformed";
+    if (citation === null || LINE_BREAK.test(citation)) return textRefused("citation", p.citation, CITATION_MAX);
+    if (reason === null) return textRefused("why", p.why, REASON_MAX);
     if (p.kind !== null && (typeof p.kind !== "string" || kindHeld(state.given.norms, p.kind) === null))
-      return "kind_unregistered";
+      return refuse("kind_unregistered");
     const issuer = p.issuer;
     if (issuer !== null) {
       const entity = isObject(issuer) && keysAre(issuer, ["entity"]) && typeof issuer.entity === "string";
-      const name = isObject(issuer) && keysAre(issuer, ["name"]) && memberText(issuer.name, NAME_MAX) !== null;
-      if (!entity && !name) return "arguments_malformed";
+      const name = isObject(issuer) && keysAre(issuer, ["name"]);
+      if (!entity && !name) return refuse("arguments_malformed");
+      if (name && memberText(issuer.name, NAME_MAX) === null) return textRefused("issuer_name", issuer.name, NAME_MAX);
     }
     const text = passages(p.text);
-    if (text === null || text.length > PASSAGES_MAX) return "arguments_malformed";
-    if (!text.every(seen)) return "passage_unknown";
+    if (text === null || text.length > PASSAGES_MAX) return refuse("arguments_malformed");
+    if (!text.every(seen)) return refuse("passage_unknown");
     if (p.project !== null && (typeof p.project !== "string" || !fullySees(ctx, p.project)))
-      return "arguments_malformed";
-    return {
+      return refuse("arguments_malformed");
+    return accept({
       norm: {
         citation,
         kind: p.kind as NormKind | null,
@@ -115,27 +122,27 @@ function judged(state: BindingState, ctx: CallContext, value: unknown): C.NormsP
         why: reason,
         project: p.project as Id<string> | null,
       },
-    };
+    });
   }
   if (isObject(value.force)) {
     const p = value.force;
-    if (!keysAre(p, ["norm", "path", "force", "cites", "why"])) return "arguments_malformed";
+    if (!keysAre(p, ["norm", "path", "force", "cites", "why"])) return refuse("arguments_malformed");
     const path = parsePortionPath(p.path);
     const cites = passage(p.cites);
     if (!path.ok || cites === null || typeof p.force !== "string" || !(FORCES as readonly string[]).includes(p.force))
-      return "arguments_malformed";
+      return refuse("arguments_malformed");
     const reason = why(p);
-    if (reason === null) return "text_malformed";
-    if (state.norm(ctx, p.norm) === null) return "norm_unknown";
-    if (!seen(cites)) return "passage_unknown";
-    return { force: { norm: p.norm as NormId, path: path.path, force: p.force as Force, cites, why: reason } };
+    if (reason === null) return textRefused("why", p.why, REASON_MAX);
+    if (state.norm(ctx, p.norm) === null) return refuse("norm_unknown");
+    if (!seen(cites)) return refuse("passage_unknown");
+    return accept({ force: { norm: p.norm as NormId, path: path.path, force: p.force as Force, cites, why: reason } });
   }
   if (isObject(value.relation)) {
     const p = value.relation;
-    if (!keysAre(p, ["write", "why"]) || !isObject(p.write)) return "arguments_malformed";
+    if (!keysAre(p, ["write", "why"]) || !isObject(p.write)) return refuse("arguments_malformed");
     const w = p.write;
     if (!keysAre(w, ["kind", "from", "to", "cites", "effective", "detail", "reason", "proposal"]))
-      return "arguments_malformed";
+      return refuse("arguments_malformed");
     const from = endOf(w.from);
     const to = endOf(w.to);
     const cites = passage(w.cites);
@@ -146,10 +153,10 @@ function judged(state: BindingState, ctx: CallContext, value: unknown): C.NormsP
         ((keysAre(effective, ["date"]) && typeof effective.date === "string") ||
           (keysAre(effective, ["event"]) && typeof effective.event === "string")));
     if (from === null || to === null || cites === null || !effectiveOk || typeof w.kind !== "string")
-      return "arguments_malformed";
+      return refuse("arguments_malformed");
     const reason = why(p);
-    if (reason === null) return "text_malformed";
-    return {
+    if (reason === null) return textRefused("why", p.why, REASON_MAX);
+    return accept({
       relation: {
         write: {
           kind: w.kind as RelationWrite["kind"],
@@ -163,44 +170,46 @@ function judged(state: BindingState, ctx: CallContext, value: unknown): C.NormsP
         },
         why: reason,
       },
-    };
+    });
   }
   if (isObject(value.adoption)) {
     const p = value.adoption;
-    if (!keysAre(p, ["norm", "act", "cites", "why"]) || !isObject(p.act)) return "arguments_malformed";
+    if (!keysAre(p, ["norm", "act", "cites", "why"]) || !isObject(p.act)) return refuse("arguments_malformed");
     const cites = passage(p.cites);
     const act = p.act;
     const actNorm = keysAre(act, ["norm"]) && typeof act.norm === "string";
     const actEvent = keysAre(act, ["event"]) && typeof act.event === "string";
-    if (cites === null || (!actNorm && !actEvent)) return "arguments_malformed";
+    if (cites === null || (!actNorm && !actEvent)) return refuse("arguments_malformed");
     const reason = why(p);
-    if (reason === null) return "text_malformed";
-    if (state.norm(ctx, p.norm) === null || (actNorm && state.norm(ctx, act.norm) === null)) return "norm_unknown";
-    if (!seen(cites)) return "passage_unknown";
-    return {
+    if (reason === null) return textRefused("why", p.why, REASON_MAX);
+    if (state.norm(ctx, p.norm) === null || (actNorm && state.norm(ctx, act.norm) === null))
+      return refuse("norm_unknown");
+    if (!seen(cites)) return refuse("passage_unknown");
+    return accept({
       adoption: {
         norm: p.norm as NormId,
         act: actNorm ? { norm: act.norm as NormId } : { event: act.event as never },
         cites,
         why: reason,
       },
-    };
+    });
   }
   if (isObject(value.imposition)) {
     const p = value.imposition;
-    if (!keysAre(p, ["norm", "body", "by", "cites", "why"]) || typeof p.body !== "string") return "arguments_malformed";
+    if (!keysAre(p, ["norm", "body", "by", "cites", "why"]) || typeof p.body !== "string")
+      return refuse("arguments_malformed");
     const by = endOf(p.by);
     const cites = passage(p.cites);
-    if (by === null || cites === null) return "arguments_malformed";
+    if (by === null || cites === null) return refuse("arguments_malformed");
     const reason = why(p);
-    if (reason === null) return "text_malformed";
-    if (state.norm(ctx, p.norm) === null || state.norm(ctx, by.norm) === null) return "norm_unknown";
-    if (!seen(cites)) return "passage_unknown";
-    return {
+    if (reason === null) return textRefused("why", p.why, REASON_MAX);
+    if (state.norm(ctx, p.norm) === null || state.norm(ctx, by.norm) === null) return refuse("norm_unknown");
+    if (!seen(cites)) return refuse("passage_unknown");
+    return accept({
       imposition: { norm: p.norm as NormId, body: p.body as C.Imposition["body"], by, cites, why: reason },
-    };
+    });
   }
-  return "arguments_malformed";
+  return refuse("arguments_malformed");
 }
 
 /** A proposal as held, with who set it aside where one did, its adoption named only where the viewer may see what it
@@ -250,8 +259,9 @@ function proposalJudged(
 ): ReturnType<CitingAct<{ readonly proposal: ProposalId }, ProposalCodes>> {
   const args = parseProposed<C.NormsProposal>(given);
   if (!args.ok) return args;
-  const proposal = judged(state, ctx, args.value.proposal);
-  if (typeof proposal === "string") return refuse(proposal);
+  const read = judged(state, ctx, args.value.proposal);
+  if (!read.ok) return read;
+  const proposal = read.value;
   const parts =
     "relation" in proposal ? relationToPropose(state.given.norms, ctx, proposal.relation.write) : accept([]);
   if (!parts.ok) return parts;
@@ -291,7 +301,7 @@ export async function acceptNormsProposalRun(
   const args = parseAcceptance(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  if (memberText(args.value.reason, REASON_MAX) === null) return refuse("text_malformed");
+  if (memberText(args.value.reason, REASON_MAX) === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const row = proposalRow(state, ctx, args.value.proposal);
   if (row === null) return refuse("proposal_unknown");
   const already = decidedBy(row);
@@ -299,8 +309,9 @@ export async function acceptNormsProposalRun(
   const uptake = judgeUptake(NORMS_WORK_KIND, args.value.taken);
   if (!uptake.ok) return refuse(uptake.code);
   const held = json<C.NormsProposal>(row.proposal);
-  const content = uptake.value.uptake === "as_proposed" ? held : judged(state, ctx, uptake.value.content);
-  if (typeof content === "string") return refuse(content);
+  const read = uptake.value.uptake === "as_proposed" ? accept(held) : judged(state, ctx, uptake.value.content);
+  if (!read.ok) return read;
+  const content = read.value;
   // An edit is of what was proposed: a norm stays a norm, and an adoption an adoption.
   if (Object.keys(content)[0] !== Object.keys(held)[0]) return refuse("arguments_malformed");
   const taking: Taking = { id: text(row.id) as ProposalId, uptake: uptake.value as unknown as JsonValue };

@@ -34,6 +34,7 @@ import { TABLES } from "./tables.ts";
 const named = (name: string): PackageName => must(parsePackageName(name), `the package name ${name}`);
 
 export const PACKAGE_NAME = named("@civicsmith/substrate-norm-binding");
+export const NORMS_PACKAGE = named("@civicsmith/substrate-norms");
 
 /** The version every write names as its producer. */
 // canon:m86wyg — A write names the version of the component that produced it
@@ -54,7 +55,7 @@ export const NORM_BINDING_PACKAGE: PackageDeclaration<MeaningScope> = Object.fre
     named("@civicsmith/kernel-work"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),
-    named("@civicsmith/substrate-norms"),
+    NORMS_PACKAGE,
   ]),
 }) as PackageDeclaration<MeaningScope>;
 

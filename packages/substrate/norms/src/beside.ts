@@ -29,13 +29,14 @@ export function registerBesideNorms(norms: C.Norms, beside: C.BesideNorms): Outc
   return accept(hold as C.BesideHold);
 }
 
-/** What a refusal names, without what only a layer is told of it: which end, and its own code. */
+/** What a refusal names, without what only a layer is told of it: which end, and its layer's code, each of which `facts` tells too. */
 function named(refusal: OffendingItems & { readonly end?: unknown; readonly layerCode?: unknown }): OffendingItems {
-  const { items, heldFor, outside } = refusal;
+  const { items, heldFor, outside, facts } = refusal;
   return {
     ...(items === undefined ? {} : { items }),
     ...(heldFor === undefined ? {} : { heldFor }),
     ...(outside === undefined ? {} : { outside }),
+    ...(facts === undefined ? {} : { facts }),
   };
 }
 
@@ -79,7 +80,8 @@ export function relationToPropose(
   relation: Pick<C.RelationWrite, "kind" | "from" | "to" | "cites" | "detail">,
 ): Outcome<
   readonly C.DetailPart[],
-  C.RelationKindUnregistered | C.NormUnknown | C.PassageUnknown | C.DetailRefused | C.DetailNotTaken
+  C.RelationKindUnregistered | C.NormUnknown | C.PassageUnknown | C.DetailRefused | C.DetailNotTaken,
+  OffendingItems
 > {
   const state = NormsState.of(norms).serve();
   const info = state.kindInfo.get(relation.kind);
@@ -89,7 +91,7 @@ export function relationToPropose(
   if (from === null || to === null) return refuse("norm_unknown");
   if (!state.sees(ctx, relation.cites.document)) return refuse("passage_unknown");
   const judged = relationDetailJudged(state, info.layer, ctx, relation.kind, from, to, relation.detail);
-  if (!judged.ok) return refuse(judged.code);
+  if (!judged.ok) return refuse(judged.code, named(judged));
   const { names } = judged.value;
   return namedPassages(names).every((one) => state.sees(ctx, one.document)) ? accept(names) : refuse("passage_unknown");
 }
@@ -98,16 +100,18 @@ export function judgeAdoptionDetail(
   norms: C.Norms,
   ctx: CallContext,
   adoption: Pick<C.AdoptionJudged, "act" | "detail"> & { readonly norm: C.NormId },
-): Outcome<JsonValue, C.NormUnknown | C.DetailRefused | C.DetailNotTaken> {
+): Outcome<JsonValue, C.NormUnknown | C.DetailRefused | C.DetailNotTaken, OffendingItems> {
   const state = NormsState.of(norms).serve();
   const row = state.normRow(ctx, adoption.norm);
   if (row === null) return refuse("norm_unknown");
   const { act, detail } = adoption;
+  const layer = state.kinds.get(kindOf(row))?.layer;
   const judged = judgedDetail(
-    state.kinds.get(kindOf(row))?.layer.registration.detail.adoption,
+    layer,
+    layer?.registration.detail.adoption,
     ctx,
     { adopted: { kind: kindOf(row), detail: normDetail(state, ctx, row) }, act, detail },
     detail,
   );
-  return judged.ok ? accept(judged.value) : refuse(judged.code);
+  return judged.ok ? accept(judged.value) : refuse(judged.code, named(judged));
 }

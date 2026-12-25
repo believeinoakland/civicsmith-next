@@ -25,9 +25,11 @@ import {
   page,
   portion,
   readOf,
+  refusedTelling,
   refusedWith,
   released,
   testClock,
+  toldPart,
   value,
   whole,
   world,
@@ -56,13 +58,17 @@ export const Cases = casesObject({
       await act(w, holdPortion, { norm: n.id, path: "12(a)", passage: page(doc, 0), requires: [] }),
       "portion_held",
     );
-    refusedWith(
+    // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+    refusedTelling(
       await act(w, holdPortion, { norm: n.id, path: "12(b)", passage: page(doc, 5), requires: [] }),
       "portion_not_in_text",
+      [toldPart("field", "passage")],
     );
-    refusedWith(
-      await act(w, holdPortion, { norm: n.id, path: "12(b)", passage: page(doc, 0), requires: [page(doc, 7)] }),
+    const requires = [page(doc, 1), page(doc, 7)];
+    refusedTelling(
+      await act(w, holdPortion, { norm: n.id, path: "12(b)", passage: page(doc, 0), requires }),
       "portion_not_in_text",
+      [toldPart("field", "requirement"), { name: "number", value: 2 }],
     );
     const read = await readOf(w, n.id);
     assert.deepEqual(read.portions, [held]);
@@ -135,7 +141,9 @@ export const Cases = casesObject({
     refusedWith(await act(w, recordForce, { ...args, cites: whole(hidden) }, w.ctx.bo), "passage_unknown");
     refusedWith(await act(w, recordForce, { ...args, norm: cited.id }), "text_not_held");
     refusedWith(await act(w, recordForce, { ...args, path: "2" }), "portion_unknown");
-    refusedWith(await act(w, recordForce, { ...args, cites: whole(other) }), "portion_not_in_text");
+    refusedTelling(await act(w, recordForce, { ...args, cites: whole(other) }), "portion_not_in_text", [
+      toldPart("bound", "whole_text"),
+    ]);
     refusedWith(await act(w, recordForce, { ...args, force: "suggests" }), "force_unknown");
     refusedWith(await act(w, recordForce, { ...args, detail: { holder: "x" } }), "detail_not_taken");
     const policy = await norm(w, { kind: "policy", citation: "HSO 4/21" }, doc);
@@ -158,7 +166,9 @@ export const Cases = casesObject({
     const law = await wrote(w, declareNorm, declaration([page(doc, 0), page(doc, 1)], { kind: "statute" }));
     await portion(w, law, "1");
     const force = { norm: law.id, path: "1", force: "requires", detail: null, reason: "It says shall." };
-    refusedWith(await act(w, recordForce, { ...force, cites: page(doc, 1) }), "portion_not_in_text");
+    refusedTelling(await act(w, recordForce, { ...force, cites: page(doc, 1) }), "portion_not_in_text", [
+      toldPart("bound", "portion_passage"),
+    ]);
     assert.equal((await wrote(w, recordForce, { ...force, cites: page(doc, 0) })).path, "1");
   },
 

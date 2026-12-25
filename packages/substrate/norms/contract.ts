@@ -465,7 +465,26 @@ export const roleKinds: (norms: Norms) => Readonly<Partial<Record<RelationRole, 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
 
-/** A citation, reason, statement or search place is blank or past its limit, or a citation is not on one line. */
+/** Which part of what an act was given a refusal of its concerns, or what a passage had to lie in: a code that the
+ *  refusal tells in `facts` with this package as its `owner`. An issuer's name, a place searched, a request for records;
+ *  a portion's passage, or what it requires; a relation's ends; a norm's held text, or its portion's own passage. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+export type RefusedPart =
+  | "citation"
+  | "reason"
+  | "issuer_name"
+  | "search_place"
+  | "search_request"
+  | "passage"
+  | "requirement"
+  | "from"
+  | "to"
+  | "whole_text"
+  | "portion_passage";
+
+/** A citation, reason, statement or search place is blank or past its limit, or a citation is not on one line. An act
+ *  here or of `substrate/norm-binding` tells which (`facts`: `field`), and of one past its limit its characters and
+ *  the limit (`size`, `bound`). */
 export type TextMalformed = "text_malformed";
 
 /** A date is not a real calendar date, or a period's bound is not a date at its precision. */
@@ -515,8 +534,8 @@ export type CitationRefused = DocumentNotInUse | PassageOutsideDocument | Passag
 // canon:4dtcrr — Only a member declares a norm, and nothing a machine writes is a norm
 export type NotAMember = "not_a_member";
 
-/** A layer's validator refused the detail; the detail carries the layer's code (`layerCode`) where the item's answer
- *  has a place for one (an op's refusal names documents, bounds and holds, and has none for a layer's code). */
+/** A layer's validator refused the detail; the refusal tells the layer's code (`facts`: `reason`, the layer its
+ *  `owner`), which `writeRelation`'s carries as `layerCode` too. */
 export type DetailRefused = "detail_refused";
 
 /** A detail was given for a fact whose layer takes none. */
@@ -841,9 +860,9 @@ export type HeldPortion = {
 export type TextNotHeld = "text_not_held";
 
 /** A passage is not part of the text it must lie in: a portion's passage, or a requirement's, not part of the norm's
- *  held text (the detail names which, where the item's answer carries one); a force's citation not part of its
- *  provision's own passage; or an imposition's (`substrate/norm-binding`) not part of the imposing law's held text, or
- *  of the portion named. */
+ *  held text (`facts` tells which: `field`, and a requirement's `number`, the first being 1); a force's citation not
+ *  part of its provision's own passage; or an imposition's (`substrate/norm-binding`) not part of the imposing law's
+ *  held text, or of the portion named (of either, `facts` tells which it had to lie in: `bound`). */
 // canon:fgppdq — A portion's passage must be part of the norm's held text
 export type PortionNotInText = "portion_not_in_text";
 
@@ -975,7 +994,8 @@ export type Relation = {
 /** The relationship kind is not one a layer claimed or added. */
 export type RelationKindUnregistered = "relation_kind_unregistered";
 
-/** An end's kind is not one the kind's registration allows; the detail names which end (`end`). */
+/** An end's kind is not one the kind's registration allows; the refusal tells which end (`facts`: `field`),
+ *  which `writeRelation`'s carries as `end` too. */
 export type RelationEndsRefused = "relation_ends_refused";
 
 /** The two ends are the same norm and portion. */
@@ -1140,7 +1160,8 @@ export const releaseNorm: (
   | TextMalformed
   | ReleaseUnrestricted
   | ReleaseNotOwner
-  | ProjectsUnreadable
+  | ProjectsUnreadable,
+  OffendingItems
 > = releaseNormImpl;
 
 // ---- what was in force on a date ----
@@ -1605,7 +1626,8 @@ export const relationToPropose: (
   relation: Pick<RelationWrite, "kind" | "from" | "to" | "cites" | "detail">,
 ) => Outcome<
   readonly DetailPart[],
-  RelationKindUnregistered | NormUnknown | PassageUnknown | DetailRefused | DetailNotTaken
+  RelationKindUnregistered | NormUnknown | PassageUnknown | DetailRefused | DetailNotTaken,
+  OffendingItems
 > = relationToProposeImpl;
 
 /** Takes the handle, the call's context, the norm adopted, the adopting act and the detail given, and answers the
@@ -1614,4 +1636,4 @@ export const judgeAdoptionDetail: (
   norms: Norms,
   ctx: CallContext,
   adoption: Pick<AdoptionJudged, "act" | "detail"> & { readonly norm: NormId },
-) => Outcome<JsonValue, NormUnknown | DetailRefused | DetailNotTaken> = judgeAdoptionDetailImpl;
+) => Outcome<JsonValue, NormUnknown | DetailRefused | DetailNotTaken, OffendingItems> = judgeAdoptionDetailImpl;

@@ -18,6 +18,7 @@ type Met = Codes<
   | At<Norms.KnownThrough, "as">
   | Norms.Comparator
   | Norms.RelationRole
+  | Norms.RefusedPart
 >;
 
 export const norms = vocabulary<Met>()({
@@ -62,6 +63,17 @@ export const norms = vocabulary<Met>()({
   excepts: "Makes an exception to",
   implements: "Carries out",
   incorporates: "Takes in",
+  citation: "Citation",
+  reason: "Reason",
+  issuer_name: "Who issued it",
+  search_place: "Place searched",
+  search_request: "Request for records",
+  passage: "The part's passage",
+  requirement: "What the part requires",
+  from: "The rule the relation starts from",
+  to: "The rule the relation leads to",
+  whole_text: "The rule's text",
+  portion_passage: "The passage of the part named",
 });
 
 export const normsInForceAnswerAnswer = vocabulary<

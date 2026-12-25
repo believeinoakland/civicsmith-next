@@ -23,6 +23,7 @@ import { tell } from "./feed.ts";
 import { answered, holdNames, namedEvents, namedPassages } from "./named.ts";
 import { normFrom } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
+import { detailRefused, textRefused } from "./refusals.ts";
 import {
   CITATION_MAX,
   calendarDate,
@@ -78,7 +79,7 @@ type Codes =
   | C.DetailRefused
   | C.DetailNotTaken;
 
-type Judged<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: Codes };
+type Judged<T> = Outcome<T, Codes, OffendingItems>;
 
 // ---- the parts of a declaration ----
 
@@ -91,7 +92,7 @@ function issuerOf(state: NormsState, ctx: CallContext, value: unknown): Judged<C
   }
   if (isObject(value) && keysAre(value, ["name"])) {
     const name = memberText(value.name, NAME_MAX);
-    return name === null ? refuse("text_malformed") : accept({ name });
+    return name === null ? textRefused("issuer_name", value.name, NAME_MAX) : accept({ name });
   }
   return refuse("arguments_malformed");
 }
@@ -125,7 +126,7 @@ export function heldOf(value: unknown): Judged<C.Held> {
     for (const place of search.places) {
       if (typeof place === "string") {
         const words = memberText(place, NAME_MAX);
-        if (words === null) return refuse("text_malformed");
+        if (words === null) return textRefused("search_place", place, NAME_MAX);
         places.push(words);
       } else {
         const read = passage(place);
@@ -134,7 +135,7 @@ export function heldOf(value: unknown): Judged<C.Held> {
       }
     }
     const request = search.request === null ? null : memberText(search.request, NAME_MAX);
-    if (search.request !== null && request === null) return refuse("text_malformed");
+    if (search.request !== null && request === null) return textRefused("search_request", search.request, NAME_MAX);
     const answer = search.answer === null ? null : passage(search.answer);
     if (search.answer !== null && answer === null) return refuse("arguments_malformed");
     return accept({ state: "not_found", search: { places, request, answer } });
@@ -398,7 +399,8 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
   const citation = memberText(a.citation, CITATION_MAX);
   const reason = memberText(a.reason, REASON_MAX);
   // The citation is the title of the norm's document, which holds one line.
-  if (citation === null || LINE_BREAK.test(citation) || reason === null) return refuse("text_malformed");
+  if (citation === null || LINE_BREAK.test(citation)) return textRefused("citation", a.citation, CITATION_MAX);
+  if (reason === null) return textRefused("reason", a.reason, REASON_MAX);
   const held = heldOf(a.held);
   if (!held.ok) return held;
   const copy = copyOf(a.copy);
@@ -441,7 +443,7 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
       issuer: issuer.value,
       detail: a.detail,
     });
-    if (!judged.ok) return refuse("detail_refused");
+    if (!judged.ok) return detailRefused(registered.layer, judged.code);
     ({ detail, names } = answered(judged.value));
   }
   // A passage the detail names is the norm's own: seen by the caller, and covered by its restriction.
@@ -627,7 +629,7 @@ export async function declareNormRun<K extends string = never>(
 ): Answer<C.Norm, Codes | C.CitationRefused | K> {
   return acted<C.Norm, Codes, OffendingItems, K>(state, ctx, taking, () => {
     const judged = judge(state, ctx, given);
-    if (!judged.ok) return refuse(judged.code);
+    if (!judged.ok) return judged;
     const d = judged.value;
     const cites = [...passagesNamed(d.held, d.copy, d.period, d.basis), ...namedPassages(d.names)];
     return accept({ cites, write: (undetermined) => writeNorm(state, ctx, d, undetermined, taking) });

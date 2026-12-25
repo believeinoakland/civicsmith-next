@@ -535,6 +535,11 @@ export type HeldProposal = {
   readonly setAside: ProposalSetAside | null;
 };
 
+/** Which text a refusal here calls malformed, beside those of `RefusedPart` of `substrate/norms`: why a proposal is
+ *  made. Told in `facts` as `field`, with this package as its `owner`. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+export type ProposalText = "why";
+
 /** Takes a proposal arriving through `kernel/work`, and stores it apart under its own new id, replacing no other,
  *  whether of the same request or of none; the same sent twice is held twice. A relation's detail is judged by the
  *  claiming layer's validator as `writeRelation` of `substrate/norms` judges it (`detail_refused`, `detail_not_taken`),
@@ -577,7 +582,7 @@ export type TextUnnamed = "text_unnamed";
  *  proposes, never another (an edit of one shape into another is `arguments_malformed`), as the member's own, at most
  *  once, the uptake kept, after `kernel/work`'s `judgeUptake`: `declareNorm`, `recordForce` or `writeRelation` of
  *  `substrate/norms`, the last with the claiming layer's validator, and `recordAdoption` or `recordImposition`, each
- *  refusing as that act does, with the documents and the figures it names. One that another member decided meanwhile is
+ *  refusing as that act does, with all it tells of why. One that another member decided meanwhile is
  *  refused as decided, before anything their act changed. A proposer's stated reason never serves as the member's.
  *
  *  * What `declaration` carries, by what is proposed. A norm: the fields of `declareNorm` that the proposal leaves

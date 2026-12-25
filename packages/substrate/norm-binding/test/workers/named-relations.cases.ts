@@ -11,6 +11,7 @@ import {
   hiddenEvent,
   norm,
   PROJECT_A,
+  refusedTelling,
   refusedWith,
   requestId,
   value,
@@ -102,7 +103,9 @@ export const Cases = casesObject({
         await propose(1, kinds.implements as string, law, { lone: whole(hidden) }, w.ctx.bo),
         "passage_unknown",
       );
-      refusedWith(await propose(2, kinds.incorporates as string, standard, null, w.ctx.ann), "detail_refused");
+      refusedTelling(await propose(2, kinds.incorporates as string, standard, null, w.ctx.ann), "detail_refused", [
+        { name: "reason", code: "edition_missing", owner: "@civicsmith/substrate-standards" },
+      ]);
       refusedWith(await propose(3, "court_interprets", law, { any: 1 }, w.ctx.ann), "detail_not_taken");
       value(await propose(4, kinds.implements as string, law, { lone: whole(hidden) }, w.ctx.ann));
     },

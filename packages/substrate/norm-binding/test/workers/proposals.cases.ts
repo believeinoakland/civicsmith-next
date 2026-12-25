@@ -23,8 +23,10 @@ import {
   PROJECT_A,
   page,
   portion,
+  refusedTelling,
   refusedWith,
   requestId,
+  toldPart,
   UNHELD_PROPOSAL,
   value,
   type World,
@@ -335,8 +337,18 @@ export const Cases = casesObject({
       "arguments_malformed",
     );
     refusedWith(await propose(w, 1, proposedNorm(doc, { citation: " " })), "text_malformed");
-    refusedWith(await propose(w, 1, proposedNorm(doc, { citation: "Harbor Code\n5" })), "text_malformed");
-    refusedWith(await propose(w, 1, proposedNorm(doc, { why: "" })), "text_malformed");
+    // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+    refusedTelling(await propose(w, 1, proposedNorm(doc, { citation: "Harbor Code\n5" })), "text_malformed", [
+      toldPart("field", "citation"),
+    ]);
+    refusedTelling(await propose(w, 1, proposedNorm(doc, { issuer: { name: "x".repeat(501) } })), "text_malformed", [
+      toldPart("field", "issuer_name"),
+      { name: "size", value: 501 },
+      { name: "bound", value: 500 },
+    ]);
+    refusedTelling(await propose(w, 1, proposedNorm(doc, { why: "" })), "text_malformed", [
+      { name: "field", code: "why", owner: "@civicsmith/substrate-norm-binding" },
+    ]);
     refusedWith(await propose(w, 1, proposedNorm(doc, { kind: "contract" })), "kind_unregistered");
     refusedWith(await propose(w, 1, proposedNorm(doc, { text: [whole(hidden)] })), "passage_unknown");
     refusedWith(await propose(w, 1, proposedNorm(doc, { project: PROJECT_A })), "arguments_malformed");
@@ -374,7 +386,7 @@ export const Cases = casesObject({
     refusedWith(await accept(w, p1, {}, w.ctx.sessionless), "not_a_member");
     refusedWith(await accept(w, p1, {}, w.ctx.assistant), "assistant_fenced");
     refusedWith(await accept(w, { proposal: UNHELD_PROPOSAL }), "proposal_unknown");
-    refusedWith(await accept(w, p1, { reason: " " }), "text_malformed");
+    refusedTelling(await accept(w, p1, { reason: " " }), "text_malformed", [toldPart("field", "reason")]);
     refusedWith(await accept(w, p1, { taken: { uptake: "kept" } }), "arguments_malformed");
   },
 
