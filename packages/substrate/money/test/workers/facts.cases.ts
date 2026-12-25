@@ -431,7 +431,7 @@ export const Cases = casesObject({
       );
     },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "a party's words with a telephone number or a street address are refused; a number that is its identifier is not":
     async (s) => {
       const w = await world(s);

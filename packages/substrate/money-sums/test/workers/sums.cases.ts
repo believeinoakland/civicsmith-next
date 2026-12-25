@@ -22,7 +22,7 @@ import {
 export const Cases = casesObject({
   // canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
   // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
-  // canon:avgcqd — Periods in a sum must be equal; one containing the other is not enough
+  // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
   // canon:rja616 — Transfers between funds are flagged when amounts are summed across a whole city
   "facts are summable only within one kind, phase or stage, basis, currency and period, naming each axis that differs":
     async (s) => {

@@ -36,7 +36,7 @@ const ofPassage = <C extends string>(refusal: Refused<C, OffendingItems>): Refus
  *  fact's source is; or `undetermined` alone, which says that the source was looked at and says nothing. Words that
  *  stand in the fact's own row of a table (`inRow`) need no passage. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export async function readStanding(
   state: MoneyState,
   ctx: CallContext,
