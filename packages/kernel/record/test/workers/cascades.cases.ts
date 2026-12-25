@@ -320,6 +320,7 @@ export const Cases = casesObject({
 
   // canon:cqpe2q — A cascade flags every direct dependent
   // canon:jhfs3f — The outbox is delivered at least once, and each projection is idempotent, keyed by the message's id
+  // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
   "two cascades of one cause and source in one instant are two events, where they are set off and where replayed":
     async (s) => {
       const w = await world(s);
@@ -332,6 +333,16 @@ export const Cases = casesObject({
       assert.deepEqual(replay(w, caseStore(w), w.cases, feedOf(w)), [[], []]);
       const later = [w.notes, w.cases].map((hold) => flagsOf(w, hold).map((flag) => [flag.bundle, flag.later.length]));
       assert.deepEqual(later, [[[citer.bundle, 1]], [[inA.bundle, 1]]]);
+      const { bundle, version } = citer;
+      setOff(w, source.bundle);
+      value(inTx(w.notesStore, (tx) => recordReevaluation(w.notes, tx, w.ctx.ann, bundle, version, "It still holds.")));
+      setOff(w, source.bundle);
+      const [again] = flagsOf(w, w.notes);
+      assert.deepEqual(
+        [again?.bundle, again?.later],
+        [bundle, []],
+        "what was answered in that instant is not told again",
+      );
     },
 
   // canon:jhfs3f — The outbox is delivered at least once, and each projection is idempotent, keyed by the message's id
