@@ -1,0 +1,22 @@
+- After w3-calendar-move is on main: one job mends n5jmgdzwd (found/civil-time DueQuery/DueAnswer/BasisKind), DueAsk (substrate/calendar), n1f8brdc2 (substrate/obligations DueBasis), and brings back "Hold an order as obligations" on Proceeding (taken out of 512).
+- After p14-subjects-3: n7j9tkp30, kernel/instance lists deadline rules and kinds of proceeding; ui/subjects uses it.
+- Landing order: fetch-users (running), 512, case-judging, time-acts, calendar-users...
+- merged.sh only after a unit's own workflow has returned.
+- Notices of 512 to close: n0tg9w1jd njcv8r28z nsg66fnyr nacxsas3x
+- README: package-keys --check before a PR; merged.sh merges by itself (records PR later).
+- In the order-day job also bring back `statedBy` (How this date was worked out tells that an order stated the day); commit 94423917 took both out.
+- p15-w4b.js (norms contracts): start once w3-calendar-users has merged. Tell Arch: substrate/interest-checks has no canon entry.
+- 517 merged -> notices-done nqk77h66s --by 517; then land-w3-time-acts.js
+- 519 merged -> notices-done n6kdt9e6v,n7w8yvbcx,nmazf8a75,n0z3kff89,nxtzhs39f --by 519; then land-w3-calendar-users.js
+- BOB, 04:03: context at 40%, start nothing over 40 minutes, be ready with the prompt for a refresh.
+- STOP w6l0xoxt8 (fetch) when w3-fetch-rest starts; STOP w5vcvau8n (AI) when w3-ai-use-cut starts. Neither unit is begun by Port #15.
+- NOT started: p15-w4b (norms contracts), the order-day mend, n7j9tkp30.
+- At the end: scratch branch claude/p15-scratch (runs, waves' accounts and left.md), HANDOFF.md, prompt for Port #16 at depth 10.
+- For the handoff: item 555 (each tie of a product to a step) is only partly met; one tie per product in slice/steps; before slice/action and slice/assistant. lifecycleReader of kernel/authority is given to nobody in app/plane (slice/projects). nw93zrhr5: one wrong line in slice/bias CLAUDE.md. n210vpge2, nb4vpjd8x: organisations, wave 4.
+- 524 (capture contracts: captured-files, capture, gathering, review, withholding) and 521 (organisations, people, interest-checks): bring ORDER.md, splits/README.md, splits/capture.md, splits/organisations.md into line by the words in owed/w4-capture-contracts.md and owed/w4-organisations-contracts.md.
+- 522 merged -> notices-done n5k65h8yj --by 522.
+- 523 merged -> its notices (nm473151q, npxntfkp0 and what its lander says); then land-w3-calendar-move.js; then check-w3-calendar.js's result, land.
+- p14-subjects-3 waits for 523: land-p14-subjects-3.js; notices n0p066v33,nv42rfdrc,nyg4ps1p1,nw93zrhr5
+- Money flaws nh4x3s1bj, n15d40k9z (substrate/money with ui/subjects, edge/words): a job of their own, before the next wave.
+- fetch chain stopped at w3-fetch-rest (nothing kept). land-w3-member-sign-ins.js after calendar. p15-saves runs.
+- Arch, 04:25: organisations folded (525): its first piece may start. Capture's fold (524) running: its first piece waits for it. §6 numbers: 515=587 518=588 517=589 519=590 521=591 522=592 524=593; next free 594 (523 being numbered).

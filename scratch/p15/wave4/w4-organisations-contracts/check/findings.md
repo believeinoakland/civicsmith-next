@@ -1,0 +1,33 @@
+# Findings on the papers of the split of substrate/organisations (blind)
+Papers: docs/engineering/slices/splits/contracts/substrate-{organisations,people,interest-checks}.ts. Sizes measured: 85,578, 27,966 and 16,289 bytes.
+By script: all 179 items of the source stand in a paper or are written again as the drawing says; every canon line of every item is kept in one of the papers but v36r0q of startOrganisations, which stands on startInterestChecks and tieMatches. No upward import, no circle.
+
+V1 defect. substrate-people.ts:533-541 `peopleResting`. It can't keep "one that names nothing besides goes with the documents" for a claim corroborated by a line since expunged. Today `Outside.claim` (src/resting.ts) drops lines no longer held. The new package must ask `linesOutside`, which answers one not held `apart`; `lineRestedOn`, the only read that tells `held`, takes a CallContext, and `peopleResting` is given none (the source's `whole` was dropped, PeopleStart has no scheduler). `restingOutside` then sees `goes` beside `apart` and refuses the limit for good. Breaks 72kdx3, the paper's own promise.
+
+V2 defect. substrate-organisations.ts:1322-1370, substrate-people.ts:470-510 `linesRemovedOf`, `removedOfPerson`. Both ends of a removed line, or both people of a claim, answer the same what, ground, named, by and at. Whoever asks for both reads that the two were linked, which is what was removed, against RemovedForGood's "Never what it said, or whom else it named". The row kept beside the tombstone holds the ends themselves and travels to administrators in an export. Breaks d5kpaf.
+
+V3 defect. substrate-organisations.ts:1355-1364 `linesRemovedOf` (and `removedOfPerson`, which follows it). For a document no longer held, sight is judged by its limits when the line was removed. A document limited to a project after that, then expunged, is judged as open: a caller who could not see the line if it still stood is told of it. Breaks p80hn5 and the comment's own "to a call that might see the line if it still stood".
+
+V4 defect. substrate-interest-checks.ts:159-168 `CheckNoticed.found`. It is when a run first raised the result "whatever else its events are found to say". Raised first by a saying or a sector in a document the caller may not see, and later by one they may, it shows them the earlier instant, which tells of the hidden one. It is also the order of `checkNoticedBy`. Breaks 8vc2p7, p80hn5, m3nb22.
+
+V5 defect. substrate-organisations.ts:1292-1300 `TIE_ITEMS`. "raised when the first was noticed", while only the money facts the caller may see are named and counted: where the first match was by a fact they may not see, the instant tells of it. Breaks m3nb22, 8vc2p7.
+
+V6 gap. substrate-organisations.ts:1292-1304 `TIE_ITEMS`. It says the item is told to the member and names the project, and nowhere that a project the call's sight doesn't hold gives none, nor that a match only by an unseen money fact gives none. `tieMatches` says both. As written, a member learns of a hidden project that concerns an entity they are tied to. Breaks 8vc2p7, g14nxg, xh1y8s.
+
+V7 gap. substrate-people.ts:241,337, substrate-interest-checks.ts:208 `claimIdentity`, `recordPersonFact`, `defineCheck`. The promise that a claim, a person fact or a check naming a hypothesis is refused, and every such write while the test isn't filled, was cut from `registerHypothesisTest` and stands in no paper, with its citation chgaaz; nor is it said by which test they judge. Organisations offers none; only time's `noHypothesisCited` could serve. The people head says that it asks outside only through its two slots. The drawing had the slot written again for the checks. Breaks chgaaz, xh1y8s.
+
+V8 gap. substrate-organisations.ts:1041-1050 `LineRestedOn`. A line since expunged no longer hides what rests on it, so an identity claim that a caller could not see, its line resting on a document limited to projects, becomes readable to them, with its note and the line's id, by the expunging alone. The documents the line was seen by are now kept beside its tombstone and could judge it. Breaks p80hn5.
+
+V9 gap. substrate-organisations.ts:1385-1395 `linesExpungedUnderHold`. It doesn't say whether the expunging of a member's declared tie is among those told. `LineEnd` promises that no other read answers or counts one, whoever calls; 5qbxm3 wants the hold's placer told. A builder must break one of the two. Breaks ttfbje or 5qbxm3.
+
+V10 standard. substrate-people.ts:450-459 `PEOPLE_FIND_FIELDS` names `ORGANISATIONS_LOOK_MAX` as its own; it is an item of substrate/organisations, neither imported nor passed on, and what the bound promises (the answer says that it is bounded, records unseen are never counted towards it) isn't said. Breaks xh1y8s.
+
+V11 standard. substrate-organisations.ts:1373, substrate-people.ts:516 `UnderHoldPosition`. Two packages' feeds share one brand, so a position of one is taken by the other without a word from the compiler, and expungings are passed over or told twice. Breaks z4kz1j (ids have distinct types, so one kind cannot be passed for another).
+
+V12 gap. substrate-organisations.ts:1398-1406 `EXPORT_CLASSES`. Rewritten as "the kinds of record this dimension holds, each with its export class", with the acts on offices added, it leaves out ties' attestations (administrators only), sectors, seeded offices and proposals. The slice that exports isn't told that attestations are held back. Breaks j328nb, xh1y8s.
+
+After the account was read:
+Note on V6: kernel/notice's ItemsRead already obliges every producer to answer an item only where the caller sees all that it names, so a hidden project is covered there. What stays is the match by unseen money facts alone, on which the paper is silent.
+V1, V3, V4 and V9 are borne out by the page: it builds them so (claims ask linesOutside; removals are judged by the projects kept; found is the row's made_at; member_tie is counted in linesExpungedUnderHold).
+
+A1 gap. owed/w4-organisations-contracts.md, "Owes", TIE_ITEMS; substrate-organisations.ts:1298-1300. The key is to be a digest of the project and the id of the first tie the member declared to the entity, safe because a tie's id "never leaves". It does: DisclosedTie answers it at the attribution "name", and tieMatches to administrators; whoever has it and the project can work the key back and read whose mute it is. And when that first tie is expunged while another to the same entity stands, the same item takes a new key, so its mute is lost. Breaks the comment's "what is kept of a mute tells of none" and kernel/notice's Item (the same thing raised again has the same key).

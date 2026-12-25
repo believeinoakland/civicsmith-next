@@ -1,0 +1,30 @@
+{
+ "plan": "known flaws on main are mended at once where they can be (harvest map §6 items 525, 531 and 533, Bob: \"We're not going to commit with known flaws, etc.\"), beside wave 2 and 3 of the splits (528, 529).",
+ "scratch": "/tmp/claude-0/s/818204523521/scratchpad/flaws",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_01RAN5emDHMLoJeBT5yxNYfq (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_01RAN5emDHMLoJeBT5yxNYfq",
+ "chains": [
+  [
+   {
+    "name": "kernel/record: a feed's new key is drawn through Randomness",
+    "short": "p15-feed-key",
+    "wt": "/home/user/p15-feed-key",
+    "branch": "claude/p15-feed-key",
+    "dir": "packages/kernel/record",
+    "npm": "@civicsmith/kernel-record",
+    "owed": "kernel/record",
+    "mode": "a mend of a merged package",
+    "workers": true,
+    "read": "nothing beside: read of the contract only `recordRebuild` and what bears on a feed's key, and of the canon kr2j97 and the entries those cite, not the whole package",
+    "old": "not needed: nothing of it is ported.",
+    "task": "mend one known flaw of main, and take two notices. (1) `restartFeed` in packages/kernel/record/src/positions.ts draws a feed's new key with SQLite's `randomblob(32)`, not through the Randomness interface, against canon kr2j97. First raise the flaw notice on the exact item (`canon notice`, --kind flaw; harvest map §6 items 531 and 533), saying what goes wrong and that this unit mends it. Then `recordRebuild` takes the Randomness it needs and passes it to `restartFeed`, which keeps every other promise (a scope with no feed gets no key; each scope its own key). Change its callers: packages/app/plane/src/own.ts and what gives it the value, packages/kernel/record/test/workers/rebuilt.cases.ts, packages/slice/restore/test/workers/whole.ts. The key's form and length stay as they are. (2) The open notices on ui/published (`canon notices n5rbt9`): read each; nmv8j1tjq asks that it cite 5c6yd3 where its code rests on that entry and that its key list be written again; take the other if it asks something of the code as it is now, or close it with the pull request if it doesn't. If a notice there belongs to a later wave by docs/harvest/HANDOFF.md or OWED.md, leave it and say so. Change nothing else.",
+    "notes": "(2) No fault is written down and left (BUILDERS.md, rules 6 and 7): a flaw you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. The flaws that already have a notice (docs/engineering/slices/port/faults-now.md has each one's state) and the nine of item 532, slice/contradiction's among them, stay with their own jobs. (3) Add no test, check or report that Bob hasn't asked for. (4) A change to a kernel contract raises a notice for every user of each changed item: change an item only where the drawing or this task asks it, keep the words of the others as they are, gather what must change in this one merge, and say under \"Must act\" exactly who must still act, or `none`. (5) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (6) Push only your own branch, never force. (7) Other units run beside this one, on other packages: change no package that this task doesn't name, and run one test command at a time.  An open unit works on ui/feed and may add a reader to kernel/record or kernel/authority: change here only what the task names.",
+    "title": "kernel/record: a rebuilt feed's key is drawn through Randomness; ui/published cites its entries",
+    "check": "none",
+    "land": "Left open on purpose, so that you wait for none of them: the held pull requests 396, 400, 401, 403, 405, 406, 407 and 410, and any that changes documents alone. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. app/plane and edge/words always bring some up (it then exits 1), on flaws of packages that they only use. A flaw that this unit can mend at once, it mends. The branch may land past a notice on a flaw that it doesn't touch and that can't be mended at once: the description then names each such notice by its id and says in a few words why the branch doesn't touch it (one phrase may serve several of one package). Only a notice that bears on what the branch changes makes it wait. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`: `ci` compares the key list of every package the branch touches, a test file or a manifest included, and fails on one that is out of date. Write each it names with `canon package-keys <folder>` and commit it.",
+    "make": true,
+    "base": "origin/main"
+   }
+  ]
+ ]
+}

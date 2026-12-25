@@ -1,0 +1,11 @@
+V1 defect. packages/intake/attestations/src/cut.ts:30-33 (with src/attest.ts:192, whyNoSave attest.ts:337-342). cutAddress deletes an archive's copy from ATTESTATION and leaves its WANTED row 'held'. owe() writes nothing WHERE state = 'held', so a later open arrival of the same bytes at that document owes no archive save though its member asked ("ask") or the setting is on. Probe (check/probe, case 1): after the cut, capture from https://open.example.org/doc with "ask": owed [], noArchiveSave null, coAttested false, no alarm, nothing sent. Attestations then says neither owed, held nor why none. The same code stood in intake/fetch before the move.
+Breaks: contract oweAttestations ("an archive save where that act asks"; only what is held already is not owed again), Attestations.noArchiveSave; canon 2vvmf0.
+
+V2 gap. packages/intake/attestations/src/attest.ts:672-680. New here: requestArchiveSave whose copy came after the address was cut answers `paced` and owes the save at the document it chose first, but judges by the receipts of every home whether an address is left. Where the address left is at another home, the consumer finds none at the owed document and leaves it. Probe case 2: answered paced, then after the one run owed [], nothing sent for the other address. "Another arrival's address may still be saved, and is asked for in its turn" is false there.
+Breaks: contract AttestationPaced ("what was wanted is owed, for the consumer to ask for then").
+
+V3 standard. packages/intake/capture/src/declare.ts:45-47. Capture now takes and uses the handles of intake/attestations and intake/member-sign-ins, but its declaration's dependsOn names only intake/fetch; slice/docket and slice/network had theirs changed in the same merge.
+Breaks: rzqj80; pg6v0z.
+
+V4 standard. Contract comments name moved items at intake/fetch: packages/intake/capture/contract.ts:766 (archiveSaving) and :3243 (its cutAddress); packages/slice/case-preparation/contract.ts:465 (timestampMade). packages/intake/fetch/contract.ts:348-349 says the browser is kept at fetch's own authored ops, and not that those of intake/attestations keep it too, as the paper has it.
+Breaks: xh1y8s; the paper intake-fetch.ts, keepBrowser.
