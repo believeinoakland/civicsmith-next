@@ -197,10 +197,15 @@ export const DETECTOR_RESULT = table(
   "administrators_only",
   "mutable",
   [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, result_key TEXT NOT NULL UNIQUE, detector TEXT NOT NULL, version INTEGER NOT NULL, subject TEXT NOT NULL, noticed TEXT NOT NULL, undetermined TEXT, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_detector ON ${t} (detector, version, subject)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, result_key TEXT NOT NULL UNIQUE, detector TEXT NOT NULL, version INTEGER NOT NULL, subject TEXT NOT NULL, noticed TEXT NOT NULL, undetermined TEXT, made_at TEXT NOT NULL)`,
+      sql`CREATE INDEX ${t}_by_detector ON ${t} (detector, version, subject)`,
+    ],
+    (t) => [
+      sql`CREATE INDEX ${t}_by_found ON ${t} (detector, version, made_at, result_key) WHERE undetermined IS NULL`,
+    ],
+  ),
 );
 
 /** Whether the detectors must run again: a row while any fact, set act, detector or switch changed since the last run. */

@@ -69,7 +69,6 @@ import type { CaseDocument, FindingRole, LensStatement } from "@civicsmith/slice
 import type { AcceptedWork, CaseCalculation } from "@civicsmith/slice-case-facts";
 import type { Manifest } from "@civicsmith/slice-case-judging";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
-import type { Operating } from "@civicsmith/slice-operations";
 import type { DeletionGround, DocketEntry, EntryBody, EntryDay, OrderRef } from "@civicsmith/slice-public-docket";
 import type {
   MatterStake,
@@ -81,7 +80,7 @@ import type {
 } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { AcceptedFindingReader, QuestionReading } from "@civicsmith/slice-question-reading";
-import type { Behind, PauseNow } from "@civicsmith/slice-standing-acts";
+import type { Behind, PauseNow, StandingActs } from "@civicsmith/slice-standing-acts";
 import type {
   CalculationCheck,
   CaseCheck,
@@ -225,10 +224,11 @@ export type Importing = Branded<object, "Importing">;
 /** What import is given at startup: its store handle; the files of imported cases, which no other package is given; its
  *  holds on ops, the record, the scheduler and the catalog of items, bound with `IMPORT_ITEMS`; the handles of fetch,
  *  capture, gathering (which files a case's documents), review (a document the team holds), withholding (which tells
- *  what was expunged), file safety, provenance, operations, `slice/question-reading`, bias and the published record; the
- *  readers of the contribute capability, of active members, and of a caller's place in a project; the reader of this
- *  team's own slug, by which a case in its name is known; of the lawful demands its jurisdiction profiles list; and of
- *  the name of a bias statement's subject; the clock and the randomness. */
+ *  what was expunged), file safety, provenance, standing acts (which tells whether unattended fetching is paused),
+ *  `slice/question-reading`, bias and the published record; the readers of the contribute capability, of active
+ *  members, and of a caller's place in a project; the reader of this team's own slug, by which a case in its name is
+ *  known; of the lawful demands its jurisdiction profiles list; and of the name of a bias statement's subject; the
+ *  clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ImportStart = {
   readonly store: PackageStore;
@@ -244,7 +244,7 @@ export type ImportStart = {
   readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
   readonly provenance: Provenance;
-  readonly operating: Operating;
+  readonly acts: StandingActs;
   readonly reading: QuestionReading;
   readonly bias: Bias;
   readonly publication: Publication;
