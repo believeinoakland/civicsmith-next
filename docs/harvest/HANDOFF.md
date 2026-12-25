@@ -1,6 +1,6 @@
 # Civicsmith re-architecture: handoff
 
-As of 25 December 2026, 08:05 UTC, by Port #16 (depth 10), which goes on working after writing it. **This is one page, replaced whole each time.** Never add a second "Now" section; git keeps the older ones. It carries where the work stands, what runs and the queue, and no rule of process (488): that goes in a skill, `BUILDERS.md` or the workflows' README, a rule of Bob's in its ruling too, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md).
+As of 25 December 2026, 09:40 UTC, by Port #16 (depth 10), which goes on working after writing it. **This is one page, replaced whole each time.** Never add a second "Now" section; git keeps the older ones. It carries where the work stands, what runs and the queue, and no rule of process (488): that goes in a skill, `BUILDERS.md` or the workflows' README, a rule of Bob's in its ruling too, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md).
 
 **For whoever takes over from Port #16, at any moment.** Port #16 is past depth 6 and starts no successor: Bob does, with the prompt at the end of [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md). Only one porting session works at a time, and the two don't write to each other. What has moved since this was written is read from GitHub: merged and open pull requests, by the branches named here.
 
@@ -10,17 +10,20 @@ As of 25 December 2026, 08:05 UTC, by Port #16 (depth 10), which goes on working
 
 | Wave, family | Contracts | Folded | Code |
 |---|---|---|---|
-| 4 `intake/capture` | 524 | 528 | `captured-files` (542, started by nobody yet), the starts (546), the users in `operations` and `following` (569). Three jobs for users and the four pieces are under way |
-| 4 `substrate/organisations` | 521 | 525 | `interest-checks` (562), `people` (575). `organisations` is under way |
-| 4 `substrate/norms` | 538 | 539 | the starter (550) and the users (558). The two pieces are written and being checked |
-| 5 `intake/sources`, `substrate/analysis`, `slice/publication` | 552, 548, 549 | 559, 551, 557 | the starts (566), the first of two jobs for the users (579), `found/part-locks` (567), the class `leaves_locked` (565). No piece yet |
-| 6 `intake/acquisition` | 561 | 563 | none |
+| 4 `intake/capture` | 524 | 528 | `captured-files` (542) and every job for its users (546, 569, 577, 583, 592). The other four pieces are written and wait to land together |
+| 4 `substrate/organisations` | 521 | 525 | `interest-checks` (562), `people` (575). `organisations` is being landed |
+| 4 `substrate/norms` | 538 | 539 | all of it (550, 558, 585) |
+| 5 `intake/sources`, `substrate/analysis`, `slice/publication` | 552, 548, 549 | 559, 551, 557 | the users (566, 579, 590), `found/part-locks` (567), the class `leaves_locked` (565). Of the pieces, analysis's are under way |
+| 6 `intake/acquisition` | 561 | 563 | `file-safety` (599). The users are under way |
 | 7 `slice/content`; `slice/operations` | 571; 573 | 574; 578, but for one sentence that is held (below) | none |
-| 8 `slice/inquiry`, `slice/following` | being written | no | none |
+| 8 `slice/following`; `slice/inquiry` | 586; 591 | 587; 593 | `found/row-changes` is being mended after its check |
+| 9 `slice/case-drafts`; `slice/contradiction`; `slice/registers`; `slice/import` | 602; 603; 604; 605 | not yet: the discussion session folds all four | none |
 
-**Beside the waves, since the last handoff:** `ui/subjects` has the money trail, a calculation and a standard (533), the lists of the places chosen (545) and an order held as an obligation (554); a day that an order states (543); what a refusal says beyond its code reaches the caller (568); a team's copy says that it is a reduced one (576); links to a document are withdrawn whoever sees the page (572).
+**Beside the waves, since the last handoff:** refusals say what they name in eight packages of the substrate (594, 597, 601); `ui/intake` and `ui/find` say of a follow that it isn't read, and why (598); small flaws in `substrate/time`, `intake/captured-files` and `found/readers-civic` (582, 584, 600); tests that failed under load, with one clock for them, `tools/clock` (589, 596, 606).
 
-**Known faults of `main`** are in [`faults-now.md`](../engineering/slices/port/faults-now.md): each open flaw notice with the job that mends it. Five have no job yet: two lists that show a failing follow as if it were read (`ui/intake`, `ui/find`), and three notices to administrators or authors that nothing hands to the queue (`slice/export`, `slice/restore`).
+**Known faults of `main`** are in [`faults-now.md`](../engineering/slices/port/faults-now.md): each open flaw notice with the job that mends it. **Two have no job yet:** `fleet/browser` doesn't give when an archive took each thing a page loaded (`nckq250j3`), and `kernel/provenance` can't state that such an instant is unknown (`n64q7711z`).
+
+**`intake/file-safety`'s contract has 99,472 of 100,000 bytes:** a split is drawn (`DESIGN-BRIEF.md`) before its next change.
 
 ## Running
 
@@ -28,16 +31,23 @@ A worktree is `/home/user/<unit>`, a branch `claude/<unit>`.
 
 | Unit | What it is, and how it ends |
 |---|---|
-| `w4-capture-users-intake` | Pull request 577, being mended; then merged, closing `nes5dysmw` |
-| `w4-capture-users-slices` | Capture's users in the slices; lands by its own pull request. After it `w4-capture-users-rest`, the last |
-| `w4-gathering`, `w4-review`, `w4-withholding` | Pieces of capture: the first checked and being fixed, the second in its second part of two, the third in its first of two. Each ends with "WAITS TO LAND", for they land together. `w4-capture` is done and waits so |
-| `w4-organisations` | The family's last piece; lands by itself, and must meet `nv3n4x2k5` (what a refusal names) first |
-| `w4-norms` | Both pieces of norms, being checked; lands by itself |
-| `w5-users-rest` | The last job for wave 5's users; lands after `w4-capture-users-slices`, `w4-capture-users-rest` and `w4-organisations` |
-| `sf-time`, `sf-captured` | Small flaws in `substrate/time` and `intake/captured-files`, being fixed; each lands by itself |
-| `w8-inquiry-contracts`, `w8-following-contracts` | Wave 8's contracts, documents alone; each lands by itself, and the discussion session is then told, to fold it |
+| `w4-organisations` | The family's last piece, being landed |
+| `p16-fetch-folder`, `p16-reason-cut` | Flaws in `intake/fetch` and `kernel/provenance`, being mended; the landing of capture waits for both. The first is based on `p16-fetch-archived` |
+| `w4-gathering` | Written; the mends of its second check are being read |
+| `w5-analysis` | `datasets`, `analysis` and `patterns`, the second of three parts |
+| `w6-users-find`, then `w6-worlds` | Acquisition's users; each lands by itself, after the two below |
+| `w8-row-changes` | `found/row-changes`, being mended after its check; lands by itself |
+| `fb-notices-told`, `fb-closing` | Three notices that nobody is shown (`slice/export`, `slice/restore`); closing a restoration over many calls (`kernel/store`) |
 
-A unit that isn't merged and has nobody at work goes on from its branch: `from: 'build'`, `'check'`, `'mend'` or `'land'`, as [`workflows/README.md`](../engineering/substrate/workflows/README.md), "Waiting", says.
+**Written and waiting to land:**
+
+| Unit | Waits for |
+|---|---|
+| `p16-fetch-archived` (`intake/fetch`, two flaws) | pull request 608, open; then it closes `nbcbp264x` and `n72edy8ab` |
+| `w6-starts`, then `w6-users-content` | nothing: 585, which held the first back, is on `main`, and nobody is landing them. All of acquisition's other users stand on them |
+| `w4-capture`, `w4-review`, `w4-withholding` | the landing of the four pieces together |
+
+What is left of each stands in its `left.md`. A unit that isn't merged and has nobody at work goes on from its branch: `from: 'build'`, `'check'`, `'mend'` or `'land'`, as [`workflows/README.md`](../engineering/substrate/workflows/README.md), "Waiting", says.
 
 ## Queued, in this order
 
@@ -45,23 +55,25 @@ Each is a script made and tried dry, `runs/<name>.js` with its arguments in `run
 
 | Script | Waits for |
 |---|---|
-| `facts` (three units: what a refusal names, in `money`, `obligations`, `ties`, `judgments` and `interest-checks`; the roster that prints the surname first) | nothing |
-| `small-flaws-2-subjects` | `w4-norms` ended |
-| `small-flaws-3-reading`, `small-flaws-6-tests` | `w4-capture-users-intake` ended |
-| `capture-pieces-5-family`: capture's four pieces, one landing | all four written and checked; all five units of capture's users on `main` |
-| `looks-403`: pull request 403 joined to `main` | the landing of capture |
+| `small-flaws-3-reading` | nothing |
+| `small-flaws-2-subjects` | `w4-organisations` |
+| `capture-pieces-5-family`: capture's four pieces, one landing | `w4-gathering` ended; `p16-fetch-archived`, `p16-fetch-folder` and `p16-reason-cut` on `main` or finished on their branches |
+| `looks-403`: pull request 403 joined to `main`, without what it does for a follow and a register (the hold below) | the landing of capture |
 | `store-copies-2-declared` | `w4-organisations`; amended first (the hold below) |
-| `wave5-pieces-2-analysis` | `w5-users-rest`, `w4-norms` |
-| `wave5-pieces-3b-sources`, then `-3c-source-parts` | `w5-users-rest`, the landing of capture; 3c also `store-copies-2`; both amended first (the hold below) |
-| `wave5-pieces-4-publication` (three units) | `w5-users-rest`, the landing of capture |
-| `wave6-pieces-1-file-safety` | `w4-capture-users-intake` |
-| `wave6-pieces-2b-users`, **not** `-2-users`: it takes the worlds of `slice/content` with it | `w4-capture-users-intake` (`w5-starts` is in) |
-| `wave6-pieces-3-ground`, then `-4-text-interpretation`, `-5-acquisition`, `-6-family`, `-7-after` | the landing of capture, `w6-file-safety`, `w6-starts`; each then for the one before, `-6` also for `w6-worlds` |
-| `wave7-pieces-2-operations-users` | `w6-worlds`, `w5-users-rest`, `w4-capture-users-rest` |
-| `wave7-pieces-3-standing-acts`, then `-4-sweeps-operations` | that one, the landings of capture and of wave 6; `-4` also `w6-after`. **Both amended first:** take out what rests on `w7-looks-acts` (`forgetLookWords`) |
+| `wave5-pieces-3b-sources`, then `-3c-source-parts` | the landing of capture; 3c also `store-copies-2`; both amended first (the hold below) |
+| `wave5-pieces-4-publication` (three units) | the landing of capture |
+| `wave6-pieces-3-ground`, then `-4-text-interpretation`, `-5-acquisition`, `-6-family`, `-7-after` | the landing of capture, `w6-starts`; each then for the one before, `-6` also for `w6-worlds` |
+| `wave7-pieces-2-operations-users` | `w6-worlds` |
+| `wave7-pieces-3-standing-acts`, then `-4-sweeps-operations` | that one, the landings of capture and of wave 6; `-4` also `w6-after`. Both are amended for the hold on the log of looks |
 | `wave7-pieces-6-content` (`-5-content-worlds` isn't needed) | the landing of wave 6, `w6-after`, `w6-worlds` |
+| `wave8-pieces-2-find-marks` | `w6-users-find` |
+| `wave8-pieces-3-question-users` | `w6-worlds`; its second unit also `wave7-pieces-2` |
+| `wave8-pieces-4-following-users` | `wave7-pieces-2` |
+| `wave8-pieces-5-question-keeping` | `w5-analysis`, publication's pieces |
+| `wave8-pieces-6-question-ground`, then `-7` to `-9`, then `-10-question-family` | 3 and 5, the landings of capture, sources and wave 6, `w6-after`, `slice/content`'s pieces |
+| `wave8-pieces-11-follow-ground`, then `-12` to `-15-following-family` | 1 (`w8-row-changes`), 2 and 4, the landings of capture and of wave 6, `w6-after`, `wave7-pieces-3` and `-4` |
 
-**In no script yet:** the complete copy itself (export, restore, `tool/team-copy`, its signature and screens), after `source-parts`; `ui/subjects` taking up what `datasets` newly offers; the five flaws without a job; waves 8 to 14, whose contracts may be written a wave ahead.
+**In no script yet:** the split of `intake/file-safety`; the two flaws without a job; the complete copy itself (export, restore, `tool/team-copy`, its signature and screens), after `source-parts`; `ui/subjects` taking up what `datasets` newly offers; the pieces of wave 9; the contracts of waves 10 to 14, which may be written a wave ahead. **To take in before they start:** `nm7bt8c7x` into the paper of `slice/following` and `wave8-pieces-13`; `tools/clock`, by each unit that [`fb-clock.md`](../engineering/slices/port/owed/fb-clock.md) names, where its script doesn't say it (waves 4 to 6).
 
 **After or beside the waves,** in this order:
 
@@ -76,7 +88,7 @@ None merges as it stands. Each branch stays; the pull request is closed unmerged
 | Pull request | Waits for |
 |---|---|
 | 400 `intake/capture` | written anew in wave 4; its parts of `fetch` and `kernel/provenance` are in (544) |
-| 396 `substrate/analysis` | moved: its part of `norms` with `w4-norms`, the rest in wave 5 |
+| 396 `substrate/analysis` | moved: its part of `norms` is in (585), the rest in wave 5 |
 | 403 the log of looks | lands after capture, by `looks-403`; GitHub may then show it as merged by itself |
 | 401 court orders | moved in wave 5, but for its commit 4a843341, which 461 landed |
 | 406 `intake/sources` | moved in wave 5 |
@@ -88,9 +100,9 @@ None merges as it stands. Each branch stays; the pull request is closed unmerged
 He can't look a question up by its key: name it by what it asks. Most were decided while he is away and ask whether he agrees. **Two hold work back:**
 
 - **Should words that may name who gave the team something be locked in a complete copy too?** (`qs50tj6m6`) Until he answers, the class `complete_copy_only` isn't built and no table is sorted into it: `store-copies-2`, `wave5-pieces-3b` and `-3c` are amended so before they start.
-- **May one member remove all of a watch, a request or a sweep (`qnasf4bwr`), or of a follow (`qny0exanm`)?** The removing itself is built as decided. That the address then also goes out of the log of looks isn't: it goes further than what he approved in item 558 (c). So the unit `w7-looks-acts` (`wave7-pieces-1-looks`) **isn't started,** and that sentence isn't folded.
+- **Does an address stay in the log of looks when the watch, request, sweep, follow or register import it came from is removed for good (`qm0f8pp6d`)?** It asks too whether one member may remove all of a watch, a request or a sweep, and who is told; `qny0exanm` asks that of a follow. The removing itself is built as decided. That the address goes out of the log isn't: it goes further than what he approved in item 558 (c). `qm0f8pp6d` took the place of `qnasf4bwr` and `qdh5wvf52`.
 
-**The others:** an older file of a register refused (`q85w3kpdt`); a judgment whose rule turns out not to have applied (`q6nvarze9`); when a plan's phase starts (`qc5c2wp2h`); which notes on a document's text a member sees when nothing is missing (`q3nxh09s0`); a response taken back after it was listed (`q7tgj9am9`); taking out of a stage what another member put there (`q21epqkh7`); whether members are told when a document leaves an edition they cite (`qd8st048v`); who is told that something about a person was removed (`qavfr7w14`); an office that an administrator corrects (`qkxjbs7xa`); what a day is called that a report recommends (`qf4q7t6zg`); when what must be destroyed is in the edition's own words (`q9v5vr4zg`); accepting a spreadsheet that our engine found to differ (`qkfafhpsp`); what may be done with a published case after an older copy is put back (`qpbfggyy6`); whether a source is still known by their secret after a move (`qmxtm1q7x`); files that wait in the inbox, in a copy (`qkrdzdmzv`); whether the warning of missing withdrawals ends (`q945n7yqb`); confirming a passage read only in part (`q5n1hj04j`); a page's history that names who limited a document (`q1fxfsd33`).
+**The others:** an older file of a register refused (`q85w3kpdt`); a judgment whose rule turns out not to have applied (`q6nvarze9`); when a plan's phase starts (`qc5c2wp2h`); which notes on a document's text a member sees when nothing is missing (`q3nxh09s0`); a response taken back after it was listed (`q7tgj9am9`); taking out of a stage what another member put there (`q21epqkh7`); whether members are told when a document leaves an edition they cite (`qd8st048v`); who is told that something about a person was removed (`qavfr7w14`); an office that an administrator corrects (`qkxjbs7xa`); what a day is called that a report recommends (`qf4q7t6zg`); when what must be destroyed is in the edition's own words (`q9v5vr4zg`); accepting a spreadsheet that our engine found to differ (`qkfafhpsp`); what may be done with a published case after an older copy is put back (`qpbfggyy6`); whether a source is still known by their secret after a move (`qmxtm1q7x`); files that wait in the inbox, in a copy (`qkrdzdmzv`); whether the warning of missing withdrawals ends (`q945n7yqb`); confirming a passage read only in part (`q5n1hj04j`); a page's history that names who limited a document (`q1fxfsd33`). **New since the last handoff:** whether somebody is told that a project they can't see relies on a watch (`qe65e259h`); whether a question that another rests on may be deferred (`q0pxqcr2b`); opening a private question whose rejected account rests on another that the team can't see (`qx8tc345z`); taking back a match between a document in hand and a posted copy (`qymjc1j19`); a signed note that is only the address of a paid result (`qy0j95h3k`); whether a source's entry is read again once a member has removed what came of it (`q8275w0p9`); a telephone number or address in a draft, for a reader outside (`qemvg2wn7`), and sentences that rest on what may be shown no more (`q8x8b8y9a`); a file cut as older because of a reading its bringer can't see (`q7gmvh76n`); who is told of a document deleted from an imported edition (`qb8436jb9`).
 
 **Not done, for want of his go-ahead:** 14 pages of `port/owed/` whose rows are in `OWED.md` still stand, since the permission check refused their removal: `p15-saves`, `p16-instance-lists`, `p16-subjects-lists`, `p14-subjects-needs`, the four `w3-ai-*`, `w3-time-contracts`, the three `w3-calendar*`, `w3-fetch-rest`, `w3-member-sign-ins`. They do no harm.
 
@@ -106,7 +118,7 @@ In [`workflows/README.md`](../engineering/substrate/workflows/README.md), "The s
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 640 (569 is kept for the answer to `qd8st048v`), given out by the discussion session. The descriptions up to 584, and 586, are numbered |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 660 (569 is kept for the answer to `qd8st048v`), given out by the discussion session. The descriptions of every pull request merged up to 615 are numbered (607 and 610 hold no decision of their own) |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/` not yet taken in |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |

@@ -1734,6 +1734,9 @@ importers:
         specifier: workspace:*
         version: link:../../kernel/store
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-browser':
         specifier: workspace:*
         version: link:../../fleet/browser
@@ -1920,6 +1923,9 @@ importers:
         specifier: workspace:*
         version: link:../../kernel/store
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/kernel-credentials':
         specifier: workspace:*
         version: link:../../kernel/credentials
@@ -2002,6 +2008,9 @@ importers:
         specifier: workspace:*
         version: link:../../kernel/store
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-browser':
         specifier: workspace:*
         version: link:../../fleet/browser
@@ -2156,6 +2165,9 @@ importers:
         specifier: workspace:*
         version: link:../../kernel/store
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/kernel-credentials':
         specifier: workspace:*
         version: link:../../kernel/credentials
@@ -3247,9 +3259,6 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
-      '@civicsmith/intake-capture':
-        specifier: workspace:*
-        version: link:../../intake/capture
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
@@ -3323,6 +3332,9 @@ importers:
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
@@ -3410,6 +3422,9 @@ importers:
       '@civicsmith/world-analysis':
         specifier: workspace:*
         version: link:../../../tools/world-analysis
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../../../tools/world-capture
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms
@@ -4615,6 +4630,9 @@ importers:
         specifier: workspace:*
         version: link:../../substrate/entities
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
@@ -6093,9 +6111,6 @@ importers:
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
-      '@civicsmith/intake-capture':
-        specifier: workspace:*
-        version: link:../../intake/capture
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
@@ -6111,9 +6126,6 @@ importers:
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
-      '@civicsmith/intake-withholding':
-        specifier: workspace:*
-        version: link:../../intake/withholding
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
@@ -6222,6 +6234,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../../../tools/world-capture
       '@civicsmith/world-published':
         specifier: workspace:*
         version: link:../../../tools/world-published
@@ -6300,6 +6315,9 @@ importers:
         specifier: workspace:*
         version: link:../watches
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
@@ -6409,9 +6427,6 @@ importers:
       '@civicsmith/found-html-capture':
         specifier: workspace:*
         version: link:../../found/html-capture
-      '@civicsmith/intake-capture':
-        specifier: workspace:*
-        version: link:../../intake/capture
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
@@ -6467,6 +6482,9 @@ importers:
         specifier: workspace:*
         version: link:../../substrate/time
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
@@ -6479,6 +6497,9 @@ importers:
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
@@ -6542,6 +6563,9 @@ importers:
       '@civicsmith/world-analysis':
         specifier: workspace:*
         version: link:../../../tools/world-analysis
+      '@civicsmith/world-capture':
+        specifier: workspace:*
+        version: link:../../../tools/world-capture
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms
@@ -7599,6 +7623,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
@@ -8978,6 +9005,19 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  tools/clock:
+    dependencies:
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../packages/kernel/store
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   tools/template:
     dependencies:
       '@civicsmith/intake-capture':
@@ -9156,6 +9196,9 @@ importers:
 
   tools/world:
     dependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../clock
       '@civicsmith/intake-acquisition':
         specifier: workspace:*
         version: link:../../packages/intake/acquisition

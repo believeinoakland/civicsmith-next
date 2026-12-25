@@ -23,6 +23,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { idText, memberText, NAME_MAX, pageLimit, text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { MONEY_SET, PROPOSAL, SET_ACT } from "./tables.ts";
+import { field, tells, textTold, timeFault } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -92,11 +93,12 @@ export async function createSetRun(
   const args = parseCreateSet(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  if (!oneOf(SET_PURPOSES, args.value.purpose)) return refuse("vocabulary_unknown");
+  if (!oneOf(SET_PURPOSES, args.value.purpose)) return refuse("vocabulary_unknown", tells(field("purpose")));
   const purpose: SetPurpose = args.value.purpose;
   const label = memberText(args.value.label, NAME_MAX);
   const reason = memberText(args.value.reason);
-  if (label === null || reason === null) return refuse("text_malformed");
+  if (label === null) return refuse("text_malformed", textTold("label", args.value.label, NAME_MAX));
+  if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   let concerns: EntityId | null = null;
   if (purpose === "attribution") {
     if (args.value.concerns !== null && !entityOf(state.entities, ctx, args.value.concerns).ok)
@@ -165,13 +167,13 @@ export async function actInSetRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const set = setRow(state, args.value.set);
   if (set === null) return refuse("set_unknown");
   const fact = seenRow(state, ctx, args.value.fact);
   if (fact === null) return refuse("fact_unknown");
   const act = args.value.act;
-  if (act !== "include" && act !== "exclude") return refuse("vocabulary_unknown");
+  if (act !== "include" && act !== "exclude") return refuse("vocabulary_unknown", tells(field("act")));
   const latest = latestActs(state, null, text(set.id)).get(text(fact.id));
   if (latest !== undefined && latest.act === act) return refuse("act_standing");
   return inTransaction(state, ctx, (tx) => accept(holdAct(state, tx, ctx, text(set.id), text(fact.id), act, reason)));
@@ -224,7 +226,7 @@ export async function readSetRun(
   let at: Instant | null = null;
   if (args.value.at !== null) {
     const parsed = parseInstant(args.value.at);
-    if (!parsed.ok) return refuse("period_malformed");
+    if (!parsed.ok) return refuse("period_malformed", tells(timeFault("date_invalid")));
     at = parsed.value;
   }
   return accept(setView(state, ctx, set, at));
@@ -242,7 +244,7 @@ export async function setsOfRun(
   const { concerns, focus, purpose, after } = args.value;
   const limit = pageLimit(args.value.limit);
   if (limit === null || (concerns !== null && focus !== null)) return refuse("arguments_malformed");
-  if (purpose !== null && !oneOf(SET_PURPOSES, purpose)) return refuse("vocabulary_unknown");
+  if (purpose !== null && !oneOf(SET_PURPOSES, purpose)) return refuse("vocabulary_unknown", tells(field("purpose")));
   if (after !== null && idText(after) === null) return refuse("position_malformed");
   let rows: readonly Row[];
   if (concerns !== null) {

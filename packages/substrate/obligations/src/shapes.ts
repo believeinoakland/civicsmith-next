@@ -56,19 +56,11 @@ export function stringsIn(value: unknown, out: string[] = [], depth = 0): string
 }
 
 /** The keys, anywhere in a value from outside, that name an amount: an obligation never holds one. */
-const AMOUNT_KEYS: ReadonlySet<string> = new Set([
-  "amount",
-  "amounts",
-  "sum",
-  "total",
-  "figure",
-  "value_amount",
-  "as_read",
-  "currency",
-]);
+const AMOUNT_KEYS = ["amount", "amounts", "sum", "total", "figure", "value_amount", "as_read", "currency"] as const;
+export type AmountKey = (typeof AMOUNT_KEYS)[number];
 
 /** The first key in a value from outside that names an amount, or `null`. */
-export function amountKey(value: unknown, depth = 0): string | null {
+export function amountKey(value: unknown, depth = 0): AmountKey | null {
   if (depth > DEPTH_MAX) return null;
   if (Array.isArray(value)) {
     for (const item of value) {
@@ -79,8 +71,7 @@ export function amountKey(value: unknown, depth = 0): string | null {
   }
   if (!isObject(value)) return null;
   for (const [key, item] of Object.entries(value)) {
-    if (AMOUNT_KEYS.has(key)) return key;
-    const found = amountKey(item, depth + 1);
+    const found = AMOUNT_KEYS.find((one) => one === key) ?? amountKey(item, depth + 1);
     if (found !== null) return found;
   }
   return null;

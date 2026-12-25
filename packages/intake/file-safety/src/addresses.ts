@@ -6,13 +6,13 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Receipt, receiptsOf } from "@civicsmith/kernel-provenance";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ThreatReason } from "../contract.ts";
-import { type FileRow, isHeld, rowOf } from "./files.ts";
+import { alteredSince, type FileRow, isHeld, rowOf } from "./files.ts";
 import { note } from "./notes.ts";
 import { count, runIn, type SafetyState } from "./state.ts";
 import { ADDRESS, FILE } from "./tables.ts";
 import { type ToolRow, toolsOn } from "./tool-rows.ts";
 import { sendTo } from "./tools.ts";
-import { HOUR, WEEK } from "./values.ts";
+import { DAY, HOUR, WEEK } from "./values.ts";
 
 /** What a tool last said of an address: that it lists it, or does not; or why it could not be asked. */
 type Says = "listed" | "not_listed" | "unchecked";
@@ -90,7 +90,7 @@ export async function lookUp(state: SafetyState, ctx: CallContext, row: FileRow)
   for (const tool of toolsOn(state, "web-reputation"))
     for (const address of addresses) missed = !(await lookOne(state, ctx, row, tool, address)) || missed;
   state.write(null, (tx) => {
-    const due = state.now() + (missed ? HOUR : WEEK);
+    const due = state.now() + (missed ? HOUR : alteredSince(state, row.document, row.file) !== null ? DAY : WEEK);
     runIn(tx, sql`UPDATE ${FILE} SET look_due = ${due} WHERE document = ${row.document} AND file = ${row.file}`);
     // Told once, however often its addresses are listed and taken off again.
     if (sourceRisk(state, ctx, row) === "address_listed")

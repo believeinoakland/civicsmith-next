@@ -9,14 +9,17 @@ import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptThemeProposal,
+  assertConnection,
   connectionKinds,
   declareTheme,
+  editSystemRule,
   placeInTheme,
   proposeForTheme,
   readTheme,
   setAsideThemeProposal,
   THEME_PLACEMENT_WORK,
   themes,
+  withdrawConnection,
   withdrawFromTheme,
 } from "../../contract.ts";
 import { act, actor, capture, onPage, refusedWith, value, type World, world } from "./support.ts";
@@ -56,6 +59,42 @@ export const Cases = casesObject({
       refusedWith(await act(w, declareTheme, { name: "Ideas", test: "a test" }, ctx), "not_a_member");
     refusedWith(await act(w, declareTheme, { name: "Ideas", test: "a test" }, w.ctx.assistant), "assistant_fenced");
     refusedWith(await act(w, declareTheme, { name: "Ideas" }), "arguments_malformed");
+  },
+
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  "a refusal of a text says which it is, and of one past its limit its size and the limit, never the text": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const theme = await declared(w);
+    const target = onPage(capture(w), 1);
+    const refusal = async (outcome: ReturnType<typeof act>, field: string, size?: number, bound?: number) =>
+      assert.deepEqual(await outcome, {
+        ok: false,
+        code: "text_malformed",
+        facts: [
+          { name: "field", code: field },
+          ...(size === undefined
+            ? []
+            : [
+                { name: "size", value: size },
+                { name: "bound", value: bound },
+              ]),
+        ],
+      });
+    const long = "x".repeat(4001);
+    await refusal(act(w, declareTheme, { name: " ", test: "a test" }), "theme_name");
+    await refusal(act(w, declareTheme, { name: ` ${"x".repeat(201)} `, test: "a test" }), "theme_name", 201, 200);
+    await refusal(act(w, declareTheme, { name: "Ideas", test: long }), "theme_test", 4001, 4000);
+    await refusal(act(w, placeInTheme, { theme: theme.id, target, note: long }), "theme_note", 4001, 4000);
+    value(await act(w, placeInTheme, { theme: theme.id, target, note: null }));
+    await refusal(act(w, withdrawFromTheme, { theme: theme.id, target, reason: long }), "reason", 4001, 4000);
+    const ends = { from: target.document, to: capture(w), nature: "referential" };
+    await refusal(act(w, assertConnection, { ...ends, basis: "" }), "basis");
+    const connection = value(await act(w, assertConnection, { ...ends, basis: "Both name it." })).written.id;
+    await refusal(act(w, withdrawConnection, { connection, reason: long }), "reason", 4001, 4000);
+    const rule = { rule: "pair", enabled: true, pairBound: 1000, revises: 1, reason: "" };
+    await refusal(act(w, editSystemRule, rule), "reason");
   },
 
   // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is

@@ -3,12 +3,15 @@
 // where no year can be read, held with its period undetermined, stating why, and read afresh at every read.
 // The period is never the date the money moved, which is the event's.
 import { bounds, type DateTime, fiscalPeriod, type Jurisdiction, type Validity } from "@civicsmith/found-civil-time";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Refused } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type { AccountingPeriod, FiscalYearUnread } from "../contract.ts";
+import { refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberText, NAME_MAX } from "./shapes.ts";
 import type { MoneyState } from "./state.ts";
+import { fault, field, tells, textTold, timeFault } from "./told.ts";
 
 /** A period as held: as answered, with the first instant it covers and the first after it (`null` at an open end). */
 export type HeldPeriod = {
@@ -17,24 +20,35 @@ export type HeldPeriod = {
   readonly end: string | null;
 };
 
-type Refusal = "period_malformed" | "entity_unknown" | "arguments_malformed";
+type Refusal = Refused<"period_malformed" | "entity_unknown" | "arguments_malformed", OffendingItems>;
+
+const malformed = (...why: readonly RefusalFact[]) => refuse("period_malformed", tells(...why));
 
 const PRECISIONS: ReadonlySet<string> = new Set(["day", "minute", "second", "edtf"]);
 
+/** The first instant a date-time covers and the first after it, each `null` at an open end. */
+type Span = { readonly start: string | null; readonly end: string | null };
+
+type TimeFault = Extract<ReturnType<typeof bounds>, { readonly refused: unknown }>["refused"];
+
 /** The instants a date-time covers, or `null` where `found/civil-time` refuses it. */
-export function spanOf(dt: DateTime): { readonly start: string | null; readonly end: string | null } | null {
+export function spanOf(dt: DateTime): Span | null {
   const span = bounds(dt);
   if ("refused" in span) return null;
   return { start: span.earliest, end: span.latest };
 }
 
-/** A date-time from outside, or `null`. */
-function dateTime(value: unknown): DateTime | null {
-  if (!isObject(value) || !keysAre(value, ["value", "precision", "zone"])) return null;
+/** A date-time from outside with the instants it covers, or `found/civil-time`'s code for what is wrong with it. */
+function dateTime(value: unknown): { readonly dt: DateTime; readonly given: Span } | TimeFault {
+  if (!isObject(value) || !keysAre(value, ["value", "precision", "zone"])) return "date_invalid";
   const { value: v, precision, zone } = value;
-  if (typeof v !== "string" || typeof precision !== "string" || typeof zone !== "string") return null;
-  if (!PRECISIONS.has(precision) || v.length === 0 || v.length > 64) return null;
-  return { value: v, precision: precision as DateTime["precision"], zone };
+  if (typeof zone !== "string") return "zone_invalid";
+  if (typeof v !== "string" || typeof precision !== "string") return "date_invalid";
+  if (!PRECISIONS.has(precision) || v.length === 0 || v.length > 64) return "date_invalid";
+  const dt: DateTime = { value: v, precision: precision as DateTime["precision"], zone };
+  const span = bounds(dt);
+  if ("refused" in span) return span.refused;
+  return { dt, given: { start: span.earliest, end: span.latest } };
 }
 
 /** A fiscal year as `found/civil-time` reads it: its first day and how a year is named, with the label's template. */
@@ -118,21 +132,20 @@ function placeLabel(label: string, year: FiscalYear, zone: string): { start: str
  *  placed by that body's fiscal year in the profiles, whatever the team states; one naming no body by the team's own
  *  statement where it states one, else by the fiscal year the team's profiles agree on; where no year can be read, it
  *  is held undetermined, stating why. Its period is the band of its days in the period's zone, else the
- *  jurisdiction's. Where both are stated and the label is placed they must name the same span. */
+ *  jurisdiction's. Where both are stated and the label is placed they must name the same span. A refusal tells which of
+ *  the date, the zone and the label is wrong, and how. */
 // canon:cypkr2 — Period, of an amount
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 export function readPeriod(state: MoneyState, ctx: CallContext, value: unknown): HeldPeriod | Refusal {
-  if (!isObject(value) || !keysAre(value, [], ["period", "fiscal"])) return "arguments_malformed";
+  if (!isObject(value) || !keysAre(value, [], ["period", "fiscal"])) return refuse("arguments_malformed");
   const givenPeriod = value.period ?? null;
   const givenFiscal = value.fiscal ?? null;
-  if (givenPeriod === null && givenFiscal === null) return "period_malformed";
-  const dt = givenPeriod === null ? null : dateTime(givenPeriod);
-  if (givenPeriod !== null && dt === null) return "period_malformed";
-  const given = dt === null ? null : spanOf(dt);
-  if (dt !== null && given === null) return "period_malformed";
-  if (givenFiscal === null && dt !== null && given !== null)
-    return { period: { period: dt, fiscal: null } as AccountingPeriod, start: given.start, end: given.end };
-  return readFiscal(state, ctx, dt, given, givenFiscal);
+  if (givenPeriod === null && givenFiscal === null) return malformed(fault("period_unstated"));
+  const read = givenPeriod === null ? null : dateTime(givenPeriod);
+  if (typeof read === "string") return malformed(timeFault(read));
+  if (givenFiscal === null && read !== null)
+    return { period: { period: read.dt, fiscal: null } as AccountingPeriod, ...read.given };
+  return readFiscal(state, ctx, read?.dt ?? null, read?.given ?? null, givenFiscal);
 }
 
 /** A fiscal label placed under the year read for it now, with the span it covers in the zone; or why its year cannot
@@ -161,26 +174,28 @@ function readFiscal(
   state: MoneyState,
   ctx: CallContext,
   dt: DateTime | null,
-  given: { readonly start: string | null; readonly end: string | null } | null,
+  given: Span | null,
   givenFiscal: unknown,
 ): HeldPeriod | Refusal {
-  if (!isObject(givenFiscal) || !keysAre(givenFiscal, ["label", "body"])) return "arguments_malformed";
+  if (!isObject(givenFiscal) || !keysAre(givenFiscal, ["label", "body"])) return refuse("arguments_malformed");
   const label = memberText(givenFiscal.label, NAME_MAX);
   const bodyId = givenFiscal.body === null ? null : idText(givenFiscal.body);
-  if (label === null || (givenFiscal.body !== null && bodyId === null)) return "period_malformed";
-  if (!/\d{4}/.test(label)) return "period_malformed";
+  if (label === null) return refuse("period_malformed", textTold("fiscal_label", givenFiscal.label, NAME_MAX));
+  if (givenFiscal.body !== null && bodyId === null) return malformed(field("fiscal_body"));
+  if (!/\d{4}/.test(label)) return malformed(fault("label_yearless"));
   const body = bodyId === null ? null : entityOf(state.entities, ctx, bodyId);
-  if (body !== null && !body.ok) return "entity_unknown";
+  if (body !== null && !body.ok) return refuse("entity_unknown");
   const zone = dt?.zone ?? state.zone();
-  if (zone === null) return "period_malformed";
+  if (zone === null) return malformed(fault("team_zone_unstated"));
   const fiscal = { label, body: body === null ? null : (body.value.id as EntityId) };
   const placed = placeFiscal(state, body === null ? null : [body.value.label, ...body.value.aliases], label, zone);
-  if (placed === null) return "period_malformed";
+  if (placed === null) return malformed(fault("label_outside_year"));
   if ("why" in placed)
     return dt !== null && given !== null
       ? { period: { period: dt, fiscal, undetermined: placed } as AccountingPeriod, ...given }
       : { period: { period: null, fiscal, undetermined: placed } as AccountingPeriod, start: null, end: null };
-  if (given !== null && (given.start !== placed.start || given.end !== placed.end)) return "period_malformed";
+  if (given !== null && (given.start !== placed.start || given.end !== placed.end))
+    return malformed(fault("label_other_time"));
   return { period: { period: dt ?? placed.period, fiscal } as AccountingPeriod, start: placed.start, end: placed.end };
 }
 

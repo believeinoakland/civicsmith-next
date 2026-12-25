@@ -22,6 +22,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { canonical, idText, isObject, isWords, memberText, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
 import { OBLIGATION, RUN, VERSION } from "./tables.ts";
+import { textTold } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -63,7 +64,7 @@ export async function judgeForWrite(
   before: ObligationVersion | null = null,
 ): Promise<Outcome<Judged, FieldCode | CitationCode, OffendingItems>> {
   const fence = hypothesisFence(state, words);
-  if (fence !== null) return refuse(fence);
+  if (fence !== null) return fence;
   const judged = await judgeFields(state, ctx, value);
   if (!judged.ok) return judged;
   const focus = judged.value.focus;
@@ -131,7 +132,7 @@ export async function declareRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const clause = memberText(args.value.clause);
-  if (clause === null) return refuse("text_malformed");
+  if (clause === null) return refuse("text_malformed", textTold("clause_named", args.value.clause));
   const judged = await judgeForWrite(state, ctx, args.value.fields, [clause]);
   if (!judged.ok) return judged;
   const held = inTransaction(state, ctx, (tx) => accept(holdObligation(state, tx, ctx, judged.value, clause, null)));
@@ -155,7 +156,7 @@ export async function reviseRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const changes = args.value.changes;
   if (!isObject(changes) || Object.keys(changes).some((key) => !(FIELD_KEYS as readonly string[]).includes(key)))
     return refuse("arguments_malformed");
@@ -208,7 +209,7 @@ export async function withdrawRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const held = seenHeld(state, ctx, args.value.obligation);
   if (held === null) return refuse("obligation_unknown");
   if (withdrawalOf(held.row) !== null) return refuse("obligation_withdrawn");
