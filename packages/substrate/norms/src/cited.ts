@@ -12,8 +12,7 @@ import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { canonical, json } from "./shapes.ts";
 import type { NormsState } from "./state.ts";
-import { PLACE_UNDETERMINED, PROPOSAL } from "./tables.ts";
-import { decidedBy, type ProposalDecided, type Taking } from "./uptake.ts";
+import { PLACE_UNDETERMINED } from "./tables.ts";
 
 /** What the record judged of each passage, by the passage: the version of its document judged, and the bound at which
  *  whether that version holds it went unchecked, or `null`. */
@@ -117,32 +116,20 @@ export type Ready<T, Codes extends string, D extends object = Record<never, neve
 
 /** Runs an act that cites: judges it, asks the record of its passages, then judges it again and writes it with nothing
  *  between, so what changed during the wait (a norm superseded, a fact withdrawn, a document revised, the proposal
- *  taken up) is seen. A document revised meanwhile is asked of again, so what is written was judged on the version it
- *  is written from. */
+ *  decided) is seen. A document revised meanwhile is asked of again, so what is written was judged on the version it
+ *  is written from. Of a proposal being taken up, `open` is asked before each judging. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-export async function acted<T, Codes extends string, D extends object>(
+export async function acted<T, Codes extends string, D extends object, K extends string = never>(
   state: NormsState,
   ctx: CallContext,
-  taking: null,
-  judge: () => Ready<T, Codes, D>,
-): Promise<Outcome<T, Codes | C.CitationRefused, D>>;
-export async function acted<T, Codes extends string, D extends object>(
-  state: NormsState,
-  ctx: CallContext,
-  taking: Taking | null,
-  judge: () => Ready<T, Codes, D>,
-): Promise<Outcome<T, Codes | C.CitationRefused | ProposalDecided, D>>;
-export async function acted<T, Codes extends string, D extends object>(
-  state: NormsState,
-  ctx: CallContext,
-  taking: Taking | null,
-  judge: () => Ready<T, Codes, D>,
-): Promise<Outcome<T, Codes | C.CitationRefused | ProposalDecided, D>> {
+  taking: Pick<C.NormTaking<K>, "open"> | null,
+  judge: () => Ready<T, Codes | K, D>,
+): Promise<Outcome<T, Codes | K | C.CitationRefused, D>> {
   // A proposal another member decided in the wait is told as such, before what their act changed can refuse this one.
   // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
-  const judgeNow = (): Ready<T, Codes | ProposalDecided, D> => {
-    const already = taking === null ? null : decided(state, taking.id);
-    return already === null ? judge() : (refuse(already) as Outcome<never, ProposalDecided, D>);
+  const judgeNow = (): Ready<T, Codes | K, D> => {
+    const already = taking?.open() ?? null;
+    return already === null ? judge() : (refuse(already) as Outcome<never, K, object> as Outcome<never, K, D>);
   };
   const judged: Judged = new Map();
   for (;;) {
@@ -164,12 +151,20 @@ export async function acted<T, Codes extends string, D extends object>(
   }
 }
 
-function decided(state: NormsState, id: string): ProposalDecided | null {
-  const [row] = state.rows(sql`SELECT adopted_as, aside_by FROM ${PROPOSAL} WHERE id = ${id}`);
-  return row === undefined ? null : decidedBy(row);
+/** Marks the proposal being taken up, where one is, with the id the act made, and answers what was made. It is run last
+ *  in the act's own transaction, so its refusal, or its throw, undoes the act whole. */
+// canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+export function marked<T, K extends string>(
+  tx: Transaction,
+  taking: C.NormTaking<K> | null,
+  id: C.NormId | C.FactId,
+  made: T,
+): Outcome<T, K> {
+  const mark = taking?.mark(tx, id) ?? null;
+  return mark === null || mark.ok ? accept(made) : (refuse(mark.code) as Outcome<never, K>);
 }
 
-/** Holds the passages of a norm, a fact or a proposal whose place could not be told; nothing where there are none. */
+/** Holds the passages of a norm or a fact whose place could not be told; nothing where there are none. */
 export function holdUndetermined(tx: Transaction, subject: string, passages: C.PlaceUndetermined): void {
   if (passages.length === 0) return;
   const appended = append(tx, PLACE_UNDETERMINED, { subject, passages: canonical(passages) });

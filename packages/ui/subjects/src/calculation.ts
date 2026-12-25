@@ -138,7 +138,7 @@ function againstTarget({ target }: Calculation): ViewPart {
           called(" · "),
           reading.binds === false
             ? said("screen.calculation.target-benchmark")
-            : undetermined(said(codeWord("norms", reading.why))),
+            : undetermined(said(codeWord("norm-binding", reading.why))),
         ),
     called(" · "),
     link(standardAt(norm), said("screen.calculation.the-target")),

@@ -1,103 +1,101 @@
-// The kind-blind reads of norms: one norm with its portions, forces and whom it binds; a norm, a portion and a page of
-// norms for the layers; a page of norms by filters, in force on a date where asked; and an instrument's versions. Each
+// The kind-blind reads of norms: a norm, its portions, its provisions' forces and the days it was recorded as known in
+// force, whether it is a measure, and a page of norms, for the layers and the packages above; a page of norms by
+// filters, in force on a date where asked; an instrument's versions; and what a norm's short name is made of. Each
 // answers only the norms the call may see, and counts no other.
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { CitedPassage, PositionMalformed } from "@civicsmith/substrate-entities";
+import type { PositionMalformed } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { whomOf } from "./binding.ts";
-import { parseNormArgs, parseNormsIn, parseVersionsOf } from "./declare.ts";
+import { NAMES_MAX, parseNamesOfNorms, parseNormsIn, parseVersionsOf } from "./declare.ts";
 import { forceFrom, knownFrom } from "./facts.ts";
 import { inForceOf, versionRows } from "./inforce.ts";
 import {
   forceSeen,
   heldText,
+  kindOf,
+  knownSeen,
   normFrom,
   portionFrom,
   portionRow,
   portionSeen,
+  successorOf,
   textReadable,
   withNewer,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
-import { calendarDate, json, text, within } from "./shapes.ts";
+import { calendarDate, json, text } from "./shapes.ts";
 import { NormsState } from "./state.ts";
 import { FORCE, KNOWN, PORTION } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
-/** The norm's portions the call may see, by `portionSeen`. */
-function portionsOf(state: NormsState, ctx: CallContext, norm: Row): C.HeldPortion[] {
-  return state
-    .rows(sql`SELECT * FROM ${PORTION} WHERE norm = ${text(norm.id)} ORDER BY write_order`)
-    .filter((one) => portionSeen(state, ctx, norm, one))
-    .map((one) => portionFrom(state, ctx, one));
-}
-
-/** The norm's provisions' forces the call may see, by `forceSeen`, withdrawn ones marked. */
-const forcesFrom = (state: NormsState, ctx: CallContext, norm: Row): C.ProvisionForce[] =>
-  state
-    .rows(sql`SELECT * FROM ${FORCE} WHERE norm = ${text(norm.id)} ORDER BY write_order`)
-    .filter((one) => forceSeen(state, ctx, norm, one))
-    .map((one) => forceFrom(state, ctx, one));
-
-/** The days through which the norm was recorded as known in force, the latest first, withdrawn ones marked. One whose
- *  source the call may not see is left out, as `inForceAt` rests on none of them; so is one whose source lies in the
- *  norm's own text, where that is kept from the caller. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-// canon:zpzwpr — A member may record that a held version is known to be in force through a date
-function knownOf(state: NormsState, ctx: CallContext, norm: Row): C.KnownThrough[] {
-  const kept = textReadable(state, ctx, text(norm.kind), json(norm.detail)) ? null : heldText(norm);
-  return state
-    .rows(sql`SELECT * FROM ${KNOWN} WHERE norm = ${text(norm.id)} ORDER BY through DESC, write_order DESC`)
-    .filter((one) => {
-      const source = json<CitedPassage>(one.source);
-      return state.sees(ctx, source.document) && (kept === null || !within(source, kept));
-    })
-    .map((one) => knownFrom(state, ctx, one));
-}
-
-/** A norm with its portions, its provisions' forces (withdrawn ones marked), whom it binds, and the days through which
- *  it was recorded as known in force. */
-// canon:rf0twj — Every read of a norm carries who declared it and when
-// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
-// canon:qczjb6 — What members read of a norm
-export async function readNormRun(
-  state: NormsState,
-  ctx: CallContext,
-  given: unknown,
-): Answer<C.NormRead, C.ArgumentsMalformed | C.NormUnknown> {
-  const args = parseNormArgs(given);
-  if (!args.ok) return args;
-  const row = state.normRow(ctx, args.value.norm);
-  if (row === null) return refuse("norm_unknown");
-  const norm = await withNewer(state, ctx, row, normFrom(state, ctx, row));
-  return accept({
-    norm,
-    portions: portionsOf(state, ctx, row),
-    forces: forcesFrom(state, ctx, row),
-    whom: whomOf(state, ctx, row),
-    knownThrough: knownOf(state, ctx, row),
-  });
-}
-
-export function normOf(norms: C.Norms, ctx: CallContext, norm: C.NormId): Outcome<C.Norm, C.NormUnknown> {
-  const state = NormsState.of(norms).serve();
-  const row = state.normRow(ctx, norm);
-  return row === null ? refuse("norm_unknown") : accept(normFrom(state, ctx, row));
-}
-
-export function forcesOf(
+/** Answers from the norm's row where the call may see the norm, and refuses where it may not. */
+function ofNorm<T>(
   norms: C.Norms,
   ctx: CallContext,
   norm: C.NormId,
-): Outcome<readonly C.ProvisionForce[], C.NormUnknown> {
+  answer: (state: NormsState, row: Row) => T,
+): Outcome<T, C.NormUnknown> {
   const state = NormsState.of(norms).serve();
   const row = state.normRow(ctx, norm);
-  return row === null ? refuse("norm_unknown") : accept(forcesFrom(state, ctx, row));
+  return row === null ? refuse("norm_unknown") : accept(answer(state, row));
 }
+
+export const normOf = (norms: C.Norms, ctx: CallContext, norm: C.NormId): Outcome<C.Norm, C.NormUnknown> =>
+  ofNorm(norms, ctx, norm, (state, row) => normFrom(state, ctx, row));
+
+// canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+export async function withNewerCaptures(
+  norms: C.Norms,
+  ctx: CallContext,
+  norm: C.NormId,
+): Promise<Outcome<C.Norm, C.NormUnknown>> {
+  const held = ofNorm(norms, ctx, norm, (state, row) => withNewer(state, ctx, row, normFrom(state, ctx, row)));
+  return held.ok ? accept(await held.value) : held;
+}
+
+/** The norm's portions the call may see, by `portionSeen`. */
+export const portionsOf = (
+  norms: C.Norms,
+  ctx: CallContext,
+  norm: C.NormId,
+): Outcome<readonly C.HeldPortion[], C.NormUnknown> =>
+  ofNorm(norms, ctx, norm, (state, held) =>
+    state
+      .rows(sql`SELECT * FROM ${PORTION} WHERE norm = ${norm} ORDER BY write_order`)
+      .filter((one) => portionSeen(state, ctx, held, one))
+      .map((one) => portionFrom(state, ctx, one)),
+  );
+
+/** The norm's provisions' forces the call may see, by `forceSeen`, withdrawn ones marked. */
+export const forcesOf = (
+  norms: C.Norms,
+  ctx: CallContext,
+  norm: C.NormId,
+): Outcome<readonly C.ProvisionForce[], C.NormUnknown> =>
+  ofNorm(norms, ctx, norm, (state, held) =>
+    state
+      .rows(sql`SELECT * FROM ${FORCE} WHERE norm = ${norm} ORDER BY write_order`)
+      .filter((one) => forceSeen(state, ctx, held, one))
+      .map((one) => forceFrom(state, ctx, one)),
+  );
+
+/** The days through which the norm was recorded as known in force that the call may see, by `knownSeen`, the latest
+ *  first, withdrawn ones marked. */
+// canon:zpzwpr — A member may record that a held version is known to be in force through a date
+export const knownThroughOf = (
+  norms: C.Norms,
+  ctx: CallContext,
+  norm: C.NormId,
+): Outcome<readonly C.KnownThrough[], C.NormUnknown> =>
+  ofNorm(norms, ctx, norm, (state, held) =>
+    state
+      .rows(sql`SELECT * FROM ${KNOWN} WHERE norm = ${norm} ORDER BY through DESC, write_order DESC`)
+      .filter((one) => knownSeen(state, ctx, held, one))
+      .map((one) => knownFrom(state, ctx, one)),
+  );
 
 export function portionOf(
   norms: C.Norms,
@@ -212,3 +210,34 @@ export async function versionsOfRun(
   if (!args.ok) return args;
   return accept(versionRows(state, ctx, args.value.instrument).map((row) => normFrom(state, ctx, row)));
 }
+
+/** What each id's short name is made of, or `null` where it names no norm the call may see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export async function namesOfNormsRun(
+  state: NormsState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<readonly { readonly id: string; readonly name: C.NormName | null }[], C.ArgumentsMalformed> {
+  const args = parseNamesOfNorms(given);
+  if (!args.ok) return args;
+  if (args.value.ids.length > NAMES_MAX) return refuse("arguments_malformed");
+  return accept(
+    args.value.ids.map((id) => {
+      const row = state.normRow(ctx, id);
+      const superseded = successorOf(state, ctx, id) !== null;
+      return { id, name: row === null ? null : { kind: kindOf(row), citation: text(row.citation), superseded } };
+    }),
+  );
+}
+
+/** Whether the norm is a measure for the caller: its text held, and every passage of it one the caller may read. */
+// canon:3by4rc — Measure
+// canon:rp75ea — A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first
+export const isMeasure = (norms: C.Norms, ctx: CallContext, norm: C.NormId): Outcome<C.Measure, C.NormUnknown> =>
+  ofNorm(norms, ctx, norm, (state, row): C.Measure => {
+    const held = heldText(row);
+    if (held === null) return { measure: false, why: "text_not_held" };
+    const readable =
+      textReadable(state, ctx, text(row.kind), json(row.detail)) && held.every((one) => state.sees(ctx, one.document));
+    return readable ? { measure: true } : { measure: false, why: "text_unread" };
+  });

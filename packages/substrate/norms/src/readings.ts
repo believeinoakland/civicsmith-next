@@ -3,18 +3,15 @@
 import { type OwnerReadings, SAYS_NOTHING } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";
 import {
-  ADOPTION,
-  BENCHMARK,
+  CHANGE,
   DETAIL_NAMES,
   FACT,
   FORCE,
-  IMPOSITION,
   KNOWN,
   NORM,
   OVERRIDE,
   PLACE_UNDETERMINED,
   PORTION,
-  PROPOSAL,
   RELATION,
   WITHDRAWAL,
 } from "./tables.ts";
@@ -29,14 +26,11 @@ export const NORMS_READINGS: OwnerReadings = Object.freeze({
     [FORCE.name]: SAYS_NOTHING,
     [RELATION.name]: SAYS_NOTHING,
     [OVERRIDE.name]: SAYS_NOTHING,
-    [ADOPTION.name]: SAYS_NOTHING,
-    [IMPOSITION.name]: SAYS_NOTHING,
-    [BENCHMARK.name]: SAYS_NOTHING,
     [KNOWN.name]: SAYS_NOTHING,
     [WITHDRAWAL.name]: SAYS_NOTHING,
-    [PROPOSAL.name]: SAYS_NOTHING,
     [DETAIL_NAMES.name]: SAYS_NOTHING,
     [PLACE_UNDETERMINED.name]: SAYS_NOTHING,
+    [CHANGE.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

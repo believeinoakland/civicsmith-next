@@ -20,11 +20,9 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
-import { SOURCES_ITEMS } from "@civicsmith/intake-inbox";
 import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
-import { SOURCES_PACKAGE, startSources } from "@civicsmith/intake-sources";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
 import { CAPTURE_ITEMS, registerRestingReader } from "@civicsmith/intake-withholding";
 import {
@@ -94,14 +92,7 @@ import {
   startInquiry,
 } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, registerAuthority, registerEntityReader, startLooks } from "@civicsmith/slice-looks";
-import { PUBLICATION_PACKAGE, startPublication } from "@civicsmith/slice-publication";
 import { citedReader, purposeWordsReader, questionCheck, restingReader } from "@civicsmith/slice-question-reading";
-import {
-  ANALYSIS_PACKAGE,
-  ANALYSIS_WORK_KINDS,
-  registerHypothesisTest as registerAnalysisHypothesisTest,
-  startAnalysis,
-} from "@civicsmith/substrate-analysis";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, entitySeen, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
@@ -136,7 +127,10 @@ import {
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { ANALYSIS_FAMILY, startAnalysisFamily } from "@civicsmith/world-analysis";
 import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
+import { PUBLISHED_FAMILY, startPublishedFamily } from "@civicsmith/world-published";
+import { SOURCES_FAMILY, startSourcesFamily } from "@civicsmith/world-sources";
 import {
   type ActionReader,
   STEP_WORK,
@@ -186,10 +180,10 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
     ...NORMS_FAMILY,
     POLICIES_PACKAGE,
     OBLIGATIONS_PACKAGE,
-    ANALYSIS_PACKAGE,
+    ...ANALYSIS_FAMILY,
     ORGANISATIONS_PACKAGE,
-    PUBLICATION_PACKAGE,
-    SOURCES_PACKAGE,
+    ...PUBLISHED_FAMILY,
+    ...SOURCES_FAMILY,
   ].map(({ name }) => name),
 };
 
@@ -406,6 +400,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ),
   );
   const schedulerOf = (declaration: PackageDeclaration) => value(bindSchedulerPackage(scheduler, declaration));
+  /** What each starter of a family binds for a package of it. */
+  const holds = (of: PackageDeclaration) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) });
   const contribute = (ctx: CallContext) =>
     ctx.class === "interface" && ctx.session !== null && !here.idle.has(ctx.caller);
   const sight = (ctx: CallContext, project: Id<string>) =>
@@ -710,28 +706,21 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   value(registerPassageReader(record, passageReader(contents)));
-  const sources = value(
-    startSources({
-      store: bound(SOURCES_PACKAGE),
-      waiting: waitingFiles(capturing),
-      forgetWaiting: () => undefined,
-      ops: holdOf(SOURCES_PACKAGE),
-      record: corpus(SOURCES_PACKAGE),
-      scheduler: schedulerOf(SOURCES_PACKAGE),
-      items: value(bindItemPackage(catalog, SOURCES_PACKAGE.name, [...SOURCES_ITEMS])),
-      provenance,
-      capturing,
-      gathering: capturing,
-      withholding: capturing,
-      secretKey: "a key for knockers' secrets, of these cases alone",
-      contribute,
-      activeMember,
-      owners,
-      demandKnown: () => true,
-      clock,
-      randomness,
-    }),
-  );
+  const { sources } = startSourcesFamily({
+    holds,
+    recordOf: corpus,
+    itemsOf: (of, kinds) => value(bindItemPackage(catalog, of.name, [...kinds])),
+    capture: { capturing, gathering: capturing, withholding: capturing, waitingFiles: waitingFiles(capturing) },
+    forgetWaiting: () => undefined,
+    provenance,
+    secretKey: "a key for knockers' secrets, of these cases alone",
+    contribute,
+    activeMember,
+    owners,
+    demandKnown: () => true,
+    clock,
+    randomness,
+  });
   const never = () => false;
   value(registerTimeHypothesisTest(time, never));
   const money = value(
@@ -829,32 +818,27 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     const last = here.hidden.get(project) ?? here.lastHidden.get(project) ?? null;
     return { hidden: here.hidden.has(project), lastHidden: last as Instant | null };
   };
-  const analysis = value(
-    startAnalysis({
-      store: bound(ANALYSIS_PACKAGE),
-      ops: holdOf(ANALYSIS_PACKAGE),
-      dimension: dimensionOf(ANALYSIS_PACKAGE),
-      record: meaning(ANALYSIS_PACKAGE),
-      scheduler: schedulerOf(ANALYSIS_PACKAGE),
-      work: workOf(ANALYSIS_PACKAGE, ANALYSIS_WORK_KINDS),
-      entities,
-      time,
-      money,
-      organisations,
-      obligations,
-      norms,
-      bindings,
-      policies,
-      jurisdiction,
-      contribute,
-      position,
-      fence,
-      captures: async () => ({ ok: false, code: "capture_unknown" }),
-      sheets: null,
-      clock,
-    }),
-  );
-  value(registerAnalysisHypothesisTest(analysis, never));
+  const { analysis } = startAnalysisFamily({
+    holds,
+    recordOf: meaning,
+    dimensionOf,
+    workOf,
+    entities,
+    time,
+    money,
+    organisations,
+    obligations,
+    norms,
+    bindings,
+    policies,
+    jurisdiction,
+    contribute,
+    position,
+    fence,
+    captures: async () => ({ ok: false, code: "capture_unknown" }),
+    sheets: null,
+    clock,
+  });
   const biasStore = bound(BIAS_PACKAGE);
   const bias = value(
     startBias({
@@ -874,19 +858,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   const publishedFiles = value(openFiles(bucket, filesOf, "published"));
-  const publication = value(
-    startPublication({
-      store: bound(PUBLICATION_PACKAGE),
-      record: value(bindRecordPackage(record, scopes.published, PUBLICATION_PACKAGE, [])),
-      ops: holdOf(PUBLICATION_PACKAGE),
-      scheduler: schedulerOf(PUBLICATION_PACKAGE),
-      files: publishedFiles,
-      clock,
-      team: () => "oakland-team" as TeamSlug,
-      displayName: () => "Oakland Team",
-      projects: owners,
-    }),
-  );
+  const { publication } = startPublishedFamily({
+    holds,
+    recordOf: (of, types) => value(bindRecordPackage(record, scopes.published, of, types)),
+    files: publishedFiles,
+    clock,
+    team: () => "oakland-team" as TeamSlug,
+    displayName: () => "Oakland Team",
+    projects: owners,
+  });
   const whole: { ctx: CallContext | null } = { ctx: null };
   const inquiries = value(
     startInquiry({

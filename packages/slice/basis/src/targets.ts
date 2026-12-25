@@ -51,7 +51,7 @@ const idOf =
 // none of which is a leg. The document's own kind is not declared yet: once it is, its prefix alone takes their place.
 const OTHER_KINDS: readonly string[] = [
   ...["INQ", "CASE", "IMP", "STD", "CALC", "DUT"],
-  ...["CHK", "CTR", "ENT", "EVT", "IDC", "LIN", "MNY", "MSR", "NRF", "PAR", "PFA", "PROJ", "REL"],
+  ...["CHK", "CTR", "ENT", "EVT", "IDC", "LIN", "MNY", "MSR", "NBF", "NRF", "PAR", "PFA", "PROJ", "REL"],
 ];
 const document: Reader = (value) => (OTHER_KINDS.includes(prefixOf(value) ?? "") ? null : anyId(value));
 

@@ -47,7 +47,6 @@
     "@civicsmith/fleet-ocr-worker": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
-    "@civicsmith/intake-interpretation": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",

@@ -82,7 +82,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
 import {
   type CitedPassage,
   createEntity,
@@ -106,22 +106,26 @@ import {
 import {
   type DetailPart,
   declareNorm,
+  forcesOf,
   holdPortion,
   type KindRegistration,
+  knownThroughOf,
   type LayerHold,
   type LayerRegistration,
   type NamedDetail,
   NORM_BUNDLE,
   NORMS_PACKAGE,
-  NORMS_WORK_KIND,
   type Norm,
+  type NormId,
   type Norms,
   type NormsStart,
   namedDetail,
   openNorms,
+  portionsOf,
   registerLayer,
   releaseNorm,
   startNorms,
+  withNewerCaptures,
 } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -137,6 +141,25 @@ export function refusedWith<T, C extends string, D extends object>(
 ): void {
   assert.deepEqual(outcome.ok ? { ok: true } : { ok: false, code: outcome.code }, { ok: false, code }, label);
 }
+
+/** A refusal by the code, and what it tells of why: each fact by its name with its value, or its code and the package
+ *  whose code it is. */
+export function refusedTelling<T, C extends string, D extends object>(
+  outcome: Outcome<T, C, D>,
+  code: string,
+  facts: readonly object[],
+  label?: string,
+): void {
+  refusedWith(outcome, code, label);
+  assert.deepEqual((outcome as { readonly facts?: unknown }).facts, facts, label);
+}
+
+/** A part of what an act was given, or what a passage had to lie in, as a refusal tells it by the norms core's code. */
+export const toldPart = (name: "field" | "within", code: string) => ({
+  name,
+  code,
+  owner: "@civicsmith/substrate-norms",
+});
 
 export type TestClock = Clock & { advance(milliseconds: number): void; set(epoch: number): void };
 
@@ -251,7 +274,8 @@ export function named(detail: JsonValue): JsonValue | NamedDetail {
  *  any, each naming the passages and the event as `named` does; a detail `{ echo: true }` is held as what the validator
  *  is shown of the norm held cited, or of the provision, and a policy's `{ parts: [...] }` is answered naming the parts
  *  given as they are. Claims `implements`, from a policy to a law; a relation's detail any, named as `named` does, and
- *  an adoption's any; for both, `{ echo: true }` held as the norms' details the validator is shown. */
+ *  an adoption's any; for both, `{ echo: true }` held as the norms' details the validator is shown, a relation's with
+ *  the "from" norm's text. */
 export const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
   kinds: [
@@ -279,7 +303,7 @@ export const POLICIES: LayerRegistration = {
     },
     relation: (_ctx, judged) =>
       echoes(judged.detail)
-        ? { ok: true, value: { from: judged.from.detail, to: judged.to.detail } }
+        ? { ok: true, value: { from: judged.from.detail, to: judged.to.detail, text: judged.from.text as never } }
         : { ok: true, value: named(judged.detail) },
     adoption: (_ctx, judged) =>
       echoes(judged.detail)
@@ -510,7 +534,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ops: value(bindOpsPackage(ops, NORMS_PACKAGE)),
     record: value(bindRecordPackage(kernel, stores.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
     dimension: value(bindDimensionPackage(dimensions, NORMS_PACKAGE)),
-    work: value(bindWorkPackage(work, NORMS_PACKAGE.name, [NORMS_WORK_KIND as never])),
     provenance,
     entities,
     time,
@@ -857,6 +880,18 @@ export async function released(
   return n;
 }
 
+/** A norm as the viewer reads it, by each read the core has of one: with whether a newer capture is held, its portions,
+ *  its provisions' forces and the days it was recorded as known in force. */
+export async function readOf(w: World, norm: string, ctx: CallContext = w.ctx.ann) {
+  const id = norm as NormId;
+  return {
+    norm: value(await withNewerCaptures(w.norms, ctx, id)),
+    portions: value(portionsOf(w.norms, ctx, id)),
+    forces: value(forcesOf(w.norms, ctx, id)),
+    knownThrough: value(knownThroughOf(w.norms, ctx, id)),
+  };
+}
+
 /** Holds a portion of the norm at the path, its passage the norm's first text passage. */
 export async function portion(w: World, n: Norm, path: string): Promise<void> {
   const text = n.held.state === "text" ? n.held.text : [];
@@ -892,9 +927,3 @@ export async function stated(w: World, id: string, status: string, date: string 
   } as never);
   return value(held).written;
 }
-
-/** A request id in the form `kernel/work` makes. */
-export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
-
-/** A proposal's id in the form work makes, under which nothing is held. */
-export const UNHELD_PROPOSAL = `proposal-${"0".repeat(32)}`;

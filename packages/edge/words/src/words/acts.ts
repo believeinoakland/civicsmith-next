@@ -777,6 +777,7 @@ export const ACTS = {
   record_norm_imposition: ["Record that one rule requires another", "It is shown with both."],
   record_norm_known_through: ["Say up to which day it was in force", "It is known to be in force up to that day."],
   set_aside_norms_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  withdraw_norm_binding: ["Withdraw this", "It stays readable, marked as withdrawn."],
   withdraw_norm_fact: ["Withdraw this", "It stays readable, marked as withdrawn."],
   accept_obligations_proposal: ["Accept", "The duty is entered as your own act."],
   declare_obligation: ["Enter a duty or a power", "It is worked out from now on when it falls due."],

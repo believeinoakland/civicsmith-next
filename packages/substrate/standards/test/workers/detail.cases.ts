@@ -2,15 +2,14 @@
 // force, and a body's adoption of an edition; and an adoption's detail as standards reads it.
 import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Adoption, adoptionsOf, readNorm, recordAdoption } from "@civicsmith/substrate-norm-binding";
 import {
-  type AdoptionJudged,
-  declareNorm,
-  holdPortion,
-  normsOfKinds,
-  recordForce,
-  withdrawFact,
-} from "@civicsmith/substrate-norms";
+  type Adoption,
+  adoptionsOf,
+  readNorm,
+  recordAdoption,
+  withdrawBinding,
+} from "@civicsmith/substrate-norm-binding";
+import { type AdoptionJudged, declareNorm, holdPortion, normsOfKinds, recordForce } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { adoptionDetail, type StandardDetail } from "../../contract.ts";
 import { judgeAdoption } from "../../src/detail.ts";
@@ -389,7 +388,7 @@ export const Cases = casesObject({
       assert.equal(adoptionDetail(w.standards, w.ctx.bo, fromHidden), null, "a start at an event Bo may not see");
       assert.deepEqual(adoptionDetail(w.standards, w.ctx.ann, fromHidden), fromHidden.detail);
       // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
-      await wrote(w, withdrawFact, { fact: fromHidden.id, reason: "Recorded against the wrong meeting." });
+      await wrote(w, withdrawBinding, { fact: fromHidden.id, reason: "Recorded against the wrong meeting." });
       assert.equal(adoptionDetail(w.standards, w.ctx.ann, fromHidden), null, "a withdrawn adoption is not listed");
     },
 });

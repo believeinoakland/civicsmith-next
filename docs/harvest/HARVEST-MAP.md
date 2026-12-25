@@ -1497,6 +1497,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **631** [A link that Civicsmith wrote is withdrawn from every page that holds it, whoever sees the page](rulings/631.md). 25 December, a session, under Bob's delegation
 - **632** [What is held of a person beside their lines is a package of its own](rulings/632.md). 25 December, a session, under Bob's delegation
 - **633** [A copy says its kind from its beginning, and a table that leaves only locked is never taken open](rulings/633.md). 25 December, a session, under Bob's delegation
+- **634** [`slice/following` is divided in three: `slice/follow-readings`, `slice/following` and `slice/watches`, over `found/row-changes`](rulings/634.md). 25 December, a session, under Bob's delegation
+- **635** [Files, sources, acquisition, content and registers take the handles of capture's pieces](rulings/635.md). 25 December, a session, under Bob's delegation
+- **636** [The docket, the public door and the drafts take the public docket and the inbox by handles of their own](rulings/636.md). 25 December, a session, under Bob's delegation
+- **637** [An event is read from the attestations a call may see, and a merge drops none of their statements](rulings/637.md). 25 December, a session, under Bob's delegation
+- **638** [The docket, finding, importing, questions and contradictions take the handles of capture's pieces](rulings/638.md). 25 December, a session, under Bob's delegation
+- **639** [A file altered in storage is put again from the next arrival of the same bytes](rulings/639.md). 25 December, a session, under Bob's delegation
+- **640** [`slice/inquiry` is divided into `slice/question-keeping`, `slice/inquiry`, `slice/question-reading` and `slice/citing`](rulings/640.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
