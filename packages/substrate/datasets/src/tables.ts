@@ -29,9 +29,9 @@ const table = (
  *  key and vintage (as JSON); its focus; who declared it and when. What a frozen table of uses is seen by is in
  *  `HELD_LIST`. One key may be declared more than once, from captures of the same bytes, so a table is seen through any
  *  declaration the call may see; its rows are held once. Which declaration supersedes which is read from their vintages
- *  and the dates their documents state, under the call's sight, never stored: one the call may not see supersedes
- *  nothing for it, and a date may be drawn or marked stale later. The order declared says it only of two readings of
- *  one place in one capture. */
+ *  and the dates their documents state, or a member said, under the call's sight, never stored: one the call may not see
+ *  supersedes nothing for it, and a date may be drawn or marked stale later. The order declared says it only of two
+ *  readings of one place in one capture. */
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export const DATA_TABLE = table("data_table", "mutable", [], (t) => [
@@ -54,6 +54,16 @@ export const TABLE_ROW = table("table_row", "append-only", ["data_table", "seq"]
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export const ROSTER_MATCH = table("roster_match", "append-only", ["declaration", "seq"], (t) => [
   sql`CREATE TABLE ${t} (declaration INTEGER NOT NULL, seq INTEGER NOT NULL, resolved TEXT NOT NULL)`,
+]);
+
+/** Everything said of the data of one declaration of a table (as JSON), numbered in the order said, with who said it and
+ *  when: its standing with its passage, its natural resolution, the date of its source (`null` in each for one taken
+ *  back); and, by its own name, the resolution read from its cells as it was declared. The last of each part counts,
+ *  and of a standing the last whose passage's document the call may see. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+export const TABLE_SAID = table("table_said", "append-only", ["declaration", "seq"], (t) => [
+  sql`CREATE TABLE ${t} (declaration INTEGER NOT NULL, seq INTEGER NOT NULL, part TEXT NOT NULL, said TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
 ]);
 
 /** Every adoption of a money binding: the binding's key, the table's declaration it was adopted over, whose sight it
@@ -116,6 +126,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATA_TABLE,
   TABLE_ROW,
   ROSTER_MATCH,
+  TABLE_SAID,
   MONEY_BINDING,
   INGEST,
   INGEST_OUTCOME,

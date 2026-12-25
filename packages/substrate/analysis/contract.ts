@@ -74,6 +74,7 @@ import type {
   SourceExtent,
   TableKey,
   TableOver,
+  TableSaid,
   TableUnknown,
   TextMalformed,
   VocabularyUnknown,
@@ -1199,8 +1200,9 @@ export const recordSecondCheck: Op<
 
 /** What the assistant proposes in analysis, labeled as its own until a member adopts it: a recipe for a member's
  *  question, with the kind, terms, period and inputs the calculation would take, a table's column types, a table's
- *  structure (its extent and header), or an explanation of a lint finding. It carries no figure of its own: a recipe
- *  is evaluated only when a member creates the calculation. */
+ *  structure (its extent and header; and, where a document tells it, what `substrate/datasets` holds as said of the
+ *  table's data, with the passage that states how settled it is), or an explanation of a lint finding. It carries no
+ *  figure of its own: a recipe is evaluated only when a member creates the calculation. */
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 // canon:pzpn62 — A number a model states in conversation is labeled derived and is not stored
@@ -1221,6 +1223,7 @@ export type AnalysisProposal =
         readonly capture: Sha256Hex;
         readonly extent: SourceExtent;
         readonly header: readonly string[];
+        readonly said?: TableSaid | null;
       };
     }
   | {
@@ -1248,7 +1251,13 @@ export type SuggestionsOff = "suggestions_off";
 export const proposeToAnalysis: Op<
   Proposed<AnalysisProposal>,
   { readonly proposal: WorkProposalId },
-  ArgumentsMalformed | SuggestionsOff | TableUnknown | CaptureUnknown | DocumentNotInUse | WorkbookUnknown,
+  | ArgumentsMalformed
+  | SuggestionsOff
+  | TableUnknown
+  | CaptureUnknown
+  | PassageUnknown
+  | DocumentNotInUse
+  | WorkbookUnknown,
   "propose"
 > = proposeToAnalysisImpl;
 
