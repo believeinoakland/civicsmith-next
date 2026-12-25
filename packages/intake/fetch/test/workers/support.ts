@@ -28,19 +28,8 @@ import {
   signIn,
   startCredentials,
 } from "@civicsmith/kernel-credentials";
-import {
-  declareIdKind,
-  type Heading,
-  type Id,
-  type Instant,
-  type JsonValue,
-  type ObjectTypeName,
-  type Outcome,
-  type Sha256Hex,
-  sha256,
-  type TeamSlug,
-  writeDocument,
-} from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
 import {
   type Answer,
   admitCaller,
@@ -63,25 +52,7 @@ import {
   type Sight,
   serve,
 } from "@civicsmith/kernel-ops";
-import {
-  type DirectingActKind,
-  type Observation,
-  PROVENANCE_PACKAGE,
-  type Receipt,
-  recordReceipt,
-  registerBytes,
-  startProvenance,
-} from "@civicsmith/kernel-provenance";
-import {
-  bindRecordPackage,
-  createRecord,
-  declareBundleType,
-  type Promoted,
-  promote,
-  RECORD_PACKAGE,
-  registerTeamReader,
-  registerUseReader,
-} from "@civicsmith/kernel-record";
+import type { DirectingActKind } from "@civicsmith/kernel-provenance";
 import {
   bindSchedulerPackage,
   createScheduler,
@@ -90,7 +61,6 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
-  bindEveryScope,
   bindPackage,
   openStore,
   type PackageDeclaration,
@@ -101,8 +71,6 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import {
-  type ArchiveSaveChoice,
-  type ArrivalStated,
   beginSourceSignIn,
   browserOwner,
   FETCH_PACKAGE,
@@ -110,7 +78,6 @@ import {
   type FetchStart,
   type Mandate,
   type Order,
-  oweAttestations,
   type PublicAddress,
   readPublicAddress,
   registerMandateReader,
@@ -145,14 +112,13 @@ export const at = (ms: number) => new Date(ms).toISOString() as Instant;
 export const web = (address: string): PublicAddress => value(readPublicAddress(address));
 
 const pkg = (name: string) => value(parsePackageName(`@civicsmith/${name}`));
-const DOC = value(declareIdKind("DOC", "sequential", null, false));
 
 const CAPTURE: PackageDeclaration<"corpus"> = {
   name: pkg("intake-capture"),
   scope: "corpus",
   tables: [],
-  idKinds: [DOC],
-  dependsOn: [PROVENANCE_PACKAGE.name, AUTHORITY_PACKAGE.name, CREDENTIALS_PACKAGE.name, FETCH_PACKAGE.name],
+  idKinds: [],
+  dependsOn: [MEMBERS_PACKAGE.name, AUTHORITY_PACKAGE.name, CREDENTIALS_PACKAGE.name, FETCH_PACKAGE.name],
 };
 
 /** Each member's browser, as their requests carry it. */
@@ -199,14 +165,6 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   adm: { projects: [], skeleton: [], administers: true },
 };
 
-const machine = {
-  states: ["captured", "retired"],
-  legacyStates: [],
-  transitions: [{ from: "captured", to: "retired", binds: false }],
-  retired: ["retired"],
-  lowest: "captured",
-};
-
 /** An op through which a case takes the context the door makes, with the browser the request carried. */
 const TAKE_CONTEXT = value(
   declareOp<null, "one", boolean, never, "authored">({
@@ -223,13 +181,11 @@ const TAKE_CONTEXT = value(
   }),
 );
 
-/** The team's signing key in these cases: made up, never used elsewhere. */
-export const SIGNING_KEY = "MC4CAQAwBQYDK2VwBCIEIAcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcH";
 const SEAL_KEY = "a seal key of these cases only, long enough";
 const ONE_TIME = "the one-time password of the install";
 const PASSWORD = "a long enough password";
 
-export type Options = Partial<Pick<FetchStart, "browser" | "settings" | "signingKey" | "ownHosts">> & {
+export type Options = Partial<Pick<FetchStart, "browser" | "settings" | "ownHosts">> & {
   /** What the browser held before, for a copy started again. */
   readonly kept?: TeamBrowser;
   readonly sealKey?: string | null;
@@ -250,23 +206,23 @@ export async function world(state: DurableObjectState, options: Options = {}) {
   for (const [owner, member] of options.kept?.members ?? []) team.members.set(owner, member);
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
-  const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
+  const membersStore = value(bindPackage(store, MEMBERS_PACKAGE));
   const authorityStore = value(bindPackage(store, AUTHORITY_PACKAGE));
   const credentialsStore = value(bindPackage(store, CREDENTIALS_PACKAGE));
-  const provenanceStore = value(bindPackage(store, PROVENANCE_PACKAGE));
   const fetchStore = value(bindPackage(store, FETCH_PACKAGE));
   const captureStore = value(bindPackage(store, CAPTURE));
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
 
   const ops = createOps<string, string>(clock);
+  const membersOps = value(bindOpsPackage(ops, MEMBERS_PACKAGE));
   const authorityOps = value(bindOpsPackage(ops, AUTHORITY_PACKAGE));
   const credentialsOps = value(bindOpsPackage(ops, CREDENTIALS_PACKAGE));
-  const provenanceOps = value(bindOpsPackage(ops, PROVENANCE_PACKAGE));
   const fetchOps = value(bindOpsPackage(ops, FETCH_PACKAGE));
   const captureOps = value(bindOpsPackage(ops, CAPTURE));
   const schedulerOps = value(bindOpsPackage(ops, SCHEDULER_PACKAGE));
 
-  const authority = value(startAuthority(authorityStore, authorityOps, clock, randomness));
+  const roster = value(startMembers(membersStore, membersOps, clock, randomness));
+  const authority = value(startAuthority(authorityStore, authorityOps, clock, randomness, roster.asked));
   const sealKey = options.sealKey === null ? undefined : (options.sealKey ?? SEAL_KEY);
   const credentials = value(startCredentials(credentialsStore, credentialsOps, clock, randomness, undefined, sealKey));
   const known = (name: unknown): ResolvedCaller | undefined =>
@@ -289,21 +245,11 @@ export async function world(state: DurableObjectState, options: Options = {}) {
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerPasswordCheck(ops, async () => ({ ok: true, value: true })));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
-  value(registerMemberSecrets(authority.root, credentials.secrets));
+  value(registerMemberSecrets(roster.root, credentials.secrets));
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
-  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
-  value(registerConfidentialReader(authority.root, async () => 0));
+  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(roster.root, kind, async () => []));
+  value(registerConfidentialReader(roster.root, async () => 0));
   value(registerQuestionCheck(credentials.root, async () => true));
-
-  const record = createRecord(clock, randomness);
-  value(registerTeamReader(record, () => "oakland-team" as TeamSlug));
-  value(registerUseReader(record, () => ({ use: "released" })));
-  const provenanceHold = value(bindRecordPackage(record, scopes.corpus, PROVENANCE_PACKAGE, []));
-  const documents = value(
-    declareBundleType("document" as ObjectTypeName, DOC, [{ version: 1, headings: [] as Heading[], machine }]),
-  );
-  const captureHold = value(bindRecordPackage(record, scopes.corpus, CAPTURE, [documents]));
-  const provenance = value(startProvenance(provenanceStore, provenanceHold, provenanceOps, clock));
 
   let alarm: number | null = null;
   const scheduler = value(
@@ -334,14 +280,13 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     gate: true as boolean | null,
     acts: new Map<string, Mandate>(),
   };
-  const contributes = contributeReader(authority.root);
-  const active = activeMemberReader(authority.root);
-  const memberContributes = memberContributesReader(authority.root);
+  const contributes = contributeReader(roster.root);
+  const active = activeMemberReader(roster.root);
+  const memberContributes = memberContributesReader(roster.root);
   const start: FetchStart = {
     store: fetchStore,
     ops: fetchOps,
     scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
-    provenance,
     contribute: (ctx) => (known(String(ctx.caller)) ? !here.idle.has(ctx.caller) : contributes(ctx)),
     activeMember: (member) => (known(String(member)) ? !here.gone.has(member) : active(member)),
     memberContributes: (member) => (known(String(member)) ? !here.idle.has(member) : memberContributes(member)),
@@ -349,7 +294,6 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     locale: () => options.locale ?? null,
     browser: options.browser ?? team.browser,
     ownNetwork: net.network,
-    signingKey: options.signingKey,
     settings: options.settings ?? {},
     clock,
     randomness: {
@@ -429,7 +373,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     const enter = async (handle: string) => ({
       session: (await done(stranger, signIn, { handle, password: PASSWORD, computer: "own" })).session as string,
     });
-    value(installClaim(authority.root, ONE_TIME));
+    value(installClaim(roster.root, ONE_TIME));
     await done(stranger, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });
     const fay = await enter("fay");
     const sessions: Record<string, { readonly session: string }> = { fay };
@@ -462,49 +406,6 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     return value(transact(captureStore, attribution, (tx) => ({ ok: true as const, value: work(tx) })));
   }
 
-  /** Captures bytes in the call given, as the observation says they came, owing their attestations in the same commit
-   *  unless told not to, under a document limited to the project given where one is. A digest already held arrives again
-   *  at its document of the same sight. */
-  const homes = new Map<string, Id<string>>();
-  function capture(
-    ctx: CallContext,
-    bytes: string,
-    observed: Observation,
-    archiveSave: ArchiveSaveChoice | null = "team_setting",
-    only?: Id<string>,
-    arrival: ArrivalStated = { givenByPerson: false, place: placeIn(observed) },
-  ): { readonly capture: Sha256Hex; readonly document: Id<string>; readonly receipt: Receipt } {
-    const digest = sha256(bytes);
-    return inTx((tx) => {
-      const home = `${digest} ${only ?? ""}`;
-      let document = homes.get(home);
-      if (document === undefined) {
-        const made = value(
-          promote(captureHold, tx, ctx, {
-            target: {
-              create: "document" as ObjectTypeName,
-              year: 2026,
-              slug: null,
-              ...(only === undefined ? {} : { restrictedTo: [only] }),
-            },
-            writer: { writer: "authored" },
-            files: [
-              { held: "inline", path: "bundle.md", text: DOCUMENT, sha256: null },
-              { held: "large", path: "capture.bin", sha256: digest, bytes: bytes.length },
-            ],
-            resolves: [],
-          }),
-        ) as Promoted;
-        document = made.bundle;
-        homes.set(home, document);
-        value(registerBytes(provenance, tx, ctx, digest, document, []));
-      }
-      const receipt = value(recordReceipt(provenance, tx, ctx, digest, document, "document", observed));
-      if (archiveSave !== null) oweAttestations(fetching, tx, ctx, digest, document, archiveSave, arrival);
-      return { capture: digest, document, receipt };
-    });
-  }
-
   /** Presents an op's arguments at the door as they come from outside, answering the code it refuses them with. */
   async function atDoor(who: CallerName, op: string, args: unknown): Promise<string> {
     const asked = { op, args, credential: who, dryRun: undefined, target: undefined, browser: BROWSERS[who] };
@@ -523,48 +424,18 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     start,
     fetching,
     scheduler,
-    provenance,
-    captureHold,
     as,
     ask,
     done,
     members,
     assistantFor,
     inTx,
-    capture,
     /** Runs the consumers due now. */
     fire: () => fire(scheduler),
     /** The instant the alarm is set for. */
     alarm: () => (alarm === null ? null : at(alarm)),
   };
 }
-
-/** The place an observation's fetch was signed in at, as whoever captures states it: the host itself. */
-const placeIn = (observed: Observation): SourcePlace | null =>
-  "fetch" in observed && observed.fetch !== null && observed.fetch.signedInAs !== null
-    ? { site: new URL(observed.fetch.retrievedFrom).hostname, whose: "own" }
-    : null;
-
-const DOCUMENT = writeDocument(
-  {
-    id: "DOC-2026-0000",
-    object_type: "document",
-    schema: "document@1",
-    title: "A captured document",
-    current_state: "captured",
-    prior_state: null,
-    created: "2020-01-01T00:00:00Z",
-    last_updated: "2020-01-01T00:00:00Z",
-    produced_by: "tester",
-    group: "oakland-team",
-    references: [],
-    state_history: [],
-    annotations_open: 0,
-    reeval_pending: false,
-    visuals: [],
-  } as Parameters<typeof writeDocument>[0],
-  "",
-);
 
 // ---- orders ----
 

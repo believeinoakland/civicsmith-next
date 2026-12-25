@@ -23,10 +23,16 @@
       "path": "../../../../found/formats-container"
     },
     {
+      "path": "../../../../intake/attestations"
+    },
+    {
       "path": "../../../../intake/fetch"
     },
     {
       "path": "../../../../intake/gathering"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
     },
     {
       "path": "../../../../kernel/credentials"

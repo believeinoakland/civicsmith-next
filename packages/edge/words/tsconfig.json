@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../kernel/members"
+    },
+    {
       "path": "../../fleet/agent"
     },
     {
@@ -338,6 +341,9 @@
     },
     {
       "path": "../../tool/team-copy"
+    },
+    {
+      "path": "../../ui/feed"
     }
   ]
 }

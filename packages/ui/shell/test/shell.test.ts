@@ -69,10 +69,18 @@ test("the number of open items stands in the masthead, and is never drawn at zer
   await tab.until(q(".cs-mast [data-kind=todo]"));
   assert.ok(await tab.run(shows("3", ".cs-mast [data-kind=todo]")));
   assert.equal(await tab.run(`${q(".cs-rail .count")}.innerText`), "3");
-  here.answers.set("open_items", () => yes(0));
+  here.answers.set("open_items", () => yes({ count: 0, whole: true }));
   await tab.go(`${here.address}/app`);
   await tab.until(shows("Harbor", ".cs-mast"));
   assert.equal(await tab.run(q(".cs-mast [data-kind=todo]")), null);
+  // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
+  const least = word("screen.shell.open-items-least").replace("{count}", "0");
+  for (const lacking of [() => yes({ count: 0, whole: false }), () => no("being_put_back")]) {
+    here.answers.set("open_items", lacking);
+    await tab.go(`${here.address}/app`);
+    await tab.until(shows(least, ".cs-mast [data-kind=todo]"));
+    assert.equal(await tab.run(`${q(".cs-rail .count")}.innerText`), least);
+  }
   await done(tab);
 });
 

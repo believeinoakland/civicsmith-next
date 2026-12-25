@@ -1,7 +1,8 @@
 // The text a finding's own signature is over: canonical JSON of what the finding is, whichever case it stands in.
 
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { AgainstOffice, CaseFormat, CaseMoment, ChainFinding, OfficePart } from "../contract.ts";
+import type { AgainstOffice, CaseMoment, ChainFinding, OfficePart } from "@civicsmith/slice-case-facts";
+import type { CaseFormat } from "../contract.ts";
 
 const part = ({ says, legs }: OfficePart): OfficePart => ({ says, legs });
 const officeText = ({ office, criteria, condition, cause, effect, recommendation }: AgainstOffice): AgainstOffice => ({

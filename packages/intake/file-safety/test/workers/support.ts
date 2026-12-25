@@ -3,6 +3,7 @@
 // file safety started over them.
 import assert from "node:assert/strict";
 import type { OfferedToolId } from "@civicsmith/fleet-file-scanner";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -13,6 +14,7 @@ import {
   putUploadPart,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
+import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
 import { CAPTURE_ITEMS, heldInConfidence } from "@civicsmith/intake-withholding";
 import {
@@ -38,6 +40,7 @@ import {
   sha256,
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
+import { MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
 import {
   bindItemPackage,
   createItemCatalog,
@@ -248,10 +251,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
   const bound = <P extends PackageDeclaration>(declaration: P) => value(bindPackage(store, declaration));
   const stores = {
+    members: bound(MEMBERS_PACKAGE),
     authority: bound(AUTHORITY_PACKAGE),
     credentials: bound(CREDENTIALS_PACKAGE),
     provenance: bound(PROVENANCE_PACKAGE),
     fetch: bound(FETCH_PACKAGE),
+    signIns: bound(MEMBER_SIGN_INS_PACKAGE),
+    attesting: bound(ATTESTATIONS_PACKAGE),
     looks: bound(LOOKS_PACKAGE),
     capture: bound(CAPTURE_PACKAGE),
     safety: bound(FILE_SAFETY_PACKAGE),
@@ -261,10 +267,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const ops = createOps<string, string>(clock);
   const holdOf = (declaration: PackageDeclaration) => value(bindOpsPackage(ops, declaration));
   const holds = {
+    members: holdOf(MEMBERS_PACKAGE),
     authority: holdOf(AUTHORITY_PACKAGE),
     credentials: holdOf(CREDENTIALS_PACKAGE),
     provenance: holdOf(PROVENANCE_PACKAGE),
     fetch: holdOf(FETCH_PACKAGE),
+    signIns: holdOf(MEMBER_SIGN_INS_PACKAGE),
+    attesting: holdOf(ATTESTATIONS_PACKAGE),
     looks: holdOf(LOOKS_PACKAGE),
     capture: holdOf(CAPTURE_PACKAGE),
     safety: holdOf(FILE_SAFETY_PACKAGE),
@@ -282,7 +291,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ]),
   };
   value(registerHoldCheck(store, async () => false));
-  const authority = value(startAuthority(stores.authority, holds.authority, clock, randomness));
+  const members = value(startMembers(stores.members, holds.members, clock, randomness));
+  const authority = value(startAuthority(stores.authority, holds.authority, clock, randomness, members.asked));
   const sealKey = options.unsealed ? undefined : "a seal key of these cases only, long enough";
   const credentials = value(
     startCredentials(stores.credentials, holds.credentials, clock, randomness, undefined, sealKey),
@@ -306,9 +316,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ),
   );
   value(registerQuestionCheck(credentials.root, async () => true));
-  value(registerMemberSecrets(authority.root, credentials.secrets));
+  value(registerMemberSecrets(members.root, credentials.secrets));
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
-  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
+  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(members.root, kind, async () => []));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerPasswordCheck(ops, async () => ({ ok: true, value: true })));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
@@ -368,7 +378,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: stores.fetch,
       ops: holds.fetch,
       scheduler: schedulerOf(FETCH_PACKAGE),
-      provenance,
       contribute,
       activeMember,
       memberContributes: (member) => !here.idle.has(member),
@@ -376,7 +385,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       locale: () => null,
       ownNetwork: net.network,
       browser: team.browser,
-      signingKey: undefined,
       settings: { appetitePerMinute: 60 },
       clock,
       randomness,
@@ -387,6 +395,34 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     value(registerActReader(provenance, kind, () => true));
   }
   value(registerUnattendedGate(fetching, () => true));
+  const signIns = value(
+    startMemberSignIns({
+      store: stores.signIns,
+      ops: holds.signIns,
+      scheduler: schedulerOf(MEMBER_SIGN_INS_PACKAGE),
+      fetching,
+      contribute,
+      activeMember,
+      lastDeparture: () => null,
+      browser: team.browser,
+      clock,
+      randomness,
+    }),
+  );
+  const attesting = value(
+    startAttestations({
+      store: stores.attesting,
+      ops: holds.attesting,
+      scheduler: schedulerOf(ATTESTATIONS_PACKAGE),
+      provenance,
+      fetching,
+      signIns,
+      activeMember,
+      signingKey: undefined,
+      clock,
+      randomness,
+    }),
+  );
   const catalog = createItemCatalog();
 
   const bucket = timeless(env.FILES);
@@ -403,6 +439,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
       provenance,
       fetching,
+      attesting,
+      signIns,
       looks,
       linksTo,
       contribute,
@@ -423,7 +461,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       randomness,
     }),
   );
-  value(registerConfidentialReader(authority.root, heldInConfidence(capturing)));
+  value(registerConfidentialReader(members.root, heldInConfidence(capturing)));
   value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
 
   const derived = value(openFiles(bucket, filesOf, "derived", FILE_SAFETY_PACKAGE.name));

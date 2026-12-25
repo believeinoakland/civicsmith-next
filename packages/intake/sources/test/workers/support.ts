@@ -2,6 +2,7 @@
 // started as the composition root starts them; callers known by name, and people with no account by their address; a
 // package that stands for those above; and sources started over them.
 import assert from "node:assert/strict";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import {
   arrivalsOf,
   CAPTURE_PACKAGE,
@@ -21,7 +22,12 @@ import {
   finishUpload,
   putUploadPart,
 } from "@civicsmith/intake-gathering";
-import { beginOwnBrowserFetch, OWN_BROWSER_COSTS } from "@civicsmith/intake-member-sign-ins";
+import {
+  beginOwnBrowserFetch,
+  MEMBER_SIGN_INS_PACKAGE,
+  OWN_BROWSER_COSTS,
+  startMemberSignIns,
+} from "@civicsmith/intake-member-sign-ins";
 import {
   approveRedaction,
   CAPTURE_ITEMS,
@@ -40,6 +46,7 @@ import {
   sha256,
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
+import { MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog, itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import {
   type Answer,
@@ -210,10 +217,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
   const stores = {
+    members: value(bindPackage(store, MEMBERS_PACKAGE)),
     authority: value(bindPackage(store, AUTHORITY_PACKAGE)),
     credentials: value(bindPackage(store, CREDENTIALS_PACKAGE)),
     provenance: value(bindPackage(store, PROVENANCE_PACKAGE)),
     fetch: value(bindPackage(store, FETCH_PACKAGE)),
+    signIns: value(bindPackage(store, MEMBER_SIGN_INS_PACKAGE)),
+    attesting: value(bindPackage(store, ATTESTATIONS_PACKAGE)),
     looks: value(bindPackage(store, LOOKS_PACKAGE)),
     capture: value(bindPackage(store, CAPTURE_PACKAGE)),
     sources: value(bindPackage(store, SOURCES_PACKAGE)),
@@ -221,10 +231,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   };
   const ops = createOps<string, string>(clock);
   const holds = {
+    members: value(bindOpsPackage(ops, MEMBERS_PACKAGE)),
     authority: value(bindOpsPackage(ops, AUTHORITY_PACKAGE)),
     credentials: value(bindOpsPackage(ops, CREDENTIALS_PACKAGE)),
     provenance: value(bindOpsPackage(ops, PROVENANCE_PACKAGE)),
     fetch: value(bindOpsPackage(ops, FETCH_PACKAGE)),
+    signIns: value(bindOpsPackage(ops, MEMBER_SIGN_INS_PACKAGE)),
+    attesting: value(bindOpsPackage(ops, ATTESTATIONS_PACKAGE)),
     looks: value(bindOpsPackage(ops, LOOKS_PACKAGE)),
     capture: value(bindOpsPackage(ops, CAPTURE_PACKAGE)),
     sources: value(bindOpsPackage(ops, SOURCES_PACKAGE)),
@@ -243,7 +256,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   };
   value(registerHoldCheck(store, async () => here.hold));
 
-  value(startAuthority(stores.authority, holds.authority, clock, randomness));
+  const members = value(startMembers(stores.members, holds.members, clock, randomness));
+  value(startAuthority(stores.authority, holds.authority, clock, randomness, members.asked));
   const credentials = value(
     startCredentials(stores.credentials, holds.credentials, clock, randomness, undefined, `a seal key, ${KEY}`),
   );
@@ -316,7 +330,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: stores.fetch,
       ops: holds.fetch,
       scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
-      provenance,
       contribute,
       activeMember,
       memberContributes: (member) => !here.idle.has(member),
@@ -324,7 +337,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       locale: () => null,
       ownNetwork: net.network,
       browser: team.browser,
-      signingKey: undefined,
       settings: { appetitePerMinute: 60 },
       clock,
       randomness,
@@ -335,6 +347,34 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     value(registerActReader(provenance, kind, () => true));
   }
   value(registerUnattendedGate(fetching, () => true));
+  const signIns = value(
+    startMemberSignIns({
+      store: stores.signIns,
+      ops: holds.signIns,
+      scheduler: value(bindSchedulerPackage(scheduler, MEMBER_SIGN_INS_PACKAGE)),
+      fetching,
+      contribute,
+      activeMember,
+      lastDeparture: () => null,
+      browser: team.browser,
+      clock,
+      randomness,
+    }),
+  );
+  const attesting = value(
+    startAttestations({
+      store: stores.attesting,
+      ops: holds.attesting,
+      scheduler: value(bindSchedulerPackage(scheduler, ATTESTATIONS_PACKAGE)),
+      provenance,
+      fetching,
+      signIns,
+      activeMember,
+      signingKey: undefined,
+      clock,
+      randomness,
+    }),
+  );
   const catalog = createItemCatalog();
   // Every case of a file shares one bucket, so each keeps its files under a name of its own.
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
@@ -350,6 +390,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
       provenance,
       fetching,
+      attesting,
+      signIns,
       looks,
       linksTo: value(registerEdgeKind(recordOf(TIES), "links_to", "the source of one links to the other")),
       contribute,

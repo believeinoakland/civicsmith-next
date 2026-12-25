@@ -6,25 +6,32 @@ import {
   type Acquiring,
   acquisitionRebuild,
 } from "@civicsmith/intake-acquisition";
+import { ATTESTATIONS_PACKAGE, ATTESTATIONS_READINGS } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, CAPTURE_READINGS, type Capturing, captureRebuild } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, FETCH_READINGS } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
+import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
 import { SOURCES_PACKAGE } from "@civicsmith/intake-sources";
 import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "@civicsmith/kernel-authority";
 import { CREDENTIALS_PACKAGE, CREDENTIALS_READINGS } from "@civicsmith/kernel-credentials";
 import { type Id } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, INSTANCE_READINGS } from "@civicsmith/kernel-instance";
+import { MEMBERS_PACKAGE, MEMBERS_READINGS } from "@civicsmith/kernel-members";
 import { PROVENANCE_PACKAGE, PROVENANCE_READINGS } from "@civicsmith/kernel-provenance";
 import { RECORD_PACKAGE, RECORD_READINGS, recordRebuild } from "@civicsmith/kernel-record";
 import {
+  type Actor,
   type EveryScopeStores,
   type OwnerReadings,
   type OwnerRebuild,
   type PackageDeclaration,
+  parseActor,
   parsePackageName,
+  type Randomness,
   type Scope,
 } from "@civicsmith/kernel-store";
 import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
+import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-catalog";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
@@ -76,6 +83,7 @@ import { TIES_PACKAGE, TIES_READINGS } from "@civicsmith/substrate-ties";
 import { TIME_PACKAGE, TIME_READINGS, type Time, timeRebuild } from "@civicsmith/substrate-time";
 import { TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import { type OwnCivicsmith } from "@civicsmith/tool-team-copy";
+import { FEED_PACKAGE, FEED_READINGS } from "@civicsmith/ui-feed";
 
 import { kept } from "./bound.ts";
 
@@ -84,8 +92,10 @@ type Declared = Pick<PackageDeclaration, "name" | "tables">;
 /** Every package started here that keeps tables or could, but the record, which keeps a set in every scope. */
 export const PACKAGES: readonly PackageDeclaration[] = [
   INSTANCE_PACKAGE,
+  MEMBERS_PACKAGE,
   AUTHORITY_PACKAGE,
   CREDENTIALS_PACKAGE,
+  AI_CATALOG_PACKAGE,
   AI_ACCOUNTS_PACKAGE,
   WEB_SEARCH_PACKAGE,
   PROVENANCE_PACKAGE,
@@ -95,6 +105,8 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   TIES_PACKAGE,
   TIME_PACKAGE,
   FETCH_PACKAGE,
+  MEMBER_SIGN_INS_PACKAGE,
+  ATTESTATIONS_PACKAGE,
   CAPTURE_PACKAGE,
   FILE_SAFETY_PACKAGE,
   ACQUISITION_PACKAGE,
@@ -128,6 +140,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   GUIDES_PACKAGE,
   EXPORT_PACKAGE,
   RESTORE_PACKAGE,
+  FEED_PACKAGE,
 ];
 
 /** What the rows that travel name, of every package whose rows do. The rest have tables whose rows never leave, or
@@ -136,8 +149,10 @@ export const PACKAGES: readonly PackageDeclaration[] = [
 export const READINGS: readonly OwnerReadings[] = [
   RECORD_READINGS,
   INSTANCE_READINGS,
+  MEMBERS_READINGS,
   AUTHORITY_READINGS,
   CREDENTIALS_READINGS,
+  AI_CATALOG_READINGS,
   AI_ACCOUNTS_READINGS,
   WEB_SEARCH_READINGS,
   PROVENANCE_READINGS,
@@ -146,6 +161,7 @@ export const READINGS: readonly OwnerReadings[] = [
   TIES_READINGS,
   TIME_READINGS,
   FETCH_READINGS,
+  ATTESTATIONS_READINGS,
   CAPTURE_READINGS,
   FILE_SAFETY_READINGS,
   ACQUISITION_READINGS,
@@ -173,6 +189,7 @@ export const READINGS: readonly OwnerReadings[] = [
   GUIDES_READINGS,
   EXPORT_READINGS,
   RESTORE_READINGS,
+  FEED_READINGS,
 ];
 
 /** The packages that say what of theirs rests on a document about to be limited to some projects. */
@@ -199,20 +216,33 @@ export const RESTING: readonly Declared[] = [
   CASE_DRAFTS_PACKAGE,
 ];
 
-/** The root's own name to the record, through which it reads whether a document is held and seen. It keeps nothing. */
+/** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
+ *  feed is told of things (`above.ts`). It keeps nothing. */
 export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
   name: kept(parsePackageName("@civicsmith/app-plane")),
   scope: "meaning",
   tables: Object.freeze([]),
   idKinds: Object.freeze([]),
+  dependsOn: Object.freeze([AUTHORITY_PACKAGE.name, INQUIRY_PACKAGE.name]),
+});
+/** Its name to the record in the projects' own scope, through which it reads what a project's bundles cite. */
+export const PLANE_PROJECTS: PackageDeclaration<"project"> = Object.freeze({
+  name: kept(parsePackageName("@civicsmith/app-plane-projects")),
+  scope: "project",
+  tables: Object.freeze([]),
+  idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
 });
+
+/** The name what the root does by itself is recorded under. */
+export const PLANE_ACTOR: Actor = kept(parseActor(PLANE_PACKAGE.name));
 
 /** What is done over each package's own tables once a team's copy is put back. `slice/restore` orders them by what each
  *  is made from. */
 export const rebuildsOf = (made: {
   readonly scopes: EveryScopeStores;
   readonly everyProject: EveryProjectReader;
+  readonly randomness: Randomness;
   readonly time: Time;
   readonly looks: Looks;
   readonly capturing: Capturing;
@@ -227,7 +257,7 @@ export const rebuildsOf = (made: {
   readonly registers: Registers;
   readonly finding: Finding;
 }): readonly OwnerRebuild[] => [
-  recordRebuild(made.scopes, made.everyProject),
+  recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
   looksRebuild(made.looks),
   captureRebuild(made.capturing),

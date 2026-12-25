@@ -27,6 +27,9 @@
       "path": "../../../../packages/intake/acquisition"
     },
     {
+      "path": "../../../../packages/intake/attestations"
+    },
+    {
       "path": "../../../../packages/intake/capture"
     },
     {
@@ -34,6 +37,9 @@
     },
     {
       "path": "../../../../packages/intake/file-safety"
+    },
+    {
+      "path": "../../../../packages/intake/member-sign-ins"
     },
     {
       "path": "../../../../packages/intake/sources"

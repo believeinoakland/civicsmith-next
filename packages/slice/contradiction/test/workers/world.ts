@@ -10,6 +10,7 @@ import {
   type AcquisitionStart,
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture, waitingFiles } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -21,11 +22,11 @@ import {
 } from "@civicsmith/intake-file-safety";
 import { SOURCES_ITEMS } from "@civicsmith/intake-inbox";
 import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpretation";
+import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments, registerContested } from "@civicsmith/intake-review";
 import { SOURCES_PACKAGE, startSources } from "@civicsmith/intake-sources";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
 import { CAPTURE_ITEMS, registerRestingReader } from "@civicsmith/intake-withholding";
-import { AUTHORITY_PACKAGE, ownFacts } from "@civicsmith/kernel-authority";
 import {
   bindSecretsPackage,
   CREDENTIALS_PACKAGE,
@@ -35,6 +36,7 @@ import {
 } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, type Outcome, type TeamSlug } from "@civicsmith/kernel-grammar";
+import { MEMBERS_PACKAGE, ownFacts } from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
@@ -359,7 +361,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   value(
     provideOp(
-      holdOf(AUTHORITY_PACKAGE),
+      holdOf(MEMBERS_PACKAGE),
       ownFacts,
       async (ctx) => ({ ok: true, value: { member: ctx.caller, cover: here.covers.get(ctx.caller) ?? null } as never }),
       null,
@@ -532,20 +534,19 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       return { ok: true, status: 200, headers, body: new Response(page.body).body, at: at(clock.now()) };
     },
   };
+  const ownBrowser = new Proxy(browser, { get: (target, name) => Reflect.get(target, name) ?? unreachable }) as never;
   const fetching = value(
     startFetch({
       store: bound(FETCH_PACKAGE),
       ops: holdOf(FETCH_PACKAGE),
       scheduler: schedulerOf(FETCH_PACKAGE),
-      provenance,
       contribute,
       activeMember,
       memberContributes: () => true,
       ownHosts: () => ["team.example.org"],
       locale: () => null,
       ownNetwork: unreachable,
-      browser: new Proxy(browser, { get: (target, name) => Reflect.get(target, name) ?? unreachable }) as never,
-      signingKey: undefined,
+      browser: ownBrowser,
       settings: { appetitePerMinute: 60 },
       clock,
       randomness,
@@ -556,6 +557,34 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     value(registerActReader(provenance, kind, () => true));
   }
   value(registerUnattendedGate(fetching, () => true));
+  const signIns = value(
+    startMemberSignIns({
+      store: bound(MEMBER_SIGN_INS_PACKAGE),
+      ops: holdOf(MEMBER_SIGN_INS_PACKAGE),
+      scheduler: schedulerOf(MEMBER_SIGN_INS_PACKAGE),
+      fetching,
+      contribute,
+      activeMember,
+      lastDeparture: () => null,
+      browser: ownBrowser,
+      clock,
+      randomness,
+    }),
+  );
+  const attesting = value(
+    startAttestations({
+      store: bound(ATTESTATIONS_PACKAGE),
+      ops: holdOf(ATTESTATIONS_PACKAGE),
+      scheduler: schedulerOf(ATTESTATIONS_PACKAGE),
+      provenance,
+      fetching,
+      signIns,
+      activeMember,
+      signingKey: undefined,
+      clock,
+      randomness,
+    }),
+  );
   const catalog = createItemCatalog();
   const bucket = timeless(env.FILES);
   const filesOf = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
@@ -571,6 +600,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
       provenance,
       fetching,
+      attesting,
+      signIns,
       looks,
       linksTo: linksTo(ties),
       contribute,

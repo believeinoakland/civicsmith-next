@@ -3,7 +3,7 @@
 
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { IconName } from "@civicsmith/ui-assets";
-import type { Band, FrameName, Landmark, PathStep, Place, TeamShown } from "../contract.ts";
+import type { Band, FrameName, Landmark, OpenItems, PathStep, Place, TeamShown } from "../contract.ts";
 import { DOCK, type Pace, RAIL, type Theme } from "./device.ts";
 import { teamHead } from "./kit/layout.ts";
 import {
@@ -49,7 +49,7 @@ export type FrameState = {
   readonly band: Band | null;
   /** What stands at the foot of a published page, beside the credit. */
   readonly foot: Content | null;
-  readonly openItems: number | null;
+  readonly openItems: OpenItems | null;
   readonly test: boolean;
   readonly placeAddress: (place: Place) => string | null;
   readonly landmarkAddress: (mark: Landmark) => string | null;
@@ -195,12 +195,28 @@ const logoOf = (team: TeamShown | null): readonly Content[] =>
  *  found by the look, which has the phone's width. */
 const isLong = (name: string): boolean => [...name].length > 20;
 
+/** How many items are open, as a figure or as words, and what it means; `null` where nothing is open, or nothing counts
+ *  them. */
+// canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
+function openShown({ openItems }: FrameState): { readonly says: Content[]; readonly means: Content[] } | null {
+  if (openItems === null || (openItems.whole && openItems.count === 0)) return null;
+  const { count, whole } = openItems;
+  const means = sayIt("screen.shell.open-items");
+  return whole
+    ? { says: [{ is: "figure", value: count }], means: [means] }
+    : {
+        says: [sayIt({ key: "screen.shell.open-items-least", values: { count } })],
+        means: [means, sayIt("screen.shell.open-items-part")],
+      };
+}
+
 function masthead(at: FrameState): Content {
   const { does, look, phone } = at;
   const handle = at.me?.member ?? "";
   const pace: Phrase = look.pace === "longer" ? "screen.shell.pace-now-longer" : "screen.shell.pace-now-promptly";
   const find = at.placeAddress("find");
   const queue = at.placeAddress("queue");
+  const open = openShown(at);
   const account = at.landmarkAddress("account");
   const about = at.landmarkAddress("team");
   const name = nameOf(at.team);
@@ -267,16 +283,16 @@ function masthead(at: FrameState): Content {
             ),
           ]),
       // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
-      ...(at.openItems === null || at.openItems === 0 || queue === null
+      ...(open === null || queue === null
         ? []
         : [
             element(
               "a",
               { class: "cs-kind mk-hide-phone", "data-kind": "todo", href: queue },
-              [icon("queue"), sayIt("screen.shell.place-queue"), text(" "), { is: "figure", value: at.openItems }],
+              [icon("queue"), sayIt("screen.shell.place-queue"), text(" "), ...open.says],
               {
                 key: "count",
-                tip: mark(sayIt("screen.shell.open-items")),
+                tip: mark(...open.means),
               },
             ),
           ]),
@@ -355,16 +371,11 @@ const placeLink = (at: FrameState, place: Place, where: "rail" | "icons" | "tabs
   const [drawn, name, holds] = PLACES[place];
   const to = at.placeAddress(place);
   if (to === null) return several();
-  const count =
-    place === "queue" && where !== "tabs" && at.openItems !== null && at.openItems > 0 ? at.openItems : null;
+  const count = place === "queue" && where !== "tabs" ? openShown(at) : null;
   return element(
     "a",
     { href: to, "aria-current": at.place === place ? "page" : null },
-    [
-      icon(drawn),
-      sayIt(name),
-      ...(count === null ? [] : [element("span", { class: "count" }, [{ is: "figure", value: count }])]),
-    ],
+    [icon(drawn), sayIt(name), ...(count === null ? [] : [element("span", { class: "count" }, count.says)])],
     { key: place, tip: where === "icons" ? mark(sayIt(name), sayIt(holds)) : guidance(sayIt(holds)) },
   );
 };

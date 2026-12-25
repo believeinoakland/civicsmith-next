@@ -2,6 +2,7 @@
 // and requests to join; and what of these waits for the caller of a call.
 
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import { tallyOf } from "@civicsmith/kernel-members";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -14,17 +15,17 @@ import type {
   OwnershipStanding,
   ProjectId,
   ProjectName,
+  RequestsAnsweredReader,
   RequestsWaitingReader,
 } from "../contract.ts";
 import * as args from "./args.ts";
 import { Authority, exec } from "./authority.ts";
-import { oldestFirst, tallyOf } from "./ballots.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { recordHistory, requestOf } from "./projects.ts";
 import { judged, ownersOf, participantRow, participantsOf, projectRow, seenBy, standingOf } from "./seen.ts";
-import { HISTORY, MEMBERS, OWNER_VOTES, PARTICIPANTS, PROJECTS, REQUESTS } from "./tables.ts";
+import { HISTORY, OWNER_VOTES, PARTICIPANTS, PROJECTS, REQUESTS } from "./tables.ts";
 import { reasonHeld } from "./words.ts";
 
 /** The votes on an ownership change cast by the project's owners as they stand: a vote by one whose ownership has
@@ -119,6 +120,10 @@ const ownedBy = (auth: Authority, member: Actor) =>
       ON p.project = o.project WHERE o.member = ${member} AND o.owner = 1 ORDER BY p.project`,
   );
 
+/** Orders what waits, the oldest first; what began at one instant keeps its order. */
+const oldestFirst = (a: { readonly at: Instant }, b: { readonly at: Instant }): number =>
+  a.at === b.at ? 0 : a.at < b.at ? -1 : 1;
+
 /** The open ballots of one kind in the projects the caller owns, the oldest first: `ballotOf` answers how the ballot on a
  *  member of a project stands, and it is open where a vote on it counts. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
@@ -136,7 +141,7 @@ function openBallots(
         const { eligible, needed, votes } = ballotOf(auth, project, member);
         const [first] = votes;
         if (first === undefined) return [];
-        const voters = votes.map((vote) => String(vote.voter));
+        const voters = votes.map((vote) => vote.voter as Actor);
         return [
           {
             project,
@@ -166,7 +171,7 @@ export function ownerRemovalBallotsReader(root: AuthorityRoot): OwnerRemovalBall
 
 // An owner leaves, or is removed as one, only by an act of an active owner, so where none is active now the last of those
 // acts and of the present owners' deactivations is what left the project without one. The instant of a member's latest
-// deactivation is kept through a reactivation, so it is read only where no owner is active.
+// deactivation is kept through a reactivation, so it counts only where no owner is active.
 // canon:vabm8t — The rescue needs every owner inactive, never just one
 // canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
 export function ownerlessProjectsReader(root: AuthorityRoot): OwnerlessProjectsReader {
@@ -177,21 +182,21 @@ export function ownerlessProjectsReader(root: AuthorityRoot): OwnerlessProjectsR
     const { member, administrator } = session.value.member;
     return auth
       .rows(
-        sql`SELECT p.project AS project, p.name AS name, MAX(MAX(m.deactivated_at), coalesce((SELECT MAX(h.at)
-          FROM ${HISTORY} AS h WHERE h.project = p.project AND h.kind IN ('owner_left', 'owner_removed')), '')) AS since
-          FROM ${PROJECTS} AS p
-          JOIN ${PARTICIPANTS} AS o ON o.project = p.project AND o.owner = 1 JOIN ${MEMBERS} AS m ON m.member = o.member
-          GROUP BY p.project, p.name HAVING MAX(m.active) = 0 ORDER BY p.project`,
+        sql`SELECT p.project AS project, p.name AS name, json_group_array(o.member) AS owners,
+          coalesce((SELECT MAX(h.at) FROM ${HISTORY} AS h WHERE h.project = p.project
+            AND h.kind IN ('owner_left', 'owner_removed')), '') AS changed
+          FROM ${PROJECTS} AS p JOIN ${PARTICIPANTS} AS o ON o.project = p.project AND o.owner = 1
+          GROUP BY p.project, p.name ORDER BY p.project`,
       )
-      .map((row) => ({
-        project: row.project as ProjectId,
-        name: row.name as ProjectName,
-        since: row.since as Instant,
-      }))
-      .filter(
-        ({ project }) =>
-          (administrator || participantRow(auth, project, member)?.joined === true) && !ownHidden(auth, project),
-      );
+      .flatMap((row) => {
+        const project = row.project as ProjectId;
+        const owners = (JSON.parse(String(row.owners)) as Actor[]).map((owner) => auth.member(owner));
+        if (owners.some((owner) => owner?.active === true)) return [];
+        const reads = administrator || participantRow(auth, project, member)?.joined === true;
+        if (!reads || ownHidden(auth, project)) return [];
+        const ends = [String(row.changed), ...owners.map((owner) => owner?.deactivatedAt ?? "")].sort();
+        return [{ project, name: row.name as ProjectName, since: ends.at(-1) as Instant }];
+      });
   };
 }
 
@@ -211,6 +216,36 @@ export function requestsWaitingReader(root: AuthorityRoot): RequestsWaitingReade
         const { member, comment, words, at } = requestOf(row);
         return { project: row.project as ProjectId, name: row.name as ProjectName, member, comment, words, at };
       });
+  };
+}
+
+// canon:q00jv7 — Requests and their answers are recorded and never edited
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export function requestsAnsweredReader(root: AuthorityRoot): RequestsAnsweredReader {
+  const auth = Authority.of(root);
+  return (ctx) => {
+    const session = auth.session(ctx);
+    if (!session.ok) return [];
+    const { member } = session.value;
+    const seen = new Map<string, boolean>();
+    const sees = (project: string): boolean => {
+      const known = seen.get(project) ?? seenBy(auth, member, project) !== null;
+      seen.set(project, known);
+      return known;
+    };
+    return auth
+      .rows(
+        sql`SELECT project, member, at, state, closed_at FROM ${REQUESTS} WHERE answered_by = ${member.member}
+          ORDER BY closed_at DESC, seq DESC`,
+      )
+      .filter((row) => sees(String(row.project)))
+      .map((row) => ({
+        project: row.project as ProjectId,
+        member: row.member as Actor,
+        asked: row.at as Instant,
+        answer: row.state === "granted" ? "grant" : "decline",
+        at: row.closed_at as Instant,
+      }));
   };
 }
 

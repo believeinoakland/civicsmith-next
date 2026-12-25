@@ -8,6 +8,15 @@
   "include": ["*.ts"],
   "references": [
     {
+      "path": "../../../../intake/attestations"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
+    },
+    {
+      "path": "../../../../kernel/members"
+    },
+    {
       "path": "../.."
     },
     {
@@ -66,6 +75,9 @@
     },
     {
       "path": "../../../../slice/ai-accounts"
+    },
+    {
+      "path": "../../../../slice/ai-catalog"
     },
     {
       "path": "../../../../slice/bias"

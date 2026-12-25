@@ -1,6 +1,7 @@
 // What a call goes out with and leaves behind: counted once and filled in later, an account stopped, another model's
 // answer, what an account's AI is told first, a credential refused, an empty credit, and a connection tested.
 import assert from "node:assert/strict";
+import { keepFromAi, type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccount,
@@ -9,10 +10,8 @@ import {
   aiChanges,
   clearStop,
   confirmKeyEntered,
-  keepFromAi,
   markAttentionSeen,
   myAi,
-  type OwnerGiven,
   openingStatement,
   ownersAi,
   reconnectAccount,

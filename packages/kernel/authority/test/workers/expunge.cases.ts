@@ -1,38 +1,33 @@
 // Expunging what members wrote beside their acts, in workerd: the words are gone from every table, the act stays where it
 // stood, and who may do it, on what ground and under what hold.
 import assert from "node:assert/strict";
-import { type ExpungeGround, registerHoldCheck, sql, tombstones } from "@civicsmith/kernel-store";
+import { registerDemandKinds } from "@civicsmith/kernel-members";
+import { type ExpungeGround, registerHoldCheck, tombstones } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   agreeOwner,
   answerRequest,
   askToLeave,
   authorityWordsExpungedUnderHold,
-  deactivateMember,
   deactivateProject,
   declareStake,
   expungeWords,
   joinRequests,
-  memberPauses,
   participants,
   projectHistory,
   projectMarks,
   type Remark,
   reactivateProject,
-  registerDemandKinds,
   registerStakeWatcher,
   removeParticipant,
   requestToJoin,
   type Stake,
-  setCapabilities,
   setCounselMatter,
   setProjectSight,
   stakeReader,
-  voteAdministratorRemoval,
   type WordsId,
   type WordsItem,
 } from "../../contract.ts";
-import { MEMBER_EVENTS } from "../../src/tables.ts";
 import { actor, refusedWith, value, world } from "./support.ts";
 
 const ADDRESS = "12 Alder Court";
@@ -157,35 +152,6 @@ export const Cases = casesObject({
     assert.ok(!everything().includes(ADDRESS));
   },
 
-  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-  "an administrator expunges why a member was deactivated, and why votes were cast to remove one who administers":
-    async (state) => {
-      const { w, project, wipe, everything } = await team(state);
-      const [cal, eli] = [actor("cal"), actor("eli")];
-      for (const member of [cal, actor("dan")])
-        await w.done("session:fay", setCapabilities, { member, capabilities: ["publish"] });
-      const { seen } = await w.look("session:fay", memberPauses, { member: cal });
-      await w.done("session:fay", deactivateMember, { member: cal, reason: why("cal"), seen });
-      for (const handle of ["eli", "flo"]) w.seedAdministrator(handle);
-      await w.done("session:fay", voteAdministratorRemoval, { member: eli, reason: why("eli") });
-      refusedWith(await wipe("ann", { member: cal }), "not_an_administrator");
-      refusedWith(await wipe("fay", { member: actor("nobody") }), "member_absent");
-      refusedWith(await wipe("fay", { member: actor("dan") }), "nothing_to_expunge", "what was set is no reason");
-      for (const member of [cal, eli]) value(await wipe("fay", { member }));
-      assert.deepEqual(
-        w.rows(sql`SELECT reason FROM ${MEMBER_EVENTS} WHERE member = 'cal' AND event = 'capabilities_set'`),
-        [{ reason: '["publish"]' }],
-        "what was set for the member stays",
-      );
-      assert.ok(!everything().includes(ADDRESS));
-      const removal = await w.done("session:flo", voteAdministratorRemoval, {
-        member: eli,
-        reason: "agreed" as Remark,
-      });
-      assert.equal(removal.removed, true, "the vote whose reason went still counts");
-      assert.ok(project);
-    },
-
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "only words the caller may read go, by one who contributes; a hold stops the confidential ground and is told of the others":
@@ -201,7 +167,7 @@ export const Cases = casesObject({
       refusedWith(await wipe("bea", { project, votesOn: actor("bea") }), "not_an_owner");
       const demand = { ground: "lawful_demand", demandKind: "takedown", demand: "No. 4" } as const;
       refusedWith(await wipe("bea", item, demand), "demand_kind_unlisted", "none is listed until a reader is given");
-      value(registerDemandKinds(w.root, (kind) => kind === "takedown"));
+      value(registerDemandKinds(w.members.root, (kind) => kind === "takedown"));
       refusedWith(await wipe("bea", item, { ...demand, demandKind: "whim" }), "demand_kind_unlisted");
       refusedWith(await wipe("bea", item, { ground: "court_order", order: " " }), "ground_incomplete");
       for (const [stands, code] of [

@@ -20,6 +20,7 @@ import type {
 } from "@civicsmith/found-formats-container";
 import type { LinkRecord, PageRefusal, PartKind, PartReason } from "@civicsmith/found-html-capture";
 import type { Redacted, RedactRefusal } from "@civicsmith/found-redaction";
+import type { Attesting } from "@civicsmith/intake-attestations";
 import type {
   ActiveMemberReader,
   AddressCode,
@@ -46,7 +47,7 @@ import type {
   Through,
   Tried,
 } from "@civicsmith/intake-fetch";
-import type { HandOverAbsent, HandOverMeans } from "@civicsmith/intake-member-sign-ins";
+import type { HandOverAbsent, HandOverMeans, MemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -305,7 +306,7 @@ export type KnownDemand = (kind: string) => boolean;
 
 /** What capture is given at startup: its store handle; the captured files, which no other package is given, and its
  *  own space of the files the system derives from them (`kernel/store`'s `derived`); its holds on ops, the record, the
- *  scheduler and the catalog of what is put before members, bound with `CAPTURE_ITEMS`; the handles of provenance, fetch and the log of
+ *  scheduler and the catalog of what is put before members, bound with `CAPTURE_ITEMS`; the handles of provenance, fetch, attestations, members' sign-ins and the log of
  *  looks; the edge kind of a link the source made (`substrate/ties`' `links_to`); the readers of the contribute
  *  capability, of active members, of who has joined a project, of a project's owners, of every project, of an address's
  *  origin system and of the systems there are; the maker of redacted copies, `null` where the runtime has none; the packages that keep something of a document and
@@ -323,6 +324,8 @@ export type CaptureStart = {
   readonly items: ItemHold;
   readonly provenance: Provenance;
   readonly fetching: Fetching;
+  readonly attesting: Attesting;
+  readonly signIns: MemberSignIns;
   readonly looks: Looks;
   readonly linksTo: EdgeKind;
   readonly contribute: ContributeReader;
@@ -760,7 +763,7 @@ export type RunSignIn = Extract<SignIn, { readonly opening: unknown }>;
  *  save the address too (`ArchiveSaveChoice`: the member's choice either way for this capture, or `team_setting` where
  *  they made none), and how the fetch is signed in (`null` for not), and captures the address as the member's own act,
  *  answering how that came out. An archive save tells the public that someone is interested in the address, so the
- *  screen shows the setting (`intake/fetch`'s `archiveSaving`) before the member captures. A refusal is given before
+ *  screen shows the setting (`intake/attestations`' `archiveSaving`) before the member captures. A refusal is given before
  *  anything is sent; whatever the source answered is recorded, and is no refusal.
  *
  *  The address is asked first at the publisher, then by the other routes fetch offers. An address already held is asked
@@ -1631,7 +1634,7 @@ export const limitToProjects: Op<
 /** Takes documents, the projects they are to be limited to and every project there is, and answers the ids of what of one
  *  package's own rests on any of them and is seen by somebody who sees none of those projects: a norm whose text one of
  *  them states, a published case that carries one; and, where the package keeps facts drawn from documents, of what cites
- *  a fact that goes with one (`kernel/record`'s `restingOutside`, for which every project is given); or `null` when that
+ *  a fact that goes with one (`kernel/passages`' `restingOutside`, for which every project is given); or `null` when that
  *  can't be told. An edge of the record to the document itself needs no saying here. It is asked in the transaction that
  *  limits them, before they are limited, and awaits nothing; a throw reads as `null`. It judges no sight: capture names
  *  to the member only what they see. */
@@ -3237,8 +3240,8 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *  What followed is destroyed, as confidential, in every place that kept that very address: the address of each arrival
  *  of it and of its versions, the requests of it, what was observed of each fetch (`Transport`), a name taken from it,
  *  the receipts of each document and of each cut from it (`kernel/provenance`'s `cutReceiptAddress`, given each arrival
- *  reached), the addresses beside it (`adjacentFrontier`), and what `intake/fetch` (its `cutAddress`) and the log of
- *  looks (`slice/looks`' `cutLookAddress`) hold under it. So it is not for this arrival alone, but for each other of that
+ *  reached), the addresses beside it (`adjacentFrontier`), and what `intake/attestations` (its `cutAddress`, for
+ *  `intake/fetch` too) and the log of looks (`slice/looks`' `cutLookAddress`) hold under it. So it is not for this arrival alone, but for each other of that
  *  address, in this document or another, that is the same member's, or came signed in, or of which that cannot be told.
  *  Only one that is not the member's, was not signed in and is not marked keeps it whole, being public; then fetch and
  *  the log, which keep an address and not whose it was, keep it too, and `wholeElsewhere` says so. The captured bytes

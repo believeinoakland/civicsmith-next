@@ -3,8 +3,8 @@
 import type { ConnectionName } from "@civicsmith/fleet-keyholder";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
-import type { AskedView, Catalog } from "./catalog.ts";
 import { AI_ACCOUNT_ID } from "./declare.ts";
 import { loanTo } from "./loans.ts";
 import { openingGiven } from "./openings.ts";
@@ -26,8 +26,8 @@ export type Account = {
   readonly account: C.AiAccountId;
   readonly owner: C.AccountOwner;
   readonly name: string;
-  readonly plan: C.AiPlanId;
-  readonly way: C.ConnectWay;
+  readonly plan: Catalog.AiPlanId;
+  readonly way: Catalog.ConnectWay;
   readonly reference: C.SecretReference | null;
   readonly place: C.KeyPlace | null;
   readonly keyDue: C.KeyPlace | null;
@@ -55,7 +55,7 @@ export type Account = {
   readonly openMembers: Instant | null;
   readonly limits: readonly C.AccountLimit[];
   readonly paysPastFree: C.FreeAmount["agreed"];
-  readonly ais: readonly C.AiId[] | null;
+  readonly ais: readonly Catalog.AiId[] | null;
   readonly warning: { readonly version: string; readonly by: Actor; readonly at: Instant } | null;
   readonly stop: C.AccountStop | null;
   readonly health: HealthHeld | null;
@@ -89,8 +89,8 @@ function accountOf(state: AiState, row: Row): Account {
     account: row.account as C.AiAccountId,
     owner,
     name: String(row.name),
-    plan: row.plan as C.AiPlanId,
-    way: row.way as C.ConnectWay,
+    plan: row.plan as Catalog.AiPlanId,
+    way: row.way as Catalog.ConnectWay,
     reference: jsonOrNull(row.reference),
     place: textOrNull(row.place),
     keyDue: textOrNull(row.key_due),
@@ -169,7 +169,7 @@ export const removedAccounts = (state: AiState, owner: C.AccountOwner): readonly
     held.removed === null ? [] : [{ account: held.account, name: held.name, plan: held.plan, removed: held.removed }],
   );
 
-export const accountsOnPlan = (state: AiState, plan: C.AiPlanId): readonly Account[] =>
+export const accountsOnPlan = (state: AiState, plan: Catalog.AiPlanId): readonly Account[] =>
   state
     .rows(sql`SELECT * FROM ${ACCOUNT} WHERE plan = ${plan} AND removed_at IS NULL ORDER BY account`)
     .map((row) => accountOf(state, row));
@@ -293,7 +293,7 @@ export function putAccount(
   made: {
     readonly owner: C.AccountOwner;
     readonly name: string;
-    readonly plan: C.AiPlanId;
+    readonly plan: Catalog.AiPlanId;
     readonly presents: Presents;
     readonly by: Actor | null;
     readonly isOn: boolean;
@@ -334,23 +334,31 @@ export function putPresents(state: AiState, put: Put, account: C.AiAccountId, pr
   );
 }
 
+/** Has an account whose key the gateway holds, or is to be given, wait to be connected again; what it presented is done
+ *  away with by the caller, and answers whether it was one. */
+export function putRefused(state: AiState, put: Put, { account, place, keyDue }: Account): boolean {
+  if (place === null && keyDue === null) return false;
+  put(
+    sql`UPDATE ${ACCOUNT} SET connection = ${"refused"}, refused_at = ${state.now()}, place = NULL, key_due = NULL, due_way = NULL WHERE account = ${account}`,
+  );
+  return true;
+}
+
 // ---- as it is answered ----
 
 /** The AIs an account serves, each as it asks it, in its order: the order set, or every one its plan reaches, those
  *  listed since among them. */
-export function servedBy(catalog: Catalog, held: Account): readonly AskedView[] {
-  const reached = catalog
-    .reachedBy(held.plan)
-    .map((view): AskedView => ({ ...view, form: view.formOn(held.plan, held.way) }));
-  return held.ais === null ? reached : held.ais.flatMap((id) => reached.find((view) => view.ai === id) ?? []);
+export function servedBy(catalog: Catalog.CatalogNow, held: Account): readonly Catalog.AskedAi[] {
+  const reached = catalog.asked(held);
+  return held.ais === null ? reached : held.ais.flatMap((id) => reached.find((one) => one.ai === id) ?? []);
 }
 
-export const lineOf = (catalog: Catalog, held: Account): C.AccountLine => ({
+export const lineOf = (catalog: Catalog.CatalogNow, held: Account): C.AccountLine => ({
   account: held.account,
   owner: held.owner,
   name: held.name,
   plan: held.plan,
-  ais: servedBy(catalog, held).map((view) => view.ai),
+  ais: servedBy(catalog, held).map((one) => one.ai),
   on: held.isOn,
 });
 
@@ -363,7 +371,7 @@ export function healthOf(held: Account, now: number): C.AccountHealth {
 
 export const wholeOf = (
   state: AiState,
-  catalog: Catalog,
+  catalog: Catalog.CatalogNow,
   held: Account,
   { limits, free, lentTo }: Pick<C.AiAccount, "limits" | "free" | "lentTo">,
 ): C.AiAccount => ({
@@ -379,7 +387,7 @@ export const wholeOf = (
   connected: held.connected,
   uses: held.uses,
   exploring: held.exploring,
-  unattended: catalog.unattendedOn(held),
+  unattended: catalog.unattended(held),
   openedTo: {
     projects: openFor(state, held, "projects") !== null,
     members: openFor(state, held, "members") !== null,

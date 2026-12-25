@@ -13,6 +13,7 @@ import {
   liveCalibration,
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
+import { ATTESTATIONS_PACKAGE, armAttestations, startAttestations } from "@civicsmith/intake-attestations";
 import {
   CAPTURE_PACKAGE,
   type Capturing,
@@ -35,6 +36,7 @@ import {
 } from "@civicsmith/intake-file-safety";
 import { SOURCES_ITEMS, waitingFile } from "@civicsmith/intake-inbox";
 import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpretation";
+import { forgetMemberSignIns, MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import {
   heldDocuments,
   newerDocuments,
@@ -51,29 +53,22 @@ import {
   registerRestingReader,
 } from "@civicsmith/intake-withholding";
 import {
-  ACCESS_ITEMS,
   AUTHORITY_PACKAGE,
-  activeMemberReader,
   activeProjectReader,
-  contributeReader,
   counselMatterReader,
-  coverReader,
-  custodyReader,
   everyProjectReader,
   hiddenReader,
-  installClaim,
   joinedReader,
-  memberContributesReader,
+  ownerAdditionBallotsReader,
+  ownerlessProjectsReader,
+  ownerRemovalBallotsReader,
   ownMatterReader,
   positionReader,
   projectFence,
   projectReader,
-  registerAccessItems,
-  registerConfidentialReader,
-  registerDemandKinds,
   registerKeepAway,
-  registerMemberSecrets,
-  registerPauseReader,
+  requestsAnsweredReader,
+  requestsWaitingReader,
   startAuthority,
 } from "@civicsmith/kernel-authority";
 import {
@@ -86,6 +81,7 @@ import {
   firstEntry,
   liveToken,
   ownerKeyReader,
+  pendingKeysReader,
   registerQuestionCheck,
   registerSecurityItems,
   SECURITY_ITEMS,
@@ -105,6 +101,26 @@ import {
   teamReader,
   teamZoneReader,
 } from "@civicsmith/kernel-instance";
+import {
+  ACCESS_ITEMS,
+  activeMemberReader,
+  administratorBallotsReader,
+  contributeReader,
+  coverReader,
+  custodyReader,
+  installClaim,
+  lastDepartureReader,
+  MEMBERS_PACKAGE,
+  memberContributesReader,
+  registerAccessItems,
+  registerConfidentialReader,
+  registerDemandKinds,
+  registerDepartureWatcher,
+  registerMemberSecrets,
+  registerPauseReader,
+  startMembers,
+  unconfirmedExpertiseReader,
+} from "@civicsmith/kernel-members";
 import { itemReader } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
@@ -132,7 +148,7 @@ import {
   registerUseReader,
 } from "@civicsmith/kernel-record";
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
-import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
+import { fileKey, nameExporter, nameRestorer, type PackageDeclaration, transact } from "@civicsmith/kernel-store";
 import {
   AI_ACCOUNTS_PACKAGE,
   AI_PROGRAM_LOAN_PURPOSE,
@@ -142,7 +158,7 @@ import {
   startAiAccounts,
   suggestionsReader,
 } from "@civicsmith/slice-ai-accounts";
-import { keepAwayReader } from "@civicsmith/slice-ai-catalog";
+import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/slice-ai-catalog";
 import {
   BIAS_BUNDLE,
   BIAS_PACKAGE,
@@ -390,11 +406,22 @@ import {
   TIME_WORK_KIND,
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
+import { FEED_ITEMS, FEED_PACKAGE, startFeed } from "@civicsmith/ui-feed";
 
 import type { Installed, Release } from "../contract.ts";
+import { aboveReader, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
-import { isHypothesis, PACKAGES, PLANE_PACKAGE, READINGS, RESTING, rebuildsOf } from "./own.ts";
+import {
+  isHypothesis,
+  PACKAGES,
+  PLANE_ACTOR,
+  PLANE_PACKAGE,
+  PLANE_PROJECTS,
+  READINGS,
+  RESTING,
+  rebuildsOf,
+} from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { Strangers } from "./strangers.ts";
 
@@ -450,8 +477,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const instance = kept(
     startInstance(storeOf(INSTANCE_PACKAGE), opsOf(INSTANCE_PACKAGE), partsProbe(env, release, fleet), clock),
   );
-  const authority = kept(startAuthority(storeOf(AUTHORITY_PACKAGE), opsOf(AUTHORITY_PACKAGE), clock, randomness));
-  const members = authority.root;
+  const { root: members, asked } = kept(
+    startMembers(storeOf(MEMBERS_PACKAGE), opsOf(MEMBERS_PACKAGE), clock, randomness),
+  );
+  const authority = kept(
+    startAuthority(storeOf(AUTHORITY_PACKAGE), opsOf(AUTHORITY_PACKAGE), clock, randomness, asked),
+  );
+  const projects = authority.root;
   const credentials = kept(
     startCredentials(
       storeOf(CREDENTIALS_PACKAGE),
@@ -487,7 +519,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerPlaceItems(instance, itemsOf(INSTANCE_PACKAGE, PLACE_ITEMS)));
-  kept(registerAccessItems(members, itemsOf(AUTHORITY_PACKAGE, ACCESS_ITEMS)));
+  kept(registerAccessItems(members, itemsOf(MEMBERS_PACKAGE, ACCESS_ITEMS)));
   kept(registerSecurityItems(credentials.root, itemsOf(CREDENTIALS_PACKAGE, SECURITY_ITEMS)));
 
   // ---- what is given to many ----
@@ -495,8 +527,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const team = teamReader(instance);
   kept(registerTeamReader(record, team));
   const profiles = jurisdictionOf(profilesReader(instance), teamZoneReader(instance));
-  const position = positionReader(members);
-  const owners = projectReader(members);
+  const position = positionReader(projects);
+  const owners = projectReader(projects);
   kept(registerRecordProjects(record, owners));
   // The scheduler's own context, which sees the whole record: admitted once everything here has started.
   let whole: CallContext | null = null;
@@ -505,14 +537,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     position,
     owners,
     activeMember: activeMemberReader(members),
-    everyProject: everyProjectReader(members),
-    activeProject: activeProjectReader(members),
-    joined: joinedReader(members),
+    everyProject: everyProjectReader(projects),
+    activeProject: activeProjectReader(projects),
+    joined: joinedReader(projects),
     custody: custodyReader(members),
-    fence: projectFence(members),
-    hidden: hiddenReader(members),
-    ownMatter: ownMatterReader(members),
-    counselMatter: counselMatterReader(members),
+    fence: projectFence(projects),
+    hidden: hiddenReader(projects),
+    ownMatter: ownMatterReader(projects),
+    counselMatter: counselMatterReader(projects),
     cover: coverReader(members),
     jurisdiction: profiles.jurisdiction,
     view: profiles.view,
@@ -533,10 +565,28 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     env.SERVICE_ADDRESS === undefined
       ? null
       : { address: env.SERVICE_ADDRESS, fetch: (address: string, init: RequestInit) => fetch(address, init) };
+  const aiCatalog = kept(
+    startAiCatalog({
+      ...holds(AI_CATALOG_PACKAGE),
+      confirmPassword: credentials.confirmPassword,
+      reach: {
+        fetchList: service === null ? null : listSource(service),
+        gateway: fleet.keyholder,
+        tester: fleet.tester,
+        send: service === null ? null : sendToService(service),
+      },
+      // With no adapter no AI is offered for any work.
+      adapters: [],
+      marks: PASS_MARKS,
+      listKeys: release.listKeys,
+      shippedList: release.list,
+    }),
+  );
   const aiAccounts = kept(
     startAiAccounts({
       ...holds(AI_ACCOUNTS_PACKAGE),
       ...common,
+      catalog: aiCatalog,
       projects: owners,
       secrets: kept(
         bindSecretsPackage(credentials.sealed, AI_ACCOUNTS_PACKAGE.name, [
@@ -551,18 +601,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         keyholder: fleet.keyholder,
         federated: jsonOf<readonly FederatedAccount[]>(env.FEDERATED_ACCOUNTS, []),
         references: null,
-        fetchList: service === null ? null : listSource(service),
-        tester: fleet.tester,
         send: service === null ? null : sendToService(service),
       },
-      // With no adapter no AI is offered for any work.
-      adapters: [],
-      marks: PASS_MARKS,
-      listKeys: release.listKeys,
-      shippedList: release.list,
     }),
   );
-  kept(registerKeepAway(members, keepAwayReader(aiAccounts)));
+  kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
   const hosting =
     env.AI === undefined || env.SEARCH_GATEWAY === undefined ? null : { search: env.AI, gateway: env.SEARCH_GATEWAY };
   kept(startWebSearch({ ...holds(WEB_SEARCH_PACKAGE), reach: { hosting, keyholder: fleet.keyholder } }));
@@ -638,14 +681,31 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startFetch({
       ...holds(FETCH_PACKAGE),
       ...common,
-      provenance,
       memberContributes: memberContributesReader(members),
       ownHosts: () => ownHosts(env, () => (publicReadMade === null ? null : claimedHost(publicReadMade))),
       locale: profiles.locale,
       browser: fleet.browser,
       ownNetwork,
-      signingKey: env.SIGNING_KEY,
       settings: { appetitePerMinute: env.FETCH_APPETITE === undefined ? undefined : Number(env.FETCH_APPETITE) },
+    }),
+  );
+  const signIns = kept(
+    startMemberSignIns({
+      ...holds(MEMBER_SIGN_INS_PACKAGE),
+      ...common,
+      fetching,
+      lastDeparture: lastDepartureReader(members),
+      browser: fleet.browser,
+    }),
+  );
+  const attesting = kept(
+    startAttestations({
+      ...holds(ATTESTATIONS_PACKAGE),
+      ...common,
+      provenance,
+      fetching,
+      signIns,
+      signingKey: env.SIGNING_KEY,
     }),
   );
   const capturing = kept(
@@ -658,6 +718,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(CAPTURE_PACKAGE, CAPTURE_ITEMS),
       provenance,
       fetching,
+      attesting,
+      signIns,
       looks,
       linksTo: linksTo(ties),
       systemOf: profiles.systemOf,
@@ -856,7 +918,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       publication,
       projects: everyProject,
       team,
-      fetching,
+      attesting,
     }),
   );
   const publicRead = kept(
@@ -994,6 +1056,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(DOCKET_PACKAGE),
       ...common,
       ...intake,
+      attesting,
       record: recordOf(DOCKET_PACKAGE),
       work: workOf(DOCKET_PACKAGE, [RESPONSE_WORK]),
       items: itemsOf(DOCKET_PACKAGE, DOCKET_ITEMS),
@@ -1081,6 +1144,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ];
       const said = await Promise.all(behind.map((read) => read(member)));
       return said.includes(null) ? null : said.flatMap((stood) => stood ?? []);
+    }),
+  );
+  // The members are in the head and the sign-ins in the corpus, and no transaction joins two scopes, so fetch's opens
+  // here, once the member has left.
+  const itself = { producedBy: { component: PLANE_PACKAGE.name, version: release.build }, actor: PLANE_ACTOR };
+  kept(
+    registerDepartureWatcher(members, async (member) => {
+      transact(storeOf(FETCH_PACKAGE), itself, (tx) => {
+        forgetMemberSignIns(signIns, tx, member);
+        return { ok: true, value: true };
+      });
+      await armAttestations(attesting);
     }),
   );
   kept(registerQuestionCheck(credentials.root, questionCheck(inquiries)));
@@ -1239,6 +1314,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const started = {
     scopes: bound.scopes,
     everyProject,
+    randomness,
     provenance,
     time,
     looks,
@@ -1256,15 +1332,50 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 
+  // ---- the feed, last, since it reads the items of every package above ----
+
+  const items = itemsOf(FEED_PACKAGE, Object.values(FEED_ITEMS));
+  const reads = { record: own, ops: opsOf(PLANE_PACKAGE), capturing };
+  const named = nameReader(reads);
+  kept(
+    startFeed({
+      ...holds(FEED_PACKAGE),
+      ...common,
+      record: recordOf(FEED_PACKAGE),
+      items,
+      reader: itemReader(bound.catalog),
+      provenance,
+      waiting: {
+        requests: requestsWaitingReader(projects),
+        administrators: administratorBallotsReader(members),
+        ownerAdditions: ownerAdditionBallotsReader(projects),
+        ownerRemovals: ownerRemovalBallotsReader(projects),
+        expertise: unconfirmedExpertiseReader(members),
+        ownerless: ownerlessProjectsReader(projects),
+        keys: pendingKeysReader(credentials.root),
+      },
+      answered: requestsAnsweredReader(projects),
+      named,
+      above: aboveReader({ ...reads, projects: recordOf(PLANE_PROJECTS), everyProject, whole: wholeNow, named }),
+      patience: (milliseconds) => {
+        let waited: ReturnType<typeof setTimeout>;
+        const over = new Promise((resolve) => {
+          waited = setTimeout(resolve, milliseconds);
+        });
+        return { over, stop: () => clearTimeout(waited) };
+      },
+      zone: () => profiles.zone() ?? "UTC",
+    }),
+  );
+
   works = () => !restorationUnderway(restoring) && common.custody().administrators.length > 0;
   return {
     ops,
     scheduler: bound.schedulerNow(),
-    items: itemReader(bound.catalog),
     exporting,
     restoring,
     publicRead,
-    fetching,
+    signIns,
     safety,
     contents,
     counted: attemptCounter(credentials.root),

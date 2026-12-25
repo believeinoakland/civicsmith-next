@@ -610,7 +610,7 @@ const lastStateOf = (question: Question): Instant | null => {
   return typeof last?.at === "string" ? (last.at as Instant) : null;
 };
 
-/** The file of a case that is its signed text, as `slice/case-document` lays a case file out. */
+/** The file of a case that is its signed text, as `slice/case-judging` lays a case file out. */
 const SIGNED_TEXT = "case.md";
 /** Whether a path of an edition's document holds another, or is it. */
 const covers = (outer: string, inner: string): boolean =>

@@ -35,7 +35,7 @@ The contract is `packages/app/plane/contract.ts`. How it was built and measured 
 |---|---|
 | `dist/bundler` | Write the entry; give `Release` (the checker's facts, the signed list and its keys, `edge/words`' `FEED_WORDS` as `feedWords`, `interfaceBuildAt`); put the checker among the interface's files, and at `interfaceBuildAt` a text file that holds the build and nothing more |
 | `dist/installer` | Bind what `Installed` names and set `mainConfiguration`; draw the three keys once and keep them; leave `PROFILES` out of a copy meant to be put back |
-| `ui/shell` | Give each of `PlaneCode` a sentence in `edge/words`' `src/words/screens.ts`; speak `Asked`, `ItemsAsked`, `FileAskedOf`; send no session secret; ask `?as=data` for public pages |
+| `ui/shell` | Give each of `PlaneCode` a sentence in `edge/words`' `src/words/screens.ts`; speak `Asked`, `FileAskedOf`; send no session secret; ask `?as=data` for public pages |
 | `kernel/store` | Read the schema less often as migrations run: `schemaOf` reads all of it twice for each statement, which is most of a new copy's first start and grows with the square of the tables |
 | `substrate/analysis` | Write no `patterns_run` row in a record with nothing in it, or keep the table from leaving |
 | `slice/projects` | On its start take out `recordOf(CASE_DRAFTS_PACKAGE)`, which binds the record in projects' scope until then; join its stage to `registerProjectStanding` |

@@ -4,10 +4,22 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["contract.ts"],
+  "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../grammar"
+    },
+    {
+      "path": "../ops"
+    },
+    {
       "path": "../record"
+    },
+    {
+      "path": "../record-declared"
     }
   ]
 }

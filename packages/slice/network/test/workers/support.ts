@@ -2,8 +2,7 @@
 // it, beside the published record; three packages whose records members work on (papers and plans, questions, and what a
 // project keeps); and a stand-in for the timestamp authorities, which no case reaches.
 import assert from "node:assert/strict";
-import type { AttestFailure } from "@civicsmith/intake-attestations";
-import type { Fetching } from "@civicsmith/intake-fetch";
+import type { AttestFailure, Attesting } from "@civicsmith/intake-attestations";
 import { CREDENTIALS_PACKAGE, keyStanding } from "@civicsmith/kernel-credentials";
 import {
   declareIdKind,
@@ -358,7 +357,7 @@ export async function bound(
     publication,
     projects: () => now.projects,
     team,
-    fetching: Object.freeze({}) as Fetching,
+    attesting: Object.freeze({}) as Attesting,
     clock,
     randomness: {
       fill: (into) => {

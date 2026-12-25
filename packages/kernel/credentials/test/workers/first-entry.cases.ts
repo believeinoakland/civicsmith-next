@@ -19,7 +19,7 @@ import { actor, DAY, OPERATOR_TOKEN, OTHER_PASSWORD, PASSWORD, refusedWith, valu
 const BY = CREDENTIALS_PACKAGE.name;
 type World = ReturnType<typeof world>;
 
-const entryOf = (w: World) => firstEntry(w.started.root, custodyReader(w.authority.root));
+const entryOf = (w: World) => firstEntry(w.started.root, custodyReader(w.members.root));
 /** Names a member as the package that puts a copy back does, in a transaction of its own. */
 async function letIn(w: World, member: string) {
   const ctx = await w.admit(OPERATOR_TOKEN);

@@ -612,4 +612,69 @@ export const ITEMS = {
       browser_unread: "Civicsmith hasn't yet seen which browser the member behind this watch uses.",
     },
   },
+  authority_undetermined: {
+    name: "Nobody has said who issued a document",
+    says: {
+      undetermined: "It is not established who issued this document.",
+      detail: "Say who issued it, pass it to a member who may be able to tell, or put it aside.",
+      from_receipt: "This was recorded as the document came in.",
+    },
+  },
+  check_asked: {
+    name: "You are asked to check something",
+    says: {
+      asked: "{by} asks for a check of this by somebody whose field is {expertise}.",
+      taken_by_you: "You took this check, which {by} asked for. Say what you found.",
+      passed_to_you: "{from} passed this check on to you. {by} asked for it. Say what you found.",
+      from_owner: "{by}, an owner of the project, asked for it.",
+    },
+  },
+  check_untaken: {
+    name: "Nobody has taken a check you asked for",
+    says: {
+      untaken:
+        "Nobody has taken the check you asked for, by somebody whose field is {expertise}. Members asked: {reached}.",
+      from_owner: "{by}, an owner of the project, asked for it.",
+    },
+  },
+  join_asked: {
+    name: "Somebody asks to join a project",
+    says: {
+      asks_to_join: "{member} asks to join {project}.",
+      from_request: "{member} asked.",
+    },
+  },
+  ballot_open: {
+    name: "A vote waits for you",
+    says: {
+      administrator_proposed: "{by} proposed {who} as an administrator. {acted} of {needed} have agreed.",
+      administrator_removal:
+        "{by} voted that {who} no longer be an administrator. {acted} of {needed} have voted for it.",
+      owner_proposed: "{by} proposed {who} as an owner of {project}. {acted} of {needed} have agreed.",
+      owner_removal: "{by} voted that {who} no longer be an owner of {project}. {acted} of {needed} have voted for it.",
+      standing:
+        "{acted} of {needed} have acted, and {eligible} can. Still to act: {awaited}. It takes effect as soon as {needed} have.",
+    },
+  },
+  expertise_declared: {
+    name: "A member named their field",
+    says: {
+      declared: "{member} gave {expertise} as their field. No administrator has confirmed it.",
+      from_member: "{member} said so.",
+    },
+  },
+  project_ownerless: {
+    name: "A project has no active owner",
+    says: {
+      no_active_owner: "No owner of {project} is active. An administrator can make a member one of its owners.",
+      from_project: "Every one of its owners has left or is inactive.",
+    },
+  },
+  key_pending: {
+    name: "A signing key waits for approval",
+    says: {
+      pending: "A signing key for {member} waits for an administrator to approve it.",
+      from_member: "The key is registered to {member}.",
+    },
+  },
 } satisfies Readonly<Record<string, ItemKindWords>>;

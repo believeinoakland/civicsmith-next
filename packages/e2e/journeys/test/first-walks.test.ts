@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { ownCivicsmith, PATHS } from "@civicsmith/app-plane";
+import { ownCivicsmith } from "@civicsmith/app-plane";
 import { CLAIM, type Copy, copyOf, type Person, until } from "./copy.ts";
 import { folder, run } from "./folder.ts";
 import { bundledProgram } from "./program.ts";
@@ -203,14 +203,14 @@ test("a team's first days, over the whole program", async (t) => {
   );
 
   await t.test("what waits for a member is put before them, every producer answering", async () => {
-    const said = await fay.post(PATHS.items, { limit: 20 });
-    assert.ok(said.ok);
-    const { producers } = said.value as unknown as {
-      producers: readonly { answered: boolean; producer: { name: string } }[];
-    };
-    assert.ok(producers.length > 10);
+    const all = { order: "usual", class: null, after: null, limit: 20 };
+    const { sources } = await fay.does<{ sources: readonly { producer: string; failure: string | null }[] }>(
+      "read_feed",
+      all,
+    );
+    assert.ok(sources.length > 10);
     assert.deepEqual(
-      producers.filter(({ answered }) => !answered).map(({ producer }) => producer.name),
+      sources.filter(({ failure }) => failure !== null).map(({ producer }) => producer),
       [],
     );
   });

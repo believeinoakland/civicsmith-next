@@ -34,7 +34,9 @@ import {
   kindWord,
   type Named,
   named,
+  proceedingAt,
   sortOf,
+  timelineOf,
 } from "./parts.ts";
 import { askWho, countDocuments, namedIn, whoSaid } from "./people-rows.ts";
 import { askEvents, eventsOn } from "./person-events.ts";
@@ -203,6 +205,10 @@ const waysOn = ({ entity }: Part): ViewPart =>
     "screen.subject.follow-from-here",
     layout(
       "links",
+      link(timelineOf([entity.id]), withIcon("timeline", said("screen.subject.timeline-of"))),
+      entity.kind === "proceeding"
+        ? link(proceedingAt(entity.id), withIcon("case", said("screen.subject.proceeding-of")))
+        : null,
       link(exploreFrom(entity.id), withIcon("connection", said("screen.subject.connections-to"))),
       link(ELSEWHERE.registers, withIcon("search", said("screen.people.registers"))),
     ),

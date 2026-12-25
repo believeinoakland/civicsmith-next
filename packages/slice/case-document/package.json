@@ -15,7 +15,8 @@
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
-    "@civicsmith/slice-basis": "workspace:*"
+    "@civicsmith/slice-basis": "workspace:*",
+    "@civicsmith/slice-case-facts": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",

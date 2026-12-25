@@ -18,20 +18,21 @@ const started = starter("intake-fetch", (w) => {
       return { ok: true, status: 200, headers, body: new Response(page.body).body, at: at(w.clock.now()) };
     },
   };
+  const ownBrowser = new Proxy(browser, {
+    get: (target, name) => Reflect.get(target, name) ?? unreachable,
+  }) as never;
   const fetching = value(
     startFetch({
       store: own.store,
       ops: own.ops,
       scheduler: own.scheduler,
-      provenance,
       contribute: w.authority.contribute,
       activeMember: w.authority.activeMember,
       memberContributes: w.authority.memberContributes,
       ownHosts: () => ["team.example.org"],
       locale: () => null,
       ownNetwork: unreachable,
-      browser: new Proxy(browser, { get: (target, name) => Reflect.get(target, name) ?? unreachable }) as never,
-      signingKey: undefined,
+      browser: ownBrowser,
       settings: { appetitePerMinute: 60 },
       clock: w.clock,
       randomness: w.randomness,
@@ -42,8 +43,10 @@ const started = starter("intake-fetch", (w) => {
     value(registerActReader(provenance, kind, () => true));
   }
   value(registerUnattendedGate(fetching, () => true));
-  return { fetching, pages };
+  return { fetching, pages, ownBrowser };
 });
 export const fetchingOf = (w: World) => started(w).fetching;
+/** The team's own browser, which fetch asks through. */
+export const browserOf = (w: World) => started(w).ownBrowser;
 /** What each address answers the team's browser now; one that isn't here can't be reached. Nothing reaches a network. */
 export const pagesOf = (w: World): Map<string, Page> => started(w).pages;

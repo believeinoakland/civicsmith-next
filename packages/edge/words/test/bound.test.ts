@@ -47,7 +47,9 @@ async function declared(): Promise<{
     for (const [item, value] of Object.entries<{ readonly description?: OpDescription } | null>(await import(name))) {
       look(value, 0);
       const description = typeof value === "object" ? value?.description : undefined;
-      if (typeof description === "object" && "nature" in description) declaredAs.set(description.name, { at, item });
+      // One that a package passes on is its owner's.
+      if (typeof description === "object" && "nature" in description && description.owner === name)
+        declaredAs.set(description.name, { at, item });
     }
   return { ops: [...ops.values()], kinds: [...kinds.values()], declaredAs };
 }
@@ -128,9 +130,10 @@ test("every package is a dependency, so that one given its code is tested here b
   );
 });
 
-test("an edge package is none of those worded here, wherever its folder lies", () => {
+test("an edge package is none of those worded here, wherever its folder lies, but the feed", () => {
   for (const tier of ["app", "dist", "e2e", "edge", "ui"]) assert.equal(isBelowTheEdges(tier), false, tier);
-  for (const { at } of packages) assert.equal(isBelowTheEdges(at.replace(/\/.*/, "")), true, at);
+  const edges = packages.map(({ at }) => at).filter((at) => !isBelowTheEdges(at.replace(/\/.*/, "")));
+  assert.deepEqual(edges, ["ui/feed"]);
 });
 
 // ---- the types that write codes ----

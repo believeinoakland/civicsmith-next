@@ -56,6 +56,7 @@
     "@civicsmith/intake-text": "workspace:*",
     "@civicsmith/intake-withholding": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
+    "@civicsmith/kernel-members": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
@@ -130,7 +131,8 @@
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/tool-browser-capture": "workspace:*",
     "@civicsmith/tool-case-checker": "workspace:*",
-    "@civicsmith/tool-team-copy": "workspace:*"
+    "@civicsmith/tool-team-copy": "workspace:*",
+    "@civicsmith/ui-feed": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/fleet-archive-worker": "workspace:*",

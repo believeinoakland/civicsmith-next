@@ -392,6 +392,6 @@ export async function approve(
     return still.ok ? land(tx) : still;
   });
   if (!landed.ok) return landed;
-  await armAttestations(state.given.fetching);
+  await armAttestations(state.given.attesting);
   return accept(redactionTold(state, ctx, redactionRow(state, given.redaction) as Row));
 }

@@ -20,50 +20,54 @@ import {
   type LoweredBy,
   type Strength,
 } from "@civicsmith/slice-basis";
+import {
+  type AcceptedWork,
+  type Attestation,
+  type AttestationByDay,
+  type CalculationOutput,
+  type CalculationStep,
+  type CaseCalculation,
+  type CaseDay,
+  type CaseLeg,
+  type CaseMoment,
+  type ChainFinding,
+  type CitedEdition,
+  type Credit,
+  type CustodyHopByDay,
+  isFigure,
+  type LevelSearched,
+  lackingVouchers,
+  type Material,
+  type OfficePart,
+  type Recipient,
+  type RegisterExtract,
+  rowQuoted,
+  type SearchLevel,
+  type TimelineItem,
+} from "@civicsmith/slice-case-facts";
 import type {
-  AcceptedWork,
-  Attestation,
-  AttestationByDay,
-  CalculationOutput,
-  CalculationStep,
-  CaseCalculation,
-  CaseDay,
   CaseDocument,
   CaseFinding,
-  CaseLeg,
-  CaseMoment,
+  CaseLists,
   CaseOutcome,
-  ChainFinding,
   Cite,
-  CitedEdition,
-  Credit,
-  CustodyHopByDay,
   DeterminedOn,
   DraftablePart,
   EditionSection,
   JudgedRef,
-  LevelSearched,
-  Material,
   NormJudged,
-  OfficePart,
   PreviousEdition,
-  Recipient,
-  RegisterExtract,
   SaidAndShown,
-  SearchLevel,
   Sentence,
   ShownBy,
   StatementKind,
-  TimelineItem,
   WithheldByOrder,
 } from "../contract.ts";
-import { figure as figureShape } from "./calculation-shape.ts";
-import { cureStands, fellShort } from "./determined.ts";
-import { rowQuoted, rowsOf } from "./extracts.ts";
-import { chainFacts, lackingOf, listsOf, materialsOf, withheldAs } from "./facts.ts";
-import { isDayAlone, isUnnamed, statesDay } from "./hour.ts";
+import { cureStands, fellShort } from "./determinations.ts";
+import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
 import { gradingMethodText } from "./method-text.ts";
-import { orderedWords, type Say, sayIn } from "./words.ts";
+import { isDayAlone, statesDay } from "./moments.ts";
+import { orderedWords, type Say } from "./words.ts";
 
 /** One piece of a section. An item of a list may hold further pieces beneath it, and be one a reader must not miss, whose
  *  words say so and which a form that can marks as well. */
@@ -190,8 +194,7 @@ export function figureWords(say: Say, figure: Figure | Undetermined): string {
 }
 
 /** The figure a cell of a table holds, which a step that totals its rows puts there, or `null` for any other cell. */
-export const figureIn = (cell: JsonValue): Figure | null =>
-  figureShape(cell, "") === null ? (cell as unknown as Figure) : null;
+export const figureIn = (cell: JsonValue): Figure | null => (isFigure(cell) ? cell : null);
 
 /** A cell of a table as it is printed: a text as it stands, a figure as one, nothing for an empty one, and anything else
  *  as data. */
@@ -230,13 +233,16 @@ class Teller {
   readonly doc: CaseDocument;
   readonly say: Say;
   readonly #numbers: ReadonlyMap<Sha256Hex, number>;
-  readonly #byQuestion: ReadonlyMap<string, ChainFinding>;
+  readonly lists: CaseLists;
+  /** The findings of the chain, by their keys. */
+  readonly chain: ReadonlyMap<string, ChainFinding>;
 
-  constructor(doc: CaseDocument) {
+  constructor(doc: CaseDocument, say: Say) {
     this.doc = doc;
-    this.say = sayIn(doc.format);
+    this.say = say;
     this.#numbers = new Map(doc.materials.map((material, place) => [material.sha256, place + 1]));
-    this.#byQuestion = new Map(doc.chain.map((finding) => [finding.inquiry, finding]));
+    this.lists = listsOf(doc);
+    this.chain = new Map(doc.chain.map((finding) => [finding.key, finding]));
   }
 
   document(sha256: Sha256Hex): string {
@@ -259,10 +265,6 @@ class Teller {
 
   documents(all: readonly Sha256Hex[]): string {
     return all.length === 0 ? this.say("label.none") : all.map((one) => this.document(one)).join("; ");
-  }
-
-  answering(inquiry: string): ChainFinding | undefined {
-    return this.#byQuestion.get(inquiry);
   }
 
   cite(cite: Cite): string {
@@ -354,9 +356,8 @@ class Teller {
 /** What stands at the head of a case: who publishes it, which case and edition it is, and what it was judged by. */
 // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
-export function headOf(doc: CaseDocument): readonly Block[] {
-  const teller = new Teller(doc);
-  const { say } = teller;
+export function headOf(doc: CaseDocument, say: Say): readonly Block[] {
+  const teller = new Teller(doc, say);
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   const parts = doc.machineDrafts.map(({ part }) => teller.part(part)).join("; ");
   return [
@@ -417,8 +418,7 @@ export const deletedWords = (
   { edition, document, deletedBy: { entry, on, ground } }: Extract<PreviousEdition, { readonly deletedBy: unknown }>,
 ): string => say("label.edition_deleted", { edition, document, case: of, entry, on, ground: say(`deleted.${ground}`) });
 
-function claims({ doc, say }: Teller): readonly Block[] {
-  const chain = new Map(doc.chain.map((finding) => [finding.key, finding]));
+function claims({ doc, say, chain }: Teller): readonly Block[] {
   return listed(
     doc.findings.map(({ key, role }) =>
       item(chain.get(key)?.claim ?? say("label.not_stated"), [
@@ -712,7 +712,7 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
   if (leg.target.kind === "calculation")
     return { target: say("label.on_calculation", { calculation: leg.target.calculation }), under: [] };
   const { inquiry } = leg.target;
-  const answering = teller.answering(inquiry);
+  const answering = teller.lists.answering.get(inquiry);
   return {
     target:
       answering === undefined
@@ -918,11 +918,10 @@ function finding(
 /** Every finding of the case, then every other its chain reaches, each once and each with its chain: a leg on another
  *  finding names it, so the page grows with the case and not with the ways through it. */
 function findings(teller: Teller): readonly Block[] {
-  const { doc, say } = teller;
+  const { doc, say, chain } = teller;
   const facts = chainFacts(doc);
   const strengths = gradeChain(doc.method.grading, facts);
   const read = (key: string): Strength | null => (strengths.ok ? (strengths.value.get(key) ?? null) : null);
-  const chain = new Map(doc.chain.map((one) => [one.key, one]));
   const own = new Set(doc.findings.map((one) => one.key));
   const further = doc.chain.filter((one) => !own.has(one.key));
   return [
@@ -988,9 +987,9 @@ const outcomeOf = (say: Say, { norm, title, citedAs, portion, outcome }: NormJud
  *  it. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 // canon:baeeyv — Accepted findings are read-only, marked as another team's, and never stronger than their edition
-function determinedOn({ doc, say }: Teller, on: DeterminedOn): Item {
+function determinedOn({ chain, say }: Teller, on: DeterminedOn): Item {
   if (on.from === "this_case") {
-    const claim = doc.chain.find(({ key }) => key === on.finding)?.claim ?? say("label.not_stated");
+    const claim = chain.get(on.finding)?.claim ?? say("label.not_stated");
     return item(
       say("determination.on.this_case", { finding: say("part.finding", { finding: on.finding }) }),
       listed([say("determination.its_claim", { claim })]),
@@ -1072,12 +1071,17 @@ function determinations(teller: Teller): readonly Block[] {
 
 function judgedWords({ doc, say }: Teller, { determination, norm }: JudgedRef): string {
   const judged = doc.determinations[determination];
-  return say("outcome.judged", {
+  const by = judged?.norms[norm];
+  // One norm may stand twice in a determination, by different portions, so the norm and the portion are both said.
+  const said = {
     item: determination + 1,
     office: judged?.act.office ?? say("label.not_stated"),
     what: judged?.act.what ?? say("label.not_stated"),
-    title: judged?.norms[norm]?.title ?? say("label.not_stated"),
-  });
+    title: by?.title ?? say("label.not_stated"),
+    norm: by?.norm ?? say("label.not_stated"),
+  };
+  const portion = by?.portion ?? null;
+  return portion === null ? say("outcome.judged", said) : say("outcome.judged_portion", { ...said, portion });
 }
 
 function outcomeLines(teller: Teller, one: CaseOutcome): readonly (string | Item)[] {
@@ -1153,15 +1157,41 @@ function attestation(say: Say, one: Attestation | AttestationByDay): string | It
   }
 }
 
-/** By each document and account of an unnamed source, the legs that support it: those stated to be independent evidence
- *  beside a leg taken from it, in the same finding, that bear on the claim the same way and count on some axis. Evidence
- *  for a claim that the source's own words cut against speaks against the source. */
+type LegOf = { readonly finding: string; readonly leg: number };
+/** Legs of the chain, each once, in the order they are added. */
+class LegsOnce {
+  readonly #legs = new Map<string, Map<number, LegOf>>();
+
+  add({ finding, leg }: LegOf): void {
+    const held = this.#legs.get(finding) ?? new Map<number, LegOf>();
+    if (!held.has(leg)) held.set(leg, { finding, leg });
+    this.#legs.set(finding, held);
+  }
+
+  all(): readonly LegOf[] {
+    return [...this.#legs.values()].flatMap((held) => [...held.values()]);
+  }
+}
+
+/** For each document and account of an unnamed source, the legs that support it: those stated to be independent
+ *  evidence beside a leg taken from it, in the same finding, that bear on the claim the same way and count on some axis.
+ *  Evidence for a claim that the source's own words cut against speaks against the source. */
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
-function supportOf(doc: CaseDocument): ReadonlyMap<Sha256Hex, readonly { finding: string; leg: number }[]> {
-  const support = new Map<Sha256Hex, { finding: string; leg: number }[]>();
-  if (!doc.materials.some(isUnnamed)) return support;
-  const lists = listsOf(doc);
+function supported({ doc, lists }: Teller): (material: Material) => readonly LegOf[] {
+  if (!doc.materials.some(isUnnamed)) return () => [];
   const strengths = gradeChain(doc.method.grading, chainFacts(doc));
+  // Any number of legs may rest on one calculation, so what supports it is gathered once for all it was read from.
+  const byCapture = new Map<Sha256Hex, LegsOnce[]>();
+  const byCalculation = new Map<string, LegsOnce>();
+  const restingOn = (captures: readonly Sha256Hex[]): LegsOnce => {
+    const made = new LegsOnce();
+    for (const capture of new Set(captures)) {
+      const held = byCapture.get(capture);
+      if (held === undefined) byCapture.set(capture, [made]);
+      else held.push(made);
+    }
+    return made;
+  };
   for (const { key: finding, legs: all } of doc.chain) {
     const read = strengths.ok ? strengths.value.get(finding) : undefined;
     const counts = (place: number): boolean =>
@@ -1170,16 +1200,21 @@ function supportOf(doc: CaseDocument): ReadonlyMap<Sha256Hex, readonly { finding
       const beside = one.facts.independentOf.filter(
         (other) => other !== place && all[other]?.role === one.role && counts(other),
       );
-      for (const material of materialsOf(lists, one)) {
-        if (!isUnnamed(material)) continue;
-        const held = support.get(material.sha256) ?? [];
-        for (const leg of beside)
-          if (!held.some((known) => known.finding === finding && known.leg === leg)) held.push({ finding, leg });
-        support.set(material.sha256, held);
-      }
+      if (beside.length === 0) continue;
+      const calculation = one.target.kind === "calculation" ? one.target.calculation : null;
+      const held =
+        (calculation === null ? undefined : byCalculation.get(calculation)) ?? restingOn(capturesOf(lists, one));
+      if (calculation !== null) byCalculation.set(calculation, held);
+      for (const leg of beside) held.add({ finding, leg });
     }
   }
-  return support;
+  return ({ sha256 }) => {
+    const [first, ...others] = byCapture.get(sha256) ?? [];
+    if (first === undefined || others.length === 0) return first?.all() ?? [];
+    const every = new LegsOnce();
+    for (const held of [first, ...others]) for (const one of held.all()) every.add(one);
+    return every.all();
+  };
 }
 
 /** What a reader who cannot know an unnamed source is told in place of the name: how they know, who vouches for them,
@@ -1246,7 +1281,7 @@ function captureGrade(say: Say, version: CaseDocument["method"]["grading"], mate
 function captureLines(say: Say, version: CaseDocument["method"]["grading"], material: Material): readonly string[] {
   if (material.is === "observation") return [];
   const { selfAttested, attestations } = material;
-  const lacking = lackingOf(material);
+  const lacking = lackingVouchers(material);
   return [
     captureGrade(say, version, material),
     ...(["timestamp", "archive"] as const)
@@ -1293,8 +1328,13 @@ function timestampLines(say: Say, material: Material): readonly string[] {
 }
 
 function sourceLines(say: Say, material: Material): readonly string[] {
+  // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
+  const archived = say("label.archived_copy", { archived: material.archivedCopy ?? say("label.none") });
   if (material.is === "observation")
-    return material.source === null ? [] : [say("source.relayed", { reason: material.source.reason })];
+    return material.source === null
+      ? // A member's own account came from no address.
+        [say("label.origin", { origin: say("label.none") }), archived]
+      : [say("source.relayed", { reason: material.source.reason }), say("source.address_untold")];
   const { author, source } = material;
   const written =
     "named" in author
@@ -1317,6 +1357,8 @@ function sourceLines(say: Say, material: Material): readonly string[] {
         ? say("source.genuine_not_shown")
         : say(`source.genuine_${source.genuine.by}`, { who: source.genuine.who, how: source.genuine.how }),
       ...source.receipts.map(({ fingerprint, day }) => say("label.receipt", { day: dayWords(say, day), fingerprint })),
+      // canon:yt47r5 — A detail about a source is shown only by consent or if already public
+      say("source.address_untold"),
     ];
   const basis =
     source.basis === "already_public"
@@ -1326,7 +1368,7 @@ function sourceLines(say: Say, material: Material): readonly string[] {
     written,
     say("label.source", { source: say("label.named_source", { name: source.named, basis }) }),
     say("label.origin", { origin: material.origin ?? say("label.not_stated") }),
-    say("label.archived_copy", { archived: material.archivedCopy ?? say("label.none") }),
+    archived,
   ];
 }
 
@@ -1397,7 +1439,11 @@ function extractLines(say: Say, row: RegisterExtract): Item {
       ),
       ...(leftOut.length === 0 ? [] : [say("register.left_out", { headings: leftOut.join("; ") })]),
       origin.came === "served"
-        ? say("register.came.served", { address: origin.address, at, changed: origin.changed ?? unknown })
+        ? say("register.came.served", {
+            address: origin.address ?? say("register.address_removed"),
+            at,
+            changed: origin.changed ?? unknown,
+          })
         : say("register.came.given", { at, published: origin.published ?? unknown }),
       ...(file.inside === null ? [] : [say("register.inside", { inside: file.inside })]),
       file.sha256 === null || file.bytes === null
@@ -1415,8 +1461,9 @@ function extractLines(say: Say, row: RegisterExtract): Item {
 
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
-function materials({ doc, say }: Teller): readonly Block[] {
-  const support = supportOf(doc);
+function materials(teller: Teller): readonly Block[] {
+  const { doc, say } = teller;
+  const supportOf = supported(teller);
   return doc.materials.flatMap((material, place) => [
     heading(say("label.document", { number: place + 1 })),
     list([
@@ -1426,7 +1473,7 @@ function materials({ doc, say }: Teller): readonly Block[] {
       say(fingerprintLabel(material), { sha256: material.sha256 }),
       ...(material.text === null ? [] : [say("label.text_fingerprint", { sha256: material.text })]),
       ...sourceLines(say, material),
-      ...unnamedLines(say, material, support.get(material.sha256) ?? []),
+      ...unnamedLines(say, material, supportOf(material)),
       ...travelLines(say, material),
       ...("leftVisible" in material
         ? material.leftVisible.map(({ what, reason }) => say(`copy.left_visible.${what}`, { reason }))
@@ -1695,7 +1742,7 @@ export const countsWords = (say: Say, level: LevelSearched): string =>
     last_looked: level.lastLooked === null ? say("label.undetermined") : momentWords(say, level.lastLooked),
   });
 
-export const LEVELS: readonly SearchLevel[] = ["meaning", "content", "documents", "internet"];
+const LEVELS: readonly SearchLevel[] = ["meaning", "content", "documents", "internet"];
 
 // canon:6y14ap — It publishes never looked, undetermined and no subjects as first-class answers
 // canon:aj2v3q — A leg whose referent cannot be resolved is counted as unidentified, and caps the level at partial
@@ -1937,20 +1984,18 @@ const SECTIONS: Readonly<Record<EditionSection, (teller: Teller, keys: readonly 
     ],
   };
 
-/** The sections of a case in their order, all but those left out, each saying so where it holds nothing. */
-export function sectionsOf(
+/** The sections of a case in their order, all but those left out, each saying so where it holds nothing. Each is
+ *  composed as it is asked for, so whoever stops at one composes no more. */
+export function* sectionsOf(
   doc: CaseDocument,
+  say: Say,
   without: readonly EditionSection[],
   keys: readonly SshPublicKey[] = [],
-): readonly Section[] {
-  const teller = new Teller(doc);
+): Generator<Section, void> {
+  const teller = new Teller(doc, say);
   // A first edition has nothing before it, but what its facts state all the same is shown and not dropped.
   const changed = doc.edition > 1 || doc.previous !== null || doc.statements.what_changed.length > 0;
-  return EDITION_SECTIONS.filter(
-    (section) => !without.includes(section) && (section !== "what_changed" || changed),
-  ).map((section) => ({
-    section,
-    heading: teller.say(`section.${section}`),
-    blocks: orEmpty(teller.say, SECTIONS[section](teller, keys)),
-  }));
+  for (const section of EDITION_SECTIONS)
+    if (!without.includes(section) && (section !== "what_changed" || changed))
+      yield { section, heading: say(`section.${section}`), blocks: orEmpty(say, SECTIONS[section](teller, keys)) };
 }
