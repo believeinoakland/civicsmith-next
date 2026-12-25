@@ -16,7 +16,7 @@ The second landing of "In which order", 4, in [`w5-publication-contracts.md`](w5
 - `slice/public-read`: the unit `w5-removed-shown` shows `removedFrom`; `CasePage` gives no paths of deleted files (`CaseFile.deleted`), since a page's stamps say which document went.
 - `slice/import`: until it reads `document_deletion` (below) it lists one on a watched docket as an entry it can't read, and marks no edition by it.
 
-- The plan of the splits, for the coordinator: the contract of `slice/public-docket` is 92,497 bytes, past the 90,000 its paper kept to, and the unit `w5-removed-shown` adds some 1,300 more; it stays under 100 KB.
+- The plan of the splits, for the coordinator: the contract of `slice/public-docket` is 93,022 bytes, past the 90,000 its paper kept to, and the unit `w5-removed-shown` adds some 1,300 more; it stays under 100 KB.
 
 ## For the canon
 
