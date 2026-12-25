@@ -603,6 +603,9 @@ importers:
       '@civicsmith/intake-acquisition':
         specifier: workspace:*
         version: link:../../intake/acquisition
+      '@civicsmith/intake-addresses':
+        specifier: workspace:*
+        version: link:../../intake/addresses
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations

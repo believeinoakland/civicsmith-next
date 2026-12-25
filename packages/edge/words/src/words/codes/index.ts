@@ -23,6 +23,7 @@ import { redaction } from "./found-redaction.ts";
 import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition, acquisitionBesideItemOf, acquisitionReadingTakenTaken } from "./intake-acquisition.ts";
+import { addresses } from "./intake-addresses.ts";
 import {
   capture,
   captureArrivalCame,
@@ -242,6 +243,7 @@ export const VOCABULARIES = {
   "capture.page-part.kind": capturePagePartKind,
   "capture.verdict-basis": captureVerdictBasis,
   "capture.not-in-abatch": captureNotInAbatch,
+  addresses,
   fetch,
   "fetch.appetite-source": fetchAppetiteSource,
   "fetch.attestation-failed.outcome": fetchAttestationFailedOutcome,
