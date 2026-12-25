@@ -1,6 +1,6 @@
 # The discussion session: handoff
 
-As of 25 December 2026, 14:20 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, what runs and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 25 December 2026, 14:04 UTC, kept by Arch #12. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, what runs and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
 **Port #16 is about to stop, and Bob starts Port #17** in a new container. It tells this session when it has taken over. Bob is away since 25 December, about 06:13 UTC.
 
@@ -58,7 +58,7 @@ A new family is folded by one worker, by the words in its page under `port/owed/
 
 ## To do first
 
-1. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. The last recorded are of 25 December, 04:53 UTC (items [606](rulings/606.md) and [607](rulings/607.md)); at 14:20 UTC there was none newer. Some 15 older ones there were judged on 24 December to need nothing.
+1. Look for newer answers: `canon questions answered`, by the time of the answer, against the items. The last recorded are of 25 December, 04:53 UTC (items [606](rulings/606.md) and [607](rulings/607.md)); at 14:04 UTC there was none newer. Some 15 older ones there were judged on 24 December to need nothing.
 2. Next free item: 701. The decisions of every porting pull request merged up to 681 are numbered (581, 607, 610, 618, 642 and 655 hold none). 569 is kept for the answer to `qd8st048v`. This session gives the numbers out.
 
 ## With Bob
