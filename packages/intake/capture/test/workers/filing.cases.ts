@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { type ArchiveSaveChoice, fetchAddress, readPublicAddress } from "@civicsmith/intake-fetch";
-import type { Outcome } from "@civicsmith/kernel-grammar";
-import { homesOf, receiptsOf } from "@civicsmith/kernel-provenance";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import { homesOf, receiptsOf, type ServedWithPage } from "@civicsmith/kernel-provenance";
 import { heldAndVisible, readBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  arrivalsOf,
   askedUnchanged,
   type Captured,
   type Completeness,
   type DocumentFiling,
+  documentsAt,
   fileCitation,
   fileDocument,
   fileUnchanged,
@@ -126,10 +128,16 @@ export const Cases = casesObject({
     const told = w.follows.told.length;
     const cut = await w.again(SCHEDULER, "a flyer", unpacked(box));
     assert.deepEqual([cut.document, cut.arrival, cut.served], [open.document, null, null]);
-    const { untold, ...rest } = w.held();
-    const { untold: _, ...was } = before;
+    const { above, ...rest } = w.held();
+    const { above: _, ...was } = before;
     assert.deepEqual([rest, w.follows.told.length], [was, told]);
-    assert.deepEqual(untold, [JSON.stringify({ document: open.document, source: box.document })]);
+    assert.deepEqual(above, [JSON.stringify({ document: open.document, above: box.document, untold: 1 })]);
+
+    // Whoever reads an open archive reads the files in it.
+    const zip = await w.captured("ann", "an open archive", given());
+    w.nameEntry(zip.document, (await w.keep("in the archive")).capture);
+    const within = await w.file("bo", "in the archive", limited());
+    assert.deepEqual([codeOf(within), within.items], ["held_openly", [zip.document]]);
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -158,6 +166,7 @@ export const Cases = casesObject({
   ) => {
     const w = await started(state, env);
     const page = await w.captured("ann", "a page", fetched(w, "ann", PAGE));
+    const arrivedAt = arrivalsOf(w.capturing, page.document)[0]?.at ?? assert.fail("it came");
     const hidden = await w.captured("ann", "in confidence", given({ limitedTo: [MINE] }));
     const question = await w.question("ann", [MINE]);
     let deep = await w.captured("ann", "box 0", given());
@@ -165,8 +174,13 @@ export const Cases = casesObject({
     const long = "x".repeat(WORDS_MAX + 1);
     const act = { directed: "act", kind: "sweep", act: id("SWEEP-1") } as const;
     const own = ownBrowser("https://city.example.org/x");
+    const direct = fetched(w, "bo", PAGE);
     const signed = { directedBy: act, signedInAs: "member" } as const;
     const copyOf = redacted(w, "bo", page);
+    const typed = (address: string) => ["bo", "observation_malformed", given({}, "x", address)] as const;
+    const request = { directed: "act", kind: "request", act: id("REQ-1") } as const;
+    const seal = (over: Partial<ServedWithPage>) =>
+      [SCHEDULER, "observation_malformed", servedWith(w, page, arrivedAt, over)] as const;
     const cases: readonly (readonly [string, string, DocumentFiling])[] = [
       ["bo", "words_malformed", given({ name: "two\nlines" })],
       ["bo", "words_malformed", given({ note: long })],
@@ -200,6 +214,32 @@ export const Cases = casesObject({
       ["bo", "restriction_unseen", given({ limitedTo: [TIPS, MINE] })],
       [SCHEDULER, "restriction_not_project", given({ member: actor("bo"), limitedTo: [id("PROJ-2026-none")] })],
       [SCHEDULER, "restriction_unseen", given({ member: actor("bo"), limitedTo: [DUES] })],
+      // `kernel/provenance` refuses each of these too, when a document would be written already.
+      typed("https:/bo:secret@a.org/x"),
+      typed("https:bo:secret@a.org/x"),
+      typed("bo:secret@a.org/x"),
+      typed("https:\\\\bo:secret@a.org/x"),
+      typed("mailto:bo@b.org"),
+      typed("https://a.org/x?u=https%3A%2F%2Fbo%3Apw%40b.org%2F&z=%zz"),
+      [
+        "bo",
+        "observation_malformed",
+        { ...direct, observed: { ...direct.observed, servedBy: "bo:pw@a.org" } as never },
+      ],
+      seal({ archivedAt: at(w.now()) }),
+      seal({ pageArrival: { by: actor("bo"), at: arrivedAt } }),
+      seal({ pageArrival: { by: actor("ann"), at: at(0) } }),
+      ["ann", "observation_malformed", fetched(w, "ann", PAGE, { fetch: { signedInAs: "member" } })],
+      [SCHEDULER, "member_gone", fetched(w, "eve", PAGE, { fetch: { directedBy: request } })],
+      [
+        SCHEDULER,
+        "observation_malformed",
+        fetched(w, "bo", PAGE, { member: actor("ann"), fetch: { directedBy: request } }),
+      ],
+      [SCHEDULER, "restriction_unseen", given({ limitedTo: [TIPS] })],
+      [SCHEDULER, "restriction_malformed", unpacked(hidden, "a.txt", { limitedTo: null })],
+      ["bo", "document_unknown", given({ limitedTo: "as_source" })],
+      ["bo", "public_not_limited", { ...copyOf, limitedTo: [TIPS] }],
     ];
     const before = w.held();
     for (const [who, code, stated] of cases) {
@@ -217,6 +257,18 @@ export const Cases = casesObject({
     const ann = await w.as("ann");
     const purpose = { question, project: MINE };
     assert.equal(value(judgeFiling(w.hold, ann, given({ purpose, limitedTo: [MINE] }))), true);
+  },
+
+  "nothing is filed for a member who is away": async (state, env) => {
+    const w = await started(state, env);
+    const page = await w.captured("ann", "a page", fetched(w, "ann", PAGE));
+    const away = { ...(await w.as("ann")), away: true };
+    const ready = await w.ready("a page");
+    const before = w.held();
+    const [stated, unchanged] = [given(), fetched(w, "ann", PAGE)];
+    assert.throws(() => w.act(away, (tx) => fileDocument(w.hold, tx, away, ready, stated)), /away/);
+    assert.throws(() => w.act(away, (tx) => fileUnchanged(w.hold, tx, away, page.document, unchanged)), /away/);
+    assert.deepEqual(w.held(), before);
   },
 
   // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
@@ -291,24 +343,37 @@ export const Cases = casesObject({
     const arrived = w.held().arrival?.map((row) => JSON.parse(row)) ?? [];
     const [, second] = arrived;
     assert.equal(second.arrival, same.arrival);
-    const served = await w.captured(
-      "bo",
-      "a picture",
-      filing({
-        route: "with_page",
-        page: capture,
-        pageDocument: document,
-        pageArrival: { by: actor("ann"), at: second.at },
-        locator: place("https://city.example.org/seal.png"),
-        retrievedFrom: "https://city.example.org/seal.png",
-        servedBy: "city.example.org",
-        servedAt: at(w.now()),
-        archivedAt: null,
-      }),
-    );
+    const served = await w.captured("bo", "a picture", servedWith(w, { document, capture }, second.at));
     assert.deepEqual([served.grade.letter, served.grade.rests], ["B", "page"]);
     // No two have one instant.
     assert.equal(new Set(arrived.map(({ at }) => at)).size, arrived.length);
+  },
+
+  // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+  // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
+  "what is owed over an arrival is owed over its own receipt, whatever came between": async (state, env) => {
+    const w = await started(state, env);
+    const ann = await w.as("ann");
+    const headers = [{ name: "etag", value: '"1"' }];
+    const publicly = (over = {}) => fetched(w, "ann", PAGE, { served: { headers }, ...over });
+    const signed = { directedBy: { directed: "none" }, signedInAs: "member" } as const;
+    const { document, capture } = await w.captured("ann", "a page", publicly());
+    const place = { site: "city.example.org", whose: "own" } as const;
+    await w.again("ann", "a page", fetched(w, "ann", PAGE, { fetch: signed, place }));
+    await w.again("ann", "a page", publicly());
+    await w.again("bo", "a page", given());
+    assert.equal(
+      (await w.again("ann", "a page", publicly({ archiveSave: "ask" }))).grade.owed.includes("archive_save"),
+      true,
+    );
+
+    // Whoever asked, and that nothing had changed, is evidence of its own.
+    const count = () => receiptsOf(w.provenance, ann, capture).length;
+    const before = count();
+    const bo = await w.as("bo");
+    const stated = fetched(w, "bo", PAGE, { served: { status: 304 } });
+    value(w.act(bo, (tx) => fileUnchanged(w.hold, tx, bo, document, stated)));
+    assert.equal(count(), before + 1);
   },
 
   // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
@@ -343,6 +408,12 @@ export const Cases = casesObject({
     assert.equal((await w.captured("cy", "rows", part(null))).earlier, null);
     const back = await w.again("cy", "the first text", fetched(w, "cy", PAGE));
     assert.deepEqual([back.confirmed, back.served?.from], ["same_bytes", PAGE]);
+
+    // A source cited there holds no version.
+    const [cy, vault] = [await w.as("cy"), "https://city.example.org/vault"];
+    value(w.act(cy, (tx) => cite(w, cy, tx, { address: vault })));
+    assert.deepEqual(documentsAt(w.capturing, vault), []);
+    assert.equal((await w.captured("cy", "the vault", fetched(w, "cy", vault))).earlier, null);
   },
 
   // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
@@ -373,7 +444,7 @@ export const Cases = casesObject({
       const again = value(unchanged(PAGE));
       assert.deepEqual([again.confirmed, again.document, again.served?.from], ["said_unchanged", first.document, PAGE]);
       assert.equal(w.follows.told.at(-1)?.filed.came, "unchanged");
-      // No bytes came, so nothing was received.
+      // It states what the receipt before it did.
       assert.equal(receipts(), before);
       assert.equal(codeOf(unchanged("https://city.example.org/another")), "document_unknown");
       assert.equal(codeOf(unchanged(PAGE, id("INFO-2026-none") as never)), "document_unknown");
@@ -398,10 +469,10 @@ export const Cases = casesObject({
     assert.ok(heldAndVisible(w.start.record, await w.as("dee"), document).ok);
     assert.deepEqual(w.follows.told, []);
     const before = w.held();
-    assert.equal(codeOf(w.act(ann, (tx) => cite(w, ann, tx, " "), true)), "words_malformed");
+    assert.equal(codeOf(w.act(ann, (tx) => cite(w, ann, tx, { words: " " }), true)), "words_malformed");
     const purpose = { question: null, project: DUES };
     const bo = await w.as("bo");
-    assert.equal(codeOf(w.act(bo, (tx) => cite(w, bo, tx, "a map", purpose), true)), "purpose_unknown");
+    assert.equal(codeOf(w.act(bo, (tx) => cite(w, bo, tx, { words: "a map" }, purpose), true)), "purpose_unknown");
     assert.deepEqual(w.held(), before);
   },
 
@@ -439,21 +510,55 @@ export const Cases = casesObject({
       assert.equal(observed.unprotected, letter === "C");
       w.pass(60_000);
     }
+    // Said to be unchanged, it is no safer; come once more by itself, it is.
+    const plain = "http://bare.example.org/x";
+    const led = { redirects: [{ status: 301, from: plain, to: plain.replace("http", "https") }] as never };
+    const made = { retrievedFrom: plain.replace("http", "https") };
+    const servedFrom = made.retrievedFrom;
+    const { document } = await w.captured(
+      "ann",
+      "bare",
+      fetched(w, "ann", plain, { fetch: made, served: { servedFrom, ...led } }),
+    );
+    const safely = () => fetched(w, "ann", plain, { fetch: made, served: { servedFrom } });
+    const same = value(w.act(ann, (tx) => fileUnchanged(w.hold, tx, ann, document, safely())));
+    assert.deepEqual([same.grade.letter, same.grade.unprotected], ["C", true]);
+    const { grade } = await w.again("ann", "bare", safely());
+    assert.deepEqual([grade.letter, grade.unprotected], ["B", false]);
   },
 });
 
+/** A part served with an arrival of a page. */
+const servedWith = (
+  w: World,
+  page: Pick<Captured, "document" | "capture">,
+  arrived: Instant,
+  over: Partial<ServedWithPage> = {},
+) =>
+  filing({
+    route: "with_page",
+    page: page.capture,
+    pageDocument: page.document,
+    pageArrival: { by: actor("ann"), at: arrived },
+    locator: place("https://city.example.org/seal.png"),
+    retrievedFrom: "https://city.example.org/seal.png",
+    servedBy: "city.example.org",
+    servedAt: at(w.now()),
+    archivedAt: null,
+    ...over,
+  });
 const cite = (
   w: World,
   ctx: Awaited<ReturnType<World["as"]>>,
   tx: Parameters<Parameters<World["act"]>[1]>[0],
-  words = "the bound volume at the county recorder",
+  source: Parameters<typeof fileCitation>[3] = { words: "the bound volume at the county recorder" },
   purpose: DocumentFiling["purpose"] = { question: null, project: null },
 ) =>
   fileCitation(
     w.hold,
     tx,
     ctx,
-    { words },
+    source,
     "It may not be copied.",
     { classification: "fact", criticality: "supporting" },
     purpose,

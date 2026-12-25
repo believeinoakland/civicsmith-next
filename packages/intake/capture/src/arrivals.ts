@@ -7,6 +7,17 @@ import { documentRow, runIn, type State } from "./state.ts";
 import { ARRIVAL, NOTE } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 
+/** An arrival whose mark as a paid result is still to be asked of `PaidReader`, though its document may be gone. */
+export type Asked = {
+  readonly document: C.InformationId;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly signedIn: boolean | null;
+};
+/** One way by which bytes came from outside, with what that earns: `letter` and `by` as in a grade note, before any mark
+ *  of `asked` is counted, and `null` there where no mark could change it. */
+export type Way = Pick<C.GradeNote, "letter" | "by" | "lowered" | "unprotected"> & { readonly asked: Asked | null };
+
 /** One arrival as its row has it (`ARRIVAL`). */
 export type ArrivalRow = {
   readonly n: number;
@@ -35,7 +46,7 @@ export type ArrivalRow = {
   readonly pageAt: Instant | null;
   readonly letter: C.ReceivedLetter | null;
   readonly letterBy: Actor | null;
-  readonly lowered: boolean;
+  readonly kept: readonly Way[] | null;
   readonly unprotected: boolean;
   readonly fetched: boolean;
   readonly public: boolean;
@@ -80,7 +91,7 @@ export const arrivalOf = (row: Row): ArrivalRow =>
     pageAt: textOrNull(row.page_at),
     letter: textOrNull(row.letter),
     letterBy: textOrNull(row.letter_by),
-    lowered: flag(row.lowered),
+    kept: parsed(row.kept),
     unprotected: flag(row.unprotected),
     fetched: flag(row.fetched),
     public: flag(row.public),
@@ -128,7 +139,7 @@ export type ArrivalColumns = Readonly<
     | "page_at"
     | "letter"
     | "letter_by"
-    | "lowered"
+    | "kept"
     | "unprotected"
     | "fetched"
     | "public"
@@ -147,7 +158,7 @@ export type ArrivalColumns = Readonly<
 export function insertArrival(tx: Transaction, of: ArrivalColumns): void {
   runIn(
     tx,
-    sql`INSERT INTO ${ARRIVAL} (n, arrival, document, at, own_receipt, receipt_at, came, route, confirmed, caller, by_actor, asked, name, media_type, address, normal, address_cut, served_by, served_at, directed, signed_in, from_document, from_copy, page_at, letter, letter_by, lowered, unprotected, fetched, public, given, said, transport, copy_said, root_arrival, root_address, root_by, root_signed_in) VALUES (${of.n}, ${of.arrival}, ${of.document}, ${of.at}, ${of.own_receipt}, ${of.receipt_at}, ${of.came}, ${of.route}, ${of.confirmed}, ${of.caller}, ${of.by_actor}, ${of.asked}, ${of.name}, ${of.media_type}, ${of.address}, ${of.normal}, ${of.address_cut}, ${of.served_by}, ${of.served_at}, ${of.directed}, ${of.signed_in}, ${of.from_document}, ${of.from_copy}, ${of.page_at}, ${of.letter}, ${of.letter_by}, ${of.lowered}, ${of.unprotected}, ${of.fetched}, ${of.public}, ${of.given}, ${of.said}, ${of.transport}, ${of.copy_said}, ${of.root_arrival}, ${of.root_address}, ${of.root_by}, ${of.root_signed_in})`,
+    sql`INSERT INTO ${ARRIVAL} (n, arrival, document, at, own_receipt, receipt_at, came, route, confirmed, caller, by_actor, asked, name, media_type, address, normal, address_cut, served_by, served_at, directed, signed_in, from_document, from_copy, page_at, letter, letter_by, kept, unprotected, fetched, public, given, said, transport, copy_said, root_arrival, root_address, root_by, root_signed_in) VALUES (${of.n}, ${of.arrival}, ${of.document}, ${of.at}, ${of.own_receipt}, ${of.receipt_at}, ${of.came}, ${of.route}, ${of.confirmed}, ${of.caller}, ${of.by_actor}, ${of.asked}, ${of.name}, ${of.media_type}, ${of.address}, ${of.normal}, ${of.address_cut}, ${of.served_by}, ${of.served_at}, ${of.directed}, ${of.signed_in}, ${of.from_document}, ${of.from_copy}, ${of.page_at}, ${of.letter}, ${of.letter_by}, ${of.kept}, ${of.unprotected}, ${of.fetched}, ${of.public}, ${of.given}, ${of.said}, ${of.transport}, ${of.copy_said}, ${of.root_arrival}, ${of.root_address}, ${of.root_by}, ${of.root_signed_in})`,
   );
 }
 
@@ -164,12 +175,12 @@ export const notesOf = (state: State, document: string): ReadonlyMap<string, str
       .map((row) => [String(row.arrival), String(row.words)]),
   );
 
-/** Every arrival that stands whole at an address, the last served first. */
+/** Every arrival that stands whole at an address, the last served first. A source only cited there served nothing. */
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 export const arrivalsAt = (state: State, normal: string): readonly ArrivalRow[] =>
   state
     .rows(
-      sql`SELECT * FROM ${ARRIVAL} WHERE normal = ${normal} AND address_cut = 0 ORDER BY coalesce(served_at, at) DESC, n DESC`,
+      sql`SELECT * FROM ${ARRIVAL} WHERE normal = ${normal} AND address_cut = 0 AND came <> 'cited' ORDER BY coalesce(served_at, at) DESC, n DESC`,
     )
     .map(arrivalOf);
 

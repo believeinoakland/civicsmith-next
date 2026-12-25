@@ -38,6 +38,14 @@ const edition = (letter: DocumentFiling["letter"]) => {
   };
   return filing(observed, { letter });
 };
+const madeInPerson = (w: World) =>
+  ({
+    route: "in_person",
+    locator: { locator: "in_hand", custody: "kept in my desk" },
+    madeAt: at(w.now()),
+    deviceOrSetting: "my phone, at the meeting",
+    attestation: "I made it myself.",
+  }) as const;
 
 export const Cases = casesObject({
   // canon:sg21ja — Capture grades
@@ -45,13 +53,6 @@ export const Cases = casesObject({
   // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
   "each way in earns its own letter, and says what it rests on and whose it is": async (state, env) => {
     const w = await started(state, env);
-    const inPerson = {
-      route: "in_person",
-      locator: { locator: "in_hand", custody: "kept in my desk" },
-      madeAt: at(w.now()),
-      deviceOrSetting: "my phone, at the meeting",
-      attestation: "I made it myself.",
-    } as const;
     const ways: readonly (readonly [DocumentFiling, readonly unknown[]])[] = [
       [fetched(w, "ann", PAGE), ["B", "fetched", null]],
       [archived(w, "ann", PAGE, w.now() - DAY), ["C", "archived", null]],
@@ -59,7 +60,7 @@ export const Cases = casesObject({
       [given({ letter: "C" }), ["C", "member", "ann"]],
       [ownBrowser(PAGE), ["B", "member", "ann"]],
       [ownBrowser("http://city.example.org/lease"), ["C", "member", "ann"]],
-      [filing(inPerson, { letter: "B" }), ["B", "in_person", "ann"]],
+      [filing(madeInPerson(w), { letter: "B" }), ["B", "in_person", "ann"]],
       [edition("A"), ["B", "imported", null]],
       [edition("C"), ["C", "imported", null]],
       [edition(null), ["C", "imported", null]],
@@ -150,5 +151,14 @@ export const Cases = casesObject({
     const copy = await w.captured("ann", "a copy", redacted(w, "ann", handed));
     assert.deepEqual([...copy.grade.owed].sort(), ["day_end_timestamp", "timestamp"]);
     assert.equal(page.grade.coAttested, false);
+    // Nobody gave what a member made in person.
+    const made = await w.captured("ann", "a picture", filing(madeInPerson(w), { letter: "B" }));
+    assert.deepEqual(made.grade.owed, ["timestamp"]);
+    // Of two archives a file was cut from, the one that gives the letter gives what is owed.
+    const weak = await w.captured("bo", "a weak archive", given({ letter: "C" }));
+    const strong = await w.captured("ann", "a strong archive", fetched(w, "ann", PAGE, { archiveSave: "ask" }));
+    await w.captured(SCHEDULER, "a file", unpacked(weak));
+    const { letter, owed } = (await w.again(SCHEDULER, "a file", unpacked(strong))).grade;
+    assert.deepEqual([letter, [...owed].sort()], ["B", ["archive_save", "timestamp"]]);
   },
 });

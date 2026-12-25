@@ -8,7 +8,7 @@ import { type ArrivalRow, arrivalOf, arrivalRows, arrivalsAt, cutFromCopy, notes
 import { CAPTURE_PAGE_MAX } from "./declare.ts";
 import { isReceiptSeen } from "./grade.ts";
 import { documentRow, Hold, placeRead, placeShown, State, seesDocument } from "./state.ts";
-import { ARRIVAL, GONE, UNTOLD } from "./tables.ts";
+import { ABOVE, ARRIVAL, GONE } from "./tables.ts";
 import { accept, pageOf, refuse } from "./values.ts";
 
 // ---- each arrival ----
@@ -31,20 +31,10 @@ export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) => {
 /** From which documents a document's bytes came though no arrival says so: those that brought it in itself, and those
  *  that so brought in an archive it was cut from, or one of the documents found here. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export function untoldOf(state: State, document: string): readonly C.InformationId[] {
-  const found = new Set<string>();
-  const looked = new Set([document]);
-  for (const at of looked) {
-    for (const row of state.rows(sql`SELECT source FROM ${UNTOLD} WHERE document = ${at}`)) {
-      found.add(String(row.source));
-      looked.add(String(row.source));
-    }
-    for (const { came, from } of arrivalRows(state, at)) if (came === "unpacked" && from !== null) looked.add(from);
-  }
-  found.delete(document);
-  return [...found] as unknown as C.InformationId[];
-}
-export const arrivalsUntold: typeof C.arrivalsUntold = (capturing, document) => untoldOf(State.of(capturing), document);
+export const arrivalsUntold: typeof C.arrivalsUntold = (capturing, document) =>
+  State.of(capturing)
+    .rows(sql`SELECT above FROM ${ABOVE} WHERE document = ${document} AND untold = 1`)
+    .map(({ above }) => String(above) as C.InformationId);
 
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 // canon:s4na5x — A file inside a captured archive is part of that archive, not derived from it

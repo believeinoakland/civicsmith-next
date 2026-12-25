@@ -11,6 +11,7 @@ import {
 import type * as C from "../contract.ts";
 import { INFORMATION, observationsOf, PARSE, weighDocument } from "./declare.ts";
 import { weighRun } from "./facts.ts";
+import { mayLimit } from "./holding.ts";
 import { documentRow, holderOf, State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 import { observationsRun } from "./ways.ts";
@@ -61,7 +62,7 @@ export const startCapture: typeof C.startCapture = (start) => {
       },
     }),
     registerReleaseJudge(record, INFORMATION.name, (ctx, document) => isHolder(ctx.caller, document)),
-    registerRestrictionJudge(record, INFORMATION.name, (ctx, document) => isHolder(ctx.caller, document)),
+    registerRestrictionJudge(record, INFORMATION.name, (ctx, document) => mayLimit(state, ctx.caller, document)),
   ];
   for (const one of registered) if (!one.ok) return refused(one.code);
   const { ops } = start;

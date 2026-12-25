@@ -102,26 +102,30 @@ export const servedOf = (transport: C.Transport | null): C.CopyServed | null =>
         at: transport.through.route === "archive" ? transport.through.archivedAt : transport.at,
       };
 
-/** A digest of all that a receipt would state of an arrival but its instant: one that states nothing else than an
- *  earlier one has no receipt of its own. */
-export const saidOf = (filing: C.DocumentFiling, by: Actor | null): string =>
-  sha256(canonicalJson([filing.observed, filing.evidence, filing.letter, by] as unknown as JsonValue));
+/** A digest of all that is stated of an arrival but its instant, whether its bytes came unprotected with it, which no
+ *  receipt states and its letter goes by: one that states nothing else than the latest receipt has none of its own. */
+export const saidOf = (filing: C.DocumentFiling, by: Actor | null, unprotected: boolean): string =>
+  sha256(canonicalJson([filing.observed, filing.evidence, filing.letter, by, unprotected] as unknown as JsonValue));
 
 // ---- whether it can be what happened ----
 
 const isBlank = (text: string): boolean => text.trim() === "";
+/** A text with each sign of it that is encoded written plainly, once; letters beyond ASCII part no address. */
+const decoded = (text: string): string =>
+  text.replace(/%([0-7][0-9a-f])/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
+/** How often an address may be encoded within another and still be looked for. */
+const ENCODED_MOST = 4;
+/** The user name or password of an address itself, with a scheme before it or none and any number of slashes; and of one
+ *  within it, which a colon and a slash show. */
+const LOGIN = /^\s*(?:[a-z][a-z0-9+.-]*:)?[\\/]*[^\\/?#]*@|:[\\/]+[^\\/?#&]*@/i;
 /** Whether an address, or one within it however often encoded, carries a user name or a password. */
 function carriesLogin(address: string): boolean {
   let text = address;
-  for (let i = 0; i < 4; i += 1) {
-    if (/:\/\/[^/?#\s]*@/.test(text)) return true;
-    try {
-      const plain = decodeURIComponent(text);
-      if (plain === text) return false;
-      text = plain;
-    } catch {
-      return false;
-    }
+  for (let i = 0; i <= ENCODED_MOST; i += 1) {
+    if (LOGIN.test(text)) return true;
+    const plain = decoded(text);
+    if (plain === text) return false;
+    text = plain;
   }
   return false;
 }
@@ -139,7 +143,8 @@ function isFetch(ctx: CallContext, fetch: Fetch): boolean {
   if (isBlank(directedBy.act)) return false;
   if ("varied" in directedBy) {
     const { from, changed } = directedBy.varied;
-    if (!isPlace(from) || changed.length === 0 || changed.some(({ was, now }) => was === now)) return false;
+    const isNoChange = changed.some(({ was, now }) => isBlank(was) || isBlank(now) || was === now);
+    if ((directedBy.kind as string) !== "run" || !isPlace(from) || changed.length === 0 || isNoChange) return false;
   }
   if (signedInAs === null) return true;
   return directedBy.kind === "run" ? isOwn || ctx.class === "scheduler" : directedBy.kind === "request" && isOwn;

@@ -1,17 +1,19 @@
 // An address cut back: every arrival that it reaches is written anew under the shorter one, and its receipt with it.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
-import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+import { letFilesGo, nameFile } from "@civicsmith/intake-captured-files";
+import { canonicalJson, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { cutReceiptAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, expunge, type HoldAnswer, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type ArrivalColumns, type ArrivalRow, arrivalOf, arrivalRows, insertArrival } from "./arrivals.ts";
 import { isPaid } from "./grade.ts";
-import { Hold, putChanged, runIn, type State } from "./state.ts";
+import { documentRow, Hold, notAway, putChanged, runIn, type State } from "./state.ts";
 import { ARRIVAL } from "./tables.ts";
 import { must } from "./values.ts";
 
-/** What is kept of a fetch: the route, the shorter address, the status and the instant. */
-function transportCut(transport: C.Transport, kept: string): C.Transport {
+/** What is kept of a fetch: the route, the shorter address, the status and the instant. One of another address that led
+ *  through the longer one keeps where it was served from, unless that was it. */
+function transportCut(transport: C.Transport, kept: string, servedFrom = kept): C.Transport {
   const { through, status, at } = transport;
   const shorter = kept as never;
   const route = (): C.Transport["through"] => {
@@ -23,7 +25,7 @@ function transportCut(transport: C.Transport, kept: string): C.Transport {
     sent: [],
     presented: false,
     redirects: [],
-    servedFrom: kept,
+    servedFrom,
     status,
     headers: [],
     at,
@@ -95,9 +97,53 @@ function keeping(state: State, address: string): { readonly own: readonly Row[];
   };
 }
 
+/** The scheme and host of an address, as it is written once read. */
+const siteOf = (address: string): string => /^[^:]*:\/\/[^/?#]*/.exec(normalizeAddress(address))?.[0] ?? address;
+/** What of a row at another address keeps the longer one: from which a run made its own (`varied`); what its fetch led
+ *  through or was served from (`led`); and any word sent or answered with it (`told`). */
+type Mentions = { readonly varied: boolean; readonly led: boolean; readonly told: boolean };
+function mentionsOf({ directedBy, transport }: ArrivalRow, normal: string): Mentions {
+  const isIt = (text: string): boolean => normalizeAddress(text) === normal;
+  const varied = directedBy !== null && "varied" in directedBy && isIt(directedBy.varied.from);
+  if (transport === null) return { varied, led: false, told: false };
+  const { servedFrom, redirects, through, sent, headers } = transport;
+  const led = [servedFrom, ...redirects.flatMap(({ from, to }) => [from, to])].some((one) => isIt(one));
+  const routed = Object.values(through).some((one) => typeof one === "string" && isIt(one));
+  // A source may name itself by its path alone.
+  const told = [...sent, ...headers].some(({ value }) =>
+    isIt(/^\/(?!\/)/.test(value) ? `${siteOf(servedFrom)}${value}` : value),
+  );
+  return { varied, led, told: routed || told };
+}
+/** Every row of an arrival at another address that keeps the longer one in what was observed of it. */
+function mentioning(state: State, address: string): readonly { readonly row: Row; readonly by: Mentions }[] {
+  const normal = normalizeAddress(address);
+  // What was observed of a fetch names each host as an address is written once read.
+  const host = siteOf(address).replace(/^[^:]*:\/\//, "");
+  return state
+    .rows(
+      sql`SELECT * FROM ${ARRIVAL} WHERE address IS NOT NULL AND normal IS NOT ${normal} AND (instr(directed, '"varied"') > 0 OR instr(lower(transport), ${host}) > 0) ORDER BY n`,
+    )
+    .filter((row) => normalizeAddress(String(row.address)) !== normal)
+    .map((row) => ({ row, by: mentionsOf(arrivalOf(row), normal) }))
+    .filter(({ by }) => by.varied || by.led || by.told);
+}
+
+/** Has a document name its file anew with no name, which the first arrival of it gave: a name given again would change
+ *  nothing. */
+function unnameFile(state: State, tx: Transaction, first: ArrivalRow): void {
+  const { fileHold } = state.given;
+  const { document, mediaType, fetched } = first;
+  const capture = documentRow(state, document)?.capture;
+  if (capture === null || capture === undefined) return;
+  letFilesGo(fileHold, tx, { document, as: "document" }, null);
+  nameFile(fileHold, tx, String(capture) as Sha256Hex, { as: "document", document, name: null, mediaType, fetched });
+}
+
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const cutArrivals: typeof C.cutArrivals = (hold, open, ctx, answer, document, arrived, kept) => {
   const state = Hold.of(hold);
+  notAway(ctx);
   const tx = state.join(open);
   const marked = arrivalRows(state, document).find(({ at }) => at === arrived);
   if (marked === undefined || marked.address === null)
@@ -107,9 +153,20 @@ export const cutArrivals: typeof C.cutArrivals = (hold, open, ctx, answer, docum
   const isMoved = normalizeAddress(kept) !== normalizeAddress(address);
 
   const { own, cut } = keeping(state, address);
+  const elsewhere = isMoved ? mentioning(state, address) : [];
   const reached = new Set<string>();
   const documents = new Set<C.InformationId>();
-  const receipts: { readonly document: C.InformationId; readonly at: Instant }[] = [];
+  /** The receipts to cut, by the address each is kept under. */
+  const receipts = new Map<string, { readonly document: C.InformationId; readonly at: Instant }[]>();
+  const cutReceipt = (under: string, one: ArrivalRow): void => {
+    if (one.receiptAt === null) return;
+    receipts.set(under, [...(receipts.get(under) ?? []), { document: one.document, at: one.receiptAt }]);
+  };
+  const nameLeft = (one: ArrivalRow): string | null => {
+    if (one.name === null || !isNameCut(one.name, address, kept)) return one.name;
+    if (one.confirmed === "first") unnameFile(state, tx, one);
+    return null;
+  };
   let wholeElsewhere = false;
   for (const row of own) {
     const one = arrivalOf(row);
@@ -118,7 +175,7 @@ export const cutArrivals: typeof C.cutArrivals = (hold, open, ctx, answer, docum
       continue;
     }
     reached.add(one.arrival);
-    if (one.ownReceipt && one.receiptAt !== null) receipts.push({ document: one.document, at: one.receiptAt });
+    if (one.ownReceipt) cutReceipt(kept, one);
     if (isMoved) documents.add(one.document);
     // From which address a run made the longer one tells it too.
     const { varied: _, ...directed } = { varied: null, ...one.directedBy };
@@ -129,7 +186,7 @@ export const cutArrivals: typeof C.cutArrivals = (hold, open, ctx, answer, docum
         address: kept,
         normal: one.normal === null ? null : normalizeAddress(kept),
         address_cut: Number(one.cut || isMoved),
-        name: one.name !== null && isNameCut(one.name, address, kept) ? null : one.name,
+        name: nameLeft(one),
         directed: one.directedBy === null ? null : canonicalJson(directed as JsonValue),
         transport:
           one.transport === null ? null : canonicalJson(transportCut(one.transport, kept) as unknown as JsonValue),
@@ -140,16 +197,52 @@ export const cutArrivals: typeof C.cutArrivals = (hold, open, ctx, answer, docum
     );
     putChanged(tx, one.document);
   }
+  // An arrival at another address stays there, and what of its fetch holds the longer one goes, in its receipt too.
+  for (const { row, by } of elsewhere) {
+    const one = arrivalOf(row);
+    if (!isReached(ctx.caller, one) && !isPaid(state, one)) {
+      wholeElsewhere = true;
+      continue;
+    }
+    const own = String(one.address);
+    if (by.varied || by.led) {
+      reached.add(one.arrival);
+      if (one.ownReceipt) cutReceipt(own, one);
+    }
+    const { varied: _, ...directed } = { varied: null, ...one.directedBy };
+    const { transport } = one;
+    const from = transport !== null && normalizeAddress(transport.servedFrom) !== normalizeAddress(address);
+    const over: Partial<ArrivalColumns> = {
+      name: nameLeft(one),
+      ...(by.varied ? { directed: canonicalJson(directed as JsonValue) } : {}),
+      ...(transport !== null && (by.led || by.told)
+        ? {
+            transport: canonicalJson(
+              transportCut(transport, own, from ? transport.servedFrom : own) as unknown as JsonValue,
+            ),
+          }
+        : {}),
+      said: "",
+    };
+    replace(tx, row, over, ctx.caller, answer);
+    putChanged(tx, one.document);
+  }
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   // The receipt of a file cut from an archive goes with that archive's. It is given itself, since what lay between them
   // may be held no more.
   for (const row of cut) {
     const one = arrivalOf(row);
     if (one.root === null || !(reached.has(one.root.arrival) || isReached(ctx.caller, one.root))) continue;
-    if (one.receiptAt !== null) receipts.push({ document: one.document, at: one.receiptAt });
+    cutReceipt(kept, one);
     runIn(tx, sql`UPDATE ${ARRIVAL} SET root_address = ${kept} WHERE arrival = ${one.arrival}`);
   }
-  const given = { arrivals: receipts, kept, hold: answer };
-  must(cutReceiptAddress(state.given.provenance, tx, ctx, given), "the cut of a receipt's address");
+  for (const { row } of elsewhere)
+    if (reached.has(String(row.arrival)))
+      for (const file of state.rows(sql`SELECT * FROM ${ARRIVAL} WHERE root_arrival = ${row.arrival ?? null}`))
+        cutReceipt(String(file.root_address), arrivalOf(file));
+  for (const [under, arrivals] of receipts) {
+    const given = { arrivals, kept: under, hold: answer };
+    must(cutReceiptAddress(state.given.provenance, tx, ctx, given), "the cut of a receipt's address");
+  }
   return { address, kept, documents: [...documents], wholeElsewhere };
 };

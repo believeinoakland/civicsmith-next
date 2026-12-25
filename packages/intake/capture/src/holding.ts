@@ -92,8 +92,20 @@ export function isPublic(state: State, document: string): boolean {
   return false;
 }
 
-/** Joins the caller's transaction over documents that the caller of a member's own call holds, each once: limited ones,
- *  or open ones. */
+/** Whether a member may limit a document: they hold it, or one that it was cut or made from, whoever holds it itself. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export function mayLimit(state: State, member: string, document: string): boolean {
+  const above = new Set([document]);
+  for (const at of above) {
+    if (holderOf(state, at) === member) return true;
+    for (const { came, from } of arrivalRows(state, at))
+      if (from !== null && (came === "unpacked" || came === "redacted")) above.add(from);
+  }
+  return false;
+}
+
+/** Joins the caller's transaction over documents that the caller of a member's own call holds, each once: limited ones;
+ *  or open ones, with what was cut or made from them. */
 function overHeld(
   hold: C.CaptureHold,
   open: Transaction,
@@ -108,8 +120,8 @@ function overHeld(
     heldRow(state, document);
     if ((limitOf(state, document) !== null) !== areLimited)
       throw new TypeError(`capture: the document is ${areLimited ? "open" : "limited already"}`);
-    if (ctx.class !== "interface" || holderOf(state, document) !== ctx.caller)
-      throw new TypeError("capture: the caller doesn't hold the document");
+    const isTheirs = areLimited ? holderOf(state, document) === ctx.caller : mayLimit(state, ctx.caller, document);
+    if (ctx.class !== "interface" || !isTheirs) throw new TypeError("capture: the caller doesn't hold the document");
   }
   return { state, tx: state.join(open), each };
 }

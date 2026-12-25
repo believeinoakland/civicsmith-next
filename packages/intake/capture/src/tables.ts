@@ -43,19 +43,21 @@ export const DOCUMENT = table("document", (t) => [
  *  - `caller` made the call; `by_actor` is the member behind it (`Arrived.by`).
  *  - `address` is as it was captured, and `normal` the form it is compared in, `null` for one that is no version of what
  *    the address serves. `served_at` is when the source served it, or an archive took it.
- *  - `letter` and `letter_by` are what a member or another team's edition put on it. Of one that has its letter from a
- *    document (`from_document`) they are that document's as it was at the filing, with `lowered` and `unprotected`; they
- *    are read once that one is held no more, and its forgetting writes them anew. So it is with `from_copy`.
- *  - `page_at` is which arrival of its page a part came with. `said` is a digest of all that its receipt states.
+ *  - `letter` and `letter_by` are what a member or another team's edition put on it, or the letter that the document it
+ *    was made from had then. Of a file cut from an archive, and of a page's part, `kept` has every way in on which its
+ *    letter may rest (`Way`), as they were at the filing, as a change to that document made them, or as it was removed;
+ *    they are read once that one is held no more. So it is with `from_copy`.
+ *  - `page_at` is which arrival of its page a part came with. `said` is a digest of all that is
+ *    stated of it.
  *  - `public` says that it was fetched, or is said to have been published; `given` that a person gave it. Of one made
- *    from a document that one says the first while it is held, and its forgetting writes it here.
+ *    from a document that one says the first while it is held, and it is kept here as `letter` is.
  *  - `root_arrival` and the three after it are of a file cut from an archive: which arrival, of that archive or of one it
  *    lies in, its own receipt says it came by; where that has an address, the address, the member behind it, and whether
  *    it came signed in. They stay when the archives are gone, since the receipt does. */
 export const ARRIVAL = table(
   "arrival",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, arrival TEXT NOT NULL UNIQUE, document TEXT NOT NULL, at TEXT NOT NULL, own_receipt INTEGER NOT NULL, receipt_at TEXT, came TEXT NOT NULL, route TEXT NOT NULL, confirmed TEXT NOT NULL, caller TEXT NOT NULL, by_actor TEXT, asked TEXT, name TEXT, media_type TEXT, address TEXT, normal TEXT, address_cut INTEGER NOT NULL DEFAULT 0, served_by TEXT, served_at TEXT, directed TEXT, signed_in INTEGER, from_document TEXT, from_copy INTEGER, page_at TEXT, letter TEXT, letter_by TEXT, lowered INTEGER NOT NULL DEFAULT 0, unprotected INTEGER NOT NULL, fetched INTEGER NOT NULL, public INTEGER NOT NULL, given INTEGER NOT NULL, said TEXT NOT NULL, transport TEXT, copy_said TEXT, root_arrival TEXT, root_address TEXT, root_by TEXT, root_signed_in INTEGER, UNIQUE (document, at))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, arrival TEXT NOT NULL UNIQUE, document TEXT NOT NULL, at TEXT NOT NULL, own_receipt INTEGER NOT NULL, receipt_at TEXT, came TEXT NOT NULL, route TEXT NOT NULL, confirmed TEXT NOT NULL, caller TEXT NOT NULL, by_actor TEXT, asked TEXT, name TEXT, media_type TEXT, address TEXT, normal TEXT, address_cut INTEGER NOT NULL DEFAULT 0, served_by TEXT, served_at TEXT, directed TEXT, signed_in INTEGER, from_document TEXT, from_copy INTEGER, page_at TEXT, letter TEXT, letter_by TEXT, kept TEXT, unprotected INTEGER NOT NULL, fetched INTEGER NOT NULL, public INTEGER NOT NULL, given INTEGER NOT NULL, said TEXT NOT NULL, transport TEXT, copy_said TEXT, root_arrival TEXT, root_address TEXT, root_by TEXT, root_signed_in INTEGER, UNIQUE (document, at))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
     sql`CREATE INDEX ${t}_by_address ON ${t} (normal) WHERE normal IS NOT NULL`,
     sql`CREATE INDEX ${t}_by_source ON ${t} (from_document) WHERE from_document IS NOT NULL`,
@@ -92,10 +94,11 @@ export const PURPOSE = table(
 );
 
 /** What was done to a document's standing, in order. `did` is `captured`, with its first letter and the weighing it came
- *  with, whose `by_actor` is whoever gave that; `weighed`; `graded`, with the letter it then had and `because`;
+ *  with, whose `by_actor` is whoever gave that; `weighed`; `graded`, with the letter it then had, `because`
+ *  and, of a second sighting, whose `arrival` it was, the document's own or one of an archive it was cut from;
  *  `released`; or `retired`. When and by whom it was captured is its first arrival's to say. */
 export const COURSE = table("course", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, did TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT, reason TEXT, letter TEXT, because TEXT, classification TEXT, criticality TEXT)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, did TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT, reason TEXT, letter TEXT, because TEXT, arrival TEXT, classification TEXT, criticality TEXT)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
 ]);
 /** Who holds a document, in order: the last row is who does now. The first, with no reason, is as it was filed. */
@@ -104,9 +107,12 @@ export const HOLDING = table("holding", (t) => [
   sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
   sql`CREATE INDEX ${t}_by_holder ON ${t} (holder) WHERE holder IS NOT NULL`,
 ]);
-/** The documents from which a document's bytes came once more though no arrival says so. */
-export const UNTOLD = table("untold", (t) => [
-  sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY (document, source))`,
+/** The documents from which a document's bytes came, at any depth and still held or not: each archive it was cut from,
+ *  and those one of these came from. `untold` says that no arrival tells of it. An arrival names only the nearest, and
+ *  goes with its own document, so what lies above that is kept here. */
+export const ABOVE = table("above", (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, above TEXT NOT NULL, untold INTEGER NOT NULL, PRIMARY KEY (document, above))`,
+  sql`CREATE INDEX ${t}_by_above ON ${t} (above)`,
 ]);
 
 /** The two feeds, each with a document once, at its last change. */
@@ -132,7 +138,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PURPOSE,
   COURSE,
   HOLDING,
-  UNTOLD,
+  ABOVE,
   CHANGED,
   DUE,
   LAST,
