@@ -22,6 +22,7 @@ import {
   startAuthority,
 } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
 import {
   type Answer,
   admitCaller,
@@ -163,9 +164,11 @@ export function world(
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
+  const membersStore = value(bindPackage(store, MEMBERS_PACKAGE));
   const authorityStore = value(bindPackage(store, AUTHORITY_PACKAGE));
   const own: PackageStore = value(bindPackage(store, CREDENTIALS_PACKAGE));
   const ops = createOps<ResolveCode, SightCode>(clock);
+  const membersHold = value(bindOpsPackage(ops, MEMBERS_PACKAGE));
   const authorityHold = value(bindOpsPackage(ops, AUTHORITY_PACKAGE));
   const hold = value(bindOpsPackage(ops, CREDENTIALS_PACKAGE));
   const desk = value(
@@ -174,10 +177,11 @@ export function world(
       scope: "head",
       tables: [],
       idKinds: [],
-      dependsOn: [AUTHORITY_PACKAGE.name, CREDENTIALS_PACKAGE.name],
+      dependsOn: [MEMBERS_PACKAGE.name, AUTHORITY_PACKAGE.name, CREDENTIALS_PACKAGE.name],
     }),
   );
-  const authority = value(startAuthority(authorityStore, authorityHold, clock, randomness));
+  const members = value(startMembers(membersStore, membersHold, clock, randomness));
+  const authority = value(startAuthority(authorityStore, authorityHold, clock, randomness, members.asked));
   const operatorToken = "operatorToken" in options ? options.operatorToken : OPERATOR_TOKEN;
   const sealKey = "sealKey" in options ? options.sealKey : SEAL_KEY;
   const started = value(startCredentials(own, hold, clock, randomness, operatorToken, sealKey));
@@ -185,10 +189,10 @@ export function world(
   value(registerSightProducer(ops, authority.sight));
   value(registerPasswordCheck(ops, started.confirmPassword));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
-  value(registerMemberSecrets(authority.root, started.secrets));
+  value(registerMemberSecrets(members.root, started.secrets));
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
-  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
-  value(registerConfidentialReader(authority.root, async () => 0));
+  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(members.root, kind, async () => []));
+  value(registerConfidentialReader(members.root, async () => 0));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   if (options.questions !== false) value(registerQuestionCheck(started.root, async (_ctx, item) => item === QUESTION));
   const bearers = runBearers(started.root);
@@ -275,7 +279,7 @@ export function world(
 
   /** Claims the copy as `founder`, an administrator, and returns their session. */
   async function founded(founder = "fay"): Promise<string> {
-    value(installClaim(authority.root, ONE_TIME));
+    value(installClaim(members.root, ONE_TIME));
     await done(undefined, claim, { oneTime: ONE_TIME, handle: founder, password: PASSWORD });
     return signedIn(founder);
   }
@@ -326,6 +330,7 @@ export function world(
     ops,
     hold,
     desk,
+    members,
     authority,
     started,
     own,

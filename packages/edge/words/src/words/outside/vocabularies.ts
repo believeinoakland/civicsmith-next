@@ -2,6 +2,7 @@
 // (`../../outside.ts`), by their names.
 
 import { authority } from "../codes/kernel-authority.ts";
+import { members } from "../codes/kernel-members.ts";
 import { basis, basisLoweredBy, basisOriginKind, basisWithheldAs } from "../codes/slice-basis.ts";
 import {
   caseDocument,
@@ -23,6 +24,7 @@ import { browserCapture } from "../codes/tool-browser-capture.ts";
 
 export const OUTSIDE_VOCABULARIES = {
   "browser-capture": browserCapture,
+  members,
   authority,
   basis,
   "basis.origin-kind": basisOriginKind,

@@ -1,8 +1,22 @@
-// Helpers shared by the cases run in workerd: authority bound over the case's own storage object, an ops kernel with a
+// Helpers shared by the cases run in workerd: the members and authority bound over the case's own storage object, an ops kernel with a
 // resolver that stands for credentials', a stand-in for the seam of member secrets, and a package that depends on
 // authority, through which the cases call its ops as any dependent does.
 import assert from "node:assert/strict";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import {
+  type Cover,
+  claim,
+  enroll,
+  installClaim,
+  inviteMember,
+  MEMBERS_PACKAGE,
+  type MemberSecrets,
+  registerConfidentialReader,
+  registerMemberSecrets,
+  registerPauseReader,
+  startMembers,
+  type WorkingCapability,
+} from "@civicsmith/kernel-members";
 import {
   type Answer,
   admitCaller,
@@ -32,38 +46,22 @@ import {
   parsePackageName,
   parseStoreName,
   read,
-  run,
   type Statement,
-  sql,
-  transact,
 } from "@civicsmith/kernel-store";
 import {
   AUTHORITY_PACKAGE,
   type AuthorityRoot,
-  type Cover,
-  claim,
   createProject,
-  enroll,
-  installClaim,
-  inviteMember,
   inviteToProject,
   joinProject,
   type KeepAway,
-  type MemberSecrets,
-  type PauseKind,
   type ProjectId,
   type ProjectName,
   type ProjectSight,
-  registerConfidentialReader,
   registerKeepAway,
-  registerMemberSecrets,
-  registerPauseReader,
   type SightCode,
-  type StoodBehind,
   startAuthority,
-  type WorkingCapability,
 } from "../../contract.ts";
-import { MEMBERS } from "../../src/tables.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
   if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
@@ -93,32 +91,11 @@ export function testClock(start = Date.UTC(2026, 11, 21, 9, 30)) {
 
 export const DAY = 86_400_000;
 
-/** A claim's attempt that nothing counts. */
-export const UNCOUNTED: MemberSecrets["claiming"] = () => ({
-  ok: true,
-  value: { accepted: () => undefined, unjudged: () => undefined },
-});
-
-/** A stand-in for the seam `kernel/credentials` registers: passwords kept by handle, a short one refused as weak; and
- *  each claim's attempt noted as it is told to the seam, or refused while `claims.paused`. */
-export function standInSecrets() {
-  const kept = new Map<string, string>();
-  const claims = { paused: false, told: [] as string[] };
-  const secrets: MemberSecrets = {
-    keep: async (member, presented) => {
-      if (typeof presented !== "string" || presented.length < 12) return { ok: false, code: "password_weak" };
-      kept.set(member, presented);
-      return { ok: true, value: true };
-    },
-    claiming: () => {
-      if (claims.paused) return { ok: false, code: "sign_in_paused" };
-      const note = (told: string) => () => void claims.told.push(told);
-      claims.told.push("counted");
-      return { ok: true, value: { accepted: note("accepted"), unjudged: note("unjudged") } };
-    },
-  };
-  return { secrets, kept, claims };
-}
+/** A stand-in for the seam `kernel/credentials` registers, which keeps nothing and counts no claim. */
+const SECRETS: MemberSecrets = {
+  keep: async () => ({ ok: true, value: true }),
+  claiming: () => ({ ok: true, value: { accepted: () => undefined, unjudged: () => undefined } }),
+};
 
 /** The resolver's code, as credentials would declare it. */
 type ResolveCode = "credential_unknown";
@@ -166,17 +143,13 @@ function resolve(presented: unknown): Outcome<ResolvedCaller, ResolveCode> {
 export const ONE_TIME = "the-one-time-password";
 export const PASSWORD = "a long enough password";
 
-/** Authority bound over the case's own object and started, with ops' seams registered and a dependent package bound;
- *  `register` false leaves the seam of member secrets unregistered; `keepAway` false the reader of what is kept from
- *  AI, which otherwise answers `limit.away`: nothing, until a case sets it; and `pauses` names the kinds of what a
- *  deactivation pauses that have a reader, both unless given, each answering `behind`: nothing, until a case sets it. */
+/** The members and authority bound over the case's own object and started, with ops' seams registered and a dependent
+ *  package bound; `keepAway` false leaves the reader of what is kept from AI unregistered, which otherwise answers
+ *  `limit.away`: nothing, until a case sets it. */
 export function world(
   state: DurableObjectState,
   options: {
-    readonly register?: boolean;
     readonly keepAway?: boolean;
-    readonly pauses?: readonly PauseKind[];
-    readonly confidential?: boolean;
   } = {},
 ) {
   const clock = testClock();
@@ -191,32 +164,27 @@ export function world(
       scope: "head",
       tables: [],
       idKinds: [],
-      dependsOn: [AUTHORITY_PACKAGE.name],
+      dependsOn: [MEMBERS_PACKAGE.name, AUTHORITY_PACKAGE.name],
     }),
   );
-  const started = value(startAuthority(own, hold, clock, randomness));
+  const members = value(
+    startMembers(
+      value(bindPackage(store, MEMBERS_PACKAGE)),
+      value(bindOpsPackage(ops, MEMBERS_PACKAGE)),
+      clock,
+      randomness,
+    ),
+  );
+  const started = value(startAuthority(own, hold, clock, randomness, members.asked));
   const root: AuthorityRoot = started.root;
   value(registerClassResolver(ops, async (presented) => resolve(presented)));
   value(registerSightProducer(ops, started.sight));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
-  const { secrets, kept, claims } = standInSecrets();
-  if (options.register !== false) value(registerMemberSecrets(root, secrets));
+  value(registerMemberSecrets(members.root, SECRETS));
   const limit: { away: KeepAway | null } = { away: { team: false, projects: [] } };
   if (options.keepAway !== false) value(registerKeepAway(root, () => limit.away));
-  const behind: Record<PauseKind, () => Promise<readonly StoodBehind[] | null>> = {
-    watch: async () => [],
-    sweep: async () => [],
-  };
-  const holds: { confidential: () => Promise<number | null> } = { confidential: async () => 0 };
-  if (options.confidential !== false) value(registerConfidentialReader(root, () => holds.confidential()));
-  const asked: Actor[] = [];
-  for (const kind of options.pauses ?? (["watch", "sweep"] as const))
-    value(
-      registerPauseReader(root, kind, async (member) => {
-        asked.push(member);
-        return behind[kind]();
-      }),
-    );
+  value(registerConfidentialReader(members.root, async () => 0));
+  for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(members.root, kind, async () => []));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
 
   const admit = async (credential?: string): Promise<CallContext> => value(await admitCaller(ops, credential));
@@ -264,7 +232,7 @@ export function world(
 
   /** Claims the copy as `founder` with the one-time password. */
   async function founded(founder = "fay") {
-    value(installClaim(root, ONE_TIME));
+    value(installClaim(members.root, ONE_TIME));
     await done(undefined, claim, { oneTime: ONE_TIME, handle: founder, password: PASSWORD });
     return founder;
   }
@@ -292,37 +260,16 @@ export function world(
     await done(`session:${handle}`, joinProject, { project });
   }
 
-  /** Writes an administrator's row directly, as a fixture where no op can make one, the seam being unregistered. */
-  function seedAdministrator(handle: string): void {
-    value(
-      transact(
-        own,
-        { producedBy: { component: AUTHORITY_PACKAGE.name, version: "test" }, actor: actor(handle) },
-        (tx) =>
-          run(
-            tx,
-            sql`INSERT INTO ${MEMBERS} (member, active, cover, administrator, founder, capabilities, through, joined_at)
-            VALUES (${handle}, 1, ${handle}, 1, 0, '[]', 'claim', '2026-12-21T09:30:00.000Z')`,
-          ),
-      ),
-    );
-  }
-
   return {
     clock,
     store,
     ops,
     hold,
     desk,
+    members,
     root,
     own,
-    kept,
-    claims,
     limit,
-    behind,
-    holds,
-    asked,
-    seedAdministrator,
     admit,
     act,
     done,

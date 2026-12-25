@@ -1,5 +1,6 @@
 // What a member sees of a project and where they stand in it: the one reading every project op asks first.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { MemberStanding } from "@civicsmith/kernel-members";
 import type { CallContext, StandingCheck, WouldRefuse } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
@@ -14,7 +15,7 @@ import type {
   ProjectName,
   ProjectSight,
 } from "../contract.ts";
-import type { Authority, MemberRow, Session } from "./authority.ts";
+import type { Authority, Session } from "./authority.ts";
 import { accept, refuse } from "./outcome.ts";
 import { PARTICIPANTS, PROJECTS } from "./tables.ts";
 
@@ -75,7 +76,7 @@ export const positionOf = (participant: ParticipantRow | null): Position =>
  *  id that names nothing, save to an administrator, who sees its existence. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
-export function seenBy(auth: Authority, member: MemberRow, project: string): Seen | null {
+export function seenBy(auth: Authority, member: MemberStanding, project: string): Seen | null {
   const row = projectRow(auth, project);
   if (row === null) return null;
   const participant = participantRow(auth, project, member.member);
@@ -85,7 +86,7 @@ export function seenBy(auth: Authority, member: MemberRow, project: string): See
 
 /** Whether the member sees the project in full: they have joined it, or it is discoverable and they keep custody. */
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
-export const inFull = (member: MemberRow, seen: Seen): boolean =>
+export const inFull = (member: MemberStanding, seen: Seen): boolean =>
   seen.position === "joined" ||
   seen.position === "owner" ||
   (seen.project.sight === "discoverable" && (member.administrator || member.founder));

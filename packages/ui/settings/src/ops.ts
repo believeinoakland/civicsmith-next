@@ -4,6 +4,7 @@ import type * as fileSafety from "@civicsmith/intake-file-safety";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as credentials from "@civicsmith/kernel-credentials";
 import type * as instance from "@civicsmith/kernel-instance";
+import type * as kernelMembers from "@civicsmith/kernel-members";
 import type { Op } from "@civicsmith/kernel-ops";
 import type * as biases from "@civicsmith/slice-bias";
 import type * as content from "@civicsmith/slice-content";
@@ -42,6 +43,7 @@ type Owned = Pick<
   | "withdrawInvitation"
   | "withdrawWebsiteKey"
 > &
+  Pick<typeof kernelMembers, "membership"> &
   Pick<
     typeof credentials,
     | "changePassword"
@@ -186,6 +188,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   labelsOf: opRef("labels_of"),
   memberFacts: opRef("member_facts"),
   memberPauses: opRef("member_pauses"),
+  membership: opRef("membership"),
   moveBiasSet: opRef("move_bias_set"),
   nameWantedPlace: opRef("name_wanted_place"),
   noteBecame: opRef("note_became"),

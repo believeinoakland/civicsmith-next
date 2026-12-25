@@ -1,23 +1,16 @@
 // The readers the composition root gives other packages: a project's fence, owners, counsel mark and hiding, whether it
-// is active or a member's own matter, the caller's position and whether they are the founder, whether a member is
-// active, contributes or has joined a project, every project, for the scheduler or for no call, who keeps custody, and
-// whether material may go to an AI. Each is read from the record at every call.
+// is active or a member's own matter, the caller's position, whether a member has joined a project, every project, for
+// the scheduler or for no call, and whether material may go to an AI. Each is read from the record at every call.
 import type { Instant } from "@civicsmith/kernel-grammar";
-import { type Actor, sql } from "@civicsmith/kernel-store";
+import { sql } from "@civicsmith/kernel-store";
 import type {
-  ActiveMemberReader,
   ActiveProjectReader,
   AuthorityRoot,
   CounselMatterReader,
-  Cover,
-  CoverReader,
-  CustodyReader,
   EveryProjectReader,
-  FounderReader,
   HiddenReader,
   JoinedReader,
   MaterialForAi,
-  MemberContributesReader,
   OwnMatterReader,
   PositionReader,
   ProjectFence,
@@ -25,12 +18,12 @@ import type {
   ProjectLister,
   ProjectReader,
 } from "../contract.ts";
-import { Authority, capabilitiesOf } from "./authority.ts";
+import { Authority } from "./authority.ts";
 import { isCounselMatter } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ownHidden } from "./participation.ts";
 import { ownersOf, participantRow, projectRow, seenBy } from "./seen.ts";
-import { MEMBERS, PROJECTS } from "./tables.ts";
+import { PROJECTS } from "./tables.ts";
 
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:50n2r8 — Keep-away binds every account
@@ -130,50 +123,12 @@ export function everyProjectReader(root: AuthorityRoot): EveryProjectReader {
   return () => auth.rows(sql`SELECT project FROM ${PROJECTS} ORDER BY project`).map((row) => row.project as ProjectId);
 }
 
-export function custodyReader(root: AuthorityRoot): CustodyReader {
-  const auth = Authority.of(root);
-  return () => {
-    const founder = auth.one(sql`SELECT member FROM ${MEMBERS} WHERE founder = 1 AND active = 1`);
-    return { administrators: auth.administrators(), founder: founder === null ? null : (founder.member as Actor) };
-  };
-}
-
-// canon:6xms4q — Every signed-in member may see what the governor is holding; among signed-in people only the founder changes an appetite
-export function founderReader(root: AuthorityRoot): FounderReader {
-  const auth = Authority.of(root);
-  return (ctx) => {
-    const session = auth.session(ctx);
-    return session.ok && session.value.member.founder;
-  };
-}
-
 // An id that names no project is treated as a counsel matter, so a project cleared by a purge never opens what still
 // names it.
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export function counselMatterReader(root: AuthorityRoot): CounselMatterReader {
   const auth = Authority.of(root);
   return (project) => projectRow(auth, project) === null || isCounselMatter(auth, project);
-}
-
-// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export function activeMemberReader(root: AuthorityRoot): ActiveMemberReader {
-  const auth = Authority.of(root);
-  return (member) => auth.member(member)?.active === true;
-}
-
-// canon:0mywrp — Only administrators see cover and handle together
-export function coverReader(root: AuthorityRoot): CoverReader {
-  const auth = Authority.of(root);
-  return (member) => (auth.member(member)?.cover as Cover | undefined) ?? null;
-}
-
-// canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
-export function memberContributesReader(root: AuthorityRoot): MemberContributesReader {
-  const auth = Authority.of(root);
-  return (handle) => {
-    const member = auth.member(handle);
-    return member?.active === true && capabilitiesOf(member).includes("contribute");
-  };
 }
 
 // canon:xchknf — A member's position in a project

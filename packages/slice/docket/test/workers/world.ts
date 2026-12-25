@@ -24,7 +24,6 @@ import { newerDocuments, registerContested } from "@civicsmith/intake-review";
 import { SOURCES_PACKAGE, startSources } from "@civicsmith/intake-sources";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
 import { CAPTURE_ITEMS, registerRestingReader } from "@civicsmith/intake-withholding";
-import { AUTHORITY_PACKAGE, ownFacts } from "@civicsmith/kernel-authority";
 import {
   bindSecretsPackage,
   CREDENTIALS_PACKAGE,
@@ -34,6 +33,7 @@ import {
 } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, Outcome, TeamSlug } from "@civicsmith/kernel-grammar";
+import { MEMBERS_PACKAGE, ownFacts } from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
@@ -406,7 +406,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   value(
     provideOp(
-      holdOf(AUTHORITY_PACKAGE),
+      holdOf(MEMBERS_PACKAGE),
       ownFacts,
       async (ctx) => ({ ok: true, value: { member: ctx.caller, cover: here.covers.get(ctx.caller) ?? null } as never }),
       null,

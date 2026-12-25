@@ -34,6 +34,7 @@
   "devDependencies": {
     "@civicsmith/fleet-browser": "workspace:*",
     "@civicsmith/intake-review": "workspace:*",
+    "@civicsmith/kernel-members": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

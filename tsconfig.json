@@ -80,6 +80,9 @@
       "path": "packages/kernel/passages"
     },
     {
+      "path": "packages/kernel/members/test"
+    },
+    {
       "path": "packages/kernel/authority/test"
     },
     {

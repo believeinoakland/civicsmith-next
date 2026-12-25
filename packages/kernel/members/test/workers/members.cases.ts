@@ -1,7 +1,6 @@
-// Members through authority's ops in workerd: the claim, invitations, enrollment, capabilities, status, expertise, the
+// The members through their ops in workerd: the claim, invitations, enrollment, capabilities, status, expertise, the
 // pairing, the hosting account's holder and what a caller reads of a member.
 import assert from "node:assert/strict";
-import { admitCaller } from "@civicsmith/kernel-ops";
 import {
   append,
   bindPackage,
@@ -16,7 +15,6 @@ import {
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  AUTHORITY_PACKAGE,
   type Cover,
   checkHandle,
   claim,
@@ -27,12 +25,17 @@ import {
   type ExpertiseLabel,
   endorseAdministrator,
   enroll,
+  hostingHolder,
   type InvitationId,
   installClaim,
   inviteMember,
+  lastDepartureReader,
   MEMBERS_EXPOSURE,
+  MEMBERS_PACKAGE,
   type MemberSecrets,
   memberFacts,
+  membersByHandle,
+  membership,
   membersWithExpertise,
   ownFacts,
   ownSettings,
@@ -40,12 +43,12 @@ import {
   reactivateMember,
   readInvitation,
   recordHostingHolder,
+  registerDepartureWatcher,
   registerMemberSecrets,
-  roster,
   setCapabilities,
   setOwnSettings,
   setPairingPublished,
-  startAuthority,
+  startMembers,
   unconfirmedExpertiseReader,
   withdrawConfirmation,
   withdrawInvitation,
@@ -64,7 +67,7 @@ export const Cases = casesObject({
     await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
     const name = value(parsePackageName("@civicsmith/kernel-credentials"));
     const credentials = value(
-      bindPackage(w.store, { name, scope: "head", tables: [], idKinds: [], dependsOn: [AUTHORITY_PACKAGE.name] }),
+      bindPackage(w.store, { name, scope: "head", tables: [], idKinds: [], dependsOn: [MEMBERS_PACKAGE.name] }),
     );
     assert.deepEqual(value(read(credentials, sql`SELECT member, active FROM ${MEMBERS_EXPOSURE} ORDER BY member`)), [
       { member: "ann", active: 0 },
@@ -83,7 +86,7 @@ export const Cases = casesObject({
     await w.member("ann");
     const name = value(parsePackageName("@civicsmith/kernel-credentials"));
     const credentials = value(
-      bindPackage(w.store, { name, scope: "head", tables: [], idKinds: [], dependsOn: [AUTHORITY_PACKAGE.name] }),
+      bindPackage(w.store, { name, scope: "head", tables: [], idKinds: [], dependsOn: [MEMBERS_PACKAGE.name] }),
     );
     const since = () =>
       value(read(credentials, sql`SELECT member, active, deactivated_at FROM ${MEMBERS_EXPOSURE} ORDER BY member`));
@@ -135,7 +138,7 @@ export const Cases = casesObject({
         ],
       }),
     );
-    const before = value(bindPackage(storeOver(), { ...AUTHORITY_PACKAGE, tables: [MEMBER_EVENTS, early] }));
+    const before = value(bindPackage(storeOver(), { ...MEMBERS_PACKAGE, tables: [MEMBER_EVENTS, early] }));
     const joined = "2026-12-01T09:30:00.000Z";
     const events: readonly (readonly [string, string, string])[] = [
       ["ann", "enrolled", joined],
@@ -151,7 +154,7 @@ export const Cases = casesObject({
     value(
       transact(
         before,
-        { producedBy: { component: AUTHORITY_PACKAGE.name, version: "test" }, actor: actor("fay") },
+        { producedBy: { component: MEMBERS_PACKAGE.name, version: "test" }, actor: actor("fay") },
         (tx) => {
           for (const [member, active] of [
             ["ann", 1],
@@ -174,7 +177,7 @@ export const Cases = casesObject({
         },
       ),
     );
-    const after = value(bindPackage(storeOver(), AUTHORITY_PACKAGE));
+    const after = value(bindPackage(storeOver(), MEMBERS_PACKAGE));
     assert.deepEqual(value(read(after, sql`SELECT member, deactivated_at FROM ${MEMBERS} ORDER BY member`)), [
       { member: "ann", deactivated_at: "2026-12-05T09:30:00.000Z" },
       { member: "bea", deactivated_at: "2026-12-06T09:30:00.000Z" },
@@ -182,11 +185,11 @@ export const Cases = casesObject({
     ]);
   },
 
-  "authority provides its ops once, through its own hold": async (state) => {
+  "the package provides its ops once, through its own hold": async (state) => {
     const w = world(state);
     const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
-    refusedWith(startAuthority(w.own, w.desk, w.clock, randomness), "op_not_owned");
-    refusedWith(startAuthority(w.own, w.hold, w.clock, randomness), "op_name_taken");
+    refusedWith(startMembers(w.own, w.desk, w.clock, randomness), "op_not_owned");
+    refusedWith(startMembers(w.own, w.hold, w.clock, randomness), "op_name_taken");
   },
 
   // canon:ghdev7 — The founder claims it with the one-time password and chooses their own password
@@ -307,6 +310,7 @@ export const Cases = casesObject({
     assert.deepEqual(await w.done(undefined, claim, { oneTime: ONE_TIME, handle: "admin", password: PASSWORD }), {
       member: "admin",
     });
+    assert.equal((await w.look("session:admin", memberFacts, { member: actor("admin") })).founder, true);
     const made = await w.done("session:admin", inviteMember, { cover: cover("Blue"), capabilities: ["contribute"] });
     refusedWith(
       await w.act(undefined, enroll, { invitation: made.secret, handle: "admin", password: PASSWORD }),
@@ -489,7 +493,7 @@ export const Cases = casesObject({
     );
     const made = await w.done("operator", inviteMember, args);
     await w.done(undefined, enroll, { invitation: made.secret, handle: "cy", password: PASSWORD });
-    const entry = (await w.look("session:fay", roster, {})).find((e) => e.member === "cy");
+    const entry = w.toAuthority.rostered().find((e) => e.member === "cy");
     assert.deepEqual(
       { invitedBy: entry?.invitedBy, through: entry?.through },
       { invitedBy: "operator", through: "invitation" },
@@ -514,6 +518,13 @@ export const Cases = casesObject({
       handle: "taken",
       suggestions: ["ann-3", "ann-4", "ann-5"],
     });
+    const longest = "a".repeat(41);
+    await w.member(longest);
+    assert.deepEqual((await w.look(undefined, checkHandle, { invitation, handle: longest })).suggestions, [
+      `${"a".repeat(39)}-2`,
+      `${"a".repeat(39)}-3`,
+      `${"a".repeat(39)}-4`,
+    ]);
     refusedWith(await w.act(undefined, checkHandle, { invitation, handle: "Ann!" }), "handle_malformed");
     refusedWith(await w.act(undefined, checkHandle, { invitation, handle: "admin" }), "handle_reserved");
     refusedWith(await w.act(undefined, enroll, { invitation, handle: "ann", password: PASSWORD }), "handle_taken");
@@ -608,8 +619,8 @@ export const Cases = casesObject({
       "status_unchanged",
     );
     refusedWith(await w.act("session:fay", deactivateMember, { member: actor("zed"), reason: null }), "member_absent");
-    refusedWith(await admitCaller(w.ops, "session:ann"), "sight_member_inactive");
-    refusedWith(await admitCaller(w.ops, "session:zed"), "sight_member_absent");
+    refusedWith(await w.act("session:ann", ownFacts, {}), "not_a_session");
+    refusedWith(await w.act("session:zed", ownFacts, {}), "not_a_session");
     assert.equal((await w.look("session:fay", memberFacts, { member: actor("ann") })).active, false);
     const last = w.rows(sql`SELECT event, by, reason FROM ${MEMBER_EVENTS} WHERE member = 'ann' ORDER BY write_order`);
     assert.deepEqual(last.at(-1), { event: "deactivated", by: "operator", reason: "left the team" });
@@ -726,48 +737,49 @@ export const Cases = casesObject({
     refusedWith(await w.act("bare:ann", membersWithExpertise, { label: label("x") }), "not_a_session");
   },
 
-  // canon:0mywrp — Only administrators see cover and handle together
+  // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
   // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
   // canon:t9bwdt — The record shows handles
-  "the cover is shown only to administrators, or where the pairing is published, the member's choice governing": async (
-    state,
-  ) => {
-    const w = world(state);
-    await w.founded();
-    await w.member("ann");
-    await w.member("bea");
-    const coverAsSeen = async (by: string) =>
-      (await w.look(`session:${by}`, memberFacts, { member: actor("ann") })).cover;
-    assert.equal(await coverAsSeen("bea"), null);
-    assert.equal(await coverAsSeen("fay"), "cover of ann");
-    assert.deepEqual(await w.done("session:fay", setPairingPublished, { member: actor("ann"), published: true }), {
-      member: "ann",
-      published: true,
-    });
-    assert.equal(await coverAsSeen("bea"), "cover of ann");
-    assert.deepEqual(await w.done("session:ann", setPairingPublished, { member: actor("ann"), published: false }), {
-      member: "ann",
-      published: false,
-    });
-    await w.done("session:fay", setPairingPublished, { member: actor("ann"), published: true });
-    assert.equal(await coverAsSeen("bea"), null, "the member's own choice governs");
-    refusedWith(
-      await w.act("session:bea", setPairingPublished, { member: actor("ann"), published: true }),
-      "not_yours",
-    );
-    refusedWith(
-      await w.act("session:bea", setPairingPublished, { member: actor("zed"), published: true }),
-      "member_absent",
-    );
-    refusedWith(await w.act("session:bea", memberFacts, { member: actor("zed") }), "member_absent");
-    assert.equal((await w.look("session:bea", ownFacts, {})).cover, null);
-  },
+  "the cover is shown only to administrators and to the member, or where the pairing is published, the member's choice governing":
+    async (state) => {
+      const w = world(state);
+      await w.founded();
+      await w.member("ann");
+      await w.member("bea");
+      const coverAsSeen = async (by: string) =>
+        (await w.look(`session:${by}`, memberFacts, { member: actor("ann") })).cover;
+      assert.equal(await coverAsSeen("bea"), null);
+      assert.equal(await coverAsSeen("fay"), "cover of ann");
+      assert.deepEqual(await w.done("session:fay", setPairingPublished, { member: actor("ann"), published: true }), {
+        member: "ann",
+        published: true,
+      });
+      assert.equal(await coverAsSeen("bea"), "cover of ann");
+      assert.deepEqual(await w.done("session:ann", setPairingPublished, { member: actor("ann"), published: false }), {
+        member: "ann",
+        published: false,
+      });
+      await w.done("session:fay", setPairingPublished, { member: actor("ann"), published: true });
+      assert.equal(await coverAsSeen("bea"), null, "the member's own choice governs");
+      refusedWith(
+        await w.act("session:bea", setPairingPublished, { member: actor("ann"), published: true }),
+        "not_yours",
+      );
+      refusedWith(
+        await w.act("session:bea", setPairingPublished, { member: actor("zed"), published: true }),
+        "member_absent",
+      );
+      refusedWith(await w.act("session:bea", memberFacts, { member: actor("zed") }), "member_absent");
+      assert.equal((await w.look("session:bea", ownFacts, {})).cover, "cover of bea");
+      assert.equal(await coverAsSeen("ann"), "cover of ann", "her own, though she keeps it apart");
+    },
 
   // canon:yxpsw8 — Setup asks who holds the hosting account and records it
   "an administrator records who holds the hosting account": async (state) => {
     const w = world(state);
     await w.founded();
     await w.member("ann");
+    assert.equal(await w.look("session:fay", hostingHolder, {}), null);
     assert.deepEqual(
       await w.done("session:fay", recordHostingHolder, { holder: "Fay, on the team's card" as Remark }),
       {
@@ -776,24 +788,114 @@ export const Cases = casesObject({
     );
     refusedWith(await w.act("session:ann", recordHostingHolder, { holder: "me" as Remark }), "not_an_administrator");
     refusedWith(await w.act("session:fay", recordHostingHolder, { holder: "" as Remark }), "arguments_malformed");
+    // canon:2hqff5 — Administrator settings carry a card: who controls this copy
+    refusedWith(await w.act("session:ann", hostingHolder, {}), "not_an_administrator");
+    await w.done("session:fay", recordHostingHolder, { holder: "The team's own account" as Remark });
+    assert.deepEqual(await w.look("session:fay", hostingHolder, {}), {
+      holder: "The team's own account",
+      by: "fay",
+      at: new Date(w.clock.now()).toISOString(),
+    });
   },
 
-  // canon:0p9vnr — Names and the roster
   // canon:dbway1 — Joins by website or link are listed for the administrators
-  "the roster gives every member with the cover and how they came, to administrators only": async (state) => {
+  "authority is told every member with the cover and how they came, one who left included": async (state) => {
     const w = world(state);
     await w.founded();
     await w.member("ann");
-    const entries = await w.look("session:fay", roster, {});
+    await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
     assert.deepEqual(
-      entries.map((e) => [e.member, e.cover, e.invitedBy, e.through]),
+      w.toAuthority.rostered().map((e) => [e.member, e.active, e.cover, e.invitedBy, e.through]),
       [
-        ["ann", "cover of ann", "fay", "invitation"],
-        ["fay", "fay", null, "claim"],
+        ["ann", false, "cover of ann", "fay", "invitation"],
+        ["fay", true, "fay", null, "claim"],
       ],
     );
-    refusedWith(await w.act("session:ann", roster, {}), "not_an_administrator");
-    refusedWith(await w.act("bare:fay", roster, {}), "not_a_session");
     refusedWith(await w.act("bare:fay", ownFacts, {}), "not_a_session");
+  },
+
+  // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
+  // canon:5eypw9 — Your account
+  "a member and the administrators read whether the pairing is published, whose choice it is and since when": async (
+    state,
+  ) => {
+    const w = world(state);
+    await w.founded();
+    const since = new Date(w.clock.now()).toISOString();
+    for (const handle of ["ann", "bea"]) await w.member(handle);
+    const member = actor("ann");
+    const read = async (by: string) => {
+      const { since: from, ...rest } = await w.look(`session:${by}`, membership, { member });
+      assert.equal(from, since);
+      return [rest.pairingPublished, rest.decidedBy];
+    };
+    assert.deepEqual(await read("ann"), [false, null]);
+    w.clock.advance(DAY);
+    await w.done("session:fay", setPairingPublished, { member, published: true });
+    assert.deepEqual(await read("ann"), [true, "administrator"]);
+    await w.done("session:ann", setPairingPublished, { member, published: false });
+    await w.done("session:fay", deactivateMember, { member, reason: null });
+    await w.done("session:fay", reactivateMember, { member });
+    assert.deepEqual(await read("fay"), [false, "member"]);
+    refusedWith(await w.act("session:bea", membership, { member }), "not_yours");
+    refusedWith(await w.act("session:fay", membership, { member: actor("zed") }), "member_absent");
+  },
+
+  // canon:t9bwdt — The record shows handles
+  "any member finds the active ones by how a handle begins, a page at a time, and reads handles alone": async (
+    state,
+  ) => {
+    const w = world(state);
+    await w.founded();
+    for (const handle of ["ann", "anya", "bea", "ana"]) await w.member(handle);
+    await w.done("session:fay", deactivateMember, { member: actor("ana"), reason: null });
+    const page = (beginning: string | null, after: string | null, limit: number) =>
+      w.look("session:bea", membersByHandle, { beginning, after: after === null ? null : actor(after), limit });
+    assert.deepEqual(await page("an", null, 1), { members: ["ann"], limit: 1, more: true, after: "ann" });
+    assert.deepEqual(await page("an", "ann", 1), { members: ["anya"], limit: 1, more: false, after: "anya" });
+    assert.deepEqual(await page(null, null, 500), {
+      members: ["ann", "anya", "bea", "fay"],
+      limit: 100,
+      more: false,
+      after: "fay",
+    });
+    assert.deepEqual(await page("%", null, 5), { members: [], limit: 5, more: false, after: null });
+    refusedWith(await w.act("bare:bea", membersByHandle, { beginning: null, after: null, limit: 5 }), "not_a_session");
+    refusedWith(
+      await w.act("session:bea", membersByHandle, { beginning: null, after: null, limit: 0 }),
+      "arguments_malformed",
+    );
+  },
+
+  // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+  // canon:szpcqh — A member is never deleted
+  "whoever watches departures is told of each once it is committed, and one that fails keeps nobody in": async (
+    state,
+  ) => {
+    const w = world(state);
+    await w.founded();
+    for (const handle of ["ann", "bea"]) await w.member(handle);
+    const last = lastDepartureReader(w.root);
+    const told: unknown[] = [];
+    value(
+      registerDepartureWatcher(w.root, async (member) => {
+        told.push([member, w.toAuthority.standing(member)?.active, last(member)]);
+        throw new Error("the sign-ins could not be ended");
+      }),
+    );
+    refusedWith(
+      registerDepartureWatcher(w.root, async () => undefined),
+      "departure_watcher_registered",
+    );
+    refusedWith(
+      await w.act("session:fay", deactivateMember, { member: actor("fay"), reason: null }),
+      "administrator_needs_vote",
+    );
+    const at = new Date(w.clock.now()).toISOString();
+    await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+    assert.deepEqual(told, [["ann", false, at]]);
+    w.clock.advance(DAY);
+    await w.done("session:fay", reactivateMember, { member: actor("ann") });
+    assert.deepEqual([last(actor("ann")), last(actor("bea")), last(actor("nobody"))], [at, null, null]);
   },
 });

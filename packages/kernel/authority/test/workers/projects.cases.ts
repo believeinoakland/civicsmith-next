@@ -1,11 +1,12 @@
 // Projects through authority's ops in workerd: creation and forks, sight and the sight producer, the lifecycle, and
-// the reads of standing, participants, history and the directory.
+// the reads of standing, participants, history and the directory; and the roster.
 import assert from "node:assert/strict";
 import { admitCaller } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   agreeOwner,
   createProject,
+  deactivateMember,
   deactivateProject,
   directory,
   endorseAdministrator,
@@ -22,8 +23,10 @@ import {
   registerKeepAway,
   removeParticipant,
   requestToJoin,
+  roster,
   setCapabilities,
   setProjectSight,
+  startAuthority,
   stepDown,
 } from "../../contract.ts";
 import { actor, refusedWith, unnamed, world } from "./support.ts";
@@ -435,5 +438,48 @@ export const Cases = casesObject({
     assert.deepEqual((await w.look("session:ann", directory, { after: null, limit: 10 })).entries, []);
     refusedWith(await w.act("session:bea", directory, { after: null, limit: 0 }), "arguments_malformed");
     refusedWith(await w.act("bare:bea", directory, { after: null, limit: 1 }), "not_a_session");
+  },
+
+  "authority provides its ops once, through its own hold": async (state) => {
+    const w = world(state);
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    refusedWith(startAuthority(w.own, w.desk, w.clock, randomness, w.members.asked), "op_not_owned");
+    refusedWith(startAuthority(w.own, w.hold, w.clock, randomness, w.members.asked), "op_name_taken");
+  },
+
+  // canon:szpcqh — A member is never deleted
+  // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
+  "deactivation ends a member's sight on the next call, and nobody else has any": async (state) => {
+    const w = await team(state);
+    await w.done("operator", deactivateMember, { member: actor("ann"), reason: null });
+    refusedWith(await admitCaller(w.ops, "session:ann"), "sight_member_inactive");
+    refusedWith(await admitCaller(w.ops, "session:zed"), "sight_member_absent");
+  },
+
+  // canon:0p9vnr — Names and the roster
+  // canon:dbway1 — Joins by website or link are listed for the administrators
+  "the roster gives every member with the cover and how they came, to administrators only": async (state) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann");
+    const entries = await w.look("session:fay", roster, {});
+    assert.deepEqual(
+      entries.map((e) => [e.member, e.cover, e.invitedBy, e.through]),
+      [
+        ["ann", "cover of ann", "fay", "invitation"],
+        ["fay", "fay", null, "claim"],
+      ],
+    );
+    refusedWith(await w.act("session:ann", roster, {}), "not_an_administrator");
+    refusedWith(await w.act("bare:fay", roster, {}), "not_a_session");
+  },
+
+  // canon:7xvwe8 — The id admin is reserved for the founder
+  "a founder whose handle is admin is invited to a project like any member": async (state) => {
+    const w = world(state);
+    await w.founded("admin");
+    await w.member("ann", ["contribute", "create_projects"], "admin");
+    const project = await w.project("ann", "Harbor lease", null);
+    await w.joined(project, "ann", "admin");
   },
 });
