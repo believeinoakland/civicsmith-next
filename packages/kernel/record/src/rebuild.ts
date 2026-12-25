@@ -8,6 +8,7 @@ import {
   type OwnerRebuild,
   parseActor,
   projectStore,
+  type Randomness,
   sql,
   type Transaction,
   transact,
@@ -46,7 +47,7 @@ function placesOf(stores: EveryScopeStores, projects: readonly Id<string>[]): re
 const placeName = ({ scope, project }: Place): string => project ?? scope;
 
 /** Rebuilds the edges of the next bundles of a place, and answers the last of them, or `null` once none is left. */
-function rebuildPlace(place: Place, after: string): string | null {
+function rebuildPlace(place: Place, after: string, randomness: Randomness): string | null {
   let last: string | null = null;
   const done = transact(place.store, { producedBy: PRODUCED_BY, actor: SYSTEM }, (tx: Transaction) => {
     const reach = { ...place, tx };
@@ -55,7 +56,7 @@ function rebuildPlace(place: Place, after: string): string | null {
         reach,
         sql`INSERT OR IGNORE INTO ${REMOVED} (bundle, project) SELECT bundle, project FROM ${DELETIONS} WHERE project IS ${place.project}`,
       );
-      restartFeed(reach);
+      restartFeed(reach, randomness);
     }
     const bundles = query(
       reach,
@@ -76,7 +77,11 @@ function rebuildPlace(place: Place, after: string): string | null {
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:qa6me6 — An edge is written on the object that depends on its target
-export function recordRebuild(stores: EveryScopeStores, projects: () => readonly Id<string>[]): OwnerRebuild {
+export function recordRebuild(
+  stores: EveryScopeStores,
+  projects: () => readonly Id<string>[],
+  randomness: Randomness,
+): OwnerRebuild {
   return Object.freeze({
     owner: RECORD_PACKAGE.name,
     tables: Object.freeze([EDGES.name, REMOVED.name]),
@@ -86,7 +91,7 @@ export function recordRebuild(stores: EveryScopeStores, projects: () => readonly
       const at = name === null ? 0 : places.findIndex((place) => placeName(place) === name);
       const place = places[at];
       if (place === undefined) return null;
-      const last = rebuildPlace(place, bundle);
+      const last = rebuildPlace(place, bundle, randomness);
       if (last !== null) return JSON.stringify([placeName(place), last]);
       const next = places[at + 1];
       return next === undefined ? null : JSON.stringify([placeName(next), ""]);
