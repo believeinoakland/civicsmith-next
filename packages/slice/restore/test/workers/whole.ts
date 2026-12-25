@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type ProfileId } from "@civicsmith/found-jurisdictions";
+import { ATTESTATIONS_PACKAGE, ATTESTATIONS_READINGS, startAttestations } from "@civicsmith/intake-attestations";
 import {
   CAPTURE_PACKAGE,
   CAPTURE_READINGS,
@@ -24,6 +25,7 @@ import {
 } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
 import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
 import { CAPTURE_ITEMS } from "@civicsmith/intake-withholding";
 import {
@@ -69,7 +71,7 @@ import {
   writeDocument,
 } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, INSTANCE_READINGS } from "@civicsmith/kernel-instance";
-import { MEMBERS_PACKAGE, MEMBERS_READINGS, startMembers } from "@civicsmith/kernel-members";
+import { lastDepartureReader, MEMBERS_PACKAGE, MEMBERS_READINGS, startMembers } from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
@@ -464,19 +466,18 @@ export async function whole(
     imported: value(openFiles(env.FILES, name, "imported")),
   };
   const active = activeMemberReader(members.root);
+  const ownBrowser = {} as never;
   const fetching = value(
     startFetch({
       ...bound(FETCH_PACKAGE),
       scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
-      provenance,
       contribute,
       activeMember: active,
       memberContributes: memberContributesReader(members.root),
       ownHosts: () => [],
       locale: () => null,
       ownNetwork: async () => ({ unanswered: "unreachable" }),
-      browser: {} as never,
-      signingKey: undefined,
+      browser: ownBrowser,
       settings: { appetitePerMinute: 60 },
       clock,
       randomness,
@@ -488,6 +489,32 @@ export async function whole(
   }
   value(registerUnattendedGate(fetching, () => true));
   const items = createItemCatalog();
+  const signIns = value(
+    startMemberSignIns({
+      ...bound(MEMBER_SIGN_INS_PACKAGE),
+      scheduler: value(bindSchedulerPackage(scheduler, MEMBER_SIGN_INS_PACKAGE)),
+      fetching,
+      contribute,
+      activeMember: active,
+      lastDeparture: lastDepartureReader(members.root),
+      browser: ownBrowser,
+      clock,
+      randomness,
+    }),
+  );
+  const attesting = value(
+    startAttestations({
+      ...bound(ATTESTATIONS_PACKAGE),
+      scheduler: value(bindSchedulerPackage(scheduler, ATTESTATIONS_PACKAGE)),
+      provenance,
+      fetching,
+      signIns,
+      activeMember: active,
+      signingKey: undefined,
+      clock,
+      randomness,
+    }),
+  );
   const capturing = value(
     startCapture({
       ...bound(CAPTURE_PACKAGE),
@@ -498,6 +525,8 @@ export async function whole(
       items: value(bindItemPackage(items, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
       provenance,
       fetching,
+      attesting,
+      signIns,
       looks,
       linksTo: value(
         registerEdgeKind(recordOf(TIES_PACKAGE) as never, "links_to", "the source of one links to the other"),
@@ -542,7 +571,7 @@ export async function whole(
       publication,
       projects: everyProjectReader(root),
       team: () => TEAM,
-      fetching: {} as never,
+      attesting: {} as never,
       clock,
       randomness,
     }),
@@ -607,6 +636,7 @@ export async function whole(
     RECORD_READINGS,
     PROVENANCE_READINGS,
     FETCH_READINGS,
+    ATTESTATIONS_READINGS,
     CAPTURE_READINGS,
     ENTITIES_READINGS,
     TIME_READINGS,

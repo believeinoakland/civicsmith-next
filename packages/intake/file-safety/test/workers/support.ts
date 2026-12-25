@@ -3,6 +3,7 @@
 // file safety started over them.
 import assert from "node:assert/strict";
 import type { OfferedToolId } from "@civicsmith/fleet-file-scanner";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -13,6 +14,7 @@ import {
   putUploadPart,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
+import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments } from "@civicsmith/intake-review";
 import { CAPTURE_ITEMS, heldInConfidence } from "@civicsmith/intake-withholding";
 import {
@@ -254,6 +256,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     credentials: bound(CREDENTIALS_PACKAGE),
     provenance: bound(PROVENANCE_PACKAGE),
     fetch: bound(FETCH_PACKAGE),
+    signIns: bound(MEMBER_SIGN_INS_PACKAGE),
+    attesting: bound(ATTESTATIONS_PACKAGE),
     looks: bound(LOOKS_PACKAGE),
     capture: bound(CAPTURE_PACKAGE),
     safety: bound(FILE_SAFETY_PACKAGE),
@@ -268,6 +272,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     credentials: holdOf(CREDENTIALS_PACKAGE),
     provenance: holdOf(PROVENANCE_PACKAGE),
     fetch: holdOf(FETCH_PACKAGE),
+    signIns: holdOf(MEMBER_SIGN_INS_PACKAGE),
+    attesting: holdOf(ATTESTATIONS_PACKAGE),
     looks: holdOf(LOOKS_PACKAGE),
     capture: holdOf(CAPTURE_PACKAGE),
     safety: holdOf(FILE_SAFETY_PACKAGE),
@@ -372,7 +378,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: stores.fetch,
       ops: holds.fetch,
       scheduler: schedulerOf(FETCH_PACKAGE),
-      provenance,
       contribute,
       activeMember,
       memberContributes: (member) => !here.idle.has(member),
@@ -380,7 +385,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       locale: () => null,
       ownNetwork: net.network,
       browser: team.browser,
-      signingKey: undefined,
       settings: { appetitePerMinute: 60 },
       clock,
       randomness,
@@ -391,6 +395,34 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     value(registerActReader(provenance, kind, () => true));
   }
   value(registerUnattendedGate(fetching, () => true));
+  const signIns = value(
+    startMemberSignIns({
+      store: stores.signIns,
+      ops: holds.signIns,
+      scheduler: schedulerOf(MEMBER_SIGN_INS_PACKAGE),
+      fetching,
+      contribute,
+      activeMember,
+      lastDeparture: () => null,
+      browser: team.browser,
+      clock,
+      randomness,
+    }),
+  );
+  const attesting = value(
+    startAttestations({
+      store: stores.attesting,
+      ops: holds.attesting,
+      scheduler: schedulerOf(ATTESTATIONS_PACKAGE),
+      provenance,
+      fetching,
+      signIns,
+      activeMember,
+      signingKey: undefined,
+      clock,
+      randomness,
+    }),
+  );
   const catalog = createItemCatalog();
 
   const bucket = timeless(env.FILES);
@@ -407,6 +439,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       items: value(bindItemPackage(catalog, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
       provenance,
       fetching,
+      attesting,
+      signIns,
       looks,
       linksTo,
       contribute,

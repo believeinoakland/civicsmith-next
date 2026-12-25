@@ -52,6 +52,8 @@
   },
   "devDependencies": {
     "@civicsmith/fleet-file-scanner": "workspace:*",
+    "@civicsmith/intake-attestations": "workspace:*",
+    "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",

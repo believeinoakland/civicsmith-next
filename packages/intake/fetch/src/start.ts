@@ -1,4 +1,4 @@
-// Starting fetch: the archive's figure stated, every op provided, the consumers registered, and its handle made.
+// Starting fetch: the archive's figure stated, every op provided, its consumer registered, and its handle made.
 import type { SiteName } from "@civicsmith/fleet-browser";
 import { ownFacts } from "@civicsmith/kernel-authority";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -15,14 +15,12 @@ import {
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { ConsumerUnregistered, Fetching, FetchStart } from "../contract.ts";
 import { hostName } from "./address.ts";
-import { attestConsumer, requestArchiveSaveRun, requestTimestampRun } from "./attest.ts";
 import { keepBrowserOf } from "./browsers.ts";
 import * as D from "./declare.ts";
 import { beginOwnBrowser, judgeOwnBrowser } from "./hand-over.ts";
 import { ARCHIVE } from "./memento.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { hostPacesRun, setAppetite, stateAppetite } from "./pace.ts";
-import { archiveSavingNow, setSaving } from "./saving.ts";
 import { beginSignIn, forgetConsumer, forgetSaved, giveUp, listLogins, mend, withdrawLogin } from "./sign-ins.ts";
 import { FetchState, ownSession } from "./state.ts";
 
@@ -98,30 +96,13 @@ export function startFetch(
     provide(D.beginOwnBrowserFetch, async (ctx, { address, costsShown }) =>
       ownSession(state, ctx) ? beginOwnBrowser(state, ctx, address, costsShown) : refuse("not_a_session"),
     ),
-    provide(D.archiveSaving, async () => accept(archiveSavingNow(state))),
-    // canon:y830vm — An administrator's powers beyond membership, and nothing else
-    provide(D.setArchiveSaving, async (ctx, { on }) => {
-      if (!ownSession(state, ctx)) return refuse("not_a_session");
-      if (!ctx.sight.administers) return refuse("not_an_administrator");
-      const saving = state.write(ctx.caller, (tx) => setSaving(state, tx, ctx.caller, on));
-      keepBrowserOf(state, ctx);
-      return accept(saving);
-    }),
-    provide(D.requestTimestamp, async (ctx, { capture }) =>
-      ownSession(state, ctx) ? requestTimestampRun(state, ctx, capture) : refuse("not_a_session"),
-    ),
-    provide(D.requestArchiveSave, async (ctx, { capture }) =>
-      ownSession(state, ctx) ? requestArchiveSaveRun(state, ctx, capture) : refuse("not_a_session"),
-    ),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;
     if (provided.code === "op_not_owned" || provided.code === "op_name_taken") return refuse(provided.code);
     throw new TypeError(`fetch: an op's provision does not match its declaration (${provided.code})`);
   }
-  for (const consumer of [attestConsumer(state), forgetConsumer(state)]) {
-    const registered = registerConsumer(state.scheduler, consumer);
-    if (!registered.ok) return refuse("consumer_unregistered", { schedulerCode: registered.code });
-  }
+  const registered = registerConsumer(state.scheduler, forgetConsumer(state));
+  if (!registered.ok) return refuse("consumer_unregistered", { schedulerCode: registered.code });
   return accept(fetching);
 }

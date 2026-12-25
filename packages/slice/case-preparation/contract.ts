@@ -6,9 +6,9 @@
 //
 // Every check before a signature has its one home here, so what an owner is told beforehand is what signing asks again
 // (`recheck`, `lastLook`). Nothing here signs, publishes or makes anything public. The words of a case are
-// `slice/case-drafts`', which this package fills the one slot of; the form of a case and the checks anybody can run on
-// it are `slice/case-document`'s; the ceremony is `slice/case-signing`'s. It lives in a project's scope, so every act
-// and read names the project, and the handle holds none.
+// `slice/case-drafts`', which this package fills the one slot of; the form of a case is `slice/case-document`'s, and the
+// checks anybody can run on it are `slice/case-judging`'s; the ceremony is `slice/case-signing`'s. It lives in a
+// project's scope, so every act and read names the project, and the handle holds none.
 //
 // A prepared case is working material. It is told to members who have joined its project; to everyone else, an
 // administrator who has not joined included, a draft, a prepared case, a check and a project answer as ones that do not
@@ -462,7 +462,7 @@ export declare const READY_AT_ONCE: 10;
  *
  *  Of a document whose copy travels and not its own file, the timestamp a case can show is one over the sealed
  *  fingerprint the case states (`slice/content`'s `originalSeal`), and that is what is asked for: over
- *  `slice/case-facts`' `sealedOriginal`, by `intake/fetch`'s `timestampMade`. The one the team holds over the file
+ *  `slice/case-facts`' `sealedOriginal`, by `intake/attestations`' `timestampMade`. The one the team holds over the file
  *  itself gives its digest, from which what the copy leaves out can be found by trying, so it is kept and not shown, and
  *  is lacking here like one never asked for. It is later than that one, and shows that the team had the file by then. A
  *  member's signed account is shown of such a document only where it is over that fingerprint too.
@@ -700,7 +700,7 @@ export declare const acknowledgeForCase: Op<
 
 // ---- the checks ----
 
-/** Where a fault is, as `slice/case-document` says it. */
+/** Where a fault is, as `slice/case-judging` says it. */
 type FaultPlace = Omit<CheckFault, "check" | "hour">;
 /** One fault: the check, of either kind, and where; for a person named without a recorded basis, or a name that would
  *  tell of a source, that name; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review

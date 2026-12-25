@@ -20,8 +20,8 @@
 // a court order; a case whose newest is one of these has none, and an older one never takes its place.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { Attesting } from "@civicsmith/intake-attestations";
 import type { Capturing, FilesUnavailable, InformationId, WordsMalformed } from "@civicsmith/intake-capture";
-import type { Fetching } from "@civicsmith/intake-fetch";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
 import type { FileStated } from "@civicsmith/intake-gathering";
 import type {
@@ -193,9 +193,9 @@ export type DemandKindReader = () => readonly string[];
 export type TodayReader = () => EntryDay;
 
 /** What the docket is given at startup: its store handle; its holds on ops, the scheduler, work, bound with
- *  `RESPONSE_WORK`, and items, bound with `DOCKET_ITEMS`; the handles of the inbox, of capture, of fetch, which knows a
- *  capture's archive copy, of file safety, through which alone it reads a file, of content, which compares a cited part
- *  with a newer copy, of inquiry, contradiction and the published record; authority's readers; the kinds of lawful
+ *  `RESPONSE_WORK`, and items, bound with `DOCKET_ITEMS`; the handles of the inbox, of capture, of attestations, which
+ *  knows a capture's archive copy, of file safety, through which alone it reads a file, of content, which compares a
+ *  cited part with a newer copy, of inquiry, contradiction and the published record; authority's readers; the kinds of lawful
  *  demand; the team's day; and the clock. Of the record's kernel it has its hold, by which it asks who sees a document,
  *  one since removed too, and the reader of the team recorded, which every entry names; of authority's readers also
  *  whether a project is hidden; and the team's jurisdiction, by which a telephone number or a street address is told in
@@ -209,7 +209,7 @@ export type DocketStart = {
   readonly items: ItemHold;
   readonly sources: Sources;
   readonly capturing: Capturing;
-  readonly fetching: Fetching;
+  readonly attesting: Attesting;
   readonly safety: FileSafety;
   readonly contents: Contents;
   readonly inquiries: Inquiries;

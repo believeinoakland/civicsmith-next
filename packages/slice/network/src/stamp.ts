@@ -21,9 +21,9 @@ export type Stamper = (made: Uint8Array) => ReturnType<typeof timestampMade>;
 
 /** `intake/attestations`' own way. */
 export const stampBy =
-  ({ fetching }: NetworkStart): Stamper =>
+  ({ attesting }: NetworkStart): Stamper =>
   (made) =>
-    timestampMade(fetching, made);
+    timestampMade(attesting, made);
 
 /** Longer than an asking can take, so that a claim ends only with its holder. */
 const CLAIM_MILLISECONDS = 10 * 60_000;

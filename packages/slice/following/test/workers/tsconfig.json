@@ -17,6 +17,12 @@
       "path": "../../../../found/jurisdictions"
     },
     {
+      "path": "../../../../intake/attestations"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
+    },
+    {
       "path": "../../../../kernel/credentials"
     },
     {

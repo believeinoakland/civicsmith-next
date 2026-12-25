@@ -1,6 +1,7 @@
 // The address of a paid result, cut back: what followed is destroyed in every place that kept it for an arrival that
 // was the member's own or came signed in, here and in the packages below.
-import { cutAddress, readPublicAddress } from "@civicsmith/intake-fetch";
+import { cutAddress } from "@civicsmith/intake-attestations";
+import { readPublicAddress } from "@civicsmith/intake-fetch";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cutReceiptAddress, isCutBack } from "@civicsmith/kernel-provenance";
@@ -116,7 +117,7 @@ export function cutPaidAddress(
   cutRequests(cutting, whole);
   if (!whole) {
     const [from, to] = [readPublicAddress(address), readPublicAddress(kept)];
-    if (from.ok && to.ok) cutAddress(state.given.fetching, own, from.value, to.value);
+    if (from.ok && to.ok) cutAddress(state.given.attesting, own, from.value, to.value);
     must(cutLookAddress(state.given.looks, own, ctx, { address, kept, hold }), "the cut of the log's address");
   }
   return accept({ address: kept, wholeElsewhere: whole });

@@ -4,10 +4,31 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["contract.ts"],
+  "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/calc"
+    },
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/signatures"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../basis"
+    },
+    {
       "path": "../case-document"
+    },
+    {
+      "path": "../case-facts"
     }
   ]
 }

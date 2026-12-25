@@ -454,7 +454,7 @@ export function noteThrough(state: CaptureState, ctx: CallContext, row: Row, { s
 
 /** Has a document forget, once it is removed, every sign-in its request was asked through. */
 export function keepThrough(state: CaptureState, tx: Transaction, document: string, row: Row): void {
-  for (const one of throughOf(row)) keepDocumentPlace(state.given.fetching, tx, document as Id<string>, one);
+  for (const one of throughOf(row)) keepDocumentPlace(state.given.signIns, tx, document as Id<string>, one);
 }
 
 export const isMembersOwn = (state: CaptureState, ctx: CallContext, row: Row): boolean =>
