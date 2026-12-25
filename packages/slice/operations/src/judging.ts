@@ -10,7 +10,16 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Found, FoundChanged, FoundIndeterminate, FoundWaiting, SourceNews } from "../contract.ts";
-import { fallbackFrom, foundOf, isDocumentTold, isOvertaken, isRemovalTold, servedAt } from "./looks.ts";
+import {
+  fallbackFrom,
+  foundOf,
+  isDocumentTold,
+  isOvertaken,
+  isRemovalTold,
+  servedAt,
+  standsOtherwise,
+} from "./looks.ts";
+import { PACKAGE_NAME } from "./names.ts";
 import { type Asking, heldAsking } from "./sight.ts";
 import { type OperationsState, plan, runIn, setReached } from "./state.ts";
 import { ADDRESS, LOOK, NEWS, SOURCE } from "./tables.ts";
@@ -205,7 +214,7 @@ function quietness(look: Row, found: Found, standing: number): "quiet" | "reset"
   return look.because === "due" ? "quiet" : "as_it_was";
 }
 
-/** Writes how a document's source stands, where the document is still held, and the version `served` instead. */
+/** Writes how a document's source stands, where the document is still held, and what was `found` of it. */
 const stand = (
   state: OperationsState,
   tx: Transaction,
@@ -213,7 +222,7 @@ const stand = (
   document: string,
   status: SourceStatus["status"],
   only?: "status" | "flag",
-  served?: string | null,
+  found?: { readonly served: string | null; readonly isAnew: boolean },
 ): void =>
   void recordSourceStatus(
     state.given.capturing,
@@ -222,7 +231,11 @@ const stand = (
     document as Id<string>,
     status,
     only,
-    (served ?? undefined) as Id<string> | undefined,
+    found && {
+      by: PACKAGE_NAME,
+      isAnew: found.isAnew,
+      ...(found.served !== null && { served: found.served as Id<string> }),
+    },
   );
 
 /** The version a source itself served just before a look, where it is neither the one met now nor the one judged
@@ -350,12 +363,15 @@ function writeSource(
     const status = found.found === "removed" ? "removed" : "modified";
     for (const one of [against, servedBefore(state, look, document)]) {
       if (one === null) continue;
-      const isOtherwise = (heldAs(one)?.source?.status ?? status) !== status;
+      const source = heldAs(one)?.source ?? null;
+      const isOtherwise = source !== null && source.status !== status;
+      const isAnew = source?.status === status && standsOtherwise(state, look, found, one, msOf(source.at));
+      const finding = { served: document, isAnew };
       const isLate = isOvertaken(state, look, one, status);
       if ((flagged || isOtherwise) && !isDocumentTold(state, look, found, one)) {
-        stand(state, tx, ctx, one, status, isLate ? "flag" : undefined, document);
+        stand(state, tx, ctx, one, status, isLate ? "flag" : undefined, finding);
         told.push(one);
-      } else if (isOtherwise && !isLate) stand(state, tx, ctx, one, status, "status", document);
+      } else if (isOtherwise && !isLate) stand(state, tx, ctx, one, status, "status", finding);
     }
   }
   // canon:ah7554 — A shell with stable bytes and absent content is "unwatchable", and a check on a shell grades no change

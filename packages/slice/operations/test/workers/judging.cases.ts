@@ -47,6 +47,9 @@ import {
 const MINUTES = `${SITE}/minutes.txt`;
 const MIRROR = "https://mirror.example.net/minutes.txt";
 const text = (fee: number) => `The council met on 4 May.\n\nThe fee is ${fee} dollars.\n`;
+/** A page of which only the script's nonce is machinery. */
+const notice = (hour: string, nonce: string) =>
+  `<html><head><meta name="generator" content="WordPress 6.5" /><title>Notice</title></head><body><nav>Home</nav><article><h1>Notice</h1><p>The council will meet on 4 May at ${hour} in the evening, in the great hall.</p></article><script nonce="${nonce}"></script></body></html>`;
 const serve = (w: World, body: string, address = MINUTES) => void w.pages.set(address, { type: "text/plain", body });
 const source = async (w: World, document: unknown, who: CallerName = "ann") =>
   (await w.done(who, heldDocument, { document: String(document) })).source;
@@ -168,6 +171,36 @@ export const Cases = casesObject({
       serve(w, text(70));
       await look(w, tips.watch);
       assert.deepEqual([await events(), await status(w, document)], [2, "modified"]);
+    },
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a second change to a version told before is told, and is so since then, though the look between settled after it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const address = `${SITE}/notice/`;
+      const serveAt = (hour: string, nonce: string) =>
+        w.pages.set(address, { type: "text/html", body: notice(hour, nonce) });
+      const document = await w.fetched("ann", address, notice("six", "a81"), "text/html");
+      const [tips, hush] = [await watchOf(w, "ann", document, TIPS), await watchOf(w, "sam", document, HUSH)];
+      await w.settle();
+      const finding = await w.finding(document);
+      serveAt("nine", "a81");
+      assert.equal((await look(w, tips.watch)).flagged, true);
+      const first = (await source(w, document))?.since ?? "";
+      await w.pass(HOUR);
+      w.here.scanning = false;
+      serveAt("six", "b92");
+      assert.equal((await look(w, hush.watch, "sam")).found.found, "waiting");
+      await w.pass(HOUR);
+      serveAt("nine", "a81");
+      await look(w, tips.watch);
+      w.here.scanning = true;
+      await w.pass(8 * HOUR);
+      await w.pass(8 * HOUR);
+      assert.equal((await looks(w, "sam", hush.watch)).at(-1)?.found.found, "unchanged");
+      assert.equal(await eventsOn(w, finding), 1);
+      assert.equal((await look(w, hush.watch, "sam")).flagged, true);
+      assert.equal(await eventsOn(w, finding), 2);
+      assert.ok(((await source(w, document))?.since ?? "") > first);
     },
   // canon:e395cv — An information item's source status
   // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document

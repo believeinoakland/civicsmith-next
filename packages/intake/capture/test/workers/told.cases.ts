@@ -438,7 +438,7 @@ export const Cases = casesObject({
     const { document } = await w.captured("ann", "a page", fetched(w, "ann", PAGE));
     const [second, third] = [id("INFO-2026-second"), id("INFO-2026-third")];
     type Status = Parameters<typeof recordSourceStatus>[4];
-    const calls: readonly (readonly [Status, Id<string> | undefined, number])[] = [
+    const calls: readonly (readonly [Status, Id<string> | undefined, number, true?])[] = [
       ["removed", undefined, 0],
       ["removed", undefined, 0],
       ["modified", second, 2],
@@ -449,10 +449,14 @@ export const Cases = casesObject({
       ["unchanged", undefined, 7],
       ["unchanged", undefined, 7],
       ["modified", third, 9],
+      ["modified", third, 10, true],
+      ["removed", undefined, 11],
+      ["removed", undefined, 12, true],
     ];
     const told: Instant[] = [];
-    for (const [day, [status, served, since]] of calls.entries()) {
-      value(w.act(ann, (tx) => recordSourceStatus(w.capturing, tx, ann, document, status, undefined, served)));
+    for (const [day, [status, served, since, isAnew]] of calls.entries()) {
+      const found = { by: "a watch", ...(served && { served }), ...(isAnew && { isAnew }) };
+      value(w.act(ann, (tx) => recordSourceStatus(w.capturing, tx, ann, document, status, undefined, found)));
       told.push(at(w.now()));
       const [seen] = documentsSeen(w.hold, ann, [document]);
       assert.deepEqual(seen?.source, { status, at: told[day], since: told[since] }, `day ${day}`);
@@ -461,24 +465,32 @@ export const Cases = casesObject({
   },
 
   // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
-  "a follow and a watch that find one change flag what cites the document once, and once more for another version":
+  "a change or a removal that a follow and a watch both find flags what cites the document once, and the next again":
     async (state, env) => {
       const w = await started(state, env);
-      const [ann, scheduler] = [await w.as("ann"), await w.as(SCHEDULER)];
+      const ann = await w.as("ann");
       const { document } = await w.captured("ann", "a page", fetched(w, "ann", PAGE));
       const reading = await w.reading(document);
-      const tell = (by: typeof ann, version: string) =>
-        value(
-          w.act(by, (tx) =>
-            recordSourceStatus(w.capturing, tx, by, document, "modified", undefined, id(`INFO-2026-${version}`)),
-          ),
-        ).flagged;
-      const events = () => {
-        const flag = value(flagOn(w.start.record, ann, reading));
-        return flag === null ? 0 : 1 + flag.later.length;
+      type Found = NonNullable<Parameters<typeof recordSourceStatus>[6]>;
+      const tell = (by: string, version: string | null, only?: "flag", more: Partial<Found> = {}) => {
+        const found = { by, ...(version !== null && { served: id(`INFO-2026-${version}`) }), ...more };
+        const status = version === null ? "removed" : "modified";
+        const said = w.act(ann, (tx) => recordSourceStatus(w.capturing, tx, ann, document, status, only, found));
+        return value(said).flagged.length;
       };
-      assert.deepEqual([tell(scheduler, "second"), tell(ann, "second"), events()], [[reading], [], 1]);
-      assert.deepEqual([tell(ann, "third"), tell(scheduler, "third"), events()], [[reading], [], 2]);
+      assert.deepEqual([tell("follow", "second"), tell("watch", "second")], [1, 0]);
+      assert.deepEqual([tell("watch", "third"), tell("follow", "third")], [1, 0]);
+      // What one of them tells again is another by its own looks, and the other then finds that one.
+      assert.deepEqual([tell("watch", "third"), tell("follow", "third")], [1, 0]);
+      // One told late ends nothing of what stands, and is itself told once.
+      assert.deepEqual([tell("watch", "late", "flag"), tell("follow", "late", "flag")], [1, 0]);
+      assert.deepEqual([tell("watch", null, "flag"), tell("follow", null, "flag")], [1, 0]);
+      assert.deepEqual([tell("other", "third"), tell("other", "late")], [0, 1]);
+      assert.deepEqual([tell("follow", null), tell("watch", null)], [1, 0]);
+      assert.deepEqual([tell("other", null, undefined, { isAnew: true }), tell("watch", null)], [1, 0]);
+      assert.deepEqual([tell("watch", "third"), tell("follow", "third"), tell("watch", null)], [1, 0, 1]);
+      const flag = value(flagOn(w.start.record, ann, reading));
+      assert.equal(flag?.later.length, 9);
     },
 
   // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting

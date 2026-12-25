@@ -13,7 +13,7 @@
 // | its sight             | open                     | limited by `limitDocuments`                                    | the record's; and a row of `holding` |
 // |                       | limited                  | open by `openDocuments`                                        | the record's                  |
 // | its holder            | whoever brought it in    | another by `passDocuments`, or as it is limited                | a row of `holding`            |
-// | its source            | not looked at            | one of four by `recordSourceStatus`, and from each to any      | over the one before; since when, anew as it moves, or as a change names another version or none |
+// | its source            | not looked at            | one of four by `recordSourceStatus`, and from each to any      | over the one before; since when, anew as it moves, or as a change names another version or none, or a call says it is anew; and who told which change (`SOURCE_TOLD`) |
 // | a letter              | the first                | another, by a second sighting, its own or of an archive it was cut from (`below.ts`), or by `markUnprotected`; and by a mark of a paid result or its taking back | a row of `course` for the first two alone |
 // | what an arrival has   | read from that document  | kept as it last was, by `forgetCaptured` of that document (`below.ts`) | `kept`, with the marks of then, `from_copy`, `public` of the arrival |
 // |  of `from_document`   |                          | the same by a purge of it, and is then as that document last stood, and lowered by a mark of a paid result whenever that was made | the same, written at the filing and as an arrival of that document, or `markUnprotected`, changes it (`changing` of `below.ts`) |
