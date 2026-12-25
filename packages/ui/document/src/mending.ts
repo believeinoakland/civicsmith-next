@@ -6,6 +6,7 @@ import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   act,
   called,
+  day,
   facts,
   field,
   fold,
@@ -30,8 +31,9 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { pieceOpened, quoteOf } from "./citing.ts";
+import { labelsIn, subjectNamed } from "./naming.ts";
 import { OPS } from "./ops.ts";
-import { joined, line, placeOf, space, turning } from "./parts.ts";
+import { joined, line, type Placed, placeOf, space, turning, WHOLE_DOCUMENT } from "./parts.ts";
 import { type DocumentView, type Memory, type Reads, type Text, turnedIn, turner } from "./seen.ts";
 
 // ---- reading it again ----
@@ -284,8 +286,6 @@ function typing(view: DocumentView, document: string, text: Text): View | null {
     ),
   );
 }
-/** The place that is all of a document. */
-export const WHOLE_DOCUMENT = { kind: "document", ref: "the document" } as const;
 
 /** What members typed so far, each with whether another has checked it, and the way to check it. */
 function typings(view: DocumentView): View | null {
@@ -343,13 +343,49 @@ const rowsOf = (cells: readonly Cell[]): readonly string[] => {
     );
 };
 
+type Datum = Extract<Proposed["proposal"]["proposes"], { readonly of: "data" }>["data"][number];
+/** What is said of figures the document holds, each with the words it rests on, or that the document doesn't say. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+function datum(view: DocumentView, { part, measures, period, standing }: Datum): View {
+  const by = (quote: string, ...what: readonly View[]): View => line(together(...what), called(quoteOf(quote)));
+  const unsaid = said(codeWord("interpretation", "not_stated"));
+  const subjects = measures?.of.map((one) =>
+    "name" in one ? called(one.name) : subjectNamed(one.entity, labelsIn(view)),
+  );
+  return facts([
+    ...(part === null ? [] : [[codeWord("interpretation", "part"), placeOf(part as unknown as Placed)] as const]),
+    [
+      codeWord("interpretation", "measures"),
+      measures === null ? unsaid : by(measures.quote, called(measures.what), called(", "), joined(subjects ?? [])),
+    ],
+    [
+      codeWord("interpretation", "period"),
+      period === null
+        ? unsaid
+        : by(
+            period.quote,
+            said(codeWord("civil-time.period-unit", period.unit)),
+            called(": "),
+            day(period.start),
+            ...(period.start === period.end ? [] : [called(" – "), day(period.end)]),
+          ),
+    ],
+    [
+      codeWord("interpretation", "standing"),
+      standing === null ? unsaid : by(standing.quote, said(codeWord("calc.standing", standing.is))),
+    ],
+  ]);
+}
+
 /** What a proposal says of the document, all that taking it up would state. */
-function proposes({ proposal: { proposes: what } }: Proposed): View {
+function proposes(view: DocumentView, { proposal: { proposes: what } }: Proposed): View {
   switch (what.of) {
     case "names":
       return list(
         what.names.map(({ label, key, quote }) => line(called(label ?? key ?? quoteOf(quote)), called(quoteOf(quote)))),
       );
+    case "data":
+      return list(what.data.map((one) => datum(view, one)));
     case "table":
       return together(
         paragraph(said({ key: "screen.document.table-size", values: { rows: what.rows, columns: what.columns } })),
@@ -373,7 +409,7 @@ function proposals(view: DocumentView): View {
     if (items.length === 0 && turned.length === 0) return together();
     const each = items.map((one) => {
       const body = [
-        proposes(one),
+        proposes(view, one),
         layout(
           "acts",
           act(OPS.acceptReading, {

@@ -1633,6 +1633,16 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **766** [Five things about judgments, letters and plans decided while he was away stand](rulings/766.md). 25 December, Bob
 - **767** [How the words that may name who gave something are locked in a complete copy](rulings/767.md). 25 December, a session, under Bob's delegation
 - **768** [Four more things decided while he was away stand](rulings/768.md). 25 December, Bob
+- **769** [Eight more things decided while he was away stand](rulings/769.md). 25 December, Bob
+- **770** [Four packages may be divided as drawn](rulings/770.md). 25 December, Bob
+- **771** [The date of a register's file that Civicsmith reads itself, and how a difference between two files is cited](rulings/771.md). 25 December, Bob
+- **772** [One document in a published case that is unlawful to possess can still be destroyed](rulings/772.md). 25 December, Bob
+- **773** [Two amounts for one payment, and a preliminary count beside the final one, stand as decided while he was away](rulings/773.md). 25 December, Bob
+- **774** [Two more things decided while he was away stand: a name in a member's own account, and a page of a scan read later](rulings/774.md). 25 December, Bob
+- **775** [The contracts of `intake/file-safety`'s three pieces](rulings/775.md). 25 December, a session, under Bob's delegation
+- **776** [What a document says of its data, and which of two is the later state](rulings/776.md). 25 December, a session, under Bob's delegation
+- **777** [A list that several members read, and the question for a reason, never tell of a more final document that somebody may not see](rulings/777.md). 25 December, a session, under Bob's delegation
+- **778** [What a table's source says of its data is held beside the table, and a member's word goes before what its cells were read as](rulings/778.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

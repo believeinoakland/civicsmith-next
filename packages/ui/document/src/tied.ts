@@ -30,10 +30,9 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { quoteOf } from "./citing.ts";
-import { WHOLE_DOCUMENT } from "./mending.ts";
 import { isMatch, labelsIn, type Match, subjectNamed } from "./naming.ts";
 import { OPS } from "./ops.ts";
-import { documentAmong, line, onceEach, placeOf, space, turning, valueOf } from "./parts.ts";
+import { documentAmong, line, onceEach, placeOf, space, turning, valueOf, WHOLE_DOCUMENT } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
 import { type DocumentView, type Reads, turnedIn, turner } from "./seen.ts";
 

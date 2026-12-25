@@ -233,6 +233,8 @@ export const RUNNING: ReadonlySet<UnitShown["kind"]> = new Set([
 
 // ---- a place in a document ----
 
+/** The place that is all of a document. */
+export const WHOLE_DOCUMENT = { kind: "document", ref: "the document" } as const;
 /** A place as the ops answer one: its kind, how a person reads it, and its page where it has one, counted from zero. */
 export type Placed = { readonly kind: string; readonly ref: string; readonly page?: number };
 /** The page a place stands on, from zero, or `null` where its document has none. */

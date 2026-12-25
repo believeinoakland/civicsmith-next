@@ -4,7 +4,7 @@ Items [727](../../../../harvest/rulings/727.md), [731](../../../../harvest/rulin
 
 **When:** one unit, with the ground of wave 10 (`wave10-pieces-2`), which removes today's `slice/docket`; in any case before a first case is signed, since a kind of entry in the signed format can't be taken out after that. With it lands the fold `fold-734-court-orders-code-WAITS.json` (`docs/canon-index/population/rulings/`): the porting session asks the discussion session for it right before the unit's pull request merges.
 
-**Look first for Bob's answer to `qr37stc50`,** whether one document that is unlawful to possess may still be destroyed in a published case. Until he answers, all of that stays exactly as built. If he says no, it goes in the same unit: some 1,300 lines more, and `693q64`, `xxcn1b`, `9gnsh8` and `wp95fe`.
+**One document that is unlawful to possess may still be destroyed in a published case** (Bob, `qr37stc50`, item [772](../../../../harvest/rulings/772.md)), and any table or figure made from it goes too. All of that stays exactly as built, and nothing is added to it.
 
 ## Owed by others
 
@@ -35,4 +35,4 @@ What goes, about 2,000 lines of source by an estimate:
 
 - The scripts of `wave9-pieces-6` and `-7`, `wave10-pieces-2` to `-6`, wave 11 and wave 13 name `q9v5vr4zg`, `qpbfggyy6`, `qb8436jb9` or `qd8st048v` as open. All are settled: say so in each prompt, and give the changed papers.
 - `wave8`: `slice/question-reading` lost `edition_withheld` and `edition_deleted`.
-- The screens: no dialog of `enterCourtOrder` is drawn, and `deleteForCause` is of one document, as `qr37stc50` leaves it.
+- The screens: no dialog of `enterCourtOrder` is drawn, and `deleteForCause` is of one document, as item 772 has it.

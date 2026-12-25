@@ -127,6 +127,7 @@ function provide(state: SweepsState): ProvisionCode | null {
   );
   op(D.ratifySweep, [session, seen], ofSweep, (ctx, args) => sweeping.ratifySweep(state, ctx, args));
   op(D.sweeps, [], null, (ctx, args) => sweeping.sweeps(state, ctx, args));
+  op(D.readSweep, [], null, (ctx, args) => sweeping.readSweep(state, ctx, args));
   op(D.sweepRuns, [], null, (ctx, args) => sweeping.sweepRuns(state, ctx, args));
   op(D.sweepPassedOver, [], null, (ctx, args) => sweeping.sweepPassedOver(state, ctx, args));
 

@@ -1,6 +1,7 @@
 // Tables: a member declares one from a capture, read to its end through `found/formats`, held as canonical bytes with
 // its schema and declared header and keyed by their fingerprint, or takes up a proposal of one in the same way; reads of
-// a table, of the tables held and of which version is valid on a date; and how the call's sight of a table is judged.
+// a table, of the tables held and of which version is valid on a date; what a member says of a table's data later; and
+// how the call's sight of a table is judged.
 import { type FieldType, fieldTypes, parseFigure } from "@civicsmith/found-calc";
 import { isCalendarDate, type Validity, validAt } from "@civicsmith/found-civil-time";
 import { type CellsExtent, readCells } from "@civicsmith/found-formats";
@@ -17,7 +18,7 @@ import {
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AsJson, type DocumentId, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
-import { statedOrder } from "@civicsmith/substrate-time";
+import { type DocumentDated, statedOrder } from "@civicsmith/substrate-time";
 import type {
   CellUndetermined,
   CellWhy,
@@ -35,13 +36,14 @@ import type {
   Vintage,
 } from "../contract.ts";
 import { focusAllowed, focusSeen } from "./acts.ts";
-import { heldOutOfUse, readCapture } from "./citations.ts";
+import { heldOutOfUse, passageUnseen, readCapture } from "./citations.ts";
 import {
   COLUMN_ROLES,
   FIGURE_LOCALES,
   oneOf,
   parseDeclareTable,
   parseReadTable,
+  parseStateTableData,
   parseTablesHeld,
   parseValidOn,
   RESOLVED_ROLES,
@@ -49,8 +51,31 @@ import {
 import { heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
-import { about, aboutColumn, CODES_OF, over, passedOn } from "./refusals.ts";
-import { asJson, idText, isObject, json, keysAre, NAME_MAX, seqAfter, shaKey, text, wholeIn } from "./shapes.ts";
+import { about, aboutColumn, CODES_OF, dateRefused, over, passedOn } from "./refusals.ts";
+import {
+  carriedFrom,
+  citedIn,
+  dataOf,
+  givenDate,
+  saidAfter,
+  saidAsDeclared,
+  saidCited,
+  saidGiven,
+  toldByCells,
+} from "./said.ts";
+import {
+  asJson,
+  dayOfDateTime,
+  idText,
+  isObject,
+  json,
+  keysAre,
+  NAME_MAX,
+  seqAfter,
+  shaKey,
+  text,
+  wholeIn,
+} from "./shapes.ts";
 import { type DatasetsState, isMember, runIn } from "./state.ts";
 import { type Rests, restSeen, restsSeen } from "./stated.ts";
 import { DATA_TABLE, ROSTER_MATCH, TABLE_ROW } from "./tables.ts";
@@ -218,9 +243,7 @@ export function cellWhy(type: FieldType, cell: string | null, locale: FigureLoca
     case "date":
       return isCalendarDate(v) ? null : "type_mismatch";
     case "datetime":
-      return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?Z?$/.test(v) && isCalendarDate(v.slice(0, 10))
-        ? null
-        : "type_mismatch";
+      return dayOfDateTime(v) === null ? "type_mismatch" : null;
     default: {
       if (locale === null && localeAmbiguous(v)) return "locale_ambiguous";
       const figure = parseFigure(v);
@@ -257,6 +280,8 @@ type Built = {
   readonly rows: readonly TableRow[];
   readonly undetermined: readonly CellUndetermined[];
   readonly count: number;
+  /** The places of the columns with a cell left undetermined. */
+  readonly doubted: ReadonlySet<number>;
 };
 
 /** The rows read into canonical cells under the columns: the header row dropped where it repeats the declared header;
@@ -274,6 +299,7 @@ function build(
   const booleans = new Set(read.typed.filter((cell) => cell.kind === "boolean").map((c) => `${c.row}:${c.column}`));
   const rows: TableRow[] = [];
   const undetermined: CellUndetermined[] = [];
+  const doubted = new Set<number>();
   let count = 0;
   for (const [i, given] of read.rows.entries()) {
     const number = read.rowNumbers[i] as number;
@@ -293,13 +319,14 @@ function build(
       const why: CellWhy | null = unreadable.has(place) ? "unreadable" : cellWhy(column.type, cell, column.locale);
       if (why !== null) {
         count++;
+        doubted.add(k);
         if (undetermined.length < UNDETERMINED_LISTED) undetermined.push({ row: number, column: column.name, why });
       }
       row.push(cell === null || cell === "" ? null : cell);
     }
     rows.push({ row: number, cells: row });
   }
-  return { rows, undetermined, count };
+  return { rows, undetermined, count, doubted };
 }
 
 // ---- held tables ----
@@ -400,9 +427,10 @@ const vintagesOf = (state: DatasetsState, key: string): readonly Row[] =>
   );
 
 /** The declarations of a vintage that are asked about, and their order: by the dates their documents state of
- *  themselves, as far as the call may see these, all read at once. Two readings of one place in one capture have the
- *  same dates, so there alone the later reading is the later. A table supersedes another where one of its declarations
- *  is later than every one of the other's, so that no two supersede each other. */
+ *  themselves, as far as the call may see these, all read at once, or, for one that states none, by the date a member
+ *  gave it with that declaration. Two readings of one place in one capture have the same dates, so there alone the
+ *  later reading is the later. A table supersedes another where one of its declarations is later than every one of the
+ *  other's, so that no two supersede each other. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 function datasetOf(state: DatasetsState, ctx: CallContext, vintage: Row, asked: (row: Row) => boolean): Dataset {
@@ -418,12 +446,20 @@ function datasetOf(state: DatasetsState, ctx: CallContext, vintage: Row, asked: 
     else of.push(row);
   }
   const documentOf = (row: Row) => text(row.document) as DocumentId;
+  const dated = new Map<Row, DocumentDated>();
+  const datedAs = (row: Row): DocumentDated => {
+    const known = dated.get(row);
+    if (known !== undefined) return known;
+    const made = { document: documentOf(row), byMember: givenDate(state, Number(row.seq)) };
+    dated.set(row, made);
+    return made;
+  };
   // Most tables stand alone in their vintage, and then no date is read.
   let order: ReturnType<typeof statedOrder> | undefined;
   const isLater = (one: Row, other: Row) =>
     one.capture === other.capture && one.extent === other.extent
       ? Number(one.seq) > Number(other.seq)
-      : (order ??= statedOrder(state.time, ctx, rows.map(documentOf)))(documentOf(one), documentOf(other)) === "later";
+      : (order ??= statedOrder(state.time, ctx, rows.map(documentOf)))(datedAs(one), datedAs(other)) === "later";
   const judged = new Map<string, boolean>();
   const isSuperseded = (key: string, by: string) => {
     const pair = `${key} ${by}`;
@@ -491,7 +527,7 @@ function latestOf(keys: readonly string[], isSuperseded: (key: string, by: strin
 /** The latest table that superseded a table, and the latest of those that stand beside it in no order, among those the
  *  call may see. */
 // canon:m3nb22 — A count is a disclosure
-function standingOf(
+function orderOf(
   state: DatasetsState,
   ctx: CallContext,
   key: string,
@@ -522,12 +558,13 @@ function standingOf(
 /** A held table as the call reads it: another table is named only where the call may see that one. */
 export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: Datasets = new Map()): Table {
   const vintage = row.vintage === null ? null : json<Vintage>(row.vintage);
+  const columns = json<readonly Column[]>(row.columns);
   return {
     key: text(row.key) as TableKey,
     // A frozen table of uses is held under no document, and what stands for a capture and an extent in its row names none.
     capture: row.document === null ? null : (text(row.capture) as Table["capture"]),
     extent: row.document === null ? null : json<SourceExtent>(row.extent),
-    columns: json<readonly Column[]>(row.columns),
+    columns,
     header: json<readonly string[]>(row.header),
     rows: Number(row.rows),
     bytes: Number(row.bytes),
@@ -536,7 +573,8 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: 
       listed: json<readonly CellUndetermined[]>(row.undetermined),
     },
     vintage,
-    ...standingOf(state, ctx, text(row.key), read),
+    ...orderOf(state, ctx, text(row.key), read),
+    ...dataOf(state, ctx, Number(row.seq), columns),
     focus: focusSeen(ctx, row.focus),
     by: text(row.author) as Table["by"],
     at: text(row.made_at) as Instant,
@@ -636,6 +674,9 @@ type Given = {
   readonly header: readonly string[];
   readonly vintage: unknown;
   readonly focus: string | null;
+  readonly said: unknown;
+  /** The declaration whose data was described already, where this is another reading of the same place. */
+  readonly rereads: number | null;
 };
 
 type DeclareCode =
@@ -643,6 +684,9 @@ type DeclareCode =
   | "not_a_member"
   | "capture_unknown"
   | "document_not_in_use"
+  | "passage_unknown"
+  | "passages_unreadable"
+  | "text_malformed"
   | "vocabulary_unknown"
   | "schema_refused"
   | "date_malformed"
@@ -660,7 +704,7 @@ function givenBy(state: DatasetsState, ctx: CallContext, given: unknown): Given 
   const capture = shaKey(args.value.capture);
   const extent = sourceExtent(args.value.extent);
   if (capture === null || extent === null) return refuse("arguments_malformed");
-  return { ...args.value, capture, extent };
+  return { ...args.value, said: args.value.said ?? null, capture, extent, rereads: null };
 }
 
 /** What a held table with other columns asks to declare: from the capture and extent of the one the call sees, with its
@@ -685,21 +729,24 @@ function givenByTypes(
     header: json<readonly string[]>(row.header),
     vintage: row.vintage === null ? null : json<Vintage>(row.vintage),
     focus: row.focus === null ? null : text(row.focus),
+    said: null,
+    rereads: Number(row.seq),
   };
 }
 
 /** What is given judged by what the call may see and name: the header, the columns with each crosswalk they name, the
- *  vintage and the project. */
+ *  vintage, the project and what is said of its data. */
 function judged(state: DatasetsState, ctx: CallContext, given: Given) {
   const names = header(given.header);
   if (names === null) return about("schema_refused", "header");
   const cols = columns(state, ctx, given.columns, names);
   if ("ok" in cols) return cols;
   const vintage = vintageOf(given.vintage);
-  if (vintage === undefined) return refuse("date_malformed");
+  if (vintage === undefined) return dateRefused("vintage");
   if (given.focus !== null && (idText(given.focus) === null || !focusAllowed(state, ctx, given.focus)))
     return refuse("focus_refused");
-  return accept({ names, cols, vintage });
+  const said = saidGiven(given.said, state.jurisdiction());
+  return said.ok ? accept({ names, cols, vintage, said: said.value }) : said;
 }
 
 /** Declares a table, as the member's act, and answers its declaration, the same one where it is held already. A
@@ -726,6 +773,12 @@ async function declaring<C extends string, G extends string>(
   const first = judged(state, ctx, given);
   if (!first.ok) return first;
   const { names, cols, vintage } = first.value;
+  const cited = await saidCited(state, ctx, first.value.said);
+  const decidedAsCited = closed();
+  if (decidedAsCited !== null) return decidedAsCited;
+  if (!cited.ok) return cited;
+  const said = cited.value;
+  const says = citedIn(said);
 
   const bound = "whole" in given.extent ? boundOf("table", "bytes") : boundOf("workbook", "bytes");
   const captured = await readCapture(state, ctx, given.capture, bound);
@@ -776,7 +829,8 @@ async function declaring<C extends string, G extends string>(
   const still = judged(state, ctx, given);
   if (!still.ok) return still;
   if (!state.sees(ctx, document)) return refuse("capture_unknown");
-  const waiting = heldOutOfUse(state, ctx, [document]);
+  if (says !== null && !state.sees(ctx, says)) return passageUnseen(says);
+  const waiting = heldOutOfUse(state, ctx, says === null ? [document] : [document, says]);
   if (waiting !== null) return waiting;
   // The same bytes declared again from the same capture, extent, vintage and focus are the declaration held; from
   // another capture, or one the call may not see, they are a declaration of their own, whose sight is its capture's.
@@ -791,24 +845,31 @@ async function declaring<C extends string, G extends string>(
       row.focus === given.focus,
   );
   const rowsHeld = declarationsOf(state, key).length > 0;
+  const told = toldByCells(cols, built, state.jurisdiction());
+  // Another reading of the same place in a capture is of the same data, so what was said of that goes with it.
+  const carried = again.rereads === null ? [] : carriedFrom(state, ctx, again.rereads);
+  const at = state.now();
   const declare = (tx: Transaction): number => {
     const [made] = runIn(
       tx,
-      sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, focus, author, made_at) VALUES (${key}, ${given.capture}, ${declared.extent}, ${document}, ${JSON.stringify(grade)}, ${declared.columns}, ${declared.header}, ${rows.length}, ${bytes.byteLength}, ${built.count}, ${declared.undetermined}, ${vintage?.key ?? null}, ${declared.vintage}, ${given.focus}, ${ctx.caller}, ${state.now()}) RETURNING seq`,
+      sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, focus, author, made_at) VALUES (${key}, ${given.capture}, ${declared.extent}, ${document}, ${JSON.stringify(grade)}, ${declared.columns}, ${declared.header}, ${rows.length}, ${bytes.byteLength}, ${built.count}, ${declared.undetermined}, ${vintage?.key ?? null}, ${declared.vintage}, ${given.focus}, ${ctx.caller}, ${at}) RETURNING seq`,
     );
     const seq = Number(made?.seq);
-    for (const [at, matched] of Object.entries(resolved))
+    saidAsDeclared(tx, seq, { cells: told, said, carried }, { by: ctx.caller, at });
+    for (const [place, matched] of Object.entries(resolved))
       must(
-        append(tx, ROSTER_MATCH, { declaration: seq, seq: Number(at), resolved: JSON.stringify(matched) }),
+        append(tx, ROSTER_MATCH, { declaration: seq, seq: Number(place), resolved: JSON.stringify(matched) }),
         "a roster's match",
       );
     if (!rowsHeld)
-      for (const [at, one] of rows.entries())
-        must(append(tx, TABLE_ROW, { data_table: key, seq: at, ...one }), "a table's row");
+      for (const [place, one] of rows.entries())
+        must(append(tx, TABLE_ROW, { data_table: key, seq: place, ...one }), "a table's row");
     return seq;
   };
   return state.transact(ctx, (tx): Outcome<{ readonly key: TableKey; readonly seq: number }, C> => {
     const seq = held === null ? declare(tx) : Number(held.seq);
+    // Of a table that is held, what is said now is said as it is later.
+    if (held !== null) saidAfter(state, ctx, tx, seq, said, { by: ctx.caller, at });
     const marked = mark(tx, key);
     return marked.ok ? accept({ key, seq }) : marked;
   });
@@ -828,6 +889,58 @@ export async function declareTableRun(
   const [row] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE seq = ${made.value.seq}`);
   if (row === undefined) throw new TypeError("datasets: a declared table was not held");
   return accept(tableOf(state, ctx, row));
+}
+
+/** Holds what a member says of a table's data after it was declared: of every declaration of it from the capture named,
+ *  in the project named, that the call sees. Since judging a passage lets another act in, all is judged again after. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export async function stateTableDataRun(
+  state: DatasetsState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  Table,
+  | "arguments_malformed"
+  | "not_a_member"
+  | "table_unknown"
+  | "vocabulary_unknown"
+  | "text_malformed"
+  | "date_malformed"
+  | "passage_unknown"
+  | "passages_unreadable"
+  | "document_not_in_use"
+  | "focus_refused"
+> {
+  const args = parseStateTableData(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const { table, capture, focus } = args.value;
+  const judgedSaid = saidGiven(args.value.said, state.jurisdiction());
+  if (!judgedSaid.ok) return judgedSaid;
+  if (Object.keys(judgedSaid.value).length === 0) return refuse("arguments_malformed");
+  const described = () => {
+    if (focus !== null && (idText(focus) === null || !focusAllowed(state, ctx, focus))) return refuse("focus_refused");
+    const key = shaKey(table);
+    const rows = (key === null ? [] : declarationsOf(state, key)).filter(
+      (row) => row.document !== null && row.capture === capture && row.focus === focus && tableSeen(state, ctx, row),
+    );
+    return rows.length === 0 ? refuse("table_unknown") : accept(rows);
+  };
+  const before = described();
+  if (!before.ok) return before;
+  const said = await saidCited(state, ctx, judgedSaid.value);
+  if (!said.ok) return said;
+  const says = citedIn(said.value);
+  if (says !== null && !state.sees(ctx, says)) return passageUnseen(says);
+  const waiting = says === null ? null : heldOutOfUse(state, ctx, [says]);
+  if (waiting !== null) return waiting;
+  const rows = described();
+  if (!rows.ok) return rows;
+  const by = { by: ctx.caller, at: state.now() };
+  state.write(ctx, (tx) => {
+    for (const row of rows.value) saidAfter(state, ctx, tx, Number(row.seq), said.value, by);
+  });
+  return accept(tableOf(state, ctx, rows.value[0] as Row));
 }
 
 /** Declares the table a proposal makes, as the member's act, and marks the proposal in the same transaction. */

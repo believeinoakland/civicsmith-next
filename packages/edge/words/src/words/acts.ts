@@ -729,6 +729,7 @@ export const ACTS = {
   bind_workbook_input: ["Say where these cells come from", "The cells are tied to their source."],
   create_calculation: ["Make a calculation", "It is worked out now from what it names."],
   declare_table: ["Read in this table", "Its rows are kept as they stand, with the columns you name."],
+  state_table_data: ["Say this of the table", "It is shown with the table as your word. What was said before is kept."],
   freeze_set: ["Keep this set as it is", "What is in it no longer changes."],
   freeze_uses: ["Make a table of these decisions", "It holds the decisions as they stand today."],
   note_lint: ["Answer this remark", "Your note is shown beside it."],

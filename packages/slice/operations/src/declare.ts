@@ -218,6 +218,8 @@ export const watches: typeof C.watches = look(
   }),
 );
 
+export const readWatch: typeof C.readWatch = look("read_watch", parser<Args<typeof C.readWatch>>({ watch: text }));
+
 // ---- named requests ----
 
 export const plantRequest: typeof C.plantRequest = authored(
@@ -247,6 +249,11 @@ export const namedRequests: typeof C.namedRequests = look(
     project: orNull(text),
     ...paged,
   }),
+);
+
+export const readNamedRequest: typeof C.readNamedRequest = look(
+  "read_named_request",
+  parser<Args<typeof C.readNamedRequest>>({ request: text }),
 );
 
 // ---- sources nobody watches ----

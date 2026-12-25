@@ -9,7 +9,7 @@ import { heldAndVisible, readBundle } from "@civicsmith/kernel-record";
 import { type Actor, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type { CitationRefused, CitedPassage, DocumentId, UncheckedBound } from "@civicsmith/substrate-entities";
-import type { DatedFact, DatedFactId, DatedFactKind, DrawnFor } from "../contract.ts";
+import type { DatedFact, DatedFactId, DatedFactKind, DocumentDated, DrawnFor } from "../contract.ts";
 import { mayCite } from "./citing.ts";
 import { orderOfMany, plain, readDate } from "./dates.ts";
 import {
@@ -422,15 +422,16 @@ export function datedFactOfRun(state: TimeState, ctx: CallContext, id: DatedFact
 // canon:gfac3f — A dated fact is one of a closed list of kinds
 const MADE: readonly DatedFactKind[] = ["adopted", "signed", "entered", "issued", "published", "edited"];
 
-/** How any two of the documents given stand in order by the dates both state of their making, kind by kind. Their dates
- *  are read once, in one statement, those marked stale left out, however many pairs are then asked about. */
+/** How any two of the documents given stand in order by the dates both state of their making, kind by kind, a member's
+ *  date standing in, of no kind, for one that states none. Their dates are read once, in one statement, those marked
+ *  stale left out, however many pairs are then asked about. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export function statedOrderRun(
   state: TimeState,
   ctx: CallContext,
   documents: readonly DocumentId[],
-): (first: DocumentId, second: DocumentId) => "earlier" | "later" | "undetermined" {
+): (first: DocumentId | DocumentDated, second: DocumentId | DocumentDated) => "earlier" | "later" | "undetermined" {
   const seen = [...new Set(documents)].filter((document) => state.sees(ctx, document));
   const madeOn = new Map<string, { readonly kind: string; readonly value: DateTime }[]>();
   for (const row of state.rows(
@@ -444,12 +445,24 @@ export function statedOrderRun(
     const dates = madeOn.get(text(row.document)) ?? [];
     madeOn.set(text(row.document), [...dates, { kind: text(row.kind), value }]);
   }
+  const asked = new Set<string>(documents);
+  const datesOf = (
+    side: DocumentId | DocumentDated,
+  ): readonly { readonly kind: string | null; readonly value: DateTime }[] => {
+    const { document, byMember } = typeof side === "string" ? { document: side, byMember: null } : side;
+    const stated = madeOn.get(document);
+    if (stated !== undefined) return stated;
+    // Of a document that wasn't asked about, it isn't known whether it states a date.
+    return byMember === null || !asked.has(document) ? [] : [{ kind: null, value: byMember }];
+  };
   const order = orderOfMany();
   return (first, second) => {
-    const others = madeOn.get(second) ?? [];
+    const others = datesOf(second);
     const orders = new Set(
-      (madeOn.get(first) ?? []).flatMap(({ kind, value }) =>
-        others.filter((other) => other.kind === kind).map((other) => order(value, other.value)),
+      datesOf(first).flatMap(({ kind, value }) =>
+        others
+          .filter((other) => kind === null || other.kind === null || other.kind === kind)
+          .map((other) => order(value, other.value)),
       ),
     );
     const [one] = orders;
