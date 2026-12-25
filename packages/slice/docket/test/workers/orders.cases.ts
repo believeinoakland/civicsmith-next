@@ -161,7 +161,7 @@ export const Cases = casesObject({
     assert.equal(placed.entry, 1);
   },
 
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
   "an edition with unlawful material is deleted whole; its owner is told first what goes and what stays, and others after":
@@ -300,7 +300,7 @@ export const Cases = casesObject({
     },
 
   // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   "nothing an order withholds, nor a file being destroyed, is said or carried again by a new entry": async (
     state,
     env,
@@ -363,7 +363,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", C.prepareEntry, again), "entry_final");
   },
 
-  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
   "the copy an entry carries is deleted for cause, and the entry stays whole but for it": async (state, env) => {
     const w = await world(state, env);

@@ -11,7 +11,7 @@ Of "Owed by others" in [`w5-publication-contracts.md`](w5-publication-contracts.
 - `slice/docket`, `slice/case-drafts`: a kind of inbox item refused at the start is said to be refused by `intake/inbox`, no longer by `intake/sources`; `dependsOn` names the package of each new handle beside the old.
 - `app/plane`: `docket: publicDocket` to the starts of the docket and the public door, `inbox` to those of the docket and the drafts.
 - The worlds of `slice/docket`, `case-drafts` and `contradiction` start the three families by their starters, and that of `public-read` the published one. The publishers of `case-drafts` and `public-read` go through `tools/world-published`, each entry with the document it brings.
-- Five cases that need an edition deleted, and aren't about the ground, delete it for an order that names it whole: one of `slice/case-drafts`, two of `slice/public-read`, two of `slice/docket` (`going-on`, `told`); and a sixth, on a file being destroyed, in its `orders`.
+- Six cases that need an edition deleted, and aren't about the ground, delete it for an order that names it whole: one of `slice/case-drafts` (`moving`), two of `slice/public-read` (`deleted`), three of `slice/docket` (`going-on`, `orders`, `told`).
 
 ## Owes
 
@@ -23,9 +23,9 @@ Of "Owed by others" in [`w5-publication-contracts.md`](w5-publication-contracts.
 ## Must act
 
 - `slice/docket` `DocketStart`, `startDocket` -> none: `app/plane` and its own world give both handles here.
-- `slice/docket` * -> none: the declaration names two dependencies more, and promises the same.
+- `slice/docket` * -> none: the declaration names two dependencies more, and the citations of `mtb4xp` have its title of today; both promise the same.
 - `slice/public-read` `PublicReadStart`, `startPublicRead` -> none: `app/plane` and the worlds of `slice/public-read`, `case-drafts` and `restore` give the handle here.
-- `slice/public-read` * -> none: the declaration names one dependency more, and promises the same.
+- `slice/public-read` * -> none: the declaration names one dependency more, and the citations of `mtb4xp` have its title of today; both promise the same.
 - `slice/case-drafts` `CaseDraftsStart`, `startCaseDrafts` -> none: `app/plane` and its own world give the handle here.
 - `slice/case-drafts` * -> none: the declaration names one dependency more, and promises the same.
 - `slice/public-docket` `anyFindingWithheld` -> none: it is passed on besides what was, and its one user takes it from here.

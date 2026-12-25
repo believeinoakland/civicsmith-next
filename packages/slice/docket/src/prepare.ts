@@ -305,7 +305,7 @@ function ofOrder(
 }
 
 type DeletionRefused = C.TextMalformed | C.NothingCarried | C.AlreadyDeleted | "edition_unknown" | "entry_unknown";
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 function ofDeletion(state: DocketState, one: Case, asked: C.DeletionAsked): Judged<Draft, DeletionRefused> {
   const { what, ground: given } = asked;

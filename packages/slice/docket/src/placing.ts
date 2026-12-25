@@ -504,7 +504,7 @@ export const withdrawRun: RunOf<typeof C.withdrawEditions> = (state, ctx, args) 
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export const orderRun: RunOf<typeof C.enterCourtOrder> = (state, ctx, args) =>
   atOnce(placeSigned(state, ctx, args) as Answer<C.Placed, Refused>);
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export const deleteRun: RunOf<typeof C.deleteForCause> = (state, ctx, { seen, ...signed }) =>
   atOnce(placeSigned(state, ctx, signed, seen));
 
