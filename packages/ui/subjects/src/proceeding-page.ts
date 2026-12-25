@@ -1,0 +1,80 @@
+// What the parts of the Proceeding share: what it reads and remembers, and the opening of its forms.
+
+import type { SearchAnswer } from "@civicsmith/slice-find";
+import type { Follow } from "@civicsmith/slice-following";
+import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
+import type {
+  CitationsJudged,
+  JudgmentForm,
+  ProceedingFacet,
+  ProceedingRead,
+  StandingAnswer,
+} from "@civicsmith/substrate-judgments";
+import type { Norm, NormRead } from "@civicsmith/substrate-norms";
+import type { Arising, ObligationName } from "@civicsmith/substrate-obligations";
+import type { Timeline } from "@civicsmith/substrate-time";
+import { type Phrase, press, type ScreenView, type View } from "@civicsmith/ui-shell";
+import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
+import type { Bundle, Named } from "./parts.ts";
+
+/** The forms of the page. One stands open at a time. */
+export type FormName = "" | "party" | "register" | "copy" | "order" | "link" | "correct";
+export type WhomKey = "forum" | "party" | "obligor";
+export type Law = Pick<Norm, "id" | "citation">;
+export type Memory = {
+  readonly form: FormName;
+  /** How many times a form was sent, so that its fields begin blank for the next. */
+  readonly made: number;
+  readonly source: Looking<Source>;
+  readonly whom: Readonly<Record<WhomKey, Looking<Whom>>>;
+  /** Whether a duty comes of a decision held here, or of a report that recommends it. */
+  readonly from: string;
+  /** The law or rule a decision is linked to: what it was looked for by, and the one chosen. */
+  readonly law: Looking<Law>;
+};
+
+export type Judged = {
+  readonly norm: string;
+  readonly form: JudgmentForm;
+  readonly citation: string;
+};
+export type JudgedAsked = { readonly stands: StandingAnswer } | { readonly cites: CitationsJudged };
+export type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
+export type OrdersAsked =
+  | { readonly names: readonly { readonly id: string; readonly name: ObligationName | null }[] }
+  | { readonly labels: readonly Label[] };
+export type Reads = {
+  readonly list?: Page<ProceedingFacet>;
+  readonly entity?: Entity;
+  readonly read?: Named<ProceedingRead>;
+  readonly line?: Timeline;
+  readonly follows?: { readonly items: readonly Follow[]; readonly next: string | null };
+  readonly judged?: Bundle<Page<Judged>, Readonly<Record<string, JudgedAsked>>>;
+  readonly orders?: Bundle<{ readonly obligations: readonly Arising[] }, Readonly<Record<string, OrdersAsked>>>;
+  readonly source?: SearchAnswer;
+  readonly laws?: Page<Law>;
+  readonly law?: NormRead;
+} & { readonly [K in WhomKey as `whom-${K}`]?: Page<Entity> };
+export type ProceedingView = ScreenView<Reads, Memory>;
+
+export const FORUMS: readonly EntityKind[] = ["institution", "body", "office"];
+export const BEGUN: Memory = {
+  form: "",
+  made: 0,
+  source: NOWHERE,
+  whom: { forum: NOWHERE, party: NOWHERE, obligor: NOWHERE },
+  from: "",
+  law: NOWHERE,
+};
+/** What the page remembers once something was recorded: nothing chosen or written for the next. */
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+export const recorded = ({ form, made }: Memory): Memory => ({ ...BEGUN, form, made: made + 1 });
+
+/** Opens a form, or closes the one that stands open. */
+export const opens = ({ memory, remember }: ProceedingView, name: FormName, label: Phrase): View =>
+  press({
+    key: `open-${name}`,
+    label: memory.form === name ? "screen.timeline.close-form" : label,
+    means: memory.form === name ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
+    does: () => remember({ ...recorded(memory), form: memory.form === name ? "" : name }),
+  });

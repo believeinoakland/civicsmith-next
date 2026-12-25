@@ -54,12 +54,29 @@ export const inLine = (...given: readonly ViewPart[]): View =>
 export const AT = {
   people: ["app", "people", ":subject"],
   person: ["app", "person", ":subject"],
+  timeline: ["app", "timeline", ":subject", ":within"],
+  dueDate: ["app", "due-date", ":subject", ":within"],
+  proceeding: ["app", "proceeding", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 const EXPLORE = ["app", "explore", ":subject"];
 /** Explore connections, begun from one thing. */
 export const exploreFrom = (id: string): string => screenAddress(EXPLORE, { subject: id });
+/** The timeline of several things or of one; and, with a flow of steps named, one thing followed through it. */
+export const timelineOf = (ids: readonly string[], flow: string | null = null): string =>
+  screenAddress(AT.timeline, { subject: ids.join(","), within: flow });
+/** How a date is worked out: one an event starts; or, of a duty, one time it falls due. */
+export const dueDateOf = (id: string, occurrence: string | null = null): string =>
+  screenAddress(AT.dueDate, { subject: id, within: occurrence });
+export const proceedingAt = (id: string): string => screenAddress(AT.proceeding, { subject: id });
+/** A document's own page. */
+export const screenOfDocument = (id: string): string =>
+  screenAddress(["app", "document", ":subject", ":within"], { subject: id });
+const FIND_IN = ["app", "find-in", ":subject"];
+/** Find in this, in one document: where a date it states is recorded. */
+export const findInDocument = (id: string): string => screenAddress(FIND_IN, { subject: id });
 /** The screens of other packages these lead to, by address alone. */
 export const ELSEWHERE = {
+  add: "/app/add",
   members: "/app/members",
   registers: "/app/registers",
 } as const;
@@ -201,6 +218,18 @@ export function today(now: () => number): {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
   return { value: parts.format(now()), precision: "day", zone };
 }
+
+/** A day, a month or a year, as `2022-03-15`, `2022-03` or `2022`. */
+export const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
+/** A date as it was written, as the ops of `substrate/time` take it: a day in the zone of their place, or a month or a
+ *  year as the band it is. */
+export const dateGiven = (written: string, now: () => number): string | object =>
+  written.length === 10 ? written : { value: written, precision: "edtf", zone: today(now).zone };
+
+/** The end of this minute, as the ops that read an instant take it: so an ask stays the same for that long, and what was
+ *  just done is counted. */
+export const thisMinute = (now: () => number): string =>
+  new Date((Math.floor(now() / 60_000) + 1) * 60_000).toISOString().replace(".000Z", "Z");
 
 // ---- names ----
 
