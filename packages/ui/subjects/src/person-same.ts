@@ -102,7 +102,7 @@ function claimRow(names: Names, claim: IdentityClaim, self: string): View {
       strong(entityNamed(names, first)),
       ...(second === null ? [] : [called(" / "), strong(entityNamed(names, second))]),
       dot,
-      said(codeWord("organisations", claim.kind)),
+      said(codeWord("people", claim.kind)),
       called(", "),
       because,
     ],
@@ -319,7 +319,7 @@ function claiming(part: Part): View {
       takes: {
         one: Object.keys(KINDS).map((value) => ({
           value,
-          words: said(codeWord("organisations", value as ClaimKind)),
+          words: said(codeWord("people", value as ClaimKind)),
         })),
       },
       choices: "plain",

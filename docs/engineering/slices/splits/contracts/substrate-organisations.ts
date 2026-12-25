@@ -108,8 +108,8 @@ export type LineId = Id<"LIN">;
 
 // ---- binding ----
 
-/** What organisations declares to the store and to ops: its name, the meaning scope, its tables, its one id kind and
- *  its dependencies. */
+/** What organisations declares to the store and to ops: its name, the meaning scope, its tables, its id kinds (the
+ *  line's, and one whose ids mark its own rows and are answered as positions alone) and its dependencies. */
 // canon:3yeakw — The registry of people is team-wide
 export declare const ORGANISATIONS_PACKAGE: PackageDeclaration<MeaningScope>;
 
@@ -1396,8 +1396,8 @@ export type ExpungedDespiteHold = {
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those of
  *  this package's expungings, in order, each act once, for the package that keeps the holds, which alone can tell the
  *  hold's placer and the administrators. A member's declared tie is among them, as any line, and nothing says that it
- *  was one. `next` is the position to read after, the one given where none is returned. Internal: it applies no
- *  sight. */
+ *  was one. `next` is the position to read after, the one given where none is returned. A copy put back
+ *  holds no answer of the hold's, so in it each of those made before reads `unknown`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const linesExpungedUnderHold: (
   organisations: Organisations,

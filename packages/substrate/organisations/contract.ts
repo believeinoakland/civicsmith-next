@@ -1,12 +1,12 @@
-// The contract of `substrate/organisations`: the organizations and people dimension. It holds the structure of bodies
-// and offices as lines (dated, cited claims between two entities, graded in two parts, from a closed list of kinds),
-// who held each post, a person's ties, and members' own declared ties, which are ordinary lines on the member's handle
-// sourced to their own declaration, with their narrow sight, widened only by the member's own disclosure to a project
-// or a case's; the machine matches them against projects for their member and administrators alone. It holds the people the record is about: one entity per
-// person, identity claims that link records and never merge them, person facts, and the protected link from a source
-// to a person; never a conclusion about a person. Interest checks are `substrate/interest-checks`', which stands above
-// and reads lines here. It reads money for the vendors a tie is matched against, and asks obligations, analysis, the
-// inquiry and the sources' owner only through the slots below. Team-wide, in the meaning scope.
+// The contract of `substrate/organisations`: the organizations and people dimension's lines. It holds the structure of
+// bodies and offices, and who held each post, as lines: dated, cited claims between two entities, graded in two parts,
+// from a closed list of kinds. A member's own declared tie is an ordinary line on the member's handle, sourced to
+// their own declaration, with its narrow sight, widened only by the member's own disclosure to a project or a case's;
+// the machine matches ties against projects for their member and administrators alone. It holds too what sector an
+// organization is in, which profile's entry seeded an office, and what the assistant proposes in the dimension. What
+// else the record holds of a person is `substrate/people`'s, and interest checks are `substrate/interest-checks`'; both
+// stand above and read lines here. It reads money for the vendors a tie is matched against, and asks analysis, the
+// inquiry and the projects' owner only through the slots below. Team-wide, in the meaning scope.
 
 import type { DateTime, Validity } from "@civicsmith/found-civil-time";
 import type {
@@ -75,6 +75,7 @@ import type {
 import type { ContributeReader, LineReader, Money, MoneyFactId, PositionReader } from "@civicsmith/substrate-money";
 import type { Time } from "@civicsmith/substrate-time";
 import {
+  lineSeenBy as lineSeenByImpl,
   linesConcerning as linesConcerningImpl,
   linesMark as linesMarkImpl,
   peopleWithLines as peopleWithLinesImpl,
@@ -84,50 +85,36 @@ import {
   acceptOrganisationsProposal as acceptOrganisationsProposalImpl,
   attestTies as attestTiesImpl,
   careerOf as careerOfImpl,
-  claimIdentity as claimIdentityImpl,
   declareTie as declareTieImpl,
   disclosedTies as disclosedTiesImpl,
   discloseTie as discloseTieImpl,
   EXPORT_CLASSES as EXPORT_CLASSESImpl,
   expunge as expungeImpl,
   holderAt as holderAtImpl,
-  IDENTITY_CLAIM_ID as IDENTITY_CLAIM_IDImpl,
-  IDENTITY_CLAIM_TYPE as IDENTITY_CLAIM_TYPEImpl,
-  identityOf as identityOfImpl,
   importSourceLines as importSourceLinesImpl,
   LINE_ID as LINE_IDImpl,
   LINE_KINDS as LINE_KINDSImpl,
   LINE_ROLES as LINE_ROLESImpl,
   LINE_TYPE as LINE_TYPEImpl,
   linesOf as linesOfImpl,
-  linkSourceToPerson as linkSourceToPersonImpl,
   ORGANISATIONS_PACKAGE as ORGANISATIONS_PACKAGEImpl,
   ORGANISATIONS_WORK_KINDS as ORGANISATIONS_WORK_KINDSImpl,
   openOrganisationsProposals as openOrganisationsProposalsImpl,
-  PERSON_FACT_ID as PERSON_FACT_IDImpl,
-  PERSON_FACT_TYPE as PERSON_FACT_TYPEImpl,
   partiesOf as partiesOfImpl,
-  personAt as personAtImpl,
-  personFactsOf as personFactsOfImpl,
   proceedingLinks as proceedingLinksImpl,
   proposeToOrganisations as proposeToOrganisationsImpl,
   readLine as readLineImpl,
   recordLine as recordLineImpl,
-  recordPersonFact as recordPersonFactImpl,
-  samePersonCandidates as samePersonCandidatesImpl,
   sectorsOf as sectorsOfImpl,
   seedOffices as seedOfficesImpl,
   setAsideOrganisationsProposal as setAsideOrganisationsProposalImpl,
   setSector as setSectorImpl,
-  sourceLinksOf as sourceLinksOfImpl,
   staffingAt as staffingAtImpl,
   structureAt as structureAtImpl,
   tieDisclosuresOf as tieDisclosuresOfImpl,
   tieMatches as tieMatchesImpl,
   tiesOf as tiesOfImpl,
-  withdrawIdentityClaim as withdrawIdentityClaimImpl,
   withdrawLine as withdrawLineImpl,
-  withdrawPersonFact as withdrawPersonFactImpl,
 } from "./src/declare.ts";
 import {
   ORGANISATIONS_FIND_FIELDS as ORGANISATIONS_FIND_FIELDSImpl,
@@ -140,17 +127,15 @@ import {
   overlapKinds as overlapKindsImpl,
   partiesForOf as partiesForImpl,
   partyReader as partyReaderImpl,
-  registerBindingReader as registerBindingReaderImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerPositionReader as registerPositionReaderImpl,
   registerProjectConcerns as registerProjectConcernsImpl,
   registerRosterSource as registerRosterSourceImpl,
-  registerSourceReader as registerSourceReaderImpl,
   seededOffice as seededOfficeImpl,
   tieAttestation as tieAttestationImpl,
   tiesConcerning as tiesConcerningImpl,
 } from "./src/handle.ts";
-import { linesListed as linesListedImpl, personFactsListed as personFactsListedImpl } from "./src/listed.ts";
+import { linesListed as linesListedImpl } from "./src/listed.ts";
 import { ORGANISATIONS_READINGS as ORGANISATIONS_READINGSImpl } from "./src/readings.ts";
 import { linesOutside as linesOutsideImpl, linesResting as linesRestingImpl } from "./src/resting.ts";
 import { startOrganisations as startOrganisationsImpl } from "./src/start.ts";
@@ -165,26 +150,10 @@ export const LINE_ID: IdKind<"LIN"> = LINE_IDImpl;
 /** A line's id. */
 export type LineId = Id<"LIN">;
 
-/** An identity claim's id kind: prefix `IDC`, opaque, so a counter tells nothing of the claims resting on documents a
- *  caller may not see. */
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-export const IDENTITY_CLAIM_ID: IdKind<"IDC"> = IDENTITY_CLAIM_IDImpl;
-
-/** An identity claim's id. */
-export type IdentityClaimId = Id<"IDC">;
-
-/** A person fact's id kind: prefix `PFA`, opaque, so a counter tells nothing of the facts resting on documents a caller
- *  may not see. */
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-export const PERSON_FACT_ID: IdKind<"PFA"> = PERSON_FACT_IDImpl;
-
-/** A person fact's id. */
-export type PersonFactId = Id<"PFA">;
-
 // ---- binding ----
 
-/** What organisations declares to the store and to ops: its name, the meaning scope, its tables, its three id kinds and
- *  its dependencies. */
+/** What organisations declares to the store and to ops: its name, the meaning scope, its tables, its id kinds (the
+ *  line's, and one whose ids mark its own rows and are answered as positions alone) and its dependencies. */
 // canon:3yeakw — The registry of people is team-wide
 export const ORGANISATIONS_PACKAGE: PackageDeclaration<MeaningScope> = ORGANISATIONS_PACKAGEImpl;
 
@@ -221,8 +190,8 @@ export type OrganisationsStart = {
  *  (`kernelCode`). */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what organisations is given; registers its relationship kinds (one per line kind, `holds` one per capacity, and
- *  one per identity claim's kind, each evidenced and graded, hub bound 1,000) and its read with `kernel/dimension` (a
+/** Takes what organisations is given; registers its relationship kinds (one per line kind, `holds` one per capacity,
+ *  each evidenced and graded, hub bound 1,000) and its read with `kernel/dimension` (a
  *  read that never answers or counts a member's declared tie, so no walk, overlap or preset reaches one), with what
  *  organisations answers to a search, which never answers or counts one either; the consumer `tie-matches` with
  *  `kernel/scheduler` (it matches each member's standing declared ties against every project's concerns, read through
@@ -258,24 +227,18 @@ export const registerPositionReader: (
   reader: PositionReader,
 ) => Outcome<true, SlotClosed> = registerPositionReaderImpl;
 
-/** One obligation binding a person on a date: the obligation's id, which organisations holds opaque, and whether the
- *  person is its obligor or its obligee. */
+/** One obligation binding a person on a date: the obligation's id, held opaque, and whether the person is its obligor
+ *  or its obligee. */
 export type Binding = { readonly obligation: Id<string>; readonly as: "obligor" | "obligee" };
 
 /** Obligations' read of what binds a person: takes the call's context, a person and a date, and answers the
- *  obligations binding them then, as the call's sight allows, or refuses with obligations' own code. */
+ *  obligations binding them then, as the call's sight allows, or refuses with obligations' own code. Asked by
+ *  `substrate/people`, whose `registerBindingReader` takes it. */
 export type BindingReader = (
   ctx: CallContext,
   person: EntityId,
   at: AsJson<DateTime>,
 ) => Outcome<readonly Binding[], ForeignCode>;
-
-/** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root
- *  with `substrate/obligations`' read, which organisations imports not. Until it is filled, what binds a person reads
- *  undetermined. */
-// canon:f85s4t — Every fact about a person lives with its one owner
-export const registerBindingReader: (organisations: Organisations, reader: BindingReader) => Outcome<true, SlotClosed> =
-  registerBindingReaderImpl;
 
 /** What a roster source is asked: the organisation, the units read with it (its parts as of the date), and the date. */
 export type RosterAsk = {
@@ -335,23 +298,12 @@ export const registerRosterSource: (
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/understanding`'s test, which judges an id by its form alone and reads no row. A line (a member's declared tie
- *  included), an identity claim or a person fact naming a hypothesis anywhere is refused, and until the test
- *  is filled every such write is refused. */
+ *  `slice/understanding`'s test, which judges an id by its form alone and reads no row. A line, a member's declared
+ *  tie included, that names a hypothesis anywhere is refused, and until the test is filled every such write is
+ *  refused. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (organisations: Organisations, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
-
-/** Whether a source is held and the call's caller may see it: the sources' owner's judgment, which organisations
- *  holds no table of. `false` for an id that names no source. */
-export type SourceReader = (ctx: CallContext, source: Id<string>) => boolean;
-
-/** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root
- *  with the reader of `intake/sources`, which holds sources. Until it is filled, linking a source to a person is
- *  refused. */
-// canon:0x2dz0 — Being a source stays protected; a source's public facts as a person are ordinary
-export const registerSourceReader: (organisations: Organisations, reader: SourceReader) => Outcome<true, SlotClosed> =
-  registerSourceReaderImpl;
 
 /** What a project concerns, as its holder reads it for the call: the entities it concerns (its subjects), the money
  *  facts it holds (whose payees are its vendors, read through money's `factOf`), and whether it has published. */
@@ -399,12 +351,11 @@ export type SignatoriesUnread = "signatories_unread";
 export const partyReader: (organisations: Organisations) => PartyReader = partyReaderImpl;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave organisations' kinds: one per line kind but
- *  `holds`, one per capacity of `holds`, and one per identity claim's kind. `lines.part_of` is the one kind the
- *  composition root gives `substrate/time`'s `registerGoverningLines`. */
+ *  `holds`, and one per capacity of `holds`. `lines.part_of` is the one kind the composition root gives
+ *  `substrate/time`'s `registerGoverningLines`. */
 export const lineKinds: (organisations: Organisations) => {
   readonly lines: Readonly<Record<Exclude<LineKind, "holds">, RelationshipKindName>>;
   readonly holds: Readonly<Record<Capacity, RelationshipKindName>>;
-  readonly identity: Readonly<Record<ClaimKind, RelationshipKindName>>;
 } = lineKindsImpl;
 
 /** Takes the handle, and answers the kinds an overlap shares a node through, which the composition root gives
@@ -515,7 +466,7 @@ export type LineBasis =
  *  assistant: a case concerning the tied entity, through `tiesConcerning` read by the slice that publishes; and the
  *  member's own disclosure to a project (`discloseTie`), answered by `disclosedTies` to that project's joined
  *  participants as a `DisclosedTie`, at the attribution the member chose. No other read here (`linesOf`,
- *  `structureAt`, `holderAt`, `partiesOf`, `proceedingLinks`, `careerOf`, `staffingAt`, `personAt`), the line reader,
+ *  `structureAt`, `holderAt`, `partiesOf`, `proceedingLinks`, `careerOf`, `staffingAt`), the line reader,
  *  the dimension read or an interest check answers or counts one, whoever calls; the machine reads them only to match
  *  them (`tieMatches`), whose result is seen by the same narrow sight. None is ever exported (`EXPORT_CLASSES`). */
 // canon:h7483f — A member's declared tie is an ordinary tie on their handle, sourced to their own declaration
@@ -650,6 +601,8 @@ export type NotAnAdministrator = "not_an_administrator";
 export type DateMalformed = "date_malformed";
 
 // ---- acts on lines ----
+
+export type { PassageAsked } from "@civicsmith/substrate-money";
 
 /** Takes a kind, two entities, a role, a capacity and a title (where the kind takes them), a validity and a basis, and
  *  records the line, as the caller's act; its grade is earned from its basis and the ends' resolutions, never given.
@@ -1011,30 +964,38 @@ export const sectorsFor: (organisations: Organisations, ctx: CallContext, entity
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export const linesMark: (organisations: Organisations) => string = linesMarkImpl;
 
+/** What a line is seen by, all of it needed to see the line: the document its passage lies in and the events that
+ *  bound it, none for a line that names neither; and whether the line is still held, or was expunged. */
+export type LineSeenBy = {
+  readonly held: boolean;
+  readonly documents: readonly Id<string>[];
+  readonly events: readonly Id<string>[];
+};
+
+/** Takes the handle and a line's id, and answers what the line is seen by, a withdrawn one too, and one since
+ *  expunged by what was kept of it; `null` for no line, and for a member's declared tie. Read by `substrate/people`,
+ *  whose identity claims name lines, so that a line's expunging opens no claim it hid. Internal: it applies no sight,
+ *  and is told to nobody. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const lineSeenBy: (organisations: Organisations, line: Id<string>) => LineSeenBy | null = lineSeenByImpl;
+
 // ---- what organisations answers to a search ----
 
 /** The record type a line is answered to a search as; a member's declared tie never is. */
 export const LINE_TYPE: ObjectTypeName = LINE_TYPEImpl;
-/** The record type an identity claim is answered to a search as. */
-export const IDENTITY_CLAIM_TYPE: ObjectTypeName = IDENTITY_CLAIM_TYPEImpl;
-/** The record type a person fact is answered to a search as. */
-export const PERSON_FACT_TYPE: ObjectTypeName = PERSON_FACT_TYPEImpl;
-
 /** The most records the caller may see that one look of a search, a count or "find in this" goes through; past it the
  *  answer says it is bounded. Records the caller may not see, members' declared ties among them, are never counted
  *  towards it. */
 // canon:13fwm1 — The tally is bounded and publishes its bound
 export const ORGANISATIONS_LOOK_MAX: 2000 = ORGANISATIONS_LOOK_MAXImpl;
 
-/** The fields a search may ask. Of a line: its `line_kind`, `role`, `capacity` and `title`. Of an identity claim: its
- *  `claim_kind`. Of a person fact: its `fact_kind`. Of each: the entities it is `from` and `to` (a claim's two records;
- *  a person fact's person, as `from`), its `grade`, and when it was `recorded`.
+/** The fields a search may ask. Of a line: its `line_kind`, `role`, `capacity` and `title`, the entities it is `from`
+ *  and `to`, its `grade`, and when it was `recorded`.
  *
- *  Only standing records are answered, each as the call's sight allows: lines first, then claims, then person facts.
- *  Their texts are a line's title and stated testimony, a claim's note and a member's word for it, and a person fact's
- *  value. The days asked are set against each one's validity, a bound not stated leaving it undetermined; a line whose
- *  events have since moved its end before its start is answered with neither bound. A claim is answered only where the
- *  call sees the lines corroborating it too. */
+ *  Only standing lines are answered, each as the call's sight allows. Their texts are a line's title and stated
+ *  testimony. The days asked are set against each one's validity, a bound not stated leaving it undetermined; a line
+ *  whose events have since moved its end before its start is answered with neither bound. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:ttfbje — A member's ties are seen by that member and by administrators
@@ -1246,283 +1207,19 @@ export const tieMatches: Op<
   "look"
 > = tieMatchesImpl;
 
-// ---- identity: one person, one record, never merged ----
-
-/** An identity claim's kind: the same person, not the same person, or unsure. */
-// canon:dk21v7 — Identity claims link records and never merge them
-export type ClaimKind = "same_as" | "not_same_as" | "unsure";
-
-/** What an identity claim rests on, which earns its grade: an identifier at both ends (A); a name corroborated by a
- *  cited fact true at both documents' dates, the same post, license or filer number (B), named as two lines, one from
- *  each record, of one kind to one entity (a license or filer number held as a credential line to its issuer), each
- *  holding at its own passage's document's date, else earning what a name alone earns; a name alone (C), a name read
- *  from a staff directory never above it; or a member's word alone with no captured document (D). Never a relation. */
-// canon:ff5qgg — What earns an identity claim's grade
-// canon:ry51qt — A name from a staff directory matches a person only at grade C
-// canon:a345cf — Identity resolution never passes through a relation
-export type ClaimBasis =
-  | { readonly identifiers: { readonly space: string; readonly value: string } }
-  | {
-      readonly corroborated: {
-        readonly a: HeldPassage;
-        readonly b: HeldPassage;
-        readonly fact: { readonly a: LineId; readonly b: LineId };
-      };
-    }
-  | { readonly name: { readonly a: HeldPassage; readonly b: HeldPassage; readonly directory: boolean } }
-  | { readonly memberWord: string };
-
-/** An identity claim: its id, the two person records (which stay two), its kind, basis and grade, the member's note,
- *  the dates it holds between (derived, never given: for a basis of two passages, the earlier and the later of their
- *  documents' dates; for identifiers or a member's word, both bounds not stated), who made it and when, and its
- *  withdrawal, or `null`. Its words
- *  are "claimed the same person, grade B, because …", never "is the same person". */
-// canon:fr0bs2 — Identity claim
-// canon:dk21v7 — Identity claims link records and never merge them
-// canon:cm48q0 — Civicsmith says "claimed the same person, grade B, because …", never "is the same person"
-export type IdentityClaim = {
-  readonly id: IdentityClaimId;
-  readonly a: EntityId;
-  readonly b: EntityId;
-  readonly kind: ClaimKind;
-  readonly basis: ClaimBasis;
-  readonly grade: Grade;
-  readonly note: string;
-  readonly valid: AsJson<Validity>;
-  readonly by: Actor;
-  readonly at: Instant;
-  readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null;
-};
-
-/** The grade asked is above what the basis earns; the detail names the grade it earns. */
-export type GradeAboveBasis = "grade_above_basis";
-/** Both records are one, or either is not a person. */
-export type ClaimEndsRefused = "claim_ends_refused";
-/** No identity claim has that id, or it is withdrawn. */
-export type ClaimUnknown = "claim_unknown";
-
-/** Takes two person records, a kind, a basis, the grade the member decides and a note, and records the claim, as the
- *  member's act; the cluster is derived again at once. */
-// canon:k8hng6 — A member decides each identity claim and its grade, never above what its basis earns
-// canon:b2hfhj — There is one entity per person across every role and every source
-export const claimIdentity: Op<
-  {
-    readonly a: string;
-    readonly b: string;
-    readonly kind: string;
-    readonly basis: unknown;
-    readonly grade: string;
-    readonly note: string;
-  },
-  IdentityClaim,
-  | ArgumentsMalformed
-  | NotAMember
-  | ClaimEndsRefused
-  | VocabularyUnknown
-  | CitationRefused
-  | GradeAboveBasis
-  | TextMalformed
-  | HypothesisCited
-  | HypothesesUnreadable,
-  "authored"
-> = claimIdentityImpl;
-
-/** Takes a claim and a reason, and withdraws it, the withdrawal kept; the cluster is derived again at once. */
-export const withdrawIdentityClaim: Op<
-  { readonly claim: string; readonly reason: string },
-  { readonly claim: IdentityClaimId },
-  ArgumentsMalformed | NotAMember | ClaimUnknown | TextMalformed,
-  "authored"
-> = withdrawIdentityClaimImpl;
-
-/** A person's identity cluster: the records its standing "same as" claims link to it, transitively within a
- *  component, each with the claims that link it; or undetermined where a "not the same as" claim sits inside the
- *  component. Derived, never stored as a merge. */
-// canon:gjfcpz — Identity cluster
-// canon:yg3g45 — The identity cluster is derived, rebuilt whenever a claim changes
-export type IdentityCluster =
-  | { readonly person: EntityId; readonly records: readonly EntityId[]; readonly claims: readonly IdentityClaim[] }
-  | { readonly person: EntityId; readonly undetermined: true; readonly claims: readonly IdentityClaim[] };
-
-/** Takes a person, and answers their identity cluster. */
-// canon:yg3g45 — The identity cluster is derived, rebuilt whenever a claim changes
-export const identityOf: Op<{ readonly person: string }, IdentityCluster, ArgumentsMalformed | EntityRefused, "look"> =
-  identityOfImpl;
-
-/** A possible match, explained field by field (identifiers, names, posts, dates), never with a probability. */
-// canon:96be7r — A possible match is explained field by field, never with a probability
-export type Candidate = {
-  readonly person: EntityId;
-  readonly fields: readonly { readonly field: string; readonly here: string; readonly there: string }[];
-  readonly earns: Grade;
-};
-
-/** Takes a person and a limit (at most 50), and answers the records that may be the same person, each explained,
- *  never through a relation. It writes nothing: a claim is a member's act. */
-// canon:96be7r — A possible match is explained field by field, never with a probability
-// canon:a345cf — Identity resolution never passes through a relation
-export const samePersonCandidates: Op<
-  { readonly person: string; readonly limit: number },
-  readonly Candidate[],
-  ArgumentsMalformed | EntityRefused,
-  "look"
-> = samePersonCandidatesImpl;
-
-// ---- person facts ----
-
-/** A person fact's kind: a dated name, a birth, a death, a locality, which is a town, a postal code or a neighborhood,
- *  and a contact as a document states it, such as an e-mail address. */
-// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-export type PersonFactKind = "name" | "birth" | "death" | "locality" | "contact";
-
-/** A person fact: its id, the person, its kind and value as the document states it, its validity, the passage it
- *  cites, its grade, who recorded it and when, and its withdrawal, or `null`. Read from one passage, a single reading,
- *  it earns C on the capture scale: the grade says how it was established, never that it is true. Seen as the cited
- *  document is seen. */
-// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
-// canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
-// canon:b9k6ym — Person fact
-// canon:282yp2 — People are held fully: the record holds what cited documents state
-export type PersonFact = {
-  readonly id: PersonFactId;
-  readonly person: EntityId;
-  readonly kind: PersonFactKind;
-  readonly value: string;
-  readonly valid: AsJson<Validity>;
-  readonly cites: HeldPassage;
-  readonly grade: Grade;
-  readonly by: Actor;
-  readonly at: Instant;
-  readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null;
-};
-
-/** No person fact has that id, or the call's sight may not see it. */
-export type FactUnknown = "fact_unknown";
-
-/** Takes a person, a kind, the value as the document states it, a validity and the passage it cites, and records the
- *  fact, as the caller's act. There is no free-text biography. Of a home address its town, postal code and neighborhood
- *  are facts of their own, each citing the passage, which `localityReader` of `found/jurisdictions` can tell. Rung:
- *  reversible, by `withdrawPersonFact`. */
-// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:t27rzp — No free-text biography and no second home for one fact; a gift is never also a line
-export const recordPersonFact: Op<
-  {
-    readonly person: string;
-    readonly kind: string;
-    readonly value: string;
-    readonly valid: unknown;
-    readonly cites: unknown;
-  },
-  { readonly fact: PersonFactId },
-  | ArgumentsMalformed
-  | NotAMember
-  | EntityRefused
-  | VocabularyUnknown
-  | TextMalformed
-  | ContactInText
-  | ValidityMalformed
-  | CitationRefused
-  | HypothesisCited
-  | HypothesesUnreadable,
-  "authored"
-> = recordPersonFactImpl;
-
-/** Takes a person fact and a reason, and withdraws it, the withdrawal kept. */
-export const withdrawPersonFact: Op<
-  { readonly fact: string; readonly reason: string },
-  { readonly fact: PersonFactId },
-  ArgumentsMalformed | NotAMember | FactUnknown | TextMalformed,
-  "authored"
-> = withdrawPersonFactImpl;
-
-/** Takes a person, and answers their person facts, as the call's sight allows. */
-export const personFactsOf: Op<
-  { readonly person: string },
-  readonly PersonFact[],
-  ArgumentsMalformed | EntityRefused,
-  "look"
-> = personFactsOfImpl;
-
-/** Obligations' binding reader is not registered yet, so what binds a person is undetermined. */
-export type ObligationsUnread = "obligations_unread";
-
-/** A person as of a date: the posts and memberships that hold then (never a member's declared tie, `LineEnd`), read up
- *  to the fan-out bound and saying so where cut, the person facts valid then, and the obligations binding them then, or undetermined with why where obligations cannot
- *  be read. What each owner holds, copied
- *  nowhere; the person's page is gathered from these and the other owners' reads. */
-// canon:2g99j3 — A person's page gathers what each owner holds, copying nothing
-// canon:f85s4t — Every fact about a person lives with its one owner
-export type PersonAt = Truncated & {
-  readonly person: EntityId;
-  readonly at: AsJson<DateTime>;
-  readonly lines: readonly Line[];
-  readonly facts: readonly PersonFact[];
-  readonly bound: readonly Binding[] | { readonly undetermined: ForeignCode | ObligationsUnread };
-};
-
-/** Takes a person and a date, and answers the person as of the date. */
-// canon:2g99j3 — A person's page gathers what each owner holds, copying nothing
-export const personAt: Op<
-  { readonly person: string; readonly at: unknown },
-  PersonAt,
-  ArgumentsMalformed | EntityRefused | DateMalformed,
-  "look"
-> = personAtImpl;
-
-// ---- the protected link from a source to a person ----
-
-/** A link from a source to a person the record examines: the source (held opaque), the person, the evidence, the
- *  members who may read it, who linked it and when. It takes its own narrowest sight: any other caller is answered
- *  exactly as if none were held. */
-// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
-export type SourceLink = {
-  readonly source: Id<string>;
-  readonly person: EntityId;
-  readonly evidence: string;
-  readonly sight: readonly Actor[];
-  readonly by: Actor;
-  readonly at: Instant;
-};
-
-/** No source of that id is one the caller may see. */
-export type SourceUnknown = "source_unknown";
-/** The source reader is not registered yet. */
-export type SourcesUnreadable = "sources_unreadable";
-
-/** Takes a source, a person, the evidence and the members who may read the link, and links them, as the caller's act;
- *  a later link of the same pair governs, the one it replaces kept. */
-// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
-// canon:4nb9x3 — People, members and sources are three regimes, kept apart
-export const linkSourceToPerson: Op<
-  { readonly source: string; readonly person: string; readonly evidence: string; readonly sight: readonly string[] },
-  SourceLink,
-  ArgumentsMalformed | NotAMember | SourceUnknown | SourcesUnreadable | EntityRefused | TextMalformed,
-  "authored"
-> = linkSourceToPersonImpl;
-
-/** Takes a source or a person (one of the two), and answers the links on it that name the caller among those who may
- *  read them; a caller of the assistant's class is answered none. */
-// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
-// canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
-export const sourceLinksOf: Op<
-  { readonly source: string | null; readonly person: string | null },
-  readonly SourceLink[],
-  ArgumentsMalformed,
-  "look"
-> = sourceLinksOfImpl;
-
 // ---- expunging and export ----
 
 /** No active jurisdiction profile lists a lawful demand of the kind named. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
 
-/** Takes a line, an identity claim, a person fact or a source link (by its source and person), and a ground, and
- *  expunges it through `kernel/store`, leaving a tombstone and never the content, as the act of a named member in
- *  their own session, the authority that releases and redacts; never a machine's. Expunging a member's declared tie
- *  expunges its disclosures and what the machine noticed of it. None of these belongs to one bundle, so the hold asked
- *  is any in place: while one is, or it cannot be told, the confidential ground is refused, and the other three
- *  proceed with that recorded on the tombstone, from which the package that keeps the holds tells those owed word of it
+/** Takes a line (`{ line }`) and a ground, and expunges the line through `kernel/store`, leaving a tombstone and
+ *  never the content, as the act of a named member in their own session, the authority that releases and redacts;
+ *  never a machine's. Beside the tombstone is kept which entity the line led from and by which documents and events
+ *  it was seen (`lineSeenBy`), and nothing else it said; of a member's declared tie not even that. Expunging one
+ *  expunges its disclosures and what the machine noticed of it. A line belongs to no one bundle, so the hold asked is
+ *  any in place: while one is, or it cannot be told, the confidential ground is refused, and the other three proceed
+ *  with that recorded on the tombstone, from which the package that keeps the holds tells those owed word of it
  *  (`kernel/store`'s `expunge`): this act tells no one. A correction is a withdrawal, not this. Rung: terminal, and
  *  never undone. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -1531,39 +1228,45 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 export const expunge: Op<
   { readonly item: unknown; readonly ground: ExpungeGround },
   { readonly expunged: true },
-  | ArgumentsMalformed
-  | NotAMember
-  | LineUnknown
-  | ClaimUnknown
-  | FactUnknown
-  | SourceUnknown
-  | GroundIncomplete
-  | DemandKindUnlisted
-  | HoldInPlace
-  | HoldUnknown,
+  ArgumentsMalformed | NotAMember | LineUnknown | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown,
   "authored"
 > = expungeImpl;
 
-/** The kinds of record this dimension holds, each with its export class: lines, identity claims and person facts
- *  but contacts are exported, each with its citation; contacts, members' declared ties, their
- *  disclosures and what the machine noticed of them, and source links never. Read by the slice that exports or
- *  shares a pack. Declared ties are kept in tables apart from every other line's, and contacts apart from every other
- *  person fact's, so each table holds one class. */
+/** That something about an entity was removed for good, as its tombstone holds it: what kind of thing; on which
+ *  ground, with the court order or the kind of demand where the ground names one; by whom and when. Never what it
+ *  said, or whom else it named. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type RemovedForGood = {
+  readonly what: "line" | "identity_claim" | "person_fact";
+  readonly ground: ExpungeGround["ground"];
+  readonly named: string | null;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
+/** A position in a feed of what was expunged under a litigation hold. Positions only increase, and are no count. */
+export type UnderHoldPosition = Branded<number, "UnderHoldPosition">;
+
+/** An expunging that went on while a litigation hold stood, or could not be asked: on what ground, by whom and when,
+ *  and never of what. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type ExpungedDespiteHold = {
+  readonly position: UnderHoldPosition;
+  readonly ground: ExpungeGround["ground"];
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly hold: "in_place" | "unknown";
+};
+
+/** The kinds of record this dimension holds, each with its export class: lines are exported, each with its citation;
+ *  members' declared ties, their disclosures and what the machine noticed of them never; whom a line removed for good
+ *  led from, to administrators alone. Read by the slice that exports or shares a pack. Declared ties are kept in
+ *  tables apart from every other line's, so each table holds one class. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:gmza1f — Each fact about a person travels to another team with its citation
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export const EXPORT_CLASSES: Readonly<
-  Record<
-    | "line"
-    | "identity_claim"
-    | "person_fact"
-    | "contact"
-    | "member_tie"
-    | "tie_disclosure"
-    | "tie_noticed"
-    | "source_link",
-    ExportClass
-  >
+  Record<"line" | "line_removed" | "member_tie" | "tie_disclosure" | "tie_noticed", ExportClass>
 > = EXPORT_CLASSESImpl;
 
 /** What organisations' rows name, for an export, stated for each table whose rows travel: no history, file or text.
@@ -1572,23 +1275,23 @@ export const EXPORT_CLASSES: Readonly<
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const ORGANISATIONS_READINGS: OwnerReadings = ORGANISATIONS_READINGSImpl;
 
-/** Takes the handle and a function that gives the scheduler's own context, and returns the reader by which is told what
- *  here rests on documents that are about to be limited to some projects, by no edge of the record. A line, an identity
- *  claim or a person fact is seen only with every document and event it names, so one that names nothing besides goes
- *  with the documents. What counts is what is left behind: each standing line or claim that names one of them, or an
- *  event or a line that goes with them, beside something that does not; each standing money fact from elsewhere that
- *  concerns a line that goes; and what cites, outside those projects, a line, a claim or a person fact that goes. It
- *  answers `null` where such a money fact is from a table whose binding names no document, for which alone the context
- *  is asked. A member's declared tie names no document, and is never told. The composition root gives the reader to
- *  `intake/capture`'s `registerRestingReader`, and names this package among `CaptureStart.resting`. */
+/** Takes the handle and a function that gives the scheduler's own context, and returns the reader by which is told
+ *  what here rests on documents that are about to be limited to some projects, by no edge of the record. A line is
+ *  seen only with every document and event it names, so one that names nothing besides goes with the documents. What
+ *  counts is what is left behind: each standing line that names one of them, or an event that goes with them, beside
+ *  something that does not; each standing money fact from elsewhere that concerns a line that goes; and what cites,
+ *  outside those projects, a line that goes. It answers `null` where such a money fact is from a table whose binding
+ *  names no document, for which alone the context is asked. A member's declared tie names no document, and is never
+ *  told. The composition root gives the reader to `intake/capture`'s `registerRestingReader`, and names this package
+ *  among `CaptureStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const linesResting: (organisations: Organisations, whole: () => CallContext) => RestingReader = linesRestingImpl;
 
-/** Takes the handle, and returns the reader of how a line, an identity claim or a person fact stands with whoever sees
- *  none of the projects named once the documents asked are limited to them: a withdrawn one as a standing one, and one
- *  not held `apart`, as is a member's declared tie, which names no document. For the packages above, whose own records
- *  name them. Internal: it applies no sight. */
+/** Takes the handle, and returns the reader of how a line stands with whoever sees none of the projects named once
+ *  the documents asked are limited to them: a withdrawn one as a standing one, and one not held `apart`, as is a
+ *  member's declared tie, which names no document. For the packages above, whose own records name them. Internal: it
+ *  applies no sight. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const linesOutside: (organisations: Organisations) => OutsideReader = linesOutsideImpl;
 
@@ -1606,17 +1309,15 @@ export const linesListed: (
   limit: number,
 ) => Outcome<Page<Line>, ArgumentsMalformed | PositionMalformed> = linesListedImpl;
 
-/** Takes the same, and answers a page of the standing person facts as `linesListed` does the lines: never a
- *  contact, whoever calls. */
-// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
-export const personFactsListed: (
-  organisations: Organisations,
-  ctx: CallContext,
-  after: string | null,
-  limit: number,
-) => Outcome<Page<PersonFact>, ArgumentsMalformed | PositionMalformed> = personFactsListedImpl;
-
 // ---- what the assistant proposes ----
+
+/** A possible match, explained field by field (identifiers, names, posts, dates), never with a probability. */
+// canon:96be7r — A possible match is explained field by field, never with a probability
+export type Candidate = {
+  readonly person: EntityId;
+  readonly fields: readonly { readonly field: string; readonly here: string; readonly there: string }[];
+  readonly earns: Grade;
+};
 
 /** What the assistant proposes in this dimension, labeled as its own until a member keeps it: a person, with the
  *  passage that names them; a line, with its basis; or a possible identity match, explained field by field. Only at a
@@ -1669,8 +1370,9 @@ export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept, after
  *  `kernel/work`'s `judgeUptake`: a person through `substrate/entities`' `createEntity`, a line through `recordLine`,
  *  each refusing as that act does; a match becomes an identity claim only with the member's basis and grade, in
- *  `claimIdentity`, so accepting it makes nothing. It weighs as the heaviest of the acts it performs, `createEntity`,
- *  though a line can be withdrawn by `withdrawLine`: it carries no rung, on the ground of an observation. */
+ *  `substrate/people`'s `claimIdentity`, so accepting it makes nothing. It weighs as the heaviest of the acts it
+ *  performs, `createEntity`, though a line can be withdrawn by `withdrawLine`: it carries no rung, on the ground of
+ *  an observation. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export const acceptOrganisationsProposal: Op<
   Acceptance<OrganisationsProposal>,

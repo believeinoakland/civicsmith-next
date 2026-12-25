@@ -4,10 +4,49 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["contract.ts"],
+  "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/jurisdictions"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/query"
+    },
+    {
+      "path": "../../kernel/dimension"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../contracts"
+    },
+    {
+      "path": "../entities"
+    },
+    {
       "path": "../organisations"
+    },
+    {
+      "path": "../time"
     }
   ]
 }

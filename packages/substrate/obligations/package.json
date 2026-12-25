@@ -35,7 +35,6 @@
   "devDependencies": {
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/kernel-provenance": "workspace:*",
-    "@civicsmith/substrate-people": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",

@@ -126,6 +126,7 @@
     "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",
+    "@civicsmith/substrate-people": "workspace:*",
     "@civicsmith/substrate-policies": "workspace:*",
     "@civicsmith/substrate-standards": "workspace:*",
     "@civicsmith/substrate-ties": "workspace:*",
@@ -156,7 +157,6 @@
     "@civicsmith/slice-plans": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
-    "@civicsmith/substrate-people": "workspace:*",
     "@types/node": "^22",
     "typescript": "7.1.2"
   }

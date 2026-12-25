@@ -1,19 +1,20 @@
-// The people the record is about: identity claims and the cluster they derive, possible matches, person facts, the
-// protected link from a source to a person, and expunging.
+// The people the record is about: identity claims and the cluster they derive, possible matches, person facts, a person
+// as of a date, the protected link from a source to a person, and expunging.
 import assert from "node:assert/strict";
 import { addAlias } from "@civicsmith/substrate-entities";
+import { importSourceLines } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type Candidate,
   claimIdentity,
-  expunge,
-  type IdentityClaim,
+  expungeOfPerson,
   type IdentityCluster,
   identityOf,
   linkSourceToPerson,
+  type PersonAt,
   type PersonFact,
+  personAt,
   personFactsOf,
-  recordLine,
   recordPersonFact,
   type SourceLink,
   samePersonCandidates,
@@ -287,53 +288,113 @@ export const Cases = casesObject({
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
   // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-  "no telephone number or street address is taken into a person's fact or a line's title, whichever field it is in":
-    async (s) => {
-      const w = await world(s);
-      const doc = document(w);
-      const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
-      const fact = (kind: string, said: string) =>
-        act(w, recordPersonFact, {
-          person: pat,
-          kind,
-          value: said,
-          valid: days("2020-01-01", null),
-          cites: onPage(doc),
-        });
-      const line = (title: string) =>
-        act(w, recordLine, {
-          kind: "holds",
-          from: pat,
-          to: office,
-          role: null,
-          capacity: "appointed",
-          title,
-          valid: days("2020-01-01", null),
-          basis: { passage: onPage(doc) },
-        });
-      for (const [kind, said, code] of [
-        ["contact", "(510) 555-0100", "phone_in_text"],
-        ["contact", "pat@quay.example or 5105550100", "phone_in_text"],
-        ["locality", "12 Quay Street, Harbor Town", "street_address_in_text"],
-        ["birth", "1970; 12 quay street", "street_address_in_text"],
-      ] as const)
-        refusedWith(await fact(kind, said), code);
-      refusedWith(await line("Clerk, tel. 555-0100"), "phone_in_text");
-      for (const [kind, said] of [
-        ["contact", "pat@quay.example"],
-        ["locality", "94601"],
-        ["locality", "Ropewalk, Harbor Town"],
-        ["birth", "1970-05-01"],
-      ] as const)
-        value(await fact(kind, said));
-      for (const title of [
-        "Clerk of the Harbor",
-        "Judge, Department 5 Superior Court",
-        "Presiding Justice, Division 3 Appellate Court",
-        "Commissioner, District 4 Park Place",
-      ])
-        value(await line(title));
-    },
+  "no telephone number or street address is taken into a person's fact, whichever kind it is of": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const pat = await entity(w, "person", "Pat Lee");
+    const fact = (kind: string, said: string) =>
+      act(w, recordPersonFact, {
+        person: pat,
+        kind,
+        value: said,
+        valid: days("2020-01-01", null),
+        cites: onPage(doc),
+      });
+    for (const [kind, said, code] of [
+      ["contact", "(510) 555-0100", "phone_in_text"],
+      ["contact", "pat@quay.example or 5105550100", "phone_in_text"],
+      ["locality", "12 Quay Street, Harbor Town", "street_address_in_text"],
+      ["birth", "1970; 12 quay street", "street_address_in_text"],
+    ] as const)
+      refusedWith(await fact(kind, said), code);
+    for (const [kind, said] of [
+      ["contact", "pat@quay.example"],
+      ["locality", "94601"],
+      ["locality", "Ropewalk, Harbor Town"],
+      ["birth", "1970-05-01"],
+    ] as const)
+      value(await fact(kind, said));
+  },
+
+  // canon:2g99j3 — A person's page gathers what each owner holds, copying nothing
+  "a person as of a date gathers the posts held then, the facts valid then and what binds them, or why not": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    const pat = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    await line(w, pat, office, { valid: days("2020-01-01", "2025-01-01") });
+    await line(w, pat, office, { valid: days("2010-01-01", "2011-01-01") });
+    await wrote(w, recordPersonFact, {
+      person: pat,
+      kind: "birth",
+      value: "1970",
+      valid: days("1970-05-01", "1970-05-01"),
+      cites: onPage(doc),
+    });
+    await wrote(w, recordPersonFact, {
+      person: pat,
+      kind: "name",
+      value: "Patricia Lee",
+      valid: days("2000-01-01", "2010-01-01"),
+      cites: onPage(doc),
+    });
+    w.bindings.set(pat, [{ obligation: "OBL-2026-0001" as never, as: "obligor" }]);
+    const read = await looked<unknown, PersonAt, string>(w, personAt, { person: pat, at: "2022-01-01" });
+    assert.equal(read.lines.length, 1);
+    assert.deepEqual(
+      read.facts.map((one) => one.kind),
+      ["birth"],
+    );
+    assert.deepEqual(read.bound, [{ obligation: "OBL-2026-0001", as: "obligor" }]);
+    const unbound = await world(s, { bindingReader: false });
+    const kim = await entity(unbound, "person", "Kim Ray");
+    const none = await looked<unknown, PersonAt, string>(unbound, personAt, { person: kim, at: "2022-01-01" });
+    assert.deepEqual(none.bound, { undetermined: "obligations_unread" });
+    refusedWith(await act(w, personAt, { person: office, at: "2022-01-01" }), "entity_refused");
+    refusedWith(await act(w, personAt, { person: pat, at: "never" }), "date_malformed");
+  },
+
+  // canon:vdchws — Where the documents shown as concerning an office are capped, the truncation is stated
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a person as of a date read past the fan-out bound says it was cut, and holds no line the caller may not see": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Seat 1")];
+    await line(w, pat, office, { basis: { passage: onPage(document(w, true)) } });
+    await legistar(w, pat, "P-1");
+    const row = (key: number) => ({
+      kind: "holds",
+      from: pat,
+      to: office,
+      role: null,
+      capacity: "elected",
+      valid: days("2020-01-01", "2025-12-31"),
+      system: "person",
+      key: `term-${key}`,
+      identifier: "P-1",
+    });
+    for (const start of [0, 500])
+      await wrote(
+        w,
+        importSourceLines,
+        { rows: Array.from({ length: 500 }, (_, i) => row(start + i)) },
+        w.ctx.scheduler,
+      );
+    const read = async (ctx: typeof w.ctx.ann) => {
+      const at = await looked<unknown, PersonAt, string>(w, personAt, { person: pat, at: "2022-06-01" }, ctx);
+      return [at.lines.length, at.truncated];
+    };
+    assert.deepEqual(
+      [await read(w.ctx.ann), await read(w.ctx.bo)],
+      [
+        [1000, true],
+        [1000, false],
+      ],
+    );
+  },
 
   // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
   // canon:4nb9x3 — People, members and sources are three regimes, kept apart
@@ -356,6 +417,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, linkSourceToPerson, link({ sight: [] })), "arguments_malformed");
     refusedWith(await act(w, linkSourceToPerson, link({}), w.ctx.sessionless), "not_a_member");
     await wrote(w, linkSourceToPerson, link({}));
+    await wrote(w, linkSourceToPerson, link({ evidence: "Heard again." }));
     const latest = await wrote(w, linkSourceToPerson, link({ sight: ["ann"], evidence: "Confirmed." }));
     assert.equal(latest.evidence, "Confirmed.");
     const read = (ctx: typeof w.ctx.ann, ask: Record<string, unknown>) =>
@@ -373,13 +435,11 @@ export const Cases = casesObject({
 
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-  "expunging a line, a claim, a fact or a source link leaves nothing to read; a ground must be complete": async (s) => {
+  "expunging a claim, a fact or a source link leaves nothing to read; a ground must be complete": async (s) => {
     const w = await world(s);
     const doc = document(w);
     const a = await entity(w, "person", "Pat Lee");
     const b = await entity(w, "person", "P. Lee");
-    const office = await entity(w, "office", "Town Clerk");
-    const id = await line(w, a, office);
     const c = await wrote(w, claimIdentity, claim(a, b));
     const { fact } = await wrote(w, recordPersonFact, {
       person: a,
@@ -391,44 +451,39 @@ export const Cases = casesObject({
     w.sources.set("SRC-1", ["ann"]);
     await wrote(w, linkSourceToPerson, { source: "SRC-1", person: a, evidence: "x", sight: ["ann"] });
     refusedWith(
-      await act(w, expunge, { item: { line: id }, ground: { ground: "court_order", order: "" } }),
+      await act(w, expungeOfPerson, { item: { fact }, ground: { ground: "court_order", order: "" } }),
       "ground_incomplete",
     );
     refusedWith(
-      await act(w, expunge, { item: { line: id }, ground: { ground: "confidential" } }, w.ctx.sessionless),
+      await act(w, expungeOfPerson, { item: { fact }, ground: { ground: "confidential" } }, w.ctx.sessionless),
       "not_a_member",
     );
     refusedWith(
-      await act(w, expunge, { item: { line: "LIN-none" }, ground: { ground: "confidential" } }),
-      "line_unknown",
-    );
-    refusedWith(
-      await act(w, expunge, { item: { claim: "IDC-none" }, ground: { ground: "confidential" } }),
+      await act(w, expungeOfPerson, { item: { claim: "IDC-none" }, ground: { ground: "confidential" } }),
       "claim_unknown",
     );
     refusedWith(
-      await act(w, expunge, { item: { fact: "PFA-none" }, ground: { ground: "confidential" } }),
+      await act(w, expungeOfPerson, { item: { fact: "PFA-none" }, ground: { ground: "confidential" } }),
       "fact_unknown",
     );
     refusedWith(
-      await act(w, expunge, { item: { source: "SRC-2", person: a }, ground: { ground: "confidential" } }),
+      await act(w, expungeOfPerson, { item: { source: "SRC-2", person: a }, ground: { ground: "confidential" } }),
       "source_unknown",
     );
     refusedWith(
-      await act(w, expunge, { item: { thing: 1 }, ground: { ground: "confidential" } }),
+      await act(w, expungeOfPerson, { item: { thing: 1 }, ground: { ground: "confidential" } }),
       "arguments_malformed",
     );
     const demand = (demandKind: string, named = "No. 5") =>
       ({ ground: "lawful_demand", demandKind, demand: named }) as const;
-    refusedWith(await act(w, expunge, { item: { line: id }, ground: demand("takedown") }), "demand_kind_unlisted");
-    refusedWith(await act(w, expunge, { item: { line: id }, ground: demand("takedown", "") }), "ground_incomplete");
-    for (const item of [{ line: id }, { claim: c.id }, { fact }, { source: "SRC-1", person: a }])
-      await wrote(w, expunge, { item, ground: demand("records_subpoena") });
+    refusedWith(await act(w, expungeOfPerson, { item: { fact }, ground: demand("takedown") }), "demand_kind_unlisted");
+    refusedWith(await act(w, expungeOfPerson, { item: { fact }, ground: demand("takedown", "") }), "ground_incomplete");
+    for (const item of [{ claim: c.id }, { fact }, { source: "SRC-1", person: a }])
+      await wrote(w, expungeOfPerson, { item, ground: demand("records_subpoena") });
     assert.deepEqual(await looked(w, personFactsOf, { person: a }), []);
     assert.deepEqual(await looked(w, sourceLinksOf, { source: "SRC-1", person: null }), []);
     const cluster = await looked<unknown, IdentityCluster, string>(w, identityOf, { person: a });
     assert.deepEqual("records" in cluster ? cluster.records : null, [a]);
-    void ({} as IdentityClaim);
   },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -446,11 +501,11 @@ export const Cases = casesObject({
         cites: onPage(doc),
       });
       const confidential = { item: { fact }, ground: { ground: "confidential" } } as const;
-      refusedWith(await act(w, expunge, confidential), "hold_in_place");
+      refusedWith(await act(w, expungeOfPerson, confidential), "hold_in_place");
       standing.now = null;
-      refusedWith(await act(w, expunge, confidential), "hold_unknown");
+      refusedWith(await act(w, expungeOfPerson, confidential), "hold_unknown");
       standing.now = true;
-      await wrote(w, expunge, { item: { fact }, ground: { ground: "court_order", order: "Order 14" } });
+      await wrote(w, expungeOfPerson, { item: { fact }, ground: { ground: "court_order", order: "Order 14" } });
       assert.deepEqual(await looked(w, personFactsOf, { person: a }), []);
     },
 });

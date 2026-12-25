@@ -401,7 +401,14 @@ import {
   registerRosterSource,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
-import { registerBindingReader, registerSourceReader } from "@civicsmith/substrate-people";
+import {
+  PEOPLE_PACKAGE,
+  peopleOutside,
+  peopleResting,
+  registerBindingReader,
+  registerSourceReader,
+  startPeople,
+} from "@civicsmith/substrate-people";
 import { POLICIES_PACKAGE, registerTextOriginCheck, startPolicies } from "@civicsmith/substrate-policies";
 import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standards";
 import {
@@ -852,6 +859,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const organisations = kept(
     startOrganisations({ ...dimensional(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS), ...common, time, money }),
   );
+  const people = kept(
+    startPeople({
+      ...holds(PEOPLE_PACKAGE),
+      ...common,
+      dimension: dimensionOf(PEOPLE_PACKAGE),
+      record: recordOf(PEOPLE_PACKAGE),
+      entities,
+      time,
+      organisations,
+    }),
+  );
   const checks = kept(
     startInterestChecks({
       ...holds(INTEREST_CHECKS_PACKAGE),
@@ -1208,8 +1226,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       PAR: (some) => eventsOutside(time, some),
       MNY: (some) => factsOutside(money, wholeNow, some),
       LIN: linesOutside(organisations),
-      IDC: linesOutside(organisations),
-      PFA: linesOutside(organisations),
+      IDC: peopleOutside(people),
+      PFA: peopleOutside(people),
       DUT: dutiesOutside(obligations, wholeNow),
       CALC: calculationsOutside(analysis, common.hidden, stands),
       NRF: apart,
@@ -1223,6 +1241,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [CALENDAR_PACKAGE.name]: stagesResting(calendar),
     [MONEY_PACKAGE.name]: factsResting(money, wholeNow),
     [ORGANISATIONS_PACKAGE.name]: linesResting(organisations, wholeNow),
+    [PEOPLE_PACKAGE.name]: peopleResting(people),
     [NORMS_PACKAGE.name]: normsResting(norms),
     [JUDGMENTS_PACKAGE.name]: proceedingsResting(judgments),
     [CONTRACTS_PACKAGE.name]: contractsResting(contracts, wholeNow),
@@ -1270,9 +1289,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerBindingResolver(money, bindingResolver(analysis)),
     () => organisationsPositions(organisations, position),
     () => checksPositions(checks, position),
-    () => registerBindingReader(organisations, bindingReader(obligations)),
+    () => registerBindingReader(people, bindingReader(obligations)),
     () => registerRosterSource(organisations, "analysis", rosterSource(analysis)),
-    () => registerSourceReader(organisations, sourceReader(sources)),
+    () => registerSourceReader(people, sourceReader(sources)),
     () => registerCommitmentsReader(norms, commitmentsReader(obligations)),
     () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)),
     () => registerProceedingReader(obligations, (ctx, proceeding) => proceedingOf(judgments, ctx, proceeding).ok),
@@ -1323,8 +1342,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       time,
       money,
       organisations,
-      // `substrate/people` only passes items on so far: its handle is organisations' own.
-      people: organisations,
+      people,
     }),
   );
   const restoring = kept(

@@ -1,5 +1,5 @@
 // The record as the composition root would bind it, for what a rendering reads and for an export of real packages'
-// tables: the record with a package of documents, entities, time, money and organisations, and export over them all.
+// tables: the record with a package of documents, entities, time, money, organisations and people, and export over them all.
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
@@ -83,7 +83,7 @@ import {
   registerPositionReader,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
-import { recordPersonFact } from "@civicsmith/substrate-people";
+import { PEOPLE_PACKAGE, PEOPLE_READINGS, recordPersonFact, startPeople } from "@civicsmith/substrate-people";
 import {
   holdEvent,
   recordDatedFacts,
@@ -245,6 +245,17 @@ export async function fullWorld(
   value(registerLineReader(money, lineReader(organisations)));
   value(registerHypothesisTest(organisations, () => false));
   value(registerPositionReader(organisations, () => null));
+  const people = value(
+    startPeople({
+      ...bound(PEOPLE_PACKAGE),
+      record: value(bindRecordPackage(record, stores.meaning, PEOPLE_PACKAGE, [])),
+      entities,
+      time,
+      organisations,
+      jurisdiction: () => current,
+      clock,
+    }),
+  );
   const start = {
     store: value(bindPackage(database, EXPORT_PACKAGE)),
     ops: value(bindOpsPackage(ops, EXPORT_PACKAGE)),
@@ -257,7 +268,7 @@ export async function fullWorld(
     time,
     money,
     organisations,
-    people: organisations,
+    people,
     clock,
   };
   const exporting = value(startExport(start));
@@ -274,6 +285,7 @@ export async function fullWorld(
         TIME_PACKAGE.name,
         MONEY_PACKAGE.name,
         ORGANISATIONS_PACKAGE.name,
+        PEOPLE_PACKAGE.name,
       ],
     }),
   );
@@ -294,6 +306,7 @@ export const READINGS = [
   TIME_READINGS,
   MONEY_READINGS,
   ORGANISATIONS_READINGS,
+  PEOPLE_READINGS,
 ];
 
 // ---- writing the record as Ann ----

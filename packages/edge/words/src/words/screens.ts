@@ -877,6 +877,7 @@ export const SCREEN_WORDS = {
   "screen.find.lane-other": { en: "Other records" },
   "screen.find.lane-passages": { en: "What the documents say" },
   "screen.find.lane-passages-looks": { en: "Looks at the words of the documents, passage by passage." },
+  "screen.find.lane-people": { en: "What is held of people" },
   "screen.find.lane-records-looks": { en: "Looks at facts your team has recorded, each with where it comes from." },
   "screen.find.lane-subjects": { en: "People, bodies and things" },
   "screen.find.lane-subjects-looks": {

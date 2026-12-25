@@ -1,6 +1,6 @@
 // Organisations' tables in the meaning scope, under no project. Every row is team data a whole-store purge clears. A
-// line, a claim and a person fact are never changed in place but by their withdrawal, kept beside them; the tables an
-// expunging reaches declare the key it names, so its tombstone holds no content.
+// line is never changed in place but by its withdrawal, kept beside it; the tables an expunging reaches declare the key
+// it names, so its tombstone holds no content.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -59,6 +59,23 @@ export const LINE_WITHDRAWAL = table(
     ],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN replaced_by TEXT`],
   ),
+);
+
+/** What is kept of each line expunged, but a declared tie, beside its tombstone: an opaque id of its own, the line's id,
+ *  which the tombstone's key holds, the entity the line led from, and the document (as JSON, with none where it cited
+ *  none) and events it was seen by. Which entity it led to is not kept: with both, the row would say the line. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const LINE_REMOVED = table(
+  "line_removed",
+  "administrators_only",
+  "append-only",
+  ["id"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, line TEXT NOT NULL, entity TEXT NOT NULL, documents TEXT NOT NULL, events TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_line ON ${t} (line)`,
+    sql`CREATE INDEX ${t}_by_entity ON ${t} (entity)`,
+  ]),
 );
 
 /** Every tie a member declared, in the order recorded: a line whose `from` is the member's handle, sourced to their own
@@ -189,85 +206,6 @@ export const RUN = table(
   ]),
 );
 
-/** Every identity claim, in the order made (`seq`; its id is opaque): its two records, kind, basis and grade (as JSON), note, derived validity (as JSON), who made
- *  it and when, and its withdrawal. */
-// canon:fr0bs2 — Identity claim
-// canon:dk21v7 — Identity claims link records and never merge them
-export const IDENTITY_CLAIM = table(
-  "identity_claim",
-  "exported",
-  "mutable",
-  ["id"],
-  created(
-    (t) => [
-      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
-      sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
-      sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
-    ],
-    (t) => [sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`],
-  ),
-);
-
-/** The shape of a table of person facts, in the order recorded (`seq`; its id is opaque): the person, kind and value as
- *  the document states it, its validity and citation (as JSON) with the cited document, who recorded it and when, and
- *  its withdrawal. */
-const factTable = (name: string, exportClass: ExportClass) =>
-  table(
-    name,
-    exportClass,
-    "mutable",
-    ["id"],
-    created(
-      (t) => [
-        sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, person TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, valid TEXT NOT NULL, cites TEXT NOT NULL, document TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
-        sql`CREATE INDEX ${t}_by_person ON ${t} (person, seq)`,
-      ],
-      (t) => [
-        sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
-        sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-      ],
-    ),
-  );
-
-/** Every person fact but a contact. */
-// canon:b9k6ym — Person fact
-// canon:gmza1f — Each fact about a person travels to another team with its citation
-export const PERSON_FACT = factTable("person_fact", "exported");
-
-/** Every contact a document states of a person. Apart from every other fact, since none of these rows ever
- *  leaves. */
-// canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
-export const CONTACT = factTable("contact", "never");
-
-/** The two tables person facts are held in. */
-export const PERSON_FACTS: readonly TableDeclaration[] = Object.freeze([PERSON_FACT, CONTACT]);
-
-/** The governing link from each source to a person: its evidence, the members who may read it (as JSON), who linked
- *  it and when. No counter: it is keyed by its two ends. */
-// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
-export const SOURCE_LINK = table(
-  "source_link",
-  "never",
-  "mutable",
-  ["source", "person"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (source TEXT NOT NULL, person TEXT NOT NULL, evidence TEXT NOT NULL, sight TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, PRIMARY KEY (source, person))`,
-    sql`CREATE INDEX ${t}_by_person ON ${t} (person)`,
-  ]),
-);
-
-/** The links a later link of the same pair replaced, kept with who replaced them and when; read by no one. */
-export const SOURCE_LINK_REPLACED = table(
-  "source_link_replaced",
-  "never",
-  "append-only",
-  ["source", "person"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (source TEXT NOT NULL, person TEXT NOT NULL, evidence TEXT NOT NULL, sight TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, replaced_by TEXT NOT NULL, replaced_at TEXT NOT NULL)`,
-  ]),
-);
-
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
  *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. */
@@ -285,6 +223,7 @@ export const PROPOSAL = table(
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINE,
   LINE_WITHDRAWAL,
+  LINE_REMOVED,
   MEMBER_TIE,
   MEMBER_TIE_WITHDRAWAL,
   SECTOR,
@@ -294,10 +233,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   TIE_NOTICED,
   LINES_MARK,
   RUN,
-  IDENTITY_CLAIM,
-  PERSON_FACT,
-  CONTACT,
-  SOURCE_LINK,
-  SOURCE_LINK_REPLACED,
   PROPOSAL,
 ]);

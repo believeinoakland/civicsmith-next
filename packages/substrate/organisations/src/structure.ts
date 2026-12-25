@@ -1,22 +1,11 @@
 // The reads of structure as of a date: around an entity, an office's holder, a proceeding's parties and links, a
-// person's career, an organisation's staffing beside its rosters, and a person as of a date. None reads a member's
-// declared tie, and each read cut at the fan-out bound says so.
-import { bounds, type DateTime } from "@civicsmith/found-civil-time";
+// person's career, and an organisation's staffing beside its rosters. None reads a member's declared tie, and each read
+// cut at the fan-out bound says so.
+import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import type { AsJson, EntityId, Page } from "@civicsmith/substrate-entities";
-import type {
-  Binding,
-  HolderAt,
-  Line,
-  LineKind,
-  ObligationsUnread,
-  PersonAt,
-  PersonFact,
-  ProceedingParties,
-  Staffing,
-  Structure,
-} from "../contract.ts";
+import type { HolderAt, Line, LineKind, ProceedingParties, Staffing, Structure } from "../contract.ts";
 import {
   ORGANISATION_KINDS,
   oneOf,
@@ -24,7 +13,6 @@ import {
   parseCareerOf,
   parseHolderAt,
   parsePartiesOf,
-  parsePersonAt,
   parseProceedingLinks,
   parseStaffingAt,
   parseStructureAt,
@@ -32,7 +20,6 @@ import {
 } from "./declare.ts";
 import { bare, entityAt, isTie, lineRow, linesAt, lineView } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
-import { factsOfPerson } from "./people.ts";
 import { pageLimit } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 import { readDate, standsAt, startOf } from "./validity.ts";
@@ -291,47 +278,4 @@ export async function staffingAtRun(
     rostersRead: state.slots.rosters.size > 0,
     truncated,
   });
-}
-
-/** The kinds a person as of a date reads: posts and memberships. */
-const POSTS: readonly LineKind[] = ["holds", "belongs_to"];
-
-/** A person as of a date: the posts and memberships that hold then, the person facts valid then (a birth or death on
- *  or before it), and what binds them then as obligations read it, or undetermined with why. */
-// canon:2g99j3 — A person's page gathers what each owner holds, copying nothing
-// canon:f85s4t — Every fact about a person lives with its one owner
-export async function personAtRun(
-  state: OrgState,
-  ctx: CallContext,
-  given: unknown,
-): Answer<PersonAt, "arguments_malformed" | "entity_refused" | "date_malformed"> {
-  const args = parsePersonAt(given);
-  if (!args.ok) return args;
-  const person = entityAt(state, ctx, args.value.person);
-  if (person === null || person.kind !== "person") return refuse("entity_refused");
-  const at = readDate(state, args.value.at);
-  if (at === null) return refuse("date_malformed");
-  const read = linesAt(state, ctx, person.id, POSTS, "from", false, FANOUT);
-  const lines = sortAt(read.lines.map(bare), at).held;
-  const facts = factsOfPerson(state, ctx, person.id).filter((fact) => factValidAt(fact, at));
-  const reader = state.slots.bindings;
-  let bound: readonly Binding[] | { readonly undetermined: ForeignCode | ObligationsUnread };
-  if (reader === null) bound = { undetermined: "obligations_unread" };
-  else {
-    const read = reader(ctx, person.id, at);
-    bound = read.ok ? read.value : { undetermined: read.code as ForeignCode };
-  }
-  return accept({ person: person.id, at, lines, facts, bound, truncated: read.more });
-}
-
-/** Whether a person fact holds at a date: a birth or a death that began before the date's own span ends; any other
- *  not out at it. */
-function factValidAt(fact: PersonFact, at: AsJson<DateTime>): boolean {
-  if (fact.withdrawn !== null) return false;
-  if (fact.kind === "birth" || fact.kind === "death") {
-    const happened = startOf(fact.valid);
-    const span = bounds(at as DateTime);
-    return happened !== null && !("refused" in span) && span.latest !== null && happened < span.latest;
-  }
-  return standsAt(fact.valid, at) !== "out";
 }

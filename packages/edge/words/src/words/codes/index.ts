@@ -188,7 +188,8 @@ import { law } from "./substrate-law.ts";
 import { money } from "./substrate-money.ts";
 import { norms, normsInForceAnswerAnswer } from "./substrate-norms.ts";
 import { obligations } from "./substrate-obligations.ts";
-import { organisations, organisationsPersonFactKind } from "./substrate-organisations.ts";
+import { organisations } from "./substrate-organisations.ts";
+import { people, peoplePersonFactKind } from "./substrate-people.ts";
 import { policies } from "./substrate-policies.ts";
 import { standards } from "./substrate-standards.ts";
 import { ties } from "./substrate-ties.ts";
@@ -380,7 +381,8 @@ export const VOCABULARIES = {
   "norms.in-force-answer.answer": normsInForceAnswerAnswer,
   obligations,
   organisations,
-  "organisations.person-fact-kind": organisationsPersonFactKind,
+  people,
+  "people.person-fact-kind": peoplePersonFactKind,
   policies,
   standards,
   ties,

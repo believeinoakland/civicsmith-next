@@ -29,12 +29,10 @@ import {
   partyReader,
   readLine,
   recordLine,
-  registerBindingReader,
   registerHypothesisTest,
   registerPositionReader,
   registerProjectConcerns,
   registerRosterSource,
-  registerSourceReader,
   startOrganisations,
 } from "../../contract.ts";
 import { LINE_WITHDRAWAL, TIE_NOTICED } from "../../src/tables.ts";
@@ -69,18 +67,15 @@ async function signs(w: World, held: Event, who: string, role: string): Promise<
 export const Cases = casesObject({
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
   // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
-  "organisations registers one graded, evidenced kind per line kind, capacity and claim kind, and its consumer": async (
-    s,
-  ) => {
+  "organisations registers one graded, evidenced kind per line kind and capacity, and its consumer": async (s) => {
     const w = await world(s);
     const entry = dimensions(w.reader).find((one) => one.owner === "@civicsmith/substrate-organisations");
     const kinds = entry?.relationshipKinds ?? [];
-    assert.equal(kinds.length, 23 + 13 + 3);
+    assert.equal(kinds.length, 23 + 13);
     assert.ok(kinds.every((kind) => kind.graded && kind.hubBound === 1000 && kind.class === "evidenced"));
     const names = lineKinds(w.organisations);
     assert.equal(names.lines.part_of, "line_part_of");
     assert.equal(names.holds.ex_officio, "line_holds_ex_officio");
-    assert.equal(names.identity.same_as, "identity_same_as");
     const consumers = registry(w.scheduler).map((one) => one.name);
     assert.ok(consumers.includes("tie-matches" as never));
     assert.equal(ORGANISATIONS_WORK_KINDS.length, 3);
@@ -107,8 +102,6 @@ export const Cases = casesObject({
     );
     const fresh = await world(s, {
       hypothesisTest: false,
-      bindingReader: false,
-      sourceReader: false,
       projectReader: false,
       positionReader: false,
       before: (organisations) => {
@@ -130,14 +123,6 @@ export const Cases = casesObject({
     );
     refusedWith(
       registerPositionReader(fresh.organisations, () => null),
-      "slot_closed",
-    );
-    refusedWith(
-      registerBindingReader(fresh.organisations, () => ({ ok: true, value: [] })),
-      "slot_closed",
-    );
-    refusedWith(
-      registerSourceReader(fresh.organisations, () => false),
       "slot_closed",
     );
     refusedWith(
@@ -167,8 +152,6 @@ export const Cases = casesObject({
     assert.deepEqual(LINE_ROLES.acts_for, ["lobbyist", "agent", "counsel"]);
     assert.equal(LINE_ROLES.holds, undefined);
     assert.equal(EXPORT_CLASSES.member_tie, "never");
-    assert.equal(EXPORT_CLASSES.source_link, "never");
-    assert.equal(EXPORT_CLASSES.contact, "never");
     assert.equal(EXPORT_CLASSES.tie_disclosure, "never");
     assert.equal(EXPORT_CLASSES.tie_noticed, "never");
     assert.equal(EXPORT_CLASSES.line, "exported");
@@ -355,10 +338,8 @@ export const Cases = casesObject({
         )
         .toArray()
         .map((one) => String(one.name));
-    const added = ["line_by_made", "line_by_document", "claim_by_made", "fact_by_made", "fact_by_document"];
-    const held = ["line", "identity\\_claim", "person\\_fact"].map(
-      (end) => named("table", end)[0] ?? assert.fail(`no table ${end}`),
-    );
+    const added = ["line_by_made", "line_by_document"];
+    const held = ["line"].map((end) => named("table", end)[0] ?? assert.fail(`no table ${end}`));
     for (const table of held) {
       const columns = db
         .exec(`SELECT name FROM pragma_table_info('${table}') WHERE "notnull" = 1`)

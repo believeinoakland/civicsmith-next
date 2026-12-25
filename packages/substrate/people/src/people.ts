@@ -15,14 +15,8 @@ import {
 } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
-import type {
-  CitationRefused,
-  ContactInText,
-  PersonFact,
-  PersonFactId,
-  PersonFactKind,
-  SourceLink,
-} from "../contract.ts";
+import type { CitationRefused, ContactInText } from "@civicsmith/substrate-organisations";
+import type { PersonFact, PersonFactId, PersonFactKind, SourceLink } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { contactIn } from "./contacts.ts";
@@ -35,13 +29,14 @@ import {
   parsePersonFact,
   parseSourceLinksOf,
   parseWithdrawFact,
+  ROW_ID,
 } from "./declare.ts";
-import { entityAt } from "./lines.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, json, memberText, NAME_MAX, passage, text } from "./shapes.ts";
-import { type OrgState, runIn } from "./state.ts";
+import { personOf } from "./sight.ts";
+import { type PeopleState, runIn } from "./state.ts";
 import { CONTACT, PERSON_FACT, PERSON_FACTS, SOURCE_LINK, SOURCE_LINK_REPLACED } from "./tables.ts";
-import { type HeldValidity, judgeValidity, resolveValidity } from "./validity.ts";
+import { judgeValidity } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -52,16 +47,14 @@ const SINGLE_READING: Grade = { scale: "capture", letter: "C" };
 
 /** A person fact as the call reads it, or `null` where the call may not see its cited document. */
 // canon:b9k6ym — Person fact
-export function factView(state: OrgState, ctx: CallContext, row: Row): PersonFact | null {
+export function factView(state: PeopleState, ctx: CallContext, row: Row): PersonFact | null {
   if (!state.sees(ctx, text(row.document))) return null;
-  const valid = resolveValidity(state, ctx, json<HeldValidity>(row.valid));
-  if (valid === null) return null;
   return {
     id: text(row.id) as PersonFactId,
     person: text(row.person) as EntityId,
     kind: text(row.kind) as PersonFactKind,
     value: text(row.value),
-    valid: valid as AsJson<Validity>,
+    valid: json<AsJson<Validity>>(row.valid),
     cites: json<HeldPassage>(row.cites),
     grade: SINGLE_READING,
     by: text(row.author) as Actor,
@@ -83,7 +76,10 @@ export function factView(state: OrgState, ctx: CallContext, row: Row): PersonFac
 const tableOf = (kind: PersonFactKind): TableDeclaration => (kind === "contact" ? CONTACT : PERSON_FACT);
 
 /** A person fact's row by its id from outside, with the table that holds it, whoever may see it; or `null`. */
-export function factRow(state: OrgState, id: unknown): { readonly table: TableDeclaration; readonly row: Row } | null {
+export function factRow(
+  state: PeopleState,
+  id: unknown,
+): { readonly table: TableDeclaration; readonly row: Row } | null {
   if (typeof id !== "string") return null;
   for (const table of PERSON_FACTS) {
     const [row] = state.rows(sql`SELECT * FROM ${table} WHERE id = ${id}`);
@@ -94,7 +90,7 @@ export function factRow(state: OrgState, id: unknown): { readonly table: TableDe
 
 /** A person's facts as the call sees them, withdrawn ones included, in the order recorded; of two tables' recorded at
  *  one instant, a contact comes last. */
-export function factsOfPerson(state: OrgState, ctx: CallContext, person: string): readonly PersonFact[] {
+export function factsOfPerson(state: PeopleState, ctx: CallContext, person: string): readonly PersonFact[] {
   return PERSON_FACTS.flatMap((table) => state.rows(sql`SELECT * FROM ${table} WHERE person = ${person} ORDER BY seq`))
     .map((row) => factView(state, ctx, row))
     .filter((fact): fact is PersonFact => fact !== null)
@@ -106,7 +102,7 @@ export function factsOfPerson(state: OrgState, ctx: CallContext, person: string)
 // canon:t27rzp — No free-text biography and no second home for one fact; a gift is never also a line
 // canon:282yp2 — People are held fully: the record holds what cited documents state
 export async function recordPersonFactRun(
-  state: OrgState,
+  state: PeopleState,
   ctx: CallContext,
   given: unknown,
 ): Answer<
@@ -127,16 +123,15 @@ export async function recordPersonFactRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const stated = passage(args.value.cites);
   if (stated === null) return refuse("arguments_malformed");
-  const person = entityAt(state, ctx, args.value.person);
-  if (person === null || person.kind !== "person") return refuse("entity_refused");
+  const person = personOf(state, ctx, args.value.person);
+  if (person === null) return refuse("entity_refused");
   if (!oneOf(PERSON_FACT_KINDS, args.value.kind)) return refuse("vocabulary_unknown", { detail: "kind" });
   const value = memberText(args.value.value, NAME_MAX);
   if (value === null) return refuse("text_malformed", { detail: "value" });
   const contact = contactIn(state, value);
   if (contact !== null) return refuse(contact, { detail: "value" });
-  const valid = judgeValidity(state, ctx, args.value.valid);
-  // A person fact's validity is bounded by dates alone; an event names no person fact's bound.
-  if (typeof valid === "string" || valid.events.length > 0) return refuse("validity_malformed");
+  const valid = judgeValidity(state, args.value.valid);
+  if (valid === null) return refuse("validity_malformed");
   const cited = await citePassage(state.record, ctx, stated);
   if (!cited.ok) return cited;
   const cites = cited.value;
@@ -149,7 +144,7 @@ export async function recordPersonFactRun(
     const id = must(allocate(tx, PERSON_FACT_ID, state.year(), null), "a person fact's id") as PersonFactId;
     runIn(
       tx,
-      sql`INSERT INTO ${tableOf(kind)} (id, person, kind, value, valid, cites, document, author, made_at) VALUES (${id}, ${person.id}, ${kind}, ${value}, ${JSON.stringify(valid.held)}, ${JSON.stringify(cites)}, ${cites.document}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${tableOf(kind)} (id, person, kind, value, valid, cites, document, author, made_at) VALUES (${id}, ${person.id}, ${kind}, ${value}, ${JSON.stringify(valid)}, ${JSON.stringify(cites)}, ${cites.document}, ${ctx.caller}, ${state.now()})`,
     );
     return accept({ fact: id });
   });
@@ -157,7 +152,7 @@ export async function recordPersonFactRun(
 
 /** Withdraws a person fact the call may see, the withdrawal kept. */
 export async function withdrawPersonFactRun(
-  state: OrgState,
+  state: PeopleState,
   ctx: CallContext,
   given: unknown,
 ): Answer<{ readonly fact: PersonFactId }, "arguments_malformed" | "not_a_member" | "fact_unknown" | "text_malformed"> {
@@ -180,14 +175,14 @@ export async function withdrawPersonFactRun(
 
 /** A person's facts, as the call's sight allows. */
 export async function personFactsOfRun(
-  state: OrgState,
+  state: PeopleState,
   ctx: CallContext,
   given: unknown,
 ): Answer<readonly PersonFact[], "arguments_malformed" | "entity_refused"> {
   const args = parsePersonArgs(given);
   if (!args.ok) return args;
-  const person = entityAt(state, ctx, args.value.person);
-  if (person === null || person.kind !== "person") return refuse("entity_refused");
+  const person = personOf(state, ctx, args.value.person);
+  if (person === null) return refuse("entity_refused");
   return accept(factsOfPerson(state, ctx, person.id));
 }
 
@@ -209,7 +204,7 @@ function linkOf(row: Row): SourceLink {
 // canon:4nb9x3 — People, members and sources are three regimes, kept apart
 // canon:0x2dz0 — Being a source stays protected; a source's public facts as a person are ordinary
 export async function linkSourceToPersonRun(
-  state: OrgState,
+  state: PeopleState,
   ctx: CallContext,
   given: unknown,
 ): Answer<
@@ -223,8 +218,8 @@ export async function linkSourceToPersonRun(
   if (reader === null) return refuse("sources_unreadable");
   const source = idText(args.value.source);
   if (source === null || !reader(ctx, source as Id<string>)) return refuse("source_unknown");
-  const person = entityAt(state, ctx, args.value.person);
-  if (person === null || person.kind !== "person") return refuse("entity_refused");
+  const person = personOf(state, ctx, args.value.person);
+  if (person === null) return refuse("entity_refused");
   const evidence = memberText(args.value.evidence);
   if (evidence === null) return refuse("text_malformed", { detail: "evidence" });
   const sight: Actor[] = [];
@@ -237,9 +232,13 @@ export async function linkSourceToPersonRun(
   const at = state.now();
   return inTransaction(state, ctx, (tx) => {
     const [prior] = runIn(tx, sql`SELECT * FROM ${SOURCE_LINK} WHERE source = ${source} AND person = ${person.id}`);
+    const link = text(prior?.link ?? must(allocate(tx, ROW_ID, state.year(), null), "a source link's id"));
     if (prior !== undefined) {
+      const [replaced] = runIn(tx, sql`SELECT count(*) AS n FROM ${SOURCE_LINK_REPLACED} WHERE link = ${link}`);
       must(
         append(tx, SOURCE_LINK_REPLACED, {
+          link,
+          place: Number(replaced?.n) + 1,
           source: text(prior.source),
           person: text(prior.person),
           evidence: text(prior.evidence),
@@ -251,15 +250,13 @@ export async function linkSourceToPersonRun(
         }),
         "a replaced source link",
       );
-      runIn(tx, sql`DELETE FROM ${SOURCE_LINK} WHERE source = ${source} AND person = ${person.id}`);
+      runIn(tx, sql`DELETE FROM ${SOURCE_LINK} WHERE link = ${link}`);
     }
     runIn(
       tx,
-      sql`INSERT INTO ${SOURCE_LINK} (source, person, evidence, sight, author, made_at) VALUES (${source}, ${person.id}, ${evidence}, ${JSON.stringify(sight)}, ${ctx.caller}, ${at})`,
+      sql`INSERT INTO ${SOURCE_LINK} (link, source, person, evidence, sight, author, made_at) VALUES (${link}, ${source}, ${person.id}, ${evidence}, ${JSON.stringify(sight)}, ${ctx.caller}, ${at})`,
     );
-    return accept(
-      linkOf(runIn(tx, sql`SELECT * FROM ${SOURCE_LINK} WHERE source = ${source} AND person = ${person.id}`)[0] as Row),
-    );
+    return accept(linkOf(runIn(tx, sql`SELECT * FROM ${SOURCE_LINK} WHERE link = ${link}`)[0] as Row));
   });
 }
 
@@ -268,7 +265,7 @@ export async function linkSourceToPersonRun(
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export async function sourceLinksOfRun(
-  state: OrgState,
+  state: PeopleState,
   ctx: CallContext,
   given: unknown,
 ): Answer<readonly SourceLink[], "arguments_malformed"> {
