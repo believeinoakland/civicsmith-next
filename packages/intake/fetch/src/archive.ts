@@ -292,6 +292,7 @@ const isHeld = (state: FetchState, address: string): boolean =>
 /** Judges an order to read a folder's index. The scheduler's, under no act, stands on what is kept here: that a document
  *  is held from the address. No member is behind that asking, so it presents nobody. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 function presentingForFolder(state: FetchState, ctx: CallContext, order: Order): Outcome<Presenting, OrderCode> {
   const { address, directedBy, signIn } = order;
   if (ctx.class !== "scheduler" || directedBy.directed !== "none" || signIn !== null || !isHeld(state, address))

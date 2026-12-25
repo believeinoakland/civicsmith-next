@@ -1231,13 +1231,16 @@ export const archiveRows: (
  *  there: not the address itself, nor any in a folder under it. It reads, keeps and answers as `archiveRows` does, and
  *  fetches none of them.
  *
- *  It alone takes the scheduler's order under no act, unsigned, and only for an address that a document is held from, as
- *  `keepIndexRows` was told: a document that a member captured in their own call has no act that its folder could later
+ *  It alone takes the scheduler's order under no act, unsigned, and only for a held document's own address, the one
+ *  `keepIndexRows` was given: a document that a member captured in their own call has no act that its folder could later
  *  be read under. No machine directs a fetch by that. What the record holds directs the asking, whatever the caller
  *  says, and any other address is refused; only the archive is asked, never a source; and nothing it lists is fetched.
- *  Since no member is behind such an asking, it names none and presents no browser. A pause of unattended fetching stops
- *  it. */
+ *  So it is no fetch that must present as a member: nobody asked for it, and it brings nothing from a source. It names no
+ *  one and presents no browser, as `askAttestor` does, and goes on when whoever captured the document has left. A pause
+ *  of unattended fetching stops it. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
 // canon:0jk819 — The frontier has two sources: derived and authored
 // canon:d06ah1 — An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
@@ -1251,7 +1254,9 @@ export const archiveFolder: (
 
 /** Takes fetch's handle, the open transaction, which it joins, a document and an address it came at, and keeps what the
  *  archives' index says of that address with the document, what is read of it later too, so that those rows leave in an
- *  export with it. It is a part of `oweAttestations` of `intake/attestations`, which alone calls it. */
+ *  export with it. The address is the document's own, its receipt's locator, and not the one it was fetched from where a
+ *  redirect or an archive led elsewhere; `archiveFolder` is asked by the same. It is a part of `oweAttestations` of
+ *  `intake/attestations`, which alone calls it. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export const keepIndexRows: (fetching: Fetching, tx: Transaction, document: Id<string>, address: string) => void =
   keepIndexRowsImpl;
