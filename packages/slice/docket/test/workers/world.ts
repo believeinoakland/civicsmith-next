@@ -1110,6 +1110,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     docket,
     publicDocket,
     publication,
+    inbox,
     sources,
     safety,
     keys,

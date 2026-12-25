@@ -21,6 +21,7 @@ import { INBOX_PACKAGE, INBOX_READINGS } from "@civicsmith/intake-inbox";
 import { INTERPRETATION_PACKAGE, INTERPRETATION_READINGS } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
 import { REVIEW_PACKAGE, REVIEW_READINGS, type Reviewing, reviewRebuild } from "@civicsmith/intake-review";
+import { SOURCE_PARTS_PACKAGE, SOURCE_PARTS_READINGS } from "@civicsmith/intake-source-parts";
 import { SOURCES_PACKAGE, SOURCES_READINGS } from "@civicsmith/intake-sources";
 import { TEXT_PACKAGE, TEXT_READINGS } from "@civicsmith/intake-text";
 import { WITHHOLDING_PACKAGE, WITHHOLDING_READINGS } from "@civicsmith/intake-withholding";
@@ -151,6 +152,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CONTENT_PACKAGE,
   INBOX_PACKAGE,
   SOURCES_PACKAGE,
+  SOURCE_PARTS_PACKAGE,
   MONEY_PACKAGE,
   CONTRACTS_PACKAGE,
   ORGANISATIONS_PACKAGE,
@@ -224,6 +226,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CONTENT_READINGS,
   INBOX_READINGS,
   SOURCES_READINGS,
+  SOURCE_PARTS_READINGS,
   MONEY_READINGS,
   CONTRACTS_READINGS,
   ORGANISATIONS_READINGS,

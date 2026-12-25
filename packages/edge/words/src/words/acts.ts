@@ -107,6 +107,10 @@ export const ACTS = {
     "You are shown what the agreement rests on. It is recorded that you looked.",
   ],
   read_detail: ["Show this detail", "You are shown it. It is recorded that you looked."],
+  lock_my_part: [
+    "Choose a passphrase for this copy",
+    "It locks what you may see of your team's sources in the copy, and only it opens that again. Nobody can replace it if you lose it. Until choosing ends you can choose another instead.",
+  ],
   record_answer: ["Record the source's answer", "What the source answered becomes part of the source's history."],
   record_consent: ["Record that the source agreed", "What the source agreed to is recorded, with what shows it."],
   record_disclosure: [
@@ -954,6 +958,10 @@ export const WARNED_ACTS = {
   expunge_document: [
     "Remove for good",
     "The document, its files, its text and its history are destroyed. Only a mark stays that something was removed, by whom and on what ground. This can never be undone.",
+  ],
+  open_my_part: [
+    "Open my part of this copy",
+    "What you could see of your team's sources when the copy was made comes back, for you and for whoever else may see it. This can never be undone.",
   ],
   open_to_team: [
     "Open to the whole team",

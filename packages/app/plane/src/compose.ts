@@ -7,6 +7,7 @@ import { listSource, sendToService } from "@civicsmith/dist-ai-list";
 import { PASS_MARKS } from "@civicsmith/found-ai-gate";
 import { localDay } from "@civicsmith/found-civil-time";
 import { type ProfileId } from "@civicsmith/found-jurisdictions";
+import { partLocks } from "@civicsmith/found-part-locks";
 import {
   ACQUISITION_ITEMS,
   ACQUISITION_PACKAGE,
@@ -29,7 +30,7 @@ import {
   useReader,
 } from "@civicsmith/intake-file-safety";
 import { GATHERING_ITEMS, GATHERING_PACKAGE, startGathering } from "@civicsmith/intake-gathering";
-import { INBOX_PACKAGE, SOURCES_ITEMS, startInbox, waitingFile } from "@civicsmith/intake-inbox";
+import { INBOX_PACKAGE, inboxLocked, SOURCES_ITEMS, startInbox, waitingFile } from "@civicsmith/intake-inbox";
 import {
   INTERPRETATION_PACKAGE,
   READING_WORK,
@@ -46,7 +47,19 @@ import {
   registerWatchedReader,
   startReview,
 } from "@civicsmith/intake-review";
-import { SOURCES_PACKAGE, sourceReader, startSources, WITHDRAWAL_ITEMS } from "@civicsmith/intake-sources";
+import {
+  registerLockedOwner,
+  SOURCE_PARTS_ITEMS,
+  SOURCE_PARTS_PACKAGE,
+  startSourceParts,
+} from "@civicsmith/intake-source-parts";
+import {
+  SOURCES_PACKAGE,
+  sourceReader,
+  sourcesLocked,
+  startSources,
+  WITHDRAWAL_ITEMS,
+} from "@civicsmith/intake-sources";
 import { registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civicsmith/intake-text";
 import {
   heldInConfidence,
@@ -111,6 +124,7 @@ import {
 import {
   ACCESS_ITEMS,
   activeMemberReader,
+  activeMembersReader,
   administratorBallotsReader,
   contributeReader,
   coverReader,
@@ -443,6 +457,7 @@ import {
 import { PATTERNS_PACKAGE, startPatterns } from "@civicsmith/substrate-patterns";
 import {
   PEOPLE_PACKAGE,
+  peopleLocked,
   peopleOutside,
   peopleResting,
   registerBindingReader,
@@ -1017,6 +1032,20 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
     }),
   );
+  const parts = kept(
+    startSourceParts({
+      ...holds(SOURCE_PARTS_PACKAGE),
+      items: itemsOf(SOURCE_PARTS_PACKAGE, SOURCE_PARTS_ITEMS),
+      away: awayCredentials(credentials.root),
+      activeMember: common.activeMember,
+      activeMembers: activeMembersReader(members),
+      locks: partLocks(randomness),
+    }),
+  );
+  // What a part holds is put back in this order, so that each finds what it rests on.
+  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  for (const owner of [inboxLocked(inbox), sourcesLocked(sources), peopleLocked(people)])
+    kept(registerLockedOwner(parts, owner));
   const checks = kept(
     startInterestChecks({
       ...holds(INTEREST_CHECKS_PACKAGE),

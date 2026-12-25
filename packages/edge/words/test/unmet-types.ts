@@ -669,6 +669,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["InboxKindMalformed", "SecretKeyMalformed"],
     starting: ["InboxKindTaken"],
   },
+  "intake/source-parts": {
+    between_packages: ["PartPageUnknown"],
+    starting: ["LockedOwnerRegistered", "PartsRegistrationRefused"],
+  },
   "intake/sources": {
     between_packages: ["ArrivalGiven", "Rests", "TimestampsShown", "WithheldReason", "Withdrawn"],
   },

@@ -1,0 +1,180 @@
+// The states of a copy's parts, and of one part where a copy was put back, as the contract's rule has them, in one place:
+// each function is one move, and nothing else writes the tables they stand in. A move from a state it isn't made from
+// changes nothing and says so.
+import type { PartLock } from "@civicsmith/found-part-locks";
+import type { Instant } from "@civicsmith/kernel-grammar";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { expungedSoFar } from "./owners.ts";
+import { runIn, type State } from "./state.ts";
+import { CHOICE, COPY, OPENED, PAGE, PART_PAGE, PUT_BACK, STAYED_OUT } from "./tables.ts";
+
+// ---- a copy's parts: asked for, made, done with ----
+
+export type CopyState = "asked" | "made" | "done";
+
+/** A copy's parts as they stand. */
+export type Copy = {
+  readonly copy: string;
+  readonly state: CopyState;
+  readonly askedAt: Instant;
+  readonly until: Instant;
+  readonly making: number;
+  readonly pages: number;
+  readonly locks: readonly PartLock[];
+  readonly expunged: string;
+  /** A byte for each page of the making, 1 once it was given out. */
+  readonly given: Uint8Array;
+  readonly anew: boolean;
+};
+const copyOf = (row: Row): Copy => ({
+  copy: String(row.copy),
+  state: String(row.state) as CopyState,
+  askedAt: String(row.asked_at) as Instant,
+  until: String(row.until) as Instant,
+  making: Number(row.making),
+  pages: Number(row.pages ?? 0),
+  locks: JSON.parse(String(row.locks ?? "[]")) as readonly PartLock[],
+  expunged: String(row.expunged),
+  given: row.given instanceof Uint8Array ? row.given : new Uint8Array(),
+  anew: row.anew === 1,
+});
+
+export const copyHeld = (state: State, copy: string): Copy | null => {
+  const row = state.row(sql`SELECT * FROM ${COPY} WHERE copy = ${copy}`);
+  return row === null ? null : copyOf(row);
+};
+/** Every copy that isn't done with, the first asked first. */
+export const copiesTaken = (state: State): readonly Copy[] =>
+  state.rows(sql`SELECT * FROM ${COPY} WHERE state <> 'done' ORDER BY seq`).map(copyOf);
+
+/** Whether the making stands. What was expunged since has it made anew only once every page of it was given out, which is
+ *  when chance may too: before, a making that stood no more would tell of the expunging. */
+export const stands = (state: State, copy: Copy): boolean =>
+  copy.state === "made" &&
+  !copy.anew &&
+  !(copy.given.every((given) => given === 1) && copy.expunged !== expungedSoFar(state));
+
+/** Nobody asked before -> asked for. */
+export const askedFor = (tx: Transaction, copy: string, until: Instant, at: Instant): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${COPY} (copy, state, asked_at, until) VALUES (${copy}, 'asked', ${at}, ${until}) ON CONFLICT (copy) DO NOTHING`,
+  );
+
+/** Asked for -> asked for, with one member's lock in the place of the one they gave before. */
+export const chosen = (tx: Transaction, copy: string, member: string, lock: PartLock, at: Instant): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${CHOICE} (copy, member, lock, at) SELECT copy, ${member}, ${lock}, ${at} FROM ${COPY} WHERE copy = ${copy} AND state = 'asked' ON CONFLICT (copy, member) DO UPDATE SET lock = excluded.lock, at = excluded.at`,
+  );
+
+/** The parts are made, or made anew: every page goes, of a making that stands no more and of one that was stopped, so that
+ *  nothing of either is ever given out. */
+export const makingBegun = (tx: Transaction, { copy }: Copy): void =>
+  void runIn(tx, sql`DELETE FROM ${PAGE} WHERE copy = ${copy}`);
+
+/** Keeps one page of the making going on; answers whether the copy is still taken. */
+export const pageMade = (tx: Transaction, of: Copy, part: number, page: number, sealed: Uint8Array): boolean =>
+  runIn(
+    tx,
+    sql`INSERT INTO ${PAGE} (copy, making, part, page, sealed) SELECT copy, making + 1, ${part}, ${page}, ${sealed} FROM ${COPY} WHERE copy = ${of.copy} AND state <> 'done' AND making = ${of.making} RETURNING 1 AS kept`,
+  ).length > 0;
+
+export type Made = {
+  readonly pages: number;
+  readonly locks: readonly PartLock[];
+  readonly expunged: string;
+  /** The members who could see something that is in nobody's part. */
+  readonly stayedOut: readonly string[];
+};
+/** Asked for, or made -> made: the pages kept take the place of those before, all at once. */
+export function made(tx: Transaction, of: Copy, { pages, locks, expunged, stayedOut }: Made, at: Instant): void {
+  const { copy, making } = of;
+  const changed = runIn(
+    tx,
+    sql`UPDATE ${COPY} SET state = 'made', making = ${making + 1}, pages = ${pages}, locks = ${JSON.stringify(locks)}, expunged = ${expunged}, given = ${new Uint8Array(pages * locks.length)}, anew = 0 WHERE copy = ${copy} AND state <> 'done' AND making = ${making} RETURNING 1 AS made`,
+  );
+  if (changed.length === 0) return;
+  const told = JSON.stringify(stayedOut);
+  runIn(
+    tx,
+    sql`DELETE FROM ${STAYED_OUT} WHERE copy = ${copy} AND member NOT IN (SELECT value FROM json_each(${told}))`,
+  );
+  runIn(
+    tx,
+    sql`INSERT INTO ${STAYED_OUT} (copy, member, at) SELECT ${copy}, value, ${at} FROM json_each(${told}) WHERE true ON CONFLICT DO NOTHING`,
+  );
+}
+
+/** Made -> made: a page was given out. Once none is left that never was, `anew` says whether chance has the parts made
+ *  again. */
+export function pageGiven(tx: Transaction, copy: Copy, part: number, page: number, anew: () => boolean): void {
+  const at = part * copy.pages + page;
+  if (copy.given[at] === 1) return;
+  const given = copy.given.slice();
+  given[at] = 1;
+  const isLast = given.every((one) => one === 1);
+  runIn(
+    tx,
+    sql`UPDATE ${COPY} SET given = ${given}, anew = ${isLast && anew() ? 1 : 0} WHERE copy = ${copy.copy} AND making = ${copy.making} AND state = 'made'`,
+  );
+}
+
+/** Asked for, or made -> done with: the locks and the pages go. */
+export function doneWith(tx: Transaction, copy: string): void {
+  runIn(
+    tx,
+    sql`UPDATE ${COPY} SET state = 'done', pages = NULL, locks = NULL, expunged = NULL, given = NULL, anew = 0 WHERE copy = ${copy}`,
+  );
+  runIn(tx, sql`DELETE FROM ${PAGE} WHERE copy = ${copy}`);
+  runIn(tx, sql`DELETE FROM ${CHOICE} WHERE copy = ${copy}`);
+}
+
+// ---- one part, where a copy was put back: closed, open ----
+
+/** Nothing here -> closed, once the copy is said to be put back. */
+export function copyKept(tx: Transaction, copy: string, kind: C.TeamCopyKind, taken: Instant, at: Instant): void {
+  runIn(
+    tx,
+    sql`INSERT INTO ${PUT_BACK} (copy, kind, taken, put_back) VALUES (${copy}, ${kind}, ${taken}, ${at}) ON CONFLICT (copy) DO NOTHING`,
+  );
+}
+/** One sealed page of a part that is to be closed here. */
+export const partPageKept = (
+  tx: Transaction,
+  copy: string,
+  { making, pages, locks }: C.PartsMade,
+  { part, page }: { readonly part: number; readonly page: number },
+  sealed: Uint8Array,
+): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${PART_PAGE} (copy, part, page, making, parts, pages, lock, state, sealed) VALUES (${copy}, ${part}, ${page}, ${making}, ${locks.length}, ${pages}, ${locks[part] ?? null}, 'closed', ${sealed})`,
+  );
+
+/** Closed -> open, for the member whose part it is, once every owner has put back what it holds. Until then nothing here
+ *  says that it was begun, so it is opened again from the start. Its pages wait for chance to take their place. */
+export function partOpened(
+  tx: Transaction,
+  copy: string,
+  part: number,
+  member: string,
+  unread: number,
+  at: Instant,
+): void {
+  runIn(tx, sql`INSERT INTO ${OPENED} (copy, member, at, unread) VALUES (${copy}, ${member}, ${at}, ${unread})`);
+  runIn(tx, sql`UPDATE ${PART_PAGE} SET state = 'opened' WHERE copy = ${copy} AND part = ${part}`);
+}
+/** One page of an opened part is chance from now on. */
+export const pageForgotten = (tx: Transaction, copy: string, part: number, page: number, sealed: Uint8Array): void =>
+  void runIn(
+    tx,
+    sql`UPDATE ${PART_PAGE} SET sealed = ${sealed} WHERE copy = ${copy} AND part = ${part} AND page = ${page} AND state = 'opened'`,
+  );
+/** The opened part stands under a lock that nobody has the opener of, and nothing tells it from one that is closed. */
+export const partForgotten = (tx: Transaction, copy: string, part: number, lock: PartLock): void =>
+  void runIn(
+    tx,
+    sql`UPDATE ${PART_PAGE} SET state = 'closed', lock = ${lock} WHERE copy = ${copy} AND part = ${part} AND state = 'opened'`,
+  );

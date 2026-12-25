@@ -28,14 +28,16 @@
 // in every complete copy alike, by `slice/export`, that something may have stayed out, and nothing here tells them
 // more: no answer to them says who chose, how many did, or that anything did stay out. Every other member is told
 // nothing of a copy here. Where a complete copy was put back, a member who hasn't opened a part of it counts as one who
-// may see something, since nobody can say that they have none.
+// may see something, since nobody can say that they have none. A row that holds nothing beside its own key, as the mark
+// that something was expunged, which every part has, makes nobody one who may see something, and is told to nobody as
+// left out.
 
 // Rule: the states of a copy's parts.
 //
 // | State | From | Then |
 // |---|---|---|
 // | asked for | `askForParts`, once `slice/export` was asked for a complete copy | a member chooses, and may choose again, their last choice counting; at the instant given nobody chooses any more, and the parts are made |
-// | made | the run after that instant | the pages are taken, in any order and again (`partPage`). They are made anew, and what was taken of the earlier ones is taken again, once something held of a source is expunged; and by chance too, one time in two that the last page of a making is first given out, so that a new making tells nobody that something was expunged |
+// | made | the run after that instant | the pages are taken, in any order and again (`partPage`). They are made anew, and what was taken of the earlier ones is taken again, once something held of a source is expunged: from the moment that no page of that making is left that was never given out. And by chance too, one time in two that this moment comes, so that a new making tells nobody that something was expunged |
 // | done with | `endParts`: the copy was completed, or given up, or its time ended | the locks and the pages are gone; what a copy holds is out of reach |
 //
 // And of one part in a Civicsmith where the copy was put back:
@@ -48,25 +50,20 @@
 //
 // Nobody can say which parts are closed for good, being filled with chance, or that something stayed out of all of
 // them. So once any copy was put back, whatever was opened since, members are told that something may be missing
-// (`SourcePartStanding`). All parts of a copy put back go along in a further complete one as they stand, sealed, so
-// that nobody can tell how many were opened. One still closed can be opened there once its member's part of the further
-// copy was, so that what was expunged here meanwhile is known by then; so not by a member who chose no passphrase for
-// that, which the item that asks them to choose tells them beforehand.
+// (`SourcePartStanding`). All parts of a copy put back stay behind in every further copy, of either kind. So whoever
+// hasn't opened theirs opens it here before this Civicsmith is left, and after a further copy is put back members are
+// told that something may be missing, as after every copy.
 
-// On paper alone: `LeavesLocked`, `OwnerLocked` and `TeamCopyKind` are new words of `kernel/store`; that
-// `AwayCredentials` serves for making parts is one of `kernel/credentials`; and what fills `PartLocks` is a new
-// foundation, `found/part-locks`. None is on `main` yet. They land before this contract does, and this paragraph goes
-// then.
-
+import type { PartLock, PartLocks } from "@civicsmith/found-part-locks";
 import type { ActiveMember } from "@civicsmith/intake-inbox";
 import type { ArgumentsMalformed, NotASession } from "@civicsmith/kernel-authority";
 import type { AwayCredentials } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { ActiveMembersReader } from "@civicsmith/kernel-members";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
-  Actor,
   Clock,
   CorpusScope,
   OwnerLocked,
@@ -75,49 +72,45 @@ import type {
   PackageName,
   PackageStore,
   Randomness,
-  TeamCopyKind,
 } from "@civicsmith/kernel-store";
+import { askForParts as askForPartsImpl } from "./src/choosing.ts";
+import {
+  lockMyPart as lockMyPartImpl,
+  openMyPart as openMyPartImpl,
+  partsAsked as partsAskedImpl,
+  SOURCE_PARTS_PACKAGE as SOURCE_PARTS_PACKAGEImpl,
+  sourcePartStanding as sourcePartStandingImpl,
+} from "./src/declare.ts";
+import { PART_BYTES as PART_BYTESImpl } from "./src/form.ts";
+import { endParts as endPartsImpl, partPage as partPageImpl, partsMade as partsMadeImpl } from "./src/giving.ts";
+import { SOURCE_PARTS_ITEMS as SOURCE_PARTS_ITEMSImpl } from "./src/items.ts";
+import { lockedOwners as lockedOwnersImpl, registerLockedOwner as registerLockedOwnerImpl } from "./src/owners.ts";
+import { copyPutBack as copyPutBackImpl, keepPartPage as keepPartPageImpl } from "./src/put-back.ts";
+import { SOURCE_PARTS_READINGS as SOURCE_PARTS_READINGSImpl } from "./src/readings.ts";
+import { startSourceParts as startSourcePartsImpl } from "./src/start.ts";
 
 // ---- binding ----
 
 /** What this package declares to the store, to ops and to the scheduler: its name, the corpus, its tables, no id kind
  *  and its dependencies. Every table is exempt from purge. That a copy was put back here, and of which kind, travels in
- *  every copy; the parts put back travel as they stand, sealed, in a complete one; and who opened one, who chose a
- *  passphrase, the locks, the pages made for a copy and who was told that something stayed out never leave. */
+ *  every copy; and the parts put back, sealed as they are, who opened one, who chose a passphrase, the locks, the pages
+ *  made for a copy and who was told that something stayed out never leave. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:xvmk0h — A source's records are exempt from purge and never leak
-export declare const SOURCE_PARTS_PACKAGE: PackageDeclaration<CorpusScope>;
+export const SOURCE_PARTS_PACKAGE: PackageDeclaration<CorpusScope> = SOURCE_PARTS_PACKAGEImpl;
 
 /** What this package's rows name, for an export, stated for each table whose rows travel: no history, file or text. The
  *  composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const SOURCE_PARTS_READINGS: OwnerReadings;
+export const SOURCE_PARTS_READINGS: OwnerReadings = SOURCE_PARTS_READINGSImpl;
+
+/** The two kinds of copy of a team's record: `complete`, which an administrator signs for; and `reduced`. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export type TeamCopyKind = "complete" | "reduced";
 
 /** This package's handle, given by the composition root to `slice/export` and `slice/restore`, and through which owners
  *  are registered. */
 export type SourceParts = Branded<object, "SourceParts">;
-
-/** What a passphrase was made into in the member's browser for one copy, as text: the public half of a pair of keys
- *  drawn from the passphrase, the copy and the member's handle. Whoever holds it can lock and not open; and can try
- *  whether a passphrase they guess is the one, as whoever holds the copy can. */
-export type PartLock = Branded<string, "PartLock">;
-
-/** The sealing and opening of pages, given at startup by the composition root and done elsewhere, in the runtime's own
- *  cryptography. `lockOf` reads a value from outside as a lock, or answers `null`; `drawn` makes one nobody has the
- *  opener of; `matches` answers the lock that an opener from outside opens, `null` for what is no opener; `seal` seals
- *  a page to a lock, bound to the text given, so that it opens in no other's place; and `open` opens one, answering
- *  `null` where the opener, the text or the page isn't the one. An opener is held for as long as a call takes. */
-// canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-export type PartLocks = {
-  readonly lockOf: (value: unknown) => PartLock | null;
-  readonly drawn: () => Promise<PartLock>;
-  readonly matches: (opener: unknown) => Promise<PartLock | null>;
-  readonly seal: (lock: PartLock, bound: string, page: Uint8Array) => Promise<Uint8Array>;
-  readonly open: (opener: unknown, bound: string, sealed: Uint8Array) => Promise<Uint8Array | null>;
-};
-
-/** Answers every member active on the team now, in order of handle. */
-export type ActiveMembersReader = () => readonly Actor[];
 
 /** What this package is given at startup: its store handle; its holds on ops, the scheduler and the catalog of what is
  *  put before members, bound with `SOURCE_PARTS_ITEMS`; what makes the credential of a member who is away, by which
@@ -142,19 +135,19 @@ export type SourcePartsStart = {
 export type PartsRegistrationRefused = "parts_registration_refused";
 
 /** Takes what this package is given; registers the consumer `source-parts-make`, which makes the parts of each copy
- *  once its instant has come, and makes them anew where something was expunged since, and the producer of
- *  `SOURCE_PARTS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition
+ *  once its instant has come, makes them anew where they are to be, and puts chance in the place of a part that was
+ *  opened; and the producer of `SOURCE_PARTS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition
  *  root, at startup, which then registers each owner (`registerLockedOwner`). A making that is stopped is begun again
  *  from the start, and nothing of the one before is given out. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-export declare const startSourceParts: (
+export const startSourceParts: (
   start: SourcePartsStart,
 ) => Outcome<
   SourceParts,
   PartsRegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startSourcePartsImpl;
 
 /** That package is already registered as an owner. */
 export type LockedOwnerRegistered = "locked_owner_registered";
@@ -163,16 +156,16 @@ export type LockedOwnerRegistered = "locked_owner_registered";
  *  `intake/sources`, then `substrate/people`. What a part holds is put back in that order, so that each finds what it
  *  rests on. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
-export declare const registerLockedOwner: (
+export const registerLockedOwner: (
   parts: SourceParts,
   owner: OwnerLocked<CallContext>,
-) => Outcome<true, LockedOwnerRegistered>;
+) => Outcome<true, LockedOwnerRegistered> = registerLockedOwnerImpl;
 
 /** Takes the handle, and returns the packages registered as owners. `slice/export` begins no complete copy while a
  *  package that declares a table of the class `LeavesLocked` is not among them, since its rows would stay out
  *  unsaid. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const lockedOwners: (parts: SourceParts) => readonly PackageName[];
+export const lockedOwners: (parts: SourceParts) => readonly PackageName[] = lockedOwnersImpl;
 
 // ---- choosing a passphrase ----
 
@@ -181,7 +174,7 @@ export declare const lockedOwners: (parts: SourceParts) => readonly PackageName[
  *  instant that isn't to come is a defect and throws; asked again for the same copy, it changes nothing. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:pg8wrt — Every full export is recorded and every administrator is told
-export declare const askForParts: (parts: SourceParts, copy: Id<string>, until: Instant) => void;
+export const askForParts: (parts: SourceParts, copy: Id<string>, until: Instant) => void = askForPartsImpl;
 
 /** No complete copy of that id is being taken, or the caller may see nothing of a source; the two answer alike. */
 export type CopyNotAsked = "copy_not_asked";
@@ -201,30 +194,30 @@ export type ChoiceAsked = {
 /** Takes nothing, and answers each complete copy whose parts are asked for and not made yet, the first asked first;
  *  none to a member who may see nothing of a source, as though none were asked for (rule: who is told what). Admitted
  *  to a member's session. */
-export declare const partsAsked: Op<
+export const partsAsked: Op<
   Record<never, never>,
   readonly ChoiceAsked[],
   ArgumentsMalformed | NotASession,
   "look"
->;
+> = partsAskedImpl;
 
 /** Takes a copy and the lock that the caller's browser made of the passphrase they chose for it, and keeps the lock in
  *  place of any they gave before, answering how it stands. The passphrase itself is never sent, and nobody can say it
  *  again: whoever loses it can never open their part. Admitted to a session of a member who may see something of a
  *  source. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-export declare const lockMyPart: Op<
+export const lockMyPart: Op<
   { readonly copy: string; readonly lock: string },
   ChoiceAsked,
   ArgumentsMalformed | NotASession | CopyNotAsked | ChoosingEnded | PartLockMalformed,
   "authored"
->;
+> = lockMyPartImpl;
 
 // ---- the parts, as they are carried ----
 
 /** The least length of a part, in bytes: 4 MiB, some thousands of items with their words (rule: how long a part is). */
 // canon:m3nb22 — A count is a disclosure
-export declare const PART_BYTES: 4_194_304;
+export const PART_BYTES: 4_194_304 = PART_BYTESImpl;
 
 /** The parts of a copy as they were made: which making this is, a number that grows with each, and tells nothing by it
  *  (rule: the states of a copy's parts); how many pages every part has (rule: how long a part is); and the locks of the
@@ -237,7 +230,7 @@ export type PartsMade = {
 
 /** Takes the handle and a copy, and returns its parts as they stand, or `null` while they are not made, or are to be
  *  made anew. `slice/export` completes no complete copy whose parts it didn't take whole of the making that stands. */
-export declare const partsMade: (parts: SourceParts, copy: Id<string>) => PartsMade | null;
+export const partsMade: (parts: SourceParts, copy: Id<string>) => PartsMade | null = partsMadeImpl;
 
 /** That making of the parts doesn't stand, or has no such part or page. */
 export type PartPageUnknown = "part_page_unknown";
@@ -245,17 +238,17 @@ export type PartPageUnknown = "part_page_unknown";
 /** Takes the handle, a copy, a making, a part and a page of it by their numbers from 0, and returns the page, sealed.
  *  The same page is always the same bytes. */
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
-export declare const partPage: (
+export const partPage: (
   parts: SourceParts,
   copy: Id<string>,
   making: number,
   part: number,
   page: number,
-) => Outcome<Uint8Array, PartPageUnknown>;
+) => Outcome<Uint8Array, PartPageUnknown> = partPageImpl;
 
 /** Takes the handle and a copy, and lets go of its locks and pages: the copy was completed, was given up, or can be
  *  taken no longer. One already let go changes nothing. */
-export declare const endParts: (parts: SourceParts, copy: Id<string>) => void;
+export const endParts: (parts: SourceParts, copy: Id<string>) => void = endPartsImpl;
 
 // ---- a copy put back ----
 
@@ -263,19 +256,20 @@ export declare const endParts: (parts: SourceParts, copy: Id<string>) => void;
  *  the same again changes nothing. Called by `slice/restore` for each page of a complete copy, after it checked the
  *  page against the copy's manifest. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
-export declare const keepPartPage: (
+export const keepPartPage: (
   parts: SourceParts,
   copy: Id<string>,
   made: PartsMade,
   at: { readonly part: number; readonly page: number },
   sealed: Uint8Array,
-) => void;
+) => void = keepPartPageImpl;
 
 /** Takes the handle, a copy, its kind and when it was taken, and records that it was put back here; its parts are
  *  closed from then on. Called by `slice/restore` as it completes, for either kind, with `reduced` for a copy that says
  *  no kind. A complete copy with a page wanting is a defect and throws; the same again changes nothing. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
-export declare const copyPutBack: (parts: SourceParts, copy: Id<string>, kind: TeamCopyKind, taken: Instant) => void;
+export const copyPutBack: (parts: SourceParts, copy: Id<string>, kind: TeamCopyKind, taken: Instant) => void =
+  copyPutBackImpl;
 
 /** How the source part of this team's copies stands: each copy the record has been through, the latest first, its kind,
  *  when it was taken and put back, and when the caller opened their part of it, `null` where they haven't, whether or
@@ -296,12 +290,12 @@ export type SourcePartStanding = {
  *  gave a document, or records a consent, says that earlier withdrawals may be missing and are to be recorded again
  *  first; and that a source from before may not be known by their secret. Admitted to a member's session. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
-export declare const sourcePartStanding: Op<
+export const sourcePartStanding: Op<
   Record<never, never>,
   SourcePartStanding,
   ArgumentsMalformed | NotASession,
   "look"
->;
+> = sourcePartStandingImpl;
 
 /** The opener opens no part of that copy that is the caller's: the passphrase isn't the one, they never chose one,
  *  their part of a later copy it came along with isn't open, or no such copy was put back here. All answer alike. */
@@ -316,12 +310,12 @@ export type PartNotOpened = "part_not_opened";
  *  (`WITHDRAWAL_ITEMS`). Admitted to a member's own session. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-export declare const openMyPart: Op<
+export const openMyPart: Op<
   { readonly copy: string; readonly opener: string },
   { readonly copy: Id<string>; readonly opened: Instant; readonly unread: number },
   ArgumentsMalformed | NotASession | PartNotOpened,
   "authored"
->;
+> = openMyPartImpl;
 
 // ---- what members are told ----
 
@@ -339,4 +333,4 @@ export type StayedOutCode = "stayed_out_of_copy";
  *  each member who could see something that is in nobody's part as the parts were made. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:pg8wrt — Every full export is recorded and every administrator is told
-export declare const SOURCE_PARTS_ITEMS: readonly [ItemKind<ChooseByCode>, ItemKind<StayedOutCode>];
+export const SOURCE_PARTS_ITEMS: readonly [ItemKind<ChooseByCode>, ItemKind<StayedOutCode>] = SOURCE_PARTS_ITEMSImpl;

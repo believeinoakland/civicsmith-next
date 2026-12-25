@@ -40,7 +40,8 @@ export function aboutRead(about: string | null): Sent | null {
   }
 }
 
-/** Binds the two kinds of inbox item. Every member sees both; a member may discard only what claims no standing. */
+/** Binds the two kinds of inbox item. Every member sees both, and so does the part of a team's copy that is made for one
+ *  who is away; a member may discard only what claims no standing. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export function bindInbox(
   state: DocketState,
@@ -48,7 +49,7 @@ export function bindInbox(
   const spec = {
     bounds: SUBMISSION_BOUNDS,
     bytesMax: SUBMISSION_BYTES_MAX,
-    seen: (ctx: CallContext) => isSession(ctx),
+    seen: (ctx: CallContext) => isSession(ctx) || (ctx.class === "interface" && ctx.away),
   };
   const claimed = bindInboxKind(state.given.inbox, { ...spec, name: CLAIMED, discardable: false });
   if (!claimed.ok) return claimed;
