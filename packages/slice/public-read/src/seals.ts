@@ -115,7 +115,7 @@ export function openingWithheldBy(kernel: Kernel, { at, records }: Opened, editi
 }
 
 /** The docket entry that deleted the edition an opening was made for, or `null` where that stands. */
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export const openingDeletedBy = (kernel: Kernel, { at }: Opened): EntryRef | null => {
   const { document } = must(publishedEdition(kernel.start.publication, at), "an edition opened for");
   return document.shown === "deleted" ? document.by : null;

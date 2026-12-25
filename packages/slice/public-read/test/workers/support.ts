@@ -1,19 +1,9 @@
 // Helpers shared by the cases run in workerd: the public door started over the case's own object beside the published
 // record it reads, as the composition root starts both, with a pretended domain and pretended openings; a sound case
-// and its files; owners' throwaway keys, whose signatures are made as `ssh-keygen` makes them; and the steps by which an
-// act is published.
+// and its files; owners' throwaway keys; and the acts an owner publishes with them.
 import assert from "node:assert/strict";
 import { contentAddress, readExtent } from "@civicsmith/found-passages";
-import {
-  caseRatifyStatement,
-  docketStatement,
-  NS_DOCKET,
-  NS_RATIFY,
-  normalizeKey,
-  ratifyStatement,
-  type SshPublicKey,
-  sha256Hex,
-} from "@civicsmith/found-signatures";
+import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Fetching, PublicAddress, Service } from "@civicsmith/intake-fetch";
 import { CREDENTIALS_PACKAGE, keyStanding } from "@civicsmith/kernel-credentials";
 import {
@@ -69,44 +59,35 @@ import {
   type FindingRole,
   lensFingerprint,
   type Sentence,
-  writeCaseDocument,
   writeFinding,
 } from "@civicsmith/slice-case-document";
 import { type CaseLeg, type ChainFinding, type CitedPassage, type Material } from "@civicsmith/slice-case-facts";
 import type { Network, OpeningMade, OpeningPosition } from "@civicsmith/slice-network";
-import {
-  appendDocketEntry,
-  type CapturedAsSent,
-  type ClearedEntry,
-  clearEntry,
-  DOCKET_FORMAT,
-  type DocketEntry,
-  type EntryBody,
-  type EntryCapture,
-  nextDocketEntry,
-  type OrderedPart,
-  readyEntry,
-  verifyDocketEntry,
-  writeDocketEntry,
+import type {
+  CapturedAsSent,
+  DocketEntry,
+  EntryBody,
+  EntryCapture,
+  OrderEffect,
+  OrderedPart,
+  PublicDocket,
 } from "@civicsmith/slice-public-docket";
-import {
-  type ClearedEdition,
-  carryFile,
-  clearEdition,
-  drawCaseId,
-  filesOwed,
-  nextEdition,
-  PUBLICATION_PACKAGE,
-  type Publication,
-  type PublishedReceipt,
-  publishEdition,
-  readyEdition,
-  type SignedEdition,
-  startPublication,
-  verifyEdition,
-} from "@civicsmith/slice-publication";
+import { drawCaseId, nextEdition, type Publication, type PublishedReceipt } from "@civicsmith/slice-publication";
 import { type Opening, SEAL_DEPTH, SEAL_FORMAT, weekOf, writeOpening } from "@civicsmith/slice-seal-format";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { startPublishedFamily } from "@civicsmith/world-published";
+import {
+  carry as carryFor,
+  clearingEdition,
+  held,
+  type Key,
+  newKey,
+  nextEntry,
+  type Publishing,
+  placeEntry,
+  publishCase,
+  type Signer,
+} from "@civicsmith/world-published/publishers";
 import {
   type CheckerBuild,
   openPublic,
@@ -121,6 +102,8 @@ import {
 import type { Outside } from "../../src/outside.ts";
 import { startWith } from "../../src/start.ts";
 
+export { bytesOf, held } from "@civicsmith/world-published/publishers";
+
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
   if (!outcome.ok) assert.fail(`refused with ${JSON.stringify(outcome)}`);
   return outcome.value;
@@ -131,71 +114,12 @@ export function refused(outcome: Outcome<unknown, string, object>, code: string,
   assert.deepEqual(outcome.ok ? { ok: true } : { ...outcome }, { ok: false, code, ...detail }, label);
 }
 
-// ---- keys ----
-
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
-const joined = (...all: readonly Uint8Array[]): Uint8Array => new Uint8Array(all.flatMap((one) => [...one]));
-const u32 = (n: number): Uint8Array => new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
-const field = (given: string | Uint8Array): Uint8Array => {
-  const its = typeof given === "string" ? bytes(given) : given;
-  return joined(u32(its.length), its);
-};
-const base64 = (given: Uint8Array): string => btoa(String.fromCharCode(...given));
-
-export type Key = { readonly key: SshPublicKey; readonly wire: Uint8Array; readonly priv: CryptoKey };
-
-export async function newKey(): Promise<Key> {
-  const pair = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"])) as CryptoKeyPair;
-  const raw = new Uint8Array((await crypto.subtle.exportKey("raw", pair.publicKey)) as ArrayBuffer);
-  const wire = joined(field("ssh-ed25519"), field(raw));
-  const key = normalizeKey(base64(wire));
-  assert.ok(key !== null);
-  return { key, wire, priv: pair.privateKey };
-}
-
-/** An armored SSHSIG over a message, field by field as PROTOCOL.sshsig says. */
-export async function sign(by: Key, namespace: string, message: Uint8Array): Promise<string> {
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-512", message));
-  const over = joined(bytes("SSHSIG"), field(namespace), field(""), field("sha512"), field(hash));
-  const signature = new Uint8Array(await crypto.subtle.sign("Ed25519", by.priv, over));
-  const blob = joined(
-    bytes("SSHSIG"),
-    u32(1),
-    field(by.wire),
-    field(namespace),
-    field(""),
-    field("sha512"),
-    field(joined(field("ssh-ed25519"), field(signature))),
-  );
-  return `-----BEGIN SSH SIGNATURE-----\n${base64(blob).replace(/(.{70})/g, "$1\n")}\n-----END SSH SIGNATURE-----\n`;
-}
-
-const overDigest = (digest: string) => {
-  const read = sha256Hex(digest);
-  assert.ok(read !== null);
-  return read;
-};
-
-// ---- the files of a case ----
-
-const FILES = new Map<Sha256Hex, Uint8Array>();
-
-/** The digest of a file of these words, whose bytes `carry` then finds. */
-export function held(text: string): Sha256Hex {
-  const its = bytes(text);
-  const digest = sha256(its);
-  FILES.set(digest, its);
-  return digest;
-}
-export const bytesOf = (digest: Sha256Hex): Uint8Array => {
-  const found = FILES.get(digest);
-  assert.ok(found !== undefined, "a file of no fixture");
-  return found;
-};
 
 // ---- a sound case ----
 
 export const id = <P extends string>(text: string) => text as Id<P>;
+const TEAM = "harbor-watch" as TeamSlug;
 export const PROJECT = id<string>("PROJ-2026-4k7m2p9qa3xtn6bw");
 export const OTHER_PROJECT = id<string>("PROJ-2026-0c0c0c0c0c0c0c0c");
 export const LEASE_Q = id<"INQ">("INQ-2026-0001-harbor-lease");
@@ -353,7 +277,7 @@ export function caseOf(
     format: CASE_FORMAT,
     language: "en",
     method: { grading: "civicsmith-grading/1", checks: CHECKS_VERSION },
-    team: { slug: "harbor-watch" as TeamSlug, address: "https://example.org/harbor-watch" },
+    team: { slug: TEAM, address: "https://example.org/harbor-watch" },
     case: of,
     edition: 1,
     project: PROJECT,
@@ -444,6 +368,7 @@ export type World = {
   readonly clock: TestClock;
   readonly store: Store;
   readonly publication: Publication;
+  readonly docket: PublicDocket;
   readonly publicRead: PublicRead;
   readonly scheduler: Scheduler;
   readonly reader: ItemReader;
@@ -550,7 +475,7 @@ export async function world(
     },
   };
   const now: World["now"] = {
-    team: "harbor-watch" as TeamSlug,
+    team: TEAM,
     teamFails: false,
     owners: new Map([
       [PROJECT, [ANA_M, BO_M]],
@@ -632,22 +557,22 @@ export async function world(
       60_000,
     ),
   );
-  const publication = value(
-    startPublication({
-      store: value(bindPackage(store, PUBLICATION_PACKAGE)) as PackageStore,
-      record: value(bindRecordPackage(recordKernel, stores.published, PUBLICATION_PACKAGE, [])),
-      ops: value(bindOpsPackage(ops, PUBLICATION_PACKAGE)),
-      scheduler: value(bindSchedulerPackage(scheduler, PUBLICATION_PACKAGE)),
-      files: value(openFiles(env.FILES, name, "published")),
-      clock,
-      team: () => now.team,
-      displayName: () => "Harbor Watch, as it was",
-      projects: (project) => {
-        const owners = now.owners.get(project);
-        return owners === undefined ? null : { owners };
-      },
+  const { docket, publication } = startPublishedFamily({
+    holds: (of) => ({
+      store: value(bindPackage(store, of)) as PackageStore,
+      ops: value(bindOpsPackage(ops, of)),
+      scheduler: value(bindSchedulerPackage(scheduler, of)),
     }),
-  );
+    recordOf: (of, types) => value(bindRecordPackage(recordKernel, stores.published, of, types)),
+    files: value(openFiles(env.FILES, name, "published")),
+    clock,
+    team: () => now.team,
+    displayName: () => "Harbor Watch, as it was",
+    projects: (project) => {
+      const owners = now.owners.get(project);
+      return owners === undefined ? null : { owners };
+    },
+  });
   const catalog = createItemCatalog();
   const ownersNow = (projects: readonly Id<string>[]): readonly SshPublicKey[] => {
     const members = new Set(projects.flatMap((project) => now.owners.get(project) ?? []));
@@ -660,6 +585,7 @@ export async function world(
     clock,
     items: value(bindItemPackage(catalog, PUBLIC_READ_PACKAGE.name, PUBLIC_READ_ITEMS)),
     publication,
+    docket,
     network: {} as Network,
     team: () => {
       outside.count++;
@@ -693,6 +619,7 @@ export async function world(
     clock,
     store,
     publication,
+    docket,
     publicRead,
     scheduler,
     reader: itemReader(catalog),
@@ -769,7 +696,7 @@ export function opened(w: World, of: Id<"CASE">, records: readonly string[], par
     format: SEAL_FORMAT,
     case: of,
     edition,
-    team: "harbor-watch" as TeamSlug,
+    team: TEAM,
     week,
     part,
     parts: Math.max(part, 1),
@@ -790,45 +717,22 @@ const keyIn = (keys: ReadonlyMap<Actor, Key>, member: Actor): Key => {
 };
 export const keyOf = (w: World, member: Actor): Key => keyIn(w.keys, member);
 
-/** Every signature of an edition, by one member's key. */
-export async function signed(w: World, doc: CaseDocument, by: Actor = ANA_M): Promise<SignedEdition> {
-  const key = keyOf(w, by);
-  const text = writeCaseDocument(doc);
-  const findings = [];
-  for (const one of doc.chain) {
-    const digest = overDigest(sha256(writeFinding(one, doc.format)));
-    findings.push({ finding: one.key, signature: await sign(key, NS_RATIFY, ratifyStatement(one.inquiry, digest)) });
-  }
-  const evidence = [];
-  for (const { sha256: material, document: its } of doc.materials)
-    evidence.push({
-      material,
-      signature: await sign(key, NS_RATIFY, ratifyStatement(its, overDigest(material))),
-    });
-  const statement = caseRatifyStatement(doc.case, doc.edition, overDigest(sha256(text)));
-  return { text, signature: await sign(key, NS_RATIFY, statement), findings, evidence };
-}
+const publishing = ({ docket, publication, clock }: World): Publishing => ({ docket, publication, clock, team: TEAM });
+const signer = (w: World, member: Actor): Signer => ({ ctx: w.ctx, member, key: keyOf(w, member) });
 
 export const now = (w: World): Instant => instantAt(w.clock.now(), "millisecond");
 
 /** Verifies and clears an edition, and answers what clearing it does. */
-export async function clearing(w: World, doc: CaseDocument, by: Actor = ANA_M) {
-  const verified = value(await verifyEdition(w.publication, w.ctx, await signed(w, doc, by), by));
-  return clearEdition(w.publication, verified, { signedAt: now(w), delivered: "by_signer" });
-}
+export const clearing = (w: World, doc: CaseDocument, by: Actor = ANA_M) =>
+  clearingEdition(publishing(w), signer(w, by), doc, now(w));
 
 /** Carries every file an act owes. */
-export async function carry(w: World, crossing: ClearedEdition | ClearedEntry): Promise<void> {
-  for (const { sha256: digest } of filesOwed(crossing))
-    value(await carryFile(w.publication, crossing, digest, bytesOf(digest)));
-}
+export const carry = (w: World, crossing: Parameters<typeof carryFor>[1]): Promise<void> =>
+  carryFor(publishing(w), crossing);
 
 /** Takes an edition through every step. */
-export async function publish(w: World, doc: CaseDocument, by: Actor = ANA_M): Promise<PublishedReceipt> {
-  const cleared = value(await clearing(w, doc, by));
-  await carry(w, cleared);
-  return value(publishEdition(w.publication, value(await readyEdition(w.publication, w.ctx, cleared))));
-}
+export const publish = (w: World, doc: CaseDocument, by: Actor = ANA_M): Promise<PublishedReceipt> =>
+  publishCase(publishing(w), signer(w, by), doc, now(w));
 
 export const newCase = (w: World): Id<"CASE"> => value(drawCaseId(w.publication));
 
@@ -856,7 +760,6 @@ export function revised(
 
 // ---- the docket ----
 
-export const today = (w: World): string => now(w).slice(0, 10);
 export const captured = (text: string, over: Partial<EntryCapture> = {}): CapturedAsSent =>
   ({
     sha256: held(text),
@@ -878,7 +781,7 @@ export const response = (text = REPLY, name = "The Port of Oakland"): EntryBody 
   captured: captured(text),
 });
 export const order = (
-  effect: "remove" | "redact" | "seal",
+  effect: OrderEffect,
   parts: readonly [OrderedPart, ...OrderedPart[]],
   says = "A judge ordered that part of this case be withheld.",
 ): EntryBody => ({
@@ -911,49 +814,21 @@ export const deletion = (reason = "It showed something nobody may hold."): Entry
 });
 export const withdrawal = (reason: string): EntryBody => ({ kind: "withdrawal", shelf: "listed", reason });
 
-/** The next entry of a case's docket. */
-export function entryOf(
-  w: World,
-  of: Id<"CASE">,
-  body: EntryBody,
-  over: Partial<Omit<DocketEntry, "body">> = {},
-): DocketEntry {
-  const { entry, previous } = value(nextDocketEntry(w.publication, of));
-  return {
-    format: DOCKET_FORMAT,
-    team: "harbor-watch" as TeamSlug,
-    case: of,
-    entry,
-    previous,
-    date: today(w),
-    edition: 1,
-    body,
-    ...over,
-  } as DocketEntry;
-}
-
-export async function signedEntry(w: World, entry: DocketEntry, by: Actor = ANA_M) {
-  const text = writeDocketEntry(entry);
-  const statement = docketStatement(entry.case, entry.entry, overDigest(sha256(text)));
-  assert.ok(statement.ok);
-  return { text, signature: await sign(keyOf(w, by), NS_DOCKET, statement.bytes) };
-}
-
-/** Verifies an entry and answers what clearing it does. */
-export async function clearingEntry(w: World, entry: DocketEntry, by: Actor = ANA_M) {
-  const verified = await verifyDocketEntry(w.publication, w.ctx, await signedEntry(w, entry, by), by);
-  return clearEntry(w.publication, value(verified), "by_signer");
-}
+/** The document whose captured copy a body states: one of its own for each file, and none where it states no copy. */
+const broughtBy = (body: EntryBody): Id<string> | null =>
+  "captured" in body && body.captured !== null ? id(`INFO-2026-${body.captured.sha256.slice(0, 16)}`) : null;
 
 /** Takes an entry through every step, and returns its number. */
-export async function place(
+export const place = (
   w: World,
   of: Id<"CASE">,
   body: EntryBody,
   over: Partial<Omit<DocketEntry, "body">> = {},
-): Promise<number> {
-  const cleared = value(await clearingEntry(w, entryOf(w, of, body, over)));
-  await carry(w, cleared);
-  const ready = value(await readyEntry(w.publication, w.ctx, cleared));
-  return value(appendDocketEntry(w.publication, ready)).entry;
+): Promise<number> =>
+  placeEntry(publishing(w), signer(w, ANA_M), nextEntry(publishing(w), of, body, over), { brings: broughtBy(body) });
+
+/** Deletes a case's first edition for an order that names it whole, and returns the number of the entry that does. */
+export async function deleteOrdered(w: World, of: Id<"CASE">): Promise<number> {
+  const entry = await place(w, of, order("delete", [{ part: "edition" }]));
+  return place(w, of, { ...deletion(), ground: { is: "court_order", order: { case: of, entry } } } as EntryBody);
 }

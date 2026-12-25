@@ -6,11 +6,11 @@ import { docketEntryAt, docketOf } from "@civicsmith/slice-public-docket";
 import { carryPart, publishedFileSize } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { fileOf, publish } from "./editions.ts";
+import { publish } from "./editions.ts";
 import {
   DAY,
+  deletionOrdered,
   HOUR,
-  MINUTES,
   OFFICE,
   outcome,
   PAGE,
@@ -43,7 +43,7 @@ async function begun(w: World) {
   assert.equal(placed.state, "going_on");
   return { edition, document, digest: sha256(body), filing, signed, placing: placed.placing };
 }
-const entries = (w: World, of: string) => value(docketOf(w.publication, of as never, null, 50)).items.length;
+const entries = (w: World, of: string) => value(docketOf(w.publicDocket, of as never, null, 50)).items.length;
 const standsOf = async (w: World, of: string, placing: string) =>
   (await w.done("bo", C.placings, { case: of, ...PAGE })).items.find((one) => one.placing === placing)?.stands;
 
@@ -208,7 +208,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = await world(state, env);
       const { edition, filing, placing } = await unmarked(w);
-      const at = value(docketEntryAt(w.publication, edition.case, 1)).publishedAt;
+      const at = value(docketEntryAt(w.publicDocket, edition.case, 1)).publishedAt;
       w.here.revoked.add("bo");
       await w.settle();
       assert.deepEqual(await standsOf(w, edition.case, placing), { is: "placed", at, destroyed: null });
@@ -277,14 +277,14 @@ export const Cases = casesObject({
       await alike(() => w.ask("bo", C.withdrawEditions, left));
       assert.equal(entries(w, other.case), 1);
 
-      const ground = { unlawful: [fileOf(MINUTES)] } as const;
+      const ground = await deletionOrdered(w, third.case);
       const asked: C.DeletionAsked = { place: "deletion", case: third.case, what: { edition: 1 }, ground, reason };
       const { seen } = await w.done("bo", C.beforeDeletion, asked);
       const deleting = { ...(await w.signed(asked)), seen };
       await alike(() => w.ask("bo", C.deleteForCause, deleting));
-      assert.equal(entries(w, third.case), 1);
+      assert.equal(entries(w, third.case), 2, "the order, and one deletion");
       await w.pass(HOUR);
-      assert.deepEqual([entries(w, of), entries(w, other.case), entries(w, third.case)], [1, 1, 1]);
+      assert.deepEqual([entries(w, of), entries(w, other.case), entries(w, third.case)], [1, 1, 2]);
     },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

@@ -26,13 +26,7 @@
       "path": "../../../../intake/gathering"
     },
     {
-      "path": "../../../../intake/inbox"
-    },
-    {
       "path": "../../../../intake/member-sign-ins"
-    },
-    {
-      "path": "../../../../intake/sources"
     },
     {
       "path": "../../../../kernel/credentials"
@@ -48,12 +42,6 @@
     },
     {
       "path": "../../../../slice/looks"
-    },
-    {
-      "path": "../../../../slice/publication"
-    },
-    {
-      "path": "../../../../substrate/analysis"
     },
     {
       "path": "../../../../substrate/calendar"
@@ -80,7 +68,16 @@
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
+      "path": "../../../../../tools/world-analysis"
+    },
+    {
       "path": "../../../../../tools/world-norms"
+    },
+    {
+      "path": "../../../../../tools/world-published"
+    },
+    {
+      "path": "../../../../../tools/world-sources"
     }
   ]
 }

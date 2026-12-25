@@ -1068,6 +1068,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startPublicRead({
       ...holds(PUBLIC_READ_PACKAGE),
       items: itemsOf(PUBLIC_READ_PACKAGE, PUBLIC_READ_ITEMS),
+      docket: publicDocket,
       publication,
       network,
       team,
@@ -1210,10 +1211,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(DOCKET_PACKAGE),
       work: workOf(DOCKET_PACKAGE, [RESPONSE_WORK]),
       items: itemsOf(DOCKET_PACKAGE, DOCKET_ITEMS),
+      inbox,
       sources,
       contents,
       inquiries,
       contradictions,
+      docket: publicDocket,
       publication,
       team,
       today: () => {
@@ -1260,6 +1263,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       work: workOf(CASE_DRAFTS_PACKAGE, [DRAFTING_WORK]),
       items: itemsOf(CASE_DRAFTS_PACKAGE, CASE_DRAFTS_ITEMS),
       capturing,
+      inbox,
       sources,
       inquiries,
       bias,

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { needs } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { type About, newCase, place, publish, seal } from "./editions.ts";
+import { type About, deleteEdition, newCase, publish, seal } from "./editions.ts";
 import {
   type CallerName,
   DUES,
@@ -236,12 +236,7 @@ export const Cases = casesObject({
     const none = await w.done("bo", C.startDraft, { project: TIPS, case: sealed, title: null });
     assert.deepEqual(none.stamps, []);
     const { case: gone } = await publish(w, it, newCase(w), { title: "Another" });
-    await place(w, gone, {
-      kind: "deletion",
-      shelf: "listed",
-      ground: { is: "unlawful_to_hold" },
-      reason: "It carried what may not be held.",
-    });
+    await deleteEdition(w, gone);
     const deleted = await w.done("bo", C.startDraft, { project: TIPS, case: gone, title: "Again" });
     assert.deepEqual(
       deleted.stamps.map((one) => one.part),
