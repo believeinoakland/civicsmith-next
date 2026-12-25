@@ -791,7 +791,7 @@ export declare const DOCKET_ENTRY: ItemKind<DocketEntryCode>;
  *  `keepAcceptance` or `withdrawAcceptance` of `slice/import`; by itself once nothing is raised any longer, the
  *  publisher having taken it back or a later check having closed the gap; one that a later check suspended, by the
  *  second act alone or once its finding recreates again. It offers `importFromAddress` for the newer edition. The
- *  members whose own work rests on it are told by `slice/understanding`. */
+ *  members whose own work rests on it are told by `slice/reevaluation`. */
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
