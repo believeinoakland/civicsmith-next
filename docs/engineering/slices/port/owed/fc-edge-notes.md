@@ -7,7 +7,7 @@
 ## Owed by others
 
 - `intake/capture`, then `intake/review` (claude/fc-match-reasons): `cutReviewed` cuts the reason of a match (`corroborateCopy`) through `cutEdgeNotes`, for each document of the cut, whichever side of the match it stands on; the comment on `cutReviewed`, that such a reason stays for now, then goes. The answer it passes on is the one asked of the whole store, which `cutPaidAddress` has already.
-- `intake/review` and `intake/withholding`: other words of a member that the record itself keeps of a document can be such an address and nothing more, and neither `cutArrivals` nor `cutReviewed` reaches one of them: the reason of a move from one state to another, in the document's `state_history` in every version since (`changeState`); the reason of a limit put on it afterward (`restrictBundles`) and of its opening (`releaseRestriction`); the reason of its deletion (`deleteBundle`); the note of a re-evaluation (`recordReevaluation`); and an annotation's text and its answer (`annotate`, `addressAnnotation`). `kernel/record` has no item that cuts them.
+- `intake/review` and `intake/withholding`: other words of a member that the record itself keeps of a document can be such an address and nothing more, and neither `cutArrivals` nor `cutReviewed` reaches one of them: the reason of a move from one state to another, in the document's `state_history` in every version since (`changeState`); the reason of a limit put on it afterward (`restrictBundles`) and of its opening (`releaseRestriction`); the reason of its deletion (`deleteBundle`); the note of a re-evaluation (`recordReevaluation`); and an annotation's text and its answer (`annotate`, `addressAnnotation`). `kernel/record` has no item that cuts them (flaw `n8texng9k`).
 
 ## Must act
 
