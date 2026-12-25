@@ -27,7 +27,7 @@ import type { Who } from "./people-rows.ts";
 export type SourceKey = "state" | "tie" | "claim-a" | "claim-b";
 export type WhomKey = "state" | "tie" | "claim";
 /** The lists of the page that are read a page at a time. */
-export type ListKey = "lines" | "offices" | "events" | "documents" | "naming";
+export type ListKey = "lines" | "offices" | "events" | "documents" | "naming" | "follows";
 
 /** The forms of the page. */
 export type FormKey = "state" | "tie" | "claim" | "alias" | "body" | "register" | "remove";

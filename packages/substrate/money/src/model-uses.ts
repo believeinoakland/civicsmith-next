@@ -91,10 +91,10 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     }),
   },
   money_sets_of: {
-    purpose: "List the sets of money facts that concern a thing, or that a project focuses on.",
-    args: record("Which sets: what they concern or their project, never both.", {
-      concerns: orNull(text("The id of what they concern; null where a project is given.")),
-      focus: orNull(text("The project's id; null where what they concern is given.")),
+    purpose: "List the sets of money facts that concern a thing, that a project focuses on, or that do neither.",
+    args: record("Which sets: what they concern or their project, never both; neither, for those of no project.", {
+      concerns: orNull(text("The id of what they concern; null for none.")),
+      focus: orNull(text("The project's id; null for none.")),
       purpose: orNull(word("The sets' purpose; null for all.", lists.purposes)),
       after,
       limit: limit(500),

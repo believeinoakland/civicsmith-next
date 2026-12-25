@@ -353,6 +353,16 @@ export const Cases = casesObject({
     const upload = captured(w);
     const stated = await wrote(w, recordKnownThrough, { ...args, through: "2026-12-01", source: whole(upload) });
     assert.equal(stated.as, "stated");
+    const days = async () => value(await act(w, readNorm, { norm: n.id })).knownThrough;
+    assert.deepEqual(await days(), [stated, known]);
+    await wrote(w, withdrawFact, { fact: known.id, reason: "The wrong page." });
+    assert.deepEqual(
+      (await days()).map((one) => [one.id, one.withdrawn?.reason ?? null]),
+      [
+        [stated.id, null],
+        [known.id, "The wrong page."],
+      ],
+    );
     const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: whole(upload) } }));
     refusedWith(await act(w, recordKnownThrough, { ...args, norm: cited.id }), "text_not_held");
     refusedWith(await act(w, recordKnownThrough, { ...args, through: "June" }), "date_malformed");

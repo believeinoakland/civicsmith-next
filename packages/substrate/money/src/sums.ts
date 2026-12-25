@@ -69,6 +69,14 @@ export function summableOf(rows: readonly Row[]): Summable {
   return { summable: true, transfersBetweenFunds };
 }
 
+/** Why facts have no sum: none is held, a fact's period is undetermined, they differ on an axis, or their figures
+ *  can't be added. */
+export type SumRefused =
+  | "no_fact_held"
+  | "period_undetermined"
+  | (typeof sumRule)[number][1]
+  | Extract<ReturnType<typeof add>, { readonly ok: false }>["code"];
+
 /** The sum's code `found/calc` names for the first axis the rule refuses on. */
 const codeOf = (axis: SumAxis) => sumRule.find(([field]) => field === axis)?.[1] ?? "sum_mixed_kind";
 
@@ -77,7 +85,7 @@ const codeOf = (axis: SumAxis) => sumRule.find(([field]) => field === axis)?.[1]
  *  longer holds every reading. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:zdtd89 — Each side's sum is computed under the summation rule and never stored, and a refused sum is answered as the refusal
-export function sumOf(rows: readonly Row[]): Outcome<Figure, string> {
+export function sumOf(rows: readonly Row[]): Outcome<Figure, SumRefused> {
   if (rows.length === 0) return { ok: false, code: "no_fact_held" };
   const rule = summableOf(rows);
   if (rule.summable === "undetermined") return { ok: false, code: "period_undetermined" };

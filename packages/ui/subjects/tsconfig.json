@@ -11,13 +11,25 @@
       "path": "../../edge/words"
     },
     {
+      "path": "../../found/calc"
+    },
+    {
       "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../kernel/authority"
     },
     {
       "path": "../../kernel/dimension"
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../slice/content"
     },
     {
       "path": "../../slice/find"
@@ -29,13 +41,28 @@
       "path": "../../slice/registers"
     },
     {
+      "path": "../../substrate/analysis"
+    },
+    {
       "path": "../../substrate/calendar"
+    },
+    {
+      "path": "../../substrate/datasets"
     },
     {
       "path": "../../substrate/entities"
     },
     {
       "path": "../../substrate/judgments"
+    },
+    {
+      "path": "../../substrate/law"
+    },
+    {
+      "path": "../../substrate/money"
+    },
+    {
+      "path": "../../substrate/norm-binding"
     },
     {
       "path": "../../substrate/norms"
@@ -45,6 +72,12 @@
     },
     {
       "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/policies"
+    },
+    {
+      "path": "../../substrate/standards"
     },
     {
       "path": "../../substrate/ties"

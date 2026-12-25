@@ -1,27 +1,42 @@
 // What these screens say and offer, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { evaluate } from "@civicsmith/found-calc";
 import * as capture from "@civicsmith/intake-capture";
+import * as text from "@civicsmith/intake-text";
+import * as authority from "@civicsmith/kernel-authority";
+import * as content from "@civicsmith/slice-content";
 import * as find from "@civicsmith/slice-find";
 import * as following from "@civicsmith/slice-following";
 import * as registers from "@civicsmith/slice-registers";
+import * as analysis from "@civicsmith/substrate-analysis";
 import * as calendar from "@civicsmith/substrate-calendar";
+import * as datasets from "@civicsmith/substrate-datasets";
 import * as entities from "@civicsmith/substrate-entities";
 import * as judgments from "@civicsmith/substrate-judgments";
+import * as law from "@civicsmith/substrate-law";
+import * as money from "@civicsmith/substrate-money";
+import * as binding from "@civicsmith/substrate-norm-binding";
 import * as norms from "@civicsmith/substrate-norms";
 import * as obligations from "@civicsmith/substrate-obligations";
 import * as organisations from "@civicsmith/substrate-organisations";
+import * as policies from "@civicsmith/substrate-policies";
+import * as standards from "@civicsmith/substrate-standards";
 import * as ties from "@civicsmith/substrate-ties";
 import * as time from "@civicsmith/substrate-time";
 import * as traverse from "@civicsmith/substrate-traverse";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
+import { calculation } from "../src/calculation.ts";
+import { numberGiven } from "../src/calculation-forms.ts";
 import { dueDate, windowOf } from "../src/due-date.ts";
+import { moneyTrail } from "../src/money.ts";
 import { OPS } from "../src/ops.ts";
 import { people } from "../src/people.ts";
 import { person } from "../src/person.ts";
 import { heldFor } from "../src/person-stating.ts";
 import { proceeding } from "../src/proceeding.ts";
 import { PARTY_ROLES } from "../src/proceeding-forms.ts";
+import { standard } from "../src/standard.ts";
 import { timeline } from "../src/timeline.ts";
 
 const NOW = Date.parse("2026-12-24T12:00:00.000Z");
@@ -52,6 +67,14 @@ function offered(view: unknown, row = ""): readonly Offered[] {
   const at = view as { readonly is?: string; readonly place?: string; readonly op?: string; readonly options?: object };
   if (at.is === "act") return [{ ...at, row } as unknown as Offered];
   return Object.values(view).flatMap((one) => offered(one, at.is === "placed" ? `${row}/${at.place}` : row));
+}
+
+/** What opens beneath the rows of the tables of a view. */
+function panels(view: unknown): readonly unknown[] {
+  if (typeof view !== "object" || view === null) return [];
+  const at = view as { readonly rows?: readonly unknown[]; readonly panel?: (row: unknown) => unknown };
+  if (typeof at.panel === "function") return (at.rows ?? []).map(at.panel);
+  return Object.values(view).flatMap(panels);
 }
 
 /** What a button of a view does. */
@@ -168,6 +191,25 @@ test("each op is asked for by its own name", () => {
     ...traverse,
     ...entities,
     ...organisations,
+    ...text,
+    ...content,
+    ...authority,
+    ...law,
+    ...policies,
+    ...standards,
+    ...money,
+    ...datasets,
+    ...analysis,
+    ...norms,
+    ...binding,
+    // Two owners give one name to different acts, which these screens hold apart.
+    relationsOf: entities.relationsOf,
+    linesOf: organisations.linesOf,
+    expunge: organisations.expunge,
+    search: find.search,
+    withdrawMoneyFact: money.withdrawFact,
+    withdrawNormFact: norms.withdrawFact,
+    normRelationsOf: norms.relationsOf,
   };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
 });
@@ -1084,4 +1126,822 @@ test("a proceeding entered by its name alone is on the list, and said to have no
   const list = yes(page(CASE));
   const { keys, text } = drawn(proceeding, { readings: { list, facets: yes(page()) } });
   assert.ok(text.includes(CASE.label) && keys.includes("screen.proceeding.no-court"));
+});
+
+// ---- Money trail ----
+
+const PASSAGE = { document: "INFO-1", extent: { kind: "pdf-page", page: 0, ref: "page 1" } };
+const DAY = (value: string) => ({ value, precision: "edtf", zone: "America/Los_Angeles" });
+const figure = (more: object = {}) => ({
+  id: "MNY-1",
+  figure: { value: "310000", sign: "+", precision: "exact", currency: "USD", asRead: "310,000" },
+  kind: "transfer",
+  phase: "actual",
+  stage: "paid",
+  adjusts: null,
+  basis: "accrual",
+  period: { period: DAY("2021-07-01/2022-06-30"), fiscal: { label: "FY2022", body: null } },
+  debtPart: null,
+  payer: { stated: true, entity: null, fund: "ENT-1", account: null, asWritten: null, identifier: null },
+  payee: { stated: false },
+  balanceClass: null,
+  buys: null,
+  concerns: [],
+  source: { passage: PASSAGE },
+  method: "typed",
+  grade: { reading: { scale: "capture", letter: "B" }, parties: null },
+  attestations: [],
+  inquiry: null,
+  by: "mai",
+  at: "2026-10-05T10:00:00.000Z",
+  withdrawn: null,
+  ...more,
+});
+const fact = (more: object = {}) => named({ fact: figure(more), adjustments: [] });
+const trail = (
+  more: Readonly<Record<string, unknown>>,
+  acts: readonly object[],
+  memory: object = {},
+  readings: object = {},
+) =>
+  drawn(moneyTrail, {
+    subject: "MSR-1",
+    memory,
+    readings: {
+      set: yes({
+        given: {
+          id: "MSR-1",
+          purpose: "trail",
+          label: "Sewer fund",
+          focus: null,
+          by: "ana",
+          reason: null,
+          proposed: [],
+          acts,
+          included: acts.filter((one) => (one as { act: string }).act === "include"),
+        },
+        more,
+      }),
+      ...readings,
+    },
+  });
+const included = (id: string, act = "include") => ({
+  fact: id,
+  act,
+  reason: "the one we ask about",
+  by: "ana",
+  at: "",
+});
+
+// canon:cypkr2 — Period, of an amount
+test("a figure whose source names no payee and no day says so, with what would help, and its year is taken for no day", () => {
+  const shown = trail({ "MNY-1": fact() }, [included("MNY-1")]);
+  const { text } = shown;
+  // Why stands in the cell, and what would help beneath the row.
+  const keys = [...shown.keys, ...keysIn(panels(shown.view) as unknown as Parameters<typeof keysIn>[0])];
+  for (const key of ["payee-not-stated", "party-helps", "moved-untold", "moved-helps"])
+    assert.ok(keys.includes(`screen.money.${key}`), key);
+  assert.ok(text.includes("FY2022"));
+  const dated = trail(
+    {
+      "MNY-1": yes({
+        given: { fact: figure({ concerns: ["EVT-1"] }), adjustments: [] },
+        names: {
+          ...NAMES,
+          event: () => ({
+            kind: "transfer",
+            when: { value: "2022-06-30", precision: "day" },
+            putOff: false,
+            participants: [],
+          }),
+        },
+      }),
+    },
+    [included("MNY-1")],
+  );
+  assert.ok(!dated.keys.includes("screen.money.moved-untold"));
+});
+
+// canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
+test("a figure in the trail can be left out, one left out can be put in, and one nobody spoke of either, each with the reason given", () => {
+  const actsFor = (acts: readonly object[], memory: object = {}) =>
+    offered(panels(trail({ "MNY-1": fact() }, acts, memory).view))
+      .filter(({ op }) => op === OPS.actInSet.name)
+      .map(({ options }) => options.args({ reason: "why" }));
+  const asked = (act: string) => ({ set: "MSR-1", fact: "MNY-1", act, reason: "why" });
+  assert.deepEqual(actsFor([included("MNY-1")]), [asked("exclude")]);
+  assert.deepEqual(actsFor([included("MNY-1"), included("MNY-1", "exclude")]), [asked("include")]);
+  assert.deepEqual(actsFor([], { beside: ["MNY-1"] }), [asked("include"), asked("exclude")]);
+});
+
+// canon:9yxrmk — Reconciling, of two readings
+test("two figures compared are told by each thing they differ in, and by nothing where they agree", () => {
+  const compared = (pair: unknown) =>
+    trail(
+      { "MNY-1": fact(), "MNY-2": fact({ id: "MNY-2" }) },
+      [included("MNY-1"), included("MNY-2")],
+      { pair: ["MNY-1", "MNY-2"] },
+      { pair: yes(pair) },
+    ).keys;
+  const differ = compared({ consistent: false, differs: [{ dimension: "basis", a: "budgetary", b: "accrual" }] });
+  assert.ok(differ.includes("money.basis") && differ.includes("money.budgetary"));
+  assert.ok(compared({ consistent: true }).includes("screen.money.compared-agree"));
+  assert.ok(
+    compared({ consistent: "undetermined", periodUndetermined: ["MNY-1"] }).includes("screen.money.compared-period"),
+  );
+});
+
+// canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
+test("what was committed against what was paid is noticed at the level looked at, as a question", () => {
+  const { keys } = drawn(moneyTrail, {
+    subject: "ENT-1",
+    readings: {
+      entity: yes({ ...CLERK, kind: "contract" }),
+      facts: named(page()),
+      sets: yes(page()),
+      checks: yes([
+        {
+          check: "committed_against_paid",
+          noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] },
+        },
+        { check: "signed_against_award", undetermined: "no_award_held" },
+      ]),
+    },
+  });
+  for (const key of ["screen.money.level-meaning", "screen.money.checks-ask", "money.no_award_held"])
+    assert.ok(keys.includes(key), key);
+});
+
+const BEGUN_TRAIL = {
+  id: "MSR-1",
+  label: "Sewer money",
+  by: "ana",
+  at: "2026-10-05T10:00:00.000Z",
+  included: [],
+  purpose: "trail",
+};
+// canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
+test("a trail begun in no project is listed where no project is named", () => {
+  const { keys, text } = drawn(moneyTrail, { readings: { sets: yes(page(BEGUN_TRAIL)) } });
+  assert.ok(keys.includes("screen.money.trails-apart") && text.includes("Sewer money"));
+});
+
+// canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
+test("the trails past the first page are reached by turning the page, and the last page is not said to be all there is", () => {
+  const first = drawn(moneyTrail, { readings: { sets: yes({ items: [BEGUN_TRAIL], next: "MSR-50" }) } });
+  pressed(first.view, "sets-next")({});
+  assert.deepEqual(first.remembered, [{ turnedSets: ["MSR-50"] }]);
+  const asks = moneyTrail.asks(
+    { subject: null, within: null, secret: null } as never,
+    { ...moneyTrail.memory, turnedSets: ["MSR-50"] },
+    null,
+    null,
+    () => NOW,
+  );
+  assert.ok(JSON.stringify(asks.sets).includes('"after":"MSR-50"'));
+  const last = drawn(moneyTrail, { memory: { turnedSets: ["MSR-50"] }, readings: { sets: yes(page()) } });
+  assert.ok(!last.keys.includes("screen.money.no-trails-apart"));
+});
+
+test("whatever was the picture's center stays in it while its own figures are still read, or can't be", () => {
+  const flows = (reading: Reading<never>) =>
+    trail(
+      { "MNY-1": fact() },
+      [included("MNY-1")],
+      { trail: ["ENT-1", "ENT-9"] },
+      { "flow-ENT-1": named(page()), "flow-ENT-9": reading },
+    );
+  assert.ok(flows({ is: "waiting" }).keys.includes("screen.money.graph-reading"));
+  assert.ok(flows(UNREAD).keys.includes("screen.money.graph-unread"));
+});
+
+test("a figure is entered with a side its source doesn't name as not stated, and with no kind or stage chosen for the member", () => {
+  const read = (memory: object, chosen: Readonly<Record<string, string>> = {}) =>
+    trail(
+      {},
+      [],
+      {
+        form: "read",
+        source: { words: "", chosen: { passage: PASSAGE, document: { name: "Report", address: null }, excerpt: null } },
+        ...memory,
+      },
+      { zone: yes("America/Los_Angeles") },
+    )
+      .act(OPS.recordFact)
+      ?.args({
+        typed: (name: string) => ({ "figure-0": "310,000", "fiscal-0": "FY2022", "payer-0": "Sewer Fund" })[name] ?? "",
+        chosen: (name: string) => chosen[name] ?? null,
+        reason: "",
+      }) as Record<string, unknown>;
+  assert.deepEqual(read({}), { missing: "screen.money.kind-needed" });
+  assert.deepEqual(read({ kind: "transfer", phase: "actual" }), { missing: "screen.money.stage-needed" });
+  const sent = read({ kind: "transfer", phase: "adopted" }, { "basis-0": "budgetary" });
+  assert.deepEqual(
+    [sent.payer, sent.payee, sent.stage],
+    [{ stated: true, asWritten: "Sewer Fund" }, { stated: false }, null],
+  );
+});
+
+test("the amounts of a contract chosen in the form are never drawn as those of the contract the page is of", () => {
+  const whom = {
+    ...moneyTrail.memory.whom,
+    contract: { words: "", chosen: { id: "ENT-9", label: "B", kind: "contract" } },
+  };
+  const memory = { ...moneyTrail.memory, form: "checks" as const, whom } as typeof moneyTrail.memory;
+  const asks = moneyTrail.asks({ subject: "ENT-1", within: null, secret: null }, memory, null, null, () => NOW);
+  const { checks, chosenChecks } = JSON.parse(JSON.stringify(asks));
+  assert.deepEqual([checks.request.args, chosenChecks.request.args], [{ contract: "ENT-1" }, { contract: "ENT-9" }]);
+});
+
+// canon:dnfzmn — Funds and accounts are entities with scheme identifiers; a party held only as written joins nothing
+test("two sides that sources write alike are two things of the picture", () => {
+  const paid = (id: string) =>
+    fact({
+      id,
+      payee: { stated: true, entity: null, fund: null, account: null, asWritten: "J. Smith", identifier: null },
+    });
+  const { keys } = trail({ "MNY-1": paid("MNY-1"), "MNY-2": paid("MNY-2") }, [included("MNY-1"), included("MNY-2")]);
+  assert.equal(keys.filter((key) => key === "screen.money.as-written").length, 2);
+});
+
+// canon:dpybr6 — Read just the figures you need, each with its stage and period
+test("a figure that was only committed is not said to lack the day it moved", () => {
+  const { keys } = trail({ "MNY-1": fact({ stage: "encumbered" }) }, [included("MNY-1")]);
+  assert.ok(keys.includes("screen.money.no-money-yet") && !keys.includes("screen.money.moved-untold"));
+});
+
+// canon:3c03sk — Proposal
+test("a figure the assistant proposed for the trail is put in by taking its proposal up", () => {
+  const given = {
+    id: "MSR-1",
+    purpose: "trail",
+    label: "",
+    focus: null,
+    by: "ana",
+    reason: null,
+    acts: [],
+    included: [],
+  };
+  const set = yes({
+    given: { ...given, proposed: [{ proposal: "p1", fact: "MNY-1", at: "" }] },
+    more: { "MNY-1": fact() },
+  });
+  const acts = offered(panels(drawn(moneyTrail, { subject: "MSR-1", readings: { set } }).view));
+  assert.ok(!acts.some(({ op }) => op === OPS.actInSet.name));
+  const [taken] = acts.filter(({ op }) => op === OPS.acceptMoneyProposal.name);
+  assert.deepEqual(taken?.options.args({ reason: "why" }), {
+    proposal: "p1",
+    taken: { uptake: "as_proposed" },
+    reason: "why",
+  });
+});
+
+// ---- Standard ----
+
+const norm = (more: object = {}) => ({
+  id: "STD-1",
+  kind: "standard",
+  citation: "ASTM D6433",
+  issuer: { name: "ASTM International" },
+  held: { state: "text", text: [PASSAGE] },
+  instrument: { key: "astm/d6433" },
+  copy: { declared: "vendor_model", saysOfItself: [], currentThrough: null },
+  period: { start: { stated: false }, end: { stated: false } },
+  supersedes: null,
+  supersededBy: null,
+  reason: "the city says it follows it",
+  notPublic: null,
+  detail: { designation: "D6433", edition: "2023", editionDate: null, access: "paywalled", target: null },
+  passages: [],
+  placeUndetermined: [],
+  ...more,
+});
+const WHOM = { adoptions: [], impositions: [], benchmarks: [], commitments: [] };
+const rule = (more: object = {}, given: object = {}, memory: object = {}, readings: object = {}) =>
+  drawn(standard, {
+    subject: "STD-1",
+    memory,
+    readings: {
+      read: named({ norm: norm(more), portions: [], forces: [], whom: WHOM, knownThrough: [], ...given }),
+      ...readings,
+    },
+  });
+
+// canon:qczjb6 — What members read of a norm
+test("a rule is told by its force, its access, and whether its text is held, cited alone or was looked for in vain", () => {
+  const force = (is: string, detail: unknown = null) => ({
+    id: `NRF-${is}`,
+    path: "3",
+    force: is,
+    cites: PASSAGE,
+    detail,
+    placeUndetermined: [],
+    withdrawn: null,
+  });
+  const told = rule(
+    {},
+    { forces: [force("recommends"), force("discretionary", { holder: "ENT-2", criteria: { stated: false } })] },
+  ).keys;
+  for (const key of ["norms.recommends", "norms.discretionary", "screen.standard.criteria-none", "standards.paywalled"])
+    assert.ok(told.includes(key), key);
+  assert.ok(rule({ held: { state: "cited", citedBy: PASSAGE } }).keys.includes("screen.standard.cited-in"));
+  const sought = rule({
+    held: { state: "not_found", search: { places: ["the city's page"], request: null, answer: null } },
+  });
+  assert.ok(sought.keys.includes("screen.standard.looked-in") && sought.text.includes("the city's page"));
+});
+
+// canon:z17m3g — "In force on this date?" has four answers, each with its reason
+test("whether it was in force on a day is said with its reason, and what can't be told is never taken for no", () => {
+  const on = (answer: string, reason: object) =>
+    rule({}, {}, { day: "2026-10-08" }, { inForce: yes({ given: { answer, reason, version: null }, more: {} }) }).keys;
+  assert.ok(on("undetermined", { boundNotStated: "end" }).includes("screen.standard.end-untold"));
+  assert.ok(on("not_in_force", { excludedBy: "start", boundBy: null }).includes("screen.standard.before-start"));
+  assert.ok(on("overridden", { overriddenBy: { norm: "STD-2", path: "1" } }).includes("screen.standard.overridden-by"));
+  assert.ok(
+    on("in_force", { covered: { start: { stated: false }, end: { stated: false } } }).includes("screen.standard.began"),
+  );
+});
+
+// canon:zpzwpr — A member may record that a held version is known to be in force through a date
+test("each day a rule was recorded as still in force is listed with its source, and names the one an answer rests on", () => {
+  const known = (id: string, withdrawn: object | null) => ({
+    id,
+    norm: "STD-1",
+    through: "2026-10-01",
+    source: PASSAGE,
+    as: "stated",
+    by: "ana",
+    at: "2026-10-05T10:00:00.000Z",
+    reason: "checked that day",
+    placeUndetermined: [],
+    withdrawn,
+  });
+  const inForce = { given: { answer: "in_force", reason: { knownThrough: "NRF-1" }, version: "STD-1" }, more: {} };
+  const { keys, text } = rule(
+    {},
+    { knownThrough: [known("NRF-1", null), known("NRF-2", { reason: "wrong page" })] },
+    { day: "2026-09-08" },
+    { inForce: yes(inForce) },
+  );
+  assert.equal(keys.filter((key) => key === "screen.standard.known-through").length, 2);
+  assert.ok(text.includes("checked that day") && !keys.includes("screen.standard.known-later"));
+});
+
+// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+test("each adoption, imposition and benchmark is listed and can be withdrawn, and one withdrawn is not listed as binding", () => {
+  const by = {
+    body: "ENT-2",
+    cites: PASSAGE,
+    by: "ana",
+    at: "2026-10-05T10:00:00.000Z",
+    reason: "seen",
+    placeUndetermined: [],
+    withdrawn: null,
+  };
+  const whom = {
+    ...WHOM,
+    adoptions: [
+      {
+        ...by,
+        id: "NRF-1",
+        act: { norm: "STD-2" },
+        from: { date: "2023-01-01" },
+        detail: { edition: "2023", mode: "by_reference" },
+      },
+    ],
+    impositions: [{ ...by, id: "NRF-2", by: { norm: "STD-3", path: null }, author: "ana" }],
+    benchmarks: [
+      { ...by, id: "NRF-3" },
+      { ...by, id: "NRF-4", withdrawn: { by: "ana", at: "", reason: "" } },
+    ],
+  };
+  const { view, keys } = rule({}, { whom });
+  const taken = offered(view)
+    .filter(({ op }) => op === OPS.withdrawNormFact.name)
+    .map(({ options }) => (options.args({ reason: "wrong" }) as { fact: string }).fact);
+  assert.deepEqual(taken, ["NRF-1", "NRF-2", "NRF-3"]);
+  assert.ok(keys.includes("norms.benchmark"));
+  assert.ok(rule({}, {}, {}, { referential: links() }).keys.includes("screen.standard.whom-none"));
+});
+
+const links = (...items: readonly object[]) => yes({ given: page(...items), more: {} });
+
+// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+test("nothing is said to bind nobody that a body made, that a law takes in, or whose links could not be read", () => {
+  const none = "screen.standard.whom-none";
+  assert.ok(!rule({ issuer: { entity: "ENT-2" } }, {}, {}, { referential: links() }).keys.includes(none));
+  const taken = {
+    id: "NRF-9",
+    kind: "law_incorporates",
+    from: { norm: "STD-2", path: "3" },
+    to: { norm: "STD-1", path: null },
+    cites: PASSAGE,
+    effective: null,
+    grade: { scale: "connection", letter: "B" },
+    by: "ana",
+    at: "2026-10-05T10:00:00.000Z",
+    reason: "seen",
+    placeUndetermined: [],
+    withdrawn: null,
+  };
+  const { keys } = rule({}, {}, {}, { referential: links(taken) });
+  assert.ok(keys.includes("screen.standard.taken-in") && !keys.includes(none));
+  assert.ok(!rule({}, {}, {}, { referential: UNREAD }).keys.includes(none));
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("the words of a rule that couldn't be read, or are only the beginning of its passage, are said to be so", () => {
+  const read = (words: Reading<never>) =>
+    rule({}, {}, {}, { words: yes({ given: {}, more: { "words 0": words } }) }).keys;
+  assert.ok(read(UNREAD).includes("screen.standard.words-unread"));
+  const unit = (ref: string) => yes({ items: [{ text: "Repair within 24 hours.", place: { kind: "pdf-page", ref } }] });
+  assert.ok(!read(unit("page 1")).includes("screen.standard.words-begin"));
+  assert.ok(read(unit("page 1, first paragraph")).includes("screen.standard.words-begin"));
+});
+
+// canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
+test("a proposed rule is taken up with what it leaves open alone, and one about a rule held says of which, and can be taken up", () => {
+  const proposed = (proposal: object, memory: object = {}) =>
+    drawn(standard, {
+      memory,
+      readings: {
+        list: named(page()),
+        projects: yes([]),
+        proposals: yes({
+          given: page({ id: "p1", proposal, by: "assistant", machine: true, placeUndetermined: [] }),
+          more: { "STD-2": yes(norm({ id: "STD-2", citation: "Municipal Code 4.12" })) },
+        }),
+      },
+    });
+  const rules = {
+    norm: {
+      citation: "Policy 7",
+      kind: "policy",
+      issuer: { name: "City Clerk" },
+      text: [PASSAGE],
+      why: "",
+      project: null,
+    },
+  };
+  const sent = proposed(rules, { proposal: "p1", kind: "policy", held: "text" })
+    .act(OPS.acceptNormsProposal)
+    ?.args({
+      typed: () => "",
+      chosen: (name: string) => (name.includes("copy") ? "undetermined" : null),
+      reason: "why",
+    }) as { readonly declaration: object };
+  for (const key of ["citation", "kind", "issuer", "held"]) assert.ok(!(key in sent.declaration), key);
+  const force = proposed({ force: { norm: "STD-2", path: "3", force: "requires", cites: PASSAGE, why: "" } });
+  assert.ok(force.text.includes("Municipal Code 4.12") && force.keys.includes("norms.requires"));
+  assert.ok(force.acts.includes(OPS.acceptNormsProposal.name));
+});
+
+// canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
+test("a proposed adoption or discretion asks for what its op needs and the proposal doesn't say", () => {
+  const taking = (proposal: object, chosen: object | null, detail: object = {}) =>
+    drawn(standard, {
+      memory: {
+        proposal: "p1",
+        whom: { ...standard.memory.whom, adopt: { words: "", chosen } },
+      },
+      readings: {
+        list: named(page()),
+        projects: yes([]),
+        proposals: yes({
+          given: page({ id: "p1", proposal, by: "ana", machine: false, placeUndetermined: [] }),
+          more: { "STD-1": yes(norm(detail)) },
+        }),
+      },
+    }).act(OPS.acceptNormsProposal);
+  const given = (typed: string, picked: string | null = null) => ({
+    typed: () => typed,
+    chosen: () => picked,
+    reason: "why",
+  });
+  const adoption = (by: object) => ({ adoption: { norm: "STD-1", act: by, cites: PASSAGE, why: "" } });
+  const byRule = taking(adoption({ norm: "STD-2" }), null, { kind: "policy", detail: null });
+  assert.deepEqual(byRule?.args(given("")), { missing: "screen.standard.day-needed" });
+  assert.deepEqual((byRule?.args(given("2024-07-01")) as { declaration: object }).declaration, {
+    body: null,
+    from: { date: "2024-07-01" },
+    detail: null,
+  });
+  const vote = adoption({ event: "EVT-1" });
+  const code = { kind: "standard", detail: { edition: "2021" } };
+  assert.deepEqual(taking(vote, null, code)?.args(given("")), { missing: "screen.standard.body-needed" });
+  const byVote = taking(vote, { id: "ENT-2", label: "City Council", kind: "body" }, code);
+  assert.deepEqual(byVote?.args(given("")), { missing: "screen.standard.mode-needed" });
+  assert.deepEqual((byVote?.args(given("", "by_reference")) as { declaration: object }).declaration, {
+    body: "ENT-2",
+    from: { event: "EVT-1" },
+    detail: { edition: "2021", localAmendments: [], mode: "by_reference" },
+  });
+  const left = { force: { norm: "STD-1", path: "3", force: "discretionary", cites: PASSAGE, why: "" } };
+  assert.deepEqual(taking(left, null)?.args(given("", "none")), { missing: "screen.standard.holder-needed" });
+  const holder = taking(left, { id: "ENT-3", label: "City Clerk", kind: "office" });
+  assert.deepEqual((holder?.args(given("", "cited")) as { declaration: object }).declaration, {
+    detail: { holder: "ENT-3", criteria: [PASSAGE] },
+  });
+});
+
+// canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
+test("a rule is entered as what it is: only a code is called a standard, and access that isn't known is held as not known", () => {
+  const enter = (kind: string) =>
+    drawn(standard, {
+      memory: {
+        kind,
+        held: "cited",
+        source: {
+          ...standard.memory.source,
+          declare: {
+            words: "",
+            chosen: { passage: PASSAGE, document: { name: "Report", address: null }, excerpt: null },
+          },
+        },
+      },
+      readings: { list: named(page()), proposals: yes({ given: page(), more: {} }), projects: yes([]) },
+    }).act(OPS.declareNorm);
+  assert.equal(enter("policy")?.label, "screen.standard.declare");
+  assert.equal(enter("standard")?.label, "screen.standard.declare-standard");
+  const sent = enter("standard")?.args({
+    typed: (name: string) =>
+      name.split("-")[1] === "request" || name.includes("start") || name.includes("end") ? "" : "D6433",
+    chosen: (name: string) => (name.includes("access") ? "unknown" : name.includes("copy") ? "undetermined" : null),
+    reason: "why",
+  }) as { detail: object; held: object; reason: string };
+  assert.deepEqual(sent.detail, {
+    designation: "D6433",
+    edition: "D6433",
+    editionDate: null,
+    access: null,
+    target: null,
+  });
+  assert.deepEqual([sent.held, sent.reason], [{ state: "cited", citedBy: PASSAGE }, "why"]);
+});
+
+// ---- Calculation ----
+
+const EXACT = (value: string) => ({ value, sign: "+", precision: "exact" });
+const worked = (more: object = {}) => ({
+  id: "CALC-1",
+  engine: "recipe",
+  kind: "share",
+  question: "Reports closed within seven days",
+  terms: { counts: "closed within 7 days", population: null, definition: null, measuresOn: null },
+  period: DAY("2024-07-01/2025-06-30"),
+  inputs: [{ name: "rows", ref: { table: "a".repeat(64) }, fingerprint: "" }],
+  recipe: null,
+  methodNote: null,
+  results: {
+    value: { figure: EXACT("0.899224806202") },
+    denominator: EXACT("903"),
+    apart: { undetermined: 0, outOfView: 0, withdrawn: 0 },
+    transfersBetweenFunds: false,
+    trace: [
+      {
+        step: "result",
+        op: "share",
+        inputRows: 903,
+        output: { numerator: EXACT("812"), denominator: EXACT("903"), value: EXACT("0.899224806202") },
+        setAside: [],
+      },
+    ],
+  },
+  computedAt: "2026-10-05T10:00:00.000Z",
+  target: null,
+  grade: { inputs: [], parties: null },
+  passagesUndetermined: [],
+  status: "agrees",
+  accepted: null,
+  by: "ana",
+  ...more,
+});
+const calculated = (more: object = {}, readings: object = {}, memory: object = {}) =>
+  drawn(calculation, { subject: "CALC-1", memory, readings: { read: named(worked(more)), ...readings } });
+
+// canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+test("a share is shown with both counts it was taken from, and one out of none as undetermined", () => {
+  const { text } = calculated();
+  assert.ok(text.includes('"part":"812","whole":"903"') && text.includes("89.9%"));
+  const none = {
+    ...worked().results,
+    trace: [],
+    value: { undetermined: { undetermined: true, why: "division_by_zero" } },
+  };
+  assert.ok(calculated({ results: none }).keys.includes("calc.division_by_zero"));
+});
+
+// canon:07x2fv — The member works it out, with the method shown and the share with its denominator
+test("the choices of the form come to a recipe that counts the rows closed within seven days, out of every row", () => {
+  const columns = [
+    { name: "reported", type: "date" },
+    { name: "closed", type: "date" },
+  ];
+  const table = {
+    key: "a".repeat(64),
+    extent: { whole: "file" },
+    columns,
+    header: [],
+    rows: 3,
+    undetermined: { count: 0, listed: [] },
+    supersededBy: null,
+    by: "ana",
+    at: "2026-10-05T10:00:00.000Z",
+  };
+  const form = drawn(calculation, {
+    subject: `table-${table.key}`,
+    memory: { form: "work", kind: "share", about: "days between", test: "le" },
+    readings: {
+      table: yes({ given: { table, rows: page() }, more: { from: yes(page()) } }),
+      over: yes(page()),
+      zone: yes("America/Los_Angeles"),
+    },
+  });
+  const sent = form.act(OPS.createCalculation)?.args({
+    typed: (name: string) => ({ "question-0": "q", "counts-0": "c", "from-0": "2025", "value-0": "7" })[name] ?? "",
+    chosen: (name: string) => ({ "start-0": "reported", "end-0": "closed" })[name] ?? null,
+    reason: "",
+  }) as { readonly recipe: Parameters<typeof evaluate>[0] };
+  const rows = [
+    ["2025-01-01", "2025-01-08"],
+    ["2025-01-01", "2025-01-09"],
+    ["2025-01-01", "2025-01-02"],
+  ].map(([reported = "", closed = ""]) => ({ reported, closed }));
+  const done = evaluate(sent.recipe, { rows: { fields: columns, rows } } as never, {} as never);
+  const last = (
+    done as {
+      readonly trace: readonly { readonly output: { numerator: { value: string }; denominator: { value: string } } }[];
+    }
+  ).trace.at(-1)?.output;
+  assert.deepEqual([last?.numerator.value, last?.denominator.value], ["2", "3"]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a number is read as its column writes figures, and one that could be two numbers is not read", () => {
+  const read = (typed: string) =>
+    (["decimal_point", "decimal_comma", null] as const).map((locale) => numberGiven(typed, locale));
+  assert.deepEqual(read("4,5"), [null, "4.5", "4.5"]);
+  assert.deepEqual(read("1.234,5"), [null, "1234.5", "1234.5"]);
+  assert.deepEqual(read("1,234"), ["1234", "1.234", null]);
+  assert.deepEqual(read("0x10"), [null, null, null]);
+  assert.deepEqual(read("−1234567"), ["-1234567", "-1234567", "-1234567"]);
+});
+
+// canon:55y2x9 — Totals and rankings are calculations naming their quantity, scope and period
+test("a calculation worked out again is held to the same limit, of the same population", () => {
+  const threshold = { norm: "STD-1", path: "3" };
+  const terms = { counts: "closed", population: "every report", definition: "days to close", measuresOn: null };
+  const sent = calculated({ kind: "target", threshold, terms }, { zone: yes("America/Los_Angeles") }, { form: "work" })
+    .act(OPS.createCalculation)
+    ?.args({
+      typed: (name: string) => ({ "question-0": "q", "counts-0": "closed", "from-0": "2025" })[name] ?? "",
+      chosen: () => null,
+      reason: "",
+    }) as { readonly threshold: object; readonly terms: object };
+  assert.deepEqual([sent.threshold, sent.terms], [threshold, terms]);
+});
+
+test("a result in a list has what it was taken from, and says where something under it changed", () => {
+  const { text, keys } = drawn(calculation, {
+    subject: `draw-${"b".repeat(64)}`,
+    readings: { over: yes(page(worked({ status: "stale" }))) },
+  });
+  assert.ok(text.includes('"part":"812","whole":"903"') && keys.includes("screen.calculation.status-stale"));
+});
+
+// canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
+test("one form stands open where nothing is named, and cells with no sheet are asked about, never dropped", () => {
+  const begun = (memory: object, readings: object = {}) => drawn(calculation, { memory, readings });
+  assert.deepEqual(
+    [begun({}), begun({ form: "table" }), begun({ form: "workbook" })].map(({ keys }) =>
+      ["screen.calculation.table-says", "screen.calculation.workbook-says"].filter((key) => keys.includes(key)),
+    ),
+    [[], ["screen.calculation.table-says"], ["screen.calculation.workbook-says"]],
+  );
+  const chosen = { passage: PASSAGE, document: { name: "Report", address: null }, excerpt: null };
+  const source = { ...calculation.memory.source, table: { words: "", chosen } };
+  const table = begun(
+    { form: "table", columns: ["id"], source },
+    { chosen: yes({ document: "INFO-1", capture: "c".repeat(64) }) },
+  ).act(OPS.declareTable);
+  const given = (sheet: string) => ({
+    typed: (name: string) => ({ "sheet-0": sheet, "range-0": "A1:F9" })[name] ?? "",
+    chosen: () => "string",
+  });
+  assert.deepEqual(table?.args(given("")), { missing: "screen.calculation.sheet-needed" });
+  assert.deepEqual((table?.args(given("Data")) as { extent: object }).extent, { sheet: "Data", range: "A1:F9" });
+});
+
+// canon:5wzt0c — Items that could not be judged are counted apart by reason, never as no and never as zero
+test("what members could not tell, and where they disagree, is counted apart from yes and no", () => {
+  const estimate = {
+    draw: "b".repeat(64),
+    setSize: 812,
+    drawn: 40,
+    judged: 35,
+    yes: 30,
+    share: "0.857",
+    interval: { confidence: "0.95", low: 560, high: 780, lowShare: "0.69", highShare: "0.95" },
+    apart: { couldNotTell: 3, disagree: 1, notVisited: 1 },
+    inTension: [],
+    assumption: "simple_random_draw",
+    grade: { scale: "testimony", letter: "D", author: "ana" },
+  };
+  const { text, keys } = calculated(
+    { inputs: [{ name: "d", ref: { draw: estimate.draw } }] },
+    { spot: yes({ estimate, visits: [] }) },
+  );
+  for (const [key, count] of [
+    ["yes", 30],
+    ["no", 5],
+    ["unsure", 3],
+    ["disagree", 1],
+  ] as const)
+    assert.ok(new RegExp(`found-${key}","values":\\{"count":${count}\\}`).test(text), key);
+  assert.ok(keys.includes("analysis.simple_random_draw"));
+});
+
+// canon:mhz15q — A spot-check: freeze a set, draw with a recorded seed, visit, and estimate over the visits
+test("a sample is drawn from the set as it is frozen by the same press, with the seed the member wrote", async () => {
+  const draw = calculated(
+    { inputs: [{ name: "m", ref: { moneyFacts: ["MNY-1", "MNY-2"] } }] },
+    {},
+    { form: "draw" },
+  ).act(OPS.recordDraw) as unknown as {
+    args: (given: object) => object;
+    first: (args: object, given: object, send: (op: object, args: object) => Promise<object>) => Promise<object>;
+  };
+  const given = { typed: (name: string) => ({ "n-0": "1", "seed-0": "oct-5", "asked-0": "Was it paid?" })[name] ?? "" };
+  const frozen: object[] = [];
+  const sent = await draw.first(draw.args(given), given, async (_op, args) => {
+    frozen.push(args);
+    return { written: { key: "c".repeat(64) } };
+  });
+  assert.deepEqual(frozen, [{ query: "Reports closed within seven days", ids: ["MNY-1", "MNY-2"], focus: null }]);
+  assert.deepEqual(sent, { set: "c".repeat(64), n: 1, seed: "oct-5", question: "Was it paid?", focus: null });
+});
+
+const book = {
+  calculation: "CALC-1",
+  bindings: [],
+  comparisons: [],
+  lint: [],
+  methodNotes: [],
+  checks: [],
+  grade: { inputs: [] },
+};
+
+// canon:h1g4tx — Members spot-check a sample picked by a recorded random draw
+test("what was drawn is kept with all that drawing it again takes, and a visit is counted by its question, on the day it was", () => {
+  const key = "b".repeat(64);
+  const draw = {
+    key,
+    set: "s",
+    frameHash: "f",
+    frameSize: 812,
+    seed: "oct-5",
+    n: 1,
+    method: "m",
+    sample: ["INFO-7"],
+    question: "Was it repaired?",
+    by: "ana",
+    at: "",
+  };
+  const kept = drawn(calculation, { subject: `draw-${key}`, memory: { draw }, readings: {} });
+  for (const one of ["oct-5", "Was it repaired?", "812", "INFO-7"]) assert.ok(kept.text.includes(one), one);
+  const observedAt = { value: "2026-12-20", precision: "day", zone: "America/Los_Angeles" };
+  const saw = { observation: "OBS-1", observedAt, where: "Elm St", words: "Still there.", withdrawn: null };
+  const visit = drawn(calculation, {
+    subject: `draw-${key}`,
+    memory: { draw, form: "visit", testimony: { id: "OBS-1", observedAt } },
+    readings: { accounts: yes(page(saw)) },
+  });
+  assert.ok(visit.text.split("Was it repaired?").length > kept.text.split("Was it repaired?").length);
+  const sent = visit.act(OPS.recordVisit)?.args({
+    typed: () => "",
+    chosen: (name: string) => (name.startsWith("item") ? "INFO-7" : "no"),
+  });
+  assert.deepEqual(sent, {
+    draw: key,
+    item: "INFO-7",
+    testimony: "OBS-1",
+    finding: "no",
+    exhibits: [],
+    observedAt,
+  });
+});
+
+// canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
+test("the author of a spreadsheet is not offered its check, and another member is", () => {
+  const offers = (by: string) =>
+    calculated({ engine: "workbook", by }, { workbook: named(book) }).keys.includes("screen.calculation.record-check");
+  assert.deepEqual([offers("ana"), offers("mai")], [false, true]);
+});
+
+// canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
+test("a spreadsheet, which its op accepts without working it out again, is not offered to be accepted", () => {
+  const offers = (engine: string) =>
+    calculated({ engine }, { workbook: named(book) }).act(OPS.acceptCalculation) !== undefined;
+  assert.deepEqual([offers("recipe"), offers("workbook")], [true, false]);
 });
