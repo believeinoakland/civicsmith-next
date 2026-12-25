@@ -81,6 +81,10 @@ export const ACCOUNT = table(
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN pays_past_free TEXT`],
   // What opens the account's sign-in for those it is lent to, sealed a second time, to the team.
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN loan_secret TEXT`],
+  // An account holds each trouble its provider was said to have, where it held the last alone.
+  (t) => [
+    sql`UPDATE ${t} SET health = json_array(json_set(health, '$.noted', json_extract(health, '$.since'))) WHERE health IS NOT NULL`,
+  ],
 );
 
 /** Which accounts stand on an owner's list, and in what place; another owner's that left it keeps its row, so that the

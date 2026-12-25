@@ -47,7 +47,8 @@ const isProjectNamed = (state: UseState): boolean =>
   ) !== null;
 
 /** Does away with what names a project that is no more. The calls its account paid for, or that were made in it, stay
- *  as each member's own use. */
+ *  as each member's own use; and the steps stay without its name, since what they took still counts to their plan's free
+ *  amount, and a call reported late to its member. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 function forgetPurged(state: UseState): void {
@@ -57,7 +58,7 @@ function forgetPurged(state: UseState): void {
       // Its question was put to whoever's account; without its project it would read as one administrators may see. A
       // project's own account is only ever asked of questions in that project.
       put(sql`DELETE FROM ${EXPLORE_ASK} WHERE project = ${project}`);
-      put(sql`DELETE FROM ${USE_HOLD} WHERE owner = ${keyOf({ kind: "project", project })}`);
+      put(sql`UPDATE ${USE_HOLD} SET owner = NULL WHERE owner = ${keyOf({ kind: "project", project })}`);
       put(sql`UPDATE ${USE_HOLD} SET project = NULL WHERE project = ${project}`);
     });
   }

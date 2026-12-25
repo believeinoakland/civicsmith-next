@@ -11,7 +11,7 @@ import { askedAs, isAttended } from "./choose.ts";
 import { instantOf } from "./instants.ts";
 import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
 import { accept, refuse } from "./outcome.ts";
-import { ownerOf } from "./owners.ts";
+import { payerOf } from "./owners.ts";
 import { json, jsonOrNull, MACHINE, textOrNull } from "./running.ts";
 import { onPlan } from "./serving.ts";
 import { either, flag, oneOf, orNull, type Read, record, said, text, whole } from "./shapes.ts";
@@ -25,6 +25,7 @@ import { ID_MAX, id } from "./words.ts";
 type Hold = {
   readonly id: C.UseHoldId;
   readonly account: Accounts.AiAccountId;
+  readonly payer: Accounts.AccountOwner | null;
   readonly member: Actor | null;
   readonly madeBy: Actor;
   readonly part: Accounts.WorkToPay["part"];
@@ -46,6 +47,7 @@ function holdOf(state: UseState, id: unknown): Hold | null {
     : {
         id: row.hold as C.UseHoldId,
         account: row.account as Accounts.AiAccountId,
+        payer: payerOf(row.owner),
         member: textOrNull<Actor>(row.member),
         madeBy: row.made_by as Actor,
         part: row.part as Accounts.WorkToPay["part"],
@@ -86,11 +88,16 @@ type Presenting = { readonly by: Actor | "scheduler" | null; readonly isAttended
 /** A step as it stands now: the work it is, and the account that serves it. */
 type Serving = { readonly work: Accounts.WorkToPay; readonly pay: Accounts.AccountToPay };
 
+/** Whose step it is: the member whose act it was, or the one whose own account explores their own question, which is
+ *  counted as nobody's; `null` for no one's. */
+const whoseStep = ({ member, payer }: Hold): Actor | null => member ?? (payer?.kind === "member" ? payer.member : null);
+
 /** Judges again what may have changed since a hold was given. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:50n2r8 — Keep-away binds every account
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:g9d4dd — A member's own subscription serves only that member
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 function stillServes(
   state: UseState,
   { by, isAttended }: Presenting,
@@ -99,8 +106,13 @@ function stillServes(
   const catalog = state.catalog.now();
   const held = openHold(state, id);
   // A session and a run are given nothing for the step of a member they do not act for; the scheduler acts for no one.
-  if (held === null || (by !== "scheduler" && held.member !== null && held.member !== by)) return refuse("hold_absent");
-  const { member, project, part, use } = held;
+  if (held === null) return refuse("hold_absent");
+  const whose = whoseStep(held);
+  if (by !== "scheduler" && whose !== null && whose !== by) return refuse("hold_absent");
+  const { member, payer, project, part, use } = held;
+  // A purged project's account went with it, whether or not its row is cleared yet.
+  if (payer === null || (payer.kind === "project" && state.given.projects(payer.project) === null))
+    return refuse("account_absent");
   const work = { member, project, part, use, unattended: held.isUnattended || !isAttended };
   // The upkeep takes a purged project's name out of the step, and the loan by which it paid went with the project.
   const pay = state.accounts.forWork(held.account, work);
@@ -177,7 +189,7 @@ const opening: Read<C.OpeningSent> = record<C.OpeningSent>({
 const callMade: Read<C.CallMade> = record<C.CallMade>({
   hold: id as Read<C.UseHoldId>,
   call: id,
-  connecting: whole(0),
+  connecting: whole(1),
   at: instant,
   metered,
   cost: orNull(money),
@@ -265,7 +277,7 @@ export function trouble(
   if (held === null) return refuse("hold_absent");
   const told = troubled(given);
   if (told === undefined) throw new TypeError("ai-use: a provider's trouble is not one the contract names");
-  if (whole(0)(connecting) === undefined)
+  if (whole(1)(connecting) === undefined)
     throw new TypeError("ai-use: a provider's trouble is of no connecting of an account's");
   const { account, ai, plan } = held;
   state.write(held.member ?? held.madeBy, ({ tx }) => {
@@ -290,13 +302,15 @@ export function end(state: UseState, hold: C.UseHoldId): void {
 export function costOf(state: UseState, act: string): ReturnType<C.AccountsForWork["costOf"]> {
   const rows = state.rows(
     sql`SELECT c.account AS account, c.ai AS ai, h.owner AS owner, c.member AS member, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, c.cost AS cost, c.currency AS currency, MIN(c.ms) AS first
-      FROM ${AI_CALL} c LEFT JOIN ${USE_HOLD} h ON h.hold = c.hold WHERE c.act = ${String(act)} GROUP BY c.account, c.ai, h.owner, c.member, c.cost, c.currency ORDER BY first, c.account, c.ai`,
+      FROM ${AI_CALL} c JOIN ${USE_HOLD} h ON h.hold = c.hold WHERE c.act = ${String(act)} GROUP BY c.account, c.ai, h.owner, c.member, c.cost, c.currency ORDER BY first, c.account, c.ai`,
   );
-  return totalsOf(rows, (row) => `${row.account} ${row.ai}`).map(({ row, totals }) => ({
-    account: row.account as Accounts.AiAccountId,
-    // The step is gone with a purged project whose account paid for it, and the call made under it is not.
-    payer: row.owner === null ? null : namedTo(state, textOrNull<Actor>(row.member), ownerOf(String(row.owner))),
-    ai: row.ai as Catalog.AiId,
-    totals,
-  }));
+  return totalsOf(rows, (row) => `${row.account} ${row.ai}`).map(({ row, totals }) => {
+    const payer = payerOf(row.owner);
+    return {
+      account: row.account as Accounts.AiAccountId,
+      payer: payer === null ? null : namedTo(state, textOrNull<Actor>(row.member), payer),
+      ai: row.ai as Catalog.AiId,
+      totals,
+    };
+  });
 }

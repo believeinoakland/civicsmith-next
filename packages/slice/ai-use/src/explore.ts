@@ -15,6 +15,7 @@ import { isHidden } from "./owners.ts";
 import { json } from "./running.ts";
 import { isAsked, onPlan, servedBy } from "./serving.ts";
 import { said } from "./shapes.ts";
+import { maySee } from "./standing.ts";
 import type { UseState } from "./state.ts";
 import { EXPLORE_ASK } from "./tables.ts";
 import { ID_MAX } from "./words.ts";
@@ -134,8 +135,8 @@ type AskedToday = {
   readonly estimate: Catalog.Estimate;
   readonly answer: boolean | null;
   readonly act: string | null;
-  /** Whether it is put before the account's owners: a question in a project hidden since is not told to
-   *  administrators, who may not see it. */
+  /** Whether it is put before the account's owners: a question in a project hidden since is told neither to
+   *  administrators nor to a member who is no more in it, who may not see it. A project's owners see their own. */
   readonly isTold: boolean;
 };
 
@@ -156,7 +157,7 @@ export function askedToday(
     estimate: json(row.estimate),
     answer: row.answer === null ? null : Number(row.answer) === 1,
     act: row.act === null ? null : String(row.act),
-    isTold: owner.kind !== "team" || project === null || !isHidden(state, project),
+    isTold: owner.kind === "project" || project === null || maySee(state, askerFor(owner), project),
   };
 }
 

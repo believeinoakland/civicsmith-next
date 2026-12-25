@@ -48,10 +48,11 @@ export const SEEN = table("seen", (t) => [
 
 /** Each step's room on an account: whose work, the AI with the names it answers under and the prices then, the adapter
  *  and the door it was given to ask it by, whether it was chosen with nobody there, by which each call under it is judged
- *  again, and the room held. Kept after it ends, so that a late call is still counted to it. */
+ *  again, and the room held. Kept after it ends, so that a late call is still counted to it. `owner` is `NULL` once it was a
+ *  project that is purged. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 export const USE_HOLD = table("use_hold", (t) => [
-  sql`CREATE TABLE ${t} (hold TEXT PRIMARY KEY, account TEXT NOT NULL, owner TEXT NOT NULL, member TEXT, made_by TEXT NOT NULL, act TEXT NOT NULL, part TEXT NOT NULL, use TEXT NOT NULL, project TEXT, ai TEXT NOT NULL, plan TEXT NOT NULL, names TEXT NOT NULL, prices TEXT, asked_by TEXT NOT NULL, unattended INTEGER NOT NULL, made_ms INTEGER NOT NULL, lapses_ms INTEGER NOT NULL, tokens INTEGER NOT NULL, calls INTEGER NOT NULL, money TEXT, currency TEXT, ended_at TEXT)`,
+  sql`CREATE TABLE ${t} (hold TEXT PRIMARY KEY, account TEXT NOT NULL, owner TEXT, member TEXT, made_by TEXT NOT NULL, act TEXT NOT NULL, part TEXT NOT NULL, use TEXT NOT NULL, project TEXT, ai TEXT NOT NULL, plan TEXT NOT NULL, names TEXT NOT NULL, prices TEXT, asked_by TEXT NOT NULL, unattended INTEGER NOT NULL, made_ms INTEGER NOT NULL, lapses_ms INTEGER NOT NULL, tokens INTEGER NOT NULL, calls INTEGER NOT NULL, money TEXT, currency TEXT, ended_at TEXT)`,
   sql`CREATE INDEX ${t}_by_act ON ${t} (act, made_ms)`,
   sql`CREATE INDEX ${t}_by_account ON ${t} (account, lapses_ms)`,
   sql`CREATE INDEX ${t}_by_work ON ${t} (part, ai, plan, made_ms)`,

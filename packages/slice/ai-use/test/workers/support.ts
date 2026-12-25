@@ -552,10 +552,10 @@ export async function world(
   };
   const choose = async (session: unknown, ask: UseAsked) => seam.choose(await admit(session), ask);
 
-  /** The connecting a call under a hold would present now, as `credential` answers it; 0 for no hold there is. */
+  /** The connecting a call under a hold would present now, as `credential` answers it; 1 where nobody knows. */
   function connecting(hold: UseHoldId): number {
     const account = paying(hold)?.account;
-    return account === undefined ? 0 : (accountsHeld(accounts).latestConnecting(account as AiAccountId) ?? 0);
+    return (account === undefined ? null : accountsHeld(accounts).latestConnecting(account as AiAccountId)) ?? 1;
   }
   /** The account that pays for a hold, and whose it is, as the hold's row has it. */
   function paying(hold: UseHoldId) {

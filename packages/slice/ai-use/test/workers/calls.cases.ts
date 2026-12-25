@@ -11,13 +11,14 @@ import {
   ownersAi,
   reconnectAccount,
   removeAccount,
+  setExploring,
   switchAccount,
 } from "@civicsmith/slice-ai-accounts";
 import { keepFromAi, type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiAttention, markAttentionSeen, myAi, shareCounts } from "../../contract.ts";
 import { adapter, BUILT_IN, CLOUD, dollars, from, KEYS, LARGE, NORTH, SMALL, withAi, withPlan } from "./lists.ts";
-import { at, DAY, HOUR, LIMITS, refusedWith, value, type World, world } from "./support.ts";
+import { actor, at, DAY, HOUR, LIMITS, MINUTE, QUESTION, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -183,6 +184,8 @@ export const Cases = casesObject({
     await w.account(w.fay, OWN);
     await w.done(w.fay, shareCounts, { on: true });
     await w.used(w.fay, "fay");
+    w.pass(777);
+    await w.used(w.fay, "fay");
     w.service.receives = false;
     await w.later(40 * DAY);
     await w.used(w.fay, "fay");
@@ -196,7 +199,7 @@ export const Cases = casesObject({
       one.what === "counts" ? one.counts.map(({ day, calls }) => [day, calls]) : [],
     );
     assert.deepEqual(days, [
-      ["2026-12-22", 1],
+      ["2026-12-22", 2],
       ["2027-01-31", 1],
     ]);
   },
@@ -348,6 +351,34 @@ export const Cases = casesObject({
     assert.deepEqual([next.account, next.movedFrom], [second.account, { account, why: "no_credit" }]);
   },
 
+  // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+  "an empty credit and a provider's limit last as long as they do though the provider was also said to be down since":
+    async (state) => {
+      const w = await world(state);
+      const { account } = await w.account(w.fay, OWN);
+      const { hold } = value(await choose(w));
+      const until = from<never>(at(w.now() + 5 * HOUR));
+      value(w.trouble(hold, { what: "limit", until }));
+      const since = at(w.now());
+      value(w.trouble(hold, { what: "no_credit" }));
+      value(w.trouble(hold, { what: "limit", until: null }));
+      value(w.trouble(hold, { what: "down" }));
+      assert.deepEqual(await w.look(w.fay, aiAttention, {}), [{ about: "no_credit", account, since }]);
+      w.pass(2 * MINUTE);
+      refusedWith(await choose(w), "no_credit");
+      // A call that answered before the credit was found empty again says nothing of it, and does of the limit.
+      const answered = w.made(hold);
+      w.pass(1);
+      value(w.trouble(hold, { what: "no_credit" }));
+      value(w.seam.count(answered));
+      refusedWith(await choose(w), "no_credit");
+      value(w.seam.count(w.made(hold)));
+      value(w.trouble(hold, { what: "limit", until }));
+      value(w.trouble(hold, { what: "down" }));
+      w.pass(2 * MINUTE);
+      assert.equal(refusedWith(await choose(w), "limit_reached").until, until);
+    },
+
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
   "each member goes by one name with a provider, drawn at random and another with another, and work of no one's by none":
     async (state) => {
@@ -437,7 +468,8 @@ export const Cases = casesObject({
       assert.equal((await mine(w))?.health.state, "no_credit");
       value(w.seam.trouble(hold, now.connecting, { what: "credential_refused" }));
       assert.equal((await mine(w))?.connection, "refused");
-      refusedWith(w.seam.count(w.made(hold, { connecting: now.connecting + 1 })), "arguments_malformed");
+      for (const none of [0, now.connecting + 1])
+        refusedWith(w.seam.count(w.made(hold, { connecting: none })), "arguments_malformed");
       assert.throws(() => w.seam.trouble(hold, -1, { what: "down" }), TypeError);
     },
 
@@ -514,10 +546,16 @@ export const Cases = casesObject({
     async (state) => {
       const w = await world(state);
       const ann = await w.member("ann");
-      await w.account(ann, OWN);
-      const { hold } = value(await w.choose(ann, w.asked("ann")));
-      for (const other of [w.fay, await w.assistant(w.fay)])
-        refusedWith(await credential(w, hold, other), "hold_absent");
-      for (const by of [ann, await w.assistant(ann), w.scheduler]) value(await credential(w, hold, by));
+      const { account } = await w.account(ann, OWN);
+      await w.done(ann, setExploring, { account, exploring: "yes" });
+      const question = { question: QUESTION, asker: actor("ann"), project: null } as const;
+      const asked = { account, act: "explore-1", ...question, room: { tokens: 100, calls: 1 } };
+      const exploring = await w.seam.chooseToExplore(await w.admit(w.scheduler), asked);
+      // Her account's exploring of her own question is hers too, though it is counted as nobody's.
+      for (const { hold } of [value(await w.choose(ann, w.asked("ann"))), value(exploring)]) {
+        for (const other of [w.fay, await w.assistant(w.fay)])
+          refusedWith(await credential(w, hold, other), "hold_absent");
+        for (const by of [ann, await w.assistant(ann), w.scheduler]) value(await credential(w, hold, by));
+      }
     },
 });

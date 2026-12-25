@@ -29,7 +29,8 @@ function ownersFor(state: AiState, ctx: CallContext): readonly C.AccountOwner[] 
 function* ofAccount(catalog: Catalog.CatalogNow, held: Account): Generator<AccountWaits> {
   const { account } = held;
   if (held.connection === "refused") yield { about: "reconnect", account, since: held.refusedAt ?? held.connected };
-  if (held.health?.state === "no_credit") yield { about: "no_credit", account, since: held.health.since };
+  const empty = held.health.find(({ state }) => state === "no_credit");
+  if (empty !== undefined) yield { about: "no_credit", account, since: empty.since };
   // One never turned on asks for its warning when it is; one that was serves nothing until the warning is accepted.
   // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
   if (!isWarningAccepted(catalog, held) && (held.warning !== null || held.wasEverOn))

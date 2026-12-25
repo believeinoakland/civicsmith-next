@@ -103,15 +103,16 @@ function linesOf(
   to: Catalog.Day,
 ): readonly C.UseLine[] {
   const { begins, ends } = days.between(from, to);
-  // The two reads differ only in the index each goes by.
+  // The two reads differ only in the index each goes by. A number is bound as a real one, by which the division would
+  // not be whole.
   const rows =
     account !== null
       ? state.rows(
-          sql`SELECT ms / ${QUARTER} AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
+          sql`SELECT ms / CAST(${QUARTER} AS INTEGER) AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
             WHERE account = ${account} AND ms >= ${begins} AND ms < ${ends} GROUP BY quarter, account, member, use, ai, cost, currency ORDER BY quarter, account, member, use, ai`,
         )
       : state.rows(
-          sql`SELECT ms / ${QUARTER} AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
+          sql`SELECT ms / CAST(${QUARTER} AS INTEGER) AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
             WHERE member = ${member} AND ms >= ${begins} AND ms < ${ends} GROUP BY quarter, account, member, use, ai, cost, currency ORDER BY quarter, account, member, use, ai`,
         );
   const placed = new Map<number, Catalog.Day>();

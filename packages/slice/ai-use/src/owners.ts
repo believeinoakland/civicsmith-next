@@ -24,11 +24,14 @@ export type OwnerKey = "team" | `project:${string}` | `member:${string}`;
 export const keyOf = (owner: AccountOwner): OwnerKey =>
   owner.kind === "team" ? "team" : owner.kind === "project" ? `project:${owner.project}` : `member:${owner.member}`;
 
-export function ownerOf(key: string): AccountOwner {
+function ownerOf(key: string): AccountOwner {
   if (key === "team") return { kind: "team" };
   if (key.startsWith("project:")) return { kind: "project", project: key.slice(8) as ProjectId };
   return { kind: "member", member: key.slice(7) as Actor };
 }
+
+/** Who paid for a step, by its row; `null` where it was a project whose name went as it was purged. */
+export const payerOf = (owner: unknown): AccountOwner | null => (owner === null ? null : ownerOf(String(owner)));
 
 export const TEAM: Extract<AccountOwner, { readonly kind: "team" }> = Object.freeze({ kind: "team" });
 export const sameOwner = (a: AccountOwner, b: AccountOwner): boolean => keyOf(a) === keyOf(b);

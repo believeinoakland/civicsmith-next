@@ -17,7 +17,7 @@ import { instantOf } from "./instants.ts";
 import { type Against, against, againstFree, againstLoan, covers } from "./limits.ts";
 import { type Decimal, decimal, isAbove, least, moneyOf, mostFor, plain, ZERO } from "./money.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isActive, isSession, keyOf, ownerOf, placeIn, sameOwner } from "./owners.ts";
+import { isActive, isSession, keyOf, payerOf, placeIn, sameOwner } from "./owners.ts";
 import type { Put } from "./running.ts";
 import { isAsked, onPlan, type ServingAi, servedBy } from "./serving.ts";
 import { flag, said, whole } from "./shapes.ts";
@@ -196,12 +196,15 @@ export function roomFor(
 
 // ---- whose account ----
 
-/** Who was given the act's latest step, where it had one. */
-function stepBefore(state: UseState, act: string): Pick<Accounts.AccountLine, "account" | "owner"> | null {
+/** Who was given the act's latest step, where it had one: its owner is `null` where that was a project since purged. */
+function stepBefore(
+  state: UseState,
+  act: string,
+): { readonly account: Accounts.AiAccountId; readonly owner: Accounts.AccountOwner | null } | null {
   const row = state.row(
     sql`SELECT account, owner FROM ${USE_HOLD} WHERE act = ${act} ORDER BY made_ms DESC, rowid DESC LIMIT 1`,
   );
-  return row === null ? null : { account: row.account as Accounts.AiAccountId, owner: ownerOf(String(row.owner)) };
+  return row === null ? null : { account: row.account as Accounts.AiAccountId, owner: payerOf(row.owner) };
 }
 
 /** What ends the search wherever along the accounts it is met. */
@@ -280,9 +283,9 @@ function decideAmong(
   // Who paid for the act so far, or who pays first where nothing of it was done yet.
   const from = stepBefore(state, work.act) ?? first.line;
   // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
-  if (!sameOwner(owner, from.owner) && !agreed.some((one) => sameOwner(one, owner))) {
+  if ((from.owner === null || !sameOwner(owner, from.owner)) && !agreed.some((one) => sameOwner(one, owner))) {
     // canon:m8v6tg — A refusal never names a project the caller cannot see
-    const payer = namedTo(state, work.member, from.owner);
+    const payer = from.owner === null ? null : namedTo(state, work.member, from.owner);
     return {
       ok: false,
       code: "payer_not_agreed",

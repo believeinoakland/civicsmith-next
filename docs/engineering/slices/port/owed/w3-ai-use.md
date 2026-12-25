@@ -7,7 +7,7 @@
 - `slice/ai-use`: of `OWED.md`, "In its code: `send`, the setting `counts` and the consumer `ai-counts`": it has them, by one consumer, `ai-use-upkeep`, with `shareCounts` and the whole of `AiAttention`; `use_registered` is a code of starting that nobody meets, so it stands in `edge/words`' list of those, beside `accounts_registered`.
 - `slice/ai-use`: of `w3-ai-contracts.md`, "For the builder of `slice/ai-use`" and "Who takes a new handle in its start": `app/plane` starts it last of the three, and `slice/restore`'s whole record binds its tables. `app/plane` gives `accountsForWork` to nobody yet, since `slice/assistant` has no code.
 - `slice/ai-use`: of `w3-ai-accounts.md` and `w3-ai-use-cut.md`, "Owes": every point.
-- `edge/words`: its codes for `slice/ai-use` have a file of their own. The words are unchanged; the keys of what that package answers begin with `ai-use` in place of `ai-accounts`.
+- `edge/words`: its codes for `slice/ai-use` have a file of their own. The words are unchanged but for two of what waits for a caller, `term` and `objection`, which said something false; the keys of what that package answers begin with `ai-use` in place of `ai-accounts`.
 
 ## Must act
 

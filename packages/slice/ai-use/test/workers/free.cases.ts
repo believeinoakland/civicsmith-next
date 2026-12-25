@@ -116,6 +116,31 @@ export const Cases = casesObject({
   },
 
   // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+  // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
+  "what a purged project's account took stays taken of the free amount, and a call of its step under way still counts":
+    async (state) => {
+      const { w, ann } = await given(state);
+      const project = await w.project(ann, "The Harbor");
+      const built = { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD] } as const;
+      await w.account(ann, { kind: "project", project }, built);
+      const { hold } = value(await w.choose(ann, w.asked("ann", { project, act: "one act" })));
+      await w.purge(project);
+      const presents = async () => w.seam.credential(await w.admit(ann), hold, true);
+      refusedWith(await presents(), "account_absent");
+      await w.fire();
+      assert.ok(!w.everything().includes(project));
+      refusedWith(await presents(), "account_absent");
+      refusedWith(await w.choose(ann, w.asked("ann")), "room_taken");
+      for (const _ of ["one", "two"]) value(w.seam.count(w.made(hold)));
+      w.seam.end(hold);
+      refusedWith(await w.choose(ann, w.asked("ann")), "free_amount_used");
+      assert.deepEqual(
+        w.seam.costOf("one act").map(({ payer, totals }) => [payer, totals.calls]),
+        [[null, 2]],
+      );
+    },
+
+  // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
   // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
   "a connection's test stops at the free amount and at its owner's limits as any call does": async (state) => {
     const { w, ann, id } = await given(state);

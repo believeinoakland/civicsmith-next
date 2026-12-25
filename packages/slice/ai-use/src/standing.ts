@@ -34,12 +34,12 @@ export async function actsFor(state: UseState, ctx: CallContext): Promise<Actor 
   return principal === ("team" satisfies ForTeam) ? null : principal;
 }
 
+/** Whether a member may see a project; for `null`, no one member, whether it is hidden from nobody. */
+// canon:m8v6tg — A refusal never names a project the caller cannot see
+export const maySee = (state: UseState, member: Actor | null, project: ProjectId): boolean =>
+  !isHidden(state, project) || (member !== null && state.given.joined(project, member) === true);
+
 /** An owner as a member may be told of one, or `null` where it is a project hidden from them; for no member's work, any
  *  hidden one. */
-// canon:m8v6tg — A refusal never names a project the caller cannot see
 export const namedTo = (state: UseState, member: Actor | null, owner: AccountOwner): AccountOwner | null =>
-  owner.kind !== "project" ||
-  !isHidden(state, owner.project) ||
-  (member !== null && state.given.joined(owner.project, member) === true)
-    ? owner
-    : null;
+  owner.kind !== "project" || maySee(state, member, owner.project) ? owner : null;

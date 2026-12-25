@@ -71,7 +71,8 @@ export async function sendCounts(state: UseState): Promise<void> {
   };
   const counts = state
     .rows(
-      sql`SELECT ai, ms / ${DAY_MS} AS day, COUNT(*) AS calls, SUM(ended = ${"failed"}) AS errors, SUM(ended = ${"refused"}) AS refusals, SUM(other_model) AS others
+      // A number is bound as a real one, by which the division would not be whole.
+      sql`SELECT ai, ms / CAST(${DAY_MS} AS INTEGER) AS day, COUNT(*) AS calls, SUM(ended = ${"failed"}) AS errors, SUM(ended = ${"refused"}) AS refusals, SUM(other_model) AS others
         FROM ${AI_CALL} WHERE ms >= ${from} AND ms < ${ends} GROUP BY ai, day ORDER BY day, ai`,
     )
     .filter((row) => isListed(String(row.ai)))

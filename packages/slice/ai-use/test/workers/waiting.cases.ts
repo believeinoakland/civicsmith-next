@@ -1,6 +1,6 @@
 // What waits for a caller and what they are told once; exploring asked every day; and a purged project's name taken out.
 import assert from "node:assert/strict";
-import { setProjectSight } from "@civicsmith/kernel-authority";
+import { removeParticipant, setProjectSight } from "@civicsmith/kernel-authority";
 import {
   type AccountLimit,
   type AiAccountId,
@@ -153,6 +153,26 @@ export const Cases = casesObject({
       refusedWith(await explore(w, team.account, { project }), "question_hidden");
       refusedWith(await explore(w, harbor.account, { project }), "not_answered");
     },
+
+  // canon:m8v6tg — A refusal never names a project the caller cannot see
+  "a question put on a member's own account is told no more once its project is hidden from them": async (state) => {
+    const w = await world(state);
+    const [ann, bob] = [await w.member("ann"), await w.member("bob")];
+    const project = await w.project(ann, "The Harbor", "hidden");
+    await w.join(project, ann, "bob", bob);
+    const { account } = await w.account(bob, OWN);
+    await setting(w, bob, account, "ask_every_day");
+    refusedWith(await explore(w, account, { asker: actor("bob"), project }), "not_answered");
+    assert.equal((await seen(w, bob))[0]?.about, "exploring");
+    w.pass(MINUTE);
+    await w.done(ann, removeParticipant, { project, member: actor("bob"), comment: null });
+    assert.deepEqual(await seen(w, bob), []);
+    const day = from<never>("2026-12-22");
+    refusedWith(
+      await w.act(bob, answerExploring, { account, question: QUESTION, day, explore: true }),
+      "nothing_asked",
+    );
+  },
 
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   "a limit reached waits until it passes, and an alert is told once to each owner": async (state) => {
