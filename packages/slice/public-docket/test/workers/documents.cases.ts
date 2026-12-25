@@ -33,8 +33,10 @@ import {
   caseId,
   clearing,
   copyDeletion,
+  deleteEdition,
   deletion,
   disclosure,
+  documentDeletion,
   documentOf,
   entryOf,
   file,
@@ -221,21 +223,24 @@ export const Cases = casesObject({
       [["material_unlawful", copy]],
     );
 
-    const whole = { case: ONE, entry: await place(w, ONE, deletion()) };
-    assert.deepEqual(deletionsOf(w.docket, { case: ONE, edition: 1 }), { whole: { by: whole, on: "2026-12-21" } });
-    assert.equal(anyFindingWithheld(w.docket), true);
-    refused(await clearing(w, entryOf(w, ONE, deletion())), "already_deleted");
+    const gone = { case: ONE, entry: await place(w, ONE, documentDeletion(SEALED)) };
+    assert.deepEqual(deletionsOf(w.docket, { case: ONE, edition: 1 }), {
+      whole: null,
+      documents: [{ material: SEALED, by: gone }],
+    });
+    assert.equal(anyFindingWithheld(w.docket), false);
+    refused(await clearing(w, entryOf(w, ONE, documentDeletion(SEALED))), "already_deleted");
     refused(letInAgain(w.docket, copy, CY_M), "signer_not_owner");
     refused(letInAgain(w.docket, { case: TWO, entry }, ANA_M), "entry_unknown");
     for (let i = 0; i < 2; i++) value(letInAgain(w.docket, copy, ANA_M));
-    barred(w, "material_unlawful", whole, "an edition, the copy let in");
+    barred(w, "material_unlawful", gone, "a document, the copy let in");
     assert.deepEqual(
       barsOver(w.docket, carrying(COVERED)).map((one) => [one.code, one.order]),
-      [["material_unlawful", whole]],
+      [["material_unlawful", gone]],
       "the copy it carried",
     );
-    assert.deepEqual([unlawfulOver(w.docket, REPORT), unlawfulOver(w.docket, TWIN)], [whole, whole]);
-    value(letInAgain(w.docket, whole, ANA_M));
+    assert.deepEqual([unlawfulOver(w.docket, REPORT), unlawfulOver(w.docket, TWIN)], [gone, gone]);
+    value(letInAgain(w.docket, gone, ANA_M));
     barred(w, null, null, "all let in");
     assert.equal(unlawfulOver(w.docket, REPORT), null);
   },
@@ -282,6 +287,115 @@ export const Cases = casesObject({
       await place(w, ONE, unseal(by.entry));
       isWithheld(null);
       assert.ok(moved().some(([, of, effect]) => of === TWO && effect === "unseal"));
+    },
+
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+  "a document is deleted from each edition its entry concerns, in each form, and the editions stand": async (state) => {
+    const w = await recorded(state);
+    const material = file("another report");
+    // The first edition carries it whole; the second a copy of its twin, and the archive beside another document.
+    publish(w, ONE, { documents: [{ document: REPORT, material: PLAIN }] });
+    publish(w, ONE, {
+      documents: [
+        { document: TWIN, material: TWIN_SEALED, files: [COVERED] },
+        { document: OTHER, material, files: [material, ARCHIVE] },
+      ],
+    });
+    publish(w, ONE, { documents: [{ document: REPORT, material: SEALED, files: [] }] });
+    publish(w, TWO, { documents: [{ document: REPORT, material: PLAIN }] });
+    w.publishing((tx) => keepBytes(w.docket, tx, [{ document: TWIN, material: TWIN_SEALED, sealed: true }]));
+    const [first, second] = [
+      { case: ONE, edition: 1 },
+      { case: ONE, edition: 2 },
+    ];
+    const through = { edition: { through: 3 } };
+    refused(await clearing(w, entryOf(w, ONE, documentDeletion(material), { edition: 1 })), "material_unknown");
+    refused(await clearing(w, entryOf(w, ONE, documentDeletion(SEALED), { edition: 3 })), "material_unknown");
+    refused(await clearing(w, entryOf(w, ONE, documentDeletion(PLAIN), { edition: { through: 2 } })), "entry_stale");
+
+    const deleting = documentDeletion(PLAIN);
+    assert.deepEqual(value(foreseeEntry(w.docket, entryOf(w, ONE, deleting, through), ANA_M, { brings: null })), {
+      stamps: [first, second],
+      reaches: [],
+      entries: [],
+      otherForms: [TWIN_SEALED, ARCHIVE].map((one) => ({ material: one, part: null, editions: [second], entries: [] })),
+    });
+    w.editions.moves.length = 0;
+    const entry = await place(w, ONE, deleting, through);
+    const by = { case: ONE, entry };
+    const from = [
+      { at: first, material: PLAIN },
+      { at: second, material: TWIN_SEALED },
+      { at: second, material: ARCHIVE },
+    ];
+    const placed = { by, ground: UNLAWFUL, key: w.keys.get(ANA_M)?.key, deletes: "document", from };
+    assert.deepEqual(w.editions.deletions, [placed]);
+    assert.deepEqual(
+      w.editions.moves.map((one) => [one.happened, one.case, "edition" in one ? one.edition : null]),
+      [
+        ["entry_placed", ONE, null],
+        ["document_deleted", ONE, 1],
+        ["document_deleted", ONE, 2],
+      ],
+    );
+    const { deletedBy, stamps } = editionStanding(w.docket, second);
+    assert.equal(deletedBy, null);
+    const said = { is: "document_deleted", entry, ground: "unlawful_to_hold", reason: deleting["reason" as never] };
+    assert.deepEqual(
+      stamps.map(({ at: _, ...stamp }) => stamp),
+      [TWIN_SEALED, ARCHIVE].map((one) => ({ ...said, material: one })),
+    );
+    assert.deepEqual(editionStanding(w.docket, { case: TWO, edition: 1 }).stamps, [], "another case's is its own");
+    refused(await clearing(w, entryOf(w, ONE, deleting, through)), "already_deleted");
+    refused(
+      await clearing(w, entryOf(w, ONE, { kind: "take_back", shelf: "listed", entry, reason: "No." })),
+      "entry_final",
+    );
+
+    // An edition that states another document of an archive alone gives the archive by its digest.
+    publish(w, THREE, { documents: [{ document: OTHER, material, files: [material, ARCHIVE] }] });
+    w.publishing((tx) => keepBytes(w.docket, tx, [{ document: REPORT, material: PLAIN, sealed: false }]));
+    await place(w, THREE, documentDeletion(ARCHIVE));
+    assert.deepEqual(deletionsOf(w.docket, { case: THREE, edition: 1 }).documents, [
+      { material: ARCHIVE, by: { case: THREE, entry: 1 } },
+    ]);
+  },
+
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  "an order is a ground to delete a document it names, on whichever docket, and an edition it names whole alone":
+    async (state) => {
+      const w = await recorded(state);
+      publish(w, ONE, { documents: [{ document: REPORT, material: PLAIN }] });
+      publish(w, TWO, { documents: [{ document: TWIN, material: TWIN_SEALED, files: [COVERED] }] });
+      const by = { case: ONE, entry: await place(w, ONE, order("delete", [{ part: "material", material: PLAIN }])) };
+      const ground = { is: "court_order", order: by } as const;
+      refused(await clearing(w, entryOf(w, ONE, deletion(by))), "order_unmatched");
+      value(await clearing(w, entryOf(w, TWO, documentDeletion(TWIN_SEALED, ground))));
+      value(await clearing(w, entryOf(w, ONE, documentDeletion(PLAIN, ground))));
+      await place(w, ONE, unseal(by.entry));
+      refused(await clearing(w, entryOf(w, ONE, documentDeletion(PLAIN, ground))), "order_unmatched");
+      for (const [effect, part] of [
+        ["seal", { part: "edition" }],
+        ["delete", { part: "file", edition: 1, path: caseFilePath({ is: "original", material: PLAIN }) }],
+      ] as const) {
+        const other = { case: ONE, entry: await place(w, ONE, order(effect, [part])) };
+        refused(await clearing(w, entryOf(w, ONE, deletion(other))), "order_unmatched", {}, part.part);
+      }
+      const whole = { case: ONE, entry: await place(w, ONE, order("delete", [{ part: "edition" }])) };
+      refused(
+        await clearing(w, entryOf(w, ONE, documentDeletion(PLAIN, { is: "court_order", order: whole }))),
+        "order_unmatched",
+      );
+      const gone = { case: ONE, entry: await place(w, ONE, deletion(whole)) };
+      assert.deepEqual(deletionsOf(w.docket, { case: ONE, edition: 1 }), {
+        whole: { by: gone, on: "2026-12-21" },
+        documents: [],
+      });
+      assert.equal(anyFindingWithheld(w.docket), true);
+      refused(await clearing(w, entryOf(w, ONE, deletion(whole))), "already_deleted");
+      refused(await clearing(w, entryOf(w, ONE, documentDeletion(PLAIN))), "material_unknown");
     },
 
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
@@ -339,7 +453,7 @@ export const Cases = casesObject({
       ],
     });
     // One deleted is reached no more, and still names the document.
-    await place(w, TWO, deletion());
+    await deleteEdition(w, TWO);
     const { reaches, otherForms } = foreseen([{ part: "material", material: PLAIN }]);
     assert.deepEqual([reaches, otherForms.map((one) => one.material)], [[one], [SEALED]]);
     const lone = entryOf(w, ONE, withdrawal());
