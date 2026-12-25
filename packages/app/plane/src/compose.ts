@@ -59,6 +59,7 @@ import {
   everyProjectReader,
   hiddenReader,
   joinedReader,
+  joinedSinceReader,
   ownerAdditionBallotsReader,
   ownerlessProjectsReader,
   ownerRemovalBallotsReader,
@@ -540,6 +541,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     everyProject: everyProjectReader(projects),
     activeProject: activeProjectReader(projects),
     joined: joinedReader(projects),
+    joinedSince: joinedSinceReader(projects),
     custody: custodyReader(members),
     fence: projectFence(projects),
     hidden: hiddenReader(projects),
@@ -594,7 +596,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
           AI_PROGRAM_LOAN_PURPOSE,
         ]),
       ),
-      confirmPassword: credentials.confirmPassword,
       reach: {
         keys: fleet.keyholder === null ? null : gatewayKeys(fleet.keyholder),
         programs: fleet.programs,

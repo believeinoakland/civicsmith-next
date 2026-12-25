@@ -623,7 +623,7 @@ export const Cases = casesObject({
     const add = (session: string, account = team.account) => w.act(session, addTeamAccount, { project, account });
     refusedWith(await add(bob), "not_a_participant");
     await w.join(project, ann, "bob", bob);
-    refusedWith(await add(bob), "account_absent");
+    refusedWith(await add(bob), "list_mismatched");
     await w.done(w.fay, openAccount, { account: team.account, to: { projects: true, members: false } });
     value(await add(bob));
     refusedWith(await add(ann), "list_mismatched");

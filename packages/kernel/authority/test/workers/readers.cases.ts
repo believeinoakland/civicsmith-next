@@ -14,6 +14,8 @@ import {
   hiddenReader,
   inviteToProject,
   joinedReader,
+  joinedSinceReader,
+  joinProject,
   lifecycleReader,
   materialForAi,
   ownMatterReader,
@@ -214,6 +216,30 @@ export const Cases = casesObject({
       await w.done("session:fay", reactivateMember, { member: actor("bea") });
       await w.done("session:ann", removeParticipant, { project: hidden, member: actor("bea"), comment: null });
       assert.deepEqual(who(hidden), ["ann"]);
+    },
+
+  // canon:xchknf — A member's position in a project
+  "a member is joined since they last joined: a deactivation is no break, and one who left and is back is joined anew":
+    async (state) => {
+      const { w, hidden } = await team(state);
+      const [project, bea] = [hidden, actor("bea")];
+      const since = () => joinedSinceReader(w.root)(project, bea);
+      const now = () => new Date(w.clock.now()).toISOString();
+      const first = since();
+      assert.notEqual(first, null);
+      w.clock.advance(1000);
+      await w.done("session:fay", deactivateMember, { member: bea, reason: null });
+      assert.equal(since(), null);
+      await w.done("session:fay", reactivateMember, { member: bea });
+      assert.equal(since(), first);
+      await w.done("session:ann", removeParticipant, { project, member: bea, comment: null });
+      assert.equal(since(), null);
+      w.clock.advance(1000);
+      await w.done("session:ann", inviteToProject, { project, member: bea });
+      assert.equal(since(), null, "invited, and not joined");
+      await w.done("session:bea", joinProject, { project });
+      assert.equal(since(), now());
+      assert.equal(joinedSinceReader(w.root)(NOWHERE, bea), null);
     },
 
   // canon:6c8cbn — A project is discoverable or hidden, and nothing else

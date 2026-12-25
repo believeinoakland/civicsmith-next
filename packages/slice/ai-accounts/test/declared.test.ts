@@ -31,13 +31,24 @@ test("a purge clears a project's history and what was lent to it with the projec
   );
 });
 
+const ops = Object.values(contract as Record<string, unknown>).filter(
+  (item): item is Op<unknown, JsonValue, string, "look"> =>
+    typeof item === "object" && item !== null && "description" in item,
+);
+
 test("every op is a member's own session's to call, and no assistant's", () => {
-  const ops = Object.values(contract as Record<string, unknown>).filter(
-    (item): item is Op<unknown, JsonValue, string, "look"> =>
-      typeof item === "object" && item !== null && "description" in item,
-  );
   assert.equal(ops.length, 32);
   for (const op of ops) assert.deepEqual(describeOp(op).classes, ["interface"]);
+});
+
+// canon:7gsw18 — Connect an AI
+test("the acts that connect an account ask for the member's password again, and no other does", () => {
+  const asking = ops.map(describeOp).filter(({ asksPassword }) => asksPassword !== "never");
+  assert.deepEqual(asking.map(({ name, asksPassword }) => [String(name), asksPassword]).sort(), [
+    ["begin_ai_sign_in", "always"],
+    ["connect_ai_account", "always"],
+    ["reconnect_ai_account", "always"],
+  ]);
 });
 
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung

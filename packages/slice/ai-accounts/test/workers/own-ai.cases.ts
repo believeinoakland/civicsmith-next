@@ -150,7 +150,7 @@ export const Cases = casesObject({
     const own = await saved(w);
     const connect = (given: object) =>
       w.act(w.fay, connectAccount, {
-        ...{ owner: { kind: "team" }, plan: own.plan, name: "Again", password: PASSWORD, told: [], limitsTold: LIMITS },
+        ...{ owner: { kind: "team" }, plan: own.plan, name: "Again", told: [], limitsTold: LIMITS },
         given: given as never,
       });
     for (const way of ["key", "key_at_gateway"]) refusedWith(await connect({ way }), "way_not_offered", way);
@@ -177,7 +177,7 @@ export const Cases = casesObject({
       const { account } = await w.account(w.fay, { kind: "team" }, on);
       const keyless = await w.account(w.fay, { kind: "team" }, { ...on, given: { way: "built_in" } });
       const { account: due } = await w.done(ann, connectAccount, {
-        ...{ owner: { kind: "own" }, name: "Ann's", password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS },
+        ...{ owner: { kind: "own" }, name: "Ann's", given: { way: "key" }, limitsTold: LIMITS },
         ...on,
       });
       const test = async (of = account) => w.seam.chooseToTest(await w.admit(w.fay), of);
@@ -196,7 +196,7 @@ export const Cases = casesObject({
       w.keys.set(due.keyDue as string, "k");
       refusedWith(await w.act(ann, confirmKeyEntered, { account: due.account }), "key_not_found");
 
-      const again = { account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+      const again = { account, given: { way: "key" }, limitsTold: LIMITS } as const;
       const { account: entered } = await w.done(w.fay, reconnectAccount, again);
       w.keys.set(entered.keyDue as string, "k");
       await w.done(w.fay, confirmKeyEntered, { account });
@@ -212,7 +212,7 @@ export const Cases = casesObject({
     const named = (gateway: string) => save(w, { gateway: gateway as GatewayProvider }, own.ai);
     value(await named("custom-ours"));
     const { account } = await w.account(w.fay, { kind: "team" }, { plan: own.plan, told: [] });
-    const again = { account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+    const again = { account, given: { way: "key" }, limitsTold: LIMITS } as const;
     const { account: due } = await w.done(w.fay, reconnectAccount, again);
     const { sql } = state.storage;
     sql.exec(
@@ -249,7 +249,7 @@ export const Cases = casesObject({
       { kind: "team" },
       { plan: own.plan, told: [], given: { way: "built_in" } },
     );
-    const given = { password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+    const given = { given: { way: "key" }, limitsTold: LIMITS } as const;
     meanwhile.does = async () => void (await named("custom-others"));
     refusedWith(await w.act(w.fay, reconnectAccount, { account, ...given }), "key_store_unavailable");
     meanwhile.does = async () => void (await named("custom-ours"));
@@ -264,7 +264,7 @@ export const Cases = casesObject({
       const ann = await w.member("ann");
       const own = await saved(w);
       const { account } = await w.account(ann, { kind: "own" }, { plan: own.plan, told: [] });
-      const again = { account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+      const again = { account, given: { way: "key" }, limitsTold: LIMITS } as const;
       const { account: due } = await w.done(ann, reconnectAccount, again);
       assert.equal((await w.done(w.fay, removeOwnAi, { ai: own.ai })).atGateway, "to_be_taken_away");
       // The form open for it still brings one.
@@ -315,7 +315,7 @@ export const Cases = casesObject({
       refusedWith(await test(), "not_connected");
       const told = await w.look(w.fay, aiAttention, {});
       assert.deepEqual(told, [{ about: "reconnect", account, since: at(w.now()) }]);
-      const again = { account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+      const again = { account, given: { way: "key" }, limitsTold: LIMITS } as const;
       const { account: due } = await w.done(w.fay, reconnectAccount, again);
       w.keys.set(due.keyDue as string, "k");
       await w.done(w.fay, confirmKeyEntered, { account });
@@ -357,7 +357,6 @@ export const Cases = casesObject({
         owner: { kind: "own" },
         plan: own.plan,
         name: "n",
-        password: PASSWORD,
         given: { way: "key" },
         told: [],
         limitsTold: LIMITS,
@@ -376,7 +375,7 @@ export const Cases = casesObject({
     const own = await saved(w);
     meanwhile.does = async () => void (await w.done(w.fay, removeOwnAi, { ai: own.ai }));
     const given = { way: "reference", reference: { store: "vault", name: "the key" } } as const;
-    const connect = { owner: { kind: "own" }, plan: own.plan, name: "Mine", password: PASSWORD, given } as const;
+    const connect = { owner: { kind: "own" }, plan: own.plan, name: "Mine", given } as const;
     refusedWith(await w.act(w.fay, connectAccount, { ...connect, told: [], limitsTold: [] }), "plan_unknown");
   },
 });

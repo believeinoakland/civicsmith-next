@@ -11,7 +11,7 @@ import { type Account, type HealthHeld, heldAccount } from "./account.ts";
 import { ruledOutOn } from "./catalog.ts";
 import { askedAs, isAttended } from "./choose.ts";
 import { instantOf } from "./days.ts";
-import { isLentFor, loanTo } from "./loans.ts";
+import { isLentFor, loanTo, settleLoans } from "./loans.ts";
 import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
 import { openingDue, putOpening } from "./openings.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -149,6 +149,7 @@ export async function credential(
 ): Promise<Outcome<C.CallAllowed, CredentialCode, CredentialDetail>> {
   const by = ctx.class === "scheduler" ? "scheduler" : await actsFor(state, ctx);
   const presenting: Presenting = { by, isAttended: isAttended(ctx, present) };
+  await settleLoans(state);
   await state.catalog.ready();
   const first = stillServes(state, presenting, id);
   if (!first.ok) return first;
