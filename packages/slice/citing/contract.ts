@@ -151,20 +151,28 @@ import { acceptOwnVersion as acceptOwnVersionImpl } from "./src/accounts.ts";
 import {
   acceptSuggestedForTeam as acceptSuggestedForTeamImpl,
   acceptSuggestedVersion as acceptSuggestedVersionImpl,
+  adoptNewerCopy as adoptNewerCopyImpl,
+  applyStatement as applyStatementImpl,
   askForVersions as askForVersionsImpl,
   CITING_PACKAGE as CITING_PACKAGEImpl,
   changeLeg as changeLegImpl,
   citeLeg as citeLegImpl,
   clearHunch as clearHunchImpl,
   compareVersionsOf as compareVersionsOfImpl,
+  concludeQuestion as concludeQuestionImpl,
+  divideQuestion as divideQuestionImpl,
   groupLegs as groupLegsImpl,
   hideVersion as hideVersionImpl,
+  keepCited as keepCitedImpl,
   LEGS_MAX as LEGS_MAXImpl,
   moveVersion as moveVersionImpl,
+  narrowerParts as narrowerPartsImpl,
+  narrowLeg as narrowLegImpl,
   openSuggestedVersions as openSuggestedVersionsImpl,
   readVersion as readVersionImpl,
   restoreLeg as restoreLegImpl,
   setAsideSuggestedVersion as setAsideSuggestedVersionImpl,
+  statementsBearing as statementsBearingImpl,
   suggestVersion as suggestVersionImpl,
   VERSION_WORK as VERSION_WORKImpl,
   VERSIONS_MAX as VERSIONS_MAXImpl,
@@ -914,7 +922,7 @@ export const narrowerParts: Op<
   { readonly parts: readonly NarrowerPart[]; readonly truncated: boolean; readonly textRead: boolean },
   ArgumentsMalformed | QuestionUnknown | VersionUnknown | LegUnknown | NoPassage,
   "look"
-> = later("narrowerParts");
+> = narrowerPartsImpl;
 
 /** Takes a question, a leg, where it is, a place strictly inside its passage, and whether something limited is cited
  *  knowingly by the leg, not said where it is left out; and narrows the leg to it. The narrower leg states no letter
@@ -944,7 +952,7 @@ export const narrowLeg: Op<
   | PlaceRefused
   | TextMalformed,
   "authored"
-> = later("narrowLeg");
+> = narrowLegImpl;
 
 // What a pairing of a leg and a newer copy goes through, and one test walks it. There is one for each leg and document,
 // whatever versions hold the leg, and by it `inquiry-newer` works.
@@ -995,7 +1003,7 @@ export const adoptNewerCopy: Op<
   | PlaceRefused
   | TextMalformed,
   "authored"
-> = later("adoptNewerCopy");
+> = adoptNewerCopyImpl;
 
 /** Takes a question, a leg, the newer copy it was offered, and why, or `null`, and records that the leg stays on what it
  *  cites. It closes the notice of that pairing for good. Rung: reversible. */
@@ -1010,7 +1018,7 @@ export const keepCited: Op<
   QuestionWritten,
   ActRefused | LegUnknown | NoPassage | NothingToKeep | TextMalformed,
   "authored"
-> = later("keepCited");
+> = keepCitedImpl;
 
 // ---- bias statements ----
 
@@ -1043,7 +1051,7 @@ export const applyStatement: Op<
   QuestionWritten & { readonly leg: LegShown | null },
   ActRefused | QuestionDivided | LegUnknown | NotConcluded | StatementNotInForce | EffectMalformed,
   "authored"
-> = later("applyStatement");
+> = applyStatementImpl;
 
 /** Takes a question, a version or `null`, and a project or `null` for the team, and answers the statements in force
  *  there that bear on what each leg rests on, with the lens' fingerprint; `null` where no lens is in force. It applies
@@ -1057,7 +1065,7 @@ export const statementsBearing: Op<
   } | null,
   ArgumentsMalformed | QuestionUnknown | VersionUnknown | LensUntold,
   "look"
-> = later("statementsBearing");
+> = statementsBearingImpl;
 /** The lens cannot be read now. */
 export type LensUntold = "lens_untold";
 
@@ -1121,7 +1129,7 @@ export const concludeQuestion: Op<
   | FalsifierMalformed
   | TextMalformed,
   "authored"
-> = later("concludeQuestion");
+> = concludeQuestionImpl;
 
 // ---- dividing ----
 
@@ -1184,7 +1192,7 @@ export const divideQuestion: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
-> = later("divideQuestion");
+> = divideQuestionImpl;
 
 // ---- removing what may not be held ----
 

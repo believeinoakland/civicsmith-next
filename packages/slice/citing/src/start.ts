@@ -4,11 +4,16 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { registerSuggestedVersions } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { hideVersionRun, moveVersionRun, writeVersionRun } from "./accounts.ts";
+import { concludeRun } from "./concluding.ts";
 import * as D from "./declare.ts";
+import { divideRun } from "./dividing.ts";
 import { groupRun } from "./grounds.ts";
 import { clearRun } from "./hunches.ts";
 import { changeRun, citeRun, restoreRun, withdrawRun } from "./legs.ts";
+import { adoptRun, keepRun, narrowRun } from "./moves.ts";
+import { partsRun } from "./parts.ts";
 import { State } from "./state.ts";
+import { applyRun, bearingRun } from "./statements.ts";
 import { suggestedReader } from "./suggested.ts";
 import { acceptForTeamRun, acceptRun, askRun, openRun, setAsideRun, suggestRun } from "./suggestions.ts";
 import { accept, refuse } from "./values.ts";
@@ -63,6 +68,14 @@ export const startCiting: typeof C.startCiting = (start) => {
     provide(D.acceptSuggestedVersion, PARSE.acceptSuggestedVersion, acceptRun),
     provide(D.acceptSuggestedForTeam, PARSE.acceptSuggestedForTeam, acceptForTeamRun),
     provide(D.setAsideSuggestedVersion, PARSE.setAsideSuggestedVersion, setAsideRun),
+    provide(D.narrowerParts, PARSE.narrowerParts, partsRun),
+    provide(D.narrowLeg, PARSE.narrowLeg, narrowRun),
+    provide(D.adoptNewerCopy, PARSE.adoptNewerCopy, adoptRun),
+    provide(D.keepCited, PARSE.keepCited, keepRun),
+    provide(D.applyStatement, PARSE.applyStatement, applyRun),
+    provide(D.statementsBearing, PARSE.statementsBearing, bearingRun),
+    provide(D.concludeQuestion, PARSE.concludeQuestion, concludeRun),
+    provide(D.divideQuestion, PARSE.divideQuestion, divideRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Citing);

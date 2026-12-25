@@ -14,7 +14,13 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
-import { beginUpload, type FileStated, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import {
+  beginUpload,
+  captureAddress,
+  type FileStated,
+  finishUpload,
+  putUploadPart,
+} from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { heldDocuments, newerDocuments } from "@civicsmith/intake-review";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
@@ -822,9 +828,11 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       writing,
       items: value(bindItemPackage(catalog, INQUIRY_PACKAGE.name, [...INQUIRY_ITEMS])),
       norms,
+      named: async () => null,
       contribute,
       position,
       fence,
+      hidden,
       activeMember,
       jurisdiction,
       clock,
@@ -958,6 +966,20 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     await settle();
     return made;
   }
+  /** A text a member captured from an address of its publisher, as it is served now. */
+  async function captured(address: string, words: string): Promise<Id<string>> {
+    pages.set(address, { type: "text/plain", body: new TextEncoder().encode(words) });
+    const outcome = await done("ann", captureAddress, {
+      address,
+      page: "as_served",
+      weighing: { classification: "fact", criticality: "supporting" },
+      purpose: { question: null, project: null },
+      archiveSave: "declined",
+      signIn: null,
+    });
+    await settle();
+    return "document" in outcome ? outcome.document : assert.fail(JSON.stringify(outcome));
+  }
   const entity = async (kind: string, label: string): Promise<string> =>
     (await done("ann", createEntity, { kind, label, aliases: [] })).entity;
   /** The question as it is held, as a member may see it. */
@@ -1008,6 +1030,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     refused,
     settle,
     document,
+    captured,
     entity,
     read,
     write,

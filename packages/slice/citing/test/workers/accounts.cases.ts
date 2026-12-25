@@ -25,32 +25,12 @@ import {
   writeVersion,
 } from "../../contract.ts";
 import { TO_INTERPRET } from "../../src/tables.ts";
-import { type ArgsOf, asked, cited, paragraph, REASON, type World } from "./support.ts";
+import { type ArgsOf, asked, cited, paragraph, REASON, type World, writing } from "./support.ts";
 import { MINE, value, world } from "./world.ts";
 
 const LETTER = "The port paid Harbor Freight twice.\n\nHarbor Freight sent one invoice.\n\nNobody asked why.";
 const SECRET = "Told in confidence.\n\nThe port was billed twice.";
 
-/** What writing a version of the live basis takes, plain but for what is given. */
-const writing = async (
-  w: World,
-  question: string,
-  name: string,
-  legs: readonly string[],
-  given: Partial<ArgsOf<typeof writeVersion>> = {},
-): Promise<ArgsOf<typeof writeVersion>> => ({
-  question,
-  seen: (await w.read(question)).seen,
-  derivedFrom: null,
-  name,
-  description: "What the letter says by itself.",
-  claim: "The port was billed once.",
-  legs,
-  grounds: [],
-  regroupedWhy: null,
-  drafted: null,
-  ...given,
-});
 const set = (label: string, legs: readonly string[]) => ({ label, legs, statement: null, drafted: null });
 /** What the assistant proposes, plain but for what is given. */
 const proposed = (

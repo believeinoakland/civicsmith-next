@@ -48,6 +48,9 @@ Rules a change must keep:
 - An account the assistant suggested is a row of `SUGGESTED` until a member takes it up; `src/suggested.ts` says who sees one, and `versionNamed` of `src/versions.ts` what a name names: a version, or a suggestion by its proposal's id.
 - `carry` of `src/carry.ts` alone makes a leg that an act writes. Grouping changes a leg's set and nothing else of it, so it doesn't pass there.
 - The passages to be interpreted and the pairings of newer copies are written in the commit that writes the question (`owe`, `rekeyed`).
+- `moved` of `src/moves.ts` moves a leg, for narrowing and for a newer copy alike, in the live basis or into a version written beside another. `src/pairings.ts` alone reads and answers what is kept of a leg and a newer copy, by `PAIRING`; `src/parts.ts` finds where a member may narrow to.
+- `concludingWrites` of `src/concluding.ts` is what concluding writes, whoever concludes: a member's own act, or the package that opened the question. `src/dividing.ts` makes the parts first, and the question is divided into them in the same transaction.
+- A statement recorded with a leg changes nothing else of it, so, as with grouping, `src/statements.ts` doesn't pass by `carry`.
 - `test/workers/world.ts` starts everything beneath by hand, since the shared starters of the family rest on this package.
 
 Not all is written yet: every item still bound to `later` of `src/later.ts` throws once it is called, and the last writer takes that file away. `CITING_READINGS` names no table yet.

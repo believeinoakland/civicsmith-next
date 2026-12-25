@@ -1,6 +1,6 @@
 // Accounts of the support the assistant suggests: asked for, received, listed while no member has decided, taken up, and
 // set aside.
-import type { CallContext, ForeignCode, RefusalFact } from "@civicsmith/kernel-ops";
+import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import {
   askForWork,
@@ -46,7 +46,7 @@ import {
   suggestedBy,
   suggestedFor,
 } from "./suggested.ts";
-import { accept, must, refuse, refuseOver } from "./values.ts";
+import { accept, atPlace, must, refuse, refuseOver } from "./values.ts";
 import { isShortOf } from "./versions.ts";
 
 const NO_LETTERS: LettersStated = { capture: null, connection: null };
@@ -58,12 +58,6 @@ type LegAsked = {
   readonly limited: boolean;
   readonly note: string | null;
 };
-
-/** A refusal over one of the legs given, which a fact names by its place from 0. */
-const atPlace = <R extends { readonly facts?: readonly RefusalFact[] }>(refusal: R, place: number) => ({
-  ...refusal,
-  facts: [...(refusal.facts ?? []), { name: "place", value: place }] as readonly RefusalFact[],
-});
 
 /** The account a proposal would come to, but for what its legs rest on: judged before the act waits and again as it is
  *  written. */

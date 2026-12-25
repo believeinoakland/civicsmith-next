@@ -128,6 +128,24 @@ const stated = fields({ capture: letter, connection: letter });
 const rests = either(fields({ document: text, place: json }), fields({ target: json }));
 const grounds = listOf(fields({ label: text, legs: listOf(text), statement: orNull(text), drafted: draftMark }));
 
+const legIn = either(
+  fields({ in: oneOf("live") }),
+  fields({ in: oneOf("version"), version: text, name: text, description: text }, { limited: flag }),
+);
+const effect = either(
+  fields({
+    did: oneOf("lowered"),
+    axis: oneOf("capture", "connection", "testimony"),
+    to: oneOf("A", "B", "C", "D"),
+  }),
+  fields({ did: oneOf("excluded", "inference_refused") }),
+);
+const part = fields({
+  question: text,
+  drafted: draftMark,
+  about: listOf(either(fields({ entity: text }), fields({ document: text }))),
+  legs: listOf(text),
+});
 const versionProposal = fields({
   question: text,
   derivedFrom: orNull(text),
@@ -222,6 +240,40 @@ export const PARSE = {
       : refuse("arguments_malformed");
   },
   setAsideSuggestedVersion: parseSettingAside,
+  narrowerParts: parser<ArgsOf<typeof C.narrowerParts>>({ question: text, version: orNull(text), leg: text }),
+  narrowLeg: parser<ArgsOf<typeof C.narrowLeg>>(
+    { question: text, leg: text, where: legIn, place: json },
+    { limited: flag },
+  ),
+  adoptNewerCopy: parser<ArgsOf<typeof C.adoptNewerCopy>>({
+    question: text,
+    leg: text,
+    where: legIn,
+    document: text,
+    place: json,
+    limited: flag,
+  }),
+  keepCited: parser<ArgsOf<typeof C.keepCited>>({ question: text, leg: text, document: text, reason: orNull(text) }),
+  applyStatement: parser<ArgsOf<typeof C.applyStatement>>({
+    question: text,
+    leg: orNull(text),
+    statement: fields({ set: text, statement: text }),
+    effect: orNull(effect),
+  }),
+  statementsBearing: parser<ArgsOf<typeof C.statementsBearing>>({
+    question: text,
+    version: orNull(text),
+    project: orNull(text),
+  }),
+  // What is said of a falsifier is judged by the act, which has a code for each thing wrong with it.
+  concludeQuestion: parser<ArgsOf<typeof C.concludeQuestion>>(
+    { question: text, seen: text, version: text, falsifier: json, drafted: draftMark },
+    { acknowledged: listOf(text), limited: flag },
+  ),
+  divideQuestion: parser<ArgsOf<typeof C.divideQuestion>>(
+    { question: text, seen: text, reason: text, parts: listOf(part), acknowledged: listOf(text) },
+    { limited: flag },
+  ),
 };
 
 export const citeLeg: typeof C.citeLeg = act("cite_leg", PARSE.citeLeg, "reversible");
@@ -334,3 +386,33 @@ export const setAsideSuggestedVersion: typeof C.setAsideSuggestedVersion = act(
   "terminal",
   { asksPassword: false },
 );
+
+const LEG = said("The leg's key, as a read of the question gave it.");
+export const narrowerParts: typeof C.narrowerParts = look("narrower_parts", PARSE.narrowerParts, {
+  purpose:
+    "Lists the parts of a cited passage that the record points at, by a mention of what the question is about or by a mark, so that a member can narrow the leg to one.",
+  args: shapes.record("Which leg.", {
+    question: QUESTION,
+    version: versionNamed("The account the leg is in"),
+    leg: LEG,
+  }),
+});
+export const narrowLeg: typeof C.narrowLeg = act("narrow_leg", PARSE.narrowLeg, "reversible");
+export const adoptNewerCopy: typeof C.adoptNewerCopy = act("adopt_newer_copy", PARSE.adoptNewerCopy, "reversible");
+export const keepCited: typeof C.keepCited = act("keep_cited", PARSE.keepCited, "reversible");
+
+export const applyStatement: typeof C.applyStatement = act("apply_statement", PARSE.applyStatement, "reversible");
+export const statementsBearing: typeof C.statementsBearing = look("statements_bearing", PARSE.statementsBearing, {
+  purpose:
+    "Answers which of the statements of bias in force bear on what each leg of a question rests on. It applies none.",
+  args: shapes.record("Which question, and under whose statements.", {
+    question: QUESTION,
+    version: versionNamed("The account"),
+    project: shapes.orNull(said("The id of the project whose statements are asked for, or null for the team's.")),
+  }),
+});
+
+export const concludeQuestion: typeof C.concludeQuestion = act("conclude_question", PARSE.concludeQuestion, "reasoned");
+export const divideQuestion: typeof C.divideQuestion = act("divide_question", PARSE.divideQuestion, "terminal", {
+  asksPassword: false,
+});

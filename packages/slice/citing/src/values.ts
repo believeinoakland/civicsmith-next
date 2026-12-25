@@ -12,6 +12,11 @@ export function refuse(code: string, detail: object = {}): Refused<string, objec
 /** A refusal that tells one thing by name. */
 export const refuseOver = <C extends string>(code: C, name: string, value: string | number | null) =>
   refuse(code, { facts: [{ name, value }] as readonly RefusalFact[] });
+/** A refusal over one of the things given in order, which a fact names by its place from 0. */
+export const atPlace = <R extends { readonly facts?: readonly RefusalFact[] }>(refusal: R, place: number) => ({
+  ...refusal,
+  facts: [...(refusal.facts ?? []), { name: "place", value: place }] as readonly RefusalFact[],
+});
 /** An outcome's value; a refusal where none can arise is a defect and throws. */
 export function must<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },

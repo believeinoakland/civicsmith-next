@@ -195,6 +195,13 @@ export function owe(tx: Transaction, question: string, target: LegTarget, at: In
   );
 }
 
+/** Whether a leg still stands anywhere in a question: in its live basis, in a version, or among those withdrawn. */
+export const isLegHeld = (question: HeldQuestion, key: string): boolean =>
+  [question.live, ...question.versions]
+    .flatMap(({ legs }) => legs)
+    .concat(question.withdrawn.map(({ leg }) => leg))
+    .some((one) => one.leg === key);
+
 /** Moves what is kept by a leg's key to the key it has now. Where the leg still stands somewhere under the old one, in a
  *  version or among those withdrawn, what is kept there stays beside it. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
@@ -204,11 +211,7 @@ export function rekeyed(tx: Transaction, after: HeldQuestion, from: string, to: 
     tx,
     sql`INSERT INTO ${PAIRED} (question, leg, document, state, said, at, answered_by) SELECT question, ${to}, document, state, said, at, answered_by FROM ${PAIRED} WHERE question = ${after.id} AND leg = ${from} ON CONFLICT DO NOTHING`,
   );
-  const stands = [after.live, ...after.versions]
-    .flatMap(({ legs }) => legs)
-    .concat(after.withdrawn.map(({ leg }) => leg))
-    .some((one) => one.leg === from);
-  if (!stands) runIn(tx, sql`DELETE FROM ${PAIRED} WHERE question = ${after.id} AND leg = ${from}`);
+  if (!isLegHeld(after, from)) runIn(tx, sql`DELETE FROM ${PAIRED} WHERE question = ${after.id} AND leg = ${from}`);
 }
 
 // ---- the one course of every act ----
@@ -234,21 +237,23 @@ export type Wrote<M> = { readonly before: HeldQuestion; readonly after: HeldQues
  *  a refusal its map leaves out can't arise there, and is a defect. */
 export type Passes<K extends string> = Partial<Record<WriteRefused, K>>;
 /** The question an act is on, and for one that judges it as a whole, how the member saw it. */
-type On = { readonly question: string; readonly seen?: string };
-/** An act that takes no `seen` is never told that the question moved. */
+type On = { readonly question: string; readonly seen?: string; readonly evenDivided?: true };
+/** An act that takes no `seen` is never told that the question moved, and one that is made on a divided question too,
+ *  since it writes nothing of its document, is never told that it was divided. */
 type Moved<O extends On> = O extends { readonly seen: string } ? QuestionMoved : never;
-type Always = QuestionUnknown | QuestionDivided | QuestionEarlier | QuestionOver;
+type Divided<O extends On> = O extends { readonly evenDivided: true } ? never : QuestionDivided;
+type Always<O extends On> = QuestionUnknown | Divided<O> | QuestionEarlier | QuestionOver;
 
-/** The question an act is on, as it stands: seen by the call, not divided, and, for an act that judges it as a whole,
- *  as the member saw it. */
+/** The question an act is on, as it stands: seen by the call, not divided where the act minds that, and, for one that
+ *  judges it as a whole, as the member saw it. */
 function onQuestion<O extends On>(
   state: State,
   ctx: CallContext,
-  { question, seen }: O,
-): Step<HeldQuestion, QuestionUnknown | QuestionDivided | Moved<O>> {
+  { question, seen, evenDivided }: O,
+): Step<HeldQuestion, QuestionUnknown | Divided<O> | Moved<O>> {
   const held = heldQuestion(state.given.held, ctx, question);
   if (!held.ok) return held;
-  if (held.value.state === "divided") return refuse("question_divided");
+  if (held.value.state === "divided" && evenDivided !== true) return refuse("question_divided" as Divided<O>);
   return seen !== undefined && held.value.seen !== seen ? refuse("question_moved" as Moved<O>) : held;
 }
 
@@ -262,7 +267,7 @@ export function writeIn<O extends On, M, K extends string, P extends string = ne
   on: O,
   write: (before: HeldQuestion) => Step<Writes<M>, K>,
   passes: Passes<P> = {},
-): Step<Wrote<M>, K | P | Always | Moved<O> | NotASession | CapabilityMissing> {
+): Step<Wrote<M>, K | P | Always<O> | Moved<O> | NotASession | CapabilityMissing> {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   const before = onQuestion(state, ctx, on);
@@ -272,9 +277,9 @@ export function writeIn<O extends On, M, K extends string, P extends string = ne
   const { next, did, said, acknowledged = [], also, more } = writes.value;
   const written = writeHeld(state.given.writing, tx, ctx, before.value, next, { did, said, acknowledged });
   if (!written.ok) {
-    const all: Partial<Record<WriteRefused, P | Always>> = {
+    const all: Partial<Record<WriteRefused, P | Always<O>>> = {
       question_earlier: "question_earlier",
-      question_divided: "question_divided",
+      question_divided: "question_divided" as Divided<O>,
       question_over: "question_over",
       ...passes,
     };
@@ -317,7 +322,7 @@ export async function course<O extends On, J, M, K1 extends string, K2 extends s
     readonly passes?: Passes<P>;
     readonly cites?: boolean;
   },
-): Promise<Step<Wrote<M>, K1 | K2 | P | Always | Moved<O> | NotASession | CapabilityMissing>> {
+): Promise<Step<Wrote<M>, K1 | K2 | P | Always<O> | Moved<O> | NotASession | CapabilityMissing>> {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   const before = onQuestion(state, ctx, on);

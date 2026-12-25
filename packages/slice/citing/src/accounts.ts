@@ -100,15 +100,18 @@ export function placeCarried(
 
 // ---- writing a version ----
 
-/** The basis a version is derived from: the live one, or a version's. */
-function originOf(state: State, ctx: CallContext, question: HeldQuestion, name: string | null) {
-  if (name === null) return accept<HeldBasis>(question.live);
+/** The version of a name, to derive another from. */
+export function versionToDerive(state: State, ctx: CallContext, question: HeldQuestion, name: string) {
   const found = versionNamed(state, ctx, question, name);
   if (found === null) return refuse("version_unknown");
-  if ("held" in found) return accept<HeldBasis>(found.held);
+  if ("held" in found) return accept(found.held);
   // What a member set aside is final: it is no version, and nothing is made of it.
   return refuse(found.suggested.aside === null ? "version_undecided" : "version_unknown");
 }
+
+/** The basis a version is derived from: the live one, or a version's. */
+const originOf = (state: State, ctx: CallContext, question: HeldQuestion, name: string | null) =>
+  name === null ? accept<HeldBasis>(question.live) : versionToDerive(state, ctx, question, name);
 
 type Writing = ArgsOf<typeof C.writeVersion>;
 /** All of a version but how its legs stand: judged before the act waits, and again as it is written. */

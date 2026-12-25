@@ -4,7 +4,7 @@ import type { Op } from "@civicsmith/kernel-ops";
 import { openQuestion } from "@civicsmith/slice-inquiry";
 import type { HeldLeg, HeldQuestion } from "@civicsmith/slice-question-keeping";
 import { testify } from "@civicsmith/substrate-entities";
-import { citeLeg } from "../../contract.ts";
+import { citeLeg, type writeVersion } from "../../contract.ts";
 import type { Who, world } from "./world.ts";
 
 export type World = Awaited<ReturnType<typeof world>>;
@@ -63,3 +63,24 @@ export const means = (w: World, document: Id<string>, para: number, text: string
   const reference = { passage: { document, extent: paragraph(para) }, text, key: null, name: text };
   return w.done("ann", testify, { document, reference, entity, basis: "I know the firm." });
 };
+
+/** What writing a version of the live basis takes, plain but for what is given. */
+export const writing = async (
+  w: World,
+  question: string,
+  name: string,
+  legs: readonly string[],
+  given: Partial<ArgsOf<typeof writeVersion>> = {},
+): Promise<ArgsOf<typeof writeVersion>> => ({
+  question,
+  seen: (await w.read(question)).seen,
+  derivedFrom: null,
+  name,
+  description: "What the letter says by itself.",
+  claim: "The port was billed once.",
+  legs,
+  grounds: [],
+  regroupedWhy: null,
+  drafted: null,
+  ...given,
+});

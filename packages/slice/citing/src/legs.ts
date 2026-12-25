@@ -28,11 +28,24 @@ const noteJudged = (note: string | null) => (note === null ? accept(null) : text
 export const sameThing = (one: HeldLeg, target: HeldLeg["target"]): boolean =>
   legKeyOf(one.target, "supports") === legKeyOf(target, "supports");
 
+/** Why a leg may not stand beside others of its basis: the same leg is there, or one on the same thing in its other role,
+ *  and of the two one is a hunch and the other none. */
+// canon:nemf46 — A hunch is declared, never tacit, and carries its author and date
+// canon:trfjmv — A hunch carries no grade and counts for nothing in any strength reading
+export function clashing(
+  state: State,
+  ctx: CallContext,
+  others: readonly HeldLeg[],
+  leg: Pick<HeldLeg, "leg" | "target" | "hunch">,
+) {
+  const same = others.find((one) => one.leg === leg.leg);
+  if (same !== undefined) return refuseLeg(state, ctx, "leg_held", same);
+  const unlike = others.find((one) => one.hunch !== leg.hunch && sameThing(one, leg.target));
+  return unlike === undefined ? null : refuseLeg(state, ctx, "held_unmarked", unlike);
+}
 /** Why a leg may not stand in the live basis beside the others as it is marked: the same leg is there; the question owes
  *  a hunch on the thing, and it would be none; or it would be one beside a leg on the thing that is none. `but` is the
  *  leg's own key, where it is there already. */
-// canon:nemf46 — A hunch is declared, never tacit, and carries its author and date
-// canon:trfjmv — A hunch carries no grade and counts for nothing in any strength reading
 export function besideRefused(
   state: State,
   ctx: CallContext,
@@ -41,16 +54,15 @@ export function besideRefused(
   but: string | null,
 ) {
   const others = question.live.legs.filter((one) => one.leg !== but);
-  const same = others.find((one) => one.leg === leg.leg);
-  if (same !== undefined) return refuseLeg(state, ctx, "leg_held", same);
+  const refused = clashing(state, ctx, others, leg);
+  if (refused?.code === "leg_held") return refused;
   if (!leg.hunch && hunchOwed(question, leg.target)) {
     const all = [...question.live.legs, ...question.withdrawn.map((one) => one.leg)];
     const owed = all.find((one) => one.hunch && sameThing(one, leg.target));
     if (owed === undefined) throw new TypeError("citing: a hunch is owed that no leg has the mark of");
     return refuseLeg(state, ctx, "hunch_uncleared", owed);
   }
-  const unmarked = leg.hunch ? others.find((one) => !one.hunch && sameThing(one, leg.target)) : undefined;
-  return unmarked === undefined ? null : refuseLeg(state, ctx, "held_unmarked", unmarked);
+  return refused;
 }
 
 /** The live basis with one leg more, or why there is no room. */
