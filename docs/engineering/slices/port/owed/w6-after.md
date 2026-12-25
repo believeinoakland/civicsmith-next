@@ -23,8 +23,7 @@
 - `slice/find` `FoundHere`, `PassageHit`, `PassagePart` -> none: the comments alone, that `hidden` being `false` never says that all words show; no screen says so.
 - `slice/find` * -> none: a selection's thing was `untold` before where its words couldn't be read.
 - `slice/content` `ContentShown` -> `ui/find`: say of a piece found whose `readInPart` is `true` that more may stand at its place than was read.
-- `slice/content` `Content`, `WordsAbsent`, `PlaceWithoutText`, `cite`, `markCitable` -> `slice/inquiry`: nothing it does is wrong; where it tells of a leg's words, it may say `not_read` and `readInPart` now.
-- `slice/content` * -> none: `edge/words` and `ui/document` are in step; the others pass its codes on by type.
+- `slice/content` * -> none: `edge/words` and `ui/document` are in step; `slice/inquiry` and the others pass on what `Content` and a refusal tell, and none says itself that a place holds no text.
 - `slice/contradiction` `SideShown` -> none: `ui/document` is in step, and the packages that show a side in a case have no code yet and read the paper.
 - `slice/contradiction` * -> none: `slice/contradiction-acts` passes the items on as they are.
 - `slice/operations` * -> none: the codes are the same, and `ui/intake` shows them as before.
