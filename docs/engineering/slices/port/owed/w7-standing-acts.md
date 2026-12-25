@@ -1,6 +1,6 @@
 # `w7-standing-acts`: `slice/standing-acts` holds its own code, and `slice/operations` rests on it
 
-`slice/standing-acts` keeps the one table of the acts by which the system fetches on its own and writes all three bundles. `slice/operations` registers a watch, a named request and a sweep, and keeps what each adds in tables of its own. Contracts, in bytes: `slice/standing-acts` 80,378; `slice/operations` 94,002, sweeps and proposals still in it, which go with the next landing.
+`slice/standing-acts` keeps the one table of the acts by which the system fetches on its own and writes all three bundles. `slice/operations` registers a watch, a named request and a sweep, and keeps what each adds in tables of its own. Contracts, in bytes: `slice/standing-acts` 80,378; `slice/operations` 94,554, sweeps and proposals still in it, which go with the next landing.
 
 ## Met
 
@@ -12,7 +12,7 @@
 ## Owes
 
 - `slice/sweeps`, its landing: `nhdkf31v4`, both parts, with `standAsked` of `slice/operations`; and `fetched` of the kind it registers, as `slice/operations` answers it for a sweep now.
-- `slice/operations`, its landing: `readWatch` and `readNamedRequest`; `undetermined` compared anew; that a source went back, where an archive alone shows it (`njh20b4hs`). `provenance` and `work` go from its start then.
+- `slice/operations`, its landing: `readWatch` and `readNamedRequest`; that a source went back, where an archive alone shows it (`njh20b4hs`). `provenance` and `work` go from its start then.
 - `slice/standing-acts`, `slice/operations`: what item 715 rules for a standing request (`b7098j`, `1a76ee`) isn't built.
 
 ## Must act
