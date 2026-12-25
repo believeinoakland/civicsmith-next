@@ -219,8 +219,10 @@ export type OrganisationsStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what organisations is given; registers its relationship kinds (one per line kind, `holds` one per capacity,
- *  each evidenced and graded, hub bound 1,000) and its read with `kernel/dimension` (a read that never answers or
- *  counts a member's declared tie, so no walk, overlap or preset reaches one), with what organisations answers to a
+ *  each evidenced and graded, hub bound 1,000; named `line_` and the line's kind, `holds` as `line_holds_` and the
+ *  capacity, and these names are kept, since who reads lines there tells one kind from another by them) and its read
+ *  with `kernel/dimension` (a read that never answers or counts a member's declared tie, so no walk, overlap or preset
+ *  reaches one), with what organisations answers to a
  *  search, which never answers or counts one either; the consumer `tie-matches` with `kernel/scheduler` (it matches
  *  each member's standing declared ties against every project's concerns, read through the project reader and money's
  *  `factOf`, fetching nothing, and holds each match, idempotently, in its own table, in a pass that works within its

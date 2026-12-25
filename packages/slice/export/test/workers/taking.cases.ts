@@ -24,6 +24,7 @@ import {
   takeMarkers,
   takePage,
   takeRendering,
+  takeSourcePage,
   verifyExport,
 } from "../../contract.ts";
 import {
@@ -426,13 +427,16 @@ export const Cases = casesObject({
       contract.exportLog,
       contract.exportNotices,
       contract.leftOutNotices,
+      contract.completeCopyAsked,
+      contract.askForCompleteCopy,
+      contract.withdrawCompleteCopy,
       ...EXPORT_ITEMS,
     ];
     const taking = Object.values(contract).filter(
       (one): one is typeof beginExport =>
         typeof one === "object" && one !== null && "description" in one && !others.includes(one),
     );
-    assert.equal(taking.length, 10);
+    assert.equal(taking.length, 11);
     for (const op of taking)
       for (const who of ["admin", "member", "scheduler"] as const)
         refusedWith(await act(w, op, "malformed", who), "class_refused", op.description.name);
@@ -445,7 +449,12 @@ export const Cases = casesObject({
     const w = await world(s, env);
     refusedWith(await act(w, beginExport, {}), "arguments_malformed");
     refusedWith(await act(w, beginExport, { reason: "Leaving.", to: "elsewhere" }), "arguments_malformed");
-    refusedWith(await act(w, beginExport, { reason: " \n" }), "reason_malformed");
+    const inherited = { reason: "Leaving.", hasOwnProperty: "kind" };
+    refusedWith(await act(w, beginExport, inherited), "arguments_malformed", "a name every object inherits");
+    const proto = JSON.parse('{ "reason": "Leaving.", "__proto__": 1 }');
+    refusedWith(await act(w, beginExport, proto), "arguments_malformed");
+    for (const blank of [" \n", "\u200b\u2060\u00ad"])
+      refusedWith(await act(w, beginExport, { reason: blank }), "reason_malformed");
     refusedWith(await act(w, beginExport, { reason: "x".repeat(1001) }), "reason_malformed");
     value(await act(w, beginExport, { reason: "x".repeat(1000) }));
     const { export: id } = await wrote(w, beginExport, { reason: "Leaving." });
@@ -458,6 +467,7 @@ export const Cases = casesObject({
       [takePage, { ...page, index: 0.5 }],
       [takeFile, { ...file, offset: -1 }],
       [takeFile, { ...file, sha256: null }],
+      [takeSourcePage, { export: id, making: 1, part: 0, page: -1 }],
       [exportFiles, { export: id }],
       [exportFiles, { export: id, after: 0 }],
       [exportProgress, { export: 7 }],

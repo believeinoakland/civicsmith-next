@@ -28,6 +28,7 @@ import {
   readManifest,
   readManifestPart,
   type TableStated,
+  type TeamCopyKind,
 } from "@civicsmith/slice-export";
 import type { CopyMisfits, CopyRead, RestorationUnbegun, RestoreUnready, StepOther } from "../contract.ts";
 import { REASON_MAX } from "./constants.ts";
@@ -41,6 +42,9 @@ const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "publi
 
 type Read = { readonly manifest: ExportManifest; readonly fingerprint: CopyRead["fingerprint"] };
 
+const isComplete = (manifest: unknown): boolean =>
+  (manifest as { readonly kind?: unknown } | null)?.kind === ("complete" satisfies TeamCopyKind);
+
 // A manifest's text is canonical, so a text that is not is no manifest's.
 function manifestIn(text: string): Outcome<Read, ManifestMalformed | FormUnknown | KindUnread> {
   let value: unknown;
@@ -50,6 +54,9 @@ function manifestIn(text: string): Outcome<Read, ManifestMalformed | FormUnknown
     return refuse("manifest_malformed");
   }
   const read = readManifest(value);
+  // A complete copy is refused whether or not its manifest is whole, since nothing here puts back its parts.
+  // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+  if ((read.ok || read.code === "manifest_malformed") && isComplete(value)) return refuse("kind_unread");
   if (!read.ok) return refuse(read.code);
   return sha256(text) === read.value.fingerprint ? read : refuse("manifest_malformed");
 }
@@ -183,6 +190,11 @@ function keepEntries(
         sql`INSERT INTO ${FILES} (files, sha256, holding, size) VALUES (${files}, ${digest}, ${holding}, ${size}) ON CONFLICT DO NOTHING RETURNING files`,
       );
       if (kept.length === 0) addFault(query, "part_fault", { index: part, files, sha256: digest });
+      continue;
+    }
+    // Every copy taken here is a reduced one, which lists no page of parts.
+    if (entry.entry === "source_page") {
+      addFault(query, "sources_misstated", { part: entry.part, page: entry.page });
       continue;
     }
     const { scope, index } = entry;
