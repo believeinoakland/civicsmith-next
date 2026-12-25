@@ -285,7 +285,7 @@ function around(place: Placed): Placed | null {
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 function whichFigures({ memory, remember }: DocumentView): View {
   const { passage, stating } = memory;
-  const takes = (key: string, label: Phrase, part: Placed | null): View =>
+  const takes = (key: string, label: Phrase, part: Stating["part"]): View =>
     press({
       key,
       label,
@@ -294,12 +294,22 @@ function whichFigures({ memory, remember }: DocumentView): View {
     });
   const wider = passage === null ? null : around(passage.place);
   return together(
-    layout("small", said("screen.document.figures-part-stands"), space, placeOf(stating.part ?? WHOLE_DOCUMENT)),
+    layout(
+      "small",
+      said("screen.document.figures-part-stands"),
+      space,
+      placeOf(stating.part?.place ?? WHOLE_DOCUMENT),
+      stating.part?.words == null ? null : called(`: ${quoteOf(stating.part.words)}`),
+    ),
     layout("small", said("screen.document.figures-part-help")),
     layout(
       "acts",
-      passage === null ? null : takes("part-passage", "screen.document.figures-part-passage", passage.place),
-      wider === null ? null : takes("part-around", "screen.document.figures-part-around", wider),
+      passage === null
+        ? null
+        : takes("part-passage", "screen.document.figures-part-passage", { place: passage.place, words: passage.text }),
+      wider === null
+        ? null
+        : takes("part-around", "screen.document.figures-part-around", { place: wider, words: null }),
       stating.part === null ? null : takes("part-whole", "screen.document.figures-part-whole", null),
     ),
   );
@@ -332,7 +342,7 @@ export function figuresGiven(stating: Stating, { typed, chosen }: Pick<Given, "t
   if (measures === null && period === null && standing === null)
     return { missing: "screen.document.figures-needed" } as const;
   const data = {
-    part,
+    part: part?.place ?? null,
     measures:
       measures === null ? null : { what, of: of.map(({ id }) => ({ entity: id })), ...saidAt("measures", measures) },
     period: period === null || unit === undefined ? null : { unit, start, end, ...saidAt("period", period) },

@@ -183,12 +183,12 @@ export type Chosen = {
   readonly own: string;
 };
 /** The words that say what the figures count, for which period and how settled they are, each a passage of the page; the
- *  part of the document that holds them, `null` for the whole; whom or where they are of; and how many times the member said so here, by which the fields for the next begin empty. */
+ *  part of the document that holds them, with its words where it is a passage, `null` for the whole; whom or where they are of; and how many times the member said so here, by which the fields for the next begin empty. */
 export type Stating = {
   readonly measures: Chosen | null;
   readonly period: Chosen | null;
   readonly standing: Chosen | null;
-  readonly part: Placed | null;
+  readonly part: { readonly place: Placed; readonly words: string | null } | null;
   readonly of: readonly { readonly id: string; readonly name: string }[];
   readonly stated: number;
 };

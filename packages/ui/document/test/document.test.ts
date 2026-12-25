@@ -459,7 +459,13 @@ test("what a member states of the figures rests on the document's own words, and
   );
   // Whom or where they are of is found among what the team follows.
   const finds = { for: "figures", words: "oak", chosen: null };
-  const asks = document.asks({ subject: "INFO-1", within: null, secret: null }, { ...document.memory, finds });
+  const asks = document.asks(
+    { subject: "INFO-1", within: null, secret: null },
+    { ...document.memory, finds },
+    null,
+    null,
+    () => 0,
+  );
   assert.ok(asks.subjects !== undefined && asks.found === undefined);
   const mine = { stated: "STAT-1", document: "INFO-1", by: "ana", at: AT, from: null, justification: null };
   const holds = { of: "data", data: [{ part: null, measures: null, period: null, standing: null, still: false }] };
