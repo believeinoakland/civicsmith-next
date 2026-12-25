@@ -30,6 +30,8 @@ export type Shown = {
   /** Its document after rendering; `null` for a file in place of a page. */
   readonly html?: string | null;
   readonly parts?: readonly Part[];
+  /** Its parts are asked for at one time, and not each once the one before came. */
+  readonly together?: true;
   /** Where it takes itself once its parts came. */
   readonly movesTo?: string;
   readonly ended?: "settled" | "settled-with-open-requests" | "timed-out";
@@ -348,8 +350,12 @@ export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
     let look: Shown = {};
     for (let moves = 0; ; moves++) {
       look = team.shown.get(here.address) ?? {};
-      for (const { url, kind = "fetch", open } of look.parts ?? []) {
-        const got = await follow(url, "part", "page", kind);
+      const parts = look.parts ?? [];
+      const asked = ({ url, kind = "fetch" }: Part) => follow(url, "part", "page", kind);
+      const beside = look.together === true ? await Promise.all(parts.map(asked)) : null;
+      for (const [n, part] of parts.entries()) {
+        const { url, kind = "fetch", open } = part;
+        const got = beside?.[n] ?? (await asked(part));
         const page = typeof got === "string" ? null : typeof got.page === "string" ? null : got.page;
         const outcome =
           got === "stopped" || got === "not-https"

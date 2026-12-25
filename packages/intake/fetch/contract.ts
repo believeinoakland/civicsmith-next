@@ -244,7 +244,8 @@ export type FetchPurpose = "read" | "capture";
  *  out, for a page read as for one captured.
  *
  *  `covers` is told how the address was reached and what the fetch is for. One that a redirect leads to is judged by a
- *  request or a sweep as any other. A run covers it while it is open, since the source named it and not the assistant,
+ *  sweep, and by a request another package keeps, as any other; a member's own request to capture an address covers it,
+ *  as that member's own call would. A run covers it while it is open, since the source named it and not the assistant,
  *  in an answer fetched during the run, unless only a confidential document shows it.
  *
  *  `covers` is asked of an address in both its schemes, and either answer will do, since which of the two a site offers
@@ -999,7 +1000,15 @@ export const fetchPart: (
 /** One thing a page loaded as it rendered: its address, the kind the browser gave it, what became of it, and its bytes
  *  where the browser gave them. `blocked` is one this package did not let out. Where the page was signed in to, the
  *  address is given without its query, which may hold the session's own key, and `addressSha256` is the digest of the
- *  whole as it was asked, by which it is matched to an address the page itself holds; else it is `null`. */
+ *  whole as it was asked, by which it is matched to an address the page itself holds; else it is `null`.
+ *
+ *  `archivedAt` is when the archive took the copy it answered the load with, for a page that an archive served, each of
+ *  whose loads is a copy of its own, taken days or years from the page. It is what the archive itself named in leading
+ *  this very load to its copy. It is `null` where that isn't known, the archive having led the load nowhere, or while
+ *  others were being loaded, whose it could have been: when that copy was taken is then to be stated as unknown, and the
+ *  page's own instant never stands in for it. It is `null` too for a load that nothing answered, and for every load of a
+ *  page its publisher served. */
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 export type RenderLoad = {
   readonly address: string;
   readonly addressSha256: Sha256Hex | null;
@@ -1007,6 +1016,7 @@ export type RenderLoad = {
   readonly outcome: "completed" | "failed" | "blocked" | "still_open";
   readonly status: number | null;
   readonly bytes: Uint8Array | null;
+  readonly archivedAt: Instant | null;
 };
 
 /** How the wait for the page ended: nothing was in flight; nothing but requests held open by design was; or the time
@@ -1020,9 +1030,12 @@ export type RenderEnded = "settled" | "settled_with_open_requests" | "timed_out"
  *  its code, `null` where the browser could not say, and every other origin that did either; whether it shows a field
  *  for a password, read from its fields and never from its words, by which a page that asks for a sign-in is told from
  *  the document; whether any of it came over an unprotected connection, as `Observed` has it, a part that completed
- *  counted; how the fetch was made; and the instant. */
+ *  counted; when the archive took the document, for a page that an archive served: by its own word beside that copy,
+ *  which is another than the one first served where the page moved itself, `null` where it said nothing and for a page its
+ *  publisher served; how the fetch was made; and the instant. */
 // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
 // canon:mfgg9y — Authority follows the data, not the code that rendered it
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 export type Rendered = {
   readonly servedFrom: PublicAddress;
   readonly document: Uint8Array;
@@ -1035,6 +1048,7 @@ export type Rendered = {
   readonly otherOrigins: readonly string[];
   readonly asksPassword: boolean;
   readonly unprotected: boolean;
+  readonly archivedAt: Instant | null;
   readonly made: FetchMade;
   readonly at: Instant;
 };

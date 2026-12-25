@@ -22,7 +22,7 @@ import { hostOf, isUnprotected, overHttp, overHttps, shownAddress } from "./addr
 import { mayBring } from "./archive.ts";
 import { offersHttps, refusalOf, unvisited } from "./exchange.ts";
 import { headerOf } from "./headers.ts";
-import { ARCHIVE, type Copy, copyAt, httpsForm, rawCopy, replayed, stampOf } from "./memento.ts";
+import { ARCHIVE, type Copy, copyAt, httpDate, httpsForm, replayed, stampOf } from "./memento.ts";
 import { covers, madeOf } from "./order.ts";
 import { accept, refuse } from "./outcome.ts";
 import { instantOf } from "./outlet.ts";
@@ -86,12 +86,14 @@ const LAID_OUT: readonly string[] = ["stylesheet", "font"];
 class Loads {
   readonly #overseer: Overseer;
   readonly #take: Take;
+  readonly #archived: boolean;
   readonly originals = new Set<string>();
   unprotected = false;
 
-  constructor(overseer: Overseer, take: Take) {
+  constructor(overseer: Overseer, take: Take, archived: boolean) {
     this.#overseer = overseer;
     this.#take = take;
+    this.#archived = archived;
   }
 
   readonly take = async ({ address, addressSha256, kind, outcome, status, bytes }: Load): Promise<void> => {
@@ -101,6 +103,7 @@ class Loads {
       if (url !== null && /^https?:$/.test(url.protocol) && url.hostname !== ARCHIVE.name)
         this.originals.add(`https://${url.hostname}`);
     }
+    const archivedAt = this.#archived ? this.#overseer.handedOver(address) : null;
     const digest = addressSha256 === null ? null : parseSha256(addressSha256);
     await this.#take({
       address,
@@ -109,6 +112,7 @@ class Loads {
       outcome: OUTCOMES[outcome],
       status,
       bytes,
+      archivedAt: status === null ? null : archivedAt,
     });
   };
 }
@@ -171,7 +175,7 @@ async function rendering(state: FetchState, sends: Sends, under: Visiting, take:
           },
     asked,
   });
-  const loads = new Loads(overseer, take);
+  const loads = new Loads(overseer, take, copied !== null);
   const got = await state.browser.visit(
     {
       what: "rendered",
@@ -207,9 +211,7 @@ async function rendering(state: FetchState, sends: Sends, under: Visiting, take:
   const refused = refusalOf({ status, until, unprotected: isOver }, signedIn);
   if (refused !== null) return refused;
   if (got.document === null || nothingIn(textOf(got.document))) return refuse("render_empty");
-  const from = (
-    copied === null ? at : rawCopy({ stamp: stampOf(copied.archivedAt), original: overseer.landed })
-  ) as PublicAddress;
+  const from = overseer.copy ?? (at as PublicAddress);
   return accept({
     servedFrom: from,
     document: got.document,
@@ -221,6 +223,7 @@ async function rendering(state: FetchState, sends: Sends, under: Visiting, take:
     ...originsOf(got.origins, hostOf(httpsForm(at)), copied === null ? null : loads.originals),
     asksPassword: got.asksPassword,
     unprotected: loads.unprotected || isOver,
+    archivedAt: copied === null ? null : httpDate(headerOf(got.observed.headers, "memento-datetime") ?? ""),
     made: madeOf(ready, from, copied === null ? session : null),
     at: instantOf(state, got.observed.at),
   });
