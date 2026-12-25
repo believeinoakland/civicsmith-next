@@ -74,11 +74,11 @@ const documents: Kind<DocumentHeld> = {
   names: ({ thing }) => ({ key: keyOf(thing.document), held: thing.document, place: null }),
 };
 
-/** The units of passages found, as acquisition gives them now, by their place among them. */
+/** The units of passages found, as `intake/text` gives them now, by their place among them. */
 function unitsOf(call: Call, found: readonly Found<UnitHeld>[]) {
   return [...inGroups(found, DOCUMENTS_AT_ONCE)].flatMap((group) =>
     unitsNamed(
-      call.state.given.acquiring,
+      call.state.given.text,
       call.ctx,
       group.map(({ thing: { document, unit } }) => ({ document, unit })),
     ),

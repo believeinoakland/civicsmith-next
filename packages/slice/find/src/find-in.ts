@@ -32,6 +32,7 @@ import { type Made, opened, sealed } from "./positions.ts";
 import { scopeOf } from "./scope.ts";
 import { documentsTold, mostFor } from "./search.ts";
 import { type ColumnHeld, cellAt, Gathered, type PartOf, type Segment, segmentsOf, type Table } from "./segments.ts";
+import type { TextStands } from "./standing.ts";
 import type { FindState } from "./state.ts";
 import { spansOf, tokensOf } from "./tokens.ts";
 import {
@@ -84,6 +85,9 @@ type Match = Omit<FoundHere, "recorded" | "recordedMore"> & { readonly range: st
 
 // ---- one document ----
 
+/** Where a document's text stands, or that it could not be told. */
+type Stands = TextStands["stands"] | "undetermined";
+
 /** What of a document was not read for some kinds. */
 type Unread = { readonly kinds: readonly FindKind[]; readonly why: NotReadFor };
 
@@ -130,7 +134,7 @@ class Reading {
       if (matchers === null && worded.length > 0) unread.push({ kinds: worded, why: "language_unheld" });
       if (kinds.includes("people")) placed.push(...this.#references());
       if (kinds.includes("events")) {
-        const { events, why } = this.#events();
+        const { events, why } = this.#events(stands);
         placed.push(...events);
         if (why !== null) unread.push({ kinds: ["events"], why });
       }
@@ -162,18 +166,17 @@ class Reading {
 
   /** The items its reader read of an agenda or minutes, or why there are none to tell. */
   // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
-  #events(): { readonly events: readonly Placed[]; readonly why: NotReadFor | null } {
+  #events(stands: Stands): { readonly events: readonly Placed[]; readonly why: NotReadFor | null } {
     const { call } = this.#finder;
     const events: Placed[] = [];
     let after: string | null = null;
     do {
-      const page = contentRead(call.state.given.acquiring, call.ctx, {
+      const page = contentRead(call.state.given.interpreting, call.ctx, {
         document: this.#document,
         after,
         limit: UNITS_AT_ONCE,
       });
-      // Its reader has not run while its first reading goes on, which `underway` says of it.
-      if (!page.ok) return { events, why: page.code === "text_waiting" ? null : "kind_untold" };
+      if (!page.ok) return { events, why: whyUntold(page.code, stands) };
       const { type, why, ofPart, items, next } = page.value;
       if (type === null) return { events, why: "kind_untold" };
       if (!EVENT_TYPES.includes(type)) return { events, why: "not_minutes" };
@@ -190,12 +193,12 @@ class Reading {
   /** The units after a position, and the position after them, `null` at the end; or `null` for a position that is good
    *  no more, since the document was read again. */
   batch(after: string | null): Batch | null {
-    const { acquiring } = this.#finder.call.state.given;
-    const held = unitsHeld(acquiring, this.#document, after as UnitsPosition | null, UNITS_AT_ONCE);
+    const { text } = this.#finder.call.state.given;
+    const held = unitsHeld(text, this.#document, after as UnitsPosition | null, UNITS_AT_ONCE);
     if (!held.ok) return null;
     const named = held.value.units.map(({ unit }) => ({ document: this.#document, unit }));
     const units = [...inGroups(named, UNITS_AT_ONCE)].flatMap((group) =>
-      unitsNamed(acquiring, this.#finder.call.ctx, group),
+      unitsNamed(text, this.#finder.call.ctx, group),
     );
     return { units: units.filter((unit) => unit !== null), next: held.value.next };
   }
@@ -405,6 +408,14 @@ function cellsAmong(units: readonly UnitShown[]): ReadonlyMap<string, readonly S
 
 /** Whether a thing read at one place stands in a unit at another. */
 const isAt = (unit: Extent, place: Extent): boolean => extentCovers(unit, place) || extentCovers(place, unit);
+
+/** Why a document whose text stands so has no items to tell, by the code its reading was refused with. */
+function whyUntold(code: string, stands: Stands): NotReadFor | null {
+  // Its reader runs once its first reading has ended, which `underway` says already of every kind.
+  if (code === "text_waiting") return stands === "underway" ? null : "not_yet";
+  // A register's file, whose rows are kept elsewhere.
+  return code === "text_not_read" ? "none" : "kind_untold";
+}
 
 const eventOf = (item: Named): Placed => ({
   place: (item.places[0] as Extent | undefined) ?? { kind: "document", ref: "the document" },

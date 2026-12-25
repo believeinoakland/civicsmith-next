@@ -1179,7 +1179,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   stepsMade = steps;
-  const intake = { fetching, capturing, safety, acquiring, provenance, looks };
+  const intake = { fetching, capturing, safety, provenance, looks };
   const operating = kept(
     startOperations({
       ...holds(OPERATIONS_PACKAGE),
@@ -1188,6 +1188,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       gathering,
       reviewing,
       withholding,
+      text,
+      interpreting,
       record: recordOf(OPERATIONS_PACKAGE, OPERATIONS_BUNDLES),
       work: workOf(OPERATIONS_PACKAGE, [STANDING_WORK]),
       items: itemsOf(OPERATIONS_PACKAGE, OPERATIONS_ITEMS),
@@ -1201,6 +1203,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       gathering,
       reviewing,
       withholding,
+      text,
       record: recordOf(FOLLOWING_PACKAGE, [FOLLOW_BUNDLE]),
       work: workOf(FOLLOWING_PACKAGE, [FOLLOW_WORK]),
       items: itemsOf(FOLLOWING_PACKAGE, FOLLOWING_ITEMS),
@@ -1295,6 +1298,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       reviewing,
       withholding,
       provenance,
+      text,
+      interpreting,
       acquiring,
       contents,
       entities,

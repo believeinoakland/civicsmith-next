@@ -4862,6 +4862,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-acquisition':
+        specifier: workspace:*
+        version: link:../../../tools/world-acquisition
       '@civicsmith/world-capture':
         specifier: workspace:*
         version: link:../../../tools/world-capture
@@ -4905,9 +4908,6 @@ importers:
       '@civicsmith/found-runtime-limits':
         specifier: workspace:*
         version: link:../../found/runtime-limits
-      '@civicsmith/intake-acquisition':
-        specifier: workspace:*
-        version: link:../../intake/acquisition
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture
@@ -5029,6 +5029,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-acquisition':
+        specifier: workspace:*
+        version: link:../../../tools/world-acquisition
       '@civicsmith/world-capture':
         specifier: workspace:*
         version: link:../../../tools/world-capture
@@ -5588,9 +5591,6 @@ importers:
       '@civicsmith/found-recognisers':
         specifier: workspace:*
         version: link:../../found/recognisers
-      '@civicsmith/intake-acquisition':
-        specifier: workspace:*
-        version: link:../../intake/acquisition
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture
@@ -5682,6 +5682,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-acquisition':
+        specifier: workspace:*
+        version: link:../../../tools/world-acquisition
       '@civicsmith/world-capture':
         specifier: workspace:*
         version: link:../../../tools/world-capture
@@ -6239,6 +6242,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
+      '@civicsmith/world-acquisition':
+        specifier: workspace:*
+        version: link:../../../tools/world-acquisition
       '@civicsmith/world-capture':
         specifier: workspace:*
         version: link:../../../tools/world-capture

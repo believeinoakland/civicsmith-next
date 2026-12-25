@@ -279,7 +279,7 @@ const feedsOf = (state: OperationsState): Readonly<Record<keyof typeof FEEDS, Fe
       return told(changes, next);
     },
     readings: (after, limit) => {
-      const { readings, next } = readingsAfter(state.given.acquiring, from<AcquisitionFeedPosition>(after), limit);
+      const { readings, next } = readingsAfter(state.given.text, from<AcquisitionFeedPosition>(after), limit);
       return told(readings, next);
     },
   };

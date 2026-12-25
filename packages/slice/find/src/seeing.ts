@@ -45,7 +45,7 @@ export function seenNow(call: Call, ids: readonly Id<string>[]): ReadonlyMap<str
  *  where they can't be read now. An observation's never change. */
 export function passageStamp(call: Call, document: Id<string>, place: Extent): string | null {
   if (!isDocumentId(document)) return "own";
-  const read = passageText(call.state.given.acquiring, call.ctx, document, place);
+  const read = passageText(call.state.given.text, call.ctx, document, place);
   if (!read.ok) return null;
   return markOf(call.state.secret(), "passage", JSON.stringify(read.value.parts.map(({ text }) => text)));
 }

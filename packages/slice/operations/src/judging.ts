@@ -161,7 +161,7 @@ export function noteKind(state: OperationsState, tx: Transaction, ctx: CallConte
   let degraded = false;
   if (against !== null) {
     const [held = null] = heldDocuments(state.given.reviewing, ctx, [against as Id<string>]);
-    const [told = null] = kindsTold(state.given.acquiring, ctx, [against as Id<string>]);
+    const [told = null] = kindsTold(state.given.interpreting, ctx, [against as Id<string>]);
     if (isShell(held)) watching = "unmonitorable";
     else if (told !== null && typeof told === "object") {
       watching = told.kind.watching;

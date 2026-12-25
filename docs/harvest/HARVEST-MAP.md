@@ -1524,6 +1524,19 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **658** [An expunged line is not written again from its source, and an office's state is its latest act](rulings/658.md). 25 December, a session, under Bob's delegation
 - **659** [The caller of an address's cut names the redacted copies it reaches](rulings/659.md). 25 December, a session, under Bob's delegation
 - **660** [`slice/understanding` is divided into three: `slice/understanding`, `slice/reevaluation` and `slice/aspirations`](rulings/660.md). 25 December, a session, under Bob's delegation
+- **661** [`slice/docket` is divided into three: `slice/docket`, `slice/docket-inbox` and `slice/docket-signing`](rulings/661.md). 25 December, a session, under Bob's delegation
+- **662** [The pieces that acquisition's names will move to are started before any code moves](rulings/662.md). 25 December, a session, under Bob's delegation
+- **663** [The folder of a document that no act captured is read from the archives' index in nobody's name](rulings/663.md). 25 December, a session, under Bob's delegation
+- **664** [The queue tells of each copy begun, each lead left out and each naming of who gets in first](rulings/664.md). 25 December, a session, under Bob's delegation
+- **665** [Content, contradiction and inquiry take the handles of acquisition's family before its code lands](rulings/665.md). 25 December, a session, under Bob's delegation
+- **666** [How the rows of a text are found, and when two versions can't be compared](rulings/666.md). 25 December, a session, under Bob's delegation
+- **667** [A restoration is closed over several calls, and keeps how far it has come](rulings/667.md). 25 December, a session, under Bob's delegation
+- **668** [A page a worker failed on is owed, and what the same build would do again is settled](rulings/668.md). 25 December, a session, under Bob's delegation
+- **669** [The browser gives what an archive says beside each load, and a part whose instant isn't told says so in its chain](rulings/669.md). 25 December, a session, under Bob's delegation
+- **670** [Whom a source is leaves a team's copy locked, and in no other way](rulings/670.md). 25 December, a session, under Bob's delegation
+- **671** [A failing follow's reason is read from its looks, and a revision asks the places' lists only for what is new](rulings/671.md). 25 December, a session, under Bob's delegation
+- **672** [A web page's table is compared with the one read before only where the page shows that they are one](rulings/672.md). 25 December, a session, under Bob's delegation
+- **673** [Find, following and operations take the handles of acquisition's family before its code lands](rulings/673.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
