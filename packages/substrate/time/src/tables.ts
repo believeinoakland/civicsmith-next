@@ -300,9 +300,9 @@ export const ALIAS = table(
   ]),
 );
 
-/** What each import of a source's rows did under its caller's mark, one row for each mark and each source's row, which
- *  its attestation names: a digest of what the row stated as it was last done, and whether its event was written or
- *  moved, or somebody who took part corrected. The attestation goes with the event through a merge or a split, and so
+/** What each import of a source's rows did under its caller's mark, one row for each mark and each source's row given
+ *  under it, which its attestation names: a digest of what the row stated as it was last given, and whether its event
+ *  was written, moved or kept out of the larger one stated, or somebody who took part corrected. The attestation goes with the event through a merge or a split, and so
  *  does this. The mark is the caller's own, and no read tells it. */
 export const ROW_DONE = table(
   "source_row_done",
@@ -311,7 +311,7 @@ export const ROW_DONE = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (mark TEXT NOT NULL, attestation TEXT NOT NULL, said TEXT NOT NULL, written INTEGER NOT NULL, moved INTEGER NOT NULL, corrected INTEGER NOT NULL, PRIMARY KEY (mark, attestation))`,
+    sql`CREATE TABLE ${t} (mark TEXT NOT NULL, attestation TEXT NOT NULL, said TEXT NOT NULL, written INTEGER NOT NULL, moved INTEGER NOT NULL, corrected INTEGER NOT NULL, kept_out INTEGER NOT NULL, PRIMARY KEY (mark, attestation))`,
   ]),
 );
 

@@ -4,6 +4,7 @@ import { type OwnerReadings, SAYS_NOTHING } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";
 import {
   LINE,
+  LINE_GIVEN,
   LINE_REMOVED,
   LINE_REMOVED_DOCUMENT,
   LINE_WITHDRAWAL,
@@ -20,6 +21,7 @@ export const ORGANISATIONS_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
   tables: Object.freeze({
     [LINE.name]: SAYS_NOTHING,
+    [LINE_GIVEN.name]: SAYS_NOTHING,
     [LINE_WITHDRAWAL.name]: SAYS_NOTHING,
     [LINE_REMOVED.name]: SAYS_NOTHING,
     [LINE_REMOVED_DOCUMENT.name]: SAYS_NOTHING,

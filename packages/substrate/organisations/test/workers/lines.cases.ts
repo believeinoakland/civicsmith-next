@@ -441,6 +441,12 @@ export const Cases = casesObject({
       assert.deepEqual(await giving(other, "look 2"), between);
       const { withdrawn } = await looked<unknown, Line, string>(w, readLine, { line: latest });
       assert.equal(withdrawn, null, "the line the other one wrote stands");
+      const third = await giving(
+        [until("2025-06-30"), row({ key: "row-2", valid: days("2022-01-01", "2025-01-31") })],
+        "3",
+      );
+      assert.deepEqual(await giving(other, "look 2"), between, "a row found held is told as held by the line it was");
+      assert.deepEqual(third[0], { key: "row-1", held: latest });
       await wrote(w, expunge, { item: { line: before }, ground: { ground: "unlawful_to_hold" } });
       assert.deepEqual(
         (await giving(one, "look 1"))[0],

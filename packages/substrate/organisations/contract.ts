@@ -817,11 +817,13 @@ export type SourceRowRefusal =
  *  is the later.
  *
  *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows;
- *  left out or `null`, there is none. A line written under a mark is kept with it in the same transaction. So a caller
+ *  left out or `null`, there is none. A line written under a mark, or that a row is listed as `held` by,
+ *  is kept with it, in the same transaction as what is written. So a caller
  *  that was stopped before it kept the answer gives the same rows again under the same mark, and is told also of each
  *  line written from them under it before, once: as `written`, or as `corrected` with `before`, and not as `held`; as
- *  `written` too where the one before was expunged since or may not be seen. A row that states what the last of these
- *  states writes nothing again, whatever another import wrote since; one that states otherwise is answered besides as
+ *  `written` too where the one before was expunged since or may not be seen. A row that states what the last line
+ *  it was written as or `held` by under the mark states writes nothing again, whatever another import wrote since, and
+ *  is told as `held` by that line where it was then; one that states otherwise is answered besides as
  *  any row is, so one key can be answered more than once. What was written under another mark, or none, is told as
  *  without one. A line expunged leaves no mark, and no read tells one.
  *

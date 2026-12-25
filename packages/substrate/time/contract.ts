@@ -991,12 +991,12 @@ export type FollowsUnreadable = "follows_unreadable";
  *  reached and could not reach.
  *
  *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows;
- *  left out or `null`, there is none. What is written, moved or corrected under a mark is kept with it in the same
- *  transaction. So a caller that was stopped before it kept the answer gives the same rows again under the same mark,
+ *  left out or `null`, there is none. Each row given under a mark is kept with it, and what was done for it, in
+ *  the same transaction. So a caller that was stopped before it kept the answer gives the same rows again under the same mark,
  *  and is answered also what was done for them under it before, each event once in each list, by the event that the row
- *  attests now, where events were merged or split since. A row for which something was done under the mark, and that
- *  states the same, moves and corrects nothing again, whatever another import did since; `cascade` tells of this call
- *  alone. What was done under another mark, or none, is not told. No read tells a mark.
+ *  attests now, where events were merged or split since. A row given under the mark before, and that states the
+ *  same, brings nothing in again, whatever another import did since: at most its event is set within the larger one it
+ *  states, where that one was not held before; `cascade` tells of this call alone. What was done under another mark, or none, is not told. No read tells a mark.
  *
  *  The only way the machine writes an event by itself. It carries no rung, on the ground
  *  of machinery. */

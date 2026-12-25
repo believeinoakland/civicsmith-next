@@ -288,8 +288,6 @@ export type Holding = {
   readonly ends: EndGrades | null;
   readonly attribution: Attribution | null;
   readonly machine: boolean;
-  /** The mark of the import that writes it. */
-  readonly mark?: string | null;
 };
 
 /** Holds a line, in the transaction given, a member's declared tie among the ties and any other among the lines, and
@@ -313,7 +311,7 @@ export function holdLine(state: OrgState, tx: Transaction, line: Holding, by: Ac
   const form = Object.keys(line.basis)[0] ?? "testimony";
   runIn(
     tx,
-    sql`INSERT INTO ${LINE} (id, kind, from_entity, to_entity, role, capacity, title, valid, from_event, to_event, basis, basis_form, document, source_key, assertion, ends, machine, mark, author, made_at) VALUES (${id}, ${line.kind}, ${line.from.entity}, ${line.to}, ${line.role}, ${line.capacity}, ${line.title}, ${JSON.stringify(line.valid)}, ${bound(line.valid.valid.from)}, ${bound(line.valid.valid.to)}, ${JSON.stringify(line.basis)}, ${form}, ${document}, ${sourceKey}, ${JSON.stringify(line.assertion)}, ${line.ends === null ? null : JSON.stringify(line.ends)}, ${line.machine ? 1 : 0}, ${line.mark ?? null}, ${by}, ${state.now()})`,
+    sql`INSERT INTO ${LINE} (id, kind, from_entity, to_entity, role, capacity, title, valid, from_event, to_event, basis, basis_form, document, source_key, assertion, ends, machine, author, made_at) VALUES (${id}, ${line.kind}, ${line.from.entity}, ${line.to}, ${line.role}, ${line.capacity}, ${line.title}, ${JSON.stringify(line.valid)}, ${bound(line.valid.valid.from)}, ${bound(line.valid.valid.to)}, ${JSON.stringify(line.basis)}, ${form}, ${document}, ${sourceKey}, ${JSON.stringify(line.assertion)}, ${line.ends === null ? null : JSON.stringify(line.ends)}, ${line.machine ? 1 : 0}, ${by}, ${state.now()})`,
   );
   moveLinesMark(tx);
   return id;

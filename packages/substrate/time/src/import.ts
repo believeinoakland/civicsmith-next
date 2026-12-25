@@ -260,24 +260,25 @@ function bringParticipant(
   return [];
 }
 
-/** What a source's row states, as a digest: a date it writes plainly without the team's zone, which isn't its word. */
+/** What a source's row states, as a digest: a date it writes plainly without the team's zone, which isn't its word, and
+ *  who took part in whatever order it names them. */
 const saidOf = ({ date, inTeamZone, participants, ...row }: SourceRow): string =>
   saidBy({
     ...row,
     where: canonicalJson(row.where as unknown as JsonValue),
     date: date === null ? null : [date.value, date.precision, inTeamZone ? null : date.zone],
-    participants: participants.map(({ entity, role, vote }) => [entity, role, vote]),
+    participants: participants.map(({ entity, role, vote }) => canonicalJson([entity, role, vote])).sort(),
   });
 
-const NOTHING_DONE: Done = { written: false, moved: false, corrected: false };
+const NOTHING_DONE: Done = { written: false, moved: false, corrected: false, keptOut: false };
 
 /** Writes the events a followed body's rows state, attested by those rows, and answers the events written, those
  *  whose date moved, those of whom somebody was corrected, and what the cascade reached. A row imported before has
  *  its attestation brought to the date the row now states, written over the earlier one, which the event's history
  *  keeps, and whom it now states otherwise corrected; a row whose larger event lies within it is not set within it,
  *  and the event's history says so. Under a mark it answers also what was done for the rows given under it before; and a
- *  row for which something was, and that states the same, is not brought in again, whatever another import did since,
- *  but set within its larger event where it is within none yet. */
+ *  row given under it that states the same is not brought in again, whatever another import did since, but set within
+ *  its larger event where it is within none yet and was not kept out of it. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export async function importSourceRowsRun(
@@ -408,19 +409,26 @@ export async function importSourceRowsRun(
       const own = eventOf.get(`${row.system}\u0000${row.key}`);
       if (own === undefined) continue;
       const isDone = own.before?.said === own.said;
+      let now = own.now;
+      const keep = (done: Partial<Done>): void => {
+        now = { ...now, ...done };
+        eventOf.set(`${row.system}\u0000${row.key}`, { ...own, now });
+      };
       if (!isDone) {
         const corrected = row.participants.flatMap((part) =>
           bringParticipant(state, tx, ctx, own, part, row.participants),
         );
         changed.push(...corrected);
-        if (corrected.length > 0)
-          eventOf.set(`${row.system}\u0000${row.key}`, { ...own, now: { ...own.now, corrected: true } });
+        if (corrected.length > 0) keep({ corrected: true });
       }
       if (row.within === null) continue;
       if (
         isDone &&
-        runIn(tx, sql`SELECT 1 AS held FROM ${WITHIN} WHERE event = ${own.event} AND attestation = ${own.attestation}`)
-          .length > 0
+        (own.before?.keptOut === true ||
+          runIn(
+            tx,
+            sql`SELECT 1 AS held FROM ${WITHIN} WHERE event = ${own.event} AND attestation = ${own.attestation}`,
+          ).length > 0)
       )
         continue;
       const [larger] = runIn(
@@ -433,7 +441,7 @@ export async function importSourceRowsRun(
       // change logged; where only some see that, the row is held and each call judges it (`upwardFrom`).
       // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
       // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
-      if (withinLoops(open, ctx, tx, own.event, up))
+      if (withinLoops(open, ctx, tx, own.event, up)) {
         logChange(
           state,
           tx,
@@ -443,7 +451,8 @@ export async function importSourceRowsRun(
           up,
           "the source's row states it within an event within it",
         );
-      else holdWithin(tx, own.event, up, own.attestation);
+        keep({ keptOut: true });
+      } else holdWithin(tx, own.event, up, own.attestation);
     }
     const facts: Moved[] = [...moved.map((event): Moved => ({ fact: event, event, cause: "date_moved" })), ...changed];
     const cascade = facts.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, facts);

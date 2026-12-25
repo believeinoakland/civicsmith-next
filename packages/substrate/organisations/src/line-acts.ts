@@ -2,7 +2,7 @@
 // lines) and the two plain reads, one line and an entity's page of them.
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Page } from "@civicsmith/substrate-entities";
 import type { Line, LineId, LineKind, SourceRowRefusal } from "../contract.ts";
 import { seenByRemoved } from "./above.ts";
@@ -38,8 +38,8 @@ import {
 import { aboutField, accept, refuse } from "./outcome.ts";
 import { seesEvent } from "./removed.ts";
 import { isObject, json, markFits, memberReason, pageLimit, text } from "./shapes.ts";
-import type { OrgState } from "./state.ts";
-import { LINE, LINE_REMOVED } from "./tables.ts";
+import { type OrgState, runIn } from "./state.ts";
+import { LINE, LINE_GIVEN, LINE_REMOVED } from "./tables.ts";
 import { type HeldValidity, validityGiven } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -137,25 +137,38 @@ function isAsHeld(state: OrgState, held: Row, row: Readonly<Record<string, unkno
   );
 }
 
-/** The lines written from a source's row under a mark, in the order written, each with its row and with the answer that
- *  tells of it, `null` for one the call may not see: written, or corrected, naming the line whose place it took where
- *  that one is held still and seen. */
+/** The lines that a source's row was written as under a mark, or found held by, in the order written, each with its row,
+ *  whether it was written, and the answer that tells of it, `null` for one the call may not see: held; written; or
+ *  corrected, naming the line whose place it took where that one is held still and seen. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function writtenUnder(state: OrgState, ctx: CallContext, mark: string | null, source: string, key: string) {
+function doneUnder(state: OrgState, ctx: CallContext, mark: string | null, source: string, key: string) {
   if (mark === null) return [];
-  const lines = state.rows(sql`SELECT * FROM ${LINE} WHERE source_key = ${source} ORDER BY seq`);
+  const lines = state.rows(
+    sql`SELECT l.*, g.wrote FROM ${LINE} l LEFT JOIN ${LINE_GIVEN} g ON g.line = l.id AND g.mark = ${mark} WHERE l.source_key = ${source} ORDER BY l.seq`,
+  );
   const isSeen = (line: Row) => lineView(state, ctx, line, "no ties") !== null;
   return lines
-    .filter((line) => line.mark === mark)
+    .filter((line) => line.wrote !== null)
     .map((line) => {
       const id = text(line.id) as LineId;
+      const isWritten = Number(line.wrote) === 1;
       const before = lines.find((one) => withdrawalOf(state, one)?.replacedBy === id);
-      const answer: RowAnswer =
+      const told: RowAnswer =
         before === undefined || !isSeen(before)
           ? { key, written: id }
           : { key, corrected: id, before: text(before.id) as LineId };
-      return { line, answer: isSeen(line) ? answer : null };
+      const answer: RowAnswer = isWritten ? told : { key, held: id };
+      return { line, isWritten, answer: isSeen(line) ? answer : null };
     });
+}
+
+/** Keeps under the import's mark the line that a row was written as, or found held by. */
+function keepGiven(tx: Transaction, mark: string | null, line: LineId, wrote: 0 | 1): void {
+  if (mark === null) return;
+  runIn(
+    tx,
+    sql`INSERT INTO ${LINE_GIVEN} (line, mark, wrote) VALUES (${line}, ${mark}, ${wrote}) ON CONFLICT (line, mark) DO NOTHING`,
+  );
 }
 
 /** Records a line from each row a source system holds that an identifier backs, asserted by the system's own row and
@@ -163,8 +176,8 @@ function writtenUnder(state: OrgState, ctx: CallContext, mark: string | null, so
  *  and where it states otherwise the line is corrected: another takes its place and the one before is kept, withdrawn.
  *  A row refused leaves the line held from it as it stands. A line a member withdrew is not written again by a row that
  *  states what it stated, nor any line by a row of which one was expunged. Under a mark, what was written from a row
- *  under it before is told first; and where the row states what the last of these states, nothing more is done with it,
- *  whatever another import wrote since. */
+ *  under it before is told first; and where the row states what the last line it was written as or found held by under
+ *  it states, nothing more is done with it, whatever another import wrote since. */
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export async function importSourceLinesRun(
@@ -191,11 +204,12 @@ export async function importSourceLinesRun(
   const out: RowAnswer[] = [];
   for (const row of rows as readonly Record<string, unknown>[]) {
     const key = String(row.key);
-    const done = writtenUnder(state, ctx, mark, keyOf(row), key);
-    out.push(...done.flatMap(({ answer }) => (answer === null ? [] : [answer])));
+    const done = doneUnder(state, ctx, mark, keyOf(row), key);
+    out.push(...done.flatMap(({ isWritten, answer }) => (isWritten && answer !== null ? [answer] : [])));
     const last = done.at(-1);
     if (last !== undefined && isAsHeld(state, last.line, row)) {
       if (last.answer === null) out.push({ key, refused: "event_unknown", detail: null });
+      else if (!last.isWritten) out.push(last.answer);
       continue;
     }
     // The last line held from the source's row: standing, or withdrawn by a member, since a correction adds another; one
@@ -209,7 +223,13 @@ export async function importSourceLinesRun(
     }
     const withdrawal = held === undefined ? null : withdrawalOf(state, held);
     if (held !== undefined && withdrawal?.replacedBy === undefined && isAsHeld(state, held, row)) {
-      out.push({ key, held: text(held.id) as LineId });
+      const line = text(held.id) as LineId;
+      if (mark !== null)
+        inTransaction(state, ctx, (tx) => {
+          keepGiven(tx, mark, line, 0);
+          return accept(line);
+        });
+      out.push({ key, held: line });
       continue;
     }
     // Nothing left tells what an expunged line said, so the machine can't tell whether the row says it again, and writes
@@ -249,11 +269,13 @@ export async function importSourceLinesRun(
       out.push({ key, refused: hypothesis.code, detail: hypothesis.items?.[0] ?? null });
       continue;
     }
-    const line = { ...judged, from: { entity: judged.from }, attribution: null, machine: true, mark } as const;
+    const line = { ...judged, from: { entity: judged.from }, attribution: null, machine: true } as const;
     const standing = held !== undefined && withdrawal === null ? held : null;
-    const written = inTransaction(state, ctx, (tx) =>
-      accept(standing === null ? holdLine(state, tx, line, by) : correctLine(state, tx, ctx, standing, line, by)),
-    );
+    const written = inTransaction(state, ctx, (tx) => {
+      const id = standing === null ? holdLine(state, tx, line, by) : correctLine(state, tx, ctx, standing, line, by);
+      keepGiven(tx, mark, id, 1);
+      return accept(id);
+    });
     if (!written.ok) continue;
     out.push(
       standing === null
