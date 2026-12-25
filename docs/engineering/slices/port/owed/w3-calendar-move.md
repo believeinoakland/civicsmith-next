@@ -11,6 +11,8 @@ Of `w3-time-contracts.md`, `w3-time-reads.md`, `w3-time-acts.md` and `w3-calenda
 - `tools/world` and the worlds of the packages that call `startTime`: the line `traverse` is gone. `substrate/norms`, `law`, `policies`, `standards` and `slice/restore` started traverse for time alone, so they no longer start it.
 - `edge/words`: the codes and the refusal `fact_unknown` that are calendar's stand under its name.
 - `ui/subjects`: a step to a stage is now a relationship of `substrate/calendar`'s, and is named by it.
+- `ui/subjects`: the Timeline, Proceeding and How this date was worked out say what is due, expected or late by `codeWord("calendar", …)`.
+- `slice/bias`: its `CLAUDE.md` names `substrate/calendar` as what fills `registerMeasure` (`nw93zrhr5`).
 
 Two things the pages name had nothing to do: no package took `eventKinds(time).placed`, and `ui/find` asks for no act of calendar.
 
@@ -19,9 +21,8 @@ Two things the pages name had nothing to do: no package took `eventKinds(time).p
 For the next unit of `substrate/calendar`:
 
 - `takeOutOfStage`, `NotPlaced`, `StagePlacing`, `placingsIn`, `placingsOf`, `Instance.weakest`, the head's rule "an item in a stage" with what the other comments say by it (`StageReading`, `Instance`, `placeInStage`, `stageKinds`, `stagesResting`, `TIME_ITEMS`), and the last two sentences of `overdueRaised`. Until then those comments say what they said in `substrate/time`. `diff` of the contract against the paper shows each.
-- The notices `ncq3q58xk` and `nj4eqstbz` (`vh3ss6`: an item taken out of a stage) and `nyxxf5yaz` (`overdueRaised`). The last two stand on `substrate/time`, and what they ask is in calendar's code.
+- The notices `ncq3q58xk` and `nj4eqstbz` (`vh3ss6`: an item taken out of a stage), `nyxxf5yaz` (`overdueRaised`) and `nn3xdjanm` (a read of `substrate/time` that answers every status an event was given, which the scan needs). The last three stand on `substrate/time`; what the first two of them ask is in calendar's code.
 - `edge/words`: the act `place_in_stage` still says that an item can't be taken out again, which holds until `takeOutOfStage` is there.
-- `slice/bias`: its `CLAUDE.md` says that `substrate/time` fills `registerMeasure`; it is `substrate/calendar`.
 
 ## Must act
 

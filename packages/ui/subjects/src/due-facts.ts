@@ -203,7 +203,13 @@ const factRow = (fact: LocalFact): View => {
             "screen.due-date.fact-said",
             list(
               acts.map(({ act: did, by, at, how }) =>
-                together(said(codeWord("calendar", did)), called(` · ${by} · `), moment(at), called(": "), written(how)),
+                together(
+                  said(codeWord("calendar", did)),
+                  called(` · ${by} · `),
+                  moment(at),
+                  called(": "),
+                  written(how),
+                ),
               ),
             ),
           ),
