@@ -1524,6 +1524,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **658** [An expunged line is not written again from its source, and an office's state is its latest act](rulings/658.md). 25 December, a session, under Bob's delegation
 - **659** [The caller of an address's cut names the redacted copies it reaches](rulings/659.md). 25 December, a session, under Bob's delegation
 - **660** [`slice/understanding` is divided into three: `slice/understanding`, `slice/reevaluation` and `slice/aspirations`](rulings/660.md). 25 December, a session, under Bob's delegation
+- **661** [`slice/docket` is divided into three: `slice/docket`, `slice/docket-inbox` and `slice/docket-signing`](rulings/661.md). 25 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
