@@ -1,9 +1,10 @@
 // The sight producer ops registers: what a caller may see, read from the record as it stands when the call starts.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { MemberStanding } from "@civicsmith/kernel-members";
 import type { ResolvedCaller, Sight, SightProducer } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type { SightCode, SightMemberAbsent, SightMemberInactive } from "../contract.ts";
-import type { Authority, MemberRow } from "./authority.ts";
+import type { Authority } from "./authority.ts";
 import { accept, refuse } from "./outcome.ts";
 import { participantRow } from "./seen.ts";
 import { PARTICIPANTS, PROJECTS } from "./tables.ts";
@@ -34,7 +35,10 @@ function memberSight(auth: Authority, member: Actor): Outcome<Sight, SightCode> 
 }
 
 // canon:szpcqh — A member is never deleted
-function activeMember(auth: Authority, member: Actor): Outcome<MemberRow, SightMemberAbsent | SightMemberInactive> {
+function activeMember(
+  auth: Authority,
+  member: Actor,
+): Outcome<MemberStanding, SightMemberAbsent | SightMemberInactive> {
   const row = auth.member(member);
   if (row === null) return refuse("sight_member_absent");
   return row.active ? accept(row) : refuse("sight_member_inactive");

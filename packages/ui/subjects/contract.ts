@@ -1,0 +1,49 @@
+// The contract of `ui/subjects`: the screens of what the record follows. Each is given to the shell as it is
+// (`InterfaceParts.screens` of `ui/shell`), and is met at its address. None keeps anything once its member has left it.
+
+import type { AnyScreen } from "@civicsmith/ui-shell";
+import { defineScreen } from "@civicsmith/ui-shell";
+import { dueDate as dueDateImpl } from "./src/due-date.ts";
+import { people as peopleImpl } from "./src/people.ts";
+import { person as personImpl } from "./src/person.ts";
+import { proceeding as proceedingImpl } from "./src/proceeding.ts";
+import { timeline as timelineImpl } from "./src/timeline.ts";
+
+/** People, at `/app/people`: the directory of the people and organizations the record follows, and of the offices, laws,
+ *  contracts, funds and sources it follows too, which `/app/people/offices` and the like open on. Each row says who they
+ *  are today and in how many documents they are named. Somebody or something is entered here. The team's own members are
+ *  never among them. */
+// canon:3j471j — People
+export const people: AnyScreen = defineScreen(peopleImpl);
+
+/** One person, organization, office or other thing the record follows, at `/app/person/<id>`: what is joined to it, its
+ *  positions and other dated statements, what it did and said, the names it goes by, the documents that name it or may,
+ *  and whether another record is the same person; with the acts that add to these, withdraw one, or remove one where the
+ *  law requires it. It opens what a view names as an `entity`. */
+// canon:27322k — Person
+export const person: AnyScreen = defineScreen(personImpl);
+
+/** What happened to somebody or something, at `/app/timeline/<id>`, the id being an entity's or an event's, or several
+ *  with a comma between them: what they did and what the team did, in two lanes that are never one, each in order. Where
+ *  the dates of two events that stand next to each other leave open which came first, it says so and how that could be
+ *  settled; what has no date is listed apart, and so are the dates that documents state. A member records an event there,
+ *  who took part, how two are linked and a further source for one. `/app/timeline/<id>/<progression>` follows the first
+ *  thing named through a declared flow: what stands in each step, what it finds and what was decided of that; and
+ *  `/app/timeline/<progression>` shows the flow alone. It opens what a view names as an `event` or a `progression`. */
+// canon:e9kx2j — Timeline
+export const timeline: AnyScreen = defineScreen(timelineImpl);
+
+/** How a due date was worked out: what sets it, the day it is counted from, the days counted, passed over and moved, and,
+ *  where that leaves the day open, each day it may be. `/app/due-date/<obligation>/<occurrence>` is of one time a duty
+ *  falls due, and `/app/due-date/<obligation>` lists each; `/app/due-date`, or `/app/due-date/<event>` with the event it
+ *  is counted from, works one out as the member asks, and records nothing. It lists the holidays, hours and zones that a
+ *  live due date is counted on and somebody has to confirm. It opens what a view names as an `obligation`. */
+// canon:43wr4h — How this date was worked out
+export const dueDate: AnyScreen = defineScreen(dueDateImpl);
+
+/** A court case or another proceeding, at `/app/proceeding/<id>`, the id being that of an entity of the kind
+ *  `proceeding`: its court, number and neutral label, which are entered there where they aren't yet; its parties by role;
+ *  the registers followed for it; its dates beside what the team did; its decisions; and what these, or a report,
+ *  require of whom by when. `/app/proceeding` lists every one entered, and enters another. */
+// canon:ss9p66 — Proceeding
+export const proceeding: AnyScreen = defineScreen(proceedingImpl);

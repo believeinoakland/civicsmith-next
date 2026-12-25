@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import type { ConnectionName, ProgramReturned, Receipt } from "@civicsmith/fleet-keyholder";
 import { signOut } from "@civicsmith/kernel-credentials";
+import { type OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccount,
@@ -11,7 +12,6 @@ import {
   beginSignIn,
   finishSignIn,
   myAi,
-  type OwnerGiven,
   reconnectAccount,
   removeAccount,
   type SignInShown,

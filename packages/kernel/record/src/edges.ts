@@ -93,7 +93,7 @@ const edgesInProjects = (kernel: Kernel, projects: readonly Id<string>[], bundle
 export function edgesInSeenProjects(kernel: Kernel, reach: Reach, bundle: string, sight: Sight): readonly HeldEdge[] {
   if (reach.project !== null || !kernel.scopes.has("project")) return [];
   if (sight.projects !== "all") return edgesInProjects(kernel, sight.projects, bundle);
-  const reader = kernel.everyProjectReader;
+  const reader = kernel.declared.everyProject;
   if (reader === null) throw new TypeError("record: no reader of every project is registered");
   return edgesInProjects(kernel, reader(), bundle);
 }

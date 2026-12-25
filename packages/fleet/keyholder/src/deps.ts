@@ -44,7 +44,8 @@ export type Settings = {
   /** Where a browser is sent on to, in the main program. */
   readonly returnTo: string;
   readonly registrations: ReadonlyMap<string, Registered>;
-  /** The gateway's store and the credential that writes to it, or `null` where the installation gave none. */
+  /** The gateway's store and the credential that writes to it, and to the account's gateways where the team granted that,
+   *  or `null` where the installation gave none. */
   readonly keyStore: (KeyStoreAt & { readonly token: string }) | null;
   readonly sealer: Sealer;
 };

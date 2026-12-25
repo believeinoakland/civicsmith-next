@@ -17,6 +17,9 @@
       "path": "../../../../kernel/passages"
     },
     {
+      "path": "../../../attestations"
+    },
+    {
       "path": "../../../fetch"
     },
     {
@@ -36,6 +39,9 @@
     },
     {
       "path": "../../../gathering"
+    },
+    {
+      "path": "../../../member-sign-ins"
     }
   ]
 }

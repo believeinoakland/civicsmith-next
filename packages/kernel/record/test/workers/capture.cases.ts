@@ -1,74 +1,45 @@
-// Which of a version's files is the captured original: stated at a write, carried until another is stated, shown to
-// the passage reader, and refused where it names no large file.
+// Which of a version's files is the captured original: stated at a write, carried until another is stated, given by the
+// reader of versions, and refused where it names no large file.
 import assert from "node:assert/strict";
 import type { ObjectTypeName } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bundleHistory,
   changeState,
-  type DocumentVersion,
   declareMechanicalOperation,
   judge,
+  openVersionReader,
   type Promoted,
   promote,
   readBundle,
-  readPassage,
-  registerPassageReader,
-  registerUseReader,
   type StateName,
 } from "../../contract.ts";
-import {
-  documentOf,
-  INSIDE,
-  inline,
-  inTx,
-  large,
-  refusedWith,
-  value,
-  type World,
-  world,
-  writeNote,
-} from "./support.ts";
-
-/** A world whose documents are all in use, with every version its passage reader is shown. */
-async function watched(s: DurableObjectState): Promise<{ readonly w: World; readonly shown: DocumentVersion[] }> {
-  const w = await world(s);
-  const shown: DocumentVersion[] = [];
-  value(registerUseReader(w.record, () => ({ use: "released" })));
-  value(
-    registerPassageReader(w.record, (_passage, version) => {
-      shown.push(version);
-      return INSIDE;
-    }),
-  );
-  return { w, shown };
-}
+import { documentOf, inline, inTx, large, refusedWith, value, type World, world, writeNote } from "./support.ts";
 
 const captureOf = (w: World, landed: Promoted) => value(readBundle(w.notes, w.ctx.ann, landed.bundle)).capture;
 const over = (landed: Promoted) => ({ bundle: landed.bundle, base: landed.version });
 
 export const Cases = casesObject({
   // canon:3sxgpd — The document's own bytes are the record's word on what it is
-  "a version states which held file is the captured original, and the passage reader is shown it": async (s) => {
-    const { w, shown } = await watched(s);
+  "a version states which held file is the captured original, and the reader of versions gives it": async (s) => {
+    const w = await world(s);
+    const versionOf = value(openVersionReader(w.record));
     const files = [large("page.png", "a picture"), large("scan.pdf", "a scan")];
     const landed = value(writeNote(w, { files, capture: "scan.pdf" })) as Promoted;
     assert.equal(captureOf(w, landed), "scan.pdf");
-    const at = { document: landed.bundle, extent: { kind: "document" } };
-    value(await readPassage(w.notes, w.ctx.ann, at, null));
     assert.deepEqual(
-      shown[0]?.capture,
+      versionOf(w.notes, w.ctx.ann, landed.bundle, null)?.capture,
       landed.files.find((file) => file.path === "scan.pdf"),
     );
     const unstated = value(writeNote(w, { files })) as Promoted;
     assert.equal(captureOf(w, unstated), null);
-    value(await readPassage(w.notes, w.ctx.ann, { ...at, document: unstated.bundle }, null));
-    assert.equal(shown[1]?.capture, null, "none is guessed at where none is stated");
+    const read = versionOf(w.notes, w.ctx.ann, unstated.bundle, null);
+    assert.equal(read?.capture, null, "none is guessed at where none is stated");
   },
 
   // canon:3sxgpd — The document's own bytes are the record's word on what it is
   "the captured original is carried by every later write until one states another": async (s) => {
-    const { w } = await watched(s);
+    const w = await world(s);
     const first = value(writeNote(w, { files: [large("scan.pdf", "one")], capture: "scan.pdf" })) as Promoted;
     const again = value(writeNote(w, { target: over(first), files: [large("scan.pdf", "two")] })) as Promoted;
     assert.equal(captureOf(w, again), "scan.pdf", "captured again at the same path");
@@ -102,7 +73,7 @@ export const Cases = casesObject({
   },
 
   "a captured original that is no large file of the version is refused, as stated or as carried": async (s) => {
-    const { w } = await watched(s);
+    const w = await world(s);
     const files = [large("scan.pdf", "one"), inline("notes.txt", "seen")];
     refusedWith(writeNote(w, { files, capture: "absent.pdf" }), "capture_unknown");
     refusedWith(writeNote(w, { files, capture: "notes.txt" }), "capture_unknown", "captured bytes are a large file's");
@@ -126,7 +97,7 @@ export const Cases = casesObject({
 
   // canon:ws7h4n — Migrating a bundle to a new schema is an explicit, history-preserving rewrite
   "a migration captures nothing: it neither states another captured original nor gives it other bytes": async (s) => {
-    const { w } = await watched(s);
+    const w = await world(s);
     const files = [large("a.pdf", "one"), large("b.pdf", "two"), inline("notes.txt", "seen")];
     const landed = value(writeNote(w, { files, capture: "a.pdf" })) as Promoted;
     const unstated = value(writeNote(w, { files })) as Promoted;
@@ -145,7 +116,7 @@ export const Cases = casesObject({
   "a replayed creation states its captured original, and a write over a stale base leaves the live one's": async (
     s,
   ) => {
-    const { w } = await watched(s);
+    const w = await world(s);
     const replayed = value(
       inTx(w.notesStore, (tx) =>
         promote(w.notes, tx, w.ctx.operator, {
@@ -168,7 +139,7 @@ export const Cases = casesObject({
   // canon:ja743p — A mechanical write changes only its operation's declared fields
   "an accretive add may state the first captured original and never change it, and a mechanical write does neither":
     async (s) => {
-      const { w } = await watched(s);
+      const w = await world(s);
       const operation = value(declareMechanicalOperation(w.notes, "refresh", ["title"]));
       const landed = value(writeNote(w, { files: [large("scan.pdf", "one"), large("b.pdf", "two")] })) as Promoted;
       const accretive = { bundle: landed.bundle, accretive: true } as const;

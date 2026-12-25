@@ -1,6 +1,6 @@
 // What the record does over its own tables once a team's copy is put back: the edges are read again from each live
 // bundle's document, and the bundles a gated deletion removed are noted again from the deletion record, so that a purge
-// of one is still seen. Each call takes one place, a scope or a project's, a batch of bundles at a time.
+// of one is still seen; and a feed whose key the copy did not carry is given one. Each call takes one place, a scope or a project's, a batch of bundles at a time.
 import { type Id, readDocument } from "@civicsmith/kernel-grammar";
 import {
   type Actor,
@@ -8,6 +8,7 @@ import {
   type OwnerRebuild,
   parseActor,
   projectStore,
+  type Randomness,
   sql,
   type Transaction,
   transact,
@@ -16,6 +17,7 @@ import type { VersionKey } from "../contract.ts";
 import { TEAM_WIDE } from "./edges.ts";
 import type { Place } from "./kernel.ts";
 import { accept } from "./outcome.ts";
+import { restartFeed } from "./positions.ts";
 import { DOCUMENT, edgesIn, query, textOf, versionRow } from "./rows.ts";
 import { BUNDLES, DELETIONS, EDGES, RECORD_PACKAGE, REMOVED } from "./tables.ts";
 import { AUTHORED, write, writeEdges } from "./write.ts";
@@ -45,15 +47,17 @@ function placesOf(stores: EveryScopeStores, projects: readonly Id<string>[]): re
 const placeName = ({ scope, project }: Place): string => project ?? scope;
 
 /** Rebuilds the edges of the next bundles of a place, and answers the last of them, or `null` once none is left. */
-function rebuildPlace(place: Place, after: string): string | null {
+function rebuildPlace(place: Place, after: string, randomness: Randomness): string | null {
   let last: string | null = null;
   const done = transact(place.store, { producedBy: PRODUCED_BY, actor: SYSTEM }, (tx: Transaction) => {
     const reach = { ...place, tx };
-    if (after === "")
+    if (after === "") {
       write(
         reach,
         sql`INSERT OR IGNORE INTO ${REMOVED} (bundle, project) SELECT bundle, project FROM ${DELETIONS} WHERE project IS ${place.project}`,
       );
+      restartFeed(reach, randomness);
+    }
     const bundles = query(
       reach,
       sql`SELECT id, version FROM ${BUNDLES} WHERE id > ${after} AND project IS ${place.project} ORDER BY id LIMIT ${BATCH}`,
@@ -73,7 +77,11 @@ function rebuildPlace(place: Place, after: string): string | null {
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:qa6me6 — An edge is written on the object that depends on its target
-export function recordRebuild(stores: EveryScopeStores, projects: () => readonly Id<string>[]): OwnerRebuild {
+export function recordRebuild(
+  stores: EveryScopeStores,
+  projects: () => readonly Id<string>[],
+  randomness: Randomness,
+): OwnerRebuild {
   return Object.freeze({
     owner: RECORD_PACKAGE.name,
     tables: Object.freeze([EDGES.name, REMOVED.name]),
@@ -83,7 +91,7 @@ export function recordRebuild(stores: EveryScopeStores, projects: () => readonly
       const at = name === null ? 0 : places.findIndex((place) => placeName(place) === name);
       const place = places[at];
       if (place === undefined) return null;
-      const last = rebuildPlace(place, bundle);
+      const last = rebuildPlace(place, bundle, randomness);
       if (last !== null) return JSON.stringify([placeName(place), last]);
       const next = places[at + 1];
       return next === undefined ? null : JSON.stringify([placeName(next), ""]);

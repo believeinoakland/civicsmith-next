@@ -143,7 +143,7 @@ export const Cases = casesObject({
     state,
   ) => {
     const w = world(state);
-    value(installClaim(w.authority.root, ONE_TIME));
+    value(installClaim(w.members.root, ONE_TIME));
     const claiming = (oneTime: string, source: string, password = PASSWORD) =>
       through(w, "claim", { oneTime, handle: "fay", password }, source);
     for (let n = 1; n <= 9; n++) assert.equal(await claiming(WRONG, address(1)), "claim_unusable");

@@ -36,7 +36,7 @@ A slice that keeps something about a document, or drawn from one, owes all of th
 1. **Sight at each reading:** `heldAndVisible`, never a copy of the answer. A document may be limited later.
 2. **Limiting:** a resting reader, registered with capture, which names what of yours others would still see (`src/readings.ts`). The composition root lists your package in capture's `resting`.
 3. **Expunging:** a consumer on capture's `documentsGone`, which removes your words and derived rows on the same ground and by the same member (`src/consumer.ts`).
-4. **Use:** cite or read a passage by `kernel/record`'s `readPassage`, which refuses one held out of use; and only through `intake/file-safety` read a file.
+4. **Use:** cite or read a passage by `kernel/passages`' `readPassage`, which refuses one held out of use; and only through `intake/file-safety` read a file.
 5. **Purge:** the document is the row's bundle column.
 6. **A newer copy** never changes what you keep; say that there is one.
 

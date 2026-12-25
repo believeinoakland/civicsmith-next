@@ -40,8 +40,7 @@ import {
 import {
   addConcerns,
   attestationOfEventSeen,
-  dayGivenBy,
-  deriveWhen,
+  datedInOrder,
   entityHeld,
   eventView,
   type GivenAttestation,
@@ -366,7 +365,7 @@ function setStatusNow(
   if (fence !== null) return fence;
   const status = args.value.status;
   const done = inTransaction(state, ctx, (tx) => {
-    const before = dayGivenBy(state, tx, event);
+    const before = datedInOrder(state, tx, event);
     const stating = attestOnce(state, tx, ctx, event, attestation, unchecked);
     holdStated(state, tx, ctx, event, stating, { status }, before);
     return accept(true);
@@ -583,9 +582,9 @@ function heldWhenIn(tx: Transaction, event: EventId): string | null {
 
 /** Merges the absorbed event into the kept one: its attestations, participants, choices, concerns, relations and
  *  aliases move, and its id becomes an alias of the kept event. The kept event's governing attestation stays
- *  governing, and so does the larger event it is held within; where it has none, the absorbed one's is held for it,
- *  with the attestation stating it, unless the kept event would then lie within itself. Where a date moves, for the kept event or for what rested on the absorbed one's, the cascade is set
- *  off. */
+ *  governing, as each call sees it, and so does the larger event it is held within; where it has none, the absorbed
+ *  one's is held for it, with the attestation stating it, unless the kept event would then lie within itself. Where a
+ *  date moves, for the kept event or for what rested on the absorbed one's, the cascade is set off. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export async function mergeEventsRun(
@@ -608,11 +607,13 @@ export async function mergeEventsRun(
   const reached = inTransaction(state, ctx, (tx) => {
     const now = state.now();
     const absorbedWhen = heldWhenIn(tx, absorb);
-    const governing = deriveWhen(state, tx, keep).governing;
-    if (governing !== null)
+    // Each is chosen again, the governing one last, so that whichever of them a call may see, the one that governed for
+    // it still does.
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    for (const { id } of [...datedInOrder(state, tx, keep)].reverse())
       runIn(
         tx,
-        sql`INSERT INTO ${CHOICE} (event, attestation, reason, author, made_at) VALUES (${keep}, ${governing}, ${reason}, ${ctx.caller}, ${now})`,
+        sql`INSERT INTO ${CHOICE} (event, attestation, reason, author, made_at) VALUES (${keep}, ${id}, ${reason}, ${ctx.caller}, ${now})`,
       );
     runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${keep} WHERE event = ${absorb}`);
     runIn(tx, sql`UPDATE ${PARTICIPANT} SET event = ${keep} WHERE event = ${absorb}`);
@@ -780,7 +781,7 @@ export function relateEventsNow(
   return inTransaction(state, ctx, (tx) => {
     const answer = (id: string) => {
       if (taking !== null) must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
-      return accept(relationOf(state, tx, id));
+      return accept(relationOf(state, ctx, tx, id));
     };
     const held = sameRelation(tx, { kind, from, to }, attestation);
     if (held !== null) return answer(held);

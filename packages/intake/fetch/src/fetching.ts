@@ -1,6 +1,7 @@
 // One fetch of a public address by whatever route reaches it: the publisher or its Drive file, the publisher's other
 // public routes, and, once the fallback is due, a web archive. What came of each route is recorded before it is
 // answered, and a refusal goes with what was tried and what could be done next.
+import { readDriveAddress } from "@civicsmith/intake-addresses";
 import type { Accepted, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type {
@@ -26,7 +27,7 @@ import { type Came, cameOf, keyOf, reachabilityOf, recordAttempt } from "./attem
 import type { Arriving, BodyEnd } from "./body.ts";
 import { dropBody } from "./body.ts";
 import { keepBrowserOf } from "./browsers.ts";
-import { readDriveAddress, servesDrive } from "./drive.ts";
+import { servesDrive } from "./drive.ts";
 import { bodyOf, failed, mediaTypeOf, type Reached, reach, reachSignedIn, refusalOf } from "./exchange.ts";
 import { headerOf } from "./headers.ts";
 import { copyAt, rawCopy } from "./memento.ts";

@@ -5,7 +5,7 @@
 // enters it, keeps it for the one test, and adds it to the calls the tester sends through it. Importing this contract brings in none of that. A refusal is a returned code, and nothing
 // here carries a sentence a person reads. No provider is named but in `TEST_ADAPTERS`.
 //
-// Its types stand where `slice/ai-accounts` states a tester (`AiTester`): that package's own values pass here as they
+// Its types stand where `slice/ai-catalog` states a tester (`AiTester`): that package's own values pass here as they
 // are, and this package, a foundation, imports none of them.
 
 import type { GiveForm, Keyholder } from "@civicsmith/fleet-keyholder";

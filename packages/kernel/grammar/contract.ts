@@ -456,7 +456,7 @@ export const readDocument: (text: string) => ReadDocument = readDocumentImpl;
  *  text in the canonical layout: core fields first in their order, then the rest in the order given, every top-level
  *  key at the first column. `readDocument` reads the text back to the same fields and body. A value the layout cannot
  *  carry (a string with a line break, U+2028 and U+2029 among them, an empty map, a key outside the grammar, a number
- *  not written in digits) or a field under a known alias is a defect and throws. */
+ *  that is not finite) or a field under a known alias is a defect and throws. */
 // canon:bvdff6 — Every bundle carries exactly the core fields
 // canon:067m39 — Field names are canonical and exclusive
 // canon:nhj8th — Every top-level key starts at the first column

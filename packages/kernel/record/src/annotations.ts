@@ -42,7 +42,7 @@ export function annotate(
   const reach = writeReach(hold, tx, ctx);
   const live = liveOf(hold, reach, ctx, target);
   if (live === null) return refuse("bundle_unknown");
-  if (!hold.pkg.types.has(live.row.type)) return refuse("type_not_owned");
+  if (hold.typeOf(live.row.type) === null) return refuse("type_not_owned");
   if (!isReason(text)) return refuse("annotation_empty");
   const author = parseReadSlug(ctx.caller);
   if (!author.ok) throw new TypeError("record: an annotation's author is named as a slug is");
@@ -80,7 +80,7 @@ export function addressAnnotation(
   const [held] = annotationRows(reach, { id: annotation });
   const live = held === undefined ? null : liveOf(hold, reach, ctx, held.target);
   if (held === undefined || live === null) return refuse("annotation_unknown");
-  if (!hold.pkg.types.has(live.row.type)) return refuse("type_not_owned");
+  if (hold.typeOf(live.row.type) === null) return refuse("type_not_owned");
   if (held.state === "addressed") return refuse("annotation_addressed");
   if (!isReason(response)) return refuse("response_missing");
   const at = instantAt(hold.kernel.clock.now(), "millisecond");

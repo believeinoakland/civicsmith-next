@@ -19,7 +19,7 @@ import type {
   Population,
 } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { citePassage, documentsInUse } from "./citations.ts";
+import { documentsInUse, readCites } from "./citations.ts";
 import {
   MONEY_KINDS,
   oneOf,
@@ -46,7 +46,6 @@ import {
   NAME_MAX,
   PROSE_MAX,
   pageLimit,
-  passage,
   stringsIn,
   text,
 } from "./shapes.ts";
@@ -58,6 +57,7 @@ import {
   DETECTOR_SWITCH,
   DETECTOR_VERSION,
   DETECTORS_DUE,
+  DETECTORS_READ,
   FACT,
   MONEY_SET,
 } from "./tables.ts";
@@ -237,22 +237,13 @@ export async function defineDetectorRun(
     const parsed = parseFigure(one.value);
     if (!parsed.ok) return refuse("arguments_malformed");
     const { ok: _ok, ...figure } = parsed;
-    const cites = one.cites;
-    let cited: CheckParameter["cites"];
-    if (isObject(cites) && keysAre(cites, ["passage"])) {
-      const p = passage(cites.passage);
-      if (p === null) return refuse("arguments_malformed");
-      const held = await citePassage(state.record, ctx, p);
-      if (!held.ok) return held;
-      cited = { passage: held.value };
-    } else if (isObject(cites) && keysAre(cites, ["memberWord"]) && memberText(cites.memberWord) !== null)
-      cited = { memberWord: memberText(cites.memberWord) as string };
-    else return refuse("arguments_malformed");
+    const cited = await readCites(state.record, ctx, one.cites);
+    if (!cited.ok) return cited;
     parameters.push({
       check: "",
       name: one.name,
       value: figure as AsJson<Figure>,
-      cites: cited,
+      cites: cited.value,
       contract: null,
       by: ctx.caller as CheckParameter["by"],
       at,
@@ -476,6 +467,16 @@ function subjectsOf(
     }));
 }
 
+/** A result as its row holds it: the version and when it was found stand in columns of their own. */
+type HeldNoticed = Omit<Noticed, "version" | "found">;
+
+/** A result as answered, from its row. */
+const noticedView = (row: Row): Noticed => ({
+  ...json<HeldNoticed>(row.noticed),
+  version: Number(row.version),
+  found: text(row.made_at) as Instant,
+});
+
 /** A subject's result under a version: noticed where the comparison answers "higher" and its ratio or share has a
  *  denominator that is a figure other than zero; undetermined, with why, where `found/calc` refuses the evaluation or
  *  cannot settle it; `null` where the condition raises nothing. Pure over what it is given. */
@@ -485,7 +486,7 @@ function evaluateSubject(
   subject: string,
   facts: readonly Row[],
   population: readonly Row[],
-): { readonly key: string; readonly noticed: Noticed; readonly undetermined: string | null } | null {
+): { readonly key: string; readonly noticed: HeldNoticed; readonly undetermined: string | null } | null {
   const recipe = json<Recipe>(version.condition);
   const parameters = json<CheckParameter[]>(version.parameters);
   const bindings: Record<string, TableInput | Figure> = {
@@ -530,11 +531,37 @@ function evaluateSubject(
   );
 }
 
-/** Runs every detector's current version over the facts held and holds each result once; a result its subject no
- *  longer raises, or of a version no longer current, is removed. Stops at its budget, leaving the run due. */
+/** Whether a fact is held with its period undetermined, so that the fiscal years read now bear on the results. */
+const yearsBear = (state: MoneyState): boolean =>
+  state
+    .rows(
+      sql`SELECT period FROM ${FACT} WHERE fiscal_label IS NOT NULL AND period_start IS NULL AND period_end IS NULL`,
+    )
+    .some(rowUndetermined);
+
+/** What a fiscal label is placed by now, as a digest: the team's own statement, the profiles' years and the zone. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+const yearsRead = (state: MoneyState): string => {
+  const years = (state.jurisdiction().view.fiscal_year ?? null) as JsonValue;
+  return sha256(canonicalJson({ team: state.fiscalYear(), years, zone: state.zone() }));
+};
+
+/** Whether the detectors must run: a fact, a set act, a detector or a switch changed since their last run; or a fiscal
+ *  year that bears on it is stated otherwise now; or detectors are held and have never run in this copy. */
+function mustRun(state: MoneyState): boolean {
+  if (state.rows(sql`SELECT 1 AS due FROM ${DETECTORS_DUE}`).length > 0) return true;
+  const [last] = state.rows(sql`SELECT years FROM ${DETECTORS_READ}`);
+  if (last === undefined) return state.rows(sql`SELECT 1 AS held FROM ${DETECTOR_VERSION} LIMIT 1`).length > 0;
+  return last.years !== null && last.years !== yearsRead(state);
+}
+
+/** Runs every detector's current version over the facts held and holds each result once, from when it was first raised;
+ *  one that answers otherwise now over the same facts is held anew. A result its subject no longer raises, or of a
+ *  version no longer current, is removed. Stops at its budget, leaving the run due. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export function runDetectors(state: MoneyState, ctx: CallContext, began: number): boolean {
   const kept = new Set<string>();
+  const years = yearsBear(state) ? yearsRead(state) : null;
   for (const version of currentVersions(state)) {
     if (state.nowMs() - began > BUDGET_MS) return false;
     const population = json<Population>(version.population);
@@ -547,7 +574,7 @@ export function runDetectors(state: MoneyState, ctx: CallContext, began: number)
         transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
           runIn(
             tx,
-            sql`INSERT INTO ${DETECTOR_RESULT} (result_key, detector, version, subject, noticed, undetermined, made_at) VALUES (${result.key}, ${text(version.detector)}, ${Number(version.version)}, ${subject}, ${canonicalJson(result.noticed as unknown as JsonValue)}, ${result.undetermined}, ${state.now()}) ON CONFLICT (result_key) DO NOTHING`,
+            sql`INSERT INTO ${DETECTOR_RESULT} (result_key, detector, version, subject, noticed, undetermined, made_at) VALUES (${result.key}, ${text(version.detector)}, ${Number(version.version)}, ${subject}, ${canonicalJson(result.noticed as unknown as JsonValue)}, ${result.undetermined}, ${state.now()}) ON CONFLICT (result_key) DO UPDATE SET noticed = excluded.noticed, undetermined = excluded.undetermined, made_at = excluded.made_at WHERE noticed IS NOT excluded.noticed`,
           );
           return accept(true);
         }),
@@ -561,6 +588,10 @@ export function runDetectors(state: MoneyState, ctx: CallContext, began: number)
         if (!kept.has(text(row.result_key)))
           runIn(tx, sql`DELETE FROM ${DETECTOR_RESULT} WHERE result_key = ${text(row.result_key)}`);
       runIn(tx, sql`DELETE FROM ${DETECTORS_DUE}`);
+      runIn(
+        tx,
+        sql`INSERT INTO ${DETECTORS_READ} (one, years) VALUES (1, ${years}) ON CONFLICT (one) DO UPDATE SET years = excluded.years`,
+      );
       return accept(true);
     }),
     "the detectors' run",
@@ -568,9 +599,9 @@ export function runDetectors(state: MoneyState, ctx: CallContext, began: number)
   return true;
 }
 
-/** The consumer `money-detectors`: due while anything it reads changed since its last run. */
+/** The consumer `money-detectors`: due while the detectors must run (`mustRun`). */
 export function detectorsConsumer(state: MoneyState): ConsumerSpec {
-  const due = (now: Instant) => (state.rows(sql`SELECT 1 AS due FROM ${DETECTORS_DUE}`).length > 0 ? now : null);
+  const due = (now: Instant) => (mustRun(state) ? now : null);
   return {
     name: "money-detectors",
     phase: must(parsePhase(PHASE), "the detectors' phase"),
@@ -610,13 +641,13 @@ export async function detectorResultsRun(
       return gate !== null && gate.falseAlarmRate <= GATE_MAX && switchedOn(state, text(row.detector), project);
     })
     .filter((row) =>
-      json<Noticed>(row.noticed).facts.every((fact) => {
+      json<HeldNoticed>(row.noticed).facts.every((fact) => {
         const held = factRow(state, fact);
         return held !== null && factSeen(state, ctx, held);
       }),
     );
   const noticed = passing.filter((row) => row.undetermined === null);
-  // A position is a result's own key, the digest of what the result says, never its number, which would tell how many
+  // A position is a result's own key, a digest, never its number, which would tell how many
   // were withheld before it.
   // canon:m3nb22 — A count is a disclosure
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -626,7 +657,7 @@ export async function detectorResultsRun(
   const page = shown.slice(0, limit);
   const last = page.at(-1);
   return accept({
-    items: page.map((row) => json<Noticed>(row.noticed)),
+    items: page.map(noticedView),
     next: shown.length > limit && last !== undefined ? text(last.result_key) : null,
     undetermined: passing.filter((row) => row.undetermined !== null).length,
   });

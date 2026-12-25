@@ -562,7 +562,7 @@ export async function filePart(
     return done;
   });
   if (!filedNow.ok) return filedNow;
-  await armAttestations(state.given.fetching);
+  await armAttestations(state.given.attesting);
   return accept(filedOutcome(state, ctx, filedNow.value.document, filedNow.value.held));
 }
 

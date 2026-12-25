@@ -10,10 +10,10 @@ import {
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accountToSet, answered } from "./access.ts";
 import { type Account, liveAccount, ownersList, putLast } from "./account.ts";
-import { catalogNow } from "./catalog.ts";
 import { isMeasurable, isOneCurrency, isWellFormed, unitOf } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { destroyForLoans, openSignIn, sealForLoans, secretId } from "./outside.ts";
@@ -33,7 +33,7 @@ const lentOf = (row: Row): Lent => ({
 
 /** Whether an account on a plan of a kind, connected in a way, may be lent at all. */
 // canon:g9d4dd — A member's own subscription serves only that member
-const isApi = (kind: C.ListedPlan["kind"] | undefined, way: C.ConnectWay): boolean =>
+const isApi = (kind: Catalog.ListedPlan["kind"] | undefined, way: Catalog.ConnectWay): boolean =>
   kind === "pay_per_use" && way !== "program";
 
 /** Whether a member may lend here at all now: they are active and have joined the project. */
@@ -132,13 +132,14 @@ async function lendable(
   ctx: CallContext,
   { account, project, limit, toldTheyPay }: Lending,
 ): Answer<Account, LendCode> {
-  const catalog = await catalogNow(state);
+  await state.catalog.ready();
   const seen = await accountToSet(state, ctx, account);
   if (!seen.ok) return seen;
   const place = await placeIn(state, ctx, project);
   if (!place.ok) return place;
   const held = liveAccount(state, account);
   if (held === null) return refuse("account_absent");
+  const catalog = state.catalog.now();
   if (held.owner.kind !== "member" || !isApi(catalog.plan(held.plan)?.kind, held.way)) return refuse("not_lendable");
   if (!toldTheyPay) return refuse("payment_not_told");
   if (!isWellFormed(limit.amount)) return refuse("limit_malformed");
@@ -216,8 +217,8 @@ export function endUnlendable(
   state: AiState,
   put: Put,
   { account, owner }: Pick<Account, "account" | "owner">,
-  kind: C.ListedPlan["kind"] | undefined,
-  way: C.ConnectWay,
+  kind: Catalog.ListedPlan["kind"] | undefined,
+  way: Catalog.ConnectWay,
   by: Actor,
 ): void {
   if (isApi(kind ?? "pay_per_use", way)) return;
@@ -229,7 +230,7 @@ export function endUnlendable(
 
 /** Ends every loan of an account whose plan a list just taken makes no API one. A plan it does not name is left be. */
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
-export function endLoansBy(state: AiState, put: Put, plans: readonly C.ListedPlan[], by: Actor): void {
+export function endLoansBy(state: AiState, put: Put, plans: readonly Catalog.ListedPlan[], by: Actor): void {
   for (const row of state.rows(sql`SELECT DISTINCT account FROM ${LOAN} ORDER BY account`)) {
     const held = liveAccount(state, String(row.account));
     const plan = plans.find((one) => one.plan === held?.plan);

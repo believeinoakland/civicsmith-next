@@ -1,27 +1,21 @@
 // The readers authority gives other packages, in workerd: the project fence, a project's owners, the caller's position,
-// every project, for the scheduler and for no call, who keeps custody, whether the caller is the founder, whether a
-// member is active, contributes or has joined a project, and whether a project is hidden, active or a member's own
-// matter; and what a member away sees.
+// every project, for the scheduler and for no call, whether a member has joined a project, and whether a project is
+// hidden, active or a member's own matter; and what a member away sees.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { admitCaller } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  activeMemberReader,
   activeProjectReader,
   agreeOwner,
-  coverReader,
-  custodyReader,
   deactivateMember,
   deactivateProject,
-  endorseAdministrator,
   everyProjectReader,
-  founderReader,
   hiddenReader,
   inviteToProject,
   joinedReader,
+  lifecycleReader,
   materialForAi,
-  memberContributesReader,
   ownMatterReader,
   type ProjectId,
   positionReader,
@@ -32,10 +26,7 @@ import {
   reactivateMember,
   reactivateProject,
   removeParticipant,
-  roster,
-  setCapabilities,
   setProjectSight,
-  stepDown,
 } from "../../contract.ts";
 import { actor, refusedWith, value, world } from "./support.ts";
 
@@ -208,84 +199,6 @@ export const Cases = casesObject({
     assert.deepEqual(every(), [hidden, open].sort());
   },
 
-  "custody is read as it stands: the active administrators, and the founder, who may administer no longer": async (
-    state,
-  ) => {
-    const w = world(state);
-    const custody = custodyReader(w.root);
-    assert.deepEqual(custody(), { administrators: [], founder: null }, "before the claim");
-    await w.founded();
-    await w.member("gus");
-    assert.deepEqual(custody(), { administrators: ["fay"], founder: "fay" });
-    await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("gus") } });
-    assert.deepEqual(custody(), { administrators: ["fay", "gus"], founder: "fay" });
-    await w.done("session:fay", stepDown, {});
-    assert.deepEqual(custody(), { administrators: ["gus"], founder: "fay" });
-    await w.done("session:gus", deactivateMember, { member: actor("fay"), reason: null });
-    assert.deepEqual(custody(), { administrators: ["gus"], founder: null });
-  },
-
-  // canon:6xms4q — Every signed-in member may see what the governor is holding; among signed-in people only the founder changes an appetite
-  "only the founder's own active session is the founder": async (state) => {
-    const w = world(state);
-    await w.founded();
-    await w.member("gus");
-    await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("gus") } });
-    const founder = founderReader(w.root);
-    const fay = await w.admit("session:fay");
-    assert.equal(founder(fay), true);
-    for (const credential of ["session:gus", "ai:fay", "bare:fay", "operator", "scheduler", undefined])
-      assert.equal(founder(await w.admit(credential)), false, credential);
-    await w.done("session:fay", stepDown, {});
-    assert.equal(founder(fay), true, "whether or not she administers");
-    await w.done("session:gus", deactivateMember, { member: actor("fay"), reason: null });
-    assert.equal(founder(fay), false);
-  },
-
-  // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-  "a member is active until deactivated and again once back, and a handle nobody holds is never active": async (
-    state,
-  ) => {
-    const { w } = await team(state);
-    const active = activeMemberReader(w.root);
-    assert.deepEqual([active(actor("bea")), active(actor("nobody"))], [true, false]);
-    await w.done("session:fay", deactivateMember, { member: actor("bea"), reason: null });
-    assert.equal(active(actor("bea")), false);
-    await w.done("session:fay", reactivateMember, { member: actor("bea") });
-    assert.equal(active(actor("bea")), true);
-  },
-
-  // canon:0mywrp — Only administrators see cover and handle together
-  "the reader of covers answers what an administrator gave, a deactivated member's too, and nothing for no member":
-    async (state) => {
-      const { w } = await team(state);
-      const cover = coverReader(w.root);
-      const entry = (await w.look("session:fay", roster, {})).find(({ member }) => member === actor("bea"));
-      assert.equal(typeof entry?.cover, "string");
-      assert.deepEqual([cover(actor("bea")), cover(actor("nobody"))], [entry?.cover, null]);
-      await w.done("session:fay", deactivateMember, { member: actor("bea"), reason: null });
-      assert.equal(cover(actor("bea")), entry?.cover);
-    },
-
-  // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
-  // canon:ghzhnq — An administrator holds every working capability, and nobody edits it
-  "a member contributes while active and holding the capability, an administrator always, whoever is calling": async (
-    state,
-  ) => {
-    const w = world(state);
-    await w.founded();
-    await w.member("ann", ["publish"]);
-    await w.member("bea");
-    const contributes = memberContributesReader(w.root);
-    const who = () => ["fay", "ann", "bea", "nobody"].filter((name) => contributes(actor(name)));
-    assert.deepEqual(who(), ["fay", "bea"]);
-    await w.done("session:fay", setCapabilities, { member: actor("ann"), capabilities: ["contribute"] });
-    await w.done("session:fay", setCapabilities, { member: actor("bea"), capabilities: [] });
-    assert.deepEqual(who(), ["fay", "ann"]);
-    await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
-    assert.deepEqual(who(), ["fay"]);
-  },
-
   // canon:xchknf — A member's position in a project
   "a member has joined a project as its owner or participant while active, never by an invitation or by custody":
     async (state) => {
@@ -344,6 +257,27 @@ export const Cases = casesObject({
     assert.equal(active(hidden), true);
   },
 
+  // canon:c8ww8a — Only owners deactivate and reactivate a project
+  "a project says who last closed or reopened it and when, and nobody while it was never closed": async (state) => {
+    const { w, hidden } = await team(state);
+    await w.done("session:ann", agreeOwner, { project: hidden, member: actor("bea"), reason });
+    const lifecycle = lifecycleReader(w.root);
+    const now = () => new Date(w.clock.now()).toISOString();
+    assert.deepEqual(lifecycle(hidden), { active: true, by: null, at: null });
+    for (const [closer, opener] of [
+      ["ann", "bea"],
+      ["bea", "ann"],
+    ] as const) {
+      w.clock.advance(1000);
+      await w.done(`session:${closer}`, deactivateProject, { project: hidden, reason: null });
+      assert.deepEqual(lifecycle(hidden), { active: false, by: closer, at: now() });
+      w.clock.advance(1000);
+      await w.done(`session:${opener}`, reactivateProject, { project: hidden });
+      assert.deepEqual(lifecycle(hidden), { active: true, by: opener, at: now() });
+    }
+    assert.equal(lifecycle(NOWHERE), null);
+  },
+
   // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
   // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
   "a member's own matter is hidden and joined by nobody but its creator, ever; an id that names none is held to be one":
@@ -378,7 +312,6 @@ export const Cases = casesObject({
       [hidden, open, NOWHERE].map((project) => position(bea, project)),
       ["joined", "uninvited", null],
     );
-    assert.equal(founderReader(w.root)(await w.admit("away:fay")), false, "an act is no reading");
     await w.done("session:ann", removeParticipant, { project: hidden, member: actor("bea"), comment: null });
     assert.deepEqual(await away("bea"), { projects: [], skeleton: [], administers: false });
     assert.equal(position(bea, hidden), null);

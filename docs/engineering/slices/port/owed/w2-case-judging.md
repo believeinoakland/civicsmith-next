@@ -10,7 +10,7 @@ Its blind check found more of what moved, mended here too: a claim denied in ano
 
 ## Must act
 
-- `slice/case-document` `caseFilePath` -> `slice/inquiry`: the comment of `SIGNED_TEXT` in `src/earned.ts` says that `slice/case-document` lays a case file out; `slice/case-judging` does. A running unit holds that package, so it isn't mended here.
+- `slice/case-document` `caseFilePath` -> none: the one user that still named the old holder, a comment in `src/earned.ts` of `slice/inquiry`, names `slice/case-judging` in this pull request.
 - `slice/case-document` * -> none: the other items that left it are taken from `slice/case-judging` by all their users since the new names, and those that stay are unchanged. The comments of other packages that named the old holder are mended in this pull request.
 - `slice/case-judging` * -> none: each item is the same under the same name; it is now declared here and not passed on. `DocumentCheck` says more of `hour_told`, and `SentenceContradicted` says that a denial of what will be denies nothing of what was: `tool/case-checker`'s specification says both in this pull request, and neither asks anything of another user.
 - `slice/publication` * -> none: the comment of `Naming` names `slice/case-judging` as the holder of `recordsNamed`.

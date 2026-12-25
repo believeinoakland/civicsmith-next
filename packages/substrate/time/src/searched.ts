@@ -1,6 +1,6 @@
-// Time's records as a search reads them, under the call's sight: its events, the relations between them, its dated
-// facts, the recurrences of bodies and the team's progressions; and which of them cite a passage.
-import { type DateTime, expandRecurrence, type When } from "@civicsmith/found-civil-time";
+// Time's records as a search reads them, under the call's sight: its events, the relations between them and its dated
+// facts; and which of them cite a passage. Calendar's follow them, since one dimension answers for both.
+import type { DateTime, When } from "@civicsmith/found-civil-time";
 import {
   bearsOn,
   conditionStands,
@@ -27,35 +27,31 @@ import {
 import { type Id, type JsonValue, type ObjectTypeName, parseObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
-import { type CitedPassage, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
-import type { DefinitionBasis, EventId, Recurrence, Stage, TimeField, TimePart, TimeRecordType } from "../contract.ts";
+import { type CitedPassage, entityOf } from "@civicsmith/substrate-entities";
+import type { EventId, TimeField, TimePart, TimeRecordType } from "../contract.ts";
 import { type Drawing, drawingsSeen } from "./dated-facts.ts";
 import { DATED_FACT_KINDS, EVENT_KINDS, EVENT_STATUSES, RELATION_KINDS, ROLES } from "./declare.ts";
 import { attestationSeen, eventView, seenStanding } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
-import { recurrenceSeen } from "./recurrences.ts";
 import { boundIn, json, text, uncheckedParts } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import {
-  ATTESTATION,
-  CONCERN,
-  DATED_FACT,
-  DEFINITION,
-  EVENT,
-  PARTICIPANT,
-  RECURRENCE,
-  RELATION,
-  STALE,
-  STATED,
-} from "./tables.ts";
+import { ATTESTATION, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION, STALE, STATED } from "./tables.ts";
 
-/** Time's record types in its own order, which a position numbers. */
-const TYPES: readonly TimeRecordType[] = ["event", "event_relation", "dated_fact", "recurrence", "progression"];
+/** Time's record types in its own order, which a position numbers, calendar's numbered on from them. */
+const TYPES: readonly TimeRecordType[] = ["event", "event_relation", "dated_fact"];
 
-export const RECORD_TYPES: readonly ObjectTypeName[] = TYPES.map((name) =>
+const RECORD_TYPES: readonly ObjectTypeName[] = TYPES.map((name) =>
   must(parseObjectTypeName(name), `the record type ${name}`),
 );
+
+/** What another owner's records add to a search of time's: their types, in the owner's order; its records that may
+ *  match, after a place in that order (a type's number and a record's key); and those that cite a document. */
+export type Searched = {
+  readonly types: readonly ObjectTypeName[];
+  readonly records: (ctx: CallContext, ask: CountAsk, after: string | null) => Iterable<FindRecord>;
+  readonly citations: (ctx: CallContext, document: string) => Iterable<RecordedAt>;
+};
 
 const FIELDS: readonly (FindField & { readonly name: TimeField })[] = [
   {
@@ -87,7 +83,7 @@ const BATCH = 200;
 /** The most records one look reads. */
 // canon:13fwm1 — The tally is bounded and publishes its bound
 const LOOK_MAX = 2000;
-/** A position in time's own order: a type's place in it, and a record's id. */
+/** A position in the one order: a type's place in it, and a record's id. */
 const POSITION = /^[0-4]:.+$/;
 
 const UNDATED = (): Stands => "undetermined";
@@ -204,8 +200,6 @@ class Look {
       if (type === "event") yield* this.#events(from, entities, documents);
       else if (type === "event_relation") yield* this.#relations(from, entities, documents);
       else if (type === "dated_fact" && entities === null) yield* this.#facts(from, documents);
-      else if (type === "recurrence") yield* this.#recurrences(from, entities, documents);
-      else if (type === "progression" && entities === null) yield* this.#progressions(from, documents);
     }
   }
 
@@ -213,7 +207,6 @@ class Look {
     type: TimeRecordType,
     id: string,
     made: {
-      readonly key?: string;
       readonly fields: Readonly<Partial<Record<TimeField, Held>>>;
       readonly shown: readonly FindPart[];
       readonly texts: readonly string[];
@@ -228,7 +221,7 @@ class Look {
     const concerns = [...new Set(made.concerns)] as Id<string>[];
     const { cites } = made;
     // The place holds the type and the id, so records equal in another order are put as this one puts them.
-    const at = `${order}:${made.key ?? id}`;
+    const at = `${order}:${id}`;
     return {
       place: { at, id: at },
       type: recordType,
@@ -391,57 +384,6 @@ class Look {
     }
   }
 
-  /** The standing recurrences the call may see: from a profile, or observed in a document it sees. */
-  *#recurrences(after: string | null, entities: string | null, documents: string | null): Iterable<FindRecord> {
-    const statement = (from: string) =>
-      sql`SELECT *, id AS key FROM ${RECURRENCE} WHERE withdrawn_at IS NULL AND id > ${from} AND (${entities} IS NULL OR body IN (SELECT value FROM json_each(${entities}))) AND (${documents} IS NULL OR json_extract(origin, '$.observed.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
-    for (const row of this.#rows(after, statement)) {
-      const origin = json<Recurrence["from"]>(row.origin);
-      if (!recurrenceSeen(this.#state, this.#ctx, origin)) continue;
-      const body = this.#labelsOf([text(row.body)]);
-      yield this.#searched("recurrence", text(row.id), {
-        fields: { by: { words: [text(row.author)] }, recorded: { date: text(row.made_at) } },
-        shown: [
-          ...body.map((label) => part("body", label)),
-          part("rule", text(row.rule)),
-          part("start", text(row.start)),
-          part("zone", text(row.zone)),
-          ...uncheckedParts(boundIn(row)),
-        ],
-        texts: body,
-        concerns: [text(row.body)],
-        cites: "observed" in origin ? [cited(origin.observed)] : [],
-        grounds: { grade: { scale: "capture", letter: null } },
-        on: (from, to) => recursIn(row, from, to),
-      });
-    }
-  }
-
-  /** The progressions in their current version, save one whose basis cites a document the call may not see. */
-  *#progressions(after: string | null, documents: string | null): Iterable<FindRecord> {
-    const statement = (from: string) =>
-      sql`SELECT d.*, d.progression AS key FROM ${DEFINITION} d WHERE d.version = (SELECT max(o.version) FROM ${DEFINITION} o WHERE o.progression = d.progression) AND d.progression > ${from} AND (${documents} IS NULL OR json_extract(d.basis, '$.cites.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY d.progression LIMIT ${BATCH}`;
-    for (const row of this.#rows(after, statement)) {
-      const { passage, unchecked } = basisPassage(row);
-      if (passage !== null && !this.#state.sees(this.#ctx, passage.document)) continue;
-      const names = json<readonly Stage[]>(row.stages).map((stage) => stage.name);
-      yield this.#searched("progression", progressionRecord(row), {
-        key: text(row.key),
-        fields: { by: { words: [text(row.author)] }, recorded: { date: text(row.made_at) } },
-        shown: [
-          part("name", text(row.name)),
-          ...names.map((name) => part("stage", name)),
-          ...uncheckedParts(unchecked),
-        ],
-        texts: [text(row.name), ...names],
-        concerns: [],
-        cites: passage === null ? [] : [cited(passage)],
-        grounds: { grade: null },
-        on: UNDATED,
-      });
-    }
-  }
-
   /** Every citation of a document that a record of time makes and the call may see: the record, its type, the passage
    *  and who recorded it. */
   *citations(document: string): Iterable<RecordedAt> {
@@ -464,59 +406,45 @@ class Look {
         else if (relates) yield recorded("event_relation", text(row.relation), passage, by);
       }
     }
-    for (const row of this.#state.rows(
-      sql`SELECT id, origin, author FROM ${RECURRENCE} WHERE withdrawn_at IS NULL AND json_extract(origin, '$.observed.document') = ${document} ORDER BY seq`,
-    )) {
-      const origin = json<Recurrence["from"]>(row.origin);
-      if ("observed" in origin) yield recorded("recurrence", text(row.id), cited(origin.observed), text(row.author));
-    }
-    for (const row of this.#state.rows(
-      sql`SELECT d.progression, d.basis, d.author FROM ${DEFINITION} d WHERE d.version = (SELECT max(o.version) FROM ${DEFINITION} o WHERE o.progression = d.progression) AND json_extract(d.basis, '$.cites.document') = ${document} ORDER BY d.progression`,
-    )) {
-      const { passage } = basisPassage(row);
-      if (passage !== null)
-        yield recorded("progression", progressionRecord({ key: row.progression }), cited(passage), text(row.author));
-    }
   }
 }
 
-/** A progression's id as a record: its key, set apart from the ids time makes, which a member's key could equal. */
-const progressionRecord = (row: { readonly key?: unknown }): string => `progression:${text(row.key)}`;
-
-/** The passage a definition's basis cites, or `null` for none or a norm, and the bound it went unchecked at. */
-function basisPassage(row: Row): { readonly passage: CitedPassage | null; readonly unchecked: UncheckedBound | null } {
-  const basis = json<DefinitionBasis>(row.basis);
-  if (!("statement" in basis) || !("document" in basis.cites)) return { passage: null, unchecked: null };
-  return { passage: basis.cites, unchecked: basis.unchecked ?? null };
+/** The records of time that may match, then the others', each owner's in its own order, after a position in the one
+ *  order: the others' types are numbered on from time's. */
+function* recordsOf(
+  state: TimeState,
+  others: Searched,
+  ctx: CallContext,
+  ask: CountAsk,
+  after: PagePlace | null,
+): Iterable<FindRecord> {
+  const numbered = after === null ? -1 : Number(after.at[0]) - TYPES.length;
+  if (numbered < 0) yield* new Look(state, ctx).records(ask, after);
+  const from = after === null || numbered < 0 ? null : `${numbered}${after.at.slice(1)}`;
+  for (const record of others.records(ctx, ask, from)) {
+    const at = `${Number(record.place.at[0]) + TYPES.length}${record.place.at.slice(1)}`;
+    yield { ...record, place: { at, id: at } };
+  }
 }
 
-/** Whether a recurrence's rule gives an instance in the days, read in its own zone: none before it starts, and
- *  undetermined where the expansion stopped at its bound with none found. */
-function recursIn(row: Row, from: string, to: string): Stands {
-  const zone = text(row.zone);
-  const start = text(row.start);
-  const expansion = expandRecurrence({
-    rrule: text(row.rule),
-    dtstart: { value: start, precision: start.length > 10 ? "minute" : "day", zone },
-    zone,
-    from: { value: from, precision: "day", zone },
-    to: { value: to, precision: "day", zone },
-  });
-  if ("refused" in expansion || "undetermined" in expansion) return "undetermined";
-  return expansion.instances.length > 0 ? true : expansion.truncated && "undetermined";
-}
+/** Every record type a search is answered with, in the one order. */
+export const recordTypes = (others: Searched): readonly ObjectTypeName[] => [...RECORD_TYPES, ...others.types];
 
-/** What time declares of itself to a search. Each read marks time as serving, which closes its slots. */
+/** What time declares of itself to a search, with another owner's records. Each read marks time as serving, which
+ *  closes its slots. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
-export function searchOf(state: TimeState): FindDeclaration {
+export function searchOf(state: TimeState, others: Searched): FindDeclaration {
   const zone = () => state.serve().zone() ?? "UTC";
+  function* citing(ctx: CallContext, document: string): Iterable<RecordedAt> {
+    yield* new Look(state.serve(), ctx).citations(document);
+    yield* others.citations(ctx, document);
+  }
   return {
     ...searchOver(
       FIELDS,
       () => ({ zone: zone(), most: LOOK_MAX, places: POSITION }),
-      (ctx, ask) => (after) => new Look(state, ctx).records(ask, after),
+      (ctx, ask) => (after) => recordsOf(state, others, ctx, ask, after),
     ),
-    recordedAt: (ctx, ask) =>
-      accept(recordedWithin(new Look(state.serve(), ctx).citations(ask.document), ask, Number.POSITIVE_INFINITY)),
+    recordedAt: (ctx, ask) => accept(recordedWithin(citing(ctx, ask.document), ask, Number.POSITIVE_INFINITY)),
   };
 }
