@@ -1,47 +1,11 @@
-// When an act's next turn is, and why it does not run. The turn is kept on its row, worked out anew by whatever moves
-// it, from the pace its kind answers; whether the act runs is worked out at each read, from its owners' durable state.
-import type { Row, Transaction } from "@civicsmith/kernel-store";
-import { sql } from "@civicsmith/kernel-store";
-import type { ActPace, NotRunning, Running, StandingAct, StandingActs } from "../contract.ts";
+// Whether an act runs, and every reason why not, worked out at each read from its owners' durable state; and its next
+// turn, kept on its row by `planning.ts`, as it is told.
+import type { Row } from "@civicsmith/kernel-store";
+import type { NotRunning, Running, StandingAct, StandingActs } from "../contract.ts";
 import { pauseNow } from "./pausing.ts";
-import { actRow, type Held, heldAct, readable, stands } from "./sight.ts";
-import { ActsState, asked, runIn } from "./state.ts";
-import { ACT } from "./tables.ts";
-import { at, HOUR, isSet, msOf, numberOrNull } from "./values.ts";
-
-// ---- the next turn ----
-
-type Turn = { readonly due: number | null; readonly every: number | null; readonly untold: 0 | 1 };
-const NONE: Turn = { due: null, every: null, untold: 0 };
-
-/** An act's next turn and its interval, by its kind's pace. The first since it was set going is due at once. */
-function turnOf(row: Row, pace: ActPace): Turn {
-  if (!stands(row) || pace.turns === "never") return NONE;
-  if (pace.turns === "untold") return { ...NONE, untold: 1 };
-  const turned = numberOrNull(row.turned_ms);
-  const every = pace.hours === null ? null : pace.hours * HOUR;
-  const paced = pace.turns === "at" ? msOf(pace.next) : Number(turned) + pace.hours * HOUR;
-  const put = numberOrNull(row.hold_ms);
-  const due = put !== null && put >= (turned ?? 0) ? put : turned === null ? Number(row.set_ms) : paced;
-  // canon:068rfb — A watched address may be given an end date, after which it is never due
-  return { due: pace.ends !== null && due >= msOf(pace.ends) ? null : due, every, untold: 0 };
-}
-
-/** Works out an act's next turn from what the transaction holds by now, and keeps it, answering the act. */
-// canon:j323sj — Frequency is scheduled per address, once in each project that watches it and once for the team, never per captured version
-export function plan(state: ActsState, tx: Transaction, act: string): Held {
-  const held = heldAct(state, act);
-  if (held === null) throw new TypeError("standing acts: the row of an act is gone");
-  const pace = held.spec.pace(held.act);
-  const { due, every, untold } = turnOf(held.row, pace);
-  const never = pace.turns === "never" ? pace.why : null;
-  const ends = pace.ends === null ? null : msOf(pace.ends);
-  const [row] = runIn(
-    tx,
-    sql`UPDATE ${ACT} SET due = ${due}, every_ms = ${every}, untold = ${untold}, never = ${never}, ended_ms = ${ends} WHERE act = ${act} RETURNING *`,
-  );
-  return { ...held, row: row as Row };
-}
+import { actRow, type Held, readable, stands } from "./sight.ts";
+import { ActsState, asked } from "./state.ts";
+import { at, isSet } from "./values.ts";
 
 export const hasEnded = (state: ActsState, row: Row): boolean =>
   row.ended_ms !== null && Number(row.ended_ms) <= state.now();

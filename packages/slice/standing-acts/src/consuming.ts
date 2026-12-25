@@ -4,15 +4,15 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, type Phase, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
-import type { StandingActsConsumer } from "../contract.ts";
+import type { NotRunning, StandingActsConsumer } from "../contract.ts";
 import { recordStop } from "./bundles.ts";
+import { noteIdle, passesNext } from "./missed.ts";
 import { must } from "./outcome.ts";
-import { pauseNow } from "./pausing.ts";
-import { plan, whyNot } from "./schedule.ts";
+import { plan } from "./planning.ts";
+import { hasEnded, whyNot } from "./schedule.ts";
 import { type Held, readable } from "./sight.ts";
 import { type ActsState, runIn, setReached } from "./state.ts";
 import { ACT } from "./tables.ts";
-import { noteIdle } from "./turns.ts";
 import { at, DAY, numberOrNull } from "./values.ts";
 
 const PHASE: Phase = must(parsePhase(4), "the phase of the consumer");
@@ -21,25 +21,33 @@ const GONE_OVER = "gone_over";
 
 const oweRecord = sql`SELECT * FROM ${ACT} WHERE recorded = 0 ORDER BY seq LIMIT 200`;
 
-/** The acts whose turn came and was not taken, for a reason not noted yet, and when the next turn of any comes. Why one
- *  does not run is told by nothing, and may have ended by the time it runs again, so it is noted as the turn passes,
- *  once. While fetching is paused nothing is: the pause itself is kept. */
+/** The acts a turn of which passes now with none taken, each with why, and when the next of any passes. Nothing tells
+ *  why one does not run, and that may have ended by the time it runs again, so it is asked as each turn passes, while
+ *  fetching is paused too. One that runs is let be: its turn is about to be taken. */
 // canon:sygewt — Every look is recorded, including one that found nothing
 // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
-function unexplained(state: ActsState): { readonly acts: readonly Held[]; readonly next: number | null } {
-  const paused = pauseNow(state);
-  if (paused !== null && paused !== "pause_unread") return { acts: [], next: null };
+function unexplained(state: ActsState): { readonly acts: readonly Passing[]; readonly next: number | null } {
   const [now, kinds] = [state.now(), state.supplied()];
   const acts = state
     .rows(
-      sql`SELECT * FROM ${ACT} WHERE due <= ${now} AND idle IS NULL AND kind IN (SELECT value FROM json_each(${kinds})) ORDER BY due`,
+      sql`SELECT * FROM ${ACT} WHERE ask_ms <= ${now} AND kind IN (SELECT value FROM json_each(${kinds})) ORDER BY ask_ms, seq`,
     )
-    .flatMap((row) => readable(state, row) ?? [])
-    .filter((held) => whyNot(state, held).length > 0);
+    .flatMap((row) => (hasEnded(state, row) ? [] : (readable(state, row) ?? [])))
+    .map((held) => ({ held, why: whyNot(state, held) }))
+    .filter(({ why }) => why.length > 0);
   const after = state.row(
-    sql`SELECT MIN(due) AS next FROM ${ACT} WHERE due > ${now} AND idle IS NULL AND kind IN (SELECT value FROM json_each(${kinds}))`,
+    sql`SELECT MIN(ask_ms) AS next FROM ${ACT} WHERE ask_ms > ${now} AND kind IN (SELECT value FROM json_each(${kinds}))`,
   );
   return { acts, next: numberOrNull(after?.next) };
+}
+type Passing = { readonly held: Held; readonly why: readonly NotRunning[] };
+
+/** Notes why a turn passes, and when that is to be asked again. */
+function notePassing(state: ActsState, { held, why }: Passing): void {
+  state.write(null, (tx) => {
+    noteIdle(tx, held, why);
+    runIn(tx, sql`UPDATE ${ACT} SET ask_ms = ${passesNext(state, held.row)} WHERE act = ${held.act.act}`);
+  });
 }
 
 const goneOverNext = (state: ActsState): number | null => {
@@ -69,7 +77,8 @@ function goOver(state: ActsState): void {
       const held = readable(state, row);
       if (held === null) continue;
       const { act } = held.act;
-      const why = row.due !== null && Number(row.due) <= state.now() ? whyNot(state, held) : [];
+      const passes = row.due !== null && Number(row.due) <= state.now() && !hasEnded(state, row);
+      const why = passes ? whyNot(state, held) : [];
       state.write(null, (tx) => {
         noteIdle(tx, held, why);
         // A browser is read by any act of its member's, which nothing tells of here.
@@ -89,7 +98,7 @@ function keepUp(state: ActsState, ctx: CallContext): boolean {
   const owed = state.rows(oweRecord);
   for (const row of owed) state.write(null, (tx) => recordStop(state, tx, ctx, row));
   const { acts } = unexplained(state);
-  for (const held of acts) state.write(null, (tx) => noteIdle(tx, held, whyNot(state, held)));
+  for (const one of acts) notePassing(state, one);
   const over = goneOverNext(state);
   if (over !== null && over <= state.now()) goOver(state);
   return owed.length + acts.length > 0;

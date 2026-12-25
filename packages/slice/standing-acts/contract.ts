@@ -583,6 +583,8 @@ export type ActMove = "changed" | "set_going" | "stopped" | "taken_over";
  *    in `instead`, when only what it says of those two counts.
  *  - `addresses`: the addresses that fields name one by one, each of which must be open; none for a kind that passes a
  *    closed one over. Pure.
+ *  - `fetched`: what of the fields says what is fetched, and how, which nobody changes without standing behind the act
+ *    from then on (`ActChange`). Pure.
  *  - `over`: the document the act's looks are judged against, `null` for none. A call that may not see it may not see
  *    the act.
  *  - `pace`: how its turns come. Asked in the open transaction, once whatever moved the act is written, `moved`'s part
@@ -610,6 +612,7 @@ export type ActKindSpec = {
   readonly offers: readonly AnyOp[];
   readonly faults: (fields: unknown) => readonly FieldFinding[];
   readonly addresses: (fields: JsonValue) => readonly string[];
+  readonly fetched: (fields: JsonValue) => JsonValue;
   readonly over: (act: ActId) => InformationId | null;
   readonly pace: (act: StandingAct) => ActPace;
   readonly withProject: (act: StandingAct) => boolean;
@@ -678,7 +681,7 @@ export const makeAct: (
 
 /** What an act is to say from now on: its fields whole; the version the caller read, `null` where their act read none;
  *  how it was taken up, or `null`; and whether the caller stands behind it from now on, or whoever did goes on, which
- *  is only for a change of nothing that is fetched, nor how: the addresses must be the same, or it throws. */
+ *  is only for a change of nothing that is fetched, nor how: `ActKindSpec.fetched` must answer the same, or it throws. */
 export type ActChange = {
   readonly fields: JsonValue;
   readonly version: string | null;
@@ -777,10 +780,10 @@ export const noteOn: (hold: ActKindHold, tx: Transaction, ctx: CallContext, act:
 
 /** What became of an act's turn. `taken`: it was looked at, in its turn or at a member's word, as the member `by`, and
  *  its next turn is counted from now, or comes at the instant given, as once the team's own pacing ends. A look as the
- *  member behind it had their browser read, so the act is `browser_unread` no more; another's leaves that as it was. `put_off`: it was not, and
- *  comes at that instant, as while another run has it in hand. `unsent`: nothing could be sent, since the browser of
- *  the member behind it was never read. `anew`: nothing was done, and what its kind answers of its pace may have
- *  changed. */
+ *  member behind it had their browser read, so the act is `browser_unread` no more; another's leaves that as it was.
+ *  `put_off`: it was not, and comes at that instant, as while another run has it in hand. `unsent`: nothing could be
+ *  sent, since the browser of the member behind it was never read. `anew`: nothing was done, and what its kind answers
+ *  of its pace may have changed. */
 export type ActTurn =
   | { readonly turn: "taken"; readonly next: Instant | null; readonly by: Actor }
   | { readonly turn: "put_off"; readonly next: Instant }
@@ -939,9 +942,9 @@ export const takeOverAct: Op<
  *  version taken to judge against. `by` is `null` for what the system did.
  *
  *  `not_run` tells of turns that passed with no look: from when until when, how many, and every reason that held in
- *  that time. It is written once, when the act runs again or a member looks there and then, since its turns are
- *  counted from that look, so that no gap in its looks or runs goes unexplained; what keeps it from running now is
- *  `Running`.
+ *  that time. It is written once: when the act runs again or a member looks there and then, since its turns are
+ *  counted from that look; and before it is stopped, or set going after its last day. So no gap in its looks or runs
+ *  goes unexplained; what keeps it from running now is `Running`.
  *
  *  `words_expunged` says that every reason written before it, and all that the act said before it, was expunged
  *  (`expungeStandingWords`), and on what ground: an earlier `stopped` then reads as though no reason was given, and the

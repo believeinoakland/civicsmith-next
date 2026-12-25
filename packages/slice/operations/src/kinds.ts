@@ -1,6 +1,6 @@
 // What a watch, a named request and a sweep each supply to `slice/standing-acts`, by which their acts are judged, take
 // their turns and are told; and the words held here that an expunging may name beside an act's own.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Actor,
   type ExpungeGround,
@@ -76,6 +76,12 @@ function watchFaults(fields: unknown): readonly FieldFinding[] {
 
 // ---- the three kinds ----
 
+/** A request's or a sweep's fields without what a member calls it, on which nothing that is fetched rests. */
+function withoutName(fields: JsonValue): JsonValue {
+  const { title: _title, description: _description, ...fetched } = fields as Readonly<Record<string, JsonValue>>;
+  return fetched;
+}
+
 const against = (state: OperationsState, act: ActId) =>
   textOrNull<StandingAct["over"] & string>(state.row(sql`SELECT against FROM ${SOURCE} WHERE act = ${act}`)?.against);
 
@@ -105,6 +111,10 @@ function specsOf(state: OperationsState): readonly ActKindSpec[] {
       offers: [checkNow, setWatchEnd],
       faults: watchFaults,
       addresses: (fields) => [(fields as unknown as WatchFields).address],
+      fetched: (fields) => {
+        const { basis: _basis, ...fetched } = fields as Readonly<Record<string, JsonValue>>;
+        return fetched;
+      },
       withProject: (act) => fieldsOf<WatchFields>(act).basis === "investigation",
       arm,
     },
@@ -115,6 +125,7 @@ function specsOf(state: OperationsState): readonly ActKindSpec[] {
       offers: [checkNow, stopAct],
       faults: requestFaults,
       addresses: (fields) => (fields as unknown as RequestFields).addresses,
+      fetched: withoutName,
       withProject: () => false,
       arm: armed,
     },
@@ -125,6 +136,7 @@ function specsOf(state: OperationsState): readonly ActKindSpec[] {
       faults: sweepFaults,
       // It passes a closed one over.
       addresses: () => [],
+      fetched: withoutName,
       over: () => null,
       pace: sweepPace,
       withProject: () => true,

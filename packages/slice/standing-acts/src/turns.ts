@@ -1,15 +1,15 @@
-// Whose turn has come, in the one order of work; what became of a turn; and the turns that passed with none taken, told
-// in an act's history once.
+// Whose turn has come, in the one order of work; and what became of a turn.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ActKindHold, ActTurn, dueActs as DueActs, NotRunning, StandingAct, TurnOf } from "../contract.ts";
-import { note } from "./history.ts";
-import { pauseNow, wasPaused } from "./pausing.ts";
-import { isOverdue, plan, whyNot } from "./schedule.ts";
+import { tellMissed } from "./missed.ts";
+import { pauseNow } from "./pausing.ts";
+import { plan } from "./planning.ts";
+import { isOverdue, whyNot } from "./schedule.ts";
 import { type Held, heldAct, readable, stands } from "./sight.ts";
 import { type ActsState, asked, KindHold, runIn } from "./state.ts";
 import { ACT } from "./tables.ts";
-import { at, json, msOf, numberOrNull, written } from "./values.ts";
+import { at, msOf } from "./values.ts";
 
 // ---- which acts are due ----
 
@@ -92,36 +92,6 @@ export function actFetches(hold: ActKindHold, act: Id<string>): Actor | null {
   return whyNot(state, held).every((one) => GOES_ON.includes(one)) ? held.act.behind.member : null;
 }
 
-// ---- turns that passed ----
-
-type Idle = { readonly why: readonly NotRunning[] };
-const idleOf = (row: Row): readonly NotRunning[] => (row.idle === null ? [] : json<Idle>(row.idle).why);
-
-/** Notes why an act whose turn has come does not run, for its history once it does. */
-// canon:sygewt — Every look is recorded, including one that found nothing
-export function noteIdle(tx: Transaction, { row, act }: Held, why: readonly NotRunning[]): void {
-  const held = idleOf(row);
-  const all = [...new Set([...held, ...why])];
-  if (all.length > held.length)
-    runIn(tx, sql`UPDATE ${ACT} SET idle = ${written({ why: all })} WHERE act = ${act.act}`);
-}
-
-/** Writes, as a turn of an act is taken, those that passed since its last was due, with every reason that held. */
-// canon:sygewt — Every look is recorded, including one that found nothing
-function noteMissed(state: ActsState, tx: Transaction, held: Held): void {
-  const { row, act } = held;
-  const [due, every] = [numberOrNull(row.due), numberOrNull(row.every_ms)];
-  if (due === null || every === null) return;
-  const now = state.now();
-  const turns = Math.floor((now - due) / every);
-  if (turns < 1) return;
-  const why = new Set([...idleOf(row), ...whyNot(state, held, false)]);
-  if (wasPaused(state, at(due), at(now))) why.add("fetching_paused");
-  const [first, ...more] = why;
-  if (first === undefined) return;
-  note(state, tx, act.act, null, { did: "not_run", from: at(due), until: at(now), turns, why: [first, ...more] });
-}
-
 // ---- what became of a turn ----
 
 const isBehind = ({ act: { behind } }: Held, of: StandingAct["behind"]): boolean =>
@@ -132,13 +102,13 @@ function noteOutcome(state: ActsState, tx: Transaction, held: Held, of: TurnOf, 
   const name = held.act.act;
   switch (turn.turn) {
     case "taken": {
-      noteMissed(state, tx, held);
+      tellMissed(state, tx, held);
       const next = turn.next === null ? null : msOf(turn.next);
       // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
       const isRead = turn.by === held.act.behind.member;
       runIn(
         tx,
-        sql`UPDATE ${ACT} SET turned_ms = ${state.now()}, hold_ms = ${next}, idle = NULL, blocked = CASE WHEN ${isRead ? 1 : 0} = 1 THEN NULL ELSE blocked END WHERE act = ${name}`,
+        sql`UPDATE ${ACT} SET turned_ms = ${state.now()}, hold_ms = ${next}, blocked = CASE WHEN ${isRead ? 1 : 0} = 1 THEN NULL ELSE blocked END WHERE act = ${name}`,
       );
       return;
     }

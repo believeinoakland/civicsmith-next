@@ -31,7 +31,7 @@ import { requestFaults } from "./fields.ts";
 import { takeTurn } from "./looking.ts";
 import { lastLook, lookOf } from "./looks.ts";
 import { accept, refuse } from "./outcome.ts";
-import { fieldsRefused } from "./refusals.ts";
+import { addressesClosed, fieldsRefused } from "./refusals.ts";
 import { hasEnded } from "./schedule.ts";
 import { fieldsOf, heldAct, isLimitedFrom, seenAct, seenAsking, stands } from "./sight.ts";
 import { type OperationsState, pauseNow, plan } from "./state.ts";
@@ -64,7 +64,8 @@ export function judgeRequest(
 ): Outcome<RequestFields, FieldsRefused | AddressClosed> {
   const findings = requestFaults(fields);
   if (findings.length > 0) return fieldsRefused(findings);
-  return fields.addresses.some((address) => isClosed(state, address)) ? refuse("address_closed") : accept(fields);
+  const closed = fields.addresses.filter((address) => isClosed(state, address));
+  return closed.length > 0 ? addressesClosed(closed) : accept(fields);
 }
 
 type PlantCode = NotASession | CapabilityMissing | FieldsRefused | AddressClosed | ProjectUnknown | NotJoined;
@@ -141,7 +142,8 @@ export async function resumeRequest(
   const act = seenAct(state, ctx, request, "request");
   if (act === null) return refuse("act_unknown");
   if (stands(act)) return refuse("act_standing");
-  if (anyClosed(state, request)) return refuse("address_closed");
+  const closed = closedOf(state, request);
+  if (closed.length > 0) return addressesClosed(closed);
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   if (act.over !== null && isLimitedFrom(state, act.over, act.project)) return refuse("document_limited");
   keepBrowser(state.given.fetching, ctx);
@@ -153,8 +155,11 @@ export async function resumeRequest(
   return accept(requestOf(state, ctx, going.value));
 }
 
-const anyClosed = (state: OperationsState, act: string): boolean =>
-  addressesOf(state, act).some(({ address }) => isClosed(state, String(address)));
+/** The addresses of an act that are closed. */
+const closedOf = (state: OperationsState, act: string): readonly string[] =>
+  addressesOf(state, act)
+    .map(({ address }) => String(address))
+    .filter((address) => isClosed(state, address));
 
 export type RequestsAsked = {
   readonly which: "all" | "running" | "due" | "not_running" | "not_held";
@@ -196,7 +201,8 @@ export async function checkNow(
   const asking = seenAsking(state, ctx, act);
   if (asking === null) return refuse("act_unknown");
   if (hasEnded(state, asking)) return refuse("act_ended");
-  if (anyClosed(state, act)) return refuse("address_closed");
+  const closed = closedOf(state, act);
+  if (closed.length > 0) return addressesClosed(closed);
   const { looks } = await takeTurn(state, ctx, act, "member_asked");
   await state.arm();
   const told = looks.map((look) => lookOf(state, ctx, look)).filter((look): look is Look => look !== null);

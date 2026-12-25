@@ -1,8 +1,8 @@
 // The one starter of the acts by which the system fetches on its own, for every test's world: `slice/standing-acts`, then
-// `slice/operations`, over the holds the world gives each and over what `tools/world-capture` and `tools/world-acquisition` answered. A world says
-// what is true in it, and takes the handles; which package starts, and with what, stands here alone, so that a world
-// need not change as `slice/sweeps` takes its code. It stands apart from `tools/world`,
-// which starts none of them.
+// `slice/operations`, over the holds the world gives each and over what `tools/world-capture` and
+// `tools/world-acquisition` answered. A world says what is true in it, and takes the handles; which package starts, and
+// with what, stands here alone, so that a world need not change as `slice/sweeps` takes its code. It stands apart from
+// `tools/world`, which starts none of them.
 import type { Fetching } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type {

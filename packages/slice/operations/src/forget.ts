@@ -9,7 +9,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { addressKey, closeAddress, haltAct, type StandingAct } from "@civicsmith/slice-standing-acts";
 import type { Found } from "../contract.ts";
 import { heldAct, stands } from "./sight.ts";
-import { type OperationsState, runIn } from "./state.ts";
+import { type OperationsState, plan, runIn } from "./state.ts";
 import { ADDRESS, LOOK, RUN_LINK, RUN_PAGE, SOURCE, SWEPT } from "./tables.ts";
 import { textOrNull, written } from "./values.ts";
 
@@ -27,14 +27,22 @@ const actsOver = (state: OperationsState, document: string, key: string | null):
     .map(({ act }) => heldAct(state, String(act)))
     .filter((act) => act !== null && stands(act)) as StandingAct[];
 
-function letGo(tx: Transaction, document: string): void {
+function letGo(state: OperationsState, tx: Transaction, document: string): void {
   runIn(
     tx,
     sql`UPDATE ${LOOK} SET word = 'indeterminate', found = ${written(GONE)}, settled = 1, check_ms = NULL WHERE document = ${document} AND settled = 0`,
   );
   runIn(tx, sql`UPDATE ${LOOK} SET document = NULL WHERE document = ${document}`);
   runIn(tx, sql`UPDATE ${LOOK} SET against = NULL WHERE against = ${document}`);
-  runIn(tx, sql`UPDATE ${SOURCE} SET against = NULL, against_key = NULL, watching = NULL WHERE against = ${document}`);
+  const judged = runIn(
+    tx,
+    sql`UPDATE ${SOURCE} SET against = NULL, against_key = NULL, watching = NULL WHERE against = ${document} RETURNING act`,
+  );
+  // One that had its document, or could never tell a change in it, has neither reason not to run any more.
+  for (const { act } of judged) {
+    const held = heldAct(state, String(act));
+    if (held !== null) plan(state, tx, held);
+  }
   runIn(tx, sql`UPDATE ${RUN_PAGE} SET document = NULL WHERE document = ${document}`);
   runIn(tx, sql`UPDATE ${RUN_LINK} SET document = NULL WHERE document = ${document}`);
   runIn(tx, sql`UPDATE ${SWEPT} SET document = NULL WHERE document = ${document}`);
@@ -53,5 +61,5 @@ export const forgetterOf =
     // The member's call may not see every act that stops, so each bundle is written by the system's next run.
     for (const act of actsOver(state, document, address === null ? null : addressKey(address)))
       haltAct(state.hold(act.kind), tx, null, act.act, REMOVED);
-    letGo(tx, document);
+    letGo(state, tx, document);
   };

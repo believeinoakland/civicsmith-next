@@ -1,7 +1,7 @@
 // Refusals that tell what was wrong beyond their code.
 import type { Refused } from "@civicsmith/kernel-grammar";
 import type { RefusedWhy } from "@civicsmith/kernel-ops";
-import type { FieldFinding, FieldsRefused, ReasonMalformed } from "../contract.ts";
+import type { AddressClosed, FieldFinding, FieldsRefused, ReasonMalformed } from "../contract.ts";
 import { refuse } from "./outcome.ts";
 import { REASON_MAX, said } from "./values.ts";
 
@@ -26,3 +26,7 @@ export const fieldsRefused = (findings: readonly FieldFinding[]): Told<FieldsRef
       { name: "reason", code: fault },
     ]),
   });
+
+/** The refusal of addresses that are closed, naming each: the caller gave them, or reads them in the act. */
+export const addressesClosed = (closed: readonly string[]): Told<AddressClosed> =>
+  refuse("address_closed", { facts: closed.map((value) => ({ name: "value", value })) });

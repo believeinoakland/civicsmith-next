@@ -35,11 +35,11 @@ import type {
   standingWordsExpungedUnderHold as UnderHold,
   WordsHeld,
 } from "../contract.ts";
+import { follow, heldNow } from "./acting.ts";
 import { recordStop, reviseBundle, stillMachine } from "./bundles.ts";
 import { note } from "./history.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { fieldsRefused } from "./refusals.ts";
-import { plan } from "./schedule.ts";
 import { actRow, type Held, seenAct, type TakenOut } from "./sight.ts";
 import { ActsState, add, runIn, setReached } from "./state.ts";
 import { ACT, ENTRY, PAUSE, UNDER_HOLD } from "./tables.ts";
@@ -227,8 +227,8 @@ const noteExpunged = (
   { ground }: ExpungeGround,
 ): void => note(state, tx, act, ctx.caller, { did: "words_expunged", ground });
 
-/** Writes an act's other title and description, whoever stands behind it staying so, as the change it is. */
-function say(state: ActsState, tx: Transaction, ctx: CallContext, { act, row, spec }: Held, fields: JsonValue): void {
+/** Writes an act's other title and description, whoever stands behind it staying so. */
+function say(state: ActsState, tx: Transaction, ctx: CallContext, { act, row }: Held, fields: JsonValue): void {
   recordStop(state, tx, ctx, row);
   const version = reviseBundle(state, tx, ctx, act.act, (before) => ({
     ...before,
@@ -236,8 +236,6 @@ function say(state: ActsState, tx: Transaction, ctx: CallContext, { act, row, sp
     machine: stillMachine(before, fields),
   }));
   runIn(tx, sql`UPDATE ${ACT} SET version = ${version}, fields = ${written(fields)} WHERE act = ${act.act}`);
-  spec.moved(tx, { ...act, version, fields }, "changed");
-  plan(state, tx, act.act);
 }
 
 /** An act's own words, but for what it says now; `instead` in place of its title and description. */
@@ -264,9 +262,12 @@ function wordsOfAct(
       const history = { bundle: held.act.act, ground, hold };
       const barred =
         (versions === null ? null : barring(expungeHistory(state.given.record, tx, ctx, { ...history, versions }))) ??
-        forgetReasons(state, tx, ctx, held, ground, hold);
-      if (barred === null) noteExpunged(state, tx, ctx, name, ground);
-      return barred;
+        forgetReasons(state, tx, ctx, heldNow(state, name), ground, hold);
+      if (barred !== null) return barred;
+      noteExpunged(state, tx, ctx, name, ground);
+      // Its kind is told once nothing of what the act said before is left to be told.
+      if (isAnother) follow(state, tx, name, "changed");
+      return null;
     },
   };
 }

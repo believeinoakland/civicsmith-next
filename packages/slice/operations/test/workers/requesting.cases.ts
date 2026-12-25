@@ -68,6 +68,10 @@ export const Cases = casesObject({
     const made = (await looks(w, "ann", name)).length;
     await w.pass(WEEK);
     assert.equal((await looks(w, "ann", name)).length, made);
+    // Its document removed, it has it no more, and is but stopped.
+    await w.expunge(held.against ?? assert.fail("the request has no document"));
+    const { running } = await now(w, name);
+    assert.deepEqual(!running.runs && running.why, ["stopped"]);
   },
   // canon:zsck4k — A request's addresses are ordered fallbacks for its one document, never a list of documents
   // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move

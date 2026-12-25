@@ -95,7 +95,9 @@ export const Cases = casesObject({
         fields: { ...FIELDS.request, ...instead },
         called: "The budget",
       });
-      assert.deepEqual(w.moves.at(-1), [act, "changed", "standing"]);
+      // Neither is its kind told of the words that go.
+      assert.deepEqual(w.moves.at(-1), [act, "changed", "standing", "The budget"]);
+      assert.deepEqual(w.forgot, [[act, "The budget"]]);
 
       const { items } = await history(w, act);
       assert.deepEqual(did(items), ["words_expunged", "set_going", "stopped", "made"]);

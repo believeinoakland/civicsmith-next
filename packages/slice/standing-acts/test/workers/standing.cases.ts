@@ -18,7 +18,7 @@ import {
   stopAct,
   takeOverAct,
 } from "../../contract.ts";
-import { DAY, every, HOUR, id, MINUTE, own, TIPS, WEEK, type World, world } from "./support.ts";
+import { at, DAY, every, HOUR, id, MINUTE, own, TIPS, value, WEEK, type World, world } from "./support.ts";
 
 const history = async (w: World, act: string): Promise<readonly ActEntry[]> =>
   (await w.done("ann", actHistory, { act, after: null, limit: 50 })).items;
@@ -180,6 +180,77 @@ export const Cases = casesObject({
     await w.settle();
     assert.deepEqual(await did(w, request), ["not_run", "taken_over", "not_run", "made"]);
   },
+  // canon:sygewt — Every look is recorded, including one that found nothing
+  "turns missed are told though the act's next turn was worked out anew, or it was stopped, before one was taken":
+    async (state, env) => {
+      const w = await world(state, env);
+      const put = (act: StandingAct) =>
+        w.did((tx) => noteTurn(w.holds[act.kind], tx, act, { turn: "put_off", next: at(w.clock.now() + 15 * MINUTE) }));
+      const pace = (to: object) => (act: StandingAct) => w.keeps(act, { pace: JSON.stringify(to) });
+      const stop = (act: StandingAct) => w.done("ann", stopAct, { act: act.act, reason: null });
+      const cases = [
+        ["put off", put],
+        ["done", pace({ turns: "never", why: "done", ends: null })],
+        ["slower", pace(every(30 * 24))],
+        ["faster", pace(every(1))],
+        ["stopped", stop],
+      ] as const;
+      const acts: StandingAct[] = [];
+      for (const _ of cases) acts.push(await w.make("bo", "watch", { project: TIPS }));
+      const ending = await w.make("bo", "watch", { project: TIPS, pace: every(24, at(w.clock.now() + 3 * DAY)) });
+      const exact = await w.make("ann", "watch", { project: TIPS, pace: every(30 * 24) });
+      await w.settle();
+      w.here.left.add("bo");
+      await w.pass(6 * DAY);
+      w.here.left.delete("bo");
+      const missed = async (act: string) =>
+        (await history(w, act)).flatMap((one) =>
+          one.did === "not_run" ? [[one.turns, one.why, one.from, one.until]] : [],
+        );
+      const [from, until] = [at(w.clock.now() - 5 * DAY), at(w.clock.now())];
+      for (const [n, [, moved]] of cases.entries()) await moved(acts[n] ?? assert.fail());
+      await w.pass(15 * MINUTE);
+      for (const [n, [name]] of cases.entries()) {
+        const act = acts[n] ?? assert.fail();
+        await look(w, act, "bo");
+        assert.deepEqual(await missed(act.act), [[5, ["member_gone"], from, until]], name);
+      }
+      // One whose last day passed meanwhile missed none after it.
+      value(await w.go("ann", "watch", ending.act));
+      assert.deepEqual(await missed(ending.act), [[2, ["member_gone"], from, at(Date.parse(from) + 2 * DAY)]]);
+      assert.equal((await did(w, ending.act))[0], "set_going");
+
+      // What a look finds may bring turns that lie before it: none of them passed.
+      await w.done("ada", pauseFetching, { reason: null });
+      w.clock.advance(Date.parse(actRunning(w.acts, exact).next ?? "") - w.clock.now());
+      await w.keeps(exact, { pace: JSON.stringify(every(7 * 24)) });
+      await look(w, exact, "ann");
+      assert.deepEqual(await missed(exact.act), []);
+    },
+  // canon:sygewt — Every look is recorded, including one that found nothing
+  "every reason for which turns passed is told, one that began after another ended and one that held in a pause too":
+    async (state, env) => {
+      const w = await world(state, env);
+      const sweep = await w.inForce({ pace: every(1) });
+      await w.settle();
+      w.here.left.add("ann");
+      await w.pass(3 * HOUR);
+      w.here.standing.set(TIPS, "closed");
+      w.here.left.delete("ann");
+      await w.pass(3 * HOUR);
+      await w.done("ada", pauseFetching, { reason: null });
+      w.here.standing.set(TIPS, "deactivated");
+      await w.pass(2 * HOUR);
+      w.here.standing.clear();
+      await w.pass(HOUR);
+      await w.done("ada", resumeFetching, {});
+      await w.settle();
+      const [entry] = await history(w, sweep.act);
+      assert.ok(entry?.did === "not_run");
+      assert.equal(entry.turns, 8);
+      const why = ["member_gone", "project_closed", "fetching_paused", "project_deactivated"];
+      assert.deepEqual([...entry.why].sort(), why.sort());
+    },
   // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
   "whether fetching is paused, where that cannot be read, stops it and is said": async (state, env) => {
     const w = await world(state, env);

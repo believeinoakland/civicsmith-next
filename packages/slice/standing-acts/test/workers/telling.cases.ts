@@ -130,7 +130,11 @@ export const Cases = casesObject({
 
       // None is made or set going there; one that named it before may still be changed, which sets nothing going.
       assert.equal(code(await w.made("ann", "watch")), "address_closed");
-      assert.equal(code(await w.go("ann", "watch", team.act)), "address_closed");
+      const shut = await w.go("ann", "watch", team.act);
+      assert.deepEqual(!shut.ok && [shut.code, (shut as { facts?: unknown }).facts], [
+        "address_closed",
+        [{ name: "value", value: MINUTES }],
+      ]);
       const revised = async (addresses: readonly string[]) =>
         code(
           await w.through("cy", (tx, ctx) =>

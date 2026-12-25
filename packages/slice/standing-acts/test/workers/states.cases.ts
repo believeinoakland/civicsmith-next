@@ -189,7 +189,15 @@ export const Cases = casesObject({
     await assert.rejects(revised("ann", { fields: elsewhere, behind: "as_it_was" }));
     assert.deepEqual(await did(w, act), ["made"]);
     assert.equal(await revised("ann", { behind: "as_it_was" }), "accepted");
-    assert.equal((await seen(w, act)).behind.member, "bo");
+    const still = await seen(w, act);
+    assert.equal(still.behind.member, "bo");
+    // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+    // Another's change leaves their browser unread; it is read at their own.
+    w.did((tx) => noteTurn(w.holds.request, tx, still, { turn: "unsent" }));
+    assert.equal(await revised("ann", { version: null, behind: "as_it_was" }), "accepted");
+    assert.equal(actRunning(w.acts, still).runs, false);
+    assert.equal(await revised("bo", { version: null, behind: "as_it_was" }), "accepted");
+    assert.equal(actRunning(w.acts, still).runs, true);
 
     // A sweep in force is an owner's to change, and setting one going is theirs alone.
     const sweep = await w.make("bo", "sweep");
@@ -200,6 +208,10 @@ export const Cases = casesObject({
     assert.equal(value(set).set?.by, "ann", "it asks for no capability besides");
     w.here.idle.clear();
     const fields = { ...FIELDS.sweep, title: "Agendas" };
+    // Its pages are no addresses that one by one must be open, and yet are what it fetches.
+    const pages = { ...FIELDS.sweep, pages: [`${SITE}/other`] };
+    const asItWas = { fields: pages, version: null, from: null, behind: "as_it_was" } as const;
+    await assert.rejects(w.through("ann", (tx, ctx) => reviseAct(w.holds.sweep, tx, ctx, sweep.act, asItWas)));
     const theirs = await w.through("bo", (tx, ctx) =>
       reviseAct(w.holds.sweep, tx, ctx, sweep.act, { ...change, version: null, fields }),
     );
@@ -273,6 +285,10 @@ export const Cases = casesObject({
     assert.deepEqual([now.standing, now.turned], [2, null]);
     w.did((tx) => noteTurn(watch, tx, now, { turn: "put_off", next: later }));
     assert.equal((await running()).next, later);
+    // Our own pacing may have ended by the time it is noted.
+    const ended = at(w.clock.now() - 1);
+    w.did((tx) => noteTurn(watch, tx, now, { turn: "taken", next: ended, by: "ann" as never }));
+    assert.deepEqual(await running(), { next: ended, due: true, overdue: false, runs: true });
   },
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
   // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first

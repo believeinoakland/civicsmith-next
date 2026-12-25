@@ -492,8 +492,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const did = <T>(work: (tx: Transaction) => T): T =>
     value(within(actor("above"), (tx) => ({ ok: true, value: work(tx) })));
   const keptOf = (act: string): Row | null => rows(sql`SELECT * FROM ${kept} WHERE act = ${act}`)[0] ?? null;
-  /** Every move told of, as the act stood by then. */
-  const moves: (readonly [string, string, string])[] = [];
+  /** Every move told of, as the act stood by then and was called. */
+  const moves: (readonly [string, string, string, string])[] = [];
+  /** Every act whose words were to be forgotten, as it was called by then. */
+  const forgot: (readonly [string, string])[] = [];
   const specOf = (kind: ActKind): ActKindSpec => ({
     kind,
     words: WORDS[kind],
@@ -503,6 +505,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       const { address, addresses } = fields as { readonly address?: string; readonly addresses?: readonly string[] };
       return address === undefined ? (addresses ?? []) : [address];
     },
+    fetched: (fields) => {
+      const { title: _title, description: _description, ...fetched } = fields as Fields;
+      return fetched;
+    },
     over: (act) => (keptOf(act)?.over ?? null) as ReturnType<ActKindSpec["over"]>,
     pace: ({ act }) => {
       const own = keptOf(act);
@@ -510,9 +516,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     },
     withProject: ({ act }) => kind === "sweep" || Number(keptOf(act)?.waits) === 1,
     holds: ({ act }) => (keptOf(act)?.holds ?? null) as ReturnType<ActKindSpec["holds"]>,
-    moved: (_, act, move) => void moves.push([act.act, move, act.state]),
-    forget: (open, { act }) => {
+    moved: (_, act, move) => void moves.push([act.act, move, act.state, act.called]),
+    forget: (open, { act, called }) => {
       const tx = joinTransaction(open, aboveStore);
+      forgot.push([act, called]);
       write(tx, sql`UPDATE ${kept} SET words = NULL WHERE act = ${act}`);
       return null;
     },
@@ -677,6 +684,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     pages,
     turns,
     moves,
+    forgot,
     as,
     ask,
     done,

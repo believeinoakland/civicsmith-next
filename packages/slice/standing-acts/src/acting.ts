@@ -1,7 +1,7 @@
 // Every write of an act: made, changed, set going, stopped, taken over, each judged as a member's own act and written in
 // one transaction, with nothing awaited between: the act, its history, what follows for its kind, then its next turn.
 import type { CapabilityMissing, NotAnOwner, NotASession, NotJoined } from "@civicsmith/kernel-authority";
-import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { VersionKey } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
@@ -27,9 +27,11 @@ import type {
 import { addressKey, isClosed } from "./address.ts";
 import { createBundle, moveBundle, recordStop, reviseBundle, type Said, stillMachine } from "./bundles.ts";
 import { note } from "./history.ts";
+import { tellMissed } from "./missed.ts";
 import { accept, refuse } from "./outcome.ts";
-import { fieldsRefused, unfitReason } from "./refusals.ts";
-import { hasEnded, plan } from "./schedule.ts";
+import { plan } from "./planning.ts";
+import { addressesClosed, fieldsRefused, unfitReason } from "./refusals.ts";
+import { hasEnded } from "./schedule.ts";
 import {
   actOf,
   actRow,
@@ -90,12 +92,12 @@ function unfit(state: ActsState, spec: ActKindSpec, fields: JsonValue, named: re
 
 function anyClosed(state: ActsState, { addresses }: ActKindSpec, fields: JsonValue, named: readonly string[]) {
   const before = new Set(named.map(addressKey));
-  const isShut = addresses(fields).some((address) => !before.has(addressKey(address)) && isClosed(state, address));
-  return isShut ? refuse("address_closed" satisfies AddressClosed) : null;
+  const shut = addresses(fields).filter((address) => !before.has(addressKey(address)) && isClosed(state, address));
+  return shut.length > 0 ? addressesClosed(shut) : null;
 }
 
 /** An act as the transaction now holds it. */
-function heldNow(state: ActsState, act: string): Held {
+export function heldNow(state: ActsState, act: string): Held {
   const held = heldAct(state, act);
   if (held === null) throw new TypeError("standing acts: the row of an act is gone");
   return held;
@@ -103,7 +105,7 @@ function heldNow(state: ActsState, act: string): Held {
 const now = (state: ActsState, act: string): StandingAct => heldNow(state, act).act;
 
 /** Has done what follows from a move, once the act and its history are written: the kind's part, then the next turn. */
-function follow(state: ActsState, tx: Transaction, act: string, move: ActMove): StandingAct {
+export function follow(state: ActsState, tx: Transaction, act: string, move: ActMove): StandingAct {
   const held = heldNow(state, act);
   held.spec.moved(tx, held.act, move);
   plan(state, tx, act);
@@ -205,10 +207,10 @@ export function reviseAct(
   if (joined !== null) return refuse(joined);
   const inForce = held.row.state === "in_force";
   if (inForce && !isOwner(state, ctx, held.act)) return refuse("not_an_owner");
-  const before = spec.addresses(held.act.fields);
-  const wrong = unfit(state, spec, fields, before);
+  const wrong = unfit(state, spec, fields, spec.addresses(held.act.fields));
   if (wrong !== null) return wrong;
-  if (behind === "as_it_was" && written(before) !== written(spec.addresses(fields)))
+  // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+  if (behind === "as_it_was" && canonicalJson(spec.fetched(held.act.fields)) !== canonicalJson(spec.fetched(fields)))
     throw new TypeError("standing acts: whoever changes what an act fetches stands behind it");
   if (version !== null && version !== held.act.version) return refuse("act_moved_on");
 
@@ -217,6 +219,8 @@ export function reviseAct(
   const said = { fields, ...labeled(from), ...(isTheirs ? { behind: ctx.caller } : {}) };
   const revised = say(state, tx, ctx, held, said);
   if (isTheirs) standBehind(state, tx, ctx, act);
+  // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+  else if (held.act.behind.member === ctx.caller) runIn(tx, sql`UPDATE ${ACT} SET blocked = NULL WHERE act = ${act}`);
   note(state, tx, act, ctx.caller, { did: "changed", version: revised, from: didFrom(from) });
   if (inForce) {
     ratifies(state, tx, ctx, act);
@@ -260,6 +264,7 @@ export function setGoing(
   if (wrong !== null) return wrong;
 
   const tx = state.join(open);
+  tellMissed(state, tx, held);
   // Taken up as it stands, it is still told as it was taken up from a proposal before.
   const began = fields === null && from === null ? held.act.from : didFrom(from);
   if (fields !== null || from !== null || held.act.behind.member !== ctx.caller)
@@ -274,7 +279,7 @@ export function setGoing(
   const moved = moveBundle(state, tx, ctx, act, to);
   runIn(
     tx,
-    sql`UPDATE ${ACT} SET state = ${to}, version = ${moved}, began = ${writtenOrNull(began)}, taken_out = NULL, standing = standing + 1, set_ms = ${state.now()}, turned_ms = NULL, hold_ms = NULL, idle = NULL WHERE act = ${act}`,
+    sql`UPDATE ${ACT} SET state = ${to}, version = ${moved}, began = ${writtenOrNull(began)}, taken_out = NULL, standing = standing + 1, set_ms = ${state.now()}, turned_ms = NULL, hold_ms = NULL WHERE act = ${act}`,
   );
   ratifies(state, tx, ctx, act);
   standBehind(state, tx, ctx, act);
@@ -292,16 +297,21 @@ export function stop(
   state: ActsState,
   tx: Transaction,
   ctx: CallContext | null,
-  { act: { act }, row }: Held,
+  held: Held,
   { by, reason, code }: Why,
 ): Instant {
   const at = state.instant();
+  const {
+    row,
+    act: { act },
+  } = held;
+  tellMissed(state, tx, held);
   const to = row.kind === "sweep" ? "out_of_force" : "stopped";
   const out: TakenOut = { by, at, reason, code };
   const version = ctx === null ? String(row.version) : moveBundle(state, tx, ctx, act, to);
   runIn(
     tx,
-    sql`UPDATE ${ACT} SET state = ${to}, recorded = ${ctx === null ? 0 : 1}, version = ${version}, taken_out = ${written(out)}, set_by = NULL, set_at = NULL, idle = NULL, hold_ms = NULL WHERE act = ${act}`,
+    sql`UPDATE ${ACT} SET state = ${to}, recorded = ${ctx === null ? 0 : 1}, version = ${version}, taken_out = ${written(out)}, set_by = NULL, set_at = NULL, hold_ms = NULL WHERE act = ${act}`,
   );
   note(state, tx, act, by, { did: "stopped", reason, code });
   follow(state, tx, act, "stopped");
