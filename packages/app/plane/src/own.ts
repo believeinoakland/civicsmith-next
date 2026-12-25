@@ -6,7 +6,7 @@ import {
   type Acquiring,
   acquisitionRebuild,
 } from "@civicsmith/intake-acquisition";
-import { ATTESTATIONS_PACKAGE } from "@civicsmith/intake-attestations";
+import { ATTESTATIONS_PACKAGE, ATTESTATIONS_READINGS } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, CAPTURE_READINGS, type Capturing, captureRebuild } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, FETCH_READINGS } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
@@ -155,6 +155,7 @@ export const READINGS: readonly OwnerReadings[] = [
   TIES_READINGS,
   TIME_READINGS,
   FETCH_READINGS,
+  ATTESTATIONS_READINGS,
   CAPTURE_READINGS,
   FILE_SAFETY_READINGS,
   ACQUISITION_READINGS,

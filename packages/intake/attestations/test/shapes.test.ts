@@ -1,4 +1,4 @@
-// What fetch's op for the assistant tells a model of its arguments, held to its parser.
+// What this package's op for the assistant tells a model of its arguments, held to its parser.
 import {
   bindOpsPackage,
   createOps,
@@ -24,4 +24,4 @@ const ops = {
   registerSourceKey,
   serve,
 };
-shapesSuite(ops, contract.FETCH_PACKAGE, contract, {});
+shapesSuite(ops, contract.ATTESTATIONS_PACKAGE, contract, {});

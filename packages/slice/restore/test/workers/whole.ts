@@ -469,7 +469,6 @@ export async function whole(
     startFetch({
       ...bound(FETCH_PACKAGE),
       scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
-      provenance,
       contribute,
       activeMember: active,
       memberContributes: memberContributesReader(members.root),
@@ -477,7 +476,6 @@ export async function whole(
       locale: () => null,
       ownNetwork: async () => ({ unanswered: "unreachable" }),
       browser: ownBrowser,
-      signingKey: undefined,
       settings: { appetitePerMinute: 60 },
       clock,
       randomness,

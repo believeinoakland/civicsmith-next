@@ -1,33 +1,29 @@
-// The contract of `intake/fetch`: every request the team's copy makes to an outside host, and what others can check a
-// capture by. Whose act a fetch is and what directed it; the pace each host is kept to; one fetch of a public address by
-// whatever route reaches it (the publisher, a Drive export, another public route of the same publisher, a web archive);
-// a page's parts and its rendering; members' own sign-ins at a source; a fetch in a member's own browser; timestamps,
-// archive saves and the team's own signed receipts. Every request to an outside party leaves by the team's own browser,
-// `fleet/browser`, since one the main program sends itself names the team.
+// The contract of `intake/fetch`: every request the team's copy makes to an outside host. Whose act a fetch is and what
+// directed it; the pace each host is kept to; one fetch of a public address by whatever route reaches it (the publisher,
+// a Drive export, another public route of the same publisher, a web archive); a page's parts and its rendering; members'
+// own sign-ins at a source; a fetch in a member's own browser. Every request to an outside party leaves by the team's
+// own browser, `fleet/browser`, since one the main program sends itself names the team.
 // It keeps no evidence: it answers bytes and what was observed, and the package that captures them hashes, stores and
-// receipts them. Every refusal is a code with what was tried and what could be done next; the words are the edge's.
+// receipts them. What others can check a capture by is `intake/attestations`'. Every refusal is a code with what was
+// tried and what could be done next; the words are the edge's.
 
 import type { Browser, BrowserNotice, MemberSecret, Opening, OwnerName, SignInTicket } from "@civicsmith/fleet-browser";
 import type { CapturePlan, Fence } from "@civicsmith/found-html-capture";
-import type { NS_TEAM } from "@civicsmith/found-signatures";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
   ContributeReader,
-  NotAnAdministrator,
   NotASession,
 } from "@civicsmith/kernel-authority";
 import type { Accepted, Branded, Id, Instant, Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type {
   AddressVaried,
-  CaptureUnseen,
   CopyStated,
   DirectedByNone,
   DirectingAct,
   DirectingActKind,
   Fetch as FetchMade,
-  Provenance,
 } from "@civicsmith/kernel-provenance";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -41,27 +37,25 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import { fenceOf as fenceOfImpl, readPublicAddress as readPublicAddressImpl } from "./src/address.ts";
-import { archiveFolder as archiveFolderImpl, archiveRows as archiveRowsImpl } from "./src/archive.ts";
+import {
+  archiveFolder as archiveFolderImpl,
+  archiveRows as archiveRowsImpl,
+  forgetIndexRows as forgetIndexRowsImpl,
+  keepIndexRows as keepIndexRowsImpl,
+} from "./src/archive.ts";
 import {
   attemptsAfter as attemptsAfterImpl,
   fallbackFigures as fallbackFiguresImpl,
   reachabilityOf as reachabilityOfImpl,
 } from "./src/attempts.ts";
-import {
-  armAttestations as armAttestationsImpl,
-  attestationsOf as attestationsOfImpl,
-  forgetDocument as forgetDocumentImpl,
-  keepDocumentPlace as keepDocumentPlaceImpl,
-  oweAttestations as oweAttestationsImpl,
-  oweDayEndTimestamp as oweDayEndTimestampImpl,
-  retryAttestations as retryAttestationsImpl,
-  timestampMade as timestampMadeImpl,
-  timestampToken as timestampTokenImpl,
-} from "./src/attest.ts";
+import { askAttestor as askAttestorImpl } from "./src/attestor.ts";
 import { keepBrowser as keepBrowserImpl } from "./src/browsers.ts";
-import { cutAddress as cutAddressImpl } from "./src/cut.ts";
 import {
-  archiveSaving as archiveSavingImpl,
+  cutFetchedAddress as cutFetchedAddressImpl,
+  cutHandOvers as cutHandOversImpl,
+  namesAddress as namesAddressImpl,
+} from "./src/cut.ts";
+import {
   beginOwnBrowserFetch as beginOwnBrowserFetchImpl,
   beginSourceSignIn as beginSourceSignInImpl,
   FETCH_PACKAGE as FETCH_PACKAGEImpl,
@@ -70,9 +64,6 @@ import {
   hostPaces as hostPacesImpl,
   judgeOwnBrowserAddress as judgeOwnBrowserAddressImpl,
   mendSourceSignIns as mendSourceSignInsImpl,
-  requestArchiveSave as requestArchiveSaveImpl,
-  requestTimestamp as requestTimestampImpl,
-  setArchiveSaving as setArchiveSavingImpl,
   setHostAppetite as setHostAppetiteImpl,
   sourceLogins as sourceLoginsImpl,
   withdrawSourceLogin as withdrawSourceLoginImpl,
@@ -90,23 +81,19 @@ import {
   askHost as askHostImpl,
   stateAppetite as stateAppetiteImpl,
 } from "./src/pace.ts";
+import { forgetPlacesOf as forgetPlacesOfImpl, keepDocumentPlace as keepDocumentPlaceImpl } from "./src/places.ts";
 import { FETCH_READINGS as FETCH_READINGSImpl } from "./src/readings.ts";
 import { renderPage as renderPageImpl } from "./src/render.ts";
 import { addressVaried as addressVariedImpl } from "./src/series.ts";
 import { callService as callServiceImpl, declareService as declareServiceImpl } from "./src/services.ts";
 import {
+  armMemberSignIns as armMemberSignInsImpl,
   browserOwner as browserOwnerImpl,
   closeSourceSignIn as closeSourceSignInImpl,
   forgetMemberSignIns as forgetMemberSignInsImpl,
   joinSourceSignIn as joinSourceSignInImpl,
   openSourceSignIn as openSourceSignInImpl,
 } from "./src/sign-ins.ts";
-import {
-  parseStatementKind as parseStatementKindImpl,
-  signStatement as signStatementImpl,
-  TEAM_NAMESPACE as TEAM_NAMESPACEImpl,
-  teamKeys as teamKeysImpl,
-} from "./src/signing.ts";
 import { startFetch as startFetchImpl } from "./src/start.ts";
 import { fetchPart as fetchPartImpl, openVisit as openVisitImpl } from "./src/visits.ts";
 
@@ -181,19 +168,17 @@ export type FetchSettings = {
   readonly fallbackAfterDays?: unknown;
 };
 
-/** What fetch is given at startup: its store handle; its holds on ops and the scheduler; provenance's handle, whose
- *  receipts say what the system took in; the readers of the contribute capability, of active members and of whether one
- *  contributes, of the team's own hosts and of the locale its jurisdiction names (`null` for none); the team's own
- *  browser, by which every request to an outside party leaves, and which in a copy that has none answers so; the main
- *  program's own network, for the team's own hosts alone; the team's signing key as bound from outside (an Ed25519
- *  private key), absent where none is set; the team's settings; the clock and the randomness. */
+/** What fetch is given at startup: its store handle; its holds on ops and the scheduler; the readers of the contribute
+ *  capability, of active members and of whether one contributes, of the team's own hosts and of the locale its
+ *  jurisdiction names (`null` for none); the team's own browser, by which every request to an outside party leaves, and
+ *  which in a copy that has none answers so; the main program's own network, for the team's own hosts alone; the team's
+ *  settings; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
 export type FetchStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly scheduler: SchedulerHold;
-  readonly provenance: Provenance;
   readonly contribute: ContributeReader;
   readonly activeMember: ActiveMemberReader;
   readonly memberContributes: MemberContributesReader;
@@ -201,7 +186,6 @@ export type FetchStart = {
   readonly locale: () => string | null;
   readonly browser: Browser;
   readonly ownNetwork: Network;
-  readonly signingKey: unknown;
   readonly settings: FetchSettings;
   readonly clock: Clock;
   readonly randomness: Randomness;
@@ -211,10 +195,9 @@ export type FetchStart = {
 
 /** What fetch declares to the store, to ops and to the scheduler: its name, the corpus, its tables, no id kind, and its
  *  dependencies. The tables that keep each host's pace, whose browser is whose and what of one is still to be
- *  destroyed, the team's setting for archive saves, the public keys it signed with and the last numbers given to an
- *  attempt and to an asking for an attestation are exempt from purge, so that a purge leaves no member's browser that
- *  nobody could destroy, never turns the saves on again, leaves what was signed to be checked, and has no number given
- *  twice; those last numbers leave for administrators only, so that a team's copy put back gives none of them again. */
+ *  destroyed, and the last number given to an attempt are exempt from purge, so that a purge leaves no member's browser
+ *  that nobody could destroy, and has no number given twice; that last number leaves for administrators only, so that a
+ *  team's copy put back does not give it again. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:pn1b6y — A cool-off survives a purge of the record
 export const FETCH_PACKAGE: PackageDeclaration<CorpusScope> = FETCH_PACKAGEImpl;
@@ -224,27 +207,19 @@ export const FETCH_PACKAGE: PackageDeclaration<CorpusScope> = FETCH_PACKAGEImpl;
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const FETCH_READINGS: OwnerReadings = FETCH_READINGSImpl;
 
-/** Fetch's handle, given by the composition root to the packages that fetch or attest. */
+/** Fetch's handle, given by the composition root to the packages that fetch. */
 export type Fetching = Branded<object, "Fetching">;
 
-/** One of fetch's consumers could not be registered; the detail carries the scheduler's code. */
+/** Fetch's consumer could not be registered; the detail carries the scheduler's code. */
 export type ConsumerUnregistered = "consumer_unregistered";
 
-/** Takes what fetch is given; provides every op below; registers the consumers `attest-captures`, which asks for what
- *  `oweAttestations` recorded as owed, and `forget-sign-ins`, which destroys what is to be destroyed of a member's
- *  browser, trying until that is confirmed; and returns the handle, or refuses. A signing key that cannot be read is no
- *  key. Called once by the composition root, at startup.
+/** Takes what fetch is given; provides every op below; registers the consumer `forget-sign-ins`, which destroys what is
+ *  to be destroyed of a member's browser, trying until that is confirmed; and returns the handle, or refuses. Called
+ *  once by the composition root, at startup.
  *
- *  The first wakes when the next asking may be made: past a retry's delay or a host's hold, and never for what only
- *  waits for a signing key, which a start with a key finds. Where more is due than one batch, what has waited longest
- *  goes first, and what has waited alike, as the timestamps of a day's end have, in the order of its digest, so that no
- *  authority's numbering tells which came in first: fetch cannot see what objective a capture serves, so it claims no
- *  other order. The second finds by itself, at every wake asked of it, that a member is no longer active, and destroys
- *  their browser. */
-// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+ *  The consumer finds by itself, at every wake asked of it, that a member is no longer active, and destroys their
+ *  browser. */
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
-// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
@@ -1254,13 +1229,44 @@ export const archiveFolder: (
 ) => Promise<Accepted<{ readonly rows: readonly ArchiveRow[]; readonly whole: boolean }> | Refused<OrderCode>> =
   archiveFolderImpl;
 
+/** Takes fetch's handle, the open transaction, which it joins, a document and an address it came at, and keeps what the
+ *  archives' index says of that address with the document, what is read of it later too, so that those rows leave in an
+ *  export with it. It is a part of `oweAttestations` of `intake/attestations`, which alone calls it. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export const keepIndexRows: (fetching: Fetching, tx: Transaction, document: Id<string>, address: string) => void =
+  keepIndexRowsImpl;
+
+/** Takes fetch's handle, the open transaction, which it joins, and a document that is expunged, and removes the index
+ *  rows kept with it and which addresses it came at, so that nothing read of one later is kept with it again. It is a
+ *  part of `forgetDocument` of `intake/attestations`, which alone calls it. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const forgetIndexRows: (fetching: Fetching, tx: Transaction, document: Id<string>) => void = forgetIndexRowsImpl;
+
+// ---- an address cut back ----
+
+/** Takes a text that was kept as an address, and an address, and returns whether the text is that address, in either
+ *  scheme and however it is spelled, or a web archive's address of a copy of it. It is for whoever keeps an address
+ *  beside fetch and cuts it back where fetch does. Pure. */
+export const namesAddress: (kept: string, address: PublicAddress) => boolean = namesAddressImpl;
+
 /** Takes fetch's handle, the caller's open transaction, which it joins, an address and the shorter one it is kept as
- *  from now on, and drops the longer from everything held here: attempts are kept under the shorter, without where they
- *  led; what asking the longer came to, the archives' index rows of it, its visits and its open hand-overs go; and so
- *  do an archive's copy and the team's signed receipt that name it, which cannot be told without it. */
+ *  from now on, and drops the longer from everything fetch holds, for everyone who asks there: attempts are kept under
+ *  the shorter, without where they led; what asking the longer came to, the archives' index rows of it and its visits
+ *  go. It is a part of `cutAddress` of `intake/attestations`, which alone calls it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export const cutAddress: (fetching: Fetching, tx: Transaction, address: PublicAddress, kept: PublicAddress) => void =
-  cutAddressImpl;
+export const cutFetchedAddress: (
+  fetching: Fetching,
+  tx: Transaction,
+  address: PublicAddress,
+  kept: PublicAddress,
+) => void = cutFetchedAddressImpl;
+
+/** Takes the handle, the caller's open transaction, which it joins, an address and the shorter one it is kept as from
+ *  now on, and ends every open hand-over of the longer, which `namesAddress` of `intake/fetch` finds. It is a part of
+ *  `cutAddress` of `intake/attestations`, which alone calls it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const cutHandOvers: (fetching: Fetching, tx: Transaction, address: PublicAddress, kept: PublicAddress) => void =
+  cutHandOversImpl;
 
 // ---- a member's own sign-ins ----
 
@@ -1451,7 +1457,7 @@ export const mendSourceSignIns: Op<
 
 /** Takes fetch's handle, the caller's open transaction, which it joins, and a member who has left the team, and has
  *  their whole browser destroyed: none of it is used from the commit on, and the consumer destroys it, trying until
- *  that is confirmed. Whoever calls it arms the alarm afterwards (`armAttestations`). Where nobody calls it, the
+ *  that is confirmed. Whoever calls it arms the alarm afterwards (`armMemberSignIns`). Where nobody calls it, the
  *  consumer finds by itself, at its next wake, that the member is no longer active. One who comes back is given
  *  another. */
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
@@ -1561,268 +1567,18 @@ export const takeHandOver: (
   copy?: CopyStated | null,
 ) => Outcome<HandOver, HandOverAbsent> = takeHandOverImpl;
 
-// ---- whether captures ask a public archive ----
-
-/** The team's setting for archive saves: whether a capture asks a public archive to save its address where its member
- *  does not choose; and who set it and when, both `null` where nobody has, when it is on. */
-// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
-export type ArchiveSaving = { readonly on: boolean; readonly setBy: Actor | null; readonly at: Instant | null };
-
-/** Takes nothing, and answers the setting, so that whoever captures is shown whether the public will be told before
- *  they act, and may choose otherwise. Admitted to every member's session and to the assistant. */
-// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
-// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
-export const archiveSaving: Op<Record<never, never>, ArchiveSaving, ArgumentsMalformed, "look"> = archiveSavingImpl;
-
-/** Takes on or off, sets it for the team, and answers it; every earlier setting is kept. Turned off, it ends every save
- *  still owed by the setting alone, and none of those a member asked for, and each capture's record says so from then on
- *  (`team_turned_off`); turned on, it asks for none of what was captured before. It stops no member asking for one
- *  capture (`requestArchiveSave`), and changes no timestamp. Admitted to an administrator's session. */
-// canon:y830vm — An administrator's powers beyond membership, and nothing else
-// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
-export const setArchiveSaving: Op<
-  { readonly on: boolean },
-  ArchiveSaving,
-  ArgumentsMalformed | NotASession | NotAnAdministrator,
-  "authored"
-> = setArchiveSavingImpl;
-
-// ---- timestamps and archive saves ----
-
-/** Why asking for an attestation brought none. */
-export type AttestFailure =
-  /** The service was asked and did not answer. */
-  | "not_reached"
-  /** The service refused. */
-  | "refused"
-  /** Its answer could not be read. */
-  | "unreadable"
-  /** The timestamp it gave is over other bytes. */
-  | "other_bytes"
-  /** The timestamp it gave answers another request: it echoes another nonce than the one sent, or none. */
-  | "other_request"
-  /** The archive named no copy of the address made within an hour of the asking. */
-  | "no_copy_named";
-
-/** Whether an attestation was asked for as the capture came in; later by a member's act, when it shows only that the
- *  bytes, or the address, stood so by then; or, of a timestamp, as the one asked for at 03:00 UTC once the day the
- *  material came in had ended (`day_end`), which tells no hour of its coming in. It is recorded as the asking is owed
- *  and never judged from a date: a first request that failed may be answered the next day. */
-// canon:a91wgz — Document
-// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
-export type Asked = "at_capture" | "later" | "day_end";
-
-/** Whose coming in a timestamp was asked for: `given`, that of material a person gave, whose hour it may tell; or
- *  `not_given`, that of a capture no person gave. A later try keeps what it was owed for. */
-// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
-export type ArrivalStamped = "given" | "not_given";
-
-/** A trusted timestamp held over a capture's digest: the authority; the instant the token itself states, `null` where
- *  it cannot be read; the token's digest, by which `timestampToken` answers it; when it was asked for and how; and for
- *  which arrival, `null` for one asked for by a member's own later act or at a day's end. It proves that the bytes
- *  existed then, and nothing of where they came from. */
-// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
-// canon:7bffs7 — Co-attestation's words state the question it answers: when these exact bytes existed
-export type TimestampHeld = {
-  readonly kind: "timestamp";
-  readonly outcome: "held";
-  readonly service: string;
-  readonly states: Instant | null;
-  readonly token: Sha256Hex;
-  readonly asked: Asked;
-  readonly arrival: ArrivalStamped | null;
-  readonly at: Instant;
-};
-/** A copy a public archive made of the capture's address, and where anyone may see it. It is the archive's own fetch,
- *  and its bytes are not compared with the capture's. */
-// canon:yevgcz — Co-attestation
-export type ArchiveCopyHeld = {
-  readonly kind: "archive_save";
-  readonly outcome: "held";
-  readonly service: string;
-  readonly copy: string;
-  readonly asked: Asked;
-  readonly at: Instant;
-};
-/** An asking that brought nothing, kept beside those that did. */
-// canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
-export type AttestationFailed = {
-  readonly kind: "timestamp" | "archive_save";
-  readonly outcome: "failed";
-  readonly service: string;
-  readonly why: AttestFailure;
-  readonly asked: Asked;
-  readonly at: Instant;
-};
-/** Every service that could be asked is held by the team's own pace, or the team's browser could not carry the request,
- *  the first of them until the instant given; or another call or the consumer is asking for the same attestation, and
- *  is done by then at the latest. None was asked: it is no attempt and counts as no failure, and what was wanted is
- *  owed, for the consumer to ask for then. */
-// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-export type AttestationPaced = {
-  readonly kind: "timestamp" | "archive_save";
-  readonly outcome: "paced";
-  readonly until: Instant;
-};
-/** One asking and how it came out. */
-export type AttestationAttempt = TimestampHeld | ArchiveCopyHeld | AttestationFailed;
-
-/** What the act that captured something says of an archive save: the capturing member's own choice for this one
- *  capture, either way; or `team_setting`, where they made none or no member was there to make one. */
-// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
-export type ArchiveSaveChoice = "ask" | "declined" | "team_setting";
-
-/** Why no archive save is asked of a capture that could have one: its member declined at every act that captured it;
- *  or nobody asked for one, and an act that left it to the team's setting found it off (`team_off`); or the setting was
- *  on at the act and a save was owed by it, and it was turned off before an archive had made a copy, tried and failed or
- *  not yet asked (`team_turned_off`), so that whoever relies on that save learns it will not be made. Or why it can have
- *  none: it only ever was received, was fetched signed in, had the address it was fetched from cut back since, so that
- *  what is left is another page's (`address_cut`), came from an archive, was cut from a container, whose own
- *  save stands for it, came with a page, whose own save stands for it (`with_page`), is a redacted copy, which no
- *  outside source served (`redacted`), is the part kept of a public register's file, which no address serves as it was
- *  kept (`register_part`), or was made or obtained in person. */
-// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
-// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export type NoArchiveSave =
-  | "declined"
-  | "team_off"
-  | "team_turned_off"
-  | "received"
-  | "signed_in"
-  | "address_cut"
-  | "from_archive"
-  | "unpacked"
-  | "with_page"
-  | "redacted"
-  | "register_part"
-  | "in_person";
-
-/** The team's signature over a statement: the exact text signed, the signature as an armored SSH signature that
- *  `ssh-keygen -Y verify` checks in the namespace `TEAM_NAMESPACE`, and the public key. The text is `kernel/grammar`'s
- *  canonical JSON of a `TeamReceipt` or a `TeamStatement`, and a newline. */
-// canon:n6erg1 — The formats: SHA-256, RFC 3161 timestamps, WARC or WACZ, public archives and documented plain JSON
-// canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
-// canon:azw8qf — A trust primitive with no verification path outside Civicsmith is not adopted
-export type TeamSignature = { readonly statement: string; readonly signature: string; readonly publicKey: string };
-
-/** What the team's signed receipt of an archive's copy states: that at this instant the team fetched, from this
- *  address, which is the archive's own, bytes that hashed to this value. */
-// canon:9s2frx — The team signs its own receipt for an archive-sourced capture
-export type TeamReceipt = {
-  readonly kind: "capture-receipt/1";
-  readonly fetchedAt: Instant;
-  readonly fetchedFrom: string;
-  readonly sha256: Sha256Hex;
-};
-
-/** What the team signs for another package: a kind, and the digest of what it is about. */
-export type TeamStatement = { readonly kind: StatementKind; readonly sha256: Sha256Hex };
-
-/** What the record holds to show when a capture's bytes existed: every asking, oldest first; which are still owed, a
- *  timestamp of a day's end told apart from the others; why no archive save is asked, or `null`, as while one is owed
- *  or held; when the team's setting ended the save that was owed, `null` but for `team_turned_off`, and unmoved when
- *  the setting is turned on again; whether it is co-attested, which takes a timestamp, whenever asked for, and, where
- *  any arrival the context may see was from an address, an archive's copy too, held over the capture itself or over one
- *  container it was cut from; the team's signed receipts of a
- *  copy fetched from an archive; and, for a file cut from a captured archive, each container's own, which it carries
- *  unchanged, nearest first, with whether that container is co-attested.
- *
- *  One capture may arrive many times. An archive save may be asked of it when any one arrival allows it, of the address
- *  that arrival came from, the latest first; declining at one act does not bind the next; and only receipts the context
- *  may see are weighed. The same bytes may be held as several documents, one for each circle of readers: each is
- *  attested for itself, and what was asked, held, declined or signed for one the context may not see is not told. */
-// canon:yevgcz — Co-attestation
-// canon:jnt858 — A co-attested Grade B is sufficient to publish
-// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
-// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
-export type Attestations = {
-  readonly attempts: readonly AttestationAttempt[];
-  readonly owed: readonly ("timestamp" | "day_end_timestamp" | "archive_save" | "signed_receipt")[];
-  readonly noArchiveSave: NoArchiveSave | null;
-  readonly archiveSaveEnded: Instant | null;
-  readonly coAttested: boolean;
-  readonly signedReceipts: readonly TeamSignature[];
-  readonly carried: readonly {
-    readonly container: Sha256Hex;
-    readonly attempts: readonly AttestationAttempt[];
-    readonly coAttested: boolean;
-  }[];
-};
-
-/** What whoever captured something says of its coming in that no receipt does: whether a person gave it, by an upload
- *  they handed over or a knock a member pulled, a second sighting, a redacted copy made of such a document and the part
- *  kept of a register's file that is one among them, whether or not who gave it is withheld; and the place it was
- *  fetched signed in at, as the `Order` named it, `null` where it was not. */
-// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
-export type ArrivalStated = { readonly givenByPerson: boolean; readonly place: SourcePlace | null };
-
-/** Takes fetch's handle, the open transaction in which a capture's receipt was recorded, which it joins, the context
- *  that recorded it, the capture's digest, its document, what the act that captured it says of an archive save, and
- *  what it says of the arrival, and records what is owed over that arrival, the latest receipt of the capture at that
- *  document: a timestamp always; of material a person gave a second, asked for at 03:00 UTC after the day of the
- *  receipt has ended, one hour for every team and every file; an archive save where that act asks, or leaves it to the
- *  team's setting and that is on now, and this arrival allows one; and the team's signed receipt where an archive
- *  served it. Of a file cut from a container it records nothing: the container's stand for it, neither stronger nor
- *  weaker, and a member may still ask for a timestamp of its own. What is held already for that document is not owed
- *  again, and an archive is asked to save only an address that came at it. The two timestamps stand apart, and neither
- *  held spares the other. An arrival no person gave is owed one of its own where the only one held or owed was for a
- *  person's, since that one may never be shown.
- *
- *  A document fetched signed in is kept with the place it came through, so that its expunging forgets that place
- *  (`forgetDocument`). To state none of one the caller itself fetched signed in is a defect and throws.
- *
- *  It asks no one, so a slow service delays no capture. The consumer then asks, only over a capture provenance answers
- *  a receipt of; where every service asked failed it asks again an hour and a day later, and then leaves it as failed.
- *  A service held by the team's own pace was not asked, which spends none of those. A receipt waits for a signing key.
- *  A pause of unattended fetching does not stop the consumer: it finishes captures already made, and whether an archive
- *  is asked was settled at the act. The team's setting is read again before an archive is asked for its sake alone. */
-// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
-// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
-// canon:yx50q3 — A timestamp is requested only over bytes the system took in, as its own receipt shows, or made itself
-// canon:9s2frx — The team signs its own receipt for an archive-sourced capture
-// canon:rmtktn — The consequences of a change are written before the record of the change
-// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
-export const oweAttestations: (
-  fetching: Fetching,
-  tx: Transaction,
-  ctx: CallContext,
-  capture: Sha256Hex,
-  document: Id<string>,
-  archiveSave: ArchiveSaveChoice,
-  arrival: ArrivalStated,
-) => void = oweAttestationsImpl;
-
-/** Takes fetch's handle, the context of a member's session and a capture, and owes it a timestamp asked for as one of a
- *  day's end, where the document it is at has none, or refuses: for a case that needs one of a document that was owed
- *  none, such as a file cut from an archive a person gave. It answers when it is asked for, the next 03:00 UTC that no
- *  arrival's own day still holds, or `null` where one is held. Only this and `oweAttestations` make such a
- *  timestamp. */
-// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
-// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
-// canon:yx50q3 — A timestamp is requested only over bytes the system took in, as its own receipt shows, or made itself
-export const oweDayEndTimestamp: (
-  fetching: Fetching,
-  ctx: CallContext,
-  capture: Sha256Hex,
-) => Promise<Outcome<{ readonly due: Instant | null }, NotASession | CaptureUnseen>> = oweDayEndTimestampImpl;
-
-/** Takes fetch's handle and leaves the alarm armed at the wake its consumers want, returning the instant it is set for,
- *  or `null`. Called once the transaction `oweAttestations`, `forgetDocument` or `forgetMemberSignIns` joined has
- *  committed. What is owed and never armed for is still found at the next start, at the next firing, or at a
- *  request. */
-// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
-export const armAttestations: (fetching: Fetching) => Promise<Instant | null> = armAttestationsImpl;
+// ---- the places a document came through ----
 
 /** A sign-in a document came through: a member's, at a place; or every one another document came through, such as the
  *  page it is a part of. */
 export type SignedInThrough =
   { readonly member: Actor; readonly place: SourcePlace } | { readonly document: Id<string> };
 
-/** Takes fetch's handle, the open transaction, which it joins, a document and a sign-in it came through beside the one
- *  its arrival stated to `oweAttestations`, as where a page's parts are finished at another place than the page was
- *  fetched at; and keeps it with the document, so that its expunging forgets that place too (`forgetDocument`). One
- *  kept already is kept once. To name a site that is no host is a defect and throws. */
+/** Takes the handle, the open transaction, which it joins, a document and a sign-in it came through: the one its
+ *  arrival stated, which `oweAttestations` of `intake/attestations` passes on here, or another, as where a page's parts
+ *  are finished at another place than the page was fetched at; and keeps it with the document, so that its expunging
+ *  forgets that place too (`forgetPlacesOf`). One kept already is kept once. To name a site that is no host is a defect
+ *  and throws. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export const keepDocumentPlace: (
   fetching: Fetching,
@@ -1831,130 +1587,57 @@ export const keepDocumentPlace: (
   through: SignedInThrough,
 ) => void = keepDocumentPlaceImpl;
 
-/** Takes fetch's handle, the open transaction of the package that expunges a document, which it joins, and the
- *  document, and removes everything held here of its captures: what is owed, every asking and token, the team's
- *  receipts, and the archives' index rows that would leave with it. A key the team signed with stays. Where it came
- *  signed in, what is remembered for the member at each place it came through goes too, since the source may keep the
- *  document's words there and nobody else could open it to look: it is used no more from the commit on, and the
- *  consumer destroys it (`armAttestations`). The member signs in there again. */
+/** Takes the handle, the open transaction, which it joins, and a document that is expunged, and has what is remembered
+ *  for the member at each place it came through destroyed, since the source may keep the document's words there and
+ *  nobody else could open it to look: it is used no more from the commit on, and the consumer destroys it
+ *  (`armMemberSignIns`). Which sign-ins the document came through is removed in that transaction. It is a part of
+ *  `forgetDocument` of `intake/attestations`, which alone calls it. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export const forgetDocument: (fetching: Fetching, tx: Transaction, document: Id<string>) => void = forgetDocumentImpl;
+export const forgetPlacesOf: (fetching: Fetching, tx: Transaction, document: Id<string>) => void = forgetPlacesOfImpl;
 
-/** Takes fetch's handle, the call's context and a capture's digest, and returns its attestations, or refuses a capture
- *  of which the context may see no receipt, held or not. A container's are carried only where its own receipt may be
- *  seen. */
-// canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
-export const attestationsOf: (
-  fetching: Fetching,
-  ctx: CallContext,
-  capture: Sha256Hex,
-) => Outcome<Attestations, CaptureUnseen> = attestationsOfImpl;
+/** Takes the handle and leaves the alarm armed at the wake this package's consumer wants, returning the instant it is
+ *  set for, or `null`. Called once a transaction that `forgetPlacesOf` joined has committed. */
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export const armMemberSignIns: (fetching: Fetching) => Promise<Instant | null> = armMemberSignInsImpl;
 
-/** The capture holds no such token. */
-export type TokenUnknown = "token_unknown";
+// ---- asking for an attestation ----
 
-/** Takes fetch's handle, the call's context, a capture and the digest of a timestamp's token, and returns the token's
- *  own bytes, for anyone to check with a standard tool, or refuses. */
-// canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
-// canon:n6erg1 — The formats: SHA-256, RFC 3161 timestamps, WARC or WACZ, public archives and documented plain JSON
-export const timestampToken: (
-  fetching: Fetching,
-  ctx: CallContext,
-  capture: Sha256Hex,
-  token: Sha256Hex,
-) => Outcome<Uint8Array, CaptureUnseen | TokenUnknown> = timestampTokenImpl;
+/** What the act that captured something says of an archive save: the capturing member's own choice for this one
+ *  capture, either way; or `team_setting`, where they made none or no member was there to make one. */
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+export type ArchiveSaveChoice = "ask" | "declined" | "team_setting";
 
-/** Takes fetch's handle, the context of a member's session and a capture, asks now for whichever of its attestations is
- *  not held, but never for a timestamp of a day's end, and returns its attestations as they then stand; for a cut file
- *  it asks for its containers'. An archive is asked only where a member had asked for that save, at the capture or
- *  since, or where the team's setting asked for it then and is on now, so nothing is made public that neither a member
- *  nor the team chose; the act that calls this still says so to its member. It is for the retry before a case is
- *  signed. */
+/** What is asked of a service that attests: of one of the timestamp authorities `found/signatures` lists, a timestamp,
+ *  by that package's own request, which holds a digest and a number drawn at random for this one asking, and nothing
+ *  else of the team, the member or the document; or of the public archive, to copy an address. */
+export type AttestorAsked =
+  | { readonly of: "authority"; readonly authority: string; readonly request: Uint8Array }
+  | { readonly of: "archive"; readonly address: PublicAddress };
+
+/** What asking one came to. `answered`: the status; an authority's answer whole, `null` where it broke off or is over 1
+ *  MiB, and for the archive; and the address of the copy the archive names, where that is of the address asked and was
+ *  made within an hour of the asking, else `null`. `not_reached`: no answer came. `held`: the service is held by its
+ *  host's pace, or the team's browser could not carry the request or stopped before an authority's answer was read
+ *  whole, until then; it is no attempt, and never told as an answer that broke off. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export type AttestorAnswer =
+  | {
+      readonly answer: "answered";
+      readonly status: number;
+      readonly bytes: Uint8Array | null;
+      readonly copy: string | null;
+      readonly at: Instant;
+    }
+  | { readonly answer: "not_reached"; readonly at: Instant }
+  | { readonly answer: "held"; readonly until: Instant };
+
+/** Takes fetch's handle and what is asked, sends one request to that service at its host's pace, naming nobody, and
+ *  answers what it came to; it asks no other and tries nothing again. To name an authority that is not listed is a
+ *  defect and throws. It is for `intake/attestations` alone, which settles whether the archive may be asked: that tells
+ *  the public that someone is interested in the address. */
+// canon:9xhdps — Every outbound fetch to another party's server is paced per host
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
-// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
-// canon:yx50q3 — A timestamp is requested only over bytes the system took in, as its own receipt shows, or made itself
-export const retryAttestations: (
-  fetching: Fetching,
-  ctx: CallContext,
-  capture: Sha256Hex,
-) => Promise<Outcome<Attestations, NotASession | CaptureUnseen>> = retryAttestationsImpl;
-
-/** Takes a capture and asks now for a trusted timestamp over it, answering how that came out. The service is sent the
- *  digest alone. It is never one of a day's end. Admitted to a member's session. */
-// canon:erg9nx — Get a trusted timestamp or co-attest a capture
-// canon:yx50q3 — A timestamp is requested only over bytes the system took in, as its own receipt shows, or made itself
-export const requestTimestamp: Op<
-  { readonly capture: Sha256Hex },
-  TimestampHeld | AttestationFailed | AttestationPaced,
-  ArgumentsMalformed | NotASession | CaptureUnseen,
-  "authored"
-> = requestTimestampImpl;
-
-/** No archive save may be asked of the capture: no arrival of it the caller may see was fetched from the source itself
- *  without a login and keeps its address whole. `NoArchiveSave` says which it was. */
-export type NotArchivable = "not_archivable";
-
-/** Takes a capture and asks a public archive now to copy its address, answering how that came out. It publishes that
- *  someone is interested in the address, which cannot be taken back; the request says nothing of the team or the
- *  member. One declined at the capture, or not made because the team's setting was off or was turned off, may be asked
- *  here. Admitted to a member's session. */
-// canon:a91wgz — Document
-// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
-export const requestArchiveSave: Op<
-  { readonly capture: Sha256Hex },
-  ArchiveCopyHeld | AttestationFailed | AttestationPaced,
-  ArgumentsMalformed | NotASession | CaptureUnseen | NotArchivable,
-  "authored"
-> = requestArchiveSaveImpl;
-
-/** Takes fetch's handle and bytes the team itself made, such as a sealed summary, and asks for a trusted timestamp over
- *  them, returning the authority, the instant the token states (`null` where it cannot be read) and the token; or why
- *  none was given, `host_held` also where the team's browser could not carry the request. These bytes have no receipt,
- *  since they were made here and not taken in; the team vouches for them by having made them. It takes the bytes, never
- *  a digest, so none is asked over what was not seen; and it keeps nothing. */
-// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
-// canon:yx50q3 — A timestamp is requested only over bytes the system took in, as its own receipt shows, or made itself
-export const timestampMade: (
-  fetching: Fetching,
-  made: Uint8Array,
-) => Promise<
-  | Outcome<{ readonly service: string; readonly states: Instant | null; readonly token: Uint8Array }, AttestFailure>
-  | Refused<HostHeld, { readonly until: Instant }>
-> = timestampMadeImpl;
-
-// ---- the team's own signature ----
-
-/** The namespace every signature of the team's own key is made in, `found/signatures`' `NS_TEAM`, so that none is read
- *  as a member's or a release's. */
-export const TEAM_NAMESPACE: typeof NS_TEAM = TEAM_NAMESPACEImpl;
-
-/** What kind of statement the team signs for another package: lower-case words of `[a-z0-9]` joined by hyphens, a slash
- *  and a version. It is never a `TeamReceipt`'s own kind. Made by `parseStatementKind`. */
-export type StatementKind = Branded<string, "StatementKind">;
-
-/** The value is not a statement's kind, or is the receipt's. */
-export type StatementKindMalformed = "statement_kind_malformed";
-
-/** Takes a value and returns it as a statement's kind, or refuses it. */
-export const parseStatementKind: (value: unknown) => Outcome<StatementKind, StatementKindMalformed> =
-  parseStatementKindImpl;
-
-/** No signing key is set, or the one set cannot be read. */
-export type SigningKeyMissing = "signing_key_missing";
-
-/** Takes fetch's handle, a kind and a digest, and signs, with the team's key, the `TeamStatement` of the two; or
- *  refuses. Whether the statement may be made is its caller's to judge. */
-export const signStatement: (
-  fetching: Fetching,
-  kind: StatementKind,
-  digest: Sha256Hex,
-) => Promise<Outcome<TeamSignature, SigningKeyMissing>> = signStatementImpl;
-
-/** Takes fetch's handle, and returns every public key the team has signed with and when it first did, oldest first, so
- *  that what was signed before a key was replaced can still be checked. The private key is never kept or answered. */
-export const teamKeys: (fetching: Fetching) => readonly { readonly publicKey: string; readonly firstUsed: Instant }[] =
-  teamKeysImpl;
+export const askAttestor: (fetching: Fetching, asked: AttestorAsked) => Promise<AttestorAnswer> = askAttestorImpl;
 
 // ---- requests in a service's own protocol ----
 

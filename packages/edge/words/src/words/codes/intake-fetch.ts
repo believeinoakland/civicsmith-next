@@ -1,4 +1,5 @@
-// The words of `intake/fetch`'s codes.
+// The words of `intake/fetch`'s codes. Those of an attestation stand with `intake/attestations`', and a screen may ask for
+// an asking's kind and why it failed by either package.
 
 import type * as Attestations from "@civicsmith/intake-attestations";
 import type * as Fetch from "@civicsmith/intake-fetch";
@@ -33,20 +34,22 @@ type Met = Codes<
   | At<Fetch.NextStep, "step">
   | MemberSignIns.HandOverMeans
   | MemberSignIns.OwnBrowserCost
-  | At<Attestations.TimestampHeld, "kind">
-  | At<Attestations.TimestampHeld, "outcome">
-  | Attestations.Asked
-  | Attestations.ArrivalStamped
   | At<Attestations.AttestationFailed, "kind">
   | Attestations.AttestFailure
-  | At<Attestations.AttestationPaced, "kind">
-  | At<Attestations.AttestationPaced, "outcome">
-  | At<Attestations.ArchiveCopyHeld, "kind">
-  | At<Attestations.ArchiveCopyHeld, "outcome">
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
 const ELSEWHERE = {
+  attestations: [
+    "timestamp",
+    "archive_save",
+    "not_reached",
+    "refused",
+    "unreadable",
+    "other_bytes",
+    "other_request",
+    "no_copy_named",
+  ],
   refusal: [
     "fetch_not_callers",
     "act_not_in_force",
@@ -122,21 +125,6 @@ export const fetch = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
     source_sees_your_address: "The site sees your own internet address.",
     source_sees_your_sign_in: "The site sees who you are signed in as.",
     record_names_you: "The record says that you captured this.",
-    timestamp: "Timestamp",
-    held: "Held",
-    at_capture: "when it was captured",
-    later: "later, by a member",
-    day_end: "at the end of the day",
-    given: "for something a person gave you",
-    not_given: "for something your team fetched",
-    archive_save: "Copy in a web archive",
-    not_reached: "The service could not be reached.",
-    refused: "The service refused.",
-    unreadable: "The service's answer could not be read.",
-    other_bytes: "The service answered about another file.",
-    other_request: "The service answered another request.",
-    no_copy_named: "The archive did not say where its copy is.",
-    paced: "Waiting its turn",
   },
   ELSEWHERE,
 );
@@ -147,10 +135,6 @@ export const fetchAppetiteSource = vocabulary<Codes<Fetch.AppetiteSource>>()({
   founder: "set by the founder",
   operator: "set by whoever installed your team's Civicsmith",
   default: "as Civicsmith comes",
-});
-
-export const fetchAttestationFailedOutcome = vocabulary<Codes<At<Attestations.AttestationFailed, "outcome">>>()({
-  failed: "It could not be had.",
 });
 
 export const fetchHostPaceHeldAfter = vocabulary<Codes<At<Fetch.HostPace, "held.after">>>()({
