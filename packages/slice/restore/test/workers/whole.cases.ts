@@ -82,8 +82,8 @@ export const Cases = casesObject({
         requests: value(await call(w.caller, ctx, joinRequests, { project })),
         lead: value(await call(w.caller, ctx, readLead, { lead, after: null, limit: 9 })),
         page: value(await call(w.caller, ctx, linksOf, { document: page, after: null, limit: 9 })),
-        looked: { ...value(await companionOf(w.capturing, ctx, page as never)), made: null },
-        digests: digestsOf(w.capturing, ctx, page as never),
+        looked: { ...value(await companionOf(w.reviewing, ctx, page as never)), made: null },
+        digests: digestsOf(w.reviewing, ctx, page as never),
       });
       const before = await reads(old, fay);
       assert.equal(before.page.items.length, 1, "the page's one link is read");

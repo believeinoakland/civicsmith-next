@@ -23,13 +23,13 @@
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
+      "path": "../../../../../tools/world-capture"
+    },
+    {
       "path": "../../../../found/civil-time"
     },
     {
       "path": "../../../../found/jurisdictions"
-    },
-    {
-      "path": "../../../../intake/capture"
     },
     {
       "path": "../../../../intake/fetch"
@@ -42,9 +42,6 @@
     },
     {
       "path": "../../../../intake/review"
-    },
-    {
-      "path": "../../../../intake/withholding"
     },
     {
       "path": "../../../../kernel/authority"
@@ -95,6 +92,9 @@
       "path": "../../../../slice/network"
     },
     {
+      "path": "../../../../slice/public-docket"
+    },
+    {
       "path": "../../../../slice/public-read"
     },
     {
@@ -138,6 +138,15 @@
     },
     {
       "path": "../../../../substrate/time"
+    },
+    {
+      "path": "../../../../substrate/datasets"
+    },
+    {
+      "path": "../../../../substrate/patterns"
+    },
+    {
+      "path": "../../../../../tools/world-published"
     }
   ]
 }

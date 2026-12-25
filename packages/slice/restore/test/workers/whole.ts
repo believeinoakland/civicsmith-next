@@ -1,21 +1,12 @@
 // Every merged package that keeps tables, bound over one store as the composition root would, each that rebuilds some of
 // its own started, with a row or more of each written by its own acts where a call here can make one; and export and
-// restore over them all. Of intake, capture is started and holds a page somebody gave; fetch is started, and no address
-// answers it; file safety's tables are bound alone, so every file here is in use without a scan. Sources and
-// acquisition are not among them.
+// restore over them all. Of intake, capture and the packages that share its work are started, and hold a page somebody
+// gave; fetch is started, and no address answers it; file safety's tables are bound alone, so every file here is in use
+// without a scan. Sources and acquisition are not among them.
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type ProfileId } from "@civicsmith/found-jurisdictions";
 import { ATTESTATIONS_PACKAGE, ATTESTATIONS_READINGS, startAttestations } from "@civicsmith/intake-attestations";
-import {
-  CAPTURE_PACKAGE,
-  CAPTURE_READINGS,
-  type Capturing,
-  captureRebuild,
-  INFORMATION,
-  registerFileUse,
-  startCapture,
-} from "@civicsmith/intake-capture";
 import {
   FETCH_PACKAGE,
   FETCH_READINGS,
@@ -26,8 +17,7 @@ import {
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
 import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
-import { newerDocuments } from "@civicsmith/intake-review";
-import { CAPTURE_ITEMS } from "@civicsmith/intake-withholding";
+import { newerDocuments, type Reviewing } from "@civicsmith/intake-review";
 import {
   AUTHORITY_PACKAGE,
   AUTHORITY_READINGS,
@@ -179,6 +169,7 @@ import {
   startLooks,
 } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD, startNetwork } from "@civicsmith/slice-network";
+import { PUBLIC_DOCKET_PACKAGE } from "@civicsmith/slice-public-docket";
 import {
   PUBLIC_READ_ITEMS,
   PUBLIC_READ_PACKAGE,
@@ -186,14 +177,10 @@ import {
   publicReadRebuild,
   startPublicRead,
 } from "@civicsmith/slice-public-read";
-import {
-  PUBLICATION_PACKAGE,
-  PUBLICATION_READINGS,
-  publicationRebuild,
-  startPublication,
-} from "@civicsmith/slice-publication";
+import { PUBLICATION_PACKAGE } from "@civicsmith/slice-publication";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
+import { DATASETS_PACKAGE, DATASETS_READINGS } from "@civicsmith/substrate-datasets";
 import { createEntity, ENTITIES_PACKAGE, ENTITIES_READINGS, startEntities } from "@civicsmith/substrate-entities";
 import { INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS } from "@civicsmith/substrate-interest-checks";
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
@@ -202,6 +189,7 @@ import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substra
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS } from "@civicsmith/substrate-organisations";
+import { PATTERNS_PACKAGE, PATTERNS_READINGS } from "@civicsmith/substrate-patterns";
 import { PEOPLE_PACKAGE, PEOPLE_READINGS } from "@civicsmith/substrate-people";
 import { TIES_PACKAGE, TIES_READINGS } from "@civicsmith/substrate-ties";
 import {
@@ -213,6 +201,13 @@ import {
   TIME_WORK_KIND,
   timeRebuild,
 } from "@civicsmith/substrate-time";
+import {
+  CAPTURE_FAMILY,
+  CAPTURE_FAMILY_READINGS,
+  captureFamilyRebuilds,
+  startCaptureFamily,
+} from "@civicsmith/world-capture";
+import { PUBLISHED_FAMILY_READINGS, publishedFamilyRebuilds, startPublishedFamily } from "@civicsmith/world-published";
 import {
   RESTORE_PACKAGE,
   RESTORE_READINGS,
@@ -237,6 +232,8 @@ const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [AI_USE_PACKAGE, AI_USE_READINGS],
   [FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS],
   [ANALYSIS_PACKAGE, ANALYSIS_READINGS],
+  [DATASETS_PACKAGE, DATASETS_READINGS],
+  [PATTERNS_PACKAGE, PATTERNS_READINGS],
   [CONTRACTS_PACKAGE, CONTRACTS_READINGS],
   [INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS],
   [JUDGMENTS_PACKAGE, JUDGMENTS_READINGS],
@@ -300,7 +297,7 @@ export type Whole = Omit<World, "ctx" | "probe"> & {
     readonly publication: PackageStore;
   };
   readonly provenance: ReturnType<typeof provenanceOf>;
-  readonly capturing: Capturing;
+  readonly reviewing: Reviewing;
 };
 const provenanceOf = (...given: Parameters<typeof startProvenance>) => value(startProvenance(...given));
 
@@ -522,52 +519,58 @@ export async function whole(
       randomness,
     }),
   );
-  const capturing = value(
-    startCapture({
-      ...(await bound(CAPTURE_PACKAGE)),
-      files: files.captured,
-      derived: value(openFiles(env.FILES, name, "derived", CAPTURE_PACKAGE.name)),
-      record: recordOf(CAPTURE_PACKAGE, [INFORMATION as never]),
-      scheduler: value(bindSchedulerPackage(scheduler, CAPTURE_PACKAGE)),
-      items: value(bindItemPackage(items, CAPTURE_PACKAGE.name, [...CAPTURE_ITEMS])),
-      provenance,
-      fetching,
-      attesting,
-      signIns,
-      looks,
-      linksTo: value(
-        registerEdgeKind(recordOf(TIES_PACKAGE) as never, "links_to", "the source of one links to the other"),
-      ),
-      contribute,
-      activeMember: active,
-      joined: () => true,
-      owners: (project) => ownersOf(project),
-      everyProject: everyProjectReader(root),
-      systemOf: () => null,
-      systemKnown: () => true,
-      demandKnown: () => false,
-      redactor: null,
-      forgetters: [],
-      resting: [],
-      clock,
-      randomness,
+  const captureBound = new Map<string, Awaited<ReturnType<typeof bound>>>();
+  for (const declared of CAPTURE_FAMILY) captureBound.set(declared.name, await bound(declared));
+  const captureFamily = startCaptureFamily({
+    holds: (of) => ({
+      ...(captureBound.get(of.name) ?? assert.fail(`${of.name} is not bound`)),
+      scheduler: value(bindSchedulerPackage(scheduler, of)),
     }),
-  );
-  value(registerFileUse(capturing, () => ({ use: "released" })));
-  value(registerNewerDocumentsReader(record, newerDocuments(capturing)));
+    recordOf: (of, types) => recordOf(of, types as readonly never[]),
+    itemsOf: (of, kinds) => value(bindItemPackage(items, of.name, kinds)),
+    derivedOf: (of) => value(openFiles(env.FILES, name, "derived", of.name)),
+    captured: files.captured,
+    provenance,
+    fetching,
+    attesting,
+    signIns,
+    looks,
+    linksTo: value(
+      registerEdgeKind(recordOf(TIES_PACKAGE) as never, "links_to", "the source of one links to the other"),
+    ),
+    contribute,
+    activeMember: active,
+    joined: () => true,
+    owners: (project) => ownersOf(project),
+    everyProject: everyProjectReader(root),
+    systemOf: () => null,
+    systemKnown: () => true,
+    demandKnown: () => false,
+    redactor: null,
+    largeArchives: null,
+    forgetters: [],
+    resting: [],
+    clock,
+    randomness,
+  });
+  const { reviewing } = captureFamily;
+  value(captureFamily.registerFileUse(() => ({ use: "released" })));
+  value(registerNewerDocumentsReader(record, newerDocuments(reviewing)));
+  const onTheDocket = await bound(PUBLIC_DOCKET_PACKAGE);
   const published = await bound(PUBLICATION_PACKAGE);
-  const publication = value(
-    startPublication({
-      ...published,
-      record: recordOf(PUBLICATION_PACKAGE),
-      scheduler: value(bindSchedulerPackage(scheduler, PUBLICATION_PACKAGE)),
-      files: files.published,
-      clock,
-      team: () => TEAM,
-      displayName: () => null,
-      projects: (project) => ownersOf(project),
+  const family = startPublishedFamily({
+    holds: (of) => ({
+      ...(of === PUBLICATION_PACKAGE ? published : onTheDocket),
+      scheduler: value(bindSchedulerPackage(scheduler, of)),
     }),
-  );
+    recordOf: (of) => recordOf(of),
+    files: files.published,
+    clock,
+    team: () => TEAM,
+    displayName: () => null,
+    projects: (project) => ownersOf(project),
+  });
+  const { docket, publication } = family;
   const network = value(
     startNetwork({
       ...(await bound(NETWORK_PACKAGE)),
@@ -590,7 +593,7 @@ export async function whole(
       clock,
       items: value(bindItemPackage(items, PUBLIC_READ_PACKAGE.name, PUBLIC_READ_ITEMS)),
       publication,
-      docket: publication,
+      docket,
       network,
       team: () => TEAM,
       keys: { owners: () => [], revoked: () => false },
@@ -603,8 +606,8 @@ export async function whole(
   const rebuilds: readonly OwnerRebuild[] = [
     publicReadRebuild(door),
     NETWORK_REBUILD,
-    publicationRebuild(publication),
-    captureRebuild(capturing),
+    ...publishedFamilyRebuilds(family),
+    ...captureFamilyRebuilds(captureFamily),
     looksRebuild(looks),
     guidesRebuild(guides),
     biasRebuild(bias),
@@ -649,13 +652,13 @@ export async function whole(
     PROVENANCE_READINGS,
     FETCH_READINGS,
     ATTESTATIONS_READINGS,
-    CAPTURE_READINGS,
+    ...CAPTURE_FAMILY_READINGS,
     ENTITIES_READINGS,
     TIME_READINGS,
     BIAS_READINGS,
     GUIDES_READINGS,
     LOOKS_READINGS,
-    PUBLICATION_READINGS,
+    ...PUBLISHED_FAMILY_READINGS,
     NETWORK_READINGS,
     PUBLIC_READ_READINGS,
     EXPORT_READINGS,
@@ -682,7 +685,7 @@ export async function whole(
         BIAS_PACKAGE,
         GUIDES_PACKAGE,
         LOOKS_PACKAGE,
-        CAPTURE_PACKAGE,
+        ...CAPTURE_FAMILY,
         EXPORT_PACKAGE,
         RESTORE_PACKAGE,
       ].map((declared) => declared.name),
@@ -709,7 +712,7 @@ export async function whole(
     installed: () => void value(installClaim(members.root, ONE_TIME)),
     stores: { docs, notes, publication: published.store },
     provenance,
-    capturing,
+    reviewing,
   };
 }
 
@@ -890,7 +893,7 @@ function edition(w: Whole, project: string, document: string, capture: Sha256Hex
   });
 }
 
-/** A page somebody handed over, brought in through capture's own ops; answers its document. */
+/** A page somebody handed over, brought in through gathering's ops; answers its document. */
 async function given(w: Whole, ctx: CallContext): Promise<string> {
   const text =
     '<!doctype html><title>Minutes</title><p>The board met.</p><a href="https://port.example.gov/">the port</a>';
