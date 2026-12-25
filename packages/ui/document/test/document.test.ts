@@ -234,9 +234,9 @@ test("what a machine read, and what the file carries beside its text, is labeled
 
 // canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
-test("a passage says that it was read in part, or by nobody, and what limits its use, beside a translation and a picture too", () => {
+test("a passage says that it was read in part, or by nobody, and what limits its use, beside its translation too", () => {
   const [inPart, limit] = ["screen.document.more-stands-here", "screen.document.use-limit"];
-  const nobody = codeWord("content", "not_read");
+  const nobody = "screen.document.passage-unread";
   const useLimit = { limit: "fec", law: "11 CFR 104.15", words: "Not for soliciting." };
   const stretch = { from: 0, to: 4, part: "body", says: "document", hidden: false, machineRead: true };
   const given = { words: "Read", digest: "d", whole: true, stretches: [stretch] };
@@ -245,20 +245,24 @@ test("a passage says that it was read in part, or by nobody, and what limits its
     const { acts, keys } = drawn(document, {
       memory: { open: { is: "piece", address: "A1" }, ...memory },
       readings: {
-        document: holding({ mediaType: "image/png" }),
+        document: holding(),
         pieces: yes({ given: page(piece), each: [yes([{ marks: [], more: false }])] }),
+        inPart: yes({ given: page(piece), each: [yes({ ...piece, text })] }),
         piece: yes({ ...piece, text, attestations: [], releases: [] }),
         typings: yes(page()),
-        photo: yes({ checked: "unchecked", marks: [], copy: { is: "unmarked" } }),
       },
     });
     const times = (key: string) => keys.filter((one) => one === key).length;
     return { inPart: times(inPart), nobody: times(nobody), limit: times(limit), attests: acts.includes("attest_text") };
   };
-  // The limit stands with the passage and with the photo, and once more with the passage's translation.
-  assert.deepEqual(shown(given), { inPart: 1, nobody: 0, limit: 2, attests: true });
-  assert.equal(shown(given, {}, { translated: { text: "Leído", of: "d", useLimit } }).limit, 3);
-  assert.deepEqual(shown({ words: null, why: "not_read" }), { inPart: 0, nobody: 1, limit: 2, attests: false });
+  assert.deepEqual(shown(given), { inPart: 1, nobody: 0, limit: 1, attests: true });
+  // Beside a translation stands the limit of the passage as it is read now, whatever it was when the words were asked.
+  const translated = { text: "Leído", of: "d", useLimit: null };
+  assert.equal(shown(given, {}, { translated }).limit, 2);
+  const unread = { words: null, why: "not_read" };
+  assert.deepEqual(shown(unread), { inPart: 0, nobody: 1, limit: 1, attests: false });
+  // One passage is told of alike, closed in the list and opened.
+  assert.deepEqual(shown(unread, {}, { open: null }), { inPart: 0, nobody: 1, limit: 1, attests: false });
   assert.deepEqual(shown(given, { readInPart: false, useLimit: null }), {
     inPart: 0,
     nobody: 0,
@@ -649,6 +653,13 @@ const CANDIDATE = {
 };
 /** The names of the ops a contradiction offers as it stands. */
 const offered = (over: object) => drawn(tension, { readings: { candidate: yes({ ...CANDIDATE, ...over }) } }).acts;
+
+// canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
+test("a side whose words were too long to keep still says that more may stand there than was read", () => {
+  const a = { ...CANDIDATE.a, words: null, wordsAbsent: "not_kept", readInPart: true };
+  const { keys } = drawn(tension, { readings: { candidate: yes({ ...CANDIDATE, a }) } });
+  assert.ok(keys.includes("screen.document.more-stands-here"));
+});
 
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
 // canon:8x26f7 — Two documents in tension

@@ -159,7 +159,7 @@ export function sideShown(title: Phrase, one: Side, held: boolean): View {
         ? undetermined(said("screen.contradiction.no-words"))
         : wordsMissing(wordsAbsent),
     // canon:8ghvb1 — Undetermined is a first-class answer
-    words !== null && readInPart ? layout("small", said("screen.document.more-stands-here")) : null,
+    readInPart && wordsAbsent !== "not_read" ? layout("small", said("screen.document.more-stands-here")) : null,
     layout(
       "small",
       line(

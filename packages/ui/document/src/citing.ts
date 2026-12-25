@@ -9,6 +9,7 @@ import {
   called,
   empty,
   field,
+  fileAddress,
   fold,
   form,
   layout,
@@ -17,6 +18,7 @@ import {
   moment,
   type Phrase,
   paragraph,
+  picture,
   press,
   type Reading,
   said,
@@ -179,22 +181,39 @@ export const goesWith = ({ readInPart, wordsWider, useLimit }: Marked): View | n
         wordsWider ? said("screen.document.words-wider") : null,
         limitSaid(useLimit),
       );
-/** Whether it is known that nobody read what stands at a passage's place, which says all there is to say of how far it
- *  was read. */
-const isUnread = (text: PieceRead["text"] | null): boolean => text?.words === null && text.why === "not_read";
 
-/** Why a passage stands without its words: undetermined where nobody read what stands there, and a fact otherwise. */
+/** Why a passage stands without its words: undetermined where nothing was read there as it was marked, though it may have
+ *  been since, and a fact otherwise. */
+// canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
 // canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
-export const wordsMissing = (why: WordsAbsent): View => {
-  const says = said(codeWord("content", why));
-  return why === "not_read" ? undetermined(says) : layout("small", says);
-};
+export const wordsMissing = (why: WordsAbsent): View =>
+  why === "not_read" ? unread() : layout("small", said(codeWord("content", why)));
+const unread = (): View => undetermined(said("screen.document.passage-unread"));
+
+/** What goes with a passage whose words aren't shown with it: that nothing was read at its place, in place of that more
+ *  may stand there, once its words were asked for and it is known. */
+export function besidePassage(piece: Marked, read: Reading<PieceRead> | undefined): View | null {
+  const text = read?.is === "read" ? read.value.text : null;
+  return text?.words === null && text.why === "not_read"
+    ? sentences(unread(), limitSaid(piece.useLimit))
+    : goesWith(piece);
+}
+
 /** The words of a passage, each stretch of them under what is said of it, or why they aren't there. */
 function wordsShown(piece: PieceRead): View {
   const { text } = piece;
   if (text.words === null) {
-    const beside = isUnread(text) ? limitSaid(piece.useLimit) : goesWith(piece);
-    return together(wordsMissing(text.why), beside === null ? null : layout("small", beside));
+    const beside = text.why === "not_read" ? limitSaid(piece.useLimit) : goesWith(piece);
+    return together(
+      wordsMissing(text.why),
+      text.why === "cited_as_itself"
+        ? picture(
+            fileAddress("picture", { document: piece.document, place: piece.place }),
+            "screen.document.passage-picture",
+          )
+        : null,
+      beside === null ? null : layout("small", beside),
+    );
   }
   const { words } = text;
   const beside = goesWith(piece);
@@ -238,10 +257,7 @@ export const passageField = (given: {
   state(given.read, ({ given: { items, next }, each }) => {
     const { name, label, turned, turn } = given;
     const noted = items.flatMap((piece, at) => {
-      const read = each[at];
-      const beside = isUnread(read?.is === "read" ? read.value.text : null)
-        ? sentences(said(codeWord("content", "not_read")), limitSaid(piece.useLimit))
-        : goesWith(piece);
+      const beside = besidePassage(piece, each[at]);
       return beside === null ? [] : [sentences(placeOf(piece.place), beside)];
     });
     return items.length === 0 && turned.length === 0
@@ -284,7 +300,8 @@ function inAnotherLanguage(view: DocumentView, piece: PieceRead): View | null {
   const { document, address } = piece;
   if (!offers(OPS.translateContent)) return null;
   const { translated } = memory;
-  const limited = translated === null ? null : limitSaid(translated.useLimit);
+  // The passage was asked for again since, so its limit is the later of the two, and one page tells one limit.
+  const limited = limitSaid(piece.useLimit);
   return fold(
     `translate-${address}`,
     "screen.document.translate",
