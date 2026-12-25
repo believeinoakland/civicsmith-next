@@ -306,6 +306,7 @@ export const REFUSED_WORDS = {
   "refusal.fact-none": "none",
   "refusal.fact.size": "Size",
   "refusal.fact.bound": "Limit",
+  "refusal.fact.within": "It has to lie in",
   "refusal.fact.field": "Field",
   "refusal.fact.number": "Number",
   "refusal.fact.role": "Role",

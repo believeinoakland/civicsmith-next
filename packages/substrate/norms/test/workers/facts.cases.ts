@@ -142,7 +142,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, recordForce, { ...args, norm: cited.id }), "text_not_held");
     refusedWith(await act(w, recordForce, { ...args, path: "2" }), "portion_unknown");
     refusedTelling(await act(w, recordForce, { ...args, cites: whole(other) }), "portion_not_in_text", [
-      toldPart("bound", "whole_text"),
+      toldPart("within", "whole_text"),
     ]);
     refusedWith(await act(w, recordForce, { ...args, force: "suggests" }), "force_unknown");
     refusedWith(await act(w, recordForce, { ...args, detail: { holder: "x" } }), "detail_not_taken");
@@ -167,7 +167,7 @@ export const Cases = casesObject({
     await portion(w, law, "1");
     const force = { norm: law.id, path: "1", force: "requires", detail: null, reason: "It says shall." };
     refusedTelling(await act(w, recordForce, { ...force, cites: page(doc, 1) }), "portion_not_in_text", [
-      toldPart("bound", "portion_passage"),
+      toldPart("within", "portion_passage"),
     ]);
     assert.equal((await wrote(w, recordForce, { ...force, cites: page(doc, 0) })).path, "1");
   },

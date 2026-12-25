@@ -9,7 +9,7 @@ import { refuse } from "./outcome.ts";
 import { charactersOf } from "./shapes.ts";
 
 /** A part named by its code, which is norms' own, told as norms'. */
-export const toldPart = (name: "field" | "bound", code: RefusedPart): RefusalFact => ({
+export const toldPart = (name: "field" | "within", code: RefusedPart): RefusalFact => ({
   name,
   code,
   owner: NORMS_PACKAGE,

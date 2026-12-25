@@ -2299,7 +2299,10 @@ export const REFUSALS = {
     "Choose a law, an order or a contract whose text your team holds.",
   ],
   portion_held: ["This rule already has a part of that name.", "Open it."],
-  portion_not_in_text: ["That passage is not in the text of this rule.", "Mark it in the rule's own text."],
+  portion_not_in_text: [
+    "That passage is not in the text of this rule, or not in the part of it named.",
+    "Mark it in the rule's own text, and inside the part where one is named.",
+  ],
   portion_unknown: ["This rule has no such part.", "Open the rule to see its parts."],
   proposal_adopted: ["This proposal has already been taken up.", "There is nothing more to do."],
   proposal_set_aside: [

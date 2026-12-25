@@ -482,9 +482,9 @@ export type RefusedPart =
   | "whole_text"
   | "portion_passage";
 
-/** A citation, reason, statement or search place is blank or past its limit, or a citation is not on one line. An act
- *  here or of `substrate/norm-binding` tells which (`facts`: `field`), and of one past its limit its characters and
- *  the limit (`size`, `bound`). */
+/** A citation, reason, statement or search place is blank or past its limit, or a citation, or a release's reason, is
+ *  not on one line. An act here or of `substrate/norm-binding` tells which (`facts`: `field`), and of one past its
+ *  limit its size and the limit (`size`, `bound`). */
 export type TextMalformed = "text_malformed";
 
 /** A date is not a real calendar date, or a period's bound is not a date at its precision. */
@@ -862,7 +862,7 @@ export type TextNotHeld = "text_not_held";
 /** A passage is not part of the text it must lie in: a portion's passage, or a requirement's, not part of the norm's
  *  held text (`facts` tells which: `field`, and a requirement's `number`, the first being 1); a force's citation not
  *  part of its provision's own passage; or an imposition's (`substrate/norm-binding`) not part of the imposing law's
- *  held text, or of the portion named (of either, `facts` tells which it had to lie in: `bound`). */
+ *  held text, or of the portion named (of either, `facts` tells which it had to lie in: `within`). */
 // canon:fgppdq — A portion's passage must be part of the norm's held text
 export type PortionNotInText = "portion_not_in_text";
 
@@ -1143,10 +1143,10 @@ export const writeOverride: (
 
 // ---- releasing a restricted norm ----
 
-/** Takes a layer's hold, the call's context, a restricted norm of one of the layer's kinds and a reason, and releases
- *  it to the team through `kernel/record`'s `releaseRestriction`, as the act of an owner of one of its projects, never
- *  undone: what it was drawn from can't be limited afterward while others see the norm (`normsResting`). Refuses with
- *  the record's code when the record refuses. */
+/** Takes a layer's hold, the call's context, a restricted norm of one of the layer's kinds and a reason, one
+ *  sentence, and releases it to the team through `kernel/record`'s `releaseRestriction`, as the act of an owner of one
+ *  of its projects, never undone: what it was drawn from can't be limited afterward while others see the norm
+ *  (`normsResting`). Refuses with the record's code when the record refuses. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const releaseNorm: (
   hold: LayerHold,

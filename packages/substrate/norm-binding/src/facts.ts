@@ -305,9 +305,10 @@ function impositionJudged(
   if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
   if (kindHeld(state.given.norms, law.kind)?.imposes !== true || law.held.state !== "text")
     return refuse("not_an_imposer");
-  if (!within(cites, law.held.text)) return refuse("portion_not_in_text", { facts: [toldPart("bound", "whole_text")] });
+  if (!within(cites, law.held.text))
+    return refuse("portion_not_in_text", { facts: [toldPart("within", "whole_text")] });
   if (provision !== null && !within(cites, [provision.value.passage]))
-    return refuse("portion_not_in_text", { facts: [toldPart("bound", "portion_passage")] });
+    return refuse("portion_not_in_text", { facts: [toldPart("within", "portion_passage")] });
   const norm = row.id;
   return accept({
     cites: [cites],

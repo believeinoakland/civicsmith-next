@@ -252,9 +252,9 @@ function forceJudged<K extends string>(
   const provision = portionRow(state, norm, path.path);
   if (!portionSeen(state, ctx, row, provision)) return refuse("portion_unknown");
   const own = provision === null ? null : portionPassage(provision);
-  if (!within(cites, held)) return refuse("portion_not_in_text", { facts: [toldPart("bound", "whole_text")] });
+  if (!within(cites, held)) return refuse("portion_not_in_text", { facts: [toldPart("within", "whole_text")] });
   if (own === null || !within(cites, [own]))
-    return refuse("portion_not_in_text", { facts: [toldPart("bound", "portion_passage")] });
+    return refuse("portion_not_in_text", { facts: [toldPart("within", "portion_passage")] });
   const force = args.value.force;
   if (!(FORCES as readonly string[]).includes(force)) return refuse("force_unknown");
   const layer = state.kinds.get(kindOf(row))?.layer;

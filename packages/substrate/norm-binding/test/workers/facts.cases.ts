@@ -154,7 +154,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, recordImposition, { ...args, body: "ENT-2026-9999" }), "entity_unknown");
     refusedWith(await act(w, recordImposition, { ...args, norm: "STD-2026-9999" }), "norm_unknown");
     refusedTelling(await act(w, recordImposition, { ...args, cites: whole(doc) }), "portion_not_in_text", [
-      toldPart("bound", "whole_text"),
+      toldPart("within", "whole_text"),
     ]);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     refusedWith(await act(w, recordImposition, { ...args, cites: whole(hidden) }, w.ctx.bo), "passage_unknown");
@@ -195,7 +195,7 @@ export const Cases = casesObject({
       reason: "The Act requires the board to follow it.",
     };
     refusedTelling(await act(w, recordImposition, { ...imposition, cites: page(doc, 1) }), "portion_not_in_text", [
-      toldPart("bound", "portion_passage"),
+      toldPart("within", "portion_passage"),
     ]);
     assert.equal((await wrote(w, recordImposition, { ...imposition, cites: page(doc, 0) })).by.path, "1");
     assert.equal(

@@ -47,6 +47,7 @@ import {
   json,
   memberText,
   REASON_MAX,
+  RELEASE_REASON_MAX,
   text,
   textOrNull,
   within,
@@ -602,18 +603,20 @@ export function releaseNorm(
   const { state, layer } = LayerHoldOf.of(hold);
   state.serve();
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(release.reason, REASON_MAX);
-  if (reason === null) return textRefused("reason", release.reason, REASON_MAX);
+  const reason = memberText(release.reason, RELEASE_REASON_MAX);
+  if (reason === null) return textRefused("reason", release.reason, RELEASE_REASON_MAX);
   const row = state.normRow(ctx, release.norm);
   if (row === null) return refuse("norm_unknown");
   if (state.kinds.get(kindOf(row))?.layer !== layer) return refuse("kind_not_the_layers");
-  return state.transact(ctx, (tx) => {
+  return state.transact(ctx, (tx): ReturnType<typeof releaseNorm> => {
     const released = releaseRestriction(state.record, tx, ctx, { bundle: release.norm as Id<string>, reason });
     if (!released.ok) {
       const code = released.code;
       if (code === "release_unrestricted" || code === "release_not_owner" || code === "projects_unreadable")
         return refuse(code);
       if (code === "bundle_unknown") return refuse("norm_unknown");
+      // The record takes one line, and counts its length otherwise than norms count characters.
+      if (code === "reason_missing") return textRefused("reason", reason, RELEASE_REASON_MAX, reason.length);
       throw new TypeError(`norms: the record refused a release (${code})`);
     }
     const { by, at } = released.value.entry;

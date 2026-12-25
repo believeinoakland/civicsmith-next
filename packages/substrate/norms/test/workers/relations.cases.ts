@@ -299,6 +299,15 @@ export const Cases = casesObject({
     refusedTelling(releaseNorm(w.layers.policies, w.ctx.ada, { ...release, reason: " " }), "text_malformed", [
       toldPart("field", "reason"),
     ]);
+    // The record takes one sentence, shorter than norms' other reasons and on one line.
+    const long = { ...release, reason: "a".repeat(501) };
+    refusedTelling(releaseNorm(w.layers.policies, w.ctx.ada, long), "text_malformed", [
+      toldPart("field", "reason"),
+      { name: "size", value: 501 },
+      { name: "bound", value: 500 },
+    ]);
+    const lines = { ...release, reason: "The order\nwas published." };
+    refusedTelling(releaseNorm(w.layers.policies, w.ctx.ada, lines), "text_malformed", [toldPart("field", "reason")]);
     const released = value(releaseNorm(w.layers.policies, w.ctx.ada, release));
     assert.deepEqual([released.norm, released.by], [policy.id, "ada"]);
     const read = await readOf(w, policy.id, w.ctx.bo);

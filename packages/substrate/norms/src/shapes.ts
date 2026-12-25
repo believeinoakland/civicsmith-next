@@ -21,6 +21,8 @@ export function keysAre(value: Loose, required: readonly string[], optional: rea
 export const CITATION_MAX = 200;
 /** The most characters a member's reason holds. */
 export const REASON_MAX = 2000;
+/** The longest reason the record takes for a release, as it counts it: by the text's `length`. */
+export const RELEASE_REASON_MAX = 500;
 /** The most characters a name, a place searched or a records request's reference holds. */
 export const NAME_MAX = 500;
 

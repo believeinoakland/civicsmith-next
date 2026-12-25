@@ -156,7 +156,7 @@ export function refusedTelling<T, C extends string, D extends object>(
 }
 
 /** A part of what an act was given, or what a passage had to lie in, as a refusal tells it by the norms core's code. */
-export const toldPart = (name: "field" | "bound", code: string) => ({
+export const toldPart = (name: "field" | "within", code: string) => ({
   name,
   code,
   owner: "@civicsmith/substrate-norms",

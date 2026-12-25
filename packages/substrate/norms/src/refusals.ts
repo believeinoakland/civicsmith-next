@@ -8,21 +8,21 @@ import { charactersOf } from "./shapes.ts";
 import type { Layer } from "./state.ts";
 
 /** A part named by its code. The owner is always stated, since another package's op may pass the refusal on. */
-export const toldPart = (name: "field" | "bound", code: C.RefusedPart): RefusalFact => ({
+export const toldPart = (name: "field" | "within", code: C.RefusedPart): RefusalFact => ({
   name,
   code,
   owner: PACKAGE_NAME,
 });
 
 /** Refuses a text, naming which of the act's texts it is; of one past its limit it tells the size and the limit, in
- *  characters, and never the text. */
+ *  characters unless it is given the size as the limit counts it, and never the text. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export function textRefused(
   field: C.RefusedPart,
   given: unknown,
   max: number,
+  size: number = charactersOf(given),
 ): Refused<"text_malformed", OffendingItems> {
-  const size = charactersOf(given);
   const over =
     size > max
       ? [
