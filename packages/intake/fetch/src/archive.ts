@@ -1,7 +1,7 @@
 // What web archives hold of an address: their index, read once for each time and kept, and the copies fetched from it.
 import type { Presenting } from "@civicsmith/fleet-browser";
 import { readPublicAddress } from "@civicsmith/intake-addresses";
-import type { Accepted, Id, Instant, Refused } from "@civicsmith/kernel-grammar";
+import type { Accepted, Id, Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -40,8 +40,8 @@ import {
   stampOf,
   usable,
 } from "./memento.ts";
-import { covers, type Judged, judge } from "./order.ts";
-import { accept } from "./outcome.ts";
+import { covers, isPaused, type Judged, judge } from "./order.ts";
+import { accept, refuse } from "./outcome.ts";
 import { textOf } from "./platform.ts";
 import { Sends } from "./sends.ts";
 import { FetchState, runIn } from "./state.ts";
@@ -238,21 +238,28 @@ type RowsAnswer = Promise<
   Accepted<{ readonly rows: readonly ArchiveRow[]; readonly whole: boolean }> | Refused<OrderCode>
 >;
 
+/** Judges an order to read an index, and answers what its asking presents as. */
+function presentingFor(state: FetchState, ctx: CallContext, order: Order): Outcome<Presenting, OrderCode> {
+  const judged = judge(state, ctx, order);
+  return judged.ok ? accept(judged.value.presenting) : judged;
+}
+
 async function askedRows(
   fetching: Fetching,
   ctx: CallContext,
   order: Order,
   upTo: Instant,
   of: (address: PublicAddress) => AskedOf,
+  judgedBy: typeof presentingFor = presentingFor,
 ): RowsAnswer {
   const state = FetchState.of(fetching);
-  const judged = judge(state, ctx, order);
-  if (!judged.ok) return judged;
+  const presenting = judgedBy(state, ctx, order);
+  if (!presenting.ok) return presenting;
   keepBrowserOf(state, ctx);
   const until = stampOf(Math.min(Date.parse(upTo), state.now()));
   // It is no fetch of a source, so nothing is said of having asked one.
   const sends = new Sends(state, true);
-  const { rows, whole } = await indexUpTo(state, sends, judged.value.presenting, of(order.address), until);
+  const { rows, whole } = await indexUpTo(state, sends, presenting.value, of(order.address), until);
   return accept({ rows: rows.map(shownRow), whole });
 }
 
@@ -279,13 +286,26 @@ function sibling(folder: string, address: string): boolean {
   return !rest.includes("/");
 }
 
+const isHeld = (state: FetchState, address: string): boolean =>
+  state.row(sql`SELECT 1 FROM ${HELD_ADDRESS} WHERE key = ${indexKeyOf(address)} LIMIT 1`) !== null;
+
+/** Judges an order to read a folder's index. The scheduler's, under no act, stands on what is kept here: that a document
+ *  is held from the address. No member is behind that asking, so it presents nobody. */
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+function presentingForFolder(state: FetchState, ctx: CallContext, order: Order): Outcome<Presenting, OrderCode> {
+  const { address, directedBy, signIn } = order;
+  if (ctx.class !== "scheduler" || directedBy.directed !== "none" || signIn !== null || !isHeld(state, address))
+    return presentingFor(state, ctx, order);
+  if (isPaused(state)) return refuse("unattended_paused");
+  if (heldOwn(state, hostOf(address))) return refuse("own_host");
+  return accept({ identification: null, hints: [] });
+}
+
 // canon:0jk819 — The frontier has two sources: derived and authored
 export async function archiveFolder(fetching: Fetching, ctx: CallContext, order: Order, upTo: Instant): RowsAnswer {
   const own = keyOf(httpsForm(indexed(order.address)));
-  const answer = await askedRows(fetching, ctx, order, upTo, (address) => ({
-    of: "folder",
-    address: folderOf(indexed(address)),
-  }));
+  const folder = (address: PublicAddress): AskedOf => ({ of: "folder", address: folderOf(indexed(address)) });
+  const answer = await askedRows(fetching, ctx, order, upTo, folder, presentingForFolder);
   if (!answer.ok) return answer;
   // Each reading gives the first copy of each address since the one before, so an address may have several rows.
   const first = new Map<string, ArchiveRow>();
