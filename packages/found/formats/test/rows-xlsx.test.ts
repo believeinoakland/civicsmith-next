@@ -149,6 +149,55 @@ test("what a workbook hides is in its envelope, piece by piece as readWorkbook l
   assert.equal(untold.envelope.length, 1);
   const lost = { part: "xl/worksheets/sheet1.xml", count: 1, textLost: false, misses: ["envelope"] } as const;
   assert.deepEqual(untold.unread, [unreadOf("part-malformed", lost)]);
+
+  // One cut within its last hidden row's record, and one that is no sheet at all.
+  const cut = X.stream({ sheets: [{ name: "S", records: [biff(1, true), biff(5, true)] }] });
+  const short = await structureOf(X.xls(cut.subarray(0, -14)), "xls");
+  assert.deepEqual(
+    short.envelope.map((e) => e.item === "hidden-part" && e.hidden),
+    [rowsOf("S", 2, 2)],
+  );
+  assert.deepEqual(short.unread, [unreadOf("markup-unterminated", { part: "Workbook/S" })]);
+  for (const xml of ["words", "", "<html/>"]) {
+    const none = xlsx({
+      sheets: [
+        { name: "S", xml: sheet("") },
+        { name: "None", xml },
+      ],
+    });
+    const stated = [unreadOf("part-malformed", { part: "xl/worksheets/sheet2.xml", apart: true })];
+    assert.deepEqual((await structureOf(none, "xlsx")).unread, stated, xml);
+    assert.deepEqual((await whole(none, "xlsx")).unread, stated, xml);
+    const book = await C.readWorkbook(none);
+    assert.equal(!book.ok && book.code, "part-malformed", xml);
+    const bare = await C.readWorkbook(ods("", { content: xml }));
+    assert.equal(!bare.ok && bare.code, "part-malformed", xml);
+  }
+});
+
+// canon:vkfdk1 — What the envelope adds
+// canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
+test("a sheet's hidden columns are one run however they are listed, and one with no place refuses no reading of its cells", async () => {
+  const hiding = (...columns: readonly string[]): Uint8Array => {
+    const cols = columns.map((c) => `<col ${c} hidden="1"/>`).join("");
+    return xlsx({
+      sheets: [{ name: "S", xml: sheet('<row r="1"><c r="A1"><v>1</v></c></row>', `<cols>${cols}</cols>`) }],
+    });
+  };
+  const overlapping = hiding('min="4" max="5"', 'min="2" max="3"', 'min="3" max="6"');
+  const run = { sheet: "S", what: "columns", first: 2, last: 6 } as const;
+  const book = await C.readWorkbook(overlapping);
+  assert.deepEqual(book.ok && book.hidden, [run]);
+  assert.deepEqual(
+    (await structureOf(overlapping, "xlsx")).envelope.map((e) => e.item === "hidden-part" && e.hidden),
+    [run],
+  );
+
+  const placeless = hiding('min="0" max="0"');
+  const cells = await C.readCells(placeless, { sheet: "S", range: null });
+  assert.deepEqual(cells.ok && cells.rows, [["1"]]);
+  const refused = await C.readWorkbook(placeless);
+  assert.equal(!refused.ok && refused.code, "part-malformed");
 });
 
 // canon:trjac3 — A workbook's sheet and a deck's speaker notes each have an indexed unit

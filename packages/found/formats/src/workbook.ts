@@ -72,6 +72,7 @@ async function readXlsxWorkbook(opened: Opened): Promise<WorkbookRead | Workbook
   for (const sheet of book.sheets) {
     const walked = await walkXlsxSheet(opened, sheet, support, (c) => cells.add(sheet.name, c));
     if (!("hidden" in walked)) return walked;
+    if (walked.untold > 0) return malformed(sheet.part ?? sheet.name);
     addTo(hidden, hiddenParts(sheet, walked.hidden));
     if (walked.root === "macrosheet" && sheet.part !== null) macroSheets.push(sheet.part);
     const over = cells.over();

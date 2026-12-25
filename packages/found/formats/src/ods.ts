@@ -179,6 +179,7 @@ export async function walkOds(
   let paragraph: string | null = null;
   let annotation = 0;
   let refused: OverLimit | null = null;
+  let spreadsheet = false;
   let bad = false;
   let arrays = new ArrayIndex();
   const matrices = new Map<WalkedCell, { readonly rows: number; readonly columns: number }>();
@@ -251,6 +252,7 @@ export async function walkOds(
       if (refused !== null || bad) return;
       const name = qualified(local, ns);
       if (name === "style:style") styleName = attr(attrs, "name");
+      else if (name === "office:spreadsheet") spreadsheet = true;
       else if (name === "style:table-properties" && styleName !== null && attr(attrs, "display") === "false")
         hiddenStyles.add(styleName);
       else if (name === "table:table" && sheet !== null) bad = true;
@@ -342,7 +344,9 @@ export async function walkOds(
     },
   });
   if (refused !== null) return refused;
-  if (!ok || bad) return malformed(CONTENT_PART);
+  // A part with no spreadsheet in it is not a workbook's.
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  if (!ok || bad || !spreadsheet) return malformed(CONTENT_PART);
   return { sheets, hidden, names, links, events };
 }
 

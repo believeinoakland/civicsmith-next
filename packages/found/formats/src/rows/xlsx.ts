@@ -27,6 +27,7 @@ import {
 } from "../office/parts.ts";
 import { readProperties, titleOf } from "../office/properties.ts";
 import { stretchBy } from "../office/stretch.ts";
+import { malformed } from "../package.ts";
 import type { OfficeFile, OfficeOpened, Section, SectionRead } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
 import { type HiddenRun, hiddenParts } from "../sheet.ts";
@@ -45,6 +46,7 @@ import {
 } from "../units.ts";
 import {
   bookReader,
+  isSheetRoot,
   type RawCell,
   resolveCell,
   richTextReader,
@@ -277,8 +279,10 @@ async function walkSheet(
   // The headers and footers told, by their kinds and as written: a person's own view of the sheet states them again.
   const stated = new Set<string>();
   const headerInHand = new Hand(taken);
+  let root: string | null = null;
   const reader = lenient({
     open(local, attrs, self, ns) {
+      root ??= local;
       if (HEADER.test(local) && !self) header = { name: local, text: "" };
       if (local === "picture") pictures++;
       hides?.open(local, attrs);
@@ -317,6 +321,9 @@ async function walkSheet(
     if (taken.refusal !== null || !refusesPart(scan)) return scan;
     return unreadable(scan, part);
   }
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  if (!isSheetRoot(root)) return unreadable(malformed(part), part);
+  hides?.end();
   const notes: Unread[] = [...scan.unread];
   // A row the part's end cuts, or that its markup never closes, holds the cells that were whole.
   if (row !== null) {
@@ -363,9 +370,6 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   const book = bookOf(targets);
   if (!("sheets" in book)) return book;
   const { sheets } = book;
-  // A workbook holds at least one sheet, so a part that lists none is not a workbook's.
-  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-  if (sheets.length === 0) return { ok: false, code: "part-malformed", part: file.mainPart, detail: null };
   const names = new SheetNames(sheets.map((s) => s.name));
 
   // ---- the parts that hold its text ----

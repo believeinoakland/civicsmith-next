@@ -232,10 +232,14 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   const hiddenIn = (sheet: XlsSheet, surveyed: Survey | null): Pick<SheetLists, "envelope" | "unread"> => {
     const { part } = sheet;
     const lost = surveyed?.hidden.lost ?? 0;
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    const untold: Unread[] = [];
+    // What stood past the cut, hidden or not, nothing tells.
+    if (surveyed?.cut === true) untold.push(unread("markup-unterminated", true, { part }));
+    if (lost > 0) untold.push(unread("part-malformed", false, { part, count: lost, misses: ["envelope"] }));
     return {
       envelope: hiddenParts(sheet, surveyed === null ? [] : hiddenRuns(surveyed.hidden)).map(hiddenOfEnvelope),
-      // canon:8ghvb1 — Undetermined is a first-class answer
-      unread: lost === 0 ? [] : [unread("part-malformed", false, { part, count: lost, misses: ["envelope"] })],
+      unread: untold,
     };
   };
   const names = new SheetNames(sheets.map((s) => s.name));
