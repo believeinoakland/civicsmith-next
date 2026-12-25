@@ -89,6 +89,8 @@ import {
 } from "./slice-ai-accounts.ts";
 import {
   aiCatalog,
+  aiCatalogAtGatewayBecause,
+  aiCatalogAtGatewayState,
   aiCatalogCatalogChangeWhat,
   aiCatalogCheckAnswerMet,
   aiCatalogCheckStandingBy,
@@ -99,6 +101,7 @@ import {
   aiCatalogNotOfferedWhy,
   aiCatalogOwnSearchGiven,
   aiCatalogPlanSignInBy,
+  aiCatalogRemoveOwnAiAtGateway,
   aiCatalogUnmet,
 } from "./slice-ai-catalog.ts";
 import { basisUnmet } from "./slice-basis.ts";
@@ -190,6 +193,7 @@ import { ties } from "./substrate-ties.ts";
 import { time, timeRole, timeSequenceBy, timeStageReadingState } from "./substrate-time.ts";
 import { traverse } from "./substrate-traverse.ts";
 import { caseChecker, caseCheckerUnmet } from "./tool-case-checker.ts";
+import { feed, feedAnswered, feedOrder } from "./ui-feed.ts";
 
 export const VOCABULARIES = {
   agent,
@@ -279,6 +283,9 @@ export const VOCABULARIES = {
   "ai-catalog.listed-plan.kind": aiCatalogListedPlanKind,
   "ai-catalog.not-offered.why": aiCatalogNotOfferedWhy,
   "ai-catalog.catalog-change.what": aiCatalogCatalogChangeWhat,
+  "ai-catalog.at-gateway.state": aiCatalogAtGatewayState,
+  "ai-catalog.at-gateway.because": aiCatalogAtGatewayBecause,
+  "ai-catalog.remove-own-ai.at-gateway": aiCatalogRemoveOwnAiAtGateway,
   "ai-accounts": aiAccounts,
   "ai-accounts.account-owner.kind": aiAccountsAccountOwnerKind,
   "ai-accounts.account-limit.per": aiAccountsAccountLimitPer,
@@ -378,6 +385,9 @@ export const VOCABULARIES = {
   "time.sequence.by": timeSequenceBy,
   traverse,
   "case-checker": caseChecker,
+  feed,
+  "feed.order": feedOrder,
+  "feed.answered": feedAnswered,
   ...OUTSIDE_VOCABULARIES,
 } as const;
 

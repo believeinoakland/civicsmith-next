@@ -338,6 +338,13 @@ test("a sentence of an item asks only for the values its package gives with that
     access_given: ["by", "who"],
     place_held_now: ["place", "named"],
     signing_key_approved: ["by", "member"],
+    check_asked: ["by", "expertise", "from"],
+    check_untaken: ["by", "expertise", "reached"],
+    join_asked: ["member", "project"],
+    ballot_open: ["who", "by", "project", "acted", "needed", "eligible", "awaited"],
+    expertise_declared: ["member", "expertise"],
+    project_ownerless: ["project"],
+    key_pending: ["member"],
   };
   for (const [kind, { says }] of Object.entries(ITEMS))
     for (const [code, en] of Object.entries(says))

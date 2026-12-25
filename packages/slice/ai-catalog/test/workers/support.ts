@@ -3,13 +3,14 @@
 // and a stand-in for the accounts on its plans; and members and projects made through the contracts.
 import assert from "node:assert/strict";
 import type { AiTester, Started } from "@civicsmith/fleet-ai-tester";
-import { keyholderLimits } from "@civicsmith/fleet-keyholder";
+import { type GatewayProvider, type Keyholder, keyholderLimits } from "@civicsmith/fleet-keyholder";
 import type { PassMarks } from "@civicsmith/found-ai-gate";
 import {
   AUTHORITY_PACKAGE,
   type Cover,
   claim,
   createProject,
+  custodyReader,
   enroll,
   installClaim,
   inviteMember,
@@ -27,10 +28,12 @@ import {
 } from "@civicsmith/kernel-authority";
 import {
   CREDENTIALS_PACKAGE,
+  firstEntry,
   mintAiCredential,
   openRun,
   type ResolveCode,
   registerQuestionCheck,
+  resetPassword,
   runBearers,
   signIn,
   startCredentials,
@@ -110,7 +113,14 @@ export const QUESTION = "QUES-2026-abcdefgh12345678" as Id<string>;
 /** Every limit there is to be told of, for a case that is not about them. */
 export const LIMITS = keyholderLimits;
 const SCHEDULER = { credential: "the scheduler's own" };
+const OPERATOR_TOKEN = "an operator's token of these cases only";
 const ONE_TIME = "the one-time password of the install";
+
+/** The codes with which the keyholder does not do what it was asked. */
+type Refusing<K extends "tellGateway" | "forgetAtGateway"> = Extract<
+  Awaited<ReturnType<Keyholder[K]>>,
+  { readonly ok: false }
+>["code"];
 
 export type World = Awaited<ReturnType<typeof world>>;
 
@@ -157,7 +167,7 @@ export async function world(
       value(bindOpsPackage(ops, CREDENTIALS_PACKAGE)),
       clock,
       randomness,
-      "an operator's token of these cases only",
+      OPERATOR_TOKEN,
       "a seal key of these cases only, long enough",
     ),
   );
@@ -200,8 +210,33 @@ export async function world(
     /** Done while the tester is being asked how a test is. */
     meanwhile: async () => {},
   };
+  /** The team's gateway by the keyholder: what it was told of and what it was to forget, and how each is answered. */
+  const gateway = {
+    told: [] as Parameters<Keyholder["tellGateway"]>[0][],
+    forgotten: [] as string[],
+    tells: "ok" as "ok" | Refusing<"tellGateway">,
+    forgets: "ok" as "ok" | Refusing<"forgetAtGateway">,
+    /** Done while it is being told. */
+    meanwhile: async () => {},
+  };
   const reach: AiCatalogReach = {
     fetchList: async () => published.list,
+    gateway: {
+      tellGateway: async (asked) => {
+        gateway.told.push(asked);
+        const { tells } = gateway;
+        await gateway.meanwhile();
+        return tells === "ok"
+          ? { ok: true, gateway: `custom-${asked.name}` as GatewayProvider }
+          : ({ ok: false, code: tells } as Awaited<ReturnType<Keyholder["tellGateway"]>>);
+      },
+      forgetAtGateway: async (name) => {
+        gateway.forgotten.push(name);
+        return gateway.forgets === "ok"
+          ? { ok: true }
+          : ({ ok: false, code: gateway.forgets } as Awaited<ReturnType<Keyholder["forgetAtGateway"]>>);
+      },
+    },
     tester: {
       start: async (test) => {
         await tests.starting();
@@ -271,6 +306,8 @@ export async function world(
   const accounts = {
     told: [] as string[],
     fails: false,
+    /** Whether no key of theirs is left at the gateway. */
+    keysGone: true,
     /** Done while what a list did to accounts is being settled. */
     settling: async () => {},
   };
@@ -281,6 +318,8 @@ export async function world(
   const onPlans: AccountsOnPlans = {
     listTaken: (_, plans) => tell(`list taken with ${plans.length} plans`),
     planGone: (_, { plan, aiName, by }) => tell(`${plan} of ${aiName} gone by ${by}`),
+    doorChanged: (_, { plan, by }) => tell(`${plan} known by another name, by ${by}`),
+    keysGone: () => accounts.keysGone,
     settled: async (ctx) => {
       tell(`settled by ${ctx?.caller ?? "none"}`);
       await accounts.settling();
@@ -416,6 +455,15 @@ export async function world(
       now += ms;
       fay = await signedIn("fay");
     },
+    /** Lets the founder in where a copy was put back and nobody has a password yet. */
+    enter: async () => {
+      const ctx = await admit(OPERATOR_TOKEN);
+      const by = { producedBy: { component: AI_CATALOG_PACKAGE.name, version: "0" }, actor: ctx.caller };
+      const entry = firstEntry(credentials.root, custodyReader(members.root));
+      const { link } = value(transact(own, by, (tx) => entry.letIn(tx, ctx, actor("fay"))));
+      await done(undefined, resetPassword, { link, password: PASSWORD });
+      fay = await signedIn("fay");
+    },
     store,
     root,
     held: catalogHeld(root),
@@ -425,6 +473,7 @@ export async function world(
     sent,
     service,
     tests,
+    gateway,
     admit,
     act,
     done,

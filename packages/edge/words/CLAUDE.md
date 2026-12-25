@@ -45,7 +45,7 @@ A browser's program begins with `src/outside.ts` and is brought `src/whole.ts` o
 - **A package that declares a refusal another package declares too**: the same test fails until its comment has been read, and the package is added in `test/read.ts` or given words of its own in `OWNERS_REFUSALS`.
 - **A package given its code**: the same test fails until its acts, items, types and refusals are worded. Every package is a dependency here, so `ci` runs this test on that pull request: the words come with the code.
 - **A package that only passes on another's items**: the codes' lists take each item from it, and stay in the file of the package that still declares them until its code moves.
-- **An edge package** (`app`, `dist`, `e2e`, `ui`) is not worded here and is no dependency: it asks this package for words, and binds its own codes to them itself, as sentences of a screen.
+- **An edge package** (`app`, `dist`, `e2e`, `ui`) is not worded here and is no dependency: it asks this package for words, and binds its own codes to them itself, as sentences of a screen. `ui/feed` alone is worded here as a slice is: it runs beside the record, and has ops, refusals and kinds of item.
 
 ## How a word is written
 
@@ -58,4 +58,4 @@ A browser's program begins with `src/outside.ts` and is brought `src/whole.ts` o
 
 ## Dependencies
 
-Every package below the edges, for its types; `kernel/ops`, `kernel/notice` and `kernel/grammar` for its own contract. No third-party dependency.
+Every package below the edges, and `ui/feed`, for its types; `kernel/ops`, `kernel/notice` and `kernel/grammar` for its own contract. No third-party dependency.

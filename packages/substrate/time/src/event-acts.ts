@@ -5,15 +5,18 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
-import type { CitationRefused, EntityId, UncheckedBound } from "@civicsmith/substrate-entities";
+import type { CitationRefused, CitedPassage, EntityId, UncheckedBound } from "@civicsmith/substrate-entities";
 import type {
   AttestationId,
   CascadeReach,
   Event,
   EventId,
+  EventKind,
   EventRelation,
+  EventStatus,
   Participant,
   ParticipantId,
+  Where,
 } from "../contract.ts";
 import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
 import { mayAttest } from "./citing.ts";
@@ -38,6 +41,7 @@ import {
   RELATION_KINDS,
 } from "./declare.ts";
 import {
+  type AttestationRefused,
   addConcerns,
   attestationOfEventSeen,
   datedInOrder,
@@ -174,36 +178,11 @@ export function holdEventNow(
   const args = parseHoldEvent(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const { kind, status } = args.value;
-  if (args.value.concerns.length > LIST_MAX) return refuse("arguments_malformed");
-  if (!isEventKind(kind) || !isEventStatus(status)) return refuse("vocabulary_unknown");
-  const attestation = givenAttestation(state, ctx, args.value.attestation);
-  if (typeof attestation === "string") return refuse(attestation);
-  const where = givenWhere(state, ctx, args.value.where);
-  if (typeof where === "string") return refuse(where);
-  const concerns: string[] = [];
-  for (const target of args.value.concerns) {
-    const event = seenStanding(state, ctx, target);
-    const entity = event === null ? entityHeld(state, ctx, target) : null;
-    if (event === null && entity === null) return refuse(eventLike(target) ? "event_unknown" : "entity_unknown");
-    concerns.push(event ?? (entity as string));
-  }
-  const within = args.value.within === null ? null : seenStanding(state, ctx, args.value.within);
-  if (args.value.within !== null && within === null) return refuse("event_unknown");
-  const fence = hypothesisFence(state, [
-    ...args.value.concerns,
-    args.value.within,
-    attestation.passage?.document ?? null,
-  ]);
-  if (fence !== null) return fence;
+  const event = judgeEvent(state, ctx, args.value, () => givenAttestation(state, ctx, args.value.attestation));
+  if (!event.ok) return event;
   const id = inTransaction(state, ctx, (tx) => {
     const id = newEventId(state, tx);
-    holdEventRow(state, tx, ctx, kind, id);
-    const first = holdAttestation(state, tx, ctx, id, attestation, unchecked);
-    if (within !== null) holdWithin(tx, id, within, first);
-    holdStated(state, tx, ctx, id, first, { status, place: where });
-    addConcerns(tx, id, first, concerns);
-    rebuildWhen(state, tx, id);
+    writeEvent(state, tx, ctx, id, event.value, event.value.attestation, unchecked);
     if (taking !== null) must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
     return accept(id);
   });
@@ -214,6 +193,81 @@ export const holdEventRun = (state: TimeState, ctx: CallContext, given: unknown)
   attested(state, ctx, given, (unchecked) => holdEventNow(state, ctx, given, unchecked));
 
 const eventLike = (value: string): boolean => value.startsWith("EVT-");
+
+/** An event as an act that holds one takes it, but for what attests it. */
+type EventGiven = {
+  readonly kind: string;
+  readonly status: string;
+  readonly where: unknown;
+  readonly concerns: readonly string[];
+  readonly within: string | null;
+};
+
+/** An event judged and ready to hold. */
+type JudgedEvent = {
+  readonly kind: EventKind;
+  readonly status: EventStatus;
+  readonly where: Where;
+  readonly concerns: readonly string[];
+  readonly within: EventId | null;
+};
+
+/** Judges an event to be held, and between its kind and the rest what attests it, as `attested` judges that. */
+// canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+export function judgeEvent<A extends { readonly passage: CitedPassage | null }>(
+  state: TimeState,
+  ctx: CallContext,
+  given: EventGiven,
+  attested: () => A | AttestationRefused,
+): Outcome<
+  JudgedEvent & { readonly attestation: A },
+  | AttestationRefused
+  | "vocabulary_unknown"
+  | "entity_unknown"
+  | "event_unknown"
+  | "hypothesis_cited"
+  | "hypotheses_unreadable",
+  OffendingItems
+> {
+  const { kind, status } = given;
+  if (given.concerns.length > LIST_MAX) return refuse("arguments_malformed");
+  if (!isEventKind(kind) || !isEventStatus(status)) return refuse("vocabulary_unknown");
+  const attestation = attested();
+  if (typeof attestation === "string") return refuse(attestation);
+  const where = givenWhere(state, ctx, given.where);
+  if (typeof where === "string") return refuse(where);
+  const concerns: string[] = [];
+  for (const target of given.concerns) {
+    const event = seenStanding(state, ctx, target);
+    const entity = event === null ? entityHeld(state, ctx, target) : null;
+    if (event === null && entity === null) return refuse(eventLike(target) ? "event_unknown" : "entity_unknown");
+    concerns.push(event ?? (entity as string));
+  }
+  const within = given.within === null ? null : seenStanding(state, ctx, given.within);
+  if (given.within !== null && within === null) return refuse("event_unknown");
+  const fence = hypothesisFence(state, [...given.concerns, given.within, attestation.passage?.document ?? null]);
+  if (fence !== null) return fence;
+  return accept({ kind, status, where, concerns, within, attestation });
+}
+
+/** Writes a judged event in the transaction under the id allocated for it, with its first attestation, which states all
+ *  the event holds, and its when. */
+export function writeEvent(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  id: EventId,
+  { kind, status, where, concerns, within }: JudgedEvent,
+  attestation: GivenAttestation,
+  unchecked: UncheckedBound | null,
+): void {
+  holdEventRow(state, tx, ctx, kind, id);
+  const first = holdAttestation(state, tx, ctx, id, attestation, unchecked);
+  if (within !== null) holdWithin(tx, id, within, first);
+  holdStated(state, tx, ctx, id, first, { status, place: where });
+  addConcerns(tx, id, first, concerns);
+  rebuildWhen(state, tx, id);
+}
 
 /** Adds a further attestation to an event, rebuilding its when in the same transaction; one the event already holds
  *  is not held twice. A date it moves is not cascaded: it moves only by a governing change, a merge, a split or a
