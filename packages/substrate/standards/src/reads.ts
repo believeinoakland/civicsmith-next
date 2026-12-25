@@ -141,7 +141,7 @@ function decided(one: Dated): C.EditionInForce {
   const start = one.held.start;
   const dated = one.edition.detail.editionDate;
   const lag =
-    start === null || start.first !== start.last || dated === null
+    start === null || start.first === null || start.first !== start.last || dated === null
       ? null
       : (dayNumber(start.first) as number) - (dayNumber(dated.date) as number);
   return {
@@ -164,8 +164,12 @@ function inForceAmong(adoptions: readonly Dated[], day: number): C.EditionInForc
   const unread = adoptions.filter((one) => one.held.start === null);
   if (unread.length > 0) return undetermined("start_undetermined", unread);
   const days = (one: Dated) => {
-    const start = one.held.start as { readonly first: string; readonly last: string };
-    return { first: dayNumber(start.first) as number, last: dayNumber(start.last) as number };
+    // A band open at an end reaches past every day there.
+    const { first, last } = one.held.start as { readonly first: string | null; readonly last: string | null };
+    return {
+      first: first === null ? Number.NEGATIVE_INFINITY : (dayNumber(first) as number),
+      last: last === null ? Number.POSITIVE_INFINITY : (dayNumber(last) as number),
+    };
   };
   const begun = adoptions.filter((one) => days(one).first <= day);
   const straddling = begun.filter((one) => days(one).last > day);

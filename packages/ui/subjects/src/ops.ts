@@ -110,6 +110,7 @@ type Owned = Pick<
     | "recordAdoption"
     | "recordImposition"
     | "setAsideNormsProposal"
+    | "withdrawBinding"
   > &
   Pick<typeof law, "relateLaw"> &
   Pick<typeof policies, "recordImplements"> &
@@ -292,6 +293,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   unbindWorkbookInput: opRef("unbind_workbook_input"),
   versionsOf: opRef("norm_versions_of"),
   withdrawAlias: opRef("withdraw_alias"),
+  withdrawBinding: opRef("withdraw_norm_binding"),
   withdrawIdentityClaim: opRef("withdraw_identity_claim"),
   withdrawLine: opRef("withdraw_line"),
   withdrawMoneyFact: opRef("withdraw_money_fact"),

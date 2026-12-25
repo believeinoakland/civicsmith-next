@@ -41,6 +41,7 @@ import {
   parseNothing,
   parseSwitchCheck,
 } from "./declare.ts";
+import { type EndName, fieldTold, textTold } from "./facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { periodic, runPass, type Segment } from "./passes.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, pageLimit, stringsIn, text } from "./shapes.ts";
@@ -153,22 +154,28 @@ const EVENT_KIND_KEYS: Readonly<Record<EventKind, true>> = {
 };
 const EVENT_KINDS = Object.keys(EVENT_KIND_KEYS) as readonly EventKind[];
 
-/** One end from outside, or why it is refused. */
-function readEnd(value: unknown): CheckEnd | "arguments_malformed" | "vocabulary_unknown" {
-  if (!isObject(value)) return "arguments_malformed";
+/** One end from outside, or why it is refused, with which of its words is off its list. */
+function readEnd(
+  end: EndName,
+  value: unknown,
+): Outcome<CheckEnd, "arguments_malformed" | "vocabulary_unknown", OffendingItems> {
+  if (!isObject(value)) return refuse("arguments_malformed");
   if (keysAre(value, ["line", "sector"])) {
-    if (!oneOf(LINE_KINDS, value.line)) return "vocabulary_unknown";
-    if (value.sector !== null && !oneOf(SECTORS, value.sector)) return "vocabulary_unknown";
-    return { line: value.line, sector: value.sector };
+    if (!oneOf(LINE_KINDS, value.line)) return refuse("vocabulary_unknown", fieldTold(`${end}_line`));
+    if (value.sector !== null && !oneOf(SECTORS, value.sector))
+      return refuse("vocabulary_unknown", fieldTold(`${end}_sector`));
+    return accept({ line: value.line, sector: value.sector });
   }
   if (keysAre(value, ["eventRole"]))
-    return oneOf(ROLES, value.eventRole) ? { eventRole: value.eventRole } : "vocabulary_unknown";
+    return oneOf(ROLES, value.eventRole)
+      ? accept({ eventRole: value.eventRole })
+      : refuse("vocabulary_unknown", fieldTold(`${end}_event_role`));
   if (keysAre(value, ["money", "side"])) {
-    if (!oneOf(MONEY_KINDS, value.money) || (value.side !== "payer" && value.side !== "payee"))
-      return "vocabulary_unknown";
-    return { money: value.money, side: value.side };
+    if (!oneOf(MONEY_KINDS, value.money)) return refuse("vocabulary_unknown", fieldTold(`${end}_money`));
+    if (value.side !== "payer" && value.side !== "payee") return refuse("vocabulary_unknown", fieldTold(`${end}_side`));
+    return accept({ money: value.money, side: value.side });
   }
-  return "arguments_malformed";
+  return refuse("arguments_malformed");
 }
 
 /** A condition from outside, or why it is refused: of no shape (`arguments_malformed`), naming a kind, sector, role or
@@ -177,31 +184,32 @@ function readEnd(value: unknown): CheckEnd | "arguments_malformed" | "vocabulary
 // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
 export function readCondition(
   value: unknown,
-): CheckCondition | "arguments_malformed" | "vocabulary_unknown" | "condition_refused" {
-  if (!isObject(value) || !keysAre(value, ["from", "to", "join", "order", "hops"])) return "arguments_malformed";
-  const from = readEnd(value.from);
-  if (typeof from === "string") return from;
-  const to = readEnd(value.to);
-  if (typeof to === "string") return to;
+): Outcome<CheckCondition, "arguments_malformed" | "vocabulary_unknown" | "condition_refused", OffendingItems> {
+  if (!isObject(value) || !keysAre(value, ["from", "to", "join", "order", "hops"]))
+    return refuse("arguments_malformed");
+  const from = readEnd("from", value.from);
+  if (!from.ok) return from;
+  const to = readEnd("to", value.to);
+  if (!to.ok) return to;
   let join: LineKind[] | null = null;
   if (value.join !== null) {
-    if (!Array.isArray(value.join) || value.join.length === 0) return "arguments_malformed";
-    if (!value.join.every((kind) => oneOf(LINE_KINDS, kind))) return "vocabulary_unknown";
+    if (!Array.isArray(value.join) || value.join.length === 0) return refuse("arguments_malformed");
+    if (!value.join.every((kind) => oneOf(LINE_KINDS, kind))) return refuse("vocabulary_unknown", fieldTold("join"));
     join = value.join as LineKind[];
   }
   let order: CheckCondition["order"] = null;
   if (value.order !== null) {
     const o = value.order;
     if (!isObject(o) || !keysAre(o, ["after", "withinDays"]) || typeof o.after !== "boolean")
-      return "arguments_malformed";
+      return refuse("arguments_malformed");
     if (o.withinDays !== null && !(Number.isInteger(o.withinDays) && Number(o.withinDays) > 0))
-      return "arguments_malformed";
-    if (!o.after && o.withinDays !== null) return "condition_refused";
+      return refuse("arguments_malformed");
+    if (!o.after && o.withinDays !== null) return refuse("condition_refused");
     order = { after: o.after, withinDays: o.withinDays as number | null };
   }
-  if (typeof value.hops !== "number" || !Number.isInteger(value.hops)) return "arguments_malformed";
-  if (value.hops < 0 || value.hops > 2) return "condition_refused";
-  return { from, to, join, order, hops: value.hops as 0 | 1 | 2 };
+  if (typeof value.hops !== "number" || !Number.isInteger(value.hops)) return refuse("arguments_malformed");
+  if (value.hops < 0 || value.hops > 2) return refuse("condition_refused");
+  return accept({ from: from.value, to: to.value, join, order, hops: value.hops as 0 | 1 | 2 });
 }
 
 /** A check's versions, latest first. */
@@ -266,15 +274,16 @@ export async function defineCheckRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const name = memberText(args.value.name, NAME_MAX);
-  if (name === null) return refuse("text_malformed", { detail: "name" });
+  if (name === null) return refuse("text_malformed", textTold("name", args.value.name, NAME_MAX));
   const denominator = memberText(args.value.denominator);
-  if (denominator === null) return refuse("text_malformed", { detail: "denominator" });
+  if (denominator === null) return refuse("text_malformed", textTold("denominator", args.value.denominator));
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed", { detail: "reason" });
+  if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const prior = args.value.check === null ? null : versionsOf(state, args.value.check)[0];
   if (prior === undefined) return refuse("check_unknown");
-  const condition = readCondition(args.value.condition);
-  if (typeof condition === "string") return refuse(condition);
+  const read = readCondition(args.value.condition);
+  if (!read.ok) return read;
+  const condition = read.value;
   const hypothesis = noHypothesisCited(
     state.time,
     stringsIn(args.value).map((one) => one as Id<string>),

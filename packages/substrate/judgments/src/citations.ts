@@ -13,6 +13,7 @@ import { detailOf } from "./detail.ts";
 import { accept, refuse } from "./outcome.ts";
 import { judgmentsWhere } from "./scan.ts";
 import { JudgmentsState } from "./state.ts";
+import { field, tells, textTold } from "./told.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -70,8 +71,10 @@ function judgedText(
   state: JudgmentsState,
   ctx: CallContext,
   text: string,
-): Outcome<C.CitationsJudged, N.TextMalformed> {
-  if (text.trim().length === 0 || charactersOver(text, CITED_TEXT_MAX)) return refuse("text_malformed");
+): Outcome<C.CitationsJudged, N.TextMalformed, OffendingItems> {
+  if (text.trim().length === 0) return refuse("text_malformed", tells(field("cited_text")));
+  if (charactersOver(text, CITED_TEXT_MAX))
+    return refuse("text_malformed", textTold("cited_text", text, CITED_TEXT_MAX));
   return accept(judged(state, ctx, text));
 }
 

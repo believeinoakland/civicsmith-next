@@ -12,25 +12,25 @@ import type { AsJson } from "@civicsmith/substrate-entities";
 import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseInForceAt } from "./declare.ts";
-import { factSeen } from "./facts.ts";
-import { basisSeen, copySeen, periodSeen, portionRow, portionSeen } from "./norms.ts";
+import { factSeen, knownFrom } from "./facts.ts";
+import { basisSeen, copySeen, knownSeen, normFrom, periodSeen, portionRow, portionSeen, successorOf } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { relationSeen } from "./relations.ts";
-import { retrievalDays } from "./retrieval.ts";
-import { addDays, calendarDate, dayBand, json, text, textOrNull } from "./shapes.ts";
+import { retrievalsBetween } from "./retrieval.ts";
+import { addDays, calendarDate, canonical, dayBand, json, text, textOrNull } from "./shapes.ts";
 import { NormsState } from "./state.ts";
 import { KNOWN, NORM, OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
+/** The days a bound or an event may fall on, both included, each `null` where the band is open there. */
+type Days = { readonly earliest: string | null; readonly latest: string | null };
+
 /** A bound read as days: its band, not stated, or an event with no date the call may read. */
-type Read =
-  | { readonly days: { readonly earliest: string | null; readonly latest: string | null } }
-  | { readonly unstated: true }
-  | { readonly undated: EventId };
+type Read = { readonly days: Days } | { readonly unstated: true } | { readonly undated: EventId };
 
 /** The days an event's when covers, or `null` where it has none the call may read. */
-function eventDays(state: NormsState, ctx: CallContext, event: string) {
+function eventDays(state: NormsState, ctx: CallContext, event: string): Days | null {
   const when = state.whenOf(ctx, event);
   return when === null ? null : dayBand(when);
 }
@@ -92,19 +92,20 @@ function relationEnds(state: NormsState, ctx: CallContext, norm: string, path: s
   return out;
 }
 
+/** The standing known-through records of the version the call may see, by `knownSeen`, the latest date first. */
+const knownRows = (state: NormsState, ctx: CallContext, norm: Row): readonly Row[] =>
+  state
+    .rows(sql`SELECT * FROM ${KNOWN} WHERE norm = ${text(norm.id)} ORDER BY through DESC, write_order DESC`)
+    .filter((row) => notWithdrawn(state, row.id) && knownSeen(state, ctx, norm, row));
+
 /** The latest date a standing known-through record of the version names, with the record. */
 function knownThrough(
   state: NormsState,
   ctx: CallContext,
-  norm: string,
+  norm: Row,
 ): { readonly id: string; readonly through: string } | null {
-  const rows = state.rows(
-    sql`SELECT id, through, source FROM ${KNOWN} WHERE norm = ${norm} ORDER BY through DESC, write_order DESC`,
-  );
-  for (const row of rows)
-    if (notWithdrawn(state, row.id) && state.sees(ctx, json<{ document: string }>(row.source).document))
-      return { id: text(row.id), through: text(row.through) };
-  return null;
+  const [row] = knownRows(state, ctx, norm);
+  return row === undefined ? null : { id: text(row.id), through: text(row.through) };
 }
 
 /** The versions of the instrument the call may see, oldest declared first. */
@@ -114,19 +115,44 @@ export function versionRows(state: NormsState, ctx: CallContext, key: string): r
     .filter((row) => state.normRow(ctx, row.id) !== null);
 }
 
-/** Whether a later version of the instrument than the copy's current-through date is held and seen. */
-function laterVersionHeld(state: NormsState, ctx: CallContext, row: Row, through: string): boolean {
-  if (row.instrument === null) return false;
-  return versionRows(state, ctx, text(row.instrument)).some((other) => {
-    if (other.id === row.id) return false;
-    const start = periodSeen(state, ctx, json<C.Period>(other.period)).start;
-    if (!start.stated || !("date" in start)) return false;
-    const earliest = dayBand(start.date as AsJson<DateTime>).earliest;
+/** The days a version may have started on, as the call may read them: those of its period's start, or, where that
+ *  states none, those its two captures leave; `null` where neither gives any. */
+// canon:yvha88 — What a period rests on is recorded: a cited passage, or an enactment event
+// canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
+function startDays(state: NormsState, ctx: CallContext, row: Row): Days | null {
+  const start = readBound(state, ctx, periodSeen(state, ctx, json<C.Period>(row.period)).start);
+  if ("days" in start) return start.days;
+  const captures = "unstated" in start ? captureDays(state, ctx, row) : null;
+  if (captures === null) return null;
+  return { earliest: captures.after === null ? null : addDays(captures.after, 1), latest: captures.through };
+}
+
+/** The versions of the instrument held and seen that start later than the copy's current-through date. */
+function laterVersions(state: NormsState, ctx: CallContext, row: Row, through: string): readonly Row[] {
+  if (row.instrument === null) return [];
+  return versionRows(state, ctx, text(row.instrument)).filter((other) => {
+    const earliest = other.id === row.id ? null : (startDays(state, ctx, other)?.earliest ?? null);
     return earliest !== null && earliest > through;
   });
 }
 
-/** One version against a date. */
+/** The date a codifier's copy is current through, where the date asked is past it; else `null`. */
+// canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
+function pastThrough(state: NormsState, ctx: CallContext, row: Row, date: string): string | null {
+  const copy = copySeen(state, ctx, json<C.Copy>(row.copy));
+  const through = copy.declared === "codifier" ? (copy.currentThrough?.date ?? null) : null;
+  return through !== null && date > through ? through : null;
+}
+
+/** One version against a date, or a portion of it, the overrides of that portion included. */
+// canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+function versionAt(state: NormsState, ctx: CallContext, row: Row, path: string | null, date: string): C.InForceAnswer {
+  const answer = boundedAt(state, ctx, row, path, date);
+  if (path === null || answer.answer === "not_in_force" || "textNotHeld" in answer.reason) return answer;
+  return overriddenAt(state, ctx, text(row.id), path, date) ?? answer;
+}
+
+/** One version, or a portion of it, against a date, by what bounds it alone. */
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
 // canon:2mgj7s — "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
@@ -134,13 +160,7 @@ function laterVersionHeld(state: NormsState, ctx: CallContext, row: Row, through
 // canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
 // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
-export function versionAt(
-  state: NormsState,
-  ctx: CallContext,
-  row: Row,
-  path: string | null,
-  date: string,
-): C.InForceAnswer {
+function boundedAt(state: NormsState, ctx: CallContext, row: Row, path: string | null, date: string): C.InForceAnswer {
   const id = text(row.id);
   const held = json<C.Held>(row.held);
   if (held.state !== "text") return decided("undetermined", { textNotHeld: held.state }, null);
@@ -182,7 +202,7 @@ export function versionAt(
     answer = decided("undetermined", { eventUndated: undatedEnd.undated }, null);
   if (answer === null && "undated" in end) answer = decided("undetermined", { eventUndated: end.undated }, null);
   if (answer === null && first === null) {
-    const known = knownThrough(state, ctx, id);
+    const known = knownThrough(state, ctx, row);
     answer =
       known !== null && date <= known.through
         ? decided("in_force", { knownThrough: known.id as C.FactId }, id)
@@ -192,20 +212,34 @@ export function versionAt(
     answer = decided("undetermined", { boundNotStated: "end" }, null);
   if (answer === null) answer = decided("in_force", { covered: period }, id);
   // A codifier's copy speaks only through its current-through date.
-  const copy = copySeen(state, ctx, json<C.Copy>(row.copy));
-  if (
-    answer.answer === "in_force" &&
-    copy.declared === "codifier" &&
-    copy.currentThrough !== null &&
-    date > copy.currentThrough.date &&
-    !laterVersionHeld(state, ctx, row, copy.currentThrough.date)
-  )
-    answer = decided("undetermined", { pastCurrentThrough: copy.currentThrough.date }, null);
-  if (path !== null) {
-    const overridden = overriddenAt(state, ctx, id, path, date);
-    if (overridden !== null) return overridden;
-  }
+  const past = pastThrough(state, ctx, row, date);
+  if (answer.answer === "in_force" && past !== null && laterVersions(state, ctx, row, past).length === 0)
+    answer = decided("undetermined", { pastCurrentThrough: past }, null);
   return answer;
+}
+
+/** One version's own answer on a date, with the known-through records and the later versions it rests on. */
+export function versionInForce(
+  norms: C.Norms,
+  ctx: CallContext,
+  ask: { readonly norm: C.NormId; readonly date: string },
+): Outcome<C.VersionInForce, C.NormUnknown | C.DateMalformed> {
+  const state = NormsState.of(norms).serve();
+  if (!calendarDate(ask.date)) return refuse("date_malformed");
+  const row = state.normRow(ctx, ask.norm);
+  if (row === null) return refuse("norm_unknown");
+  const answer = versionAt(state, ctx, row, null, ask.date);
+  const isKnown = "knownThrough" in answer.reason;
+  const past = answer.answer === "in_force" ? pastThrough(state, ctx, row, ask.date) : null;
+  return accept({
+    answer,
+    knownThrough: isKnown
+      ? knownRows(state, ctx, row)
+          .filter((one) => text(one.through) >= ask.date)
+          .map((one) => knownFrom(state, ctx, one))
+      : [],
+    laterVersions: past === null ? [] : laterVersions(state, ctx, row, past).map((one) => normFrom(state, ctx, one)),
+  });
 }
 
 /** How a norm stands over a stretch of days: `in` where it is the version in force on one of them; `out` where, on
@@ -226,7 +260,7 @@ function turns(state: NormsState, ctx: CallContext, row: Row): readonly string[]
     captured?.after ?? null,
     ...("days" in end ? [end.days.earliest, end.days.latest] : []),
     ...relationEnds(state, ctx, id, null).flatMap((one) => ("first" in one ? [one.first, one.last] : [])),
-    knownThrough(state, ctx, id)?.through ?? null,
+    knownThrough(state, ctx, row)?.through ?? null,
     copySeen(state, ctx, json<C.Copy>(row.copy)).currentThrough?.date ?? null,
   ];
   return [...begins, ...lasts.map((day) => (day === null ? null : addDays(day, 1)))].filter((day) => day !== null);
@@ -245,11 +279,11 @@ export function heldOver(
   to: string,
 ): ReadonlyMap<string, HeldOver> {
   const rows = instrumentRows(state, ctx, row);
-  const competing = rows.filter((one) => !supersededEntry(state, ctx, one));
+  const competing = competingOf(rows);
   const met = competing.flatMap((one) => turns(state, ctx, one)).filter((day) => day > from && day <= to);
   const over = new Map<string, HeldOver>(rows.map((one) => [text(one.id), "out"]));
   for (const day of new Set([from, ...met])) {
-    const answers = answersAt(state, ctx, competing, null, day);
+    const answers = answersAt(state, ctx, competing, null, competing, day);
     const { answer, version } = amongVersions(answers);
     const excluded = new Set(answers.filter((one) => one.answer.answer === "not_in_force").map((one) => one.id));
     for (const [id, before] of over) {
@@ -261,8 +295,8 @@ export function heldOver(
   return over;
 }
 
-/** The days a version resting on two captures starts between: after the earlier's last retrieval, and by the later's
- *  first; `null` for one resting on none the call may see. */
+/** The days a version resting on two captures starts between: after the earlier's last retrieval before the later's,
+ *  and by the later's; `null` for one resting on none the call may see. */
 // canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
 function captureDays(
   state: NormsState,
@@ -272,16 +306,55 @@ function captureDays(
   const basis = basisSeen(state, ctx, row.basis === null ? null : json<C.VersionBasis>(row.basis));
   if (basis === null || !("captures" in basis)) return null;
   const [earlier, later] = basis.captures;
-  return {
-    after: retrievalDays(state, ctx, earlier.document)?.latest ?? null,
-    through: retrievalDays(state, ctx, later.document)?.earliest ?? null,
-  };
+  return retrievalsBetween(state, ctx, earlier.document, later.document);
 }
 
-/** The override in force on the date over the version's portion, or `null`: an overriding norm the call may see, not
- *  itself excluded on the date, until an event (or its own key's next revision) not yet come. An end that cannot be
- *  read answers undetermined, never overridden. */
+/** Whether something that may fall on any of the days has come by the date. */
+type Come = "yes" | "no" | "undetermined";
+
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
+function comeBy(days: Days | null, date: string): Come {
+  if (days?.latest != null && date >= days.latest) return "yes";
+  return days?.earliest != null && date < days.earliest ? "no" : "undetermined";
+}
+
+/** Whether a version is a later revision of another of its key: it starts later. One declared to correct the other, or
+ *  corrected by it, starts when it does, and is none. */
+// canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+function laterThan(state: NormsState, ctx: CallContext, row: Row, other: Row): Come {
+  if (other.supersedes === row.id) return "no";
+  const [start, from] = [startDays(state, ctx, row), startDays(state, ctx, other)];
+  if (from?.earliest != null) {
+    const end = readBound(state, ctx, periodSeen(state, ctx, json<C.Period>(row.period)).end);
+    if (start?.latest != null && start.latest <= from.earliest) return "no";
+    if ("days" in end && end.days.latest !== null && end.days.latest < from.earliest) return "no";
+  }
+  if (row.supersedes === other.id && start !== null && canonical(start) === canonical(from)) return "no";
+  return start?.earliest != null && from?.latest != null && start.earliest > from.latest ? "yes" : "undetermined";
+}
+
+/** Whether an override by the norm until a later revision of its own key has ended by the date: a version of its
+ *  instrument the call may see, or, where it has no key, the norm that supersedes it, starts later and has started. */
+// canon:3nfd2b — Norms that share an instrument key are its versions
+function revisedBy(state: NormsState, ctx: CallContext, norm: Row, date: string): Come {
+  const next = successorOf(state, ctx, text(norm.id));
+  const alone = [norm, next === null ? null : state.normRow(ctx, next)].filter((one) => one !== null);
+  let come: Come = "no";
+  for (const one of competingOf(norm.instrument === null ? alone : instrumentRows(state, ctx, norm))) {
+    if (one.id === norm.id) continue;
+    const both = [comeBy(startDays(state, ctx, one), date), laterThan(state, ctx, one, norm)];
+    if (both.includes("no")) continue;
+    if (!both.includes("undetermined")) return "yes";
+    come = "undetermined";
+  }
+  return come;
+}
+
+/** How the version's portion is overridden on the date, or `null` where nothing overrides it: by a portion the call may
+ *  see whose own bounds don't exclude it, until an event, or a later revision of its own key, has come. The first
+ *  recorded that overrides it answers; only where none does, the first of which that can't be told. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 function overriddenAt(
   state: NormsState,
   ctx: CallContext,
@@ -292,40 +365,29 @@ function overriddenAt(
   const rows = state.rows(
     sql`SELECT * FROM ${OVERRIDE} WHERE target_norm = ${norm} AND target_path = ${path} ORDER BY write_order`,
   );
+  let unsure: C.InForceAnswer | null = null;
   for (const row of rows) {
     if (!notWithdrawn(state, row.id) || factSeen(state, ctx, text(row.id)) === null) continue;
     const by = state.normRow(ctx, row.by_norm);
     if (by === null) continue;
-    const own = versionAt(state, ctx, by, null, date);
-    if (own.answer === "not_in_force") continue;
-    const overriddenBy = { norm: text(row.by_norm) as C.NormId, path: text(row.by_path) as PortionPath };
+    const own = boundedAt(state, ctx, by, text(row.by_path), date).answer;
+    if (own === "not_in_force") continue;
     const until = json<{ event?: EventId; revision?: true }>(row.until);
-    let ends: string | null | undefined;
-    if (until.event !== undefined) ends = eventDays(state, ctx, until.event)?.earliest ?? null;
-    else {
-      const [next] = state.rows(sql`SELECT id, period FROM ${NORM} WHERE supersedes = ${text(row.by_norm)}`);
-      if (next === undefined || state.normRow(ctx, next.id) === null) ends = undefined;
-      else {
-        const start = periodSeen(state, ctx, json<C.Period>(next.period)).start;
-        ends = start.stated && "date" in start ? dayBand(start.date as AsJson<DateTime>).earliest : null;
-      }
-    }
-    if (ends === null || own.answer === "undetermined") return decided("undetermined", { overriddenBy }, null);
-    if (ends === undefined || date < ends) return decided("overridden", { overriddenBy }, norm);
+    const ended =
+      until.event !== undefined ? comeBy(eventDays(state, ctx, until.event), date) : revisedBy(state, ctx, by, date);
+    if (ended === "yes") continue;
+    const overriddenBy = { norm: text(row.by_norm) as C.NormId, path: text(row.by_path) as PortionPath };
+    if (own === "in_force" && ended === "no") return decided("overridden", { overriddenBy }, norm);
+    unsure ??= decided("undetermined", { overriddenBy }, null);
   }
-  return null;
+  return unsure;
 }
 
-/** Whether a version is a cited or not-found entry a later norm the call may see superseded: once its text is found,
- *  it no longer competes with the versions. A successor the call may not see is not counted. */
+/** Those of an instrument's versions that compete on a date: all but a cited or not-found entry that another of them
+ *  superseded, once its text was found. */
 // canon:395eea — When the text is found, a norm holding it supersedes the cited or not-found entry
-// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-function supersededEntry(state: NormsState, ctx: CallContext, row: Row): boolean {
-  if (row.held_state === "text") return false;
-  return state
-    .rows(sql`SELECT id FROM ${NORM} WHERE supersedes = ${text(row.id)}`)
-    .some((next) => state.normRow(ctx, next.id) !== null);
-}
+const competingOf = (rows: readonly Row[]): readonly Row[] =>
+  rows.filter((row) => row.held_state === "text" || !rows.some((next) => next.supersedes === row.id));
 
 /** Whether the version holds a portion at the path the call may see, by `portionSeen`. */
 const holdsPortion = (state: NormsState, ctx: CallContext, row: Row, path: string) =>
@@ -335,28 +397,36 @@ const holdsPortion = (state: NormsState, ctx: CallContext, row: Row, path: strin
 const instrumentRows = (state: NormsState, ctx: CallContext, row: Row): readonly Row[] =>
   row.instrument === null ? [row] : versionRows(state, ctx, text(row.instrument));
 
-type VersionAnswer = { readonly id: C.NormId; readonly answer: C.InForceAnswer };
+/** One version's own answer, and whether it holds what is asked about: always where that is the whole. */
+type VersionAnswer = { readonly id: C.NormId; readonly answer: C.InForceAnswer; readonly holds: boolean };
 
+/** Each version's own answer on a date: of the portion where it holds it, else of the whole of it. */
 const answersAt = (
   state: NormsState,
   ctx: CallContext,
   rows: readonly Row[],
   path: string | null,
+  holding: readonly Row[],
   date: string,
 ): readonly VersionAnswer[] =>
-  rows.map((row) => ({ id: text(row.id) as C.NormId, answer: versionAt(state, ctx, row, path, date) }));
+  rows.map((row) => {
+    const holds = holding.includes(row);
+    return { id: text(row.id) as C.NormId, answer: versionAt(state, ctx, row, holds ? path : null, date), holds };
+  });
 
-/** The one answer of an instrument's competing versions on a date, from each one's own. */
+/** The one answer of an instrument's competing versions on a date, from each one's own. A version in force that holds
+ *  no such portion doesn't decide of it: the portion may stand there unrecorded. */
 // canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
+// canon:2mgj7s — "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
 function amongVersions(answers: readonly VersionAnswer[]): C.InForceAnswer {
   const [only] = answers;
   if (answers.length === 1 && only !== undefined) return only.answer;
   const covering = answers.filter((one) => one.answer.answer === "in_force" || one.answer.answer === "overridden");
   const unsure = answers.filter((one) => one.answer.answer === "undetermined");
   const [one] = covering;
-  if (covering.length === 1 && unsure.length === 0 && one !== undefined) return one.answer;
+  if (covering.length === 1 && unsure.length === 0 && one?.holds) return one.answer;
   if (covering.length > 1) return decided("undetermined", { versionsCover: covering.map((v) => v.id) }, null);
-  if (unsure.length > 0)
+  if (covering.length + unsure.length > 0)
     return decided("undetermined", { noVersionDecides: [...covering, ...unsure].map((v) => v.id) }, null);
   return answers.at(-1)?.answer ?? decided("undetermined", { noVersionDecides: [] }, null);
 }
@@ -370,20 +440,17 @@ export function inForceOf(
   ask: C.InForceAsk,
 ): Outcome<C.InForceAnswer, C.NormUnknown | C.PortionUnknown | C.DateMalformed> {
   if (!calendarDate(ask.date)) return refuse("date_malformed");
+  const path = ask.path;
   let rows: readonly Row[];
   if ("norm" in ask) {
     const row = state.normRow(ctx, ask.norm);
     if (row === null) return refuse("norm_unknown");
-    if (ask.path !== null && !holdsPortion(state, ctx, row, ask.path)) return refuse("portion_unknown");
+    if (path !== null && !holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
     rows = instrumentRows(state, ctx, row);
   } else rows = versionRows(state, ctx, ask.instrument);
-  const path = ask.path;
-  if (path !== null) {
-    rows = rows.filter((row) => holdsPortion(state, ctx, row, path));
-    if (rows.length === 0) return refuse("portion_unknown");
-  }
-  rows = rows.filter((row) => !supersededEntry(state, ctx, row));
-  return accept(amongVersions(answersAt(state, ctx, rows, path, ask.date)));
+  const holding = path === null ? rows : rows.filter((row) => holdsPortion(state, ctx, row, path));
+  if (path !== null && holding.length === 0) return refuse("portion_unknown");
+  return accept(amongVersions(answersAt(state, ctx, competingOf(rows), path, holding, ask.date)));
 }
 
 export function inForce(

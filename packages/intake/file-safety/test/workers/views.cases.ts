@@ -33,7 +33,6 @@ import {
   id,
   MINUTE,
   pdfView,
-  really,
   refusedWith,
   TIPS,
   value,
@@ -67,7 +66,6 @@ export const Cases = casesObject({
     refusedWith(await bytesFor(w, "ann", document), "not_made");
     assert.deepEqual(await ask(w, document), { ...before, view: "waiting", failed: null });
     await w.settle();
-    for (let i = 0; i < 200 && (await look(w, document)).view === "waiting"; i += 1) await really(20);
     const shown = await look(w, document);
     assert.deepEqual(shown, {
       of: sha256(pdf()),

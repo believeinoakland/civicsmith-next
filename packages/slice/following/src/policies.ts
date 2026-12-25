@@ -5,8 +5,15 @@ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { allocateId, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { PositionMalformed } from "@civicsmith/slice-standing-acts";
-import { readNorm } from "@civicsmith/substrate-norm-binding";
-import { inForce, type Norm, type NormId, normOf, normsOfKinds, versionsOf } from "@civicsmith/substrate-norms";
+import {
+  inForce,
+  type Norm,
+  type NormId,
+  normOf,
+  normsOfKinds,
+  portionsOf,
+  versionsOf,
+} from "@civicsmith/substrate-norms";
 import type { FollowingPage, PolicyUnknown, PolicyVersion, PolicyWatch, PolicyWatchId } from "../contract.ts";
 import { keyOf } from "./address.ts";
 import { foundOf, looksBefore } from "./counting.ts";
@@ -184,26 +191,19 @@ async function isChangeHeld(
   const isWithin = (day: string | null) => day !== null && day >= from && day <= to;
   if (starts.some(isWithin)) return true;
   // An override is told by the norms core's own answer for the portions held, which names the overriding norm.
-  const overridden = await isOverridden(state, ctx, norm, from, to);
-  if (overridden) return true;
+  if (isOverridden(state, ctx, norm, from, to)) return true;
   return starts.includes(null) ? null : false;
 }
 
 /** Whether some portion of a policy came to be overridden between two days, as the norms core answers of each. */
-async function isOverridden(
-  state: FollowingState,
-  ctx: CallContext,
-  norm: Norm,
-  from: string,
-  to: string,
-): Promise<boolean> {
-  const read = await call(state.given.ops, ctx, readNorm, { norm: norm.id });
-  if (!read.ok) return false;
+function isOverridden(state: FollowingState, ctx: CallContext, norm: Norm, from: string, to: string): boolean {
+  const portions = portionsOf(state.given.norms, ctx, norm.id);
+  if (!portions.ok) return false;
   const answerOn = (path: unknown, date: string) => {
     const told = inForce(state.given.norms, ctx, { norm: norm.id, path: path as never, date });
     return told.ok && told.value.answer === "overridden";
   };
-  return read.value.portions.some(({ path }) => answerOn(path, to) && !answerOn(path, from));
+  return portions.value.some(({ path }) => answerOn(path, to) && !answerOn(path, from));
 }
 
 type VersionsAsked = { readonly policy: string; readonly after: string | null; readonly limit: number };

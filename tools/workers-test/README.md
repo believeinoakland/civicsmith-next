@@ -57,7 +57,7 @@ The platform ends one storage operation at 30 seconds. A case that never yields 
 ## Limits
 
 - Only a case's pass or failure crosses back to Node; assert inside the case.
-- One runtime starts per cases file (about 0.3 s).
+- One runtime starts per cases file (about 0.3 s). Where the runtime itself resets a case's object, that case fails by what the runtime said, and the cases after it run in a runtime of their own: what the modules still held of the lost one would not end.
 - A case is given two bindings: `CASES`, the namespace of the objects cases run in, through which a case may obtain other objects and call their `names()`; and `FILES`, an R2 bucket kept in memory, which every case of one file shares, so a case writes under keys of its own. Other bindings are not offered yet; add them here when a package needs them.
 - An import of a `.wasm` file gives the module the runtime compiled, as a Worker's upload does. An import of any other file as bytes needs its extension named: `workersSuite(url, { data: [".traineddata"] })`; it then gives an `ArrayBuffer`. Declare the import's type in the package (`declare module "*.wasm"`).
 - An object may set its alarm. `casesObject` takes, as its second argument, what the object does when its alarm fires (a `Case`, given the same state and bindings); with none, the alarm fires and does nothing.

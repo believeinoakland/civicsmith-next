@@ -1,4 +1,4 @@
-// A passage newly cited, judged by the record: refused by every act and proposal where its document is not released for
+// A passage newly cited, judged by the record: refused by every act where its document is not released for
 // use, where it lies outside it, and where nothing can judge it; admitted where its place cannot be told, which every
 // read of the fact then says; and what is already held answered whatever became of its document since.
 import assert from "node:assert/strict";
@@ -6,7 +6,6 @@ import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { focusOf } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  acceptNormsProposal,
   declareNorm,
   holdPortion,
   inForce,
@@ -14,12 +13,7 @@ import {
   type Norm,
   normOf,
   normsIn,
-  proposeToNorms,
-  readNorm,
-  readProposal,
-  recordAdoption,
   recordForce,
-  recordImposition,
   recordKnownThrough,
   relationsOf,
   releaseNorm,
@@ -31,7 +25,6 @@ import {
   act,
   captured,
   declaration,
-  entity,
   inUse,
   norm,
   OUTSIDE,
@@ -39,9 +32,9 @@ import {
   PROJECT_A,
   page,
   portion,
+  readOf,
   refusedWith,
   released,
-  requestId,
   revised,
   UNCHECKED,
   UNSTATED,
@@ -63,12 +56,10 @@ async function acts(w: World): Promise<{ readonly doc: string; readonly acts: Re
   const doc = captured(w);
   const own = captured(w);
   const cites = page(doc, 0);
-  const board = await entity(w);
-  const law = await norm(w, { issuer: { entity: board } }, doc);
+  const law = await norm(w, {}, doc);
   const other = await norm(w, { citation: "P.E.B.L. § 13" }, own);
   const policy = await norm(w, { kind: "policy", citation: "HSO 4/21" }, own);
   const displacing = await norm(w, { kind: "policy", citation: "HSO 5/21" }, doc);
-  const standard = await norm(w, { kind: "standard", citation: "MHS 101" }, own);
   for (const n of [law, policy, displacing, other]) await portion(w, n, "1");
   const kinds = roleKinds(w.norms);
   const wrote = async (done: Promise<unknown>): Promise<Acted> => {
@@ -123,48 +114,11 @@ async function acts(w: World): Promise<{ readonly doc: string; readonly acts: Re
           cites,
           reason,
         }),
-      "an adoption": () =>
-        wrote(
-          act(w, recordAdoption, {
-            norm: standard.id,
-            body: null,
-            act: { norm: law.id },
-            cites,
-            from: { date: "2025-01-01" },
-            detail: null,
-            reason,
-          }),
-        ),
-      "an imposition": () =>
-        wrote(
-          act(w, recordImposition, { norm: standard.id, body: board, by: { norm: law.id, path: null }, cites, reason }),
-        ),
       "a known-through record": () =>
         wrote(act(w, recordKnownThrough, { norm: other.id, through: "2026-01-01", source: cites, reason })),
     },
   };
 }
-
-const proposed = (doc: string) => ({
-  request: requestId(1),
-  proposal: {
-    norm: {
-      citation: "Harbour notice 7",
-      kind: "ordinance",
-      issuer: { name: "Port Ellery Selectboard" },
-      text: [page(doc, 0)],
-      why: "The report quotes it.",
-      project: null,
-    },
-  },
-});
-
-const accepting = (proposal: string) => ({
-  proposal,
-  taken: { uptake: "as_proposed" },
-  declaration: null,
-  reason: "We hold them to it.",
-});
 
 /** How many norms Ann may see. */
 const held = async (w: World): Promise<number> => {
@@ -174,26 +128,25 @@ const held = async (w: World): Promise<number> => {
 
 export const Cases = casesObject({
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-  "every act and proposal that takes a passage is refused where its document is not in use, or the passage is not in it":
-    async (s) => {
-      const w = await world(s);
-      const { doc, acts: each } = await acts(w);
-      const before = await held(w);
-      const refusedAll = async (code: string, why: object) => {
-        const refusal = { ok: false, code, items: [doc], ...why };
-        for (const [name, done] of Object.entries(each)) assert.deepEqual(await done(), refusal, name);
-        assert.deepEqual(await act(w, proposeToNorms, proposed(doc), w.ctx.assistant), refusal, "a proposal");
-      };
-      inUse(w, doc, false);
-      await refusedAll("document_not_in_use", { heldFor: "threat_found" });
-      inUse(w, doc, true);
-      w.passages.of = (document) => document !== doc;
-      await refusedAll("passage_outside_document", { outside: OUTSIDE });
-      assert.equal(await held(w), before, "nothing was written");
-      w.passages.of = null;
-      for (const [name, done] of Object.entries(each))
-        assert.deepEqual(value(await done()).placeUndetermined, [], name);
-    },
+  "every act that takes a passage is refused where its document is not in use, or the passage is not in it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { doc, acts: each } = await acts(w);
+    const before = await held(w);
+    const refusedAll = async (code: string, why: object) => {
+      const refusal = { ok: false, code, items: [doc], ...why };
+      for (const [name, done] of Object.entries(each)) assert.deepEqual(await done(), refusal, name);
+    };
+    inUse(w, doc, false);
+    await refusedAll("document_not_in_use", { heldFor: "threat_found" });
+    inUse(w, doc, true);
+    w.passages.of = (document) => document !== doc;
+    await refusedAll("passage_outside_document", { outside: OUTSIDE });
+    assert.equal(await held(w), before, "nothing was written");
+    w.passages.of = null;
+    for (const [name, done] of Object.entries(each)) assert.deepEqual(value(await done()).placeUndetermined, [], name);
+  },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   "with no passage reader registered, no passage is newly cited": async (s) => {
@@ -241,9 +194,8 @@ export const Cases = casesObject({
         proposal: null,
       }),
     );
-    const proposal = value(await act(w, proposeToNorms, proposed(doc))).proposal;
     w.passages.holds = true;
-    const read = value(await act(w, readNorm, { norm: n.id }));
+    const read = await readOf(w, n.id);
     assert.deepEqual(
       read.norm.placeUndetermined,
       [
@@ -259,9 +211,6 @@ export const Cases = casesObject({
     const ask = { norm: n.id, set: "referential", side: "from", withdrawn: false, after: null, limit: 10 };
     assert.deepEqual(value(await act(w, relationsOf, ask)).items, [relation]);
     assert.deepEqual(relation.placeUndetermined, [{ ...whole(doc), ...UNCHECKED }]);
-    assert.deepEqual(value(await act(w, readProposal, { proposal })).placeUndetermined, [
-      { ...page(doc, 0), ...UNCHECKED },
-    ]);
   },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -272,7 +221,7 @@ export const Cases = casesObject({
     w.passages.holds = null;
     const n = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } });
     assert.equal(n.placeUndetermined.length, 1);
-    assert.deepEqual(value(await act(w, readNorm, { norm: n.id }, w.ctx.assistant)).norm.placeUndetermined, []);
+    assert.deepEqual((await readOf(w, n.id, w.ctx.assistant)).norm.placeUndetermined, []);
   },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -282,7 +231,7 @@ export const Cases = casesObject({
     const n = await norm(w, { period: { start: on("2020-01-01", page(doc, 0)), end: UNSTATED } }, doc);
     await portion(w, n, "1");
     const all = async () => ({
-      read: value(await act(w, readNorm, { norm: n.id })),
+      read: await readOf(w, n.id),
       inForce: value(inForce(w.norms, w.ctx.ann, { norm: n.id, path: "1" as never, date: "2019-01-01" })),
       held: await held(w),
     });
@@ -349,45 +298,6 @@ export const Cases = casesObject({
       await judgeCited(w.layers.judgments, w.ctx.ann, [page(one, 0), page(two, 0)]),
       "passage_outside_document",
     );
-  },
-
-  // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
-  "of two members taking a proposal up at once, one makes the norm and the other is told it is adopted": async (s) => {
-    const w = await world(s);
-    const { proposal } = value(await act(w, proposeToNorms, proposed(captured(w)), w.ctx.assistant));
-    const both = await Promise.all(
-      [w.ctx.ann, w.ctx.bo].map((ctx) => act(w, acceptNormsProposal, accepting(proposal), ctx)),
-    );
-    assert.deepEqual(both.map((one) => (one.ok ? "made" : one.code)).sort(), ["made", "proposal_adopted"]);
-    assert.equal(await held(w), 1);
-  },
-
-  // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
-  "of two members taking up at once a proposal whose norm supersedes another, the second is told it is adopted": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const old = await norm(w, { citation: "Harbour notice 6" });
-    const { proposal } = value(await act(w, proposeToNorms, proposed(captured(w)), w.ctx.assistant));
-    const taking = { ...accepting(proposal), declaration: { supersedes: old.id } };
-    const both = await Promise.all([w.ctx.ann, w.ctx.bo].map((ctx) => act(w, acceptNormsProposal, taking, ctx)));
-    assert.deepEqual(both.map((one) => (one.ok ? "made" : one.code)).sort(), ["made", "proposal_adopted"]);
-    assert.equal(await held(w), 2);
-  },
-
-  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-  "a proposal is taken up only while its passages may be cited, and is judged anew": async (s) => {
-    const w = await world(s);
-    const doc = captured(w);
-    w.passages.holds = null;
-    const { proposal } = value(await act(w, proposeToNorms, proposed(doc), w.ctx.assistant));
-    inUse(w, doc, false);
-    refusedWith(await act(w, acceptNormsProposal, accepting(proposal)), "document_not_in_use");
-    assert.equal(value(await act(w, readProposal, { proposal })).adoptedAs, null);
-    inUse(w, doc, true);
-    w.passages.holds = true;
-    const { made } = await wrote(w, acceptNormsProposal, accepting(proposal));
-    assert.deepEqual(value(normOf(w.norms, w.ctx.ann, made as never)).placeUndetermined, []);
   },
 
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape

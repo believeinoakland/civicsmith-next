@@ -16,7 +16,6 @@
   "dependencies": {
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
-    "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/intake-inbox": "workspace:*",
     "@civicsmith/intake-sources": "workspace:*",
@@ -43,6 +42,7 @@
     "@civicsmith/found-text-chain": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",
+    "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/intake-interpretation": "workspace:*",
@@ -72,6 +72,7 @@
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@civicsmith/world-analysis": "workspace:*",
+    "@civicsmith/world-capture": "workspace:*",
     "@civicsmith/world-norms": "workspace:*",
     "@civicsmith/world-published": "workspace:*",
     "@civicsmith/world-sources": "workspace:*",
