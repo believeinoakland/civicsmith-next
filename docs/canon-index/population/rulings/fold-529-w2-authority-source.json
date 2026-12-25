@@ -1,3 +1,0 @@
-{"reason":"Harvest map §6 item 528 (Bob, 24 December 2026) supersedes item 4 (Bob, 16 December 2026, one authority package): kernel/authority is split. Its source row says so. No words change.","source":"docs/harvest/rulings/528.md","ops":[
-{"op":"unsource","key":"xr1qja","document":"docs/harvest/HARVEST-MAP.md","locator":"§6 item 4","note":"Items 528 and 529; the contracts of pull request #472: the row is replaced by one that says it is superseded."},
-{"op":"source","key":"xr1qja","document":"docs/harvest/HARVEST-MAP.md","locator":"§6 item 4 (superseded)"}]}

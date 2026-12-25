@@ -1,0 +1,1 @@
+Pull request 666 open; question q7q96sef1 raised on 6t0dsw; main merged in (docs alone). Left: ci, the merge (the workflow's), then canon notices-done nptfga6r6 --by 666 and its row in faults-now.md (the coordinator's).
