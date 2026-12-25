@@ -40,7 +40,7 @@ No list is left out of an export because it names donors (`p454x5`): a register'
 | `src/run.ts`                                         | Opening an export, its end, and what an expunging or a purge does to what was taken                                            |
 | `src/take.ts`, `files.ts`                            | Handing over pages, markers and files, and which page named which file                                                         |
 | `src/manifest.ts`, `log.ts`                          | Progress, the manifest and its sealing; beginning, and the log                                                                 |
-| `src/carried.ts`                                      | How a table is carried, by its class, and how it is stated |
+| `src/carried.ts`                                     | How a table is carried, by its class, and how it is stated                                                                     |
 | `src/page.ts`, `values.ts`, `shapes.ts`, `verify.ts` | The form of a page and a manifest, and the check of a copy                                                                     |
 | `src/render.ts`, `render-source.ts`                  | A rendering's parts, what it reads, its citations and what it withholds                                                        |
 | `src/render-ftm.ts`, `render-others.ts`              | Each standard's own shape; `render-people.ts` and `render-money.ts` hold what several share                                    |
