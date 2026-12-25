@@ -37,6 +37,7 @@
     "@civicsmith/substrate-time": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",

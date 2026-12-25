@@ -17,7 +17,18 @@ import type {
   WordsLacking,
 } from "../../contract.ts";
 import { compile, hasLanguage, hits, isObj, overLimit, vocabulary, wordsLacking } from "../shared.ts";
-import { nameSpans, removeSpans, rosterWords, titlePatterns, titleSpans, withoutContacts } from "./lines.ts";
+import {
+  besideTitles,
+  isWordSetBefore,
+  mayBeLongSurname,
+  nameSpans,
+  rosterWords,
+  surnameFirst,
+  surnameFirstBeforeTitle,
+  titlePatterns,
+  titleSpans,
+  withoutContacts,
+} from "./lines.ts";
 
 export const MAX_COLUMNS: number = readBounds.sheet.columns.standard;
 export const MAX_TABLE_CELLS: number = readBounds.table.cells.standard;
@@ -160,7 +171,8 @@ export function readRosterTable(
 
 // A directory keys an entry by its address, the identifier the document assigns; a name is read beside it only when
 // the line, its address, phone numbers and staff titles removed, leaves exactly one name-shaped span, since a
-// two-column directory puts two people's text on one line. A name alone is grade C, a ceiling the matcher applies.
+// two-column directory puts two people's text on one line. Of what may be a name printed surname first, the words after
+// its comma are never given as the name, though the word before it is one the reader takes for no surname. A name alone is grade C, a ceiling the matcher applies.
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
 export function directoryPersonRefs(
   entries: readonly DirectoryEntry[],
@@ -186,12 +198,31 @@ export function directoryPersonRefs(
       out.push({ contactKey: e.key, matchGrade: null, why: "no_line" });
       continue;
     }
-    const spans = withoutContacts(rw, line).parts.flatMap((part) =>
-      nameSpans(rw, removeSpans(part, titleSpans(titles, part))),
-    );
-    const only = spans[0];
-    if (spans.length === 1 && only) out.push({ contactKey: e.key, name: only.text, matchGrade: "C" });
-    else out.push({ contactKey: e.key, matchGrade: null, why: spans.length ? "spans_several" : "no_name_span" });
+    let maybe = 0;
+    const names = withoutContacts(rw, line).parts.flatMap((part) => {
+      const ts = titleSpans(titles, part);
+      const printed = surnameFirstBeforeTitle(rw, part, ts);
+      if (printed) return [printed];
+      const rest = besideTitles(part, ts);
+      if (mayBeLongSurname(rw, rest)) {
+        maybe++;
+        return [];
+      }
+      const opening = surnameFirst(rw, rest);
+      const spans = nameSpans(rw, rest.slice(opening?.end ?? 0)).map((x) => x.text);
+      if (opening) maybe++;
+      else if (spans.length === 1 && isWordSetBefore(rw, rest)) {
+        maybe++;
+        return [];
+      }
+      return spans;
+    });
+    const [only] = names;
+    if (names.length === 1 && only && !maybe) out.push({ contactKey: e.key, name: only, matchGrade: "C" });
+    else {
+      const why = names.length + maybe > 1 ? "spans_several" : maybe ? "may_be_surname_first" : "no_name_span";
+      out.push({ contactKey: e.key, matchGrade: null, why });
+    }
   }
   return out;
 }

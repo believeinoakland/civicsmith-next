@@ -2,6 +2,7 @@
 // over the case's own object and started as the composition root starts them; callers known by name; and steps started
 // over them, last.
 import assert from "node:assert/strict";
+import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get } from "@civicsmith/found-jurisdictions";
 import {
@@ -141,9 +142,8 @@ import {
   startSteps,
   restingReader as stepsResting,
 } from "../../contract.ts";
-import { keepTime, START, timeless } from "./time.ts";
 
-export * from "./time.ts";
+export * from "@civicsmith/clock";
 export type { CasesEnv };
 
 export function value<T>(
@@ -766,7 +766,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       time,
       money,
       jurisdiction,
-      contribute,
       cover: () => null,
       clock,
     }),

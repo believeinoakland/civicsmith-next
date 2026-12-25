@@ -1,7 +1,7 @@
 // What every act and read of organisations shares: who may act, who sees members' ties, the hypothesis check, and the
 // one transaction each act writes in.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Transaction, transact } from "@civicsmith/kernel-store";
 import { PRODUCED_BY } from "./declare.ts";
 import { refuse } from "./outcome.ts";
@@ -40,11 +40,11 @@ export function joined(state: OrgState, ctx: CallContext, project: string): bool
 export function hypothesisIn(
   state: OrgState,
   value: unknown,
-): Outcome<true, "hypotheses_unreadable" | "hypothesis_cited", { readonly hypothesis?: string }> {
+): Outcome<true, "hypotheses_unreadable" | "hypothesis_cited", OffendingItems> {
   const test = state.slots.hypothesis;
   if (test === null) return refuse("hypotheses_unreadable");
   const named = stringsIn(value).find((one) => test(one as Id<string>));
-  return named === undefined ? { ok: true, value: true } : refuse("hypothesis_cited", { hypothesis: named });
+  return named === undefined ? { ok: true, value: true } : refuse("hypothesis_cited", { items: [named as Id<string>] });
 }
 
 /** Runs the work as one transaction in organisations' scope, attributed to the caller. */

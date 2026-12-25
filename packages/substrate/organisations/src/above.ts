@@ -3,7 +3,7 @@
 // what a line is seen by.
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import { ENTITY_ID, type EntityId, type Page } from "@civicsmith/substrate-entities";
 import type { LineKind, LineSeenBy, LinesConcerning, Organisations, SectorHeld } from "../contract.ts";
 import { bare, entityAt, isTie, lineRow, linesAt, linesMarkOf, lineView, seenBy } from "./lines.ts";
@@ -73,10 +73,14 @@ export function lineSeenBy(organisations: Organisations, line: Id<string>): Line
   const state = OrgState.of(organisations).serve();
   const row = lineRow(state, line);
   if (row !== null) return isTie(row) ? null : { held: true, purged: false, ...seenBy(row) };
-  const [kept] = state.rows(sql`SELECT cited, events FROM ${LINE_REMOVED} WHERE line = ${line}`);
-  if (kept === undefined) return null;
+  const [kept] = state.rows(sql`SELECT * FROM ${LINE_REMOVED} WHERE line = ${line}`);
+  return kept === undefined ? null : seenByRemoved(state, kept);
+}
+
+/** What a line since expunged was seen by, from what was kept of it. */
+export function seenByRemoved(state: OrgState, kept: Row): LineSeenBy {
   const documents = state
-    .rows(sql`SELECT document FROM ${LINE_REMOVED_DOCUMENT} WHERE line = ${line}`)
+    .rows(sql`SELECT document FROM ${LINE_REMOVED_DOCUMENT} WHERE line = ${text(kept.line)}`)
     .map((one) => text(one.document) as Id<string>);
   return { held: false, purged: documents.length < Number(kept.cited), documents, events: json(kept.events) };
 }

@@ -102,6 +102,7 @@ export const Cases = casesObject({
       otherOrigins: [],
       asksPassword: false,
       unprotected: false,
+      archivedAt: null,
       made: { retrievedFrom: PAGE, onBehalfOf: "ann", directedBy: { directed: "none" }, signedInAs: null },
     });
     assert.deepEqual(
@@ -117,7 +118,7 @@ export const Cases = casesObject({
         },
         { address: parts[1].url, addressSha256: null, kind: "image", outcome: "failed", status: null, bytes: null },
         { address: parts[2].url, addressSha256: null, kind: "fetch", outcome: "still_open", status: 200, bytes: null },
-      ],
+      ].map((load) => ({ ...load, archivedAt: null })),
     );
     // It rides the visit: only the page's own fetch was admitted, and a rendering is no attempt.
     assert.equal(attemptsAfter(w.fetching, null, 9).attempts.length, 1);
@@ -522,6 +523,55 @@ export const Cases = casesObject({
     w.net.on(order.address, { status: 503 });
     refusedWith((await render(w, visit, order)).answer, "source_refused", { reason: "unavailable" });
     refusedWith((await render(w, visit, order)).answer, "host_held", { why: "cooling_off" });
+  },
+
+  // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+  "what an archived page loads, and moves itself to, has the instant of its own copy, or none": async (state) => {
+    const { w } = await begun(state);
+    const WEB = "https://web.archive.org/web";
+    const [original, next] = ["http://records.example.gov/old", "http://records.example.gov/next"];
+    const order = named(`${WEB}/20200102030405id_/${original}`);
+    const copy = (memento: string): Page => ({ headers: { "memento-datetime": memento }, body: "<p>old" });
+    w.net.on(order.address, copy("Thu, 02 Jan 2020 03:04:05 GMT"));
+    const own = `${WEB}/20210203040506id_/${next}`;
+    w.net.on(`${WEB}/20200102030405id_/${next}`, { status: 302, headers: { location: own } });
+    w.net.on(own, copy("Wed, 03 Feb 2021 04:05:06 GMT"));
+    const rows = "https://data.example.org/rows";
+    w.net.on(`${WEB}/20200102030405id_/${rows}`, {
+      status: 302,
+      headers: { location: `${WEB}/20200301000000id_/${rows}` },
+    });
+    const [plain, gone] = ["https://data.example.org/plain", "https://data.example.org/gone"];
+    const lost = `${WEB}/20200302000000id_/${gone}`;
+    w.net.on(`${WEB}/20200102030405id_/${gone}`, { status: 302, headers: { location: lost } });
+    w.net.on(lost, "unreachable");
+    const refused = "https://data.example.org/refused";
+    const unheld = `${WEB}/20190101000000id_/${refused}`;
+    w.net.on(`${WEB}/20200102030405id_/${refused}`, { status: 302, headers: { location: unheld } });
+    w.net.on(unheld, { status: 404 });
+    const parts = [rows, plain, gone, refused].map((url) => ({ url }));
+    w.team.shown.set(original, { parts, movesTo: next });
+    const visit = await visited(w, order);
+    const { answer, loads } = await render(w, visit, order);
+    assert.deepEqual(
+      loads.map(({ address, status, archivedAt }) => [address, status, archivedAt]),
+      [
+        [rows, 200, "2020-03-01T00:00:00Z"],
+        [plain, 200, null],
+        [gone, null, null],
+        [refused, 404, null],
+      ],
+    );
+    const page = value(answer);
+    assert.deepEqual([page.servedFrom, page.archivedAt], [own, "2021-02-03T04:05:06Z"]);
+
+    // Loaded side by side, a redirect could be of either.
+    w.team.shown.set(original, { parts: parts.slice(0, 2), together: true });
+    const beside = await render(w, visit, order);
+    assert.deepEqual(
+      beside.loads.map(({ archivedAt }) => archivedAt),
+      [null, null],
+    );
   },
 
   // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in

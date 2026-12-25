@@ -710,4 +710,16 @@ export const ITEMS = {
       from_member: "The key is registered to {member}.",
     },
   },
+  own_tie_matched: {
+    name: "A member's tie to something a project concerns",
+    says: {
+      own_tie_matched: "{member} declared a tie to {entity}, which this project concerns.",
+      tie_and_project:
+        "Declared ties to {entity}: {ties}. The project has been told of {told}. By kind: positions {holds}, memberships {belongs_to}, schools {educated_at}, credentials {credentialed_by}, interests owned {owns_interest_in}, acting for it {acts_for}, relatives {related_to}, associates {associate_of}.",
+      matched_subject:
+        "The project concerns it by name, and {paid} of its figures name it as paid. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
+      matched_vendor:
+        "Figures of the project that name it as paid: {paid}. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
+    },
+  },
 } satisfies Readonly<Record<string, ItemKindWords>>;

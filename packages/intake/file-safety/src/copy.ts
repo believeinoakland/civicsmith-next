@@ -18,14 +18,14 @@ import type {
   ScanPending,
   ToolsChanged,
 } from "../contract.ts";
-import { markAltered } from "./altered.ts";
+import { markAltered } from "./arrivals.ts";
 import { REBUILDING } from "./asked.ts";
 import { type Claimed, claimDue } from "./claims.ts";
 import { askRefused, callWhy, toolNotes } from "./deeper.ts";
 import { derivedPieces, putWhole, wholeOf } from "./derived.ts";
 import { askedFile, type FileRow, limitedTo, ownSession, rowOf, targetOf } from "./files.ts";
 import { isUnchecked, judged } from "./judge.ts";
-import { type Noted, note, noteRow, noteShown } from "./notes.ts";
+import { lookBegun, type Noted, note, noteRow, noteShown } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
 import { count, digestOf, runIn, type SafetyState } from "./state.ts";
 import { COPY } from "./tables.ts";
@@ -207,9 +207,11 @@ async function rebuild(
   file: FileRow,
   asReceiver: boolean,
 ): Promise<Rebuilt | { readonly why: NotMadeWhy; readonly again: boolean }> {
-  const answer = await sendTo(state, ctx, id, file.document, asReceiver, (tool) =>
-    state.scanner.rebuild({ target: targetOf(state, file), tool }),
-  );
+  let begun = 0;
+  const answer = await sendTo(state, ctx, id, file.document, asReceiver, (tool) => {
+    begun = lookBegun(state, file);
+    return state.scanner.rebuild({ target: targetOf(state, file), tool });
+  });
   if (!answer.sent) {
     if (answer.why === "not_ready") return { why: "service-unreachable", again: true };
     // One whose budget is spent is used for nothing until the next month, as one that is off is.
@@ -221,7 +223,7 @@ async function rebuild(
     const why = callWhy(got.code);
     if (why === "too_large" || why === "file_unreadable") return { why, again: why === "file_unreadable" };
     if (why === "file_altered") {
-      markAltered(state, ctx, file);
+      markAltered(state, ctx, file, begun);
       return { why: "file_unreadable", again: false };
     }
     return { why: why as NotMadeWhy, again: why === "service-unreachable" || why === "time-limit" };
@@ -374,6 +376,9 @@ export async function safeCopyBytes(
   if (isFresh(held)) return open(held);
   // canon:a6888d — When the original of a file opens
   const scan = await state.within(`copy ${Number(held.copy_no)}`, OPENING_MS, () => rescan(state, ctx, held, false));
+  // It may have been expunged, or taken from the caller's sight, while it was scanned.
+  const still = askedFile(state, ctx, asked);
+  if (!still.ok) return still;
   if (scan.late) return refuse("scan_pending");
   const now = copyRow(state, row);
   if (now?.state !== "made") return refuse("not_made");

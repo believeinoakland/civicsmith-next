@@ -102,6 +102,9 @@
     },
     {
       "path": "../../../../../tools/world-sources"
+    },
+    {
+      "path": "../../../../../tools/clock"
     }
   ]
 }

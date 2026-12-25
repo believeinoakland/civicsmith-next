@@ -246,7 +246,6 @@ export async function fullWorld(
       ...shared(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS),
       time,
       money,
-      contribute: () => true,
       cover: () => null,
     }),
   );

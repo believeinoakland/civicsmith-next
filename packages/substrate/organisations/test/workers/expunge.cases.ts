@@ -2,7 +2,20 @@
 import assert from "node:assert/strict";
 import { purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { declareTie, expunge, type Line, lineSeenBy, linesOf, readLine } from "../../contract.ts";
+import {
+  acceptOrganisationsProposal,
+  declareTie,
+  expunge,
+  type Line,
+  lineSeenBy,
+  linesExpungedUnderHold,
+  linesOf,
+  linesRemovedOf,
+  proposeToOrganisations,
+  type RemovedForGood,
+  readLine,
+  withdrawLine,
+} from "../../contract.ts";
 import {
   act,
   document,
@@ -56,6 +69,31 @@ export const Cases = casesObject({
     assert.deepEqual((await looked<unknown, Page<Line>, string>(w, linesOf, of)).items, []);
   },
 
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+  "expunging a line taken up from a proposal leaves nothing it said in what was proposed": async (s) => {
+    const w = await world(s);
+    const [from, to] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
+    const line = { kind: "holds", from, to, role: null, capacity: "elected", passage: onPage(document(w)) };
+    const proposals = () => {
+      const [table] = s.storage.sql
+        .exec(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%organisations%\\_proposal' ESCAPE '\\'",
+        )
+        .toArray();
+      return s.storage.sql
+        .exec(`SELECT id FROM "${table?.name}" ORDER BY seq`)
+        .toArray()
+        .map(({ id }) => id);
+    };
+    const propose = () => looked(w, proposeToOrganisations, { request: null, proposal: { line } }, w.ctx.assistant);
+    const [{ proposal }, open] = [await propose(), await propose()];
+    const { made } = await wrote(w, acceptOrganisationsProposal, { proposal, taken: { uptake: "as_proposed" } });
+    assert.deepEqual(proposals(), [proposal, open.proposal]);
+    await wrote(w, expunge, { item: { line: made }, ground: { ground: "unlawful_to_hold" } });
+    assert.deepEqual(proposals(), [open.proposal]);
+  },
+
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "while any hold stands, or it cannot be told, no line is expunged as confidential, and under an order it is": async (
     s,
@@ -98,4 +136,88 @@ export const Cases = casesObject({
     value(await purge(w.database, TEAM, { form: "bundle", bundle: doc as never }));
     assert.deepEqual(of(id), { held: false, purged: true, documents: [], events: [event.id] });
   },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  "that a line was removed is told of the entity it led from, to whoever might see it, a page at a time, and of a tie never":
+    async (s) => {
+      const w = await world(s);
+      const { pat, office, id: first } = await post(w);
+      const under = async (doc: string) => line(w, pat, office, { basis: { passage: onPage(doc) } });
+      const [limited, open] = [document(w, true), document(w)];
+      const event = await hiddenEvent(w, "appointment", "2020-01-01");
+      const valid = { valid: { from: { event: event.id, edge: "start" }, to: null, precision: "day" } };
+      const lines = [first, await under(limited), await line(w, pat, office, { valid }), await under(open)];
+      await wrote(w, withdrawLine, { line: first, reason: "Misread." });
+      const tie = { entity: pat, kind: "associate_of", capacity: null, note: "A friend.", attribution: "team" };
+      lines.push((await wrote(w, declareTie, tie)).line);
+      const grounds = [
+        { ground: "court_order", order: "Order 14" },
+        { ground: "unlawful_to_hold" },
+        { ground: "confidential" },
+        { ground: "lawful_demand", demandKind: "records_subpoena", demand: "No. 5" },
+        { ground: "unlawful_to_hold" },
+      ];
+      for (const [i, one] of lines.entries()) {
+        w.clock.advance(1000);
+        await wrote(w, expunge, { item: { line: one }, ground: grounds[i] });
+      }
+      const page = (entity: string, after: string | null, limit: number, ctx = w.ctx.ann) =>
+        looked<unknown, Page<RemovedForGood>, string>(w, linesRemovedOf, { entity, after, limit }, ctx);
+      const told = async (ctx = w.ctx.ann) =>
+        (await page(pat, null, 10, ctx)).items.map(({ ground, named }) => [ground, named]);
+      const [demand, confidential, unlawful, order] = [
+        ["lawful_demand", "records_subpoena"],
+        ["confidential", null],
+        ["unlawful_to_hold", null],
+        ["court_order", "Order 14"],
+      ];
+      assert.deepEqual(await told(), [demand, confidential, unlawful, order]);
+      assert.deepEqual(await told(w.ctx.bo), [demand, order], "none that Bo might not have seen");
+      const begun = await page(pat, null, 1);
+      assert.deepEqual(Object.keys(begun.items[0] ?? {}).sort(), ["at", "by", "ground", "named", "what"]);
+      const rest = await page(pat, begun.next, 3);
+      assert.deepEqual(
+        [rest.items.map(({ ground }) => ground), rest.next],
+        [["confidential", "unlawful_to_hold", "court_order"], null],
+      );
+      const hidden = (await page(pat, begun.next, 1)).next;
+      refusedWith(
+        await act(w, linesRemovedOf, { entity: pat, after: hidden, limit: 1 }, w.ctx.bo),
+        "position_malformed",
+        "one that Bo is not told of",
+      );
+      assert.deepEqual(await page(office, null, 10), { items: [], next: null }, "where the lines led, nothing is told");
+      value(await purge(w.database, TEAM, { form: "bundle", bundle: open as never }));
+      assert.deepEqual(await told(w.ctx.admin), [confidential, unlawful, order], "seen by one purged since");
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "an expunging that went on under a hold, or while none could be asked, is told once and in order, a tie's as any":
+    async (s) => {
+      const standing = { now: false as boolean | null };
+      const w = await world(s, { holds: async () => standing.now });
+      const { pat, office, id } = await post(w);
+      const lines = [id, await line(w, pat, office), await line(w, pat, office)];
+      await wrote(w, withdrawLine, { line: id, reason: "Misread." });
+      const mine = { entity: office, kind: "holds", capacity: "employee", note: "Mine.", attribution: "team" };
+      lines.push((await wrote(w, declareTie, mine)).line);
+      for (const [i, now] of [true, false, null, true].entries()) {
+        standing.now = now;
+        await wrote(w, expunge, { item: { line: lines[i] }, ground: { ground: "unlawful_to_hold" } });
+      }
+      const all = linesExpungedUnderHold(w.organisations, null, 1000);
+      assert.deepEqual(
+        all.expunged.map(({ ground, by, hold }) => [ground, by, hold]),
+        ["in_place", "unknown", "in_place"].map((hold) => ["unlawful_to_hold", "ann", hold]),
+      );
+      const paged = [];
+      for (let after = linesExpungedUnderHold(w.organisations, null, 1); after.expunged.length > 0; ) {
+        paged.push(...after.expunged);
+        after = linesExpungedUnderHold(w.organisations, after.next, 1);
+      }
+      assert.deepEqual(paged, all.expunged);
+      assert.deepEqual(linesExpungedUnderHold(w.organisations, all.next, 5), { expunged: [], next: all.next });
+    },
 });

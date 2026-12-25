@@ -1,5 +1,7 @@
 // The team's browser as the cases know it: it answers the contract of `fleet/browser` over the cases' own internet,
 // asking about each request as the real one does, and keeps what each member is remembered by in memory.
+
+import type { TestClock } from "@civicsmith/clock";
 import {
   type Browser,
   browserNotices,
@@ -20,7 +22,6 @@ import {
 import type { Header } from "@civicsmith/intake-fetch";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { headerIn, type Internet, type Page } from "./internet.ts";
-import type { TestClock } from "./time.ts";
 
 /** One thing a page loads as it renders. */
 export type Part = { readonly url: string; readonly kind?: string; readonly open?: true };
