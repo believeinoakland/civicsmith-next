@@ -12,6 +12,7 @@ import {
   type AuthorityRaised,
   authoritiesDetermined,
   authoritiesHeld,
+  authoritiesRecorded,
   type DeterminedPosition,
   type RaisedPosition,
   undeterminedRaised,
@@ -254,10 +255,19 @@ const authorityTasks = (state: State, document: string): readonly Task[] =>
     state,
     sql`SELECT * FROM ${TASK} WHERE subject = ${document} AND kind = 'authority_undetermined' AND closed IS NULL ORDER BY n`,
   );
-/** Who resolved a task and when, as its history says, where nothing happened to it since. */
+/** Who resolved a task and when, where it was not raised again since: as its history says or, where the document came in
+ *  again before that was written, as provenance recorded the authority, by a member or at a receipt. */
 function resolvedLast(state: State, task: Task): Omit<Ended, "undecided"> | null {
-  const last = historyOf(state, task).at(-1);
-  return last?.did === "resolved" && last.by !== null ? { by: last.by, at: last.at } : null;
+  const history = historyOf(state, task);
+  const last = history.at(-1);
+  if (last?.did === "resolved" && last.by !== null) return { by: last.by, at: last.at };
+  const raised = history.findLast(({ did }) => did === "made" || did === "raised_again");
+  if (raised === undefined || task.capture === null) return null;
+  const document = task.subject.id as Id<string>;
+  const found = authoritiesRecorded(state.given.provenance, { document, capture: task.capture as Sha256Hex }).findLast(
+    ({ status, at }) => status === "determined" && at >= raised.at,
+  );
+  return found === undefined ? null : { by: found.by, at: found.at };
 }
 /** Adds what members determined since to the histories of the tasks it resolved, each once, and answers how many
  *  documents it read. */
@@ -307,7 +317,7 @@ function deal(state: State, tx: Transaction, ctx: CallContext, raised: Raised, c
       write(state, tx, { task, subject: document }, { did: "raised_again" });
       return;
     }
-    // One that a member resolved stays so, whatever provenance says of the document now; another is due.
+    // One that was resolved stays so, whatever provenance says of the document now; another is due.
     close(state, tx, task, "resolved", resolved.by, resolved.at);
   }
   const { to, how } = route(state, document, project, citing);

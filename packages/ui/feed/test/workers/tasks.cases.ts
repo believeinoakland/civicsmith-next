@@ -166,6 +166,23 @@ export const Cases = casesObject({
     assert.equal((await w.done("bo", whatIAnswered, { after: null, limit: 5 })).answered.length, 1);
   },
 
+  // canon:pzk1wd — Resolution is attributed and visible, never a deletion
+  "a document that comes in again before the feed has heard who determined it leaves its task resolved by them": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document, bytes } = await bring(w, "The lease.\n");
+    const task = await theTask(w, "ann");
+    const outcome = { status: "determined", issuer: "City Clerk" } as const;
+    await w.done("bo", determineAuthority, { capture: sha256(bytes), document, outcome });
+    w.clock.advance(1);
+    await comesAgain(w, "The lease.\n", document);
+    const { open, history } = await w.done("ann", readTask, { task });
+    assert.deepEqual([open, history.at(-1)?.did, history.at(-1)?.by], [false, "resolved", "bo"]);
+    assert.notEqual(await theTask(w, "ann"), task);
+  },
+
   // canon:xpv23x — Who may forward, decide or resolve a task
   // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
   // canon:gh4jxr — No answer about tasks names a document the viewer may not see, and no count reveals one

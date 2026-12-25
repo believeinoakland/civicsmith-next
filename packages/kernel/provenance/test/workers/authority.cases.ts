@@ -7,6 +7,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   authoritiesDetermined,
   authoritiesHeld,
+  authoritiesRecorded,
   awaitingDetermination,
   type CorroboratingEdge,
   determineAuthority,
@@ -59,6 +60,13 @@ export const Cases = casesObject({
     const { documents, next } = authoritiesDetermined(w.provenance, null, 10);
     assert.deepEqual(documents, [document]);
     assert.deepEqual(authoritiesDetermined(w.provenance, next, 10), { documents: [], next });
+    assert.deepEqual(
+      authoritiesRecorded(w.provenance, { document, capture: bytes }).map(({ status, by }) => [status, by]),
+      [
+        ["undetermined", SYSTEM],
+        ["determined", w.ctx.ann.caller],
+      ],
+    );
   },
 
   // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine

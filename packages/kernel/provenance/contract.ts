@@ -34,6 +34,7 @@ import { isCutBack as isCutBackImpl } from "./src/address.ts";
 import {
   authoritiesDetermined as authoritiesDeterminedImpl,
   authoritiesHeld as authoritiesHeldImpl,
+  authoritiesRecorded as authoritiesRecordedImpl,
 } from "./src/authorities.ts";
 import { isCopyStated as isCopyStatedImpl } from "./src/chain.ts";
 import { captureUnstated as captureUnstatedImpl } from "./src/checks.ts";
@@ -921,6 +922,17 @@ export const authoritiesHeld: (
   provenance: Provenance,
   documents: readonly { readonly document: Id<string>; readonly capture: Sha256Hex }[],
 ) => readonly (ContentAuthority | null)[] = authoritiesHeldImpl;
+
+/** Takes provenance's handle and a document with a capture it holds, and returns every content authority recorded of it,
+ *  oldest first: each receipt's, and after it those that members determined before the next one. Each says who recorded
+ *  it and when. It is for the package that keeps the task of determining one, which has to tell who did it even where
+ *  the document came in again since. Internal: it applies no sight. */
+// canon:pzk1wd — Resolution is attributed and visible, never a deletion
+// canon:svqks2 — Content authority is determined or undetermined, with a dated basis
+export const authoritiesRecorded: (
+  provenance: Provenance,
+  of: { readonly document: Id<string>; readonly capture: Sha256Hex },
+) => readonly ContentAuthority[] = authoritiesRecordedImpl;
 
 /** A position in the feed of members' determinations, opaque, and read back only by `authoritiesDetermined`. */
 export type DeterminedPosition = Branded<number, "DeterminedPosition">;

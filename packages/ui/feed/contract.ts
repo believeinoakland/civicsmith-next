@@ -202,8 +202,8 @@ export type FeedStart = {
 export type FeedConsumer =
   /** Makes a task of each undetermined authority provenance raised, and routes it; a document raised again while its
    *  task is open adds a line to that task's history, and one whose task was resolved gets another. Adds to a task's
-   *  history that a member determined the authority. What can't be made stays to be tried again, at longest after an
-   *  hour, and is never dropped. */
+   *  history who determined the authority, also where the document came in again before that was heard. What can't be
+   *  made stays to be tried again, at longest after an hour, and is never dropped. */
   // canon:q9dbj2 — A capture whose authority is undetermined creates a task automatically, at the moment of capture, through a queue
   // canon:02530w — The capture path only queues a message; a separate consumer is the only writer of tasks
   // canon:1f3vh2 — Queueing is idempotent on the document and the kind of task
