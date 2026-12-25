@@ -33,7 +33,18 @@ Rules a change must keep:
 
 ## How it is built
 
-Not written yet. The declaration, the bounds and the readings stand in `src/declare.ts`, `src/tables.ts` and `src/readings.ts`, and no table does. Every other item is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
+- `src/state.ts`: in its head, what goes through several states here and which one place answers each fact. Below, how a member's own act on a question goes (`actOn`), and how a question is written by one (`written`).
+- `src/states.ts`: `ACTS`, what each act asks of `writeHeld`: whether it takes `seen` and a reason, what it gives, and which refusals a member can meet by it. Any other refusal is a defect and throws.
+- `src/tables.ts`: the storage, and why each table is one.
+- `src/asking.ts`: asking, surfacing, taking up, rewording, tying and opening, and the persons a question names.
+- `src/ageing.ts`: `inquiry-ageing`. Nothing is kept of what waits: it is worked out from the questions held, beginning with the longest surfaced, and one whose wait is over but which can't be deferred is written down in `passed_over`, so that it isn't tried at every firing. The reason it gives is the code `no_member_acted`, with nobody as the author.
+- `src/declare.ts`, `src/start.ts`, `src/readings.ts`, `src/values.ts`: as they are named.
+
+An act asks nothing of a question's state itself: `writeHeld` judges that. A question in an earlier form refuses every act as that, whatever else would refuse it (`actOn`).
+
+A run over a question that is limited to a project counts as one over that project, so that what is surfaced from a private question stays where that is.
+
+Not written yet: setting aside and reopening, waits, drawings, the items, what the packages above read, the order of work, and `inquiryRebuild`. Each is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
 
 ## Dependencies
 
