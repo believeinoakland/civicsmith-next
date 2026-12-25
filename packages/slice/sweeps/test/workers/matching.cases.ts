@@ -3,28 +3,12 @@
 import assert from "node:assert/strict";
 import { stopAct, takeOverAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  changeSweep,
-  ratifySweep,
-  type Sweep,
-  type SweepFields,
-  type SweepRun,
-  sweepRuns,
-  sweeps,
-} from "../../contract.ts";
-import { draft } from "./acts.ts";
-import { DAY, HOUR, linksPage, page, SITE, sweep, type World, world } from "./support.ts";
+import { changeSweep, ratifySweep } from "../../contract.ts";
+import { inForce, now, runs } from "./acts.ts";
+import { DAY, HOUR, linksPage, SITE, sweep, type World, world } from "./support.ts";
 
 const LIST = `${SITE}/council/list`;
 const at = (name: string) => `${SITE}/council/${name}`;
-const inForce = async (w: World, given: Partial<SweepFields> = {}): Promise<Sweep> => {
-  const { sweep: name, version } = await draft(w, "bo", given);
-  return await w.done("ann", ratifySweep, { sweep: name, version });
-};
-const runs = async (w: World, name: string): Promise<readonly SweepRun[]> =>
-  (await w.done("ann", sweepRuns, { sweep: name, after: null, limit: 50 })).items;
-const now = async (w: World, name: string): Promise<Sweep> =>
-  (await w.done("ann", sweeps, page())).items.find((one) => one.sweep === name) ?? assert.fail("it is not listed");
 const list = (w: World, ...names: readonly string[]): void =>
   void w.pages.set(LIST, { type: "text/html", body: linksPage(...names.map((name) => [at(name), name] as const)) });
 const file = (w: World, name: string): void =>
@@ -63,7 +47,7 @@ export const Cases = casesObject({
     const { sweep: name } = await inForce(w, { pages: [LIST, at("more"), at("last")] });
     await w.pass(HOUR);
     w.pages.set(at("b.txt"), { status: 403 });
-    const table = "corpus__slice_operations__";
+    const table = "corpus__slice_sweeps__";
     const { sql } = w.state.storage;
     for (let n = 1; n < 4; n += 1) {
       await w.pass(DAY);
@@ -179,7 +163,7 @@ export const Cases = casesObject({
     const goes = new Set<number>();
     for (let n = 0; n < 60; n += 1) {
       await w.fire();
-      const [row] = w.state.storage.sql.exec("SELECT matched FROM corpus__slice_operations__run_page").toArray();
+      const [row] = w.state.storage.sql.exec("SELECT matched FROM corpus__slice_sweeps__run_page").toArray();
       goes.add(Number(row?.matched ?? 0));
       if ((await runs(w, name))[0]?.ended != null) break;
       w.clock.advance(1);
@@ -187,5 +171,24 @@ export const Cases = casesObject({
     const [run] = await runs(w, name);
     assert.deepEqual([run?.links, run?.matched, run?.filed, run?.pages[0]?.links], [count + 1, 1, 1, count + 1]);
     assert.ok(goes.size > 2, `it was matched up to ${[...goes].join(", ")}`);
+  },
+  // canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+  "a page that is gone was gone since the first run that said so, though one between could not tell": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    list(w);
+    w.pages.set(at("more"), { status: 404 });
+    const { sweep: name } = await inForce(w, { pages: [LIST, at("more")] });
+    await w.settle();
+    w.pages.set(at("more"), { status: 403 });
+    await w.pass(DAY);
+    w.pages.set(at("more"), { status: 404 });
+    await w.pass(DAY);
+    const [last, between, first] = (await runs(w, name)).map(({ pages }) => pages[1]?.found);
+    assert.ok(first?.found === "removed" && !first.confirmed);
+    assert.equal(between?.found, "refused");
+    assert.deepEqual(last, { ...first, confirmed: true });
   },
 });

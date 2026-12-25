@@ -2013,6 +2013,10 @@ export const REFUSALS = {
   state_unknown: ["That is not one of the outcomes a search can have.", "Choose one of those offered."],
   act_ended: ["The last day of this has passed.", "Set a later last day, or none, to go on."],
   act_moved_on: ["This has changed since you read it.", "Read it again as it now stands, then decide."],
+  other_project: [
+    "The proposal is for another project, or for the whole team.",
+    "Take it up for what it was made for. For another project, set up one of your own there.",
+  ],
   act_standing: [
     "This is already so, or has moved past the point where that can be done.",
     "Open it to see where it stands.",

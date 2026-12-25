@@ -1,5 +1,5 @@
-// Operations' tables, in the corpus: what a watch, a named request or a sweep adds to its act, of which where it stands
-// is `slice/standing-acts`'; its looks and its runs; and the proposals. No table keeps a word of a captured document.
+// Operations' tables, in the corpus: what a watch or a named request adds to its act, of which where it stands is
+// `slice/standing-acts`'; its looks; and what is news. No table keeps a word of a captured document.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -88,80 +88,7 @@ export const NEWS = table(
   ]),
 );
 
-/** Since when each sweep is held at its ceiling, `null` while it is not. */
-// canon:4r17eb — A sweep at or over its backlog ceiling is held, and an unreadable backlog counts as over it
-export const SWEEP = table(
-  "sweep",
-  "mutable",
-  ["sweep"],
-  "sweep",
-  "exported",
-  created((t) => [sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, sweep TEXT NOT NULL UNIQUE, held_since TEXT)`]),
-);
-
-/** Each run of a sweep. `turn` is whose turn of its sweep it is, as JSON; `check_ms`, when what waits in it is looked at again, and `fetch_ms` from when it has
- *  something to fetch or to match, `null` where all it has waits. */
-// canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
-export const RUN = table(
-  "run",
-  "mutable",
-  ["sweep", "n"],
-  "sweep",
-  "exported",
-  created((t) => [
-    sql`CREATE TABLE ${t} (sweep TEXT NOT NULL, n INTEGER NOT NULL, began TEXT NOT NULL, as_member TEXT NOT NULL, version TEXT NOT NULL, turn TEXT NOT NULL, links INTEGER NOT NULL DEFAULT 0, cut_links INTEGER NOT NULL DEFAULT 0, matched INTEGER NOT NULL DEFAULT 0, asked INTEGER NOT NULL DEFAULT 0, ended TEXT, cut TEXT, anomaly TEXT, fetch_ms INTEGER, check_ms INTEGER, PRIMARY KEY (sweep, n))`,
-    sql`CREATE INDEX ${t}_open ON ${t} (ended, fetch_ms)`,
-  ]),
-);
-
-/** Each listing page of a run: what looking at it found and by which route, whether its links were read, and how many
- *  of them were matched so far, a long list being matched over several goes. */
-export const RUN_PAGE = table(
-  "run_page",
-  "mutable",
-  ["sweep", "n", "place"],
-  "sweep",
-  "exported",
-  created((t) => [
-    sql`CREATE TABLE ${t} (sweep TEXT NOT NULL, n INTEGER NOT NULL, place INTEGER NOT NULL, address TEXT NOT NULL, moved_to TEXT, found TEXT, word TEXT, route TEXT, document TEXT, read TEXT NOT NULL, links INTEGER NOT NULL DEFAULT 0, matched INTEGER NOT NULL DEFAULT 0, asked_ms INTEGER, PRIMARY KEY (sweep, n, place))`,
-    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-  ]),
-);
-
-/** Each link of a run that matched: `todo`, `asking`, `waiting` for its capture, `fetched` or `skipped`. */
-// canon:1g9bz7 — What a sweep's run does
-export const RUN_LINK = table(
-  "run_link",
-  "mutable",
-  ["sweep", "n", "place"],
-  "sweep",
-  "exported",
-  created((t) => [
-    sql`CREATE TABLE ${t} (sweep TEXT NOT NULL, n INTEGER NOT NULL, place INTEGER NOT NULL, address TEXT NOT NULL, address_key TEXT NOT NULL, page TEXT NOT NULL, state TEXT NOT NULL, why TEXT, moved_to TEXT, found TEXT, filed INTEGER NOT NULL DEFAULT 0, document TEXT, asked_ms INTEGER, PRIMARY KEY (sweep, n, place), UNIQUE (sweep, n, address_key))`,
-    sql`CREATE INDEX ${t}_by_state ON ${t} (sweep, n, state)`,
-    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-  ]),
-);
-
-/** What each sweep knows of every link that ever matched: the order it first met it (`seq`); when it last asked for it;
- *  whether it filed it, and the document while that is held; what the sweep said, as a digest, when its file was of a
- *  format it doesn't take; and how many times in a row it could not be had, since when, our own holds not counted. */
-// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
-export const SWEPT = table(
-  "swept",
-  "mutable",
-  ["sweep", "address_key"],
-  "sweep",
-  "exported",
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, sweep TEXT NOT NULL, address_key TEXT NOT NULL, asked_ms INTEGER, filed INTEGER NOT NULL DEFAULT 0, document TEXT, refused_fields TEXT, failed INTEGER NOT NULL DEFAULT 0, failed_ms INTEGER, UNIQUE (sweep, address_key))`,
-    sql`CREATE INDEX ${t}_filed ON ${t} (sweep, filed)`,
-    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-  ]),
-);
-
-/** The captures begun and not done, each for the look or the link it was asked for. `turn` is whose turn a look's was,
- *  and `served` how the copy came, once its end told it, both as JSON. */
+/** The captures begun and not done, each for the look it was asked for. `turn` is whose turn that was, and `served` how the copy came, once its end told it, both as JSON. */
 export const OPEN = table(
   "open",
   "mutable",
@@ -169,22 +96,9 @@ export const OPEN = table(
   "act",
   "never",
   created((t) => [
-    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, act TEXT NOT NULL, place INTEGER NOT NULL, address TEXT NOT NULL, look INTEGER, n INTEGER, by TEXT NOT NULL, because TEXT NOT NULL, turn TEXT, asked_ms INTEGER NOT NULL, until_ms INTEGER, check_ms INTEGER NOT NULL, state TEXT NOT NULL, served TEXT)`,
+    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, act TEXT NOT NULL, place INTEGER NOT NULL, address TEXT NOT NULL, look INTEGER, by TEXT NOT NULL, because TEXT NOT NULL, turn TEXT NOT NULL, asked_ms INTEGER NOT NULL, until_ms INTEGER, check_ms INTEGER NOT NULL, state TEXT NOT NULL, served TEXT)`,
     sql`CREATE INDEX ${t}_by_act ON ${t} (act, place)`,
     sql`CREATE INDEX ${t}_by_check ON ${t} (check_ms)`,
-  ]),
-);
-
-/** Each proposal, apart from the acts: by whom, in which run, and how it was decided. */
-// canon:3c03sk — Proposal
-export const PROPOSAL = table(
-  "proposal",
-  "mutable",
-  ["id"],
-  "project",
-  "never",
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, run TEXT, project TEXT, document TEXT, body TEXT NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, act TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
   ]),
 );
 
@@ -215,13 +129,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ADDRESS,
   LOOK,
   NEWS,
-  SWEEP,
-  RUN,
-  RUN_PAGE,
-  RUN_LINK,
-  SWEPT,
   OPEN,
-  PROPOSAL,
   DECLINED,
   REACHED,
 ]);

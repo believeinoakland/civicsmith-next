@@ -5,36 +5,17 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   actsResting,
   checkNow,
-  draftSweep,
   namedRequests,
   newsAfter,
   plantRequest,
-  ratifySweep,
   resumeRequest,
-  sweepRuns,
   takeVersion,
   watchDocument,
   watchedReader,
   watchReader,
 } from "../../contract.ts";
 import { list, looks, plant, watchOf } from "./acts.ts";
-import {
-  DAY,
-  DUES,
-  from,
-  HOUR,
-  HUSH,
-  id,
-  linksPage,
-  MINUTE,
-  page,
-  request,
-  SITE,
-  sweep,
-  TIPS,
-  WEEK,
-  world,
-} from "./support.ts";
+import { DAY, DUES, from, HOUR, HUSH, id, MINUTE, page, request, SITE, TIPS, WEEK, world } from "./support.ts";
 
 const MINUTES = `${SITE}/council/minutes.txt`;
 const TEXT = "The council met on 4 May.\n\nThe fee is 40 dollars.\n";
@@ -91,15 +72,6 @@ export const Cases = casesObject({
         "address_closed",
       );
       assert.equal(await w.refused("ann", watchDocument, { document: other, project: null, ...asked }), "accepted");
-
-      // A sweep passes it over.
-      w.pages.set(`${SITE}/council/list`, { type: "text/html", body: linksPage([MINUTES, "Minutes"]) });
-      const { sweep: name, version } = await w.done("ann", draftSweep, { fields: sweep(), project: TIPS });
-      await w.done("ann", ratifySweep, { sweep: name, version });
-      await w.settle();
-      const [run] = (await w.done("ann", sweepRuns, { sweep: name, after: null, limit: 5 })).items;
-      assert.deepEqual([run?.skipped.address_closed, run?.fetched], [1, []]);
-      assert.ok(!w.asked.slice(made).includes(MINUTES));
 
       // A redirect leads to it no more than an act does.
       w.pages.set(`${SITE}/council/other.txt`, { to: MINUTES });

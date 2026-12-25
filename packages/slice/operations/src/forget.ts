@@ -10,7 +10,7 @@ import { addressKey, closeAddress, haltAct, type StandingAct } from "@civicsmith
 import type { Found } from "../contract.ts";
 import { heldAct, stands } from "./sight.ts";
 import { type OperationsState, plan, runIn } from "./state.ts";
-import { ADDRESS, LOOK, RUN_LINK, RUN_PAGE, SOURCE, SWEPT } from "./tables.ts";
+import { ADDRESS, LOOK, SOURCE } from "./tables.ts";
 import { textOrNull, written } from "./values.ts";
 
 /** Why such an act stopped, as its history and the item of it say. */
@@ -43,9 +43,6 @@ function letGo(state: OperationsState, tx: Transaction, document: string): void 
     const held = heldAct(state, String(act));
     if (held !== null) plan(state, tx, held);
   }
-  runIn(tx, sql`UPDATE ${RUN_PAGE} SET document = NULL WHERE document = ${document}`);
-  runIn(tx, sql`UPDATE ${RUN_LINK} SET document = NULL WHERE document = ${document}`);
-  runIn(tx, sql`UPDATE ${SWEPT} SET document = NULL WHERE document = ${document}`);
 }
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

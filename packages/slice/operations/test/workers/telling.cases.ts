@@ -3,25 +3,11 @@
 import assert from "node:assert/strict";
 import { heldDocument } from "@civicsmith/intake-review";
 import { looksUnder } from "@civicsmith/slice-looks";
-import { pauseFetching, takeOverAct } from "@civicsmith/slice-standing-acts";
+import { takeOverAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { checkNow, ratifySweep, setFrequency, takeVersion, watchInvestigation } from "../../contract.ts";
-import { draft, list, looks, plant, watchOf } from "./acts.ts";
-import {
-  type CallerName,
-  DAY,
-  DUES,
-  from,
-  HOUR,
-  HUSH,
-  id,
-  SHELL,
-  SITE,
-  TIPS,
-  WEEK,
-  type World,
-  world,
-} from "./support.ts";
+import { checkNow, setFrequency, takeVersion, watchInvestigation } from "../../contract.ts";
+import { list, looks, plant, watchOf } from "./acts.ts";
+import { type CallerName, DUES, from, HOUR, HUSH, id, SHELL, SITE, TIPS, WEEK, type World, world } from "./support.ts";
 
 const MINUTES = `${SITE}/minutes.txt`;
 const TEXT = "The council met on 4 May.\n\nThe fee is 40 dollars.\n";
@@ -160,44 +146,18 @@ export const Cases = casesObject({
     assert.deepEqual([again?.found.found, again?.route], ["unchanged", "archive"]);
     assert.equal((await w.done("ann", heldDocument, { document: String(copy?.document) })).source, null);
   },
-  // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
-  "each condition of a sweep is told, and what is overdue, but nothing of what is owed while fetching is paused":
-    async (state, env) => {
-      const w = await world(state, env);
-      w.pages.set(`${SITE}/council/list`, { status: 404 });
-      const { sweep, version } = await draft(w, "ann");
-      await w.done("ann", ratifySweep, { sweep, version });
-      await w.settle();
-      const told = await items(w, "bo", "sweep_condition");
-      assert.deepEqual(
-        told.map((one) => [one.subject.id, one.summary.code]),
-        [[sweep, "pages_unreachable"]],
-      );
-      assert.deepEqual(ops(told[0]), ["sweep_runs", "stop_act"]);
-      assert.deepEqual(await items(w, "cy", "sweep_condition"), []);
-      assert.deepEqual(await items(w, "bo", "look_owed"), []);
-      w.clock.advance(3 * DAY);
-      const [owed] = await items(w, "bo", "look_owed");
-      assert.deepEqual([owed?.summary.code, owed?.detail.code], ["sweep", "overdue"]);
-      await w.done("ada", pauseFetching, { reason: null });
-      assert.deepEqual(await items(w, "bo", "look_owed"), []);
-      assert.deepEqual((await w.items("run")).length, 0);
-    },
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
   "the log shows a look only to who may see the act it was made under": async (state, env) => {
     const w = await world(state, env);
     const document = await w.fetched("ann", MINUTES, TEXT);
     const { watch } = await watchOf(w, "sam", document, HUSH);
-    const { sweep, version } = await draft(w, "ann");
-    await w.done("ann", ratifySweep, { sweep, version });
     await w.settle();
-    const seen = async (who: CallerName, kind: "watch" | "sweep", act: string) => {
-      const answer = looksUnder(w.looks, await w.as(who), { kind, act: id(act) }, null, 10);
+    const seen = async (who: CallerName, act: string) => {
+      const answer = looksUnder(w.looks, await w.as(who), { kind: "watch", act: id(act) }, null, 10);
       return answer.ok ? answer.value.items.length : assert.fail(answer.code);
     };
-    assert.deepEqual([await seen("sam", "watch", watch), await seen("ann", "watch", watch)], [1, 0]);
-    assert.deepEqual([await seen("bo", "sweep", sweep), await seen("cy", "sweep", sweep)], [1, 0]);
+    assert.deepEqual([await seen("sam", watch), await seen("ann", watch)], [1, 0]);
     await w.pass(WEEK);
   },
 });

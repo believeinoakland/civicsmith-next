@@ -8,15 +8,13 @@ import {
   changeSweep,
   draftSweep,
   ratifySweep,
-  type Sweep,
-  type SweepFields,
   type SweepRun,
   sweepPassedOver,
   sweepRuns,
   sweeps,
   takeOutOfForce,
 } from "../../contract.ts";
-import { draft } from "./acts.ts";
+import { draft, inForce, now, runs } from "./acts.ts";
 import {
   type CallerName,
   DAY,
@@ -38,14 +36,6 @@ import {
 const LIST = `${SITE}/council/list`;
 const at = (name: string) => `${SITE}/council/${name}`;
 
-const inForce = async (w: World, given: Partial<SweepFields> = {}): Promise<Sweep> => {
-  const { sweep: name, version } = await draft(w, "bo", given);
-  return await w.done("ann", ratifySweep, { sweep: name, version });
-};
-const runs = async (w: World, name: string, who: CallerName = "ann"): Promise<readonly SweepRun[]> =>
-  (await w.done(who, sweepRuns, { sweep: name, after: null, limit: 50 })).items;
-const now = async (w: World, name: string): Promise<Sweep> =>
-  (await w.done("ann", sweeps, page())).items.find((one) => one.sweep === name) ?? assert.fail("it is not listed");
 /** Has the site list documents, each serving a text of its own. */
 const serve = (w: World, ...names: readonly string[]): void => {
   for (const name of names) w.pages.set(at(name), { type: "text/plain", body: `The agenda named ${name}.\n` });
@@ -97,7 +87,7 @@ export const Cases = casesObject({
 
       const ctx = await w.as("scheduler");
       const take = (one: string) =>
-        w.transact((tx) => takeOutOfForce(w.operating, tx, ctx, id(one), "found_wide" as never));
+        w.transact((tx) => takeOutOfForce(w.sweeping, tx, ctx, id(one), "found_wide" as never));
       assert.deepEqual(take(name), { ok: true, value: true });
       assert.deepEqual(take(name), { ok: false, code: "act_standing" });
       assert.deepEqual(take("SWEEP-2026-aaaaaaaaaaaaaaaa"), { ok: false, code: "act_unknown" });

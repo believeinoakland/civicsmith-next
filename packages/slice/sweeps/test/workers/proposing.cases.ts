@@ -1,22 +1,19 @@
 // What is proposed: by the assistant or a member, taken up as a member's own act or set aside; and what a search is told.
 import assert from "node:assert/strict";
 import { readBundle } from "@civicsmith/kernel-record";
+import { changeRequest, looksFor, namedRequests, watches } from "@civicsmith/slice-operations";
 import { actHistory, OPERATIONS_TEAM_TEXTS, stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptStanding,
   askForStanding,
-  changeRequest,
   declineStanding,
-  namedRequests,
   openStandingProposals,
   proposeStanding,
   type StandingProposal,
   sweeps,
-  watches,
 } from "../../contract.ts";
-import { looks } from "./acts.ts";
-import { type CallerName, HUSH, id, page, request, SITE, sweep, TIPS, type World, world } from "./support.ts";
+import { type CallerName, DUES, HUSH, id, page, request, SITE, sweep, TIPS, type World, world } from "./support.ts";
 
 const MINUTES = `${SITE}/minutes.txt`;
 const TEXT = "The council met on 4 May.\n";
@@ -80,7 +77,7 @@ export const Cases = casesObject({
         "proposal_unknown",
       );
       await w.settle();
-      assert.equal((await looks(w, "ann", act))[0]?.found.found, "first");
+      assert.equal((await w.done("ann", looksFor, { act, after: null, limit: 5 })).items[0]?.found.found, "first");
 
       // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
       assert.deepEqual(await textOf(w, act), {
@@ -115,6 +112,8 @@ export const Cases = casesObject({
     const taken = (content: unknown) => ({ proposal, taken: { uptake: "edited", content: content as never } }) as const;
     assert.equal(await w.refused("ann", acceptStanding, taken(asking())), "arguments_malformed");
     assert.equal(await w.refused("ann", acceptStanding, taken({ of: "sweep" })), "arguments_malformed");
+    for (const project of [DUES, HUSH])
+      assert.equal(await w.refused("ann", acceptStanding, taken({ ...proposed, project })), "other_project");
     assert.equal(
       await w.refused("ann", acceptStanding, taken({ ...proposed, fields: sweep({ scope: [] }) })),
       "fields_refused",
@@ -151,6 +150,22 @@ export const Cases = casesObject({
     const again = await w.done("ann", acceptStanding, { proposal: second, taken: { uptake: "as_proposed" } });
     assert.equal(again.act, act);
     assert.equal((await list())[0]?.from?.proposal, first);
+    // The second is kept in the history of the watch that stood.
+    const [entry] = (await w.done("bo", actHistory, { act, after: null, limit: 1 })).items;
+    assert.ok(entry?.did === "changed" && entry.from?.proposal === second);
+  },
+  "a proposal made to the whole team is taken up for the whole team alone": async (state, env) => {
+    const w = await world(state, env);
+    const team = asking({ project: null });
+    const proposal = await propose(w, "run", team);
+    for (const project of [TIPS, HUSH]) {
+      const taken = { uptake: "edited", content: { ...team, project } } as const;
+      assert.equal(await w.refused("ann", acceptStanding, { proposal, taken }), "other_project");
+    }
+    assert.equal((await open(w, "sam")).length, 1);
+    const { act } = await w.done("ann", acceptStanding, { proposal, taken: { uptake: "as_proposed" } });
+    const [made] = (await w.done("sam", actHistory, { act, after: null, limit: 5 })).items;
+    assert.ok(made?.did === "made" && made.from?.proposal === proposal);
   },
   "a proposal is judged as its act would be, and held only from a call that sees its project": async (state, env) => {
     const w = await world(state, env);
@@ -220,6 +235,13 @@ export const Cases = casesObject({
     assert.equal(
       (await w.done("ann", openStandingProposals, { request: null, after: first.next, limit: 5 })).items.length,
       1,
+    );
+  },
+  "no proposal is asked for where no route takes the work": async (state, env) => {
+    const w = await world(state, env, { routeless: true });
+    assert.equal(
+      await w.refused("ann", askForStanding, { of: "request", gather: "The council's minutes.", project: TIPS }),
+      "route_absent",
     );
   },
 });

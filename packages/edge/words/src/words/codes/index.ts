@@ -191,6 +191,7 @@ import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
 import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
+import { sweeps } from "./slice-sweeps.ts";
 import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
@@ -398,6 +399,7 @@ export const VOCABULARIES = {
   "standing-acts.act-entry.did": standingActsActEntryDid,
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
+  sweeps,
   "web-search": webSearch,
   analysis,
   "analysis.lint-kind": analysisLintKind,

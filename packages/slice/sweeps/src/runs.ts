@@ -4,9 +4,10 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { VersionKey } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { Found, LinkFetched, LinkSkipped, ListingRead, RunEnded, SweepRun } from "../contract.ts";
+import type { Found } from "@civicsmith/slice-operations";
+import type { LinkFetched, LinkSkipped, ListingRead, RunEnded, SweepRun } from "../contract.ts";
 import { seesDocument } from "./sight.ts";
-import type { OperationsState } from "./state.ts";
+import type { SweepsState } from "./state.ts";
 import { RUN, RUN_LINK, RUN_PAGE } from "./tables.ts";
 import { isSet, json, jsonOrNull, textOrNull, YIELD_ANOMALY } from "./values.ts";
 
@@ -18,7 +19,7 @@ export const runNumbered = (sweep: string, before: number) =>
 export const runsBefore = (sweep: string, most: number) =>
   sql`SELECT r.*, (SELECT count(*) FROM ${RUN_LINK} l WHERE l.sweep = r.sweep AND l.n = r.n AND l.filed = 1) AS filed FROM ${RUN} r WHERE r.sweep = ${sweep} AND r.ended IS NOT NULL ORDER BY r.n DESC LIMIT ${most}`;
 
-export const lastRun = (state: OperationsState, sweep: string): Row | null =>
+export const lastRun = (state: SweepsState, sweep: string): Row | null =>
   state.row(runNumbered(sweep, Number.MAX_SAFE_INTEGER));
 
 const NOT_SENT: Found = { found: "not_sent", why: "act_not_in_force" };
@@ -32,7 +33,7 @@ const SKIPPED: Readonly<Record<LinkSkipped, 0>> = {
 
 /** A run as the call is told it; with no call, whole. A document out of the call's sight is left out. */
 // canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
-export function runOf(state: OperationsState, ctx: CallContext | null, row: Row): SweepRun {
+export function runOf(state: SweepsState, ctx: CallContext | null, row: Row): SweepRun {
   const [sweep, n] = [String(row.sweep), Number(row.n)];
   const shown = (document: unknown): InformationId | null => {
     const id = textOrNull<Id<"INFO">>(document);
@@ -100,7 +101,7 @@ export function median(values: readonly number[]): number {
 /** Whether what a run filed departs from the sweep's history, `null` where it does not or there is too little of it. A
  *  run cut short is no part of that history. */
 // canon:53wxrc — A sweep's breadth budget is part of its ratified definition and has three parts
-export function anomalyOf(state: OperationsState, sweep: string, filed: number): SweepRun["anomaly"] {
+export function anomalyOf(state: SweepsState, sweep: string, filed: number): SweepRun["anomaly"] {
   const { runsBefore: enough, over, times, least, noneFrom } = YIELD_ANOMALY;
   const before = state
     .rows(runsBefore(sweep, 200))

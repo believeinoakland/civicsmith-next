@@ -1,8 +1,7 @@
 // The one starter of the acts by which the system fetches on its own, for every test's world: `slice/standing-acts`, then
-// `slice/operations`, over the holds the world gives each and over what `tools/world-capture` and
+// `slice/operations`, then `slice/sweeps`, over the holds the world gives each and over what `tools/world-capture` and
 // `tools/world-acquisition` answered. A world says what is true in it, and takes the handles; which package starts, and
-// with what, stands here alone, so that a world need not change as `slice/sweeps` takes its code. It stands apart from
-// `tools/world`, which starts none of them.
+// with what, stands here alone. It stands apart from `tools/world`, which starts none of them.
 import type { Fetching } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type {
@@ -45,7 +44,15 @@ import {
   standingActsRebuild,
   startStandingActs,
 } from "@civicsmith/slice-standing-acts";
-import { STANDING_WORK } from "@civicsmith/slice-sweeps";
+import {
+  STANDING_WORK,
+  SWEEPS_ITEMS,
+  SWEEPS_PACKAGE,
+  SWEEPS_READINGS,
+  type Sweeps,
+  startSweeps,
+  sweepsRebuild,
+} from "@civicsmith/slice-sweeps";
 import type { AcquisitionFamily } from "@civicsmith/world-acquisition";
 import type { CaptureFamily } from "@civicsmith/world-capture";
 
@@ -91,15 +98,12 @@ export type StandingActsFamilyGiven = {
 export type StandingActsFamily = {
   readonly acts: StandingActs;
   readonly operating: Operating;
+  readonly sweeping: Sweeps;
 };
 
 const ACTS = { of: STANDING_ACTS_PACKAGE, bundles: OPERATIONS_BUNDLES, kinds: [], items: STANDING_ACTS_ITEMS };
-const OPERATIONS = {
-  of: OPERATIONS_PACKAGE,
-  bundles: [],
-  kinds: [STANDING_WORK],
-  items: OPERATIONS_ITEMS,
-};
+const OPERATIONS = { of: OPERATIONS_PACKAGE, bundles: [], kinds: [], items: OPERATIONS_ITEMS };
+const SWEEPS = { of: SWEEPS_PACKAGE, bundles: [], kinds: [STANDING_WORK], items: SWEEPS_ITEMS };
 
 /** Starts the family over what a world gives. A refusal ends the test and shows itself whole. */
 export function startStandingActsFamily(given: StandingActsFamilyGiven): StandingActsFamily {
@@ -130,7 +134,6 @@ export function startStandingActsFamily(given: StandingActsFamilyGiven): Standin
       acts,
       ...holds(OPERATIONS.of),
       record: recordOf(OPERATIONS.of, OPERATIONS.bundles),
-      work: workOf(OPERATIONS.of, OPERATIONS.kinds),
       items: itemsOf(OPERATIONS.of, OPERATIONS.items),
       capturing,
       gathering,
@@ -140,7 +143,22 @@ export function startStandingActsFamily(given: StandingActsFamilyGiven): Standin
       interpreting,
     }),
   );
-  return { acts, operating };
+  const sweeping = started(
+    startSweeps({
+      ...rest,
+      acts,
+      operating,
+      ...holds(SWEEPS.of),
+      record: recordOf(SWEEPS.of, SWEEPS.bundles),
+      work: workOf(SWEEPS.of, SWEEPS.kinds),
+      items: itemsOf(SWEEPS.of, SWEEPS.items),
+      capturing,
+      gathering,
+      reviewing,
+      withholding,
+    }),
+  );
+  return { acts, operating, sweeping };
 }
 
 function started<T>(outcome: { readonly ok: true; readonly value: T } | { readonly ok: false }): T {
@@ -149,7 +167,7 @@ function started<T>(outcome: { readonly ok: true; readonly value: T } | { readon
 }
 
 /** The declarations of the family, for the lists a world keeps: what it binds, and what a package above depends on. */
-export const STANDING_ACTS_FAMILY: readonly OfTheFamily[] = [ACTS.of, OPERATIONS.of];
+export const STANDING_ACTS_FAMILY: readonly OfTheFamily[] = [ACTS.of, OPERATIONS.of, SWEEPS.of];
 
 /** Each with the bundles, the kinds of work and the kinds of items that its holds are made with, for a world that makes
  *  its holds from lists of its own. */
@@ -158,17 +176,26 @@ export const STANDING_ACTS_FAMILY_HOLDS: readonly {
   readonly bundles: Bundles;
   readonly kinds: Kinds;
   readonly items: ItemKinds;
-}[] = [ACTS, OPERATIONS];
+}[] = [ACTS, OPERATIONS, SWEEPS];
 
 /** The packages of the family that say how they forget a document, for the `forgetters` a world gives
  *  `startCaptureFamily`: one named there that never says it would let no document be expunged. */
-export const STANDING_ACTS_FAMILY_FORGETTERS: readonly PackageName[] = [OPERATIONS.of.name];
+export const STANDING_ACTS_FAMILY_FORGETTERS: readonly PackageName[] = [OPERATIONS.of.name, SWEEPS.of.name];
 
 /** What the family's exported rows name, for a world that makes an export or puts one back. */
-export const STANDING_ACTS_FAMILY_READINGS: readonly OwnerReadings[] = [STANDING_ACTS_READINGS, OPERATIONS_READINGS];
+export const STANDING_ACTS_FAMILY_READINGS: readonly OwnerReadings[] = [
+  STANDING_ACTS_READINGS,
+  OPERATIONS_READINGS,
+  SWEEPS_READINGS,
+];
 
 /** What the family does over its own tables once a team's copy is put back. */
-export const standingActsFamilyRebuilds = ({ acts, operating }: StandingActsFamily): readonly OwnerRebuild[] => [
+export const standingActsFamilyRebuilds = ({
+  acts,
+  operating,
+  sweeping,
+}: StandingActsFamily): readonly OwnerRebuild[] => [
   standingActsRebuild(acts),
   operationsRebuild(operating),
+  sweepsRebuild(sweeping),
 ];

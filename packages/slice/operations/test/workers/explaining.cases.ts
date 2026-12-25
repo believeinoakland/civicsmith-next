@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { type ActEntry, actHistory, standingBehind } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { askForStanding, checkNow, setWatchEnd } from "../../contract.ts";
+import { checkNow, setWatchEnd } from "../../contract.ts";
 import { looks, plant, watchOf } from "./acts.ts";
 import {
   bytesOf,
@@ -140,12 +140,5 @@ export const Cases = casesObject({
     }
     await w.settle();
     assert.ok((await looks(w, "ann", request)).some(({ because }) => because === "archive_due"));
-  },
-  "no proposal is asked for where no route takes the work": async (state, env) => {
-    const w = await world(state, env, { routeless: true });
-    assert.equal(
-      await w.refused("ann", askForStanding, { of: "request", gather: "The council's minutes.", project: TIPS }),
-      "route_absent",
-    );
   },
 });
