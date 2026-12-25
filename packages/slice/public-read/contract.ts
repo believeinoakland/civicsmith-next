@@ -43,6 +43,7 @@ import type {
   EntryUnknown,
   OrderRef,
   PositionUnknown,
+  PublicDocket,
   PublishedEntry,
 } from "@civicsmith/slice-public-docket";
 import type {
@@ -166,7 +167,8 @@ export type CheckerBuild = {
 };
 
 /** What public-read is given at startup. `items` is its hold on the catalog of what is put before members, bound with
- *  `PUBLIC_READ_ITEMS`. `fetching` is `intake/fetch`'s handle, by which it asks the team's own domain and nothing
+ *  `PUBLIC_READ_ITEMS`. `publication` is the handle of the editions, and `docket` that of the public docket of each
+ *  case. `fetching` is `intake/fetch`'s handle, by which it asks the team's own domain and nothing
  *  else. `network` is asked for the openings of the weekly seals, only by the consumer that copies them, never for a
  *  reader. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -178,6 +180,7 @@ export type PublicReadStart = {
   readonly clock: Clock;
   readonly items: ItemHold;
   readonly publication: Publication;
+  readonly docket: PublicDocket;
   readonly network: Network;
   readonly team: TeamReader;
   readonly keys: OwnerKeyReader;

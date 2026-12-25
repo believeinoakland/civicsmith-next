@@ -585,6 +585,7 @@ export async function whole(
       clock,
       items: value(bindItemPackage(items, PUBLIC_READ_PACKAGE.name, PUBLIC_READ_ITEMS)),
       publication,
+      docket: publication,
       network,
       team: () => TEAM,
       keys: { owners: () => [], revoked: () => false },

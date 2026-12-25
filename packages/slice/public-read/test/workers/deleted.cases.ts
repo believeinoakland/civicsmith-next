@@ -10,6 +10,7 @@ import {
   caseOf,
   clearing,
   DREDGING_Q,
+  deleteOrdered,
   deletion,
   file,
   keyOf,
@@ -129,7 +130,7 @@ export const Cases = casesObject({
     const digests = [MINUTES, edition.sha256, caseFile.manifest, caseFile.completeEdition, seal];
     // A file being taken as the edition is deleted stops there.
     const served = await Promise.all(digests.map((digest) => file(w, { at: "file", sha256: digest })));
-    const by = { case: of, entry: await place(w, of, deletion()) };
+    const by = { case: of, entry: await deleteOrdered(w, of) };
     const at = { case: of, edition: 1 };
     for (const [i, digest] of digests.entries()) {
       const found = await page(w, { at: "fingerprint", sha256: digest });
@@ -149,7 +150,7 @@ export const Cases = casesObject({
   "a later edition stands, says that the one before was deleted, and heads the case again": async (state, env) => {
     const w = await world(state, env);
     const of = await published(w);
-    const by = { case: of, entry: await place(w, of, deletion()) };
+    const by = { case: of, entry: await deleteOrdered(w, of) };
     const early = await clearing(w, revised(w, of));
     assert.ok(!early.ok && early.code === "file_being_destroyed");
     for (let i = 0; i < 6; i++) {

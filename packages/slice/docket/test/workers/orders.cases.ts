@@ -10,6 +10,7 @@ import { fileOf, publish } from "./editions.ts";
 import {
   DAY,
   DUES,
+  deletionOrdered,
   MINUTES,
   OFFICE,
   published,
@@ -118,7 +119,7 @@ export const Cases = casesObject({
       const placed = await enter(w, asked);
       assert.equal(placed.state, "placed");
       for (const { case: of } of [one, two]) assert.equal(editionAt(w, of).document.shown, "in_part");
-      const { says } = value(docketEntryAt(w.publication, one.case, placed.entry));
+      const { says } = value(docketEntryAt(w.publicDocket, one.case, placed.entry));
       assert.ok("entry" in says && says.entry.body.kind === "court_order");
       const { captured } = says.entry.body;
       assert.deepEqual(captured, {
@@ -333,7 +334,7 @@ export const Cases = casesObject({
       ordering(of, document, { order: { effect: "unseal", order: entry, parts: null }, says: "It ended." }),
     );
     assert.equal(await w.refused("bo", C.prepareEntry, again), "accepted");
-    for (const on of [of, other.case]) await remove(w, deletion(on));
+    for (const on of [of, other.case]) await remove(w, deletion(on, { ground: await deletionOrdered(w, on) }));
     assert.equal(await w.refused("bo", C.prepareEntry, again), "file_being_destroyed");
     await w.settle();
     assert.equal(await w.refused("bo", C.prepareEntry, again), "accepted", "once it is gone it is carried anew");
@@ -380,11 +381,11 @@ export const Cases = casesObject({
     const { told, placed } = await remove(w, asked);
     assert.deepEqual([told.whole, told.goes, told.stays, told.held], [null, 1, [], [document]]);
     assert.equal(told.underHold, true, "neither ground waits for a hold");
-    const { says: said } = value(docketEntryAt(w.publication, of, placed.entry));
+    const { says: said } = value(docketEntryAt(w.publicDocket, of, placed.entry));
     assert.ok("entry" in said);
     const { kind, reason } = said.entry.body as { readonly kind: string; readonly reason: string };
     assert.deepEqual([kind, reason], ["copy_deletion", asked.reason]);
-    const { says, copyDeleted } = value(docketEntryAt(w.publication, of, 1));
+    const { says, copyDeleted } = value(docketEntryAt(w.publicDocket, of, 1));
     assert.ok("entry" in says && copyDeleted?.by === placed.entry);
     const place = { docket: { case: of, entry: 1 }, as: "captured_copy" };
     const deletedBy = { case: of, entry: placed.entry };

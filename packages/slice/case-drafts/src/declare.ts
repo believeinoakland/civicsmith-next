@@ -38,6 +38,7 @@ const DEPENDENCIES = [
   "found-jurisdictions",
   "intake-capture",
   "intake-file-safety",
+  "intake-inbox",
   "intake-sources",
   "kernel-authority",
   "kernel-grammar",

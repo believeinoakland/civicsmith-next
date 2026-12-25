@@ -15,6 +15,7 @@ import {
   sql,
   type TableDeclaration,
 } from "@civicsmith/kernel-store";
+import { PUBLIC_DOCKET_PACKAGE } from "@civicsmith/slice-public-docket";
 import { PUBLICATION_PACKAGE } from "@civicsmith/slice-publication";
 import { must } from "./outcome.ts";
 
@@ -120,5 +121,5 @@ export const PUBLIC_READ_PACKAGE: PackageDeclaration<PublishedScope> = Object.fr
   scope: "published",
   tables: Object.freeze([SETTINGS, SETTINGS_CONTINUED, LOGOS, CHECKS, MATTER_STAKES, OPENINGS, KEPT]),
   idKinds: Object.freeze([]),
-  dependsOn: Object.freeze([PUBLICATION_PACKAGE.name]),
+  dependsOn: Object.freeze([PUBLIC_DOCKET_PACKAGE.name, PUBLICATION_PACKAGE.name]),
 }) as PackageDeclaration<PublishedScope>;
