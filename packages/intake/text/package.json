@@ -6,7 +6,7 @@
     ".": "./contract.ts"
   },
   "scripts": {
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b test test/workers",
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
@@ -14,6 +14,7 @@
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-reading": "workspace:*",
     "@civicsmith/found-recognisers": "workspace:*",
+    "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/found-text-chain": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
@@ -28,6 +29,16 @@
   },
   "devDependencies": {
     "@civicsmith/clock": "workspace:*",
+    "@civicsmith/fleet-file-scanner": "workspace:*",
+    "@civicsmith/intake-attestations": "workspace:*",
+    "@civicsmith/intake-fetch": "workspace:*",
+    "@civicsmith/intake-gathering": "workspace:*",
+    "@civicsmith/intake-member-sign-ins": "workspace:*",
+    "@civicsmith/kernel-credentials": "workspace:*",
+    "@civicsmith/kernel-members": "workspace:*",
+    "@civicsmith/kernel-notice": "workspace:*",
+    "@civicsmith/kernel-provenance": "workspace:*",
+    "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@civicsmith/world-capture": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",

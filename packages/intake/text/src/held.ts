@@ -1,0 +1,320 @@
+// What stands in the tables of one text, read back and written: its units, its pages, its account and what is told of it
+// whole. Whoever asks says which text; none of this asks whether it may be given.
+import { type ListNumber, type Unread, unitKinds } from "@civicsmith/found-formats";
+import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
+import type {
+  Counters,
+  OcrLine,
+  PageProducer,
+  PageRecord,
+  ReadingProvenance,
+  StatedWhy,
+} from "@civicsmith/found-reading";
+import { boundOf } from "@civicsmith/found-runtime-limits";
+import { type Chain, machineReadKinds, stepCovers } from "@civicsmith/found-text-chain";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import { type Row, type Statement, sql } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import type { Body, State, Writing } from "./state.ts";
+import { BESIDE, LINES, MISSED, PAGE, READING, SAYS, UNIT } from "./tables.ts";
+import { packed, unpacked } from "./values.ts";
+
+/** The most units one batch lands, and one call hands the index. */
+export const BATCH = boundOf("reading", "batch_units");
+/** The most characters of one value kept or bound: the platform holds 2 MB of UTF-8, and one may take three bytes. */
+const VALUE_CHARS = 500_000;
+/** How many lines stand in one row. */
+const LINES_A_ROW = 200;
+
+const jsonOrNull = (value: unknown): string | null => (value === null || value === undefined ? null : packed(value));
+const readOrNull = (value: unknown): unknown => (value === null ? null : unpacked(String(value)));
+
+/** Writes many rows by few statements, each given its rows as one JSON list. */
+export function written(w: Writing, rows: readonly object[], statement: (json: string) => Statement): void {
+  let batch: string[] = [];
+  let length = 0;
+  const flush = () => {
+    if (batch.length > 0) w.run(statement(`[${batch.join(",")}]`));
+    batch = [];
+    length = 0;
+  };
+  for (const row of rows) {
+    const json = JSON.stringify(row);
+    if (length + json.length > VALUE_CHARS) flush();
+    batch.push(json);
+    length += json.length + 1;
+  }
+  flush();
+}
+
+// ---- what is told of a text whole ----
+
+/** What `SAYS` keeps, by name. `finished` is what the ladder said at the end that nothing else holds; `provenance` is
+ *  without its pages, which `PAGE` has. */
+export type Says = {
+  readonly profile: C.DocumentProfile;
+  readonly encoding: C.ReadingHeld["encoding"];
+  readonly dialect: C.ReadingHeld["dialect"];
+  readonly totals: C.ReadingHeld["totals"];
+  readonly facts: C.CitedFacts["facts"];
+  readonly provenance: ReadingProvenance;
+  readonly structureEnd: unknown;
+  readonly structureRefused: unknown;
+};
+export function says<W extends keyof Says>(state: State, body: Body, what: W): Says[W] | null {
+  const parts = state.rows(
+    sql`SELECT value FROM ${SAYS[body.side]} WHERE body = ${body.body} AND what = ${what} ORDER BY part`,
+  );
+  return parts.length === 0 ? null : (unpacked(parts.map(({ value }) => String(value)).join("")) as Says[W]);
+}
+export function say<W extends keyof Says>(w: Writing, body: Body, what: W, value: Says[W] | null | undefined): void {
+  if (value === null || value === undefined) return;
+  w.run(sql`DELETE FROM ${SAYS[body.side]} WHERE body = ${body.body} AND what = ${what}`);
+  const json = packed(value);
+  for (let part = 0; part * VALUE_CHARS < json.length; part += 1)
+    w.run(
+      sql`INSERT INTO ${SAYS[body.side]} (body, what, part, document, value) VALUES (${body.body}, ${what}, ${part}, ${body.document}, ${json.slice(part * VALUE_CHARS, (part + 1) * VALUE_CHARS)})`,
+    );
+}
+
+// ---- its account ----
+
+export type Account = {
+  readonly at: C.ReadingHeld["at"];
+  readonly n: number | null;
+  readonly build: string | null;
+  readonly asked: C.ReadingAsked | null;
+  readonly chain: Chain | null;
+  readonly counts: Counters;
+  readonly words: C.ReadingHeld["words"] | null;
+  readonly tier: C.ReadingHeld["tier"];
+  readonly compared: C.ReadingHeld["compared"];
+  readonly why: StatedWhy | null;
+};
+export function accountOf(state: State, body: Body): Account {
+  const [row] = state.rows(sql`SELECT * FROM ${READING[body.side]} WHERE reading = ${body.reading}`);
+  if (row === undefined) throw new Error("text: a text has no account");
+  return {
+    at: row.at,
+    n: row.n,
+    build: row.build,
+    asked: readOrNull(row.asked),
+    chain: readOrNull(row.chain),
+    counts: readOrNull(row.counts),
+    words: row.words_read === null ? null : { read: row.words_read, total: row.words_total },
+    tier: row.tier,
+    compared: readOrNull(row.compared),
+    why: readOrNull(row.why),
+  } as unknown as Account;
+}
+
+/** Whether a machine read the words of a page, or of a document without pages (`null`), by the chain they were read
+ *  under. A step whose pages can't be told counts, since no reader may take a machine's words for the publisher's. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const machineRead = (chain: Chain | null, page: number | null): boolean =>
+  (chain ?? []).some(
+    (step) => machineReadKinds.includes(step.step) && (page === null || stepCovers(step, page) !== false),
+  );
+
+// ---- its units ----
+
+/** A place without its run: what several units of one long element share. */
+export function spotOf(place: Extent): string {
+  const { run: _, ...whole } = place as Extent & { readonly run?: number };
+  return canonicalExtent(whole as Extent);
+}
+
+export type UnitKept = {
+  readonly n: number;
+  readonly seq: number;
+  readonly atSeq: number;
+  readonly page: number | null;
+  readonly kind: C.ReadKind;
+  readonly place: Extent;
+  readonly text: string;
+  readonly lead: string;
+  readonly numbers: readonly ListNumber[] | null;
+  readonly hidden: boolean;
+  readonly level: number | null;
+  readonly cell: Extent | null;
+  readonly anchor: Extent | null;
+  readonly lineRows: readonly number[] | null;
+  readonly words: number;
+};
+export const writeUnits = (w: Writing, body: Body, units: readonly UnitKept[]): void =>
+  written(
+    w,
+    units.map((unit) => ({
+      ...unit,
+      spot: spotOf(unit.place),
+      place: packed(unit.place),
+      numbers: jsonOrNull(unit.numbers),
+      cell: jsonOrNull(unit.cell),
+      anchor: jsonOrNull(unit.anchor),
+      lineRows: jsonOrNull(unit.lineRows),
+    })),
+    (json) =>
+      sql`INSERT INTO ${UNIT[body.side]} (body, n, document, seq, at_seq, page, kind, spot, place, text, lead, numbers, hidden, level, cell, anchor, line_rows, words)
+        SELECT ${body.body}, value ->> 'n', ${body.document}, value ->> 'seq', value ->> 'atSeq', value ->> 'page', value ->> 'kind', value ->> 'spot', value ->> 'place', value ->> 'text', value ->> 'lead', value ->> 'numbers', value ->> 'hidden', value ->> 'level', value ->> 'cell', value ->> 'anchor', value ->> 'lineRows', value ->> 'words'
+        FROM json_each(${json})`,
+  );
+
+export const unitOf = (row: Row): UnitKept =>
+  ({
+    n: row.n,
+    seq: row.seq,
+    atSeq: row.at_seq,
+    page: row.page,
+    kind: row.kind,
+    place: unpacked(String(row.place)),
+    text: row.text,
+    lead: row.lead,
+    numbers: readOrNull(row.numbers),
+    hidden: row.hidden === 1,
+    level: row.level,
+    cell: readOrNull(row.cell),
+    anchor: readOrNull(row.anchor),
+    lineRows: readOrNull(row.line_rows),
+    words: row.words,
+  }) as unknown as UnitKept;
+
+/** A unit as the index is given it. A picture's words are a machine's whatever the document's chain says, which no
+ *  picture's reading moves. */
+// canon:pzyr5w — Text from the envelope is never presented as the document's own text
+export const indexed = (unit: UnitKept, chain: Chain | null): C.UnitIndexed => ({
+  unit: unit.n as C.UnitNumber,
+  kind: unit.kind,
+  says: unit.kind === "picture-words" ? "document" : unitKinds[unit.kind].says,
+  place: unit.place,
+  text: unit.text,
+  lead: unit.lead,
+  ...(unit.numbers === null ? {} : { numbers: unit.numbers }),
+  hidden: unit.hidden,
+  machineRead: unit.kind === "picture-words" || machineRead(chain, unit.page),
+});
+
+/** A text's units in the document's order, read some at a time as they are walked. */
+export function* unitsOf(state: State, body: Body): Generator<UnitKept> {
+  let after: UnitKept | null = null;
+  for (;;) {
+    const rows: readonly Row[] = state.rows(
+      after === null
+        ? sql`SELECT * FROM ${UNIT[body.side]} WHERE body = ${body.body} ORDER BY seq, at_seq, n LIMIT ${BATCH}`
+        : sql`SELECT * FROM ${UNIT[body.side]} WHERE body = ${body.body} AND (seq, at_seq, n) > (${after.seq}, ${after.atSeq}, ${after.n}) ORDER BY seq, at_seq, n LIMIT ${BATCH}`,
+    );
+    for (const row of rows) {
+      after = unitOf(row);
+      yield after;
+    }
+    if (rows.length < BATCH) return;
+  }
+}
+export const holdsUnits = (state: State, body: Body): boolean =>
+  state.rows(sql`SELECT 1 FROM ${UNIT[body.side]} WHERE body = ${body.body} LIMIT 1`).length > 0;
+
+// ---- its pages ----
+
+export type PageKept = {
+  readonly half: boolean;
+  readonly record: PageRecord;
+  /** Whether the file was held to its digest as an engine was asked; `null` where none read the page. */
+  readonly digestChecked: boolean | null;
+};
+const pageOf = (row: Row): PageKept => ({
+  half: row.half === 1,
+  record: unpacked(String(row.record)) as PageRecord,
+  digestChecked: row.digest_checked === null ? null : row.digest_checked === 1,
+});
+export function* pagesIn(state: State, body: Body): Generator<PageKept> {
+  let after = -1;
+  for (;;) {
+    const rows = state.rows(
+      sql`SELECT page, half, record, digest_checked FROM ${PAGE[body.side]} WHERE body = ${body.body} AND page > ${after} ORDER BY page LIMIT ${BATCH}`,
+    );
+    for (const row of rows) yield pageOf(row);
+    if (rows.length < BATCH) return;
+    after = Number(rows.at(-1)?.page);
+  }
+}
+/** Writes a page's account, and with it the lines an engine read there. */
+export function writePage(w: Writing, body: Body, page: PageKept, lines: readonly OcrLine[]): void {
+  const { record, half, digestChecked } = page;
+  w.run(
+    sql`INSERT OR REPLACE INTO ${PAGE[body.side]} (body, page, document, half, record, digest_checked) VALUES (${body.body}, ${record.page}, ${body.document}, ${half ? 1 : 0}, ${packed(record)}, ${digestChecked === null ? null : digestChecked ? 1 : 0})`,
+  );
+  writeLines(w, body, pageSpot(record.page), lines);
+}
+export const pageSpot = (page: number): string => spotOf({ kind: "pdf-page", ref: "", page });
+export function writeLines(w: Writing, body: Body, spot: string, lines: readonly OcrLine[]): void {
+  w.run(sql`DELETE FROM ${LINES[body.side]} WHERE body = ${body.body} AND spot = ${spot}`);
+  for (let first = 0; first < lines.length; first += LINES_A_ROW)
+    w.run(
+      sql`INSERT INTO ${LINES[body.side]} (body, spot, first, document, lines) VALUES (${body.body}, ${spot}, ${first}, ${body.document}, ${packed(lines.slice(first, first + LINES_A_ROW))})`,
+    );
+}
+/** Each program that read any of a text, once. */
+export function producersOf(state: State, body: Body): readonly PageProducer[] {
+  const paged = state.rows(
+    sql`SELECT DISTINCT record ->> '$.producers' AS producers FROM ${PAGE[body.side]} WHERE body = ${body.body}`,
+  );
+  if (paged.length === 0) return says(state, body, "provenance")?.producers.map(({ producer }) => producer) ?? [];
+  const each = paged.flatMap(({ producers }) => (unpacked(String(producers)) as PageProducer[]).map(packed));
+  return [...new Set(each)].map((one) => unpacked(one) as PageProducer);
+}
+/** Who read what, as the ladder said it at the end; `null` for a reading that nobody finished. */
+export function provenanceOf(state: State, body: Body): ReadingProvenance | null {
+  const kept = says(state, body, "provenance");
+  if (kept === null || kept.pages === null) return kept;
+  const pages = [...pagesIn(state, body)].map(({ record: { page, producers, chars, textSha256 } }) => ({
+    page,
+    producers,
+    chars,
+    textSha256,
+  }));
+  return { ...kept, pages };
+}
+export const sayProvenance = (w: Writing, body: Body, provenance: ReadingProvenance): void =>
+  say(w, body, "provenance", { ...provenance, pages: provenance.pages === null ? null : [] });
+
+// ---- what its readers stated, and what stands beside it ----
+
+export type Missed =
+  | { readonly of: "part"; readonly said: Unread }
+  | { readonly of: "note"; readonly said: { readonly code: string; readonly textLost: boolean } }
+  | { readonly of: "rest"; readonly said: C.UnreadItem & { readonly of: "rest" } };
+export function writeMissed(w: Writing, body: Body, missed: readonly Missed[]): void {
+  const table = MISSED[body.side];
+  const [row] = w.run(sql`SELECT coalesce(max(n), -1) + 1 AS n FROM ${table} WHERE body = ${body.body}`);
+  const from = Number(row?.n);
+  written(
+    w,
+    missed.map(({ of, said }, at) => {
+      const json = packed(said);
+      return { mark: sha256(`${of} ${json}`), n: from + at, of, said: json };
+    }),
+    (json) =>
+      sql`INSERT OR IGNORE INTO ${table} (body, mark, n, document, of, said) SELECT ${body.body}, value ->> 'mark', value ->> 'n', ${body.document}, value ->> 'of', value ->> 'said' FROM json_each(${json})`,
+  );
+}
+export const missedOf = (state: State, body: Body): readonly Missed[] =>
+  state
+    .rows(sql`SELECT of, said FROM ${MISSED[body.side]} WHERE body = ${body.body} ORDER BY n`)
+    .map((row) => ({ of: row.of, said: unpacked(String(row.said)) }) as Missed);
+
+/** Adds to the lists of what stands beside a text, each list's items after those it has. */
+export function writeBeside(w: Writing, body: Body, lists: Readonly<Record<string, readonly unknown[]>>): void {
+  const table = BESIDE[body.side];
+  for (const [list, items] of Object.entries(lists)) {
+    if (items.length === 0) continue;
+    const [row] = w.run(
+      sql`SELECT coalesce(max(n), -1) + 1 AS n FROM ${table} WHERE body = ${body.body} AND list = ${list}`,
+    );
+    const from = Number(row?.n);
+    written(
+      w,
+      items.map((item, at) => ({ n: from + at, item: packed(item) })),
+      (json) =>
+        sql`INSERT INTO ${table} (body, list, n, document, item) SELECT ${body.body}, ${list}, value ->> 'n', ${body.document}, value ->> 'item' FROM json_each(${json})`,
+    );
+  }
+}
