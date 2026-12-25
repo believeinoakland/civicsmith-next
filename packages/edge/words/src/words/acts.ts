@@ -4,6 +4,7 @@
 // canon:mmg9wy — Fixed term
 
 import type { ActPair } from "../bind.ts";
+import { OUTSIDE_ACTS } from "./outside/acts.ts";
 
 export const ACTS = {
   accept_reading: ["Accept", "What was proposed for this document becomes your own statement about it."],
@@ -94,13 +95,11 @@ export const ACTS = {
     "The tool is never used again, and the keys kept for it are destroyed. What it found stays.",
   ],
   take_back_release: ["Take back my agreement", "The file is held back, until two members agree again."],
-  answer_as_source: ["Send my answer", "The team is told whether you agree."],
   ask_consent: [
     "Prepare a question for the source",
     "The source can answer it with their secret. Civicsmith sends it to nobody; you give it to them.",
   ],
   discard_items: ["Discard", "These items are cleared away after a while. You can put them back until then."],
-  knock: ["Send", "What you write or attach goes to this team's inbox, where its members can read it."],
   pull_item: ["Take into the record", "What was sent becomes a document waiting for review."],
   read_consent_evidence: [
     "Show what this rests on",
@@ -155,13 +154,11 @@ export const ACTS = {
     "Support this member as administrator",
     "They become an administrator once every administrator it takes has agreed.",
   ],
-  enroll: ["Join the team", "You become a member under the handle you choose."],
   fork_project: [
     "Make a project of your own from this one",
     "A new project begins with this one's thinking, and you are its only owner.",
   ],
   invite_member: ["Invite a member", "A link is made that lets one person join. It is shown to you once."],
-  invite_through_join_link: ["Join by this link", "A link is made for you, which lets you join once."],
   invite_through_website: ["Join through the website", "A link is made for you, which lets you join once."],
   invite_to_project: ["Invite to this project", "The member can join by their own act."],
   join_project: ["Join this project", "You take part from now on, and its members see you."],
@@ -237,10 +234,8 @@ export const ACTS = {
     "An AI you run yourself can then work for you here, within what the assistant may do. The key is shown once.",
   ],
   open_run: ["Start this task", "The AI can work on this question or project until the task ends."],
-  recover: ["Set a new password", "The code you give is used up, and you are signed out everywhere else."],
   register_member_key: ["Register this member's signing key", "It can be used once an administrator has approved it."],
   register_own_key: ["Register my signing key", "You can sign with it once an administrator has approved it."],
-  reset_password: ["Set my password", "This link is used up, and you are signed out everywhere else."],
   revoke_ai_credential: ["Revoke this key", "It stops working at once."],
   revoke_own_key: [
     "Revoke my signing key",
@@ -250,8 +245,6 @@ export const ACTS = {
     "Approve or revoke this signing key",
     "An approved key can sign for this member from now on. A revoked one can't.",
   ],
-  sign_in: ["Sign in", "You are signed in on this device."],
-  sign_out: ["Sign out", "You are signed out on this device."],
   end_sign_in: ["End this sign-in", "Whoever uses it there is signed out. Your other sign-ins stay."],
   sign_out_everywhere: ["Sign out everywhere", "You are signed out on every device, this one too."],
   withdraw_reset_link: ["Withdraw this link", "The link no longer works."],
@@ -271,7 +264,6 @@ export const ACTS = {
     "Set the languages your members read",
     "New members are offered these first. Each member may still choose another.",
   ],
-  told_of_court: ["I have read this", "You are not told this again here."],
   set_team_default_bar: ["Set your team's usual bar", "New projects begin with it. Bars already set in projects stay."],
   set_team_description: [
     "Describe your team",
@@ -379,10 +371,6 @@ export const ACTS = {
   draw_review_copy: ["Draw the evidence again", "The draft shows the evidence as the record holds it now."],
   propose_drafting: ["Propose a draft", "It waits until a member decides."],
   record_review_reading: ["Take this in", "What the reader sent is shown with the draft from now on."],
-  send_review_reading: [
-    "Send",
-    "The project's members can read it, and it may be published with the case under the name on your invitation.",
-  ],
   set_case_draft_aside: ["Set this draft aside", "Its readers lose their link. You can take it up again."],
   set_draft_case: [
     "Choose the case this belongs to",
@@ -420,10 +408,6 @@ export const ACTS = {
   ],
   mark_pressure: ["Mark as pressure on your team", "The mark is seen by members and never published."],
   restate_filing: ["Change what is said of this", "What was said before stays in the record."],
-  send_to_docket: [
-    "Send your response",
-    "It goes to this team's inbox, where its members read it. It is on the docket only once the team lists it.",
-  ],
   set_claim_aside: [
     "Say that this is no response of theirs",
     "It leaves the inbox without being filed, and your reason is kept.",
@@ -874,6 +858,7 @@ export const ACTS = {
   split_event: ["These are two events", "What each rests on is divided between them."],
   withdraw_event_relation: ["Take back this relation", "It stays readable, marked as taken back."],
   withdraw_recurrence: ["Withdraw this repeating date", "It stays readable, marked as withdrawn."],
+  ...OUTSIDE_ACTS,
 } satisfies Readonly<Record<string, ActPair>>;
 
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */

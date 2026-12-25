@@ -2,6 +2,16 @@
   "name": "@civicsmith/edge-words",
   "private": true,
   "type": "module",
+  "imports": {
+    "#data": {
+      "browser": "./src/outside.ts",
+      "default": "./src/whole.ts"
+    },
+    "#programs": {
+      "browser": "./src/not-in-a-page.ts",
+      "default": "./src/words/programs.ts"
+    }
+  },
   "exports": {
     ".": "./contract.ts"
   },

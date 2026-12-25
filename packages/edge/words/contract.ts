@@ -2,10 +2,18 @@
 // packages answer codes; here each code a person can meet is bound to its words, so that one with none fails to compile
 // or fails a test. A screen asks for a code's key and says it; a team's translations sit on the keys.
 //
-// It holds data and four plain functions: no storage, no clock, no platform. Only the edge imports it.
+// It holds data and plain functions over it: no storage, no clock, no platform. Only the edge imports it.
 //
 // What a published case says in its own voice is no word of this list: it is a quote, kept by the package that writes
 // the case (`fixedWords` of `slice/case-document`).
+//
+// Rule: what a page is sent. Everywhere but in a browser every word is here from the start. A program bundled for a
+// browser (with the bundler's condition `browser`) begins with the words that somebody outside the team can meet on the
+// pages open to them, and `bringWords` brings the rest, as a file of its own where the bundler writes several. What is
+// asked for before then and may be among the rest is noted, and never passed over: what draws a page asks within
+// `withWords`, which tells it to bring the rest and ask again. The words of the programs built apart (`CHECKER_WORDS`,
+// `TEAM_COPY_WORDS`, `FEED_WORDS`, `BROWSER_TOOL_WORDS`) are for whoever builds them: in a browser, reading one of the
+// four throws.
 
 import type { Branded } from "@civicsmith/kernel-grammar";
 import type { ItemKindDescription } from "@civicsmith/kernel-notice";
@@ -14,6 +22,7 @@ import type { FeedWords } from "@civicsmith/slice-public-read";
 import type { ToolWords } from "@civicsmith/tool-browser-capture";
 import type { CheckerWords } from "@civicsmith/tool-case-checker";
 import type { TeamCopyWords } from "@civicsmith/tool-team-copy";
+import { BROWSER_TOOL, CHECKER, FEED, TEAM_COPY } from "#programs";
 import type { Vocabulary } from "./src/bind.ts";
 import {
   actWords as actWordsImpl,
@@ -22,6 +31,7 @@ import {
   itemKindWords as itemKindWordsImpl,
   refusalWords as refusalWordsImpl,
 } from "./src/keys.ts";
+import { bringWords as bringWordsImpl, withWords as withWordsImpl } from "./src/list.ts";
 import {
   findWord as findWordImpl,
   placeholdersOf as placeholdersOfImpl,
@@ -30,7 +40,6 @@ import {
 } from "./src/say.ts";
 import type { VOCABULARIES } from "./src/words/codes/index.ts";
 import type { MARKS } from "./src/words/marks.ts";
-import { BROWSER_TOOL, CHECKER, FEED, TEAM_COPY } from "./src/words/programs.ts";
 import type { REFUSALS } from "./src/words/refusals.ts";
 import type { SCREEN_WORDS } from "./src/words/screens.ts";
 
@@ -68,12 +77,13 @@ export type Word = {
   readonly protected: boolean;
 };
 
-/** Returns every word, in an order that changes only as words are added: what a translation page lists. */
+/** Returns every word, in an order that changes only as words are added: what a translation page lists. Those that have
+ *  come, in a page that has not all (rule: what a page is sent). */
 // canon:hhvaht — The interface's words live in one place, each with a stable key
 // canon:0f6gbg — Members granted a language get a page of every interface word beside the team's language, with gaps marked
 export const words: () => readonly Word[] = wordsImpl;
 
-/** Takes a key from outside, and returns its word, or `null` where the list has none. */
+/** Takes a key from outside, and returns its word, or `null` where the list has none (rule: what a page is sent). */
 export const findWord: (key: string) => Word | null = findWordImpl;
 
 /** Takes a text and returns the names of its placeholders, each once, in the order they stand. */
@@ -94,9 +104,20 @@ export type Translated = (key: WordKey) => string | null;
  *  A word with no translation, a blank one, or one that names a placeholder the English has not, is said in English:
  *  a sentence is never blank and never has a gap. A value is put in as it is given, a placeholder in it left alone;
  *  whoever draws the sentence escapes it. A key the list has not, or a placeholder with no value, is a defect, and
- *  throws. Values beyond the placeholders are ignored. */
+ *  throws, as a word does that has not come (rule: what a page is sent). Values beyond the placeholders are ignored. */
 // canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
 export const say: (said: WordKey | Said, translated?: Translated | null) => string = sayImpl;
+
+// ---- the words a page has ----
+
+/** Brings the words that have not come (rule: what a page is sent), and ends once every one is here: at once where they
+ *  are. Fails where the browser can't get them, and may then be asked again. */
+export const bringWords: () => Promise<void> = bringWordsImpl;
+
+/** Takes what asks for words, such as the drawing of a page, runs it, and returns what it returned; or `null` where it
+ *  asked for something that has not come (rule: what a page is sent), whatever it made of that: `bringWords`, and run it
+ *  again. Where every word is here it is only run. */
+export const withWords: <T>(read: () => T) => { readonly read: T } | null = withWordsImpl;
 
 // ---- the words of codes ----
 
@@ -110,13 +131,14 @@ export type CodeIn<V extends VocabularyName> =
 /** Takes a vocabulary and one of its codes, and returns the key of the code's words; for a fixed term, such as
  *  "Undetermined" or "Withheld", that of its mark. A code of a package that has none does not compile, and a screen that
  *  is given a value of a type with such a code finds out as it is written. A reason reads after "Undetermined, " or by
- *  itself: it begins with "because". A word may ask for a value (`placeholdersOf`), as "not binding on {body}" does. */
+ *  itself: it begins with "because". A word may ask for a value (`placeholdersOf`), as "not binding on {body}" does.
+ *  Asked before the word has come (rule: what a page is sent), it returns a key that leads to the word once it has. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export const codeWord: <V extends VocabularyName>(vocabulary: V, code: CodeIn<V>) => WordKey = codeWordImpl;
 
 /** Takes a package's name and a code its contract carries as text, such as the reason a document is held out of use
  *  (`heldFor`) or what a look met, and returns the key of its words in the package's own vocabulary, else that of the
- *  refusal so called; or `null` where the list has none. */
+ *  refusal so called; or `null` where the list has none (rule: what a page is sent). */
 export const foreignCodeWord: (owner: OpDescription["owner"], code: string) => WordKey | null = foreignCodeWordImpl;
 
 // ---- a refusal ----
@@ -136,7 +158,8 @@ export type RefusalWords = { readonly says: Said; readonly next: Said; readonly 
 
 /** Takes a refusal and returns its words: the sentence of its condition, or the owner's own where it means something else
  *  by the code than others do; and the act's own recommendation where it has one, else the condition's. One with no
- *  words, as a package newer than this list may answer, is said to be that, by its code, never hidden. */
+ *  words, as a package newer than this list may answer, is said to be that, by its code, never hidden (rule: what a page
+ *  is sent). */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export const refusalWords: (refused: Refused) => RefusalWords = refusalWordsImpl;
 
@@ -146,7 +169,8 @@ export const refusalWords: (refused: Refused) => RefusalWords = refusalWordsImpl
  *  irreversible or outward. */
 export type ActWords = { readonly label: WordKey; readonly does: WordKey };
 
-/** Takes an op's description and returns its words, or `null` for one that only reads, or that the list has none for. */
+/** Takes an op's description and returns its words, or `null` for one that only reads, or that the list has none for
+ *  (rule: what a page is sent). */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const actWords: (op: Pick<OpDescription, "name">) => ActWords | null = actWordsImpl;
 
@@ -154,7 +178,7 @@ export const actWords: (op: Pick<OpDescription, "name">) => ActWords | null = ac
  *  values an item gives with a code fill the sentence (`say`). */
 export type ItemKindKeys = { readonly name: WordKey; readonly says: (code: string) => WordKey | null };
 
-/** Takes a kind of item and returns its words, or `null` where the list has none. */
+/** Takes a kind of item and returns its words, or `null` where the list has none (rule: what a page is sent). */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export const itemKindWords: (kind: Pick<ItemKindDescription, "name" | "says">) => ItemKindKeys | null =
   itemKindWordsImpl;
@@ -162,14 +186,15 @@ export const itemKindWords: (kind: Pick<ItemKindDescription, "name" | "says">) =
 // ---- the programs' words ----
 
 /** The words of the program a stranger checks a case with, for the edge that builds it. In the list, under
- *  `checker.`. */
+ *  `checker.` (rule: what a page is sent). */
 export const CHECKER_WORDS: CheckerWords = CHECKER;
 /** The words of the program that takes a team's copy, checks it and puts it back, for the edge that builds it. In the
- *  list, under `team-copy.`. */
+ *  list, under `team-copy.` (rule: what a page is sent). */
 export const TEAM_COPY_WORDS: TeamCopyWords = TEAM_COPY;
-/** The words a case's feed prints, for whoever serves the public door. In the list, under `feed.`. */
+/** The words a case's feed prints, for whoever serves the public door. In the list, under `feed.` (rule: what
+ *  a page is sent). */
 export const FEED_WORDS: FeedWords = FEED;
 /** The words of the browser tool's own page and manifest, for the edge that builds it. In the list, under
  *  `browser-tool.`. In them `{team}` is the name a page states of itself, `{origin}` its origin, and `{size}` the most
- *  a copy may hold. */
+ *  a copy may hold (rule: what a page is sent). */
 export const BROWSER_TOOL_WORDS: ToolWords = BROWSER_TOOL;
