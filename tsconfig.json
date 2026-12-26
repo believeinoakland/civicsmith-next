@@ -356,6 +356,12 @@
       "path": "packages/slice/import-lens"
     },
     {
+      "path": "packages/slice/import-lens/test"
+    },
+    {
+      "path": "packages/slice/import-lens/test/workers"
+    },
+    {
       "path": "packages/slice/operations/test"
     },
     {

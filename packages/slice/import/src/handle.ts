@@ -1,6 +1,6 @@
 // What the handle offers the packages above and the composition root: the feeds of what happened and of what went under
-// a hold, what moved an edition, what would pause if a member left, and the slot of the package that keeps projects.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+// a hold, what moved an edition, what would pause if a member left, and the slot by which words written on an edition above go with it.
+import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import { type MoveNumber, moveNumbered, movesInHand } from "@civicsmith/slice-import-keeping";
 import type * as C from "../contract.ts";
@@ -8,14 +8,14 @@ import { armBoth } from "./acting.ts";
 import { editionOf } from "./held.ts";
 import { FEED_MOST } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
-import { ImportState } from "./state.ts";
-import { APPLIED_UNDER_HOLD, BRINGING, CHANGE, ENTRY_UNDER_HOLD, UNDER_HOLD, WATCH, WATCHER } from "./tables.ts";
-import { idOf, jsonOrNull, limitOf, numberOrNull, textOrNull } from "./values.ts";
+import { ImportState, withinOf } from "./state.ts";
+import { BRINGING, CHANGE, ENTRY_UNDER_HOLD, UNDER_HOLD, WATCH, WATCHER } from "./tables.ts";
+import { idOf, jsonOrNull, limitOf, numberOrNull } from "./values.ts";
 
-export const registerProjects: typeof C.registerProjects = (importing, reader) => {
-  const state = ImportState.of(importing);
-  if (state.projects !== null) return refuse("projects_registered");
-  state.projects = reader;
+export const registerWrittenOn: typeof C.registerWrittenOn = (hold, removes) => {
+  const state = withinOf(hold);
+  if (state.writtenOn !== null) return refuse("import_slot_filled");
+  state.writtenOn = removes;
   return accept(true);
 };
 
@@ -79,24 +79,6 @@ export const entriesExpungedUnderHold: typeof C.entriesExpungedUnderHold = (impo
     }));
   return { expunged, next: expunged.at(-1)?.position ?? after };
 };
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const appliedExpungedUnderHold: typeof C.appliedExpungedUnderHold = (importing, after, limit) => {
-  const expunged = ImportState.of(importing)
-    .rows(
-      sql`SELECT * FROM ${APPLIED_UNDER_HOLD} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, FEED_MOST)}`,
-    )
-    .map((row) => ({
-      position: Number(row.position) as C.AppliedPosition,
-      application: String(row.application) as C.ApplicationId,
-      over: textOrNull<Id<string>>(row.project),
-      ground: String(row.ground) as "confidential",
-      by: String(row.by_actor) as Actor,
-      at: String(row.at) as Instant,
-      hold: String(row.hold) as "in_place" | "unknown",
-    }));
-  return { expunged, next: expunged.at(-1)?.position ?? after };
-};
-
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 export const movesOf: typeof C.movesOf = (importing, edition) => {
   const state = ImportState.of(importing);

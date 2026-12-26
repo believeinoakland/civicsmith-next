@@ -1238,9 +1238,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["CaseFileGone", "FilePut", "ImportsHeldChange", "MoveShown"],
   },
   "slice/import": {
-    starting: ["ProjectsRegistered"],
+    starting: ["ImportSlotFilled"],
     names: ["ImportConsumer"],
-    between_packages: ["ImportChange", "ProjectsReader"],
+    between_packages: ["ImportChange", "WrittenOnEdition"],
+  },
+  "slice/import-lens": {
+    starting: ["ProjectsRegistered"],
+    between_packages: ["ProjectsReader"],
   },
   "slice/inquiry": {
     starting: ["RegistrationRefused", "WorkOrderRegistered"],

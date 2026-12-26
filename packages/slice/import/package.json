@@ -31,7 +31,6 @@
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",
-    "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-case-facts": "workspace:*",
     "@civicsmith/slice-case-judging": "workspace:*",

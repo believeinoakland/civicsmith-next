@@ -1,6 +1,7 @@
 // An imported edition against this side's own bar and under its own lens, and a project's redoing of its work.
 import assert from "node:assert/strict";
 import type { FrozenStrength } from "@civicsmith/slice-basis";
+import type { ImportedRef, ImportId } from "@civicsmith/slice-import-keeping";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {
@@ -21,7 +22,7 @@ import {
   TIPS,
   type World,
   world,
-} from "./support.ts";
+} from "./world.ts";
 
 const PORT = "the Port";
 const WORDS = "Read the Port's summaries closely.";
@@ -36,8 +37,9 @@ const lowered = () => {
     chain: [finding({ legs: [leg, ...others] }), dredging(), gate()],
   });
 };
-async function brought(w: World, document = lowered()): Promise<C.ImportedRef> {
-  return w.editionIn(await w.send((await pack(document, await newKey())).parts));
+async function brought(w: World, document = lowered()): Promise<ImportedRef> {
+  const key = await newKey();
+  return w.kept(await pack(document, key), key);
 }
 const letterOf = (strength: FrozenStrength | "undetermined" | undefined): string | null =>
   strength === undefined || strength === "undetermined" ? "undetermined" : strength.capture.letter;
@@ -57,8 +59,8 @@ function projects(w: World, readings: Readonly<Record<string, C.OwnReading>> = {
           : null,
     reading: async (_ctx, _project, question) => readings[question] ?? null,
   };
-  assert.ok(C.registerProjects(w.importing, reader).ok);
-  const again = C.registerProjects(w.importing, reader);
+  assert.ok(C.registerProjects(w.lens, reader).ok);
+  const again = C.registerProjects(w.lens, reader);
   assert.ok(!again.ok && again.code === "projects_registered");
 }
 
@@ -247,7 +249,7 @@ export const Cases = casesObject({
       "rerun_unknown",
     );
     assert.equal(await w.refused("bo", C.startRerun, { project: MINE, at }), "project_absent");
-    const other = { imported: "IMPT-2026-4k7m2p9qa3xtn6bw" as C.ImportId, edition: 1 };
+    const other = { imported: "IMPT-2026-4k7m2p9qa3xtn6bw" as ImportId, edition: 1 };
     assert.deepEqual((await w.done("ann", C.reruns, { project: null, of: other, ...page })).items, []);
   },
 
@@ -271,5 +273,42 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", C.applyOwnStatement, apply), "own_lens_unreadable");
     const read = await w.done("ann", C.readRerun, { rerun, after: null, limit: 1 });
     assert.deepEqual([read.lenses, read.items[0]?.underOwnLens], ["own_lens_unreadable", "undetermined"]);
+  },
+
+  // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+  "a bucket that fails for a while is not taken for a text that is lost": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const at = await brought(w);
+    const { rerun } = await w.done("ann", C.startRerun, { project: TIPS, at });
+    const { document } = await w.shown(at);
+    const weigh = () => w.refused("ann", C.weighImported, { at, lens: "removed", under: null });
+    const read = () => w.refused("ann", C.readRerun, { rerun, after: null, limit: 1 });
+    w.here.bucketDown = () => true;
+    assert.deepEqual([await weigh(), await read()], ["files_unavailable", "files_unavailable"]);
+    w.here.bucketDown = () => false;
+    await env.FILES.delete(`${w.importedPrefix}${document}`);
+    assert.deepEqual([await weigh(), await read()], ["text_lost", "text_lost"]);
+  },
+
+  // canon:97q32s — A member authors every transition that binds
+  "no act is done for a call that is nobody's session": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const at = await brought(w);
+    const [application, rerun, reason] = ["x", "x", "x"];
+    const by = { of: "case", statement: "S1" };
+    const acts: readonly (readonly [unknown, object])[] = [
+      [C.applyOwnStatement, { at, under: null, finding: LEASED, leg: 0, by, effect: { did: "excluded" }, reason }],
+      [C.takeOffStatement, { application, reason }],
+      [C.startRerun, { project: TIPS, at }],
+      [C.endRerun, { rerun }],
+      [C.pairFinding, { rerun, finding: LEASED, question: "x", paired: true }],
+      [C.expungeAppliedWords, { application, ground: { ground: "unlawful_to_hold" }, reason }],
+    ];
+    for (const [op, args] of acts)
+      assert.equal(
+        await w.refused("unsigned", op as typeof C.endRerun, args as never),
+        "not_a_session",
+        (op as typeof C.endRerun).description.name,
+      );
   },
 });
