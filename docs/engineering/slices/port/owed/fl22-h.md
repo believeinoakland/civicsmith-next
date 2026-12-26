@@ -8,4 +8,5 @@
 ## Must act
 
 - `kernel/store` `expunge`, `FilesStand`, `deletePublishedFile`, `deleteUnnamedFile` -> none: no package expunges in the published scope, and the one that calls `deletePublishedFile`, `slice/publication`, gives it `unlawful_to_hold` alone.
+- `kernel/store` `GroundIncomplete` -> none: its comment alone says, too, what `deletePublishedFile` refuses with it; `expunge` answers it as before.
 - `kernel/record-forms` `EditionsStand` -> none: no package keeps a bundle of the record in the published scope, so none meets the code; `edge/words` lists it as one nobody meets, which still holds.

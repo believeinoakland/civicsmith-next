@@ -755,7 +755,8 @@ export type Tombstone = {
   readonly hold: HoldFound;
 };
 
-/** The ground names no order or demand where it needs one. */
+/** The ground names no order or demand where it needs one; or, for a published file, it is another than that a document
+ *  is unlawful to hold. */
 export type GroundIncomplete = "ground_incomplete";
 /** No row of the table holds the key. */
 export type NothingToExpunge = "nothing_to_expunge";

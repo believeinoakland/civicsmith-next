@@ -342,8 +342,8 @@ export type VersionUnknown = "version_unknown";
 export type VersionLive = "version_live";
 /** The bundle is held in the published scope, whose past editions stand: a later edition states the correction. One
  *  ground alone destroys something there: that a document is unlawful to hold. The record holds to the ground and to no
- *  more: that the document alone goes on it, and never a whole edition, is for the package that owns its type to judge
- *  before it asks. */
+ *  more: that the document alone goes on it, with any table or figure made from it, and never a whole edition, is for
+ *  the package that owns its type to judge before it asks. */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export type EditionsStand = "editions_stand";
 
