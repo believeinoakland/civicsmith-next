@@ -46,6 +46,7 @@ export const TOLD_WANT: Readonly<Record<C.Wanted["want"], MissingToldTo>> = {
   in_your_sight: "owners",
   readable: "readers",
   falsifier_stated: "readers",
+  office_answered: "readers",
   cited_again: "readers",
   calculation_stated: "readers",
   factual_only: "readers",
@@ -77,7 +78,7 @@ type Resting = Pick<
 >;
 type Gathering = { -readonly [K in keyof Resting]: Resting[K][number][] } & {
   texts: Pins["texts"];
-  readonly leftOut: { events: number };
+  readonly leftOut: { events: number; readonly looks: string[] };
 };
 /** The mark of a machine's draft, as a text that began as one carries it. */
 type Began = { readonly edited: boolean } | null;
@@ -114,7 +115,7 @@ export class Making {
     comments: [],
     grants: [],
     texts: null,
-    leftOut: { events: 0 },
+    leftOut: { events: 0, looks: [] },
   };
   /** The documents the case states, put here with each: the address it was served from, where the case may tell it. */
   readonly held = new Map<string, Held>();
@@ -123,6 +124,8 @@ export class Making {
   /** Another team's work it rests on, and the legs whose acceptance is in force no more. */
   readonly teams: TeamsWork[] = [];
   readonly unaccepted: { readonly question: string; readonly leg: number }[] = [];
+  /** Each finding against an office of whose cause, or of whose effect, no leg was named that shows it. */
+  readonly unshown: { readonly finding: string; readonly notice: "cause_not_established" | "effect_left_out" }[] = [];
   /** The names in a register's rows that may be a person's, and the documents fetched signed in, by the document. */
   readonly rowNames = new Map<string, readonly string[]>();
   readonly signedIn = new Set<string>();

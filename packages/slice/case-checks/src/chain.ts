@@ -27,6 +27,7 @@ import { editionsOfFinding, findingEdition } from "@civicsmith/slice-publication
 import { type FindingResolved, originsMark, readQuestion } from "@civicsmith/slice-question-reading";
 import { legRests } from "./legs.ts";
 import type { Making } from "./making.ts";
+import { type Against, officeAnswered, officeStated } from "./office.ts";
 import type { FindingPin } from "./pins.ts";
 import { versionHeld } from "./seen.ts";
 
@@ -118,6 +119,8 @@ async function findingStated(
   one: FindingResolved,
   facts: readonly LegFacts[],
   stance: StanceRead | null,
+  office: Against | "none" | null,
+  claimOf: (question: string) => string | null,
 ): Promise<ChainFinding | null> {
   const inquiry = one.question as unknown as Id<"INQ">;
   const falsifier = falsifierOf(making, stance, one.question);
@@ -131,7 +134,9 @@ async function findingStated(
     const { own, hunch, independentOf, applied, role, ground } = fact;
     legs.push({ ...rests, role, ground, facts: { own, hunch, independentOf, applied } });
   }
-  if (falsifier === null || legs.length < one.legs.length) return null;
+  if (falsifier === null || office === null || legs.length < one.legs.length) return null;
+  const againstOffice = office === "none" ? null : await officeStated(making, one.question, office, legs, claimOf);
+  if (office !== "none" && againstOffice === null) return null;
   if (!(await draftedNoted(making, one, stance))) return null;
   const { dividedFrom } = one;
   const siblings = dividedFrom?.siblings.filter((id) => isPublished(making, id)) ?? [];
@@ -141,8 +146,7 @@ async function findingStated(
     question: one.words,
     version: one.version,
     claim: one.claim,
-    // No record says in this form that a finding is against an office.
-    againstOffice: null,
+    againstOffice,
     falsifier,
     legs,
     grounds: one.grounds.map(({ label, assertedBy, at, statement }) => ({
@@ -195,9 +199,13 @@ export async function chainStated(making: Making, stands: ReadonlyMap<Id<string>
   );
   const pins: FindingPin[] = [];
   const stated = new Map<string, ChainFinding>();
+  const claimOf = (question: string) => findings.get(question)?.claim ?? null;
   let isWhole = whole && making.reach.findings.every(({ version, seen }) => version !== null && seen);
   for (const [id, one] of findings) {
     if (one.version === null) continue;
+    const read = await stanceOf(given.stances, making.ctx, making.project, id);
+    const stance = read.ok ? read.value : null;
+    const office = await officeAnswered(making, one, stance);
     const own = questionOf(given.inquiries, making.ctx, id);
     pins.push({
       question: id,
@@ -208,13 +216,13 @@ export async function chainStated(making: Making, stands: ReadonlyMap<Id<string>
       key: findingKey(id),
       opens: own.ok ? (own.value.limitedTo === null ? [] : [own.value.limitedTo]) : [[]],
       origins: originsMark(given.reading, { question: one.question, version: one.version, stands }),
+      office: office === null || office === "none" ? null : office.office,
     });
     making.places.set(JSON.stringify(["finding", id]), { to: "finding", finding: findingKey(id) });
     one.legs.forEach(({ leg }, at) => {
       making.places.set(JSON.stringify(["leg", id, leg]), { to: "leg", finding: findingKey(id), leg: at });
     });
-    const read = await stanceOf(given.stances, making.ctx, making.project, id);
-    const finding = await findingStated(making, one, facts.get(id) ?? [], read.ok ? read.value : null);
+    const finding = await findingStated(making, one, facts.get(id) ?? [], stance, office, claimOf);
     if (finding === null) isWhole = false;
     else stated.set(id, finding);
   }

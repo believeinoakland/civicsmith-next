@@ -26,6 +26,8 @@ export type FindingPin = {
   readonly key: string;
   readonly opens: Opens;
   readonly origins: string | null;
+  /** The office that it is a finding against, `null` for none. */
+  readonly office: string | null;
 };
 export type MaterialPin = {
   readonly material: string;
@@ -127,10 +129,12 @@ export type Pins = {
   readonly causes: readonly string[];
   readonly carried: readonly string[];
   /** What the case leaves out, which its owners alone are told (`CaseNotice`): how many events of its timeline; the
+   *  searches that its sentences cite and that would give words of a text not known to be free (`looksNamed`); the
    *  determinations that read undetermined, the outcomes that hold no more, and what waits for a publication, each only
    *  as far as whoever prepared it may see it. None of it is wanted. */
   readonly leftOut: {
     readonly events: number;
+    readonly looks: readonly string[];
     readonly undetermined: readonly string[];
     readonly ended: readonly string[];
     readonly waiting: readonly C.Waiting[];

@@ -275,6 +275,21 @@ export const heldToPassages: typeof C.heldToPassages = async (checking, ctx, doc
   return heldToIn(standards, reached).length > 0 || isInsideHeld(standards, reached);
 };
 
+/** Whether words read of a document may be those of a text not known to be free, or of one from which they came: by the
+ *  judgment that holds the document itself to its passages, asked at once and in nobody's sight. What reads as text is
+ *  no archive, so no file is looked for in it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function tellsUnfree(state: State, document: Id<string>): boolean {
+  const reached = {
+    material: document,
+    behind: materialBehind(state.given.evidencing, document),
+    inside: [],
+    archive: null,
+  };
+  return heldToIn(standardsIn(state, [reached]), reached).length > 0;
+}
+
 /** Whether a norm declared since a case was prepared bears on how a document of it travels, a file in it, or an
  *  archive that travels with one: it is a standard, and its text lies in it, or may. That may be free no more, or free
  *  now; and one that a later norm answers for since bore on it all the same. `null` where it can't be told. */

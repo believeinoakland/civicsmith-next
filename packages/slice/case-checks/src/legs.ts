@@ -20,7 +20,7 @@ export type At = { readonly question: Id<"INQ">; readonly leg: number };
 type Rests = LegRests | null;
 
 /** The edition of ours that has a finding, at the edition named; `null` where none is held. */
-function editionWith(making: Making, target: Of<"published_case">) {
+export function editionWith(making: Making, target: Of<"published_case">) {
   for (let after: Parameters<typeof editionsOfFinding>[3] = null; ; ) {
     const page = editionsOfFinding(making.state.given.publication, target.finding, null, after, 200);
     const found = page.items.find(({ at }) => at.case === target.case && at.edition === target.edition);

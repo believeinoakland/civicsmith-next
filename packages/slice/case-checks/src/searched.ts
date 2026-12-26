@@ -7,6 +7,7 @@ import type { LevelSearched, Look, Searched, SearchLevel, SearchOutcome } from "
 import {
   LOOKS_PAGE_MAX,
   type LookId,
+  type Look as LookRead,
   readLook,
   type SubjectAsked,
   type SubjectSeen,
@@ -17,6 +18,7 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import type { ChainMade } from "./chain.ts";
 import { citeKey, type Held, type Making } from "./making.ts";
 import { FOUND, OPEN_WEB } from "./said.ts";
+import { tellsUnfree } from "./unfree.ts";
 import { STATEMENTS, sentencesOf } from "./words.ts";
 
 type Answer = ReturnType<typeof subjectsLooked>[number];
@@ -125,14 +127,17 @@ export function searchedStated(
       documents: levelOf(possessed, [...documents.map(({ entered }) => entered), ...held.map(at)]),
       internet: levelOf(counted(reached), [...held, ...online].map(at)),
     },
-    looks: looksNamed(making),
+    looks: looksNamed(making, chain),
   };
 }
 
 /** The searches that the draft's sentences cite, each once. One that the call may not see, or whose words are gone, is
- *  not stated, so that what cites it cites nothing. */
+ *  not stated, so that what cites it cites nothing; nor is one that would give words of a text not known to be free
+ *  (`tellsUnfree`), which its owner is told. */
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
-function looksNamed(making: Making): readonly Look[] {
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+function looksNamed(making: Making, chain: NonNullable<ChainMade["chain"]>): readonly Look[] {
   const looks: Look[] = [];
   const cites = [...STATEMENTS, "account" as const].flatMap((part) =>
     sentencesOf(making, part).flatMap((sentence) => sentence.cites),
@@ -142,12 +147,44 @@ function looksNamed(making: Making): readonly Look[] {
     const read = readLook(making.state.given.looks, making.ctx, cite.look as LookId);
     const asked = read.ok ? askedFor(making, read.value.subject) : null;
     if (!read.ok || asked === null) continue;
+    if (isKeptBack(making, chain, read.value, asked)) {
+      const { looks: leftOut } = making.rests.leftOut;
+      if (!leftOut.includes(cite.look)) leftOut.push(cite.look);
+      continue;
+    }
     making.places.set(citeKey(cite), { to: "look", item: looks.length });
     const { level, state, at, lastSeen } = read.value;
     looks.push({ level, asked, outcome: FOUND[state], at: making.moment(lastSeen ?? at) });
   }
   return looks;
 }
+/** Whether what was looked for is words of a text not known to be free: a reference, as its document writes it, but where
+ *  a passage of that document that a finding rests on says the same; or whom such a document names, where the search
+ *  was a reading of it. An address isn't the text. */
+function isKeptBack(
+  making: Making,
+  chain: NonNullable<ChainMade["chain"]>,
+  { subject, authority }: Pick<LookRead, "subject" | "authority">,
+  asked: string,
+): boolean {
+  const tells = (document: Id<string>) =>
+    making.travelling.get(document)?.as === "passages_only" || tellsUnfree(making.state, document);
+  if (subject.kind === "reference")
+    return tells(subject.document) && !isRelied(chain, making.stated(subject.document)?.stated, asked);
+  if (subject.kind !== "entity") return false;
+  if (authority.kind === "extraction") return tells(authority.document);
+  return authority.kind === "derivation" && authority.from.some(tells);
+}
+const isRelied = (chain: NonNullable<ChainMade["chain"]>, stated: unknown, words: string): boolean =>
+  chain.some(({ legs }) =>
+    legs.some((leg) =>
+      "passages" in leg
+        ? leg.passages.some(({ capture, quoted }) => capture === stated && quoted.includes(words))
+        : "standard" in leg &&
+          leg.standard.heldIn.some((one) => one === stated) &&
+          leg.standard.text?.includes(words) === true,
+    ),
+  );
 /** What was looked for, as a reader meets it; `null` where it can't be said. A document is named as the case states it,
  *  and one the case doesn't state isn't named. */
 function askedFor(making: Making, subject: SubjectSeen): string | null {

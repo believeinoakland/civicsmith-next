@@ -67,7 +67,7 @@ function statedAll(making: Making, documents: readonly string[]): readonly Sha25
   return [...stated];
 }
 /** What the registry calls a body, a person or a thing; `null` for one the call may not see. */
-const labelOf = (making: Making, id: string): string | null => {
+export const labelOf = (making: Making, id: string): string | null => {
   const read = entityOf(making.state.given.entities, making.ctx, id);
   return read.ok ? read.value.label : null;
 };
@@ -354,7 +354,7 @@ export function derivedMark({ given }: State, target: Of<"derived_connection" | 
 }
 /** What a case calls a document in a sentence: its title; else the address its site served it from; else, as of one
  *  that somebody gave, the fingerprint it is stated by. */
-async function titleOf(making: Making, document: Id<string>): Promise<string | null> {
+export async function titleOf(making: Making, document: Id<string>): Promise<string | null> {
   const one = making.stated(document);
   const read = await call(making.state.given.ops, making.ctx, heldDocument, { document });
   if (one === null || !read.ok) return null;

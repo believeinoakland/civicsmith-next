@@ -1,5 +1,6 @@
 // The words a case gives in its own voice for what the record holds as a code: they are values of the document, in
 // English as all of it is, and are signed with it. Each says what the record holds and no more; none names anybody.
+import type { Figure } from "@civicsmith/found-calc";
 import type { Receipt } from "@civicsmith/kernel-provenance";
 import type { StandardAccess } from "@civicsmith/slice-case-facts";
 import type { WordsAbsent } from "@civicsmith/slice-content";
@@ -92,6 +93,9 @@ export const DUTY_OF: Readonly<Record<Modality, (whose: string, act: string) => 
   prohibition: (whose, act) => `the prohibition on ${whose} (${act})`,
   power: (whose, act) => `the power of ${whose} (${act})`,
 };
+/** To whom one occurrence of a duty is owed, and when it fell due, said after the duty. */
+export const DUE = (owedTo: string | null, day: string | null): string =>
+  `${owedTo === null ? "" : `, owed to ${owedTo}`}, due${day === null ? UNDATED : ` ${day}`}`;
 /** What is said of a duty or a power that a member withdrew. */
 export const WITHDRAWN = "since withdrawn from the team's record";
 export const MATCHED = {
@@ -189,6 +193,25 @@ const ENTRIES: Readonly<Record<EntryBody["kind"], string>> = {
   standing_withdrawn: "that somebody's standing to respond ended",
   take_back: "that an earlier entry is taken back",
 };
+
+/** What one side of a finding against an office says, where no words of a document stand for it: a document cited whole,
+ *  and what a calculation came to. */
+export const AS_A_WHOLE = (title: string): string => `The document "${title}", as a whole.`;
+export const ANSWERS = {
+  lower: "It is lower.",
+  equal: "It is equal.",
+  higher: "It is higher.",
+  undetermined: "That is undetermined.",
+  workbook: "What the cells of its workbook give is stated with the calculation.",
+  rows: (rows: number) => `A table of ${rows} ${rows === 1 ? "row" : "rows"}.`,
+} as const;
+/** A figure in digits, with what it is counted in. */
+export function figureSaid(figure: Figure): string {
+  const digits =
+    "low" in figure ? `${figure.low} to ${figure.high}` : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
+  const isAbout = figure.precision === "approximate" || ("low" in figure && figure.approximate === true);
+  return [`${isAbout ? "about " : ""}${digits}`, figure.unit, figure.currency].filter((one) => one != null).join(" ");
+}
 
 /** What came of a search. */
 export const FOUND: Readonly<Record<LookState, string>> = {

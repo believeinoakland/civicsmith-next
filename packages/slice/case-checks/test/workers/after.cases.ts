@@ -156,7 +156,7 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const composer = composerOf(checksOf(w) as unknown as State);
-    const text = `${MINUTES}\n\nWrite to 123 Elm Street, Oakland, CA 94607.`;
+    const text = `${MINUTES}\n\nWrite to 123 Elm Street, Oakland, CA 94607. 612 345 678 or 5550142, in 2025.`;
     const { document } = await capture(w, "https://port.example.gov/minutes", text);
     const [question, other] = [
       await finding(w, [{ document, place: paragraph(2) }]),
@@ -171,7 +171,9 @@ export const Cases = casesObject({
     const drawn = value(await composer.compose(await w.as("ann"), whole));
     const quoted = JSON.stringify(drawn.evidence.facts.chain);
     assert.match(quoted, /street address left out/);
-    assert.doesNotMatch(quoted, /Elm Street/);
+    // A number that only a table's heading would tell for a telephone's is left out too.
+    assert.doesNotMatch(quoted, /Elm Street|345|5550142/);
+    assert.match(quoted, /in 2025/);
     assert.equal(composer.stands(drawn.rests), true);
 
     const cites = [

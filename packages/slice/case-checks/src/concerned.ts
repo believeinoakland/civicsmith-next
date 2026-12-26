@@ -10,10 +10,10 @@ import type { Pins } from "./pins.ts";
 import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
 
-type Findings = readonly Pick<Pins["findings"][number], "question">[];
+type Findings = readonly Pick<Pins["findings"][number], "question" | "office">[];
 type Calculations = readonly { readonly calculation: string }[];
-/** Everyone the case concerns, each once: whom its questions are about, and whom the money facts it counts name as
- *  payee. */
+/** Everyone the case concerns, each once: whom its questions are about, the office a finding is against, and whom the
+ *  money facts it counts name as payee. */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 export function concernedBy(
   { given }: State,
@@ -22,7 +22,8 @@ export function concernedBy(
   calculations: Calculations,
 ): readonly EntityId[] {
   const concerned = new Set<EntityId>();
-  for (const { question } of findings) {
+  for (const { question, office } of findings) {
+    if (office !== null) concerned.add(office as EntityId);
     const read = questionOf(given.inquiries, ctx, question);
     if (read.ok)
       for (const subject of read.value.about) if ("entity" in subject) concerned.add(subject.entity as EntityId);
