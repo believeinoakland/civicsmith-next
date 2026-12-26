@@ -6,6 +6,10 @@
 - `slice/filings`, of [`six-names-2.md`](six-names-2.md): `stakeCopies` takes an empty `reason`.
 - `slice/filings`: the starter templates read from the profile, with the purposes and blanks the contract names, and the label on what is made from one (OWED.md, starter-templates; items 443 and 466); `n0eydwcsg`: a team's template keeps the purpose of what it was made from, and is offered for that alone.
 
+## Owed by others
+
+- `found/jurisdictions` `needsLawyerReview` (flaw `nw709wcjr`): its comment is to say the rest of what a template of a view holds, which `src/starters.ts` of `slice/filings` reads.
+
 ## Decided
 
 - `slice/filings`: each version of a text keeps its own copy of its words and of what filled its blanks, by its own act. *Tradeoff:* a member who has a value to remove for good from two versions names both acts.
