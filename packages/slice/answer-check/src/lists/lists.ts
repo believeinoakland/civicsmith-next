@@ -19,6 +19,8 @@ export type Grammar = {
   /** Of those the ones that add a statement of its own, where one of `begins` follows. */
   readonly adds: ReadonlySet<string>;
   readonly begins: ReadonlySet<string>;
+  /** Words between things of which only one is meant: "or". */
+  readonly alternatives: ReadonlySet<string>;
   /** Of `adds` the ones that take something out instead, where none of `begins` follows: "all but one". */
   readonly excepts: ReadonlySet<string>;
   readonly be: ReadonlySet<string>;
@@ -30,16 +32,23 @@ export type Grammar = {
   readonly where: ReadonlySet<string>;
   /** Words that begin when, where or to whom. */
   readonly places: ReadonlySet<string>;
+  /** Those of `places` and `of`, and others that lead to a thing named: "about". */
+  readonly leading: ReadonlySet<string>;
+  /** The word by which something is said to have been done to a thing. */
+  readonly wasDone: string;
   /** Words that name only what a figure measures. */
   readonly measures: ReadonlySet<string>;
+  /** Words for what a figure is counted in. */
+  readonly units: ReadonlySet<string>;
   /** Whoever speaks, is spoken to or was named before: no source says a thing of them. */
   readonly persons: ReadonlySet<string>;
-  /** Whether a word after one of `be` tells what was done to what stands before it. */
   /** Words that make another of what they stand before: "former", "deputy", "draft". */
   readonly others: ReadonlySet<string>;
   /** At the end of what stands before a figure or a date: that it is not the very one. */
   readonly bounds: RegExp;
-  /** At the beginning of what follows a figure: how often it falls due. */
+  /** Of the words there the ones that tell nothing else: "least". */
+  readonly bounding: ReadonlySet<string>;
+  /** At the beginning of what follows a figure: how often it falls due, for each of what, or that it is not all. */
   readonly rates: RegExp;
   /** What is only allowed by one is named by it too: "the permit was denied". */
   readonly named: ReadonlySet<string>;
@@ -49,6 +58,8 @@ export type Grammar = {
   readonly whole: ReadonlySet<string>;
   /** Verbs that only help another, but where a thing follows them. */
   readonly does: ReadonlySet<string>;
+  /** Words of a heading before a statement that say nobody else made it: "item 5: ...". */
+  readonly headings: ReadonlySet<string>;
   /** Words that say no more than where a thing stands: "an item appearing on the agenda". */
   readonly stands: ReadonlySet<string>;
   /** Words that begin what tells of the word before them alone. */
@@ -57,7 +68,39 @@ export type Grammar = {
   readonly shows: ReadonlySet<string>;
   /** The end of a name of an act, by which nobody is told that it was done: "a vote on approval". */
   readonly acts: RegExp;
+  /** Whether a word after one of `be` tells what was done to what stands before it. */
   readonly participle: (word: string) => boolean;
+  /** Whoever speaks and is spoken to. */
+  readonly speakers: ReadonlySet<string>;
+  /** Words by which a sentence points to what it names: "here is the contract". */
+  readonly pointers: ReadonlySet<string>;
+  /** Words that begin a clause within another: "how", "because". */
+  readonly clauses: ReadonlySet<string>;
+  /** Of those the ones that leave open what follows: "whether". */
+  readonly opens: ReadonlySet<string>;
+  /** Verbs before "that" by which somebody has a thing in mind. */
+  readonly minds: ReadonlySet<string>;
+  /** Words that stand for a thing by themselves: "is this about ...". */
+  readonly pointing: ReadonlySet<string>;
+  readonly isAux: (word: string) => boolean;
+  /** Whether a verb in this form goes with a word such as "was" or "has": "taken", and not "took". */
+  readonly goesWith: (aux: string, word: string) => boolean;
+  /** Words that say of a few of a kind, or of more without saying how many: "some members" are not "the members". */
+  readonly counts: ReadonlySet<string>;
+  /** Words that say how a thing stands, and mostly for whom or when alone: "closed to trucks". */
+  readonly limited: ReadonlySet<string>;
+  /** What puts all beside it under a condition, but by one word: "as long as", "had the vendor paid". */
+  readonly conditions: RegExp;
+  /** Whether a word tells by its form that something was, as "signed" and "took" do. */
+  readonly isPast: (word: string) => boolean;
+  /** Whether a word tells, by its form alone, that a stretch of words says something. */
+  readonly isFinite: (word: string) => boolean;
+  /** Verbs in the form of what is, but for those that a noun is written like. */
+  readonly now: ReadonlySet<string>;
+  /** Words by which the verb after them is of what is or was. */
+  readonly tenses: ReadonlyMap<string, "present" | "past" | "perfect">;
+  /** Words that may stand before a sentence and say nothing. */
+  readonly leads: ReadonlySet<string>;
 };
 
 /** The words that tell what a sentence does, in one language. Each pattern is matched against a sentence in the one
@@ -75,13 +118,15 @@ export type WordLists = {
   readonly known: (word: string) => boolean;
   /** Of the words that tie others together, those by which somebody says or does a thing. */
   readonly acting: ReadonlySet<string>;
-  /** Words by which one thing is put before another, or set against it. */
-  readonly ranking: ReadonlySet<string>;
   /** Words that only join others: they say nothing of what was read, and no word that denies is one. */
   readonly joining: ReadonlySet<string>;
   /** Words of the sentences that tie others together: those that join, and those that speak of the answer itself, its
    *  documents, its order and its looks. */
   readonly tying: ReadonlySet<string>;
+  /** Of those the ones that may stand beside a thing named: none that would put one before another, or deny it. */
+  readonly beside: ReadonlySet<string>;
+  /** Of those the ones that only point to what is named: none by which anything is told of it. */
+  readonly pointing: ReadonlySet<string>;
   /** Words that tell how a look came out. */
   readonly looking: ReadonlySet<string>;
   /** What begins or ends a sentence and says only where its words stand: "the report says that". */
@@ -95,9 +140,13 @@ export type WordLists = {
   /** The same, by its form alone, which may tell a fact of the record as well. */
   readonly actBare: RegExp;
   readonly verdict: RegExp;
+  /** Other words of the kind, which a question may put back to whoever used them. */
+  readonly accuses: RegExp;
   readonly likelihood: RegExp;
   /** That a thing may be so: a likelihood, but in what is put as supposed. */
   readonly maybe: RegExp;
+  /** Of those, and of the other words below, the ones that put the whole of a clause as supposed. */
+  readonly wholly: RegExp;
   /** The other words by which a thing is put as supposed. */
   readonly supposed: RegExp;
   /** What puts all that follows it in its clause as supposed, a cause joined by "because" as well. */
@@ -114,8 +163,15 @@ export type WordLists = {
   /** That something is nowhere, or never was, which no look can say. */
   readonly nowhere: RegExp;
   /** All that a look bears out: that a thing was not found, or is not held. What was looked for is `of`, and where,
-   *  `where`. */
+   *  `where`; `held` and `has` say that it is told by a word that is said of a meeting and of a person too. */
   readonly notFound: readonly RegExp[];
+  /** What a look looks for: something written, or something that is told there. Nobody finds by it whether a meeting was
+   *  held or where a person is. */
+  readonly sought: ReadonlySet<string>;
+  /** Of those the ones that are kept and do not happen, so that "not held" says nothing else of them. */
+  readonly kept: ReadonlySet<string>;
+  /** Of those the ones that are nothing but paper: a team that "has no permit" has no leave. */
+  readonly had: ReadonlySet<string>;
   /** That a look was made, and where. */
   readonly lookMade: RegExp;
   /** That the team or its record hold nothing, which a look at the open web can't tell. */
@@ -129,8 +185,10 @@ export type WordLists = {
   readonly rule: RegExp;
   /** Where a question begins that asks, and is not put behind a statement ("..., right?"). */
   readonly asks: RegExp;
-  /** A question that takes what it asks about for so. */
+  /** A question that takes what it asks about for so, in words that say it otherwise than it was: "how could". */
   readonly presumes: RegExp;
+  /** The beginning of a question after which stands what it takes for so: "why did the clerk sign it". */
+  readonly asksOf: RegExp;
   /** It tells what is asked, and nothing of the answer, without a question's mark. */
   readonly wonders: RegExp;
   /** It says back to whoever asked what they asked. */

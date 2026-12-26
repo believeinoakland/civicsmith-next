@@ -4,7 +4,13 @@ import type * as Addresses from "@civicsmith/intake-addresses";
 import { type Codes, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
-type Met = Codes<Addresses.PrivateAddress | Addresses.SourceReason | Addresses.FailureReason | Addresses.BodyTooLarge>;
+type Met = Codes<
+  | Addresses.PrivateAddress
+  | Addresses.SourceReason
+  | Addresses.FailureReason
+  | Addresses.BodyTooLarge
+  | Addresses.BodyInterrupted
+>;
 
 export const addresses = vocabulary<Met>()({
   private_address: "The address leads to a place that is not on the public internet.",
@@ -21,4 +27,5 @@ export const addresses = vocabulary<Met>()({
   source_error: "It answered with an error of its own.",
   empty: "It answered with nothing.",
   body_too_large: "The file is larger than is taken.",
+  body_interrupted: "It broke off before the end of the file.",
 });

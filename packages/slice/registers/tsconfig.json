@@ -10,22 +10,19 @@
       "path": "../../found/civil-time"
     },
     {
-      "path": "../../found/formats"
-    },
-    {
-      "path": "../../found/formats-container"
-    },
-    {
       "path": "../../found/jurisdictions"
     },
     {
       "path": "../../found/passages"
     },
     {
-      "path": "../../found/runtime-limits"
+      "path": "../../found/register-files"
     },
     {
       "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/captured-files"
     },
     {
       "path": "../../intake/fetch"
@@ -49,13 +46,7 @@
       "path": "../../kernel/authority"
     },
     {
-      "path": "../../kernel/credentials"
-    },
-    {
       "path": "../../kernel/grammar"
-    },
-    {
-      "path": "../../kernel/notice"
     },
     {
       "path": "../../kernel/ops"
@@ -76,28 +67,22 @@
       "path": "../../kernel/store"
     },
     {
-      "path": "../../kernel/work"
-    },
-    {
       "path": "../../slice/content"
     },
     {
-      "path": "../../slice/following"
+      "path": "../../slice/follow-readings"
     },
     {
       "path": "../../slice/looks"
     },
     {
-      "path": "../../slice/operations"
+      "path": "../../slice/register-list"
+    },
+    {
+      "path": "../../slice/standing-acts"
     },
     {
       "path": "../../substrate/entities"
-    },
-    {
-      "path": "../follow-readings"
-    },
-    {
-      "path": "../standing-acts"
     }
   ]
 }
