@@ -383,8 +383,23 @@ const printItems = (d) => [
     ...listed("rules they name that the head doesn't have", d.unnamed)].join("\n"),
 ].filter(Boolean).join("\n\n");
 
+/** What the usage says of one command, or the whole of it where it names no such command. */
+function usageOf(cmd) {
+  const [head, ...lines] = USAGE.split("\n");
+  const kept = [];
+  let isIts = false;
+  for (const line of lines) {
+    if (/^ {2}\S/.test(line)) isIts = line.trim().split(/\s+/)[0] === cmd;
+    if (isIts) kept.push(line);
+  }
+  return kept.length ? [head, ...kept].join("\n") : USAGE;
+}
+
 async function main() {
-  const args = parseArgs(process.argv.slice(2));
+  const given = process.argv.slice(2);
+  // Asked for help, a command does nothing else, wherever the word stands.
+  if (given.includes("--help") || given.includes("-h")) { console.log(usageOf(given.find((a) => !a.startsWith("-")))); return; }
+  const args = parseArgs(given);
   const [cmd, ...rest] = args._;
   if (!cmd || cmd === "help") { console.log(USAGE); return; }
   if (cmd === "notices-done") { args.pr = args.by; delete args.by; } // here --by names the pull request, not the session
