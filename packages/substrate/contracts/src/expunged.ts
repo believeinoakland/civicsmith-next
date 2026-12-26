@@ -158,6 +158,7 @@ export function contractsFollowExpunged(
       ...{ store, record, clock, producedBy: PRODUCED_BY, tables: EXPUNGED },
       name: "contracts-expunged",
       phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+      files: false,
       held: (tx, ctx, documents) => heldOf(state, tx, ctx, documents),
       // A join stays, by whom it was made and withdrawn, and keeps the document by which it is hidden.
       remove: (tx, _ctx, { document }) =>

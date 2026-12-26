@@ -299,6 +299,7 @@ export function normsFollowExpunged(
       producedBy: PRODUCED_BY,
       name: "norms-expunged",
       phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+      files: false,
       tables: EXPUNGED,
       held: (tx, _ctx, documents) => heldOf(state, tx, documents),
       // No row here is of one document alone, so none goes by the hold's answer for the document.

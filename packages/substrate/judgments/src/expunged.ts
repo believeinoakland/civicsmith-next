@@ -49,6 +49,7 @@ export function judgmentsFollowExpunged(
       ...{ store, record, clock, producedBy: PRODUCED_BY, tables: EXPUNGED },
       name: "judgments-expunged",
       phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+      files: false,
       held: (tx, _ctx, documents) => [
         ...new Set(runIn(tx, captionedBy(documents)).map((row) => String(row.document) as Id<string>)),
       ],

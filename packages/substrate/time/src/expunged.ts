@@ -102,6 +102,7 @@ export const whenExpunged = (state: TimeState): ConsumerSpec =>
     producedBy: PRODUCED_BY,
     name: "when-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+    files: false,
     tables: EXPUNGED,
     held: (tx, _ctx, documents) => heldOf(tx, documents),
     marks: (tx, ctx, documents) => settleGone(state, tx, ctx, documents),

@@ -85,6 +85,7 @@ export const calendarExpunged = (state: CalendarState): ConsumerSpec =>
     producedBy: PRODUCED_BY,
     name: "calendar-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+    files: false,
     tables: EXPUNGED,
     held: (tx, _ctx, documents) => heldOf(tx, documents),
     remove: (tx, ctx, { document }) => takeWords(state, tx, ctx, document),

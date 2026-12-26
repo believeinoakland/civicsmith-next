@@ -65,7 +65,11 @@ import {
   registerBytes as registerBytesImpl,
   registeredHomes as registeredHomesImpl,
 } from "./src/register.ts";
-import { removalHolders as removalHoldersImpl, removedElsewhere as removedElsewhereImpl } from "./src/removals.ts";
+import {
+  removalHolders as removalHoldersImpl,
+  removedElsewhere as removedElsewhereImpl,
+  tellFileGone as tellFileGoneImpl,
+} from "./src/removals.ts";
 import { startProvenance as startProvenanceImpl } from "./src/start.ts";
 import { PROVENANCE_PACKAGE as PROVENANCE_PACKAGEImpl } from "./src/tables.ts";
 import { weightOf as weightOfImpl } from "./src/weight.ts";
@@ -424,7 +428,8 @@ export type ServedWithPage = {
   readonly archivedAt: Instant | "not_told" | null;
 };
 /** The capture is a redacted copy of another: the original's digest and its document; whether Civicsmith made the copy
- *  or a member did with a tool of their own; the member whose act it was and when; and each removal's class and reason,
+ *  or a member did with a tool of their own; the member whose act it was, or, where the act was on another document, the
+ *  package that made the copy, since no reader is told whose that was; when; and each removal's class and reason,
  *  neither of which holds what was removed. Its receipt tells whoever may see the copy these, and the original's
  *  digest, and nothing else of the original: not its document, its address, its giver or its custody. The copy may so
  *  be homed where more callers see it than see the original. */
@@ -827,7 +832,7 @@ export type PartsMalformed = "parts_malformed";
  *  is not that member's own, the member who brought the bytes in; and registers the document as a home of the bytes, or
  *  answers that it already is; or refuses. The same bytes have one home open to the team and, limited to projects, one
  *  for each set of projects and each member who brought them in, so that nobody's material tells of another's; a second
- *  of one sight is refused. The sight is each document's as it stands at the registration, so one opened since counts
+ *  of one sight is refused, also where the first holds the bytes no more, its file having given way. The sight is each document's as it stands at the registration, so one opened since counts
  *  as open and one limited since as limited; homes that were opened, or limited, to one sight stand side by side. To
  *  register a limited document in a call that is no member's own, naming no member, is a defect and throws.
  *
@@ -853,13 +858,16 @@ export const registerBytes: (
 ) => Outcome<NewHome | SameHome, HomeHeld | DocumentUnknown | PartsMalformed, { readonly holder?: Id<string> }> =
   registerBytesImpl;
 
-/** The bytes have homes the caller may see: those documents, the first registered first; and how many more of the
- *  register's rows for the bytes could not be resolved, counted apart. */
+/** The bytes have homes the caller may see: those documents, the first registered first; how many more of the
+ *  register's rows for the bytes could not be resolved, counted apart; and which of the documents hold the bytes no
+ *  more, their file having given way to another (`originalsOf` of `kernel/record`): the bytes are known as theirs
+ *  still. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 export type Homed = {
   readonly home: "held";
   readonly documents: readonly [Id<string>, ...Id<string>[]];
   readonly unresolved: number;
+  readonly emptied: readonly Id<string>[];
 };
 /** The register holds no row for the bytes that the caller may know of. Bytes held only where the caller may not see
  *  answer so too: a home it may not see is not told of. */
@@ -926,7 +934,7 @@ export type PartReader = (address: Sha256Hex, maxBytes: number) => Promise<Bytes
 
 /** Takes provenance's handle, the part reader and a capture held in parts, and returns whether its parts are held: a
  *  capture in parts is never called absent or new for want of an object under its whole hash. Each part the register
- *  names is read through the reader within `found/runtime-limits`' bound for verifying a part and verified against its
+ *  names, of a home that holds the bytes, is read through the reader within `found/runtime-limits`' bound for verifying a part and verified against its
  *  digest and size: it is present when the bytes read are its own, missing when none are held or the bytes held are
  *  other bytes, and undetermined when the reader cannot tell. Homes that state different parts are each read, and the
  *  capture is sound when one's are: a part is called missing only where no home's parts could still be whole. Answers
@@ -1087,11 +1095,11 @@ export type RemovalNumber = Branded<number, "RemovalNumber">;
 
 /** What an expunging answers: the digests of the captures and the parts its rows named that no row left names, whose
  *  bytes the caller then removes from the store of captured files (`kernel/store`'s `deleteFile`), so that bytes
- *  another document is a home of stay, which an answer to the member says only as far as they may see that one; and the
+ *  another home holds yet stay, which an answer to the member says only as far as they may see that one; and the
  *  documents cut from it, directly or through a container inside it, whose receipts still state its hops and its giver,
  *  each to be expunged itself where those may not be held either. Only those the caller may see are named: one it may
  *  not see is not mentioned, so an empty list says that the caller sees none. `removals` has one number for each capture
- *  of the document that other documents are homes of still, whoever may see those (`removalHolders`): it is for the
+ *  of the document that other homes hold still, whoever may see those (`removalHolders`): it is for the
  *  calling package alone. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -1156,7 +1164,7 @@ export type RemovedElsewhere = {
 };
 
 /** Takes provenance's handle, the call's context and a document, and returns the removals from other homes of the bytes
- *  that document was a home of then and is still, the first first, as the context may be told of them: none of a
+ *  that document was a home of then and holds still, the first first, as the context may be told of them: none of a
  *  document it may not see; on the confidential ground, only one from a document that was open to the team, or limited
  *  to projects of which the context sees one, and none of the latter to a call from which some project's material is
  *  kept away; on the other three grounds, each. Bytes homed after a removal are not told of it. A document that holds
@@ -1173,8 +1181,24 @@ export const removedElsewhere: (
   document: Id<string>,
 ) => readonly RemovedElsewhere[] = removedElsewhereImpl;
 
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, a document and
+ *  the capture whose place another file has just taken in it (`replaceOriginal` of `kernel/record`, in this same
+ *  transaction), and keeps beside each other home that holds those bytes that they were removed elsewhere, on what
+ *  ground and when, as `expungeDocument` does, for whoever may act on that one (`removedElsewhere`): never of which
+ *  document, nor that one stays. The ground is that of the act the change followed. On the confidential ground nothing is
+ *  kept and nobody told. It answers the removal's number, for the calling package alone, or `null` where nothing is
+ *  kept. A document whose file did not give way is a defect and throws. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const tellFileGone: (
+  provenance: Provenance,
+  tx: Transaction,
+  document: Id<string>,
+  capture: Sha256Hex,
+) => RemovalNumber | null = tellFileGoneImpl;
+
 /** Takes provenance's handle and the number of a removal, and returns the documents that were homes of its bytes then
- *  and are still; none once each was purged or expunged, when nothing of the removal is kept here any more, so that
+ *  and hold them still; none once each was purged or expunged, when nothing of the removal is kept here any more, so that
  *  what a caller keeps beside it can go too. In a team's copy put back it answers the same of each removal made before,
  *  but for one made as confidential, of which no copy carries anything (`removedElsewhere`): of that it answers none,
  *  so what a caller keeps beside such a number is not to travel either. Internal: it applies no sight. */

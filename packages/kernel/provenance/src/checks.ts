@@ -6,6 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AuditCheckSpec, CheckReader, CheckSpec, CheckSubject } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CaptureUnstated, Provenance } from "../contract.ts";
+import { holdsBytes, refusesAnother } from "./holding.ts";
 import { Kernel, limitedNow, openNow, rows, seenBy, visible } from "./kernel.ts";
 import { lastListing, lastParts } from "./register.ts";
 import { projectOf, text } from "./rows.ts";
@@ -56,8 +57,8 @@ export function registerCheck(kernel: Kernel): CheckSpec<"home_held" | "home_unr
       for (const file of subject.files) {
         const homes = rows(
           kernel,
-          sql`SELECT document, project, restricted_to FROM ${REGISTER} WHERE capture = ${file.sha256}`,
-        );
+          sql`SELECT document, capture, project, restricted_to FROM ${REGISTER} WHERE capture = ${file.sha256}`,
+        ).filter((home) => refusesAnother(kernel, home));
         if (homes.some((row) => row.document === subject.id)) continue;
         const open = openHome(kernel, homes, read);
         if (open === "held") found.push({ code: "home_held", severity: "error", path: file.path });
@@ -68,7 +69,8 @@ export function registerCheck(kernel: Kernel): CheckSpec<"home_held" | "home_unr
   };
 }
 
-/** The audit's check of each capture the register homes at the bundle: held when the bundle holds it inline; held in
+/** The audit's check of each capture the register homes at the bundle, but those of a file that gave way, whose bytes are
+ *  held no more and asked for no more: held when the bundle holds it inline; held in
  *  parts when every part's bytes exist; otherwise held when its own bytes exist. A capture whose bytes or some part's
  *  do not exist is an error; one the probe cannot tell of is undetermined, a warning. */
 // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
@@ -87,6 +89,7 @@ export function bytesCheck(kernel: Kernel): AuditCheckSpec<"capture_absent" | "c
       const homed = rows(kernel, sql`SELECT capture FROM ${REGISTER} WHERE document = ${subject.id} ORDER BY capture`);
       for (const row of homed) {
         const capture = text(row, "capture") as Sha256Hex;
+        if (!holdsBytes(kernel, subject.id, capture)) continue;
         const file = subject.files.find((one) => one.sha256 === capture);
         if (file?.held === "inline") continue;
         const parts = lastParts(rows(kernel, lastListing(capture, subject.id)));
@@ -102,7 +105,8 @@ export function bytesCheck(kernel: Kernel): AuditCheckSpec<"capture_absent" | "c
 }
 
 /** What a capture's publication would leave unstated, given which of its homes' rows are open to the team now and which
- *  may be read where none is: `null` when there is neither. One open home whose record states it all is enough; the
+ *  may be read where none is: `null` when there is neither. The homes that hold the bytes speak for them; one whose file
+ *  gave way only where there is no other. One open home whose record states it all is enough; the
  *  others must each state it. Else it is all that theirs leave unstated. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
@@ -117,10 +121,12 @@ function unstated(
     sql`SELECT r.document AS document, r.project AS project, r.restricted_to AS restricted_to, r.hops AS hops, r.authority AS authority, iif(r.source ->> '$.source' IN ('stated', 'unnamed_sender'), coalesce(g.name, r.source ->> '$.source'), NULL) AS giver FROM ${RECEIPTS} AS r LEFT JOIN ${GIVERS} AS g ON g.seq = r.seq WHERE r.capture = ${capture}`,
   );
   const homes = rows(kernel, sql`SELECT document, project, restricted_to FROM ${REGISTER} WHERE capture = ${capture}`);
-  const all = [...homes, ...receipts];
+  const named = [...homes, ...receipts];
+  const holding = named.filter((row) => holdsBytes(kernel, text(row, "document") as CheckSubject["id"], capture));
+  const all = [holding, named].find((some) => some.some((row) => isOpen(row) || mayRead(row)));
+  if (all === undefined) return null;
   const open = all.filter(isOpen);
   const documents = new Set((open.length > 0 ? open : all.filter(mayRead)).map((row) => row.document));
-  if (documents.size === 0) return null;
   const left = new Set<CaptureUnstated>();
   for (const document of documents) {
     const found = unstatedOf(receipts.filter((row) => row.document === document));

@@ -1,7 +1,7 @@
 // Putting another file in the place of the captured original of a live bundle, as what follows the expunging of another
 // bundle, a passage of which stood in that file: the live version is written anew over the new file alone, and every
 // version before it goes, with its tombstone.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type HoldInPlace, type HoldUnknown, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -13,15 +13,17 @@ import type {
   Finding,
   OriginalReplaced,
   OriginalReplacing,
+  OriginalsOf,
   RecordHold,
   TypeNotOwned,
 } from "../contract.ts";
 import { expungeable, expungeRows } from "./expunge.ts";
+import { bundleSeen } from "./held.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { bundleRow, versionRows } from "./rows.ts";
+import { bundleRow, versionRow, versionRows } from "./rows.ts";
 import { BUNDLES, REPLACED, TEXTS, VERSIONS } from "./tables.ts";
-import { wholeExpungingIn } from "./tombstones.ts";
+import { originalsGoneIn, wholeExpungingIn } from "./tombstones.ts";
 import { machineEdgesOf } from "./withdraw.ts";
 import { add, land, liveOf, prepareOwnWrite, readReaches, write, writeReach, writerReader } from "./write.ts";
 
@@ -91,12 +93,19 @@ export function replaceOriginal(
   const inline = (of: (typeof held)[number]["files"]) =>
     of.flatMap((one) => (one.held === "inline" ? [one.sha256] : []));
   const kept = new Set(inline(prepared.value.landing.files));
-  const day = prepared.value.landing.at.slice(0, 10);
   for (const one of held) {
     remove(VERSIONS, { bundle, version: one.version });
-    add(reach, REPLACED, { bundle, project: reach.project, version: one.version, day });
+    add(reach, REPLACED, { bundle, project: reach.project, version: one.version, at: prepared.value.landing.at });
   }
   for (const sha256 of new Set(held.flatMap((one) => inline(one.files))))
     if (!kept.has(sha256)) remove(TEXTS, { bundle, sha256 });
   return accept(Object.freeze({ landed: "original_replaced", bundle, version }));
+}
+
+export function originalsOf(given: RecordHold, bundle: Id<string>): OriginalsOf {
+  const hold = Hold.of(given);
+  const seen = typeof bundle === "string" ? bundleSeen(hold, null, bundle) : null;
+  const live = seen && versionRow(seen.reach, bundle, seen.row.version, writerReader(hold.kernel));
+  const now = live?.files.find(({ path }) => path === live.capture)?.sha256 ?? null;
+  return Object.freeze({ now, gone: typeof bundle === "string" ? originalsGoneIn(readReaches(hold), bundle) : [] });
 }

@@ -1,7 +1,7 @@
 // The tombstones that expungings left in a bundle's history, read back.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type TableDeclaration, type Tombstone, tombstonesFor } from "@civicsmith/kernel-store";
-import type { ExpungedEntry, VersionCut, VersionKey, VersionReplaced } from "../contract.ts";
+import type { ExpungedEntry, OriginalsOf, VersionCut, VersionKey, VersionReplaced } from "../contract.ts";
 import { query, type Reach } from "./rows.ts";
 import { FEED, REPLACED, TEXTS, VERSIONS } from "./tables.ts";
 
@@ -17,9 +17,31 @@ export const replacedOf = (reach: Reach, bundle: Id<string>): readonly VersionRe
   Object.freeze(
     query(
       reach,
-      sql`SELECT version, day FROM ${REPLACED} WHERE bundle = ${bundle} AND project IS ${reach.project} ORDER BY write_order`,
-    ).map((row) => Object.freeze({ version: String(row.version) as VersionKey, on: String(row.day) })),
+      sql`SELECT version, at FROM ${REPLACED} WHERE bundle = ${bundle} AND project IS ${reach.project} ORDER BY write_order`,
+    ).map((row) => Object.freeze({ version: String(row.version) as VersionKey, on: String(row.at).slice(0, 10) })),
   );
+
+/** Each time the original of a bundle gave way, looked for in each place given in turn, oldest first, with the act that
+ *  the tombstones of the versions that went then state. */
+export function originalsGoneIn(reaches: readonly Reach[], bundle: Id<string>): OriginalsOf["gone"] {
+  for (const reach of reaches) {
+    const rows = query(
+      reach,
+      sql`SELECT at, min(version) AS version FROM ${REPLACED} WHERE bundle = ${bundle} AND project IS ${reach.project} GROUP BY at ORDER BY min(write_order)`,
+    );
+    if (rows.length === 0) continue;
+    const acts = new Map(expungedOf(reach, bundle).map((one) => [one.version as string | null, one]));
+    return Object.freeze(
+      rows.map(({ at, version }) => {
+        const act = acts.get(String(version));
+        if (act === undefined)
+          throw new Error("record: a version that went as its original gave way left no tombstone");
+        return Object.freeze({ at: String(at) as Instant, ground: act.ground, by: act.by });
+      }),
+    );
+  }
+  return Object.freeze([]);
+}
 
 /** What expunged the whole of a bundle's history, looked for in each place given in turn; `null` where nothing did. No
  *  purge takes the tombstone that tells it. */
