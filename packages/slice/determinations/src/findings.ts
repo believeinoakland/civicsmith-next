@@ -179,13 +179,14 @@ export function pinPublished(
   const { pin } = current(state, was);
   return was.arm === "held" && pin.arm === "published" ? { named: namedBy(pin), pin: pinned(pin) } : null;
 }
-/** What can't be told now keeps what stood of it, so that it is judged by that once it can be read again. */
-export const pinAnew: PinAnew = (state, given) => {
+/** What can't be told now keeps what stood of it, so that it is judged by that once it can be read again. Of a finding
+ *  that whoever looked doesn't see, a newer edition stirs still. */
+export const pinAnew: PinAnew = (state, given, isSeen) => {
   const { pin } = current(state, readPin(given));
   if (pin.arm === "held") return pinned(pin);
   if (pin.arm === "published") {
     const edition = atEdition(state, pin.at, pin.finding);
-    return pinned(edition.ok ? { ...pin, newest: edition.value.newest } : pin);
+    return pinned(edition.ok && isSeen ? { ...pin, newest: edition.value.newest } : pin);
   }
   const now = acceptance(state, pin.finding);
   return pinned(now === null || now.since === null ? pin : { ...pin, since: now.since, moves: now.moves });
