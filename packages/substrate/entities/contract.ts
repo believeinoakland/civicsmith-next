@@ -233,13 +233,13 @@ export const startEntities: (
 > = startEntitiesImpl;
 
 /** Takes the handle and entities' hold on the record, and registers `ENTITY_ID` with it as a row kind, or refuses. From
- *  then on a bundle may cite an entity by an edge, and `heldAndVisible` of `kernel/record` answers one, to a call that may
- *  be told that somebody named it, which is what `entitySeen` answers and not whether the call may read the entry. So an
- *  entity that every op here answers to a call can be unknown to it in the record, and one it could cite can become so:
- *  where every document that named the entity is hidden from the call, or was purged. Called once, at startup, by the
- *  composition root. The record names no declared relation. */
+ *  then on a bundle may cite an entity by an edge, and `heldAndVisible` of `kernel/record` answers every entity held, to
+ *  every call, as every op here does: no document that names one, hidden or purged since, changes that. So a row that
+ *  would tell that somebody looked into an entity is judged by `entitySeen`, and never by the record. Called once, at
+ *  startup, by the composition root. The record names no declared relation. */
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
 // canon:aj9ta0 — Every edge's target resolves
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const registerEntityRows: (
   entities: Entities,
   record: RecordHold,

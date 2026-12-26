@@ -79,8 +79,8 @@ export const Cases = casesObject({
   },
 
   // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
-  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
-  "the record answers an entity to whoever may be told that somebody named it, and no other id": async (s) => {
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "the record answers every entity held to every call, whatever documents name it, and no other id": async (s) => {
     const w = await world(s);
     const record = w.record();
     value(registerEntityRows(w.entities, record));
@@ -93,7 +93,7 @@ export const Cases = casesObject({
       [answered(w.ctx.ann), answered(w.ctx.bo)],
       [
         [true, true, false],
-        [false, true, false],
+        [true, true, false],
       ],
     );
   },

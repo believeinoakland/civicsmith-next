@@ -43,7 +43,6 @@ import {
   withdrawIdentifier,
   withdrawRelation,
 } from "./declare.ts";
-import { entitySeen } from "./handle-reads.ts";
 import { addIdentifierRun, entityByIdentifierRun, withdrawIdentifierRun } from "./identifiers.ts";
 import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -192,13 +191,13 @@ export function startEntities(
   return accept(held as Entities);
 }
 
-// What names an entity tells that somebody looked into it, so the record is answered as a row naming one is judged, though
-// the registry answers the entry itself to every call. The logs that fence such rows ask the record before they ask here.
-// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+// The registry answers every entry to every call, and so does the record: an entry that only hidden documents name must
+// not read as unknown, which would tell of them. What tells that somebody looked into one asks `entitySeen` instead.
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const registerEntityRows = (
   entities: Entities,
   record: RecordHold,
 ): Outcome<true, KindNotDeclared | RowKindTaken> => {
-  EntitiesState.of(entities);
-  return registerRowKind(record, ENTITY_ID, (id, ctx) => entitySeen(entities, ctx, id));
+  const state = EntitiesState.of(entities);
+  return registerRowKind(record, ENTITY_ID, (id) => heldEntity(state, id) !== null);
 };
