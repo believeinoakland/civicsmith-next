@@ -586,19 +586,6 @@ export const Cases = casesObject({
       [C.stopBringing, { bringing }],
       [C.checkAgain, { at, publisher: null }],
       [C.fileMaterials, { at, reason }],
-      [
-        C.applyOwnStatement,
-        {
-          at,
-          under: null,
-          finding: LEASED,
-          leg: 0,
-          by: { of: "case", statement: "S" },
-          effect: { did: "excluded" },
-          reason,
-        },
-      ],
-      [C.takeOffStatement, { application: "x", reason }],
       [C.acceptImported, { at, seen: "x", findings: "all", gaps: [], checked: "x", reason, credit: "team" }],
       [C.withdrawAcceptance, { at, findings: "all", reason }],
       [C.keepAcceptance, { at, seen: "x", gaps: [], reason }],
@@ -607,9 +594,6 @@ export const Cases = casesObject({
       [C.watchDocket, { imported, publisher: null }],
       [C.stopWatching, { imported }],
       [C.readDocketNow, { imported }],
-      [C.startRerun, { project: "x", at }],
-      [C.endRerun, { rerun: "x" }],
-      [C.pairFinding, { rerun: "x", finding: LEASED, question: "x", paired: true }],
       [C.expungeImported, { at, what: { at: "edition" }, ground: { ground: "unlawful_to_hold" }, reason }],
     ];
     const before = await w.shown(at);

@@ -5,29 +5,30 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, type Row, sql } from "@civicsmith/kernel-store";
 import { AXES, type Axis, type FrozenStrength } from "@civicsmith/slice-basis";
+import type * as Held from "@civicsmith/slice-import-keeping";
 import { documentInHand } from "@civicsmith/slice-import-keeping";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import { editionAsked, editionOf, findingHeld, findingsHeld, refOf } from "./held.ts";
+import { editionAsked, editionOf, findingHeld, findingsHeld, printedBy, refOf } from "./held.ts";
 import { RERUN_ID } from "./ids.ts";
 import { type Answer, accept, must, refuse, refuseOf } from "./outcome.ts";
 import { batches, orderAfter, pageOf, placed } from "./positions.ts";
-import { actRefused, type ImportState, positionRefused, runIn, seesProject } from "./state.ts";
+import { actRefused, type LensState, positionRefused, runIn, seesProject } from "./state.ts";
 import { PAIRED, RERUN } from "./tables.ts";
 import { limitOf, textOrNull } from "./values.ts";
-import { type OwnLens, ownLens, printedBy, type Stated, sideLens, weigh } from "./weighing.ts";
+import { type OwnLens, ownLens, type Stated, sideLens, weigh } from "./weighing.ts";
 
 const rerunRead = (row: Row): C.Rerun => ({
   rerun: String(row.rerun) as C.RerunId,
   project: String(row.project) as Id<string>,
-  of: { imported: String(row.imported) as C.ImportId, edition: Number(row.number) },
+  of: { imported: String(row.imported) as Held.ImportId, edition: Number(row.number) },
   by: String(row.by_actor) as Actor,
   at: String(row.at) as Instant,
   ended: textOrNull<Instant>(row.ended),
 });
 /** A rerun of a project the call sees in full. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-function rerunSeen(state: ImportState, ctx: CallContext, id: string): Row | null {
+function rerunSeen(state: LensState, ctx: CallContext, id: string): Row | null {
   const row = state.row(sql`SELECT * FROM ${RERUN} WHERE rerun = ${id}`);
   return row !== null && seesProject(ctx, String(row.project)) ? row : null;
 }
@@ -37,10 +38,10 @@ type Barred = "not_a_session" | "capability_missing";
 
 // canon:p8cfbw — A team receiving another's work reruns it under its own lens
 export async function startRun(
-  state: ImportState,
+  state: LensState,
   ctx: CallContext,
-  args: { readonly project: string; readonly at: C.ImportedAsked },
-): Answer<C.Rerun, Barred | Position | C.EditionRefused | C.RerunDeclared> {
+  args: { readonly project: string; readonly at: Held.ImportedAsked },
+): Answer<C.Rerun, Barred | Position | Held.EditionRefused | C.RerunDeclared> {
   return state.transact(ctx, (tx): Awaited<ReturnType<typeof startRun>> => {
     const { project } = args;
     const refused = actRefused(state, ctx) ?? positionRefused(state, ctx, project, "owner");
@@ -60,7 +61,7 @@ export async function startRun(
   });
 }
 export async function endRun(
-  state: ImportState,
+  state: LensState,
   ctx: CallContext,
   args: { readonly rerun: string },
 ): Answer<C.Rerun, Barred | Position | C.RerunUnknown | C.RerunEnded> {
@@ -80,12 +81,12 @@ export async function endRun(
 
 // canon:jkcfra — How regrade and rerun work
 export async function pairRun(
-  state: ImportState,
+  state: LensState,
   ctx: CallContext,
   args: { readonly rerun: string; readonly finding: string; readonly question: string; readonly paired: boolean },
 ): Answer<
   { readonly rerun: C.RerunId },
-  Barred | Position | C.RerunUnknown | C.RerunEnded | C.ImportedFindingUnknown | C.QuestionNotDrawn
+  Barred | Position | C.RerunUnknown | C.RerunEnded | Held.ImportedFindingUnknown | C.QuestionNotDrawn
 > {
   const { finding, question, paired } = args;
   const barred = actRefused(state, ctx);
@@ -156,36 +157,42 @@ function compared(printed: readonly Stated[], own: OwnLens): C.LensesCompared {
 // canon:jkcfra — How regrade and rerun work
 // canon:hdsv5x — Regrade a case under another lens, or rerun another team's work
 export async function readRun(
-  state: ImportState,
+  state: LensState,
   ctx: CallContext,
   args: { readonly rerun: string; readonly after: string | null; readonly limit: number },
 ): Answer<
-  C.ImportPage<C.RerunFinding> & {
+  Held.ImportPage<C.RerunFinding> & {
     readonly rerun: C.Rerun;
     readonly lenses: C.LensesCompared;
-    readonly publisher: C.PublisherStanding;
+    readonly publisher: Held.PublisherStanding;
     readonly limit: "reweighs_only_the_analysis_that_exists";
   },
-  C.RerunUnknown | C.EditionExpunged | C.PositionMalformed | C.TextLost | "files_unavailable"
+  C.RerunUnknown | Held.EditionExpunged | Held.PositionMalformed | Held.TextLost | "files_unavailable"
 > {
-  const row = rerunSeen(state, ctx, args.rerun);
-  if (row === null) return refuse("rerun_unknown");
-  const project = String(row.project);
-  const edition = editionOf(state, String(row.edition));
-  if (edition === null) return refuse("edition_expunged");
+  const asked = rerunSeen(state, ctx, args.rerun);
+  if (asked === null) return refuse("rerun_unknown");
+  const named = editionOf(state, String(asked.edition));
+  if (named === null) return refuse("edition_expunged");
   const list = ["rerun", args.rerun];
   const from = orderAfter(state, list, args.after, 0);
   if (!from.ok) return from;
-  const read = await documentInHand(state.given.held, ctx, refOf(edition));
+  const read = await documentInHand(state.given.held, ctx, refOf(named));
   if (!read.ok) {
     const { code } = read;
     return refuse(code === "text_lost" || code === "files_unavailable" ? code : "edition_expunged");
   }
   const { document } = read.value;
 
+  // Either may have gone while the text was read.
+  const row = rerunSeen(state, ctx, args.rerun);
+  if (row === null) return refuse("rerun_unknown");
+  const project = String(row.project);
+  const edition = editionOf(state, String(row.edition));
+  if (edition === null) return refuse("edition_expunged");
   const own = ownLens(state, ctx, project);
   const all = [...findingsHeld(state, edition)];
   const weighed = own.ok ? weigh(document, sideLens(state, edition, all, project, own.value).lens) : null;
+  const lenses = own.ok ? compared(printedBy(state, edition), own.value) : own.code;
   const under = new Map(weighed?.findings.map((one) => [one.finding, one]));
   const rows = placed(all, from.value);
   const page = await pageOf(state, list, rows, limitOf(args.limit), async (one): Promise<C.RerunFinding> => {
@@ -221,7 +228,7 @@ export async function readRun(
   return accept({
     ...page,
     rerun: rerunRead(row),
-    lenses: own.ok ? compared(printedBy(state, edition), own.value) : "own_lens_unreadable",
+    lenses,
     publisher: edition.publisher,
     // canon:9bwc6m — Every regrade report states its honest limit
     limit: "reweighs_only_the_analysis_that_exists",
@@ -230,15 +237,15 @@ export async function readRun(
 
 // canon:m3nb22 — A count is a disclosure
 export async function listRun(
-  state: ImportState,
+  state: LensState,
   ctx: CallContext,
   args: {
     readonly project: string | null;
-    readonly of: C.ImportedAsked | null;
+    readonly of: Held.ImportedAsked | null;
     readonly after: string | null;
     readonly limit: number;
   },
-): Answer<C.ImportPage<C.Rerun>, C.PositionMalformed> {
+): Answer<Held.ImportPage<C.Rerun>, Held.PositionMalformed> {
   const { project, of } = args;
   const list = ["reruns", ctx.caller, project, of === null ? null : [of.imported, of.edition]];
   const from = orderAfter(state, list, args.after, Number.MAX_SAFE_INTEGER);

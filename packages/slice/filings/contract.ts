@@ -112,7 +112,9 @@ import type { TeamText } from "@civicsmith/slice-find";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Importing } from "@civicsmith/slice-import";
 import type { Inquiries, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
-import type { DemandKindReader, OpenedReader, OwnWordsChecker, StakeUnread } from "@civicsmith/slice-projects";
+import type { OwnWordsChecker } from "@civicsmith/slice-project-journal";
+import type { DemandKindReader, OpenedReader } from "@civicsmith/slice-project-stances";
+import type { StakeUnread } from "@civicsmith/slice-projects";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { CreditNotYours, Leaves } from "@civicsmith/slice-review-copies";
@@ -989,9 +991,9 @@ export declare const holdNotice: Op<
 export type NotOwnHidden = "not_own_hidden";
 /** Takes the caller's own hidden project, words of their own and what they say of each sentence, and answers how each
  *  claim and position in them stands to the record: borne out, not borne out, or contradicted. It keeps nothing, since
- *  what is kept here is the team's: `slice/projects`' `keepOwnWords` keeps the words with their check, made anew by the
- *  same rules (`ownWordsChecker`). It prepares nothing, points nothing out for its wording, and is told to nobody
- *  else. */
+ *  what is kept here is the team's: `slice/project-journal`'s `keepOwnWords` keeps the words with their check, made
+ *  anew by the same rules (`ownWordsChecker`). It prepares nothing, points nothing out for its wording, and is told to
+ *  nobody else. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 // canon:tanrdb — Civicsmith must not be weaponized by those with a policy agenda; it only assesses whether positions are supported
 export declare const checkOwnWords: Op<
@@ -1019,7 +1021,7 @@ export declare const checkOwnWords: Op<
   | TooMany,
   "look"
 >;
-/** Takes the handle, and returns what checks a member's own words before `slice/projects` keeps them
+/** Takes the handle, and returns what checks a member's own words before `slice/project-journal` keeps them
  *  (`registerOwnWordsChecker`): `checkOwnWords`, with its refusals. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 export declare const ownWordsChecker: (filings: Filings) => OwnWordsChecker;

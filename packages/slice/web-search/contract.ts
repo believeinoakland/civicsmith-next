@@ -1,7 +1,7 @@
 // The contract of `slice/web-search`: the engines that search the open web for an AI with no search of its own, which
 // of them the team and each member chose, and the key by which one of them is reached. `slice/assistant` asks here for
-// each search, once it has judged that the search may be made, and keeps what is to be kept of it. An engine is asked
-// for words and told nothing else: not whose they are, nor the run, nor the team.
+// each search, once it has judged that the search may be made; what a run keeps of one is `slice/run-web`'s. An engine is
+// asked for words and told nothing else: not whose they are, nor the run, nor the team.
 //
 // Nothing of a search is kept or logged here, its words and its results least of all. What is held is the choices, the
 // name of the connection under which `fleet/keyholder` holds an engine's key, and whether an engine last said that it
