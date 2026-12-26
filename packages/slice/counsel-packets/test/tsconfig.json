@@ -3,19 +3,13 @@
   "compilerOptions": {
     "outDir": "../dist/test",
     "rootDir": ".",
-    "types": [
-      "node"
-    ]
+    "types": ["node"]
   },
-  "include": [
-    "."
-  ],
+  "include": ["."],
   "references": [
     {
       "path": ".."
     }
   ],
-  "exclude": [
-    "workers"
-  ]
+  "exclude": ["workers"]
 }

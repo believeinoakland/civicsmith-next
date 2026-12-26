@@ -198,7 +198,7 @@ const mattersShape = (description: string): ArgumentShape =>
       shapes.record("A determination.", { determination: said("The determination's id.") }),
       shapes.record("A question still open or answered.", { question: said("The question's id.") }),
     ]),
-    { most: 50 },
+    { least: 1, most: 50 },
   );
 
 export const assemblePacket: typeof C.assemblePacket = act("assemble_packet", PARSE.assemblePacket, "reasoned");
@@ -224,7 +224,7 @@ export const exportPacket: typeof C.exportPacket = look("export_packet", PARSE.e
 export const askForTheories: typeof C.askForTheories = act("ask_for_theories", PARSE.askForTheories, "reversible");
 const THEORY_SHAPE = shapes.record("One theory a lawyer might weigh. It is a candidate, and no claim.", {
   project: shapes.orNull(said("The id of the project it is for, or null for none.")),
-  about: mattersShape("What it is about, one at least."),
+  about: mattersShape("What it is about."),
   says: said("The theory, in plain words, as something to weigh and never as a claim that stands."),
   remedy: shapes.orNull(said("The remedy it would seek, or null.")),
   norms: shapes.list("The norms it rests on.", said("A norm's id."), { most: 50 }),

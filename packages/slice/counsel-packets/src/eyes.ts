@@ -20,7 +20,7 @@ import { type HoldFromAsked, pressureSeen } from "@civicsmith/slice-litigation-h
 import { gate, openToAll, thingsSeen } from "@civicsmith/slice-project-stances";
 import { strengthOf } from "@civicsmith/slice-question-reading";
 import { type NormId, normHeld, normOf } from "@civicsmith/substrate-norms";
-import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
+import { eventDateHeld, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { PacketRow, State, VersionRow } from "./state.ts";
 import { PIN } from "./tables.ts";
@@ -39,7 +39,8 @@ export type Named =
 /** Why a version pins it. The first four are what it is about, and whoever may not see one of them knows nothing of the
  *  packet; the rest it draws on, and whoever may not see one of those has its head alone. */
 export type Why = "action" | "matter" | "challenged" | "pressure" | "event" | "norm" | "relied" | "exhibit";
-const BARS: readonly Why[] = ["action", "matter", "challenged", "pressure"];
+const BARS = ["action", "matter", "challenged", "pressure"] as const satisfies readonly Why[];
+export const isBar = (why: Why): boolean => (BARS as readonly Why[]).includes(why);
 /** Who could see a thing as it was pinned: everybody, whoever sees one of some projects, or nobody can say. */
 export type Was = "open" | "untold" | readonly Id<string>[];
 export type Pin = {
@@ -62,6 +63,14 @@ export const pinOf = (row: Row): Pin =>
     was: JSON.parse(String(row.was)),
     stood: String(row.stood),
   }) as Pin;
+
+/** What any version of a packet is about, each once: of a packet not made yet, nothing. */
+export const barsOf = (state: State, packet: C.PacketId | null): readonly Pin[] =>
+  state
+    .rows(
+      sql`SELECT DISTINCT why, NULL AS under, thing, named, was, '' AS stood FROM ${PIN} WHERE packet = ${packet} AND why IN (${BARS[0]}, ${BARS[1]}, ${BARS[2]}, ${BARS[3]})`,
+    )
+    .map(pinOf);
 
 /** The id by which the record is asked of a thing. */
 export function thingOf(named: Named): Id<string> {
@@ -95,7 +104,11 @@ export function wasOf(state: State, named: Named): Was {
   const projects = projectsOf(state, named);
   if (projects !== null) return projects;
   if (named.is === "action" || named.is === "pressure" || named.is === "finding") return "open";
-  return openToAll(state.given.stances, thingOf(named)) ? "open" : "untold";
+  const { stances, time, whole } = state.given;
+  if (named.is !== "event") return openToAll(stances, thingOf(named)) ? "open" : "untold";
+  // An event is a row, seen by the documents that attest it.
+  const documents = eventDocuments(time, whole(), named.event);
+  return documents.ok && documents.value.every((document) => openToAll(stances, document)) ? "open" : "untold";
 }
 
 export class Eyes {
@@ -199,12 +212,9 @@ export class Eyes {
       if (packet === null || (packet.project !== null && !this.project(packet.project))) return null;
       const versions = this.state.versions(packet.packet);
       const made = this.made(versions);
-      const bars = this.state
-        .rows(
-          sql`SELECT DISTINCT why, NULL AS under, thing, named, was, '' AS stood FROM ${PIN} WHERE packet = ${packet.packet} AND why IN (${BARS[0] ?? ""}, ${BARS[1] ?? ""}, ${BARS[2] ?? ""}, ${BARS[3] ?? ""})`,
-        )
-        .map(pinOf);
-      return bars.some((pin) => this.sees(pin, made) === "withheld") ? null : { packet, versions };
+      return barsOf(this.state, packet.packet).some((pin) => this.sees(pin, made) === "withheld")
+        ? null
+        : { packet, versions };
     });
   }
   made(versions: readonly VersionRow[]): boolean {

@@ -1,5 +1,7 @@
 // The packages of actions, and `slice/filings` above them, each started over `@civicsmith/world-actions`. Of the
 // prepared cases only the package itself stands: nothing here prepares one, so what checks a case and copies it are empty handles.
+
+import type { Id } from "@civicsmith/kernel-grammar";
 import { ACTION_ITEMS, ACTION_PACKAGE, startActions } from "@civicsmith/slice-action";
 import {
   ACTION_DATES_ITEMS,
@@ -14,23 +16,16 @@ import {
   CASE_PREPARATION_PACKAGE,
   startCasePreparation,
 } from "@civicsmith/slice-case-preparation";
-import {
-  FILINGS_ITEMS,
-  FILINGS_PACKAGE,
-  FILINGS_TYPES,
-  FILINGS_WORK,
-  startFilings,
-} from "@civicsmith/slice-filings";
+import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "@civicsmith/slice-filings";
 import {
   LITIGATION_HOLDS_ITEMS,
   LITIGATION_HOLDS_PACKAGE,
   startLitigationHolds,
 } from "@civicsmith/slice-litigation-holds";
-import type { Id } from "@civicsmith/kernel-grammar";
 import { starter, value, type World } from "@civicsmith/world";
-import { biasOf } from "@civicsmith/world/slice-bias";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { capturingOf } from "@civicsmith/world/intake-capture";
+import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { citingOf, inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
@@ -41,14 +36,7 @@ import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import {
-  determinationsOf,
-  docketOf,
-  importingOf,
-  stancesOf,
-  stepsOf,
-  successesOf,
-} from "@civicsmith/world-actions";
+import { determinationsOf, docketOf, importingOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
 
 /** What every one of them is given alike. */
@@ -60,7 +48,7 @@ const alikeOf = (w: World) => ({
   joined: w.authority.joined,
   activeMember: w.authority.activeMember,
   counselMatter: w.authority.counselMatter,
-  custody: () => false,
+  custody: () => ({ administrators: [], founder: null }),
   profiles: w.jurisdiction,
   jurisdiction: () => w.jurisdiction(),
   demandKinds: w.demandKinds,
@@ -174,7 +162,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       ...{ entities: entitiesOf(w), organisations: organisationsOf(w), ownMatter: w.authority.ownMatter },
       stake: (project) => {
         const says = stakes.get(project);
-        return w.here.projects.has(project) ? { stake: says ?? null, since: null } as never : null;
+        return w.here.projects.has(project) ? ({ stake: says ?? null, since: null } as never) : null;
       },
       cover: w.authority.cover,
     }),

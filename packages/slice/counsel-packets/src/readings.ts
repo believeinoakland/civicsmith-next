@@ -7,7 +7,7 @@ import { type NormId, normHeld } from "@civicsmith/substrate-norms";
 import { eventDocuments } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME } from "./declare.ts";
-import { type Pin, pinOf, projectsOf } from "./eyes.ts";
+import { barsOf, type Pin, projectsOf } from "./eyes.ts";
 import { lastPosition } from "./remove.ts";
 import { keep, State } from "./state.ts";
 import { KEPT, PIN, TABLES } from "./tables.ts";
@@ -46,16 +46,11 @@ export const actionOfPacket: typeof C.actionOfPacket = (handle, bundle) =>
 function isKnownOutside(state: State, packet: C.PacketId, within: readonly Id<string>[]): boolean {
   const project = state.packet(packet)?.project ?? null;
   if (project !== null && within.includes(project)) return false;
-  const bars = state
-    .rows(
-      sql`SELECT DISTINCT why, NULL AS under, thing, named, was, '' AS stood FROM ${PIN} WHERE packet = ${packet} AND why IN ('action', 'matter', 'challenged', 'pressure')`,
-    )
-    .map(pinOf);
   const isWithin = ({ named, was }: Pin) => {
     const projects = projectsOf(state, named) ?? (typeof was === "string" ? [] : was);
     return projects.length > 0 && projects.every((one) => within.includes(one));
   };
-  return !bars.some(isWithin);
+  return !barsOf(state, packet).some(isWithin);
 }
 
 /** A packet pins the pieces it shows, and besides them norms, events, questions and determinations that may cite a

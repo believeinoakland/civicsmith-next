@@ -20,7 +20,7 @@ import { chainOf } from "@civicsmith/slice-question-reading";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { PACKET_STATE, PACKET_TYPE, PRODUCED_BY } from "./declare.ts";
-import { Eyes, type Named, type Pin, projectsOf, thingOf, type Was, type Why, wasOf } from "./eyes.ts";
+import { barsOf, Eyes, isBar, type Named, type Pin, projectsOf, thingOf, type Was, type Why, wasOf } from "./eyes.ts";
 import { type Judged, judged, overOf, PACKET_MAX } from "./judge.ts";
 import { shownOf } from "./show.ts";
 import { runIn, type State } from "./state.ts";
@@ -45,8 +45,8 @@ const each = <T>(items: readonly T[]): readonly T[] => [...new Map(items.map((it
 /** The pieces that one version of a question rests on itself, hunches left out: they are no evidence. */
 async function piecesUnder(state: State, question: QuestionId, version: string | null): Promise<readonly PieceNamed[]> {
   const { reading, whole } = state.given;
-  const asked = { question, version, stands: new Map(), audience: "team", credits: [] } as const;
-  const chain = await chainOf(reading, whole(), asked as never);
+  const asked = { question, version, stands: new Map<Id<string>, string>(), audience: "team", credits: [] } as const;
+  const chain = await chainOf(reading, whole(), asked);
   if (!chain.ok) return [];
   const hunches = new Set(
     chain.value.hunches.filter((hunch) => hunch.question === question).map((hunch) => String(hunch.leg)),
@@ -243,14 +243,18 @@ function write(
 
 /** What a packet's bundle has an edge to: of what it is about, its norms and its action, whatever is of its own project
  *  or open to the team. The record tells of an edge to whoever sees the packet's project, so of anything else there is
- *  none. */
+ *  none; and none at all once any version is about something that is neither, since some who see the project then may
+ *  not know of the packet. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function edgesOf(state: State, ctx: CallContext, given: Judged, pins: readonly Pin[]) {
   const isTold = (was: Was) =>
     was === "open" || (was !== "untold" && was.every((project) => project === given.project));
+  const isOwn = ({ named, was }: Pick<Pin, "named" | "was">) => isTold(projectsOf(state, named) ?? was);
+  if (![...barsOf(state, given.packet?.packet ?? null), ...pins.filter(({ why }) => isBar(why))].every(isOwn))
+    return [];
   const targets = pins
     .filter(({ why }) => why === "action" || why === "matter" || why === "norm")
-    .filter(({ named, was }) => isTold(projectsOf(state, named) ?? was))
+    .filter(isOwn)
     .map(({ thing }) => thing);
   return [...new Set(targets)]
     .filter((target) => heldAndVisible(state.given.record, ctx, target).ok)

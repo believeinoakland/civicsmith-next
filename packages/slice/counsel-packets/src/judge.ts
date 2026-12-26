@@ -21,7 +21,6 @@ export const PACKET_MAX: typeof C.PACKET_MAX = Object.freeze({
   chronology: 500,
 });
 
-type Codes<O> = O extends (...args: never) => { readonly ok: false; readonly code: infer K } ? K : never;
 export type Matter = Extract<Named, { readonly is: "determination" | "question" }>;
 export type Theory = Pick<TheoryRow, "by" | "machine" | "proposal" | "uptake"> & { readonly norms: readonly NormId[] };
 export type Judged = {
@@ -167,9 +166,6 @@ export function judged(eyes: Eyes, asked: C.PacketAsked) {
     ...{ own: asked.brief !== null && template === null, words: markedBy(words.value, theories) },
   } satisfies Judged);
 }
-/** Every code `judged` refuses with. */
-export type JudgedRefused = Codes<typeof judged>;
-
 /** What was proposed carries no mark but the proposal's own: that it is the machine's, or a member's. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function markedBy(words: Judged["words"], theories: readonly Theory[]): Judged["words"] {
