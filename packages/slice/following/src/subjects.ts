@@ -56,13 +56,13 @@ function portalRefused(listings: readonly string[], under: readonly string[]): J
     { field: "under", named: under, bound: FOLLOW_LIMITS.prefixes, isOne: isAddress },
   ];
   for (const { field, named, bound, isOne } of lists) {
-    const which = { name: "field", value: field };
+    const which = { name: "field", code: field };
     if (named.length > bound) return refuse("portal_malformed", { facts: [which, ...over(named.length, bound)] });
     if (named.length === 0 || !named.every(isOne)) return refuse("portal_malformed", { facts: [which] });
   }
   return new Set(listings.map(hostOf)).size === 1
     ? accept(true)
-    : refuse("portal_malformed", { facts: [{ name: "field", value: "listings" }] });
+    : refuse("portal_malformed", { facts: [{ name: "field", code: "listings" }] });
 }
 const isPeriod = ({ from, until }: FollowPeriod): boolean =>
   isCalendarDate(from) && (until === null || (isCalendarDate(until) && from <= until));

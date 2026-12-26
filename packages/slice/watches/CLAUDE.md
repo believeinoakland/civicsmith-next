@@ -38,6 +38,7 @@ Rules a change must keep:
 - `src/told.ts` works out both kinds of item as they are read, and keeps nothing. A thing marked has one item a day, by the days of the team's zone, from what its owners tell now: a change that its owner no longer tells of is told no more. Of a document each turn of its address from one version to another is told, a return among them, as `versionsServed` of `intake/review` has them; the key of an item is sealed, since a name and an id would else tell who marks what. A removal that is written on several versions of an address is told once. What is told of a source goes by `since` of its status, and what names an entity by `since` of `ConcernedDocument`, so that neither is told again as another confirms it.
 - As a document is expunged (`src/start.ts`), marks on it go without a tombstone, which would say that somebody watched it.
 - The tests' world (`test/workers/world.ts` over `kernel.ts`) starts everything beneath by hand and by the starters of the families, since `tools/world` and `tools/world-following` rest on this package.
+- `test/workers/family.cases.ts` holds what crosses the three packages of following, since this world alone starts all three: from the reading to the end of a watch, and a team's copy put back in the midst.
 
 ## Dependencies
 

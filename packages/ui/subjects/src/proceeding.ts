@@ -34,7 +34,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom } from "./choosing.ts";
 import { dueInLine } from "./due-working.ts";
-import { askLooks, failingTold, isFailing, notRunTold, withLooks } from "./followed.ts";
+import { askLooks, failingTold, isFailing, needsLooks, notRunTold, withLooks } from "./followed.ts";
 import { askPlaces } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -501,7 +501,7 @@ export const proceeding: Screen<Reads, Memory> = {
                 limit: LISTED,
               }),
             ),
-            ...(stood !== null && isFailing(stood) && { stoodLooks: askLooks(stood) }),
+            ...(stood !== null && needsLooks(stood) && { stoodLooks: askLooks(stood) }),
             judged: bundled(
               look(OPS.judgmentsIn, {
                 kind: null,

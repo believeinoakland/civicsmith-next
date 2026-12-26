@@ -3,6 +3,7 @@
 import { pageBounds, readListing } from "@civicsmith/found-html-capture";
 import { documentsAt } from "@civicsmith/intake-capture";
 import { readPublicAddress } from "@civicsmith/intake-fetch";
+import { heldLater } from "@civicsmith/intake-gathering";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
@@ -110,7 +111,7 @@ export async function takeListing(
 // ---- what a call is told ----
 
 /** One policy as a call sees it, before its words are read. */
-type Entry = Omit<C.PortalEntry, "words" | "held"> & { readonly form: string; readonly place: number };
+type Entry = Omit<C.PortalEntry, "words" | "held" | "later"> & { readonly form: string; readonly place: number };
 
 /** Each policy that a portal lists or listed, once, by the pages that the call sees: listed where one of them does, since
  *  the first of those did; else by the page that listed it last. */
@@ -156,6 +157,7 @@ const isAfter = (entry: Entry, [since, address]: readonly [string, string]): boo
   entry.since < since || (entry.since === since && encodeURIComponent(entry.address) > address);
 
 // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
+// canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
 export async function entriesRun(state: State, ctx: CallContext, { follow, which, after, limit }: EntriesAsked) {
   const one = followedSeen(state, ctx, follow);
   if (one === null) return refuse("follow_unknown");
@@ -190,10 +192,12 @@ export async function entriesRun(state: State, ctx: CallContext, { follow, which
       new Map(read === "later" || !read.ok ? [] : read.entries.map((each) => [each.place, each.words])),
     );
   }
-  const items: C.PortalEntry[] = page.map(({ entry: { form: _, place, ...entry }, held }) => ({
-    ...entry,
-    words: words.get(entry.listing)?.get(place) ?? null,
-    held,
-  }));
+  const items: C.PortalEntry[] = [];
+  for (const { entry, held } of page) {
+    const { form: _, place, ...told } = entry;
+    const said = words.get(entry.listing)?.get(place) ?? null;
+    const later = held === null && said !== null ? await heldLater(state.given.gathering, ctx, said) : null;
+    items.push({ ...told, words: said, held, later });
+  }
   return accept({ items, next, paused: pauseNow(state) });
 }

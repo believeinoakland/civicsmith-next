@@ -28,7 +28,9 @@ const judged = async (w: World, subjects: readonly FollowSubject[]): Promise<rea
 const all = (code: string, of: readonly unknown[]) => of.map(() => code);
 const factsOf = async (w: World, subject: FollowSubject) => {
   const answer = await follow(w, subject);
-  return answer.ok ? null : [answer.code, ...(answer.facts ?? []).map(({ name, value }) => `${name} ${value}`)];
+  return answer.ok
+    ? null
+    : [answer.code, ...(answer.facts ?? []).map(({ name, value, code }) => `${name} ${code ?? value}`)];
 };
 
 const SITE = "https://filings.example.gov";

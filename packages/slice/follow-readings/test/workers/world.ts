@@ -681,6 +681,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     clock,
     here,
     flagged,
+    reader,
     store,
     readings,
     acquiring: acquisition.acquiring,

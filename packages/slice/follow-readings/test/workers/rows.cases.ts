@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { keepBrowser } from "@civicsmith/intake-fetch";
+import { registerHeldLater } from "@civicsmith/intake-gathering";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { eventsFor } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -15,7 +17,21 @@ import {
   readFollowNow,
   rowsLeftOut,
 } from "../../contract.ts";
-import { at, captured, DAY, follow, HOUR, registerOf, released, START, type World, world } from "./world.ts";
+import {
+  at,
+  captured,
+  DAY,
+  follow,
+  HOUR,
+  handed,
+  registerOf,
+  released,
+  START,
+  TIPS,
+  value,
+  type World,
+  world,
+} from "./world.ts";
 
 const one = follow(1);
 const address = `https://records.example.org/${one}`;
@@ -300,6 +316,38 @@ export const Cases = casesObject({
         ],
       ],
     );
+  },
+
+  // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+  "an entry whose data is held in a final document says so, but to nobody who may not see that document": async (
+    state,
+    env,
+  ) => {
+    const under = "https://records.example.org/policies/";
+    const reads = { of: "policy_portal", listings: [address], under: [under] } as const;
+    const page = `<a href="/policies/draft.csv">Count, preliminary</a><a href="/policies/held.csv">Count, held</a>`;
+    const w = await begun(state, env, reads, page);
+    await captured(w, `${under}held.csv`, "The count as first given.", "text/plain");
+    const final = await handed(w, "ann", null, "The certified count.", [TIPS]);
+    value(
+      registerHeldLater(w.gathering, async (whom, words) =>
+        typeof whom !== "string" && words.startsWith("Count") && heldAndVisible(w.reader, whom, final).ok
+          ? [{ document: final as never, standing: "final", words: "certified" }]
+          : [],
+      ),
+    );
+    const told = async (who: string) =>
+      Object.fromEntries(
+        (await w.done(who, portalEntries, { follow: one, which: "listed", after: null, limit: 9 })).items.map(
+          ({ words, later }) => [words, later],
+        ),
+      );
+    // Of an entry that is held itself nothing is asked.
+    assert.deepEqual(await told("bo"), {
+      "Count, preliminary": { document: final, standing: "final", words: "certified" },
+      "Count, held": null,
+    });
+    assert.deepEqual(await told("dee"), { "Count, preliminary": null, "Count, held": null });
   },
 
   // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms

@@ -25,7 +25,7 @@ import type {
   Through,
 } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
-import type { Gathering, PageAs } from "@civicsmith/intake-gathering";
+import type { Gathering, HeldLater, PageAs } from "@civicsmith/intake-gathering";
 import type { ViewReader } from "@civicsmith/intake-interpretation";
 import type { Reviewing, WatchedReader } from "@civicsmith/intake-review";
 import type { TextKeeping } from "@civicsmith/intake-text";
@@ -1068,8 +1068,14 @@ export const rowsLeftOut: Op<
  *  links to it, and whether it links to it now, which a page that lists nothing at all is not taken to deny; since when
  *  it has been listed, as this follow saw it; and the document held at that address that the call may see, `null` for
  *  none. That says only that the caller sees none. An entry not listed that is listed again is newly listed then,
- *  `since` counted from that day. */
+ *  `since` counted from that day.
+ *
+ *  `later` is asked only where `held` is `null` and the link has words: a document that the call may see and that holds
+ *  the data those words name in a later or more final state (`heldLater` of `intake/gathering`), as that document says
+ *  it; else `null`. It is worked out at each call and kept nowhere, so it is told to nobody who may not see that
+ *  document. `null` never says that none is held. */
 // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
+// canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
 export type PortalEntry = {
   readonly address: string;
   readonly words: string | null;
@@ -1077,11 +1083,14 @@ export type PortalEntry = {
   readonly listed: boolean;
   readonly since: Instant;
   readonly held: InformationId | null;
+  readonly later: HeldLater | null;
 };
 
 /** Takes a follow of a policy portal, which entries to read (all listed now; those listed now with nothing held; those
  *  listed no longer, or whose listing page was taken out of the portal), a position (or `null`) and a limit, and
- *  answers them, the latest listed first. A member brings one in by capturing it, or drafts a sweep over the listing.
+ *  answers them, the latest listed first. A member brings one in by capturing it (`captureAddress` of
+ *  `intake/gathering`), with a reason where the team holds its data in a later or more final state (`later`), or drafts
+ *  a sweep over the listing.
  *  Admitted to a member's session and to the assistant. */
 // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
 export const portalEntries: Op<

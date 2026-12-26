@@ -539,6 +539,7 @@ export function begin(state: DurableObjectState, env: CasesEnv) {
     jurisdiction: () => place,
     holds,
     recordKernel: record,
+    scopes,
     reader,
     /** One of the team's file stores; a package's own space of derived files is opened by its name. */
     files: (kind: FileKind, keeper?: PackageDeclaration["name"]): FileStore =>

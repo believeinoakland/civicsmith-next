@@ -651,6 +651,9 @@ importers:
       '@civicsmith/found-redaction':
         specifier: workspace:*
         version: link:../../found/redaction
+      '@civicsmith/found-row-changes':
+        specifier: workspace:*
+        version: link:../../found/row-changes
       '@civicsmith/found-runtime-limits':
         specifier: workspace:*
         version: link:../../found/runtime-limits
@@ -991,9 +994,6 @@ importers:
       '@civicsmith/found-register-files':
         specifier: workspace:*
         version: link:../../found/register-files
-      '@civicsmith/found-row-changes':
-        specifier: workspace:*
-        version: link:../../found/row-changes
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures

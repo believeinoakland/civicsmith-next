@@ -20,18 +20,19 @@ import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
 import { registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
-import { heldAndVisible, registerUseReader } from "@civicsmith/kernel-record";
-import { fileKey, type PackageDeclaration } from "@civicsmith/kernel-store";
-import { FOLLOW_READINGS_PACKAGE, startFollowReadings } from "@civicsmith/slice-follow-readings";
+import { heldAndVisible, recordRebuild, registerUseReader } from "@civicsmith/kernel-record";
+import { fileKey, type OwnerRebuild, type PackageDeclaration } from "@civicsmith/kernel-store";
+import { FOLLOW_READINGS_PACKAGE, followReadingsRebuild, startFollowReadings } from "@civicsmith/slice-follow-readings";
 import {
   FOLLOW_BUNDLE,
   FOLLOW_WORK,
   FOLLOWING_ITEMS,
   FOLLOWING_PACKAGE,
+  followingRebuild,
   startFollowing,
 } from "@civicsmith/slice-following";
-import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
-import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
+import { LOOKS_PACKAGE, looksRebuild, startLooks } from "@civicsmith/slice-looks";
+import { CALENDAR_PACKAGE, calendarRebuild, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { createEntity, ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import * as Money from "@civicsmith/substrate-money";
@@ -43,10 +44,18 @@ import { linksTo, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsm
 import * as Time from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { ACQUISITION_FAMILY_FORGETTERS, startAcquisitionFamily } from "@civicsmith/world-acquisition";
-import { startCaptureFamily } from "@civicsmith/world-capture";
+import {
+  ACQUISITION_FAMILY_FORGETTERS,
+  acquisitionFamilyRebuilds,
+  startAcquisitionFamily,
+} from "@civicsmith/world-acquisition";
+import { captureFamilyRebuilds, startCaptureFamily } from "@civicsmith/world-capture";
 import { startNormsFamily } from "@civicsmith/world-norms";
-import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
+import {
+  STANDING_ACTS_FAMILY_FORGETTERS,
+  standingActsFamilyRebuilds,
+  startStandingActsFamily,
+} from "@civicsmith/world-standing-acts";
 import {
   type PlanReader,
   registerPlanReader,
@@ -55,6 +64,7 @@ import {
   startWatches,
   WATCHES_ITEMS,
   WATCHES_PACKAGE,
+  watchesRebuild,
 } from "../../contract.ts";
 import { at, begin, bytesOf, packageName, value, type Who } from "./kernel.ts";
 
@@ -423,7 +433,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   });
   const nothing = (): void => undefined;
   value(registerTextIndex(acquisition.text, { take: nothing, drop: nothing, current: nothing }));
-  const { acts, operating } = startStandingActsFamily({
+  const standingActs = startStandingActsFamily({
     holds: bound,
     recordOf,
     workOf,
@@ -446,6 +456,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     zone,
     clock,
   });
+  const { acts, operating } = standingActs;
   const readings = value(
     startFollowReadings({
       ...bound(FOLLOW_READINGS_PACKAGE),
@@ -583,7 +594,20 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   };
   value(registerStandingQuestions(watches, keeper));
 
-  const w = { ...k, watches, entities, capturing, following, operating, acts, plans, questions, pages };
+  /** What the packages here do over their tables once a team's copy is put back, each after those it is made from. */
+  const rebuilds = (): readonly OwnerRebuild[] => [
+    recordRebuild(k.scopes, everyProject, randomness),
+    Time.timeRebuild(time),
+    calendarRebuild(calendar),
+    looksRebuild(looks),
+    ...captureFamilyRebuilds(capture),
+    ...acquisitionFamilyRebuilds(acquisition),
+    ...standingActsFamilyRebuilds(standingActs),
+    followingRebuild(following),
+    followReadingsRebuild(readings),
+    watchesRebuild(watches),
+  ];
+  const w = { ...k, watches, entities, capturing, following, operating, acts, plans, questions, pages, rebuilds };
   return w;
 }
 export type World = ReturnType<typeof world>;
