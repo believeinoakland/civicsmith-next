@@ -1,91 +1,23 @@
 import assert from "node:assert/strict";
-import type { CallToldNow, Desk, Held, StepOrder } from "@civicsmith/fleet-agent";
 import type { PublicAddress } from "@civicsmith/intake-fetch";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { LOOKS_PACKAGE } from "@civicsmith/slice-looks";
 import { showDocument, showMembers } from "@civicsmith/slice-run-web";
-import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
+import { casesObject } from "@civicsmith/workers-test/cases";
 import { actor, at, DAY, HOUR, id, MINUTE, SCHEDULER, TIPS } from "@civicsmith/world";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
-import {
-  ASSISTANT_PACKAGE,
-  type AssistantAsked,
-  assistantDesk,
-  attendRun,
-  directRunLogin,
-  quoteRun,
-  runMandate,
-  startRun,
-  stopRun,
-} from "../../contract.ts";
+import { ASSISTANT_PACKAGE, attendRun, directRunLogin, runMandate, stopRun } from "../../contract.ts";
 import { silentFrom } from "../../src/calls.ts";
 import { move } from "../../src/moves.ts";
 import { holdOpening } from "../../src/openings.ts";
 import { carryOn } from "../../src/owed.ts";
-import { answersOf, type Run, runKept } from "../../src/runs.ts";
-import { spentBy } from "../../src/spent.ts";
-import { runIn, State } from "../../src/state.ts";
-import { CAPTURE, LOGIN, OWED, PROPOSAL, WORK } from "../../src/tables.ts";
+import { answersOf } from "../../src/runs.ts";
+import { runIn } from "../../src/state.ts";
+import { CAPTURE, LOGIN, OWED, WORK } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { wordsOf } from "../../src/words.ts";
-import { world } from "./world.ts";
-
-const PAID = "The board paid $5,000 for the audit.";
-const READS = "guides_in_force";
-const quote = (document: string) => ({
-  words: `"${PAID}"`,
-  says: "quote",
-  rests: [{ on: "words", document, address: "p1", quote: PAID }],
-});
-const joins = (words: string) => ({ words, says: "joins", rests: [] });
-const composed = (sentences: readonly object[], proposals: readonly object[] = []) => ({
-  ...{ sentences, asksBack: null, offers: [], suggests: [], proposals },
-});
-const PLAN = { understood: "", looks: ["the minutes"] };
-const NOTES = { notes: "The minutes tell of it." };
-const GUIDE = { tool: "propose_guide", takes: JSON.stringify({ request: null, proposal: { guide: "minutes" } }) };
-
-function driver(state: DurableObjectState, env: CasesEnv) {
-  const w = world(state, env);
-  const own = State.of(w.assistant);
-  const desk = assistantDesk(w.assistant);
-  const begin = async (over: Partial<AssistantAsked> = {}): Promise<string> => {
-    const asked: AssistantAsked = {
-      ...{ over: { kind: "project", item: TIPS }, bounds: null, remakes: null, agreed: [] },
-      asked: { is: "ask", words: "What was paid for the audit?", before: [] },
-      ...over,
-    } as AssistantAsked;
-    const { shown } = await w.done("ann", quoteRun, asked);
-    return (await w.done("ann", startRun, { ...asked, shown })).run;
-  };
-  const kept = (run: string): Run => runKept(own, run) ?? assert.fail("the run is gone");
-  /** What the worker holds of a run's stretch now. */
-  const held = (run: string): Held =>
-    (w.worker.took.findLast((one) => one.run === run) as Held | undefined) ?? assert.fail("the worker has it not");
-  const ordered = async (run: string, did: Parameters<Desk["next"]>[1] = null): Promise<StepOrder> => {
-    const order = await desk.next(held(run), did);
-    return "halt" in order ? assert.fail(`halted: ${JSON.stringify(kept(run).end ?? kept(run).work)}`) : order;
-  };
-  const did = ({ step }: StepOrder, answer: unknown) => ({ step, answer: answer as JsonValue, cut: false });
-  const uses = (run: string, { step }: StepOrder, name: string, tool = READS, takes: JsonValue = {}) =>
-    desk.use(held(run), step, { id: name, tool, takes });
-  const spent = (run: string, answer = 1) => spentBy(own, kept(run), answer);
-  const ends = (run: string) => kept(run).end?.end;
-  const proposals = (run: string) =>
-    own.rows(sql`SELECT state FROM ${PROPOSAL} WHERE n = ${kept(run).n} ORDER BY rowid`).map((row) => row.state);
-  return { w, own, desk, begin, kept, held, ordered, did, uses, spent, ends, proposals };
-}
-const call = (name: string, metered: Partial<CallToldNow["metered"]> = {}): CallToldNow => ({
-  ...{ call: name, connecting: 1, at: "2026-01-01T00:00:00.000Z", cost: null, answeredBy: "one", ended: "answered" },
-  ...{ charged: "account", opening: null, searched: [], trouble: null },
-  metered: {
-    ...{ input: null, output: null, cache_read: null, cache_write: null },
-    cache_write_long: null,
-    search: null,
-    ...metered,
-  },
-});
+import { call, composed, driver, GUIDE, joins, NOTES, PAID, PLAN, quote, READS } from "./driver.ts";
 
 export const Cases = casesObject({
   // canon:86ma6q — A run checks its own work before proposing, with the system's own checks

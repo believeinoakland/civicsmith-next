@@ -9,21 +9,23 @@ import { admitPackageCaller, type CallContext, call, type ForeignCode } from "@c
 import { arm } from "@civicsmith/kernel-scheduler";
 import { parseActor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { UseHoldId } from "@civicsmith/slice-ai-use";
+import { remakeFinished, workFinished } from "@civicsmith/slice-bias";
 import { carryLook, endRunLooks } from "@civicsmith/slice-looks";
 import { showMembers } from "@civicsmith/slice-run-web";
 import { recordRunLook, runLeft } from "@civicsmith/slice-steps";
-import { ASSISTANT_PACKAGE } from "./declare.ts";
+import { ASSISTANT_PACKAGE, RUN_KIND } from "./declare.ts";
 import { move } from "./moves.ts";
 import { closesOpenings } from "./openings.ts";
 import { type Run, runAt } from "./runs.ts";
 import { looksForSent } from "./sending.ts";
 import { runIn, type State } from "./state.ts";
-import { LOGIN, OWED, WORK } from "./tables.ts";
-import { accept, asText, must, orNothing } from "./values.ts";
+import { LOGIN, OWED, RUN, WORK } from "./tables.ts";
+import { accept, asText, must, orNothing, written } from "./values.ts";
 import { dropWords, typedIn, wordsOf } from "./words.ts";
 
 /** What may be owed, in the order it is told where a run ends. */
-export type Owed = "members" | "look" | "stretch" | "room" | "proposals" | "close" | "sign_ins" | "looks" | "step";
+export type Owed =
+  "members" | "look" | "stretch" | "room" | "proposals" | "close" | "sign_ins" | "looks" | "step" | "lens";
 
 export function owe(
   tx: Transaction,
@@ -127,24 +129,40 @@ const TELL: { readonly [W in Owed]: Tell } = {
     );
     return true;
   },
+  // What came of one that did another again is asked once it is finished, and `slice/bias` is told of any that did.
+  async lens(state, run) {
+    if (run.run === null) return true;
+    const came = run.remakes === null ? null : remakeFinished(state.given.bias, { kind: RUN_KIND, id: run.run });
+    if (came?.ok)
+      state.transact(null, (tx) => {
+        runIn(tx, sql`UPDATE ${RUN} SET remade = ${written(came.value)} WHERE n = ${run.n}`);
+        return accept(true);
+      });
+    await workFinished(state.given.bias);
+    return true;
+  },
 };
 
 /** Has the rest of a move done, once it is committed: what is owed of the run is told, and a stretch that began is given
  *  to the worker. What isn't answered now is left for the consumer. `ctx` is the run's own call or the scheduler's, where
- *  there is one. Never called in an open transaction. */
+ *  there is one. The alarm is set for what now waits. Never called in an open transaction. */
 export async function carryOn(state: State, n: number, ctx: CallContext | null = null): Promise<void> {
+  if (await tellsOwed(state, n, ctx)) await takeUp(state, n);
+  await arm(state.given.scheduler);
+}
+async function tellsOwed(state: State, n: number, ctx: CallContext | null): Promise<boolean> {
   for (const row of state.rows(sql`SELECT id, what, of FROM ${OWED} WHERE n = ${n} ORDER BY id`)) {
     const run = runAt(state, n);
-    if (run === null) return;
+    if (run === null) return false;
     const told = await TELL[asText(row.what) as Owed](state, run, orNothing(row.of, asText), ctx);
     state.transact(null, (tx) => {
       if (told) runIn(tx, sql`DELETE FROM ${OWED} WHERE id = ${Number(row.id)}`);
       else runIn(tx, sql`UPDATE ${OWED} SET tried = ${state.instant()} WHERE id = ${Number(row.id)}`);
       return accept(true);
     });
-    if (!told) return;
+    if (!told) return false;
   }
-  await takeUp(state, n);
+  return true;
 }
 /** The runs of which something is owed, the longest untold first, with when each was last tried. */
 export const owing = (
@@ -160,12 +178,6 @@ export const owing = (
       at: asText(row.at) as Instant,
       tried: orNothing(row.tried, asText) as Instant | null,
     }));
-
-/** Has the rest done of what a member's act or this package's own work moved, and the alarm set for what now waits. */
-export async function settle(state: State, n: number): Promise<void> {
-  await carryOn(state, n);
-  await arm(state.given.scheduler);
-}
 
 /** Gives the worker a stretch that began and that it doesn't have yet, with a bearer of the run's own credential. A
  *  worker that can't be reached is asked again by the consumer, as one that is silent is. */

@@ -19,13 +19,13 @@ import {
   type SuggestedWhy,
 } from "@civicsmith/slice-answer-check";
 import { addressStands } from "@civicsmith/slice-run-web";
-import { aiMayHave, restsOf } from "./read.ts";
+import { aiMayHave, readingsOf, restsOf } from "./read.ts";
 import type { Run, Work } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
 import { DRAFT, PROPOSAL, USED } from "./tables.ts";
 import { type Proposing, proposes, receives, toldAs, toolNamed, toolsOf } from "./tools.ts";
 import { asText, isObject, type Json, written } from "./values.ts";
-import { allWordsOf, dropWords, putWords, typedIn, wordsOf } from "./words.ts";
+import { allWordsOf, askedOf, dropWords, putWords, typedIn, wordsOf } from "./words.ts";
 
 export type AtWork = Run & { readonly run: NonNullable<Run["run"]>; readonly work: Work };
 type Shape = { readonly [part: string]: JsonValue };
@@ -88,29 +88,15 @@ export function formOf(state: State, run: AtWork): JsonValue {
 
 // ---- what it is checked against ----
 
-/** What the run read toward the answer it works at, as the check goes by it: what of it its AI may still have, and
- *  nothing of the open web. */
-// canon:ej0xnp — The assistant answers only from what the team holds
+/** What the run read toward the answer it works at, as the check goes by it: what of it its AI may still have. */
 export function readSoFar(state: State, run: AtWork): readonly ReadInRun[] {
   const { answer } = run.work;
   const rests = restsOf(state, run, answer, "read");
-  const reads = new Set(
-    state
-      .rows(
-        sql`SELECT id FROM ${USED} WHERE n = ${run.n} AND answer = ${answer} AND use = 'read' AND state = 'answered'`,
-      )
-      .map(({ id }) => asText(id)),
+  const may = aiMayHave(state, run, [...new Set([...rests.values()].flatMap(({ documents }) => documents))]);
+  return readingsOf(state, run, answer, (use) =>
+    (rests.get(use)?.documents ?? []).every((document) => may.has(document)),
   );
-  const documents = [...reads].flatMap((id) => rests.get(id)?.documents ?? []);
-  const may = aiMayHave(state, run, [...new Set(documents)]);
-  return allWordsOf(state, run, answer, "used").flatMap(({ id, value }) => {
-    const of = rests.get(id)?.documents ?? [];
-    if (!reads.has(id) || !of.every((document) => may.has(document))) return [];
-    return [{ documents: of, own: value.own, answered: value.answer, looked: value.looked }];
-  });
 }
-export const askedOf = (state: State, run: Pick<Run, "n" | "openedBy">, answer: number) =>
-  wordsOf(state, run, run.openedBy === "standing" ? 0 : answer, "asked");
 
 /** Why an address its AI names is only suggested to the member; `null` for one the run found or they gave. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number

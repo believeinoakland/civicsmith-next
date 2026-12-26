@@ -68,6 +68,9 @@ export function wordsOf<K extends WordsKind>(
   );
   return row === undefined ? null : readBack<Words[K]>(row.value);
 }
+/** What an answer was asked for: a standing question's words serve each of its readings. */
+export const askedOf = (state: State, run: Pick<Run, "n" | "openedBy">, answer: number): Words["asked"] | null =>
+  wordsOf(state, run, run.openedBy === "standing" ? 0 : answer, "asked");
 /** All the words of one kind of an answer, each with its id. */
 export const allWordsOf = <K extends WordsKind>(
   state: State,

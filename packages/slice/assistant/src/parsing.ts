@@ -1,9 +1,13 @@
-// The arguments of the acts by which a run is asked for, read from outside. Each is checked for its form here; what it
+// The arguments of this package's ops, read from outside. Each is checked for its form here; what it
 // holds is judged by the act.
 import { BOUNDS } from "@civicsmith/fleet-agent";
+import { AI_PARTS, type AiPart } from "@civicsmith/found-ai-gate";
 import type { SourcePlace } from "@civicsmith/intake-fetch";
+import type { AsData } from "@civicsmith/intake-file-safety";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { ExpungeGround } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Check, fields, flag, isObject, listOf, number, orNull, parser, text } from "./values.ts";
+import { accept, type Check, fields, flag, isObject, listOf, number, orNull, parser, refuse, text } from "./values.ts";
 
 const oneOf =
   (...of: readonly string[]): Check =>
@@ -64,4 +68,58 @@ export const parseAnswer = parser<{ readonly run: string; readonly answer: C.Wai
     fields({ pick: text }),
     fields({ moveAt: text, to: text }),
   ),
+});
+
+// ---- what is read of a run, and what is done with an answer ----
+
+export const parseLog = parser<{ readonly run: string; readonly after: string | null; readonly limit: number }>({
+  run: text,
+  after: orNull(text),
+  limit: number,
+});
+export const parseRuns = parser<{
+  readonly over: { readonly kind: "question" | "project" | "record"; readonly item: string | null } | null;
+  readonly open: boolean;
+  readonly after: string | null;
+  readonly limit: number;
+}>({ over: orNull(over), open: flag, after: orNull(text), limit: number });
+export const parseMarked = parser<{ readonly run: string; readonly mark: string }>({ run: text, mark: text });
+export const WRONG_BECAUSE: readonly C.WrongBecause[] = Object.freeze([
+  "misread",
+  "wrong_rule",
+  "not_in_force",
+  "exception_missed",
+  "held_after_all",
+  "record_lacked",
+  "other",
+]);
+const isNull: Check = (value) => value === null;
+const judged: Check = either(
+  fields({ run: text, mark: text, right: (value) => value === true, because: isNull }),
+  fields({ run: text, mark: text, right: (value) => value === false, because: oneOf(...WRONG_BECAUSE) }),
+);
+/** Arguments that take one of several forms. */
+const formed =
+  <A>(check: Check) =>
+  (input: unknown): Outcome<A, "arguments_malformed"> =>
+    check(input) ? accept(input as A) : refuse("arguments_malformed");
+export const parseJudged = formed<{ readonly run: string; readonly mark: string } & C.AnswerVerdict>(judged);
+export const parsePart = parser<{ readonly part: AiPart }>({ part: oneOf(...AI_PARTS) });
+export const parseCited = formed<{ readonly run: string } | { readonly project: string }>(
+  either(fields({ run: text }), fields({ project: text })),
+);
+const ground: Check = either(
+  fields({ ground: oneOf("unlawful_to_hold", "confidential") }),
+  fields({ ground: oneOf("court_order"), order: text }),
+  fields({ ground: oneOf("lawful_demand"), demandKind: text, demand: text }),
+);
+export type ExpungeAsked = {
+  readonly what: { readonly run: string } | { readonly find: string };
+  readonly ground: AsData<ExpungeGround>;
+  readonly reason: string;
+};
+export const parseExpunge = parser<ExpungeAsked>({
+  what: either(fields({ run: text }), fields({ find: text })),
+  ground,
+  reason: text,
 });

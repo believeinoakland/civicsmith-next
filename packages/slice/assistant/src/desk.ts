@@ -22,7 +22,7 @@ import { tellable } from "./asking.ts";
 import { calledAs, callsIn, keepLeave, keepSearches, tells, tokensIn } from "./calls.ts";
 import { capturesOf, takeEnds, waitsFor } from "./captures.ts";
 import { chooses, keepChosen } from "./choosing.ts";
-import { type AtWork, askedOf, type Came, comesOf, formOf } from "./composed.ts";
+import { type AtWork, type Came, comesOf, formOf } from "./composed.ts";
 import { choosesAgain, comes, type Entered, ends, enters, stillAt } from "./entering.ts";
 import { move } from "./moves.ts";
 import { directed } from "./openings.ts";
@@ -35,7 +35,7 @@ import { ANSWER, RUN, USED, WORK } from "./tables.ts";
 import { toldAs, toolsOf, workOf } from "./tools.ts";
 import { looksWith, use } from "./using.ts";
 import { accept, asText, type Json, must, refuse, written } from "./values.ts";
-import { allWordsOf, wordsOf } from "./words.ts";
+import { allWordsOf, askedOf, wordsOf } from "./words.ts";
 
 const HALT = { halt: true } as const;
 /** The most tokens one call may write, however many are left. */

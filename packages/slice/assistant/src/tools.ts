@@ -12,6 +12,8 @@ import { isObject } from "./values.ts";
 export type Proposing = Extract<ToolGiven, { readonly proposes: object }>;
 const described = (op: ToolGiven["op"]): OpDescription => describeOp(op as Parameters<typeof describeOp>[0]);
 export const nameOfOp = (op: ToolGiven["op"]): OpName => described(op).name;
+/** The package that holds what an op of it is given. */
+export const ownerOfOp = (op: ToolGiven["op"]): OpDescription["owner"] => described(op).owner;
 export const SEARCHES = nameOfOp(searchWeb as unknown as ToolGiven["op"]);
 
 /** What a use of a tool counts to. */

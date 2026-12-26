@@ -16,7 +16,7 @@ import { type Judged, judged, type Refused } from "./asking.ts";
 import { type Beginning, begin, credentialed, openedAs } from "./begin.ts";
 import { ASSISTANT_LIMITS, act } from "./declare.ts";
 import { move } from "./moves.ts";
-import { settle } from "./owed.ts";
+import { carryOn } from "./owed.ts";
 import { parseStart } from "./parsing.ts";
 import { changedSince, digestOf, notServed, offered, shownFrom, tooMany, unavailable, unserved } from "./quote.ts";
 import { type Run, runAt } from "./runs.ts";
@@ -100,7 +100,7 @@ export async function opens(
     return accept(opened.value);
   } finally {
     state.opening.delete(begun.n);
-    await settle(state, begun.n);
+    await carryOn(state, begun.n);
   }
 }
 
@@ -156,7 +156,7 @@ async function cutShort(state: State, ctx: CallContext, n: number): Promise<void
   });
   // A run is closed under its own credential, so that goes after it.
   if (run.run === null) return;
-  await settle(state, n);
+  await carryOn(state, n);
   await revokes();
 }
 /** Clears away what of this member's was cut short before, by a stop. */

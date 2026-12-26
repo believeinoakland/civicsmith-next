@@ -56,11 +56,12 @@ export const WORK = table("work", (t) => [
   sql`CREATE INDEX ${t}_by_state ON ${t} (state, since)`,
 ]);
 /** Each answer that a run works or worked toward: 1, or each reading's in turn. It stays when its words go. `act` is the
- *  id its calls are charged under; `gave` the kind of what came of it; `over_at` when that was. */
+ *  id its calls are charged under; `gave` the kind of what came of it; `over_at` when that was; `held` when a litigation hold last
+ *  kept its words from being deleted. */
 export const ANSWER = table(
   "answer",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER NOT NULL, answer INTEGER NOT NULL, project TEXT, act TEXT NOT NULL UNIQUE, news TEXT, part TEXT NOT NULL, ai TEXT, instructions TEXT, gave TEXT, began TEXT NOT NULL, over_at TEXT, came TEXT, taken TEXT, forgotten TEXT, PRIMARY KEY (n, answer))`,
+    sql`CREATE TABLE ${t} (n INTEGER NOT NULL, answer INTEGER NOT NULL, project TEXT, act TEXT NOT NULL UNIQUE, news TEXT, part TEXT NOT NULL, ai TEXT, instructions TEXT, gave TEXT, began TEXT NOT NULL, over_at TEXT, came TEXT, taken TEXT, forgotten TEXT, held TEXT, PRIMARY KEY (n, answer))`,
     sql`CREATE INDEX ${t}_by_over ON ${t} (over_at)`,
   ],
   { key: ["n", "answer"] },
@@ -84,8 +85,8 @@ export const USED = table("used", (t) => [
 export const PROPOSAL = table("proposal", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER NOT NULL, answer INTEGER NOT NULL, id TEXT NOT NULL, project TEXT, op TEXT NOT NULL, state TEXT NOT NULL, held_as TEXT, held_id TEXT, code TEXT, at TEXT NOT NULL, PRIMARY KEY (n, id))`,
 ]);
-/** What the words of a use, or what a proposal names, are of (`WordsOf` of `slice/run-kinds`): a row for each thing, by
- *  which it is judged who may see them. `sort` is `document`, `thing` or `work`, with the project of the last. */
+/** What the words of a use, of a find or what a proposal names are of (`WordsOf` of `slice/run-kinds`): a row for each
+ *  thing, by which it is judged who may see them. `sort` is `document`, `thing` or `work`, with the project of the last. */
 export const RESTS = table("rests", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER NOT NULL, answer INTEGER NOT NULL, role TEXT NOT NULL, id TEXT NOT NULL, project TEXT, sort TEXT NOT NULL, what TEXT NOT NULL, within TEXT NOT NULL, PRIMARY KEY (n, role, id, sort, what, within))`,
   sql`CREATE INDEX ${t}_by_what ON ${t} (what, sort)`,
@@ -173,11 +174,13 @@ export const FIND_WORDS = table(
   (t) => [sql`CREATE TABLE ${t} (find TEXT PRIMARY KEY, question TEXT NOT NULL, how TEXT NOT NULL, why TEXT)`],
   { exportClass: "exported", bundleColumn: "question", key: ["find"] },
 );
-/** The expungings of this package's own that went on under a litigation hold, or while none could be asked. */
-export const UNDER_HOLD = table("under_hold", (t) => [
-  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, what TEXT NOT NULL, project TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, hold TEXT NOT NULL)`,
+/** Each expunging of this package's own: by an act, whose reason stands here alone, or of what came of a document that
+ *  was expunged, whose own act has the reason. `hold` says whether it went on under a litigation hold, or while none
+ *  could be asked. */
+export const EXPUNGED = table("expunged", (t) => [
+  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, what TEXT NOT NULL, project TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, hold TEXT NOT NULL, reason TEXT)`,
 ]);
-/** The secret of this copy, how far each feed was read, and what a litigation hold keeps from being removed. */
+/** The secret of this copy, how far each feed was read, and what of a document expunged a litigation hold keeps. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   bundleColumn: null,
 });
@@ -204,6 +207,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   EXPLORED,
   FIND,
   FIND_WORDS,
-  UNDER_HOLD,
+  EXPUNGED,
   KEPT,
 ]);

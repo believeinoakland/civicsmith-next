@@ -10,7 +10,7 @@ import { boundsOf } from "./asking.ts";
 import { samePayer } from "./choosing.ts";
 import { act } from "./declare.ts";
 import { move } from "./moves.ts";
-import { settle } from "./owed.ts";
+import { carryOn } from "./owed.ts";
 import { parseAnswer, parseRun } from "./parsing.ts";
 import { changedSince, digestOf, notServed, offered, shownFrom, unserved } from "./quote.ts";
 import { barred, ownRun, type Run, runAt, type Work } from "./runs.ts";
@@ -36,7 +36,7 @@ export async function openRunOf(
   const bar = barred(state, ctx, run);
   if (bar === null || "wait" in bar) return accept(run as Open);
   state.transact(ctx, (tx) => move(state, tx, run.n, { event: "ended", end: bar.end }));
-  await settle(state, run.n);
+  await carryOn(state, run.n);
   return refuse("run_closed");
 }
 const shownAgain = async (state: State, ctx: CallContext, n: number): Promise<C.RunShown> => {
@@ -51,7 +51,7 @@ export async function stopped(state: State, ctx: CallContext, args: { readonly r
   const { n } = open.value;
   const moved = state.transact(ctx, (tx) => move(state, tx, n, { event: "ended", end: { why: "stopped" } }));
   if (!moved.ok) return refuse("run_closed");
-  await settle(state, n);
+  await carryOn(state, n);
   return accept(await shownAgain(state, ctx, n));
 }
 
@@ -154,6 +154,6 @@ export async function answered(
     return accept(true);
   });
   if (!moved.ok) return moved;
-  await settle(state, run.n);
+  await carryOn(state, run.n);
   return accept(await shownAgain(state, ctx, run.n));
 }

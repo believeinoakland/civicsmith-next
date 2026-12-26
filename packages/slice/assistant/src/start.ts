@@ -1,5 +1,6 @@
 // Starting: what the composition root gives is judged, what each part of this package registers and provides is taken in,
 // and the handle is made. A part adds itself to `PARTS` and nothing here changes.
+import { type ItemProducerSpec, registerItemProducer } from "@civicsmith/kernel-notice";
 import { describeOp, type OpDescription } from "@civicsmith/kernel-ops";
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
@@ -7,14 +8,16 @@ import type * as C from "../contract.ts";
 import { ASKING, ATTENDING } from "./asked.ts";
 import type { Provides } from "./provides.ts";
 import { State } from "./state.ts";
+import { TELLING } from "./told.ts";
 import { accept, refuse } from "./values.ts";
 
 /** What one part of this package brings at the start. */
 type Part = {
   readonly ops: readonly Provides[];
   readonly consumers: readonly ((state: State) => ConsumerSpec)[];
+  readonly producer?: (state: State) => ItemProducerSpec;
 };
-const PARTS: readonly Part[] = [ASKING, ATTENDING];
+const PARTS: readonly Part[] = [ASKING, ATTENDING, TELLING];
 
 /** Why an op cannot be what it is given as, by a code of this package's own, for whoever composes the program. */
 function misgiven(start: C.AssistantStart): { readonly of: string; readonly packageCode: string } | null {
@@ -39,7 +42,11 @@ export const startAssistant: typeof C.startAssistant = (start) => {
   const wrong = misgiven(start);
   if (wrong !== null) return refuse("registration_refused", wrong);
   const state = new State(start);
-  for (const { ops, consumers } of PARTS) {
+  for (const { ops, consumers, producer } of PARTS) {
+    if (producer !== undefined) {
+      const registered = registerItemProducer(start.items, producer(state));
+      if (!registered.ok) return refuse("registration_refused", { of: "kernel/notice", packageCode: registered.code });
+    }
     for (const consumer of consumers) {
       const registered = registerConsumer(start.scheduler, consumer(state));
       if (!registered.ok)

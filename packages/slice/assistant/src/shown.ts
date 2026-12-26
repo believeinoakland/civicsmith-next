@@ -12,6 +12,7 @@ import { spentBy } from "./spent.ts";
 import type { State } from "./state.ts";
 import { MOVED } from "./tables.ts";
 import { accept, asText, must, refuse } from "./values.ts";
+import { askedTold } from "./without.ts";
 import { KEPT_FOR, wordsOf } from "./words.ts";
 
 /** Whether a litigation hold covers the project a run is over, or can't be asked; a run over none belongs to none. */
@@ -68,7 +69,7 @@ export async function shownRun(
   const own = async (): Promise<C.RunOwn> => {
     const goes = last === undefined ? null : goesAt(last);
     return {
-      asked: wordsOf(state, run, run.openedBy === "standing" ? 0 : 1, "asked")?.asked ?? null,
+      asked: askedTold(state, ctx, run),
       state: full,
       bounds: Object.fromEntries(
         BOUNDS.map((bound) => [bound, { allowed: run.allowed[bound], consumed: amount(bound) }]),

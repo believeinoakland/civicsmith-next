@@ -9,7 +9,7 @@ import type * as C from "../contract.ts";
 import { act } from "./declare.ts";
 import { move } from "./moves.ts";
 import { closesOpenings, directed, directedAt, holdOpening, samePlace } from "./openings.ts";
-import { settle } from "./owed.ts";
+import { carryOn } from "./owed.ts";
 import { parseLogin, parseOpening, parseRun } from "./parsing.ts";
 import { type Run, runAt } from "./runs.ts";
 import { shownRun } from "./shown.ts";
@@ -34,7 +34,7 @@ export async function attends(state: State, ctx: CallContext, args: { readonly r
     runIn(tx, sql`UPDATE ${WORK} SET attended = ${state.instant()} WHERE n = ${n}`);
     return accept(waits);
   });
-  if (wentOn.ok && wentOn.value) await settle(state, n);
+  if (wentOn.ok && wentOn.value) await carryOn(state, n);
   return accept({ run: run as RunId });
 }
 
@@ -137,6 +137,6 @@ export async function opensLogin(
     await closesOpenings(state, run, place);
     return wentOn;
   }
-  await settle(state, run.n);
+  await carryOn(state, run.n);
   return accept({ until });
 }

@@ -6,6 +6,7 @@ import { documentFacts } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, OpName, RunId } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { WordsOf } from "@civicsmith/slice-run-kinds";
 import { overSeen, type Run } from "./runs.ts";
@@ -13,9 +14,11 @@ import { spentBy } from "./spent.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWER, PROPOSAL, RESTS, RUN, USED } from "./tables.ts";
 import { asText, orNothing } from "./values.ts";
+import { allWordsOf } from "./words.ts";
 
-/** Whether the ids are of what a use read, or of what a proposal names. */
-export type Role = "read" | "names";
+/** Whether the ids are of what a use read; of what a proposal names; or of all that a run had read as it judged a find,
+ *  whose words may quote any of it. */
+export type Role = "read" | "names" | "found";
 type At = { readonly role: Role; readonly id: string };
 
 /** Keeps what a use's words, or a proposal, are of, in the transaction that keeps those. */
@@ -44,6 +47,29 @@ export function restsOf(state: State, run: Pick<Run, "n">, answer: number, role:
     else (row.sort === "document" ? of.documents : of.things).push(asText(row.what) as Id<string>);
   }
   return by;
+}
+
+/** What a run read toward an answer, as the check goes by it, of the uses that `keeps` lets stand: nothing of the open web. */
+// canon:ej0xnp — The assistant answers only from what the team holds
+export function readingsOf(
+  state: State,
+  run: Pick<Run, "n">,
+  answer: number,
+  keeps: (use: string) => boolean,
+): readonly ReadInRun[] {
+  const rests = restsOf(state, run, answer, "read");
+  const reads = new Set(
+    state
+      .rows(
+        sql`SELECT id FROM ${USED} WHERE n = ${run.n} AND answer = ${answer} AND use = 'read' AND state = 'answered'`,
+      )
+      .map(({ id }) => asText(id)),
+  );
+  return allWordsOf(state, run, answer, "used").flatMap(({ id, value }) =>
+    reads.has(id) && keeps(id)
+      ? [{ documents: rests.get(id)?.documents ?? [], own: value.own, answered: value.answer, looked: value.looked }]
+      : [],
+  );
 }
 
 /** Judges, for one call and one run, whether it may see what some words are of. What it asked once it doesn't ask again,

@@ -7,11 +7,12 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { beginRunWeb, endRunWeb } from "@civicsmith/slice-run-web";
 import type * as C from "../contract.ts";
 import { owe } from "./owed.ts";
-import { answersOf, attended, type Run, runAt, type WaitKept, type Work } from "./runs.ts";
+import { answersOf, attended, kindOf, type Run, runAt, type WaitKept, type Work } from "./runs.ts";
 import { spend } from "./spent.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWER, NEWS, RUN, UNWATCHED, WORK } from "./tables.ts";
 import { accept, must, refuse, written } from "./values.ts";
+import { dropWords } from "./words.ts";
 
 /** What happens to a run. `over` is the end of the work it is at, which for one that reads for a standing question is
  *  that of a reading; `ended` is the run's own, whatever it was at. */
@@ -197,7 +198,11 @@ function ended(state: State, tx: Transaction, run: Run, work: Work, end: C.RunEn
     sql`UPDATE ${RUN} SET ended_at = ${now}, why = ${end.why}, bound = ${bound?.bound ?? null}, at_step = ${bound?.at ?? null}, code = ${end.why === "refused" ? end.code : null} WHERE n = ${run.n}`,
   );
   answerOver(tx, run, work.answer, end, now);
-  if (run.openedBy === "standing") newsOver(state, tx, run, work, end);
+  if (run.openedBy === "standing") {
+    newsOver(state, tx, run, work, end);
+    // canon:7z23py — Transcripts are internal notes, never in the record
+    dropWords(tx, run, 0);
+  }
   runIn(tx, sql`DELETE FROM ${WORK} WHERE n = ${run.n}`);
   // One that its credential never opened has nobody to be told of it.
   if (run.run === null) return;
@@ -209,4 +214,6 @@ function ended(state: State, tx: Transaction, run: Run, work: Work, end: C.RunEn
     );
   for (const what of ["proposals", "close", "sign_ins", "looks"] as const) owe(tx, run, now, what, null);
   if (run.step !== null) owe(tx, run, now, "step", null);
+  // One that its member alone sees is no work made under a lens for others.
+  if (kindOf(run).shared && run.over.kind !== "record") owe(tx, run, now, "lens", null);
 }

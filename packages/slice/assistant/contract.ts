@@ -246,10 +246,19 @@ import type { StandingNewsId, StandingReader } from "@civicsmith/slice-standing"
 import type { Steps, StepUnderWay } from "@civicsmith/slice-steps";
 import type { FalseAlarmReader } from "@civicsmith/slice-understanding";
 import {
+  answersJudged as answersJudgedImpl,
+  answerTaken as answerTakenImpl,
+  judgeAnswer as judgeAnswerImpl,
+} from "./src/answers.ts";
+import {
   attendRun as attendRunImpl,
   directRunLogin as directRunLoginImpl,
   openRunLogin as openRunLoginImpl,
 } from "./src/attending.ts";
+import {
+  proposedAndCited as proposedAndCitedImpl,
+  registerProposalsCited as registerProposalsCitedImpl,
+} from "./src/cited.ts";
 import {
   ASSISTANT_LIMITS as ASSISTANT_LIMITSImpl,
   ASSISTANT_PACKAGE as ASSISTANT_PACKAGEImpl,
@@ -258,14 +267,27 @@ import {
 } from "./src/declare.ts";
 import { assistantDesk as assistantDeskImpl } from "./src/desk.ts";
 import { ASSISTANT_READINGS as ASSISTANT_READINGSImpl } from "./src/exported.ts";
+import {
+  assistantExpungedUnderHold as assistantExpungedUnderHoldImpl,
+  draftMade as draftMadeImpl,
+  expungeFromAssistant as expungeFromAssistantImpl,
+} from "./src/expunging.ts";
 import { assistantGate as assistantGateImpl } from "./src/gate.ts";
 import {
   assistantRoute as assistantRouteImpl,
   replyRuns as replyRunsImpl,
   runOfRequest as runOfRequestImpl,
 } from "./src/handed.ts";
+import { ASSISTANT_ITEMS as ASSISTANT_ITEMSImpl } from "./src/items.ts";
 import { runMandate as runMandateImpl } from "./src/mandate.ts";
+import {
+  readRun as readRunImpl,
+  runLog as runLogImpl,
+  runProgress as runProgressImpl,
+  runs as runsImpl,
+} from "./src/progress.ts";
 import { quoteRun as quoteRunImpl } from "./src/quote.ts";
+import { runSeen as runSeenImpl } from "./src/seen.ts";
 import { startAssistant as startAssistantImpl } from "./src/start.ts";
 import { startRun as startRunImpl } from "./src/starting.ts";
 import { answerRunWait as answerRunWaitImpl, stopRun as stopRunImpl } from "./src/waiting.ts";
@@ -721,29 +743,25 @@ export type AnswerMark = Branded<string, "AnswerMark">;
 /** Takes a run, and answers it as the call may see it (rules: whose a run is, what a call may see of a run). To its
  *  member it answers after they left its project too (rule: what its member may no longer see). */
 // canon:dgrs2v — Read a run: its log, lens, bar and bounds
-export declare const readRun: Op<
-  { readonly run: string },
-  RunShown,
-  ArgumentsMalformed | NotASession | RunAbsent,
-  "look"
->;
+export const readRun: Op<{ readonly run: string }, RunShown, ArgumentsMalformed | NotASession | RunAbsent, "look"> =
+  readRunImpl;
 
 /** Takes a run, a position (or `null`) and a limit, and answers where it looked, oldest first, as the log holds it and
  *  the call may see it (rule: whose a run is). */
 // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
 // canon:dgrs2v — Read a run: its log, lens, bar and bounds
-export declare const runLog: Op<
+export const runLog: Op<
   { readonly run: string; readonly after: string | null; readonly limit: number },
   LooksPage<Look>,
   ArgumentsMalformed | NotASession | RunAbsent | PositionMalformed,
   "look"
->;
+> = runLogImpl;
 
 /** Takes what runs are over, or `null` for the caller's own whatever they are over; whether only those not ended; a
  *  position and a limit; and answers the runs the call may see, newest first, each as `readRun` does (rules: whose a
  *  run is, what a call may see of a run). */
 // canon:jyarfw — The assistant panel
-export declare const runs: Op<
+export const runs: Op<
   {
     readonly over: { readonly kind: RunOver["kind"]; readonly item: string | null } | null;
     readonly open: boolean;
@@ -753,7 +771,7 @@ export declare const runs: Op<
   LooksPage<RunShown>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
->;
+> = runsImpl;
 
 /** Takes a run of the caller's own, any other being `run_absent`, and answers where it stands, what was asked as its AI
  *  understood it, how many looks, pages and proposals it has made that the caller may see now, as `RunShown.did` counts
@@ -773,7 +791,7 @@ export declare const runs: Op<
 // canon:jyarfw — The assistant panel
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:m3nb22 — A count is a disclosure
-export declare const runProgress: Op<
+export const runProgress: Op<
   { readonly run: string },
   {
     readonly state: AssistantRunState;
@@ -788,7 +806,7 @@ export declare const runProgress: Op<
   },
   ArgumentsMalformed | NotASession | RunAbsent,
   "look"
->;
+> = runProgressImpl;
 
 /** How long after its member was last known to be there a run is still attended, in minutes. */
 export const ATTENDED_MINUTES: 3 = ATTENDED_MINUTESImpl;
@@ -816,12 +834,12 @@ export type AnswerMarkUnknown = "mark_unknown";
  *  the ground of machinery. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-export declare const answerTaken: Op<
+export const answerTaken: Op<
   { readonly run: string; readonly mark: string },
   { readonly run: RunId },
   ArgumentsMalformed | NotASession | RunAbsent | AnswerMarkUnknown,
   "authored"
->;
+> = answerTakenImpl;
 
 /** Takes a run of the caller's own, and ends it, at once and for good. What it proposed stays where it is held, and
  *  what was asked of an AI already may still be charged. No one else ends it, an administrator included. Rung:
@@ -925,19 +943,19 @@ export type AnswerAbsent = "answer_absent";
  *  is never asked for. Said again of the same answer, the later holds; a verdict on another of the run's answers
  *  stands beside it. Rung: reversible. */
 // canon:vm8xj2 — Once the assistant answers what a charge or a rule means, its accuracy is measured over time and each wrong answer traced to its cause
-export declare const judgeAnswer: Op<
+export const judgeAnswer: Op<
   { readonly run: string; readonly mark: string } & AnswerVerdict,
   AnswerJudged,
   ArgumentsMalformed | NotASession | RunAbsent | AnswerMarkUnknown | AnswerAbsent,
   "authored"
->;
+> = judgeAnswerImpl;
 /** Takes a part, and answers, of the judged answers the call may see, how many of the part's there were in each month,
  *  by AI and instructions, with how many were right, and of those that were not, how many for each cause, so that the
  *  two add up to all. Which runs they were, and whose, is told to nobody, here or in an export, and none stands for the
  *  answers nobody judged. One is seen by whoever sees what its run was over; one it may not see is in no figure. */
 // canon:m3nb22 — A count is a disclosure
 // canon:vm8xj2 — Once the assistant answers what a charge or a rule means, its accuracy is measured over time and each wrong answer traced to its cause
-export declare const answersJudged: Op<
+export const answersJudged: Op<
   { readonly part: AiPart },
   readonly {
     readonly month: string;
@@ -948,7 +966,7 @@ export declare const answersJudged: Op<
   }[],
   ArgumentsMalformed | NotASession,
   "look"
->;
+> = answersJudgedImpl;
 
 /** Nothing of that id was ever kept, or the call may not see it. It is no answer for words that are gone already, so
  *  that an expunging stopped midway is repeated. */
@@ -958,7 +976,8 @@ export type NothingThere = "nothing_there";
  *  verdict on an answer, which holds no words, still counts. A run that had not ended ends, as stopped by its member.
  *
  *  The confidential ground waits, and the other three go on, while a litigation hold covers the project that the run is
- *  over; for a find, which belongs to no project, while any stands; and for either where that cannot be asked. Admitted
+ *  over; for a run over none and for a find, which belong to no project, while any stands; and for each where that
+ *  cannot be asked. Admitted
  *  to a session of a member who holds contribute. It is repeated after an interruption, and asks for the member's
  *  password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -966,7 +985,7 @@ export type NothingThere = "nothing_there";
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const expungeFromAssistant: Op<
+export const expungeFromAssistant: Op<
   {
     readonly what: { readonly run: string } | { readonly find: string };
     readonly ground: AsData<ExpungeGround>;
@@ -983,24 +1002,24 @@ export declare const expungeFromAssistant: Op<
   | HoldUnknown
   | WordsMalformed,
   "authored"
->;
+> = expungeFromAssistantImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
  *  expungings that went on under a hold, or while that could not be asked, `over` being the run's project, `null` for a
  *  find and for a run over none; for `slice/litigation-holds` (`registerRemovedUnderHold`). Internal: it applies no
  *  sight. */
-export declare const assistantExpungedUnderHold: (
+export const assistantExpungedUnderHold: (
   assistant: Assistant,
   after: string | null,
   limit: number,
-) => ReturnType<RemovedUnderHoldSource>;
+) => ReturnType<RemovedUnderHoldSource> = assistantExpungedUnderHoldImpl;
 
 /** Takes the handle and a draft's id, and answers when it was made, for whom, for what field and the digest of its
  *  words, `null` once they were expunged here, or `null` for none made here: for a package that keeps a `DraftMark` and
  *  would know that it is true. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
-export declare const draftMade: (
+export const draftMade: (
   assistant: Assistant,
   draft: DraftId,
 ) => {
@@ -1008,7 +1027,7 @@ export declare const draftMade: (
   readonly for: Actor;
   readonly field: { readonly op: OpName; readonly field: string } | null;
   readonly words: Sha256Hex | null;
-} | null;
+} | null = draftMadeImpl;
 
 // ---- what it finds for a question ----
 
@@ -1072,22 +1091,22 @@ export type ProposalsCitedRegistered = "cited_registered";
 /** Takes the handle, a package that receives proposals and its reader, and registers it; there is one for each. What a
  *  package with none received is told as proposed and not known to be cited. */
 // canon:c3k9hv — The ratio of what the machine proposed to what members cited is published, per run and per project
-export declare const registerProposalsCited: (
+export const registerProposalsCited: (
   assistant: Assistant,
   owner: PackageName,
   reader: ProposalsCitedReader,
-) => Outcome<true, ProposalsCitedRegistered>;
+) => Outcome<true, ProposalsCitedRegistered> = registerProposalsCitedImpl;
 /** Takes a run or a project, and answers how many proposals the assistant made there, by the op that holds them, how
  *  many of them members cited, and of how many that cannot be told. Those the call may not see are in no figure,
  *  whether or not their holder registered a reader (rules: whose a run is, what a call may see of a run). */
 // canon:m3nb22 — A count is a disclosure
 // canon:c3k9hv — The ratio of what the machine proposed to what members cited is published, per run and per project
-export declare const proposedAndCited: Op<
+export const proposedAndCited: Op<
   { readonly run: string } | { readonly project: string },
   readonly { readonly by: OpName; readonly proposed: number; readonly cited: number; readonly notKnown: number }[],
   ArgumentsMalformed | NotASession | RunAbsent | SubjectAbsent,
   "look"
->;
+> = proposedAndCitedImpl;
 
 // ---- a connection's test ----
 
@@ -1191,11 +1210,11 @@ export type FindCode = FindSignal["bears"];
  *  brought is told by the package that keeps the question. */
 // canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
-export declare const ASSISTANT_ITEMS: readonly [
+export const ASSISTANT_ITEMS: readonly [
   runWaits: ItemKind<RunWaitsCode>,
   runEnded: ItemKind<RunEndedCode>,
   found: ItemKind<FindCode>,
-];
+] = ASSISTANT_ITEMSImpl;
 
 // ---- the seam ----
 
@@ -1316,7 +1335,7 @@ export const runOfRequest: Op<
 /** Takes the handle, and returns whether a call may see a run, for the authority `run` of the log of looks and for the
  *  act that directed a fetch. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-export declare const runSeen: (assistant: Assistant) => ActReader;
+export const runSeen: (assistant: Assistant) => ActReader = runSeenImpl;
 /** Takes the handle, and returns whose a run is, for `intake/gathering`: `null` for one of the team's, whose exploring
  *  no one member asked for. */
 export declare const runMember: (assistant: Assistant) => RunReader;

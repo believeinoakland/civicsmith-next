@@ -43,7 +43,7 @@ import {
   type UseHoldId,
 } from "@civicsmith/slice-ai-use";
 import { guidesInForce, openGuideProposals, proposeGuide } from "@civicsmith/slice-guides";
-import { rewordQuestion } from "@civicsmith/slice-inquiry";
+import { rewordQuestion, surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { PLAN_WORK } from "@civicsmith/slice-plan-replies";
 import type { DraftField, ToolGiven, WorkTaken } from "@civicsmith/slice-run-kinds";
 import { RUN_WEB_PACKAGE, searchWeb, startRunWeb } from "@civicsmith/slice-run-web";
@@ -58,7 +58,13 @@ import { biasOf } from "@civicsmith/world/slice-bias";
 import { inquiriesOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { guidesOf, stancesOf, stepsOf } from "@civicsmith/world-actions";
-import { ASSISTANT_PACKAGE, type AssistantStart, assistantGate, startAssistant } from "../../contract.ts";
+import {
+  ASSISTANT_ITEMS,
+  ASSISTANT_PACKAGE,
+  type AssistantStart,
+  assistantGate,
+  startAssistant,
+} from "../../contract.ts";
 
 /** The team's credentials for runs, by their contract: a run each, its live bearer, and whether either is over. */
 const credentialsOf = starter("the credentials of runs", (w) => {
@@ -351,7 +357,8 @@ const isAbout = (args: Json): args is { readonly about: string; readonly at: str
   typeof args === "object" && args !== null && "about" in args;
 const NOTHING = { documents: [], things: [], work: [] } as const;
 /** A tool of each sort, by handles of packages beneath. What each answers is a test's to say (`now.door`), in a form
- *  of this world's own: a read tells which document its words are of, and a proposal the guide it is held as. */
+ *  of this world's own: a read tells which document its words are of, and a proposal what it is held as. A question is raised of the document it
+ *  is about. */
 const TOOLS: readonly ToolGiven[] = [
   {
     op: guidesInForce,
@@ -376,6 +383,16 @@ const TOOLS: readonly ToolGiven[] = [
   },
   { op: requestCapture, use: "capture", reads: null, proposes: null },
   { op: searchWeb, use: "web", reads: null, proposes: null },
+  {
+    op: surfaceQuestion,
+    use: "propose_question",
+    reads: () => ({ ...NOTHING, own: null, look: null }),
+    proposes: {
+      made: (answer: Json) => (answer as { made: never }).made,
+      names: (sent: Json) => ({ ...NOTHING, documents: [id((sent as { about: string }).about)] }),
+      open: null,
+    },
+  },
   {
     op: proposeGuide,
     use: "propose_guide",
@@ -424,7 +441,7 @@ export const assistantOf = starter("slice-assistant", (w) => {
     store: own.store,
     ops: own.ops,
     scheduler: own.scheduler,
-    items: null as never,
+    items: own.items(ASSISTANT_ITEMS),
     door,
     agent,
     accounts: paying.accounts,

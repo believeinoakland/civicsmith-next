@@ -224,10 +224,12 @@ export function runFor(
   const as = run === null ? null : seenAs(state, ctx, run);
   return run === null || as === null ? null : { run, as };
 }
+/** Whether a call is a member's own session: every op here is for one alone. */
+export const inSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null && !ctx.away;
 /** A run of the caller's own, in a session of theirs: what every act on a run asks before it judges anything else. */
 // canon:r5nsz0 — A run is driven and closed only by its principal
 export function ownRun(state: State, ctx: CallContext, asked: string): Outcome<Run, "not_a_session" | "run_absent"> {
-  if (ctx.class !== "interface" || ctx.session === null || ctx.away) return refuse("not_a_session");
+  if (!inSession(ctx)) return refuse("not_a_session");
   const seen = runFor(state, ctx, asked);
   return seen?.as === "member" ? accept(seen.run) : refuse("run_absent");
 }
