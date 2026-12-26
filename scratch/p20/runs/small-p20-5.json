@@ -1,0 +1,31 @@
+{
+ "plan": "flaws found on main (rulings 531 and 533).",
+ "scratch": "/tmp/claude-0/s/095118760139/scratchpad/p19/small-p20-5",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_01RAN5emhh9YZu8pKScEPNya (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_01RAN5emhh9YZu8pKScEPNya",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "st-1",
+    "wt": "/home/user/st-1",
+    "branch": "claude/st-1",
+    "dir": "packages/slice/project-stances",
+    "npm": "@civicsmith/slice-project-stances",
+    "owed": "slice/project-stances`",
+    "workers": true,
+    "base": "claude/w12-project-stances",
+    "name": "a stance looks again only at what its reader may see",
+    "mode": "a finished package, not on main yet, brought in step with what is beneath it",
+    "title": "slice/project-stances tells of a moved question only who may see what moved it",
+    "read": "docs/engineering/slices/port/owed/qk-1.md whole (on main with pull request 841): \"Owed by others\", its part on slice/project-stances, is this unit's task word for word; `movesSeen` of slice/question-keeping and slice/question-reading; of slice/project-stances `LookAgain`, `StanceListed.lookAgain`, `stanceFlags`, the items, `flagsOn` and the consumer `project-cascades`; the entries `m3nb22`, `s801ga`, `aqdamk`",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. none is this unit's: 841 closes `nhz76abt1`. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** claude/w12-project-stances (7224587e3), which is finished and not on main; main is merged in once, first (841 with it). ",
+    "task": "(Technical, decided by the session, items 208 and 243.) Before any code, write the design in a few lines to design.md in your scratch folder, read against the whole contract (BUILDERS.md, rule 11), and look for the like of the flaw in the same package (rule 10). Do what qk-1.md owes slice/project-stances, point by point, and nothing else of the package. The branch claude/w12-project-journal is being written from the same start: change no item that it uses (`gate`, `lifeOf`, `stancesNow`, tools/world-stances) in its form. Tests: a member who sees the leg and one who doesn't, over a project's conclusion, with two cascades replayed at one instant. Your page docs/engineering/slices/port/owed/st-1.md, \"Must act\" by package.",
+    "probes": "two readers of one stance over acts on a limited leg and on an open one, in either order and at one instant; the stamp, the count, `since`, the item and the flag's name, each compared between the two readers; looking again by one and then the other; a cascade replayed twice, or again after a copy is put back; a source purged; `flagsOn` asked by another package of the project",
+    "land": "No pull request: push claude/st-1, and return \"WAITS TO LAND: claude/w11-reevaluation; claude/w12-project-stances lands with this branch in it\". Bring the unit's part of the description to /tmp/claude-0/s/095118760139/scratchpad/p18/wave12-pieces/w12-project-stances/pr.md, and take the known fault `nhz76abt1` out of it."
+   }
+  ]
+ ]
+}

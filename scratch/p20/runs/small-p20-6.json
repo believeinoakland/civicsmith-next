@@ -1,0 +1,31 @@
+{
+ "plan": "a ruling of Bob's (item 837), a flaw found on main (531, 533), and the blind reading of a package that only its writers had read.",
+ "scratch": "/tmp/claude-0/s/095118760139/scratchpad/p19/small-p20-6",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_01RAN5emhh9YZu8pKScEPNya (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_01RAN5emhh9YZu8pKScEPNya",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "gd-1",
+    "wt": "/home/user/gd-1",
+    "branch": "claude/gd-1",
+    "dir": "packages/slice/answer-check",
+    "npm": "@civicsmith/slice-answer-check",
+    "owed": "slice/(answer-check|guides|renditions)`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "a reading guide in a language its check can't read is kept from the assistant, and the answer check is read by a stranger",
+    "mode": "two finished packages changed by a ruling, one flaw mended in a third",
+    "title": "A guide in a language that its check can't read is kept from the assistant, with the reason shown",
+    "read": "docs/engineering/slices/port/owed/bob-25-dec-late.md, the row of `q0nrfxk5y` (item 837) and \"A guide in another language\" below it; docs/harvest/rulings/837.md; the entry `cg7pwa`; docs/engineering/slices/port/owed/six-answer-check.md; slice/guides' check of a guide and slice/answer-check's use of it; the notice `nt5r6xn71` (`canon notices slice/renditions`) with `isWrittenAsNumber` of packages/slice/renditions/src/covering.ts",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `nt5r6xn71` is this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main with pull requests 841 and 842; merge it in again before the check if they came since. ",
+    "task": "(Technical, decided by the session, items 208 and 243.) Before any code, write the design in a few lines to design.md in your scratch folder, read against the whole contract (BUILDERS.md, rule 11), and look for the like of the flaw in the same package (rule 10). (a) Item 837, by the page: slice/guides' check gains the answer that it can't read a guide written in a language for which it has no lists; such a guide is kept from the assistant with the reason shown, and members use it as ever; slice/answer-check and edge/words follow, and the paper of slice/assistant if the page asks it. The language is told by what the package already knows of a guide or of the profiles, never guessed from a few words; what can't be told is not readable.\n(b) `nt5r6xn71`: the three groups are looked for anywhere in the stretch that `contactFinder` found, and a run of figures parted by blanks too, so that a telephone number with something joined before it is covered in a published copy. Look for the like in the same file.\n(c) Change nothing else of slice/answer-check: it is read whole by the blind checker, as the probes say, and what is found there is mended by the fixer. At most five packages. Tests: one or two cases for each. Your page docs/engineering/slices/port/owed/gd-1.md, \"Must act\" by package.",
+    "probes": "**slice/answer-check whole, as it stands on this branch, against its contract and canon entries:** its rewrite da6c98754 and the mends f67fb4767 and 3701d2530 were read by their writers alone, and in trials of some 300 sentences each round but one let false ones through. Write sentences of your own, true and false, of every kind that the contract names, and give every false one that passes, and every true one that is refused where the contract says it passes; numbers, dates, negations, quotations cut short, two sources mixed, a claim in a subordinate clause, words of another language. For (a): a guide in Spanish, in both languages, with English orders hidden in Spanish text, an empty one, one whose language nobody stated; who is told what. For (b): a number after a figure and a point, after a list's number, in a run of columns, and a sum or a parcel that must stay",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `nt5r6xn71`, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date. "
+   }
+  ]
+ ]
+}

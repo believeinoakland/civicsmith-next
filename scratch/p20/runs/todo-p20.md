@@ -51,3 +51,8 @@
 - q0nrfxk5y answered "As recommended." (837). NO JOB YET: slice/guides gains the answer "I cannot read this", its small unit before six-10 (assistant). A records worker brings HANDOFF.md up to 03:45 (claude/records-p20-2).
 - 838 (handoff as of 03:50) auto-merging. six-10 (assistant): name ndqvncn7g and n62nveayj in its SAY. w11-aspirations: at its landing see that nzpdn2b4q is met.
 - 838 MERGED. w13-case-evidence READY (5e59ae48f; lands after stances; closes n344h1a9j,n6pntc9rk,nn4vka7ja,nw38hr10m,nhg82s7ke,nqety7pt7). Its late mends (0cdfbf774..5e59ae48f) are read blind by H1 of wave13-4. wave13-4 (case-checks) STARTED 03:56 from it, with docket-signing.
+- 839, 840 (six-2c) auto-merge, their notices with merged.sh; nzg03wq9j (slice/action-dates, two comments) goes with wave14-5. six-2d STARTED.
+- w13-case-checks: part 1 was too large; goes on by wave13-pieces-4-on (4 parts, from build part 1; say-w13-checks-2.txt).
+- 841 (qk-1) auto-merges, closes nhz76abt1. small-p20-5 (st-1, from claude/w12-project-stances) does what qk-1.md owes there; stances then lands WITH claude/st-1. wave11-5b takes the sentence on slice/reevaluation (an event withheld from the whole record's own context holds no flag back).
+- 842 (ph-1) auto-merges, closes n7qrn5h6z,n8a1e7ft1; Arch: one more sentence for w57fr8 (owed/ph-1.md) and a §6 item in 842. small-p20-6 (gd-1) STARTED: item 837, nt5r6xn71, and the blind reading of slice/answer-check whole.
+- 843 (ct-1) auto-merges, closes njjmwtr9r,nwkk2zgnv; its page owed/ct-1.md says what docket-signing (the family) and reevaluation (5b) take up. six-9b (run-web) STARTED from claude/w12-project-stances.

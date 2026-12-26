@@ -1,36 +1,37 @@
-# six-determinations: after part 4 (harm and cures)
+# six-determinations: account, after part 5 of 5 (the last)
 
-Branch claude/six-determinations. Merged in, on 26 December: origin/main at 832, origin/claude/w12-project-stances (413c8921b) and origin/claude/w11-reevaluation (31d265669). At part 4 nothing newer was on any of the three; part 5 fetches and merges what came since.
+Branch claude/six-determinations, worktree /home/user/six-determinations. Every item of the contract is bound (89,425 bytes of 90,000). Merged in: origin/main at 839, and claude/w12-project-stances and claude/w11-reevaluation whole. **The landing waits for those two to be on main;** neither has a pull request yet. No case waits for missing code. The unit's page is docs/engineering/slices/port/owed/six-determinations.md; how the package is built, its tables of states and who answers each fact: packages/slice/determinations/CLAUDE.md.
 
-**Read first:** the package's CLAUDE.md, "How it is built" (states, who answers what), then src/forms.ts.
+**Checked, last on the merge with 839:** `pnpm check` of slice/determinations (103 s), app/plane and edge/words: passed. Before that two runs failed, on timeouts of the storage alone, while other units held the machine (load 26). slice/filings, counsel-packets, escalation, plans, action and success-records type-check. slice/restore's test wasn't changed or run: it lists the packages that rebuild a table, and this one rebuilds none.
 
-**Built by part 1** (src): values, declare, tables, state, eyes, words, effects, spelling, kept, bundles, acts (`acting`, `onRecord`, `actOn`, `makeDetermination`, `makeConsequence`), feed (writing), pages, start.
-**By part 2:** moves, norms, figures, findings, standing, stirred, cures (reading alone), reading, for-above.
-**By part 3:** evidence (`Pieces.taken` before the transaction, `pieces.at` in it; `evidenceAt`; `allOf`; `piecesOf`), judging (`judgeAct`, `judgeNamed`, `judgeRow`, `judgeStated`, `restNow`, `findingFallen`), determining (the three acts), comparisons (kept, states, `drawOn`, `openSeen`), comparing (its ops, `COMPARISON_WORK`), `watchCuresBy` in cures; in declare `propose`, `ArgsOf`, `RunOf`.
-**Bound in contract.ts by part 3:** determine, supersede, reevaluate, COMPARISON_WORK, askForComparison, proposeComparison, openComparisons, setComparisonAside, comparisonFrom. The contract is at some 88,600 bytes of 90,000.
-**By part 4:** harm (reading, one body: `consequenceShown(eyes, part)`, `allAddressed`, `totalsOf`, `countedApart`, `answerNow`, `partReadUnder`), recording (three acts, `consequencesOf`), curing (`linkCure`, `endCure`), `breachActedOn` and `harmEverUnder` in standing, `cureStandsSeen` in cures, `breachEnded` in for-above; `clearFlag` moved to acts; `searched` of `EFFECTS` is now `rewrites`. All bound; contract 88,866 bytes.
-**Still declared:** READINGS, rebuild, `determinations` (the list), part 5's sections; of them `consequenceOf` is `consequenceSeen` + `consequenceShown(eyes, kept)`, `cureOf` is `cureSeen` + `cureShown(eyes.showing(), kept)`.
+**Done, by part**
+1. Spine: tables, bundles, sight, words, spelling, the form of an act, positions, the feed written.
+2. Standing: findings pinned, the act's day, the fall of a norm, what stirred, the stamp, reading.
+3. Judging: determine, supersede, reevaluate, the comparisons.
+4. Harm and cures, `breachEnded`.
+5. src/listing (the list), consumer and copies, items, expunging, rebuild (with the readings), the feeds read (feed.ts), `consequenceOf`, `cureOf`, `determinationsOnFindings`, `outcomeStands` (for-above.ts). Tests: told, lists, removing. app/plane: start, package, readings, rebuild, team texts, work, items. edge/words: acts, one item, refusals, codes, facts.
 
-**Part 5 must know**
-- `outcomeStands`: the latest statement is `statementsOn(...)[0]` (its `act`), a part's determination `partReadUnder`, a cure's `cureStands`.
-- A person expunged: delete the `harmed` row; `affectedShown` then says `expunged`, and `documentNow` no longer cites the document. A slot of a part: `affected`, `each`, `how`, `undetermined`, `reason` (of a revision, a statement, a cure).
-- `in_copy` with `about` a part covers the pieces of its statements too (`statement.shown_by`).
-- The consumer: `gather(state, tx, feed, limit)` for each of `FEEDS`, then `keptAfter(state, n, limit)` from a place of its own (keep it in `kept`; a look gathers too, so `gather` alone doesn't show what the consumer has not looked at). `noteFallen(state, tx, kept)` in the transaction that notes a fall. The feeds of published editions, imports and held cases aren't in `moves`: `findingNow` needs none. When a determination falls or comes back, tell `cure_moved` of the cures by it (`cureStands`).
-- `in_copy`: `about` the determination or part, `stands` 0 where the piece no longer stands in the newest copy; `piecesShown` takes the latest row of each piece, and tells it if it is later than the look.
-- In a copy put back `moved` and the secret are gone, so `mark.copy` names another copy and `since` reads each feed on from the place the look kept. The record keeps such places readable only in an administrators' copy: see what `cascadesSetOff` does with a place of another copy, and mend it in the rebuild if it starts nowhere.
-- `normsListed` for the list. Expunging, items, feeds, READINGS, app/plane, edge/words, slice/restore: as part 1 left them (CLAUDE.md, the task). Consumer also `renewBundle(state, tx, null, id)`. Expunging in `askHold` over the bundle, one transaction: `expunge` of `words` by { act, slot } and `harmed` by { consequence }, `actOn(..., "expunge", ...)` with reason in slot `reason` (`lastingReason`), `renewBundle(state, tx, ctx, bundle)`, `expungeHistory` of every version but the live one, `tellUnderHold`. A comparison: by { proposal }, hold over its project: its words are in `content` and `aside` (the reason) of `comparison`, or in `comparison_content` once drawn on; `comparison_used` stays, since the determination reads it.
-- app/plane: `work` bound with `COMPARISON_WORK`. The new kind's uses are in slice/run-kinds already (`propose_comparison`, the op's name).
-- edge/words, ops: read_determination, determine, supersede_determination, reevaluate_determination, ask_for_comparison, propose_comparison, open_comparisons, set_comparison_aside, comparison_from, record_consequence, revise_consequence, state_addressed, consequences_of, link_cure, end_cure. Facts `field` (shownBy, findings, norms, rows, questions, unanswered, cause, note, question, reason; of part 4 restsOn, parts, currency, least, most, from, to, affected, each, how, undetermined, why), `size`, `bound`, `reason` (withdrawn, newer_edition; of `not_a_cure`: not_compliant, another_office, not_after, order_untold). `below_benchmark` in a comparison too.
-**Not proved through a real import:** the wiring of an accepted finding (its table is walked in test/findings.test.ts). `importingOf` of tools/world-stances/reevaluating is real; tools/world-imported brings a case, in a world of its own.
+**Changed by part 5 in earlier parts:** a comparison's words stand in a table of their own (`comparison_words`), so that who sent it stays when they are expunged; `cure_told` keeps how a cure stood when last told and took the place of `watchCuresBy`; a look's mark keeps when it was, and no place in the feeds (one in the cascades' feed reads in no other copy); a held finding whose case is published is kept as published; the field a refusal names is told as a code, with words. kernel/passages is a dependency.
 
-**Tests:** findings.test.ts (plain); standing, figures, judging, comparing, harm, cures (workerd); all pass. Run one with `node --test test/<name>.test.ts`; four side by side are fine. support.ts: `stating` makes what a determination states, `determined` records one by the op (or in another's place), `looked` looks again, `seenBy` reads; `begun` makes a breach's ground, `partOf` states a part, `recorded` and `revised` keep one, `paid` a money fact. Prepared cases are stood in for (`preparedOf(w).held`).
+**Contract changes (all parts; none must act):** `FindingAsked` accepted: `edition: number` (slice/filings passes it on); `openComparisons` answers `ComparisonShown`, new; comments alone of `determinationsExpungedUnderHold` and `consequencesOf`. Part 5 changed none. `canon merged --dry-run`: no contract notice.
 
-**Contract changes:** `FindingAsked`, accepted: `edition: number` (slice/filings passes it on; none must act). The comment of `determinationsExpungedUnderHold`. Part 3: `openComparisons` answers `ComparisonShown` (new), so that a row can read `below_benchmark` as its comment promises; no users.
-**tools/world-stances changed:** `importingOf` added (see the unit's page); kept in the merge with w12, which now compiles.
+**Left for others (on the page):** app/plane has a stand-in for `HeldCases` ("no case was ever prepared") until slice/case-preparation has code; a source of `registerRemovedUnderHold` once slice/litigation-holds has code; `determinationsForCases` and `registerOwnActs` are slice/success-records'.
 
-**Notices** (none closed yet; the landing does, by number): done: `np71q4whx`, `njqy49t7d`, `nep6pe2ba`, `ndts44z8h` (1, 2), `na7x9y2ym`, `nm3wfs70r` (3); `nypm2pjmx` (`ActShown`, `NormShown`, `FigureRead`, `CureShown`, `Affected`, `Follows`, `ConsequenceShown` done; lists part 5); `nq9f05t57`, `nh8xqa8bv` done; `n307xd1gf` part 5; `nmv8bna9w` asks slice/escalation. For slice/success-records: `nvw7c5mk3`, `nxkdzv5js`.
+**For the merge:** `moved` and the fact `act` had words in edge/words twice, once from main and once from w12; one of each is kept (w12's). Whoever lands w12 meets the same.
 
-**Decisions, with tradeoffs:** on the unit's page and in CLAUDE.md; besides, of parts 1 and 2: words stand in a document too; a note is searchable only while all its row names is open to all; positions are the clock; a cure is no edge; a call that doesn't see the event reads each norm as undetermined with a reason that names nothing (`untold`); actors shown are actor, decider, voted, signatory, implementer, but the office itself; an act dated with an open end is as undated; a cure shows under the last of each line that finds the breach, or the compliance.
-**Contract, part 4:** the comment of `consequencesOf` alone (the unit's page); no users.
-**Gap for the account:** nothing judges that a row's `requires` is a piece of the norm's own text: the contract has no code for it (technical; recommended: it stays so).
-**For Bob:** nothing. **Waits for, at the end:** claude/w12-project-stances and claude/w11-reevaluation on main.
+**Notices, to close by the pull request's number:** `np71q4whx`, `njqy49t7d` (this package's share), `nep6pe2ba`, `ndts44z8h`, `na7x9y2ym`, `nm3wfs70r`, `nypm2pjmx`, `nq9f05t57`, `nh8xqa8bv`, `n307xd1gf`. Not here: `nvw7c5mk3`, `nxkdzv5js` (slice/success-records), `nmv8bna9w` (slice/escalation).
+
+**Technical decisions of part 5, each with its tradeoff (more on the page):**
+- The consumer goes round all determinations when something moved by which any could fall, and once a day. A change that reaches one looks at all; a wake a day for a team that determined anything, none for others.
+- That a document was captured anew is told by no feed given here, so the daily round asks it of each piece: a day at most until a page tells of it. A piece that can't be compared yet is asked again each day.
+- "Not yet known to be published" lasts until the next round; the prepared case is never asked in turn.
+- A To-do isn't shown to a member from whom every cause is withheld, nor to one whom a published case alone lets in: its codes are the causes. They read it on the page.
+- By `finding` the list takes one of ours by its question and another team's by its edition here, since their own ids are never compared with ours.
+- Why something was expunged can't itself be named to expunge (the contract: it can't be cut later).
+- In a copy put back, what moved since a look is counted by when it did: what moved in the very millisecond of a look counts as before it.
+- To link or end a cure alone is no change of the record's feed, so the weekly list of what members worked on (slice/network) doesn't show it. Every other act here does.
+**Of the earlier parts:** on the page. Among them: words stand in the bundle's document too, so that a search finds them; a cure is no edge; a norm that the member can't see to be out of force is refused by the code alone; a person is harmed by the piece that names them alone; harm is said to have happened, so no period ends ahead.
+**Gap:** nothing judges that a row's `requires` lies in the norm's own text, as the contract has no code for it (`rq3rct`; technical; recommended: it stays so, and a screen offers the norm's passages).
+**Not proved through a real import:** the wiring of an accepted finding; its table is walked in test/findings.test.ts. The same of a prepared case: tests stand in for it.
+
+**Questions for Bob:** none. **Faults found beneath:** none.
