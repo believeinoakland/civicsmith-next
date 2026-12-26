@@ -73,6 +73,9 @@ importers:
       '@civicsmith/found-part-locks':
         specifier: workspace:*
         version: link:../../found/part-locks
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
       '@civicsmith/found-redaction':
         specifier: workspace:*
         version: link:../../found/redaction
@@ -193,6 +196,9 @@ importers:
       '@civicsmith/slice-aspirations':
         specifier: workspace:*
         version: link:../../slice/aspirations
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../../slice/basis
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../../slice/bias
@@ -422,9 +428,6 @@ importers:
         specifier: workspace:*
         version: link:../../ui/feed
     devDependencies:
-      '@civicsmith/slice-basis':
-        specifier: workspace:*
-        version: link:../../slice/basis
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../../slice/case-document
@@ -10668,6 +10671,9 @@ importers:
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
+      '@civicsmith/intake-text':
+        specifier: workspace:*
+        version: link:../../intake/text
       '@civicsmith/intake-withholding':
         specifier: workspace:*
         version: link:../../intake/withholding
@@ -10759,9 +10765,6 @@ importers:
       '@civicsmith/intake-sources':
         specifier: workspace:*
         version: link:../../intake/sources
-      '@civicsmith/intake-text':
-        specifier: workspace:*
-        version: link:../../intake/text
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension
@@ -14907,6 +14910,9 @@ importers:
       '@civicsmith/slice-ai-use':
         specifier: workspace:*
         version: link:../../slice/ai-use
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../../slice/basis
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing

@@ -130,6 +130,7 @@ import {
   registerTriggerSource as registerTriggerSourceImpl,
   startedBy as startedByImpl,
   stateKnownOn as stateKnownOnImpl,
+  transitionsFor as transitionsForImpl,
 } from "./src/handle.ts";
 import { OBLIGATIONS_READINGS as OBLIGATIONS_READINGSImpl } from "./src/readings.ts";
 import { dutiesOutside as dutiesOutsideImpl, dutiesResting as dutiesRestingImpl } from "./src/resting.ts";
@@ -962,10 +963,31 @@ export const transitionsOf: Op<
   "look"
 > = transitionsOfImpl;
 
+/** Takes the handle, the call's context and what `transitionsOf` takes, and answers as that does, whatever the call's
+ *  class: only what that call may see. What was recorded of an occurrence is answered though the obligation, rewritten
+ *  since, no longer gives it, when `occurrenceAt` answers it as unknown. Internal: read by packages that look by
+ *  themselves for when an occurrence's state changed. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
+// canon:m3nb22 — A count is a disclosure
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const transitionsFor: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: {
+    readonly obligation: string | null;
+    readonly occurrence: string | null;
+    readonly knownOn: string | null;
+    readonly after: string | null;
+    readonly limit: number;
+  },
+) => Promise<Outcome<Page<Transition>, ArgumentsMalformed | DateMalformed | ObligationUnknown | PositionMalformed>> =
+  transitionsForImpl;
+
 /** Takes the handle, the call's context, an obligation, an occurrence's key and a calendar day, and answers the state
  *  recorded as known on that day (the latest transition recorded on or before it that the call may see), or `null`
  *  when none was recorded, an occurrence just derived included.
- *  Read by `slice/plans`, whose plan step in a project waits on it by date; no write crosses scopes. */
+ *  A plan step in a project can wait on it by date; no write crosses scopes. */
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
 export const stateKnownOn: (

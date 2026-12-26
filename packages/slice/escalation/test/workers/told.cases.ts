@@ -361,10 +361,13 @@ export const Cases = casesObject({
     );
     assert.deepEqual(feed(next), { removed: [], next });
     const taken = takeCopy(store as never, state, w.store, ESCALATION_PACKAGE.name);
+    await state.storage.sync();
     await state.storage.deleteAll();
     const again = world(state, env);
     await again.ready();
+    await state.storage.sync();
     putBack(store as never, again.store, ESCALATION_PACKAGE.name, taken);
+    await state.storage.sync();
     assert.deepEqual(feed(null, 10, again), { removed, next });
   },
 });

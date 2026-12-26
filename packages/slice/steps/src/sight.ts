@@ -11,7 +11,7 @@ import { ENTITY_ID, entitySeen } from "@civicsmith/substrate-entities";
 import type { Product } from "../contract.ts";
 import { type StepsState, seesProject } from "./state.ts";
 import { type Step, servedBy, stepHeld } from "./step.ts";
-import { FOUND } from "./tables.ts";
+import { FOUND, LOOK } from "./tables.ts";
 
 const isEntity = (id: string): boolean => parseId(ENTITY_ID, id).ok;
 
@@ -29,6 +29,14 @@ export class Eyes {
   constructor(state: StepsState, ctx: CallContext) {
     this.state = state;
     this.ctx = ctx;
+  }
+
+  /** Whether nothing of a document is ever kept from the call: a member's, signed in or away, and the scheduler's own,
+   *  which answers nobody. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  get isGivenAll(): boolean {
+    const { class: is, session, away } = this.ctx;
+    return away || is === "scheduler" || (is === "interface" && session !== null);
   }
 
   /** Whether the record holds a thing, a question among them, that the call may see. An entity is none, though the record
@@ -96,16 +104,26 @@ export class Eyes {
   }
 
   /** The first of the later looks that found what a look of a step's had not that the call may see, with the row that
-   *  brought it. */
+   *  brought it. None is told of a look at a reference whose words are kept from the call: a run could tell by it whether
+   *  words that it guessed stand in the text. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
   later(look: string): { readonly row: Row; readonly found: Look } | null {
     return remembered(this.#laters, look, () => {
+      if (!this.isGivenAll && this.#isAtKept(look)) return null;
       for (const row of this.state.rows(sql`SELECT * FROM ${FOUND} WHERE look = ${look} ORDER BY n`)) {
         const found = this.look(String(row.found));
         if (found !== null) return { row, found };
       }
       return null;
     });
+  }
+
+  /** Whether a look of a step's was at a reference whose words are kept from the call, as the log says it. */
+  #isAtKept(look: string): boolean {
+    const held = this.state.row(sql`SELECT logged FROM ${LOOK} WHERE look = ${look}`);
+    const subject = held?.logged == null ? undefined : this.look(String(held.logged))?.subject;
+    return subject?.kind === "reference" && subject.membersOnly === true;
   }
 
   /** Whether the call may see an action: none while no reader is registered, nor where the reader fails. */

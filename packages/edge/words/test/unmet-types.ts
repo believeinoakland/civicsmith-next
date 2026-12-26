@@ -1223,7 +1223,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_programs: ["ManifestMalformed"],
   },
   "slice/citing": {
-    starting: ["OpenerBound", "RegistrationRefused"],
+    starting: ["OfficeFinderRegistered", "OpenerBound", "RegistrationRefused"],
   },
   "slice/content": {
     starting: [
@@ -1325,6 +1325,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: [
       "AuthorityRegistered",
       "EntityReaderRegistered",
+      "KeptReaderRegistered",
       "ChannelMisplaced",
       "FrontierSourceRegistered",
       "RepairReaderRegistered",
