@@ -47,7 +47,8 @@ Gone through by the ops that admit the assistant, a stranger or the operator (47
 - `substrate/analysis` `AnalysisStart` -> none: `app/plane` and `tools/world-analysis` are in step here.
 - `substrate/analysis` `Calculation`, `Input`, `Workbook`, `trialEvaluation`, `suggestResolution`, `exportCalculation` -> none: a member is answered as before; `ui/subjects` asks as one, and `slice/case-checks` as one or as the scheduler. No user reads a fingerprint or a result key, which may now be `null`.
 - `substrate/analysis` `calculationForCase` -> none: it answers the same; `slice/determinations` tells of it the result and what was chosen, and the others ask as a member or as the scheduler.
-- `substrate/datasets` `bindingResolver`, `substrate/money` `AdoptedBinding` -> none: one field more, that may be left out, which money takes up here; `slice/contradiction` and `slice/case-evidence`, which are given the resolver too, take the passage, and a member's answer has no such field.
+- `substrate/datasets` `bindingResolver` -> none: a field more on what it answers, that may be left out and which `substrate/money` takes up here; `slice/contradiction` and `slice/case-evidence`, which are given the resolver too, take the passage, and a member is answered as before.
+- `substrate/money` `AdoptedBinding` -> none: `substrate/datasets` fills the new field here.
 - `substrate/money` `MoneyGrade` -> none: a member and the scheduler are answered as before, and an undetermined letter is one that every reader of a grade handles.
 - `substrate/analysis` `GradeFacts` -> none: the same; `slice/question-reading`, `slice/success-records`, `slice/case-evidence` and `slice/case-checks` ask as a member or as the scheduler, or take the calculation's own grade.
 - `substrate/money` `FactStanding` -> none: `ui/subjects` and `slice/export` are in step here; `substrate/datasets` gives money a standing and is told none, and `slice/determinations` takes from it why one is undetermined.

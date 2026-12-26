@@ -379,9 +379,9 @@ export const Cases = casesObject({
       at: binding.at,
     });
     // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-    const again = value(await table(w, CSV, COLUMNS, { capture: capture(w, CSV) })).written;
-    assert.equal(again.key, t.key);
-    w.fakes.keptIn.set(w.fakes.captures.get(again.capture ?? "")?.document ?? "", () => true);
+    const second = capture(w, CSV.replaceAll("\r\n", "\n"));
+    assert.equal(value(await table(w, CSV, COLUMNS, { capture: second })).written.key, t.key);
+    w.fakes.keptIn.set(w.fakes.captures.get(second)?.document ?? "", () => true);
     const [toMember, toAssistant] = [w.ctx.ann, w.ctx.assistant].map((ctx) => value(resolver(ctx, t.key, binding.key)));
     assert.deepEqual([toMember?.membersOnly, toAssistant?.membersOnly], [undefined, true]);
     assert.equal(toAssistant?.passage?.document, document, "though the passage it names is open");
