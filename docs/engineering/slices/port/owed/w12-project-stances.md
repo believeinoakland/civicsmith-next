@@ -15,7 +15,6 @@ The package whole, its start in `app/plane`, its words in `edge/words`, and `too
 
 ## Owed by others
 
-- `slice/question-keeping`, `QuestionChanged` (its flaw notice `nhz76abt1` stands): an act on a leg that names something limited flags whatever rests on the question, for everybody. So a member who sees neither the document nor the hidden project is told that the question their project concluded on moved, and when (`m3nb22`, `s801ga`). *Recommended:* such an act sets off no cascade over the question; what rests on it learns of the leg by the causes worked out for each reader.
 
 ## Decided
 
