@@ -9,7 +9,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { isLike, runsIn, sampleOf } from "./likeness.ts";
-import { lettersAt, marksOf, meet, namedTexts, tieOf } from "./marks.ts";
+import { keyOf, lettersAt, marksOf, meet, namedTexts, tieOf } from "./marks.ts";
 import { heldText, holdsKept, kindOf, textKept, textKnown } from "./norms.ts";
 import { canonical, json, text, within } from "./shapes.ts";
 import { NO_SIGHT, NormsState } from "./state.ts";
@@ -141,13 +141,16 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
       lies.set(document, [...(lies.get(document) ?? []), { id, kind: kindOf(row), kept, stands, places }]);
     }
   }
+  const key = keyOf(state);
   const sources = [...lies].map(([document, held]) => ({
     document,
+    isGone: isWhole && !state.sees(NO_SIGHT, document),
     held: held.map((norm) => ({
       ...norm,
-      named: isWhole && norm.kept !== false ? namedTexts(state, document, { norm: norm.id, places: norm.places }) : [],
+      named:
+        isWhole && norm.kept !== false ? namedTexts(state, key, document, { norm: norm.id, places: norm.places }) : [],
     })),
-    marks: marksOf(state, ctx, document, true),
+    marks: marksOf(state, ctx, key, document, true),
   }));
   const withText = sources.some(({ marks }) => marks.text.size > 0);
   const runs = new Set(
@@ -155,7 +158,7 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
   );
   const told = new Map<string, readonly C.TextIn[]>();
   for (const one of sources.length === 0 ? [] : new Set(asked)) {
-    const marks = marksOf(state, ctx, one, withText);
+    const marks = marksOf(state, ctx, key, one, withText);
     const tied = sources.map((source) => ({
       ...source,
       tie: source.document === one ? ("document" as const) : tieOf(marks, source.marks),
@@ -168,23 +171,30 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
         : held.flatMap(({ kept, stands, places }) => (stands && kept === false ? [{ document, places }] : [])),
     );
     const letters = runs.size === 0 || parseSha256(one).ok ? null : lettersAt(state, one, null);
-    const found = letters === null ? new Set<number>() : runsIn(letters, runs);
+    const found = letters === null ? new Set<number>() : runsIn(letters, key.seal, runs);
     const isFree = new Set(
       found.size === 0
         ? []
         : free.flatMap(({ document, places }) => [
-            ...runsIn((places === null ? null : lettersAt(state, document, places)) ?? [], found),
+            ...runsIn((places === null ? null : lettersAt(state, document, places)) ?? [], key.seal, found),
           ]),
     );
     const common = new Set([...found].filter((run) => !isFree.has(run)));
-    const sample = letters === null || common.size === 0 ? null : sampleOf(letters);
-    const all = tied.flatMap(({ held, tie }) =>
+    const sample = letters === null || common.size === 0 ? null : sampleOf(letters, key.seal);
+    const isSaidFree = free.length > 0 && !parseSha256(one).ok;
+    const all = tied.flatMap(({ held, tie, isGone, marks: source }) =>
       held.flatMap(({ named, places: _, ...norm }): readonly C.TextIn[] => {
-        if (tie === "document" || tie === "text") return [{ ...norm, by: tie }];
-        if (meet(marks.text, new Set(named.map(({ digest }) => digest)))) return [{ ...norm, by: "text" }];
-        if (sample !== null && named.some((of) => isLike(of.sample, sample, common)))
-          return [{ ...norm, by: "likeness" }];
-        return tie === null || (free.length > 0 && !parseSha256(one).ok) ? [] : [{ ...norm, by: tie }];
+        const isRead = tie === "text" || meet(marks.text, new Set(named.map(({ digest }) => digest)));
+        const isLikely = () => sample !== null && named.some((of) => isLike(of.sample, sample, common));
+        // Where nothing kept of a document that is gone can be read, no other is taken to be free of its text.
+        // canon:8ghvb1 — Undetermined is a first-class answer
+        const untold = isGone && source.made.size === 0 && norm.kept !== false ? "undetermined" : null;
+        const by =
+          tie === "document" ? tie : isRead ? "text" : isLikely() ? "likeness" : isSaidFree ? null : (tie ?? untold);
+        if (by === null) return [];
+        // Nor is it said of one that is gone what in it the other matches, or whether anything does.
+        // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+        return [{ ...norm, by: isGone && by !== "document" ? "undetermined" : by }];
       }),
     );
     if (all.length > 0) told.set(one, all);

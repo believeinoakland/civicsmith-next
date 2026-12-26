@@ -226,9 +226,9 @@ export const Cases = casesObject({
     },
 
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "once the document that a sold standard was declared from is expunged, its text goes along whole in no other copy, whatever tells that it is one":
+  "once the document that a sold standard was declared from is expunged, its text goes along whole in no other copy, and the case doesn't say that one is a copy":
     async (state, env) => {
       const w = world(state, env);
       const at = "https://institute.example/pc-7";
@@ -259,8 +259,9 @@ export const Cases = casesObject({
         const { access, citedAs } = one.travels;
         return [access, citedAs === String(one.sha256) ? "itself" : citedAs, one.text];
       });
-      const known = ["paywalled", "PC 7-2020", null];
-      assert.deepEqual(told, [known, known, known, ["undetermined", "itself", null], "cleaned_copy"]);
+      const itself = (citedAs: string) => ["undetermined", citedAs, null];
+      const held = [itself("again.txt"), itself("itself"), itself("retyped.txt"), itself("itself")];
+      assert.deepEqual(told, [...held, "cleaned_copy"]);
     },
 
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on

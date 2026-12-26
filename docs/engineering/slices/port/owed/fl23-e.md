@@ -13,8 +13,8 @@ A case published the whole text of a standard that is sold where a leg cited a p
 ## Decided
 
 - `slice/case-checks`: only a standard's text is held to its passages where no leg names it, since access is held of standards alone. A policy that is not public, which no leg names, is to a case as one that isn't held (`jppjc8`), whoever prepares it: the document goes along as it would, and nothing is said of the policy.
-- `slice/case-checks`: a document holds the text of another of the same bytes, of the redacted copy or the original of one, and of a file cut from it, and is cited as that standard. One served at the same address, earlier or later, may hold it: it is held to its passages as well, but its access is stated as undetermined and it is cited as itself, since nobody has said what its text is.
-- What tells such a text again once its own document is expunged: [`fl23-e2.md`](fl23-e2.md).
+- `slice/case-checks`: a document holds the text of another of the same bytes, of the redacted copy or the original of one, and of a file cut from it, and is cited as that standard while the standard's own document is held. One served at the same address, earlier or later, may hold it: it is held to its passages as well, but its access is stated as undetermined and it is cited as itself, since nobody has said what its text is.
+- What tells such a text again once its own document is expunged: [`fl23-e2.md`](fl23-e2.md) and [`fl23-e3.md`](fl23-e3.md).
 - `slice/case-checks`: a standard whose access isn't recorded or can't be read holds its document to the passages as one that is sold does.
 - `slice/case-checks`: the owner is told of each such document, how its text is cited and how it may be had, by a new notice, `passages_only`; before, only what a leg named was known to them.
 - `slice/case-checks`: a prepared case is void (`standard_changed`) once a standard is declared from a document it brings, or may be. It is prepared again even where nothing of it changed.

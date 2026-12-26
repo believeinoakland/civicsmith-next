@@ -1,4 +1,5 @@
-// How much of one text lies in another, told without keeping a word of either: from the numbers of its runs of letters.
+// How much of one text lies in another, told without keeping a word of either: from the numbers of its runs of letters,
+// sealed by a secret, since whoever could number a run themselves could test what the text says.
 // Two files of one text differ in page numbers, running heads, line breaks and what stands around it, and yet have most
 // of their runs in common, which two texts written apart never have. Pure.
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
@@ -35,10 +36,38 @@ export function digestOf(letters: readonly string[]): Sha256Hex | null {
  *  enough that half of a text's runs stand in no text but one that has it. */
 const RUN = 16;
 const BASE = 0x01000193;
+
+/** Gives a run its number, which can't be told without the secret it was made from. */
+export type Seal = (run: number) => number;
+/** The rounds of the block cipher Speck, of 64 bits a block and a key of 128: a digest a run would take too long. */
+const ROUNDS = 27;
+/** The seal of a secret: of a run's block enciphered, the half. */
+export function sealOf(secret: Sha256Hex): Seal {
+  const word = (at: number) => Number.parseInt(secret.slice(at * 8, at * 8 + 8), 16) | 0;
+  let [key, x, y] = [word(0), 0, 0];
+  const round = (by: number) => {
+    x = (((x >>> 8) | (x << 24)) + y) ^ by;
+    y = ((y << 3) | (y >>> 29)) ^ x;
+  };
+  const rest = [word(1), word(2), word(3)];
+  const keys = new Int32Array(ROUNDS);
+  for (let i = 0; i < ROUNDS; i++) {
+    keys[i] = key;
+    [x, y] = [rest[i % 3] ?? 0, key];
+    round(i);
+    [rest[i % 3], key] = [x, y];
+  }
+  return (run) => {
+    [x, y] = [0, run];
+    for (const by of keys) round(by);
+    return x >>> 0;
+  };
+}
+
 const [GONE, ALL] = [Array.from({ length: RUN }).reduce((n: number) => Math.imul(n, BASE), 1), 0xffffffff];
 
 /** Gives the number of every run of a text, in order, each begun one character after the one before. */
-function eachRun(letters: readonly string[], take: (run: number) => void): void {
+function eachRun(letters: readonly string[], seal: Seal, take: (run: number) => void): void {
   const last = new Uint16Array(RUN);
   let [rolling, at] = [0, 0];
   for (const piece of letters)
@@ -46,10 +75,7 @@ function eachRun(letters: readonly string[], take: (run: number) => void): void 
       const [came, went] = [piece.charCodeAt(i) + 1, last[at % RUN] ?? 0];
       last[at % RUN] = came;
       rolling = (Math.imul(rolling, BASE) + came - Math.imul(went, GONE)) | 0;
-      if (at < RUN - 1) continue;
-      let run = Math.imul(rolling ^ (rolling >>> 16), 0x85ebca6b);
-      run = Math.imul(run ^ (run >>> 13), 0xc2b2ae35);
-      take((run ^ (run >>> 16)) >>> 0);
+      if (at >= RUN - 1) take(seal(rolling));
     }
 }
 
@@ -63,24 +89,25 @@ const sampled = (runs: ReadonlySet<number>): Sample => {
   const lowest = Uint32Array.from(runs).sort().subarray(0, MOST);
   return { runs: new Set(lowest), below: lowest.at(-1) ?? ALL };
 };
-export function sampleOf(letters: readonly string[]): Sample {
+export function sampleOf(letters: readonly string[], seal: Seal): Sample {
   let [runs, below] = [new Set<number>(), ALL];
-  eachRun(letters, (run) => {
+  eachRun(letters, seal, (run) => {
     if (run > below) return;
     runs.add(run);
     if (runs.size === 2 * MOST) ({ runs, below } = sampled(runs) as { runs: Set<number>; below: number });
   });
   return sampled(runs);
 }
-/** A sample as it is kept, and read back. */
-export const written = ({ runs }: Sample): string => [...runs].map((run) => run.toString(36)).join(" ");
+/** A sample as it is kept, in no order of the text's, and read back. */
+export const written = ({ runs }: Sample): string =>
+  [...Uint32Array.from(runs).sort()].map((run) => run.toString(36)).join(" ");
 export const readBack = (kept: string): Sample =>
   sampled(new Set(kept === "" ? [] : kept.split(" ").map((run) => Number.parseInt(run, 36))));
 
 /** Of these runs, those that a text has. */
-export function runsIn(letters: readonly string[], among: ReadonlySet<number>): ReadonlySet<number> {
+export function runsIn(letters: readonly string[], seal: Seal, among: ReadonlySet<number>): ReadonlySet<number> {
   const found = new Set<number>();
-  eachRun(letters, (run) => {
+  eachRun(letters, seal, (run) => {
     if (among.has(run)) found.add(run);
   });
   return found;

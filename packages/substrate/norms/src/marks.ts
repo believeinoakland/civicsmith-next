@@ -1,8 +1,10 @@
 // What tells a norm's text again in another file, without a word of it: the digests of the files it lay in, of each
 // original that one is a redacted copy of and of the archives that hold it, the digest of its text as read, the
 // addresses it was captured from, and, of what a norm whose text isn't known to be free names there, a digest and the
-// numbers of its runs of letters (`likeness.ts`). It is kept from the declaring on, so that it is there once the document is expunged,
-// and looked over at every firing, since a document may be read anew or come in again. No read answers any of it.
+// numbers of its runs of letters (`likeness.ts`). Each is keyed by a secret of the package's own before it is kept, so
+// that nobody without it can test a file against them. They are kept from the declaring on, so that they are there once
+// the document is expunged, and looked over at every firing, since a document may be read anew or come in again. No read
+// answers any of them, nor the secret.
 import type { Extent } from "@civicsmith/found-passages";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { parseSha256, sha256 } from "@civicsmith/kernel-grammar";
@@ -13,16 +15,16 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DocumentId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { digestOf, lettersOf, readBack, type Sample, sampleOf, written } from "./likeness.ts";
+import { digestOf, lettersOf, readBack, type Sample, type Seal, sampleOf, sealOf, written } from "./likeness.ts";
 import { heldText, textKept } from "./norms.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { isObject, text } from "./shapes.ts";
 import { NormsState, runIn } from "./state.ts";
-import { MARKED_TO, NORM, TEXT_MARK } from "./tables.ts";
+import { MARKED_TO, NORM, TEXT_KEY, TEXT_MARK } from "./tables.ts";
 
 const KINDS = ["made", "within", "at", "text"] as const;
 /** The marks of a document: `made`, its file and each original that it is a redacted copy of; `within`, the archives that
- *  any of these was cut from; `at`, the addresses they are of, each as its digest; and `text`, its text as read. */
+ *  any of these was cut from; `at`, the addresses they are of; and `text`, its text as read: each keyed (`Key`). */
 export type Marks = { readonly [Of in (typeof KINDS)[number]]: ReadonlySet<string> };
 type Gathered = { readonly [Of in keyof Marks]: Set<string> };
 const none = (): Gathered => ({ made: new Set(), within: new Set(), at: new Set(), text: new Set() });
@@ -34,22 +36,63 @@ export const registerTextsRead: typeof C.registerTextsRead = (norms, texts) => {
   return accept(true);
 };
 
+// ---- the secret they are keyed by ----
+
+/** What marks are made with: a mark of a file's digest, an address, a text's digest or a reading's id; the numbers of
+ *  runs; and by what each mark kept says which secret it was made with, so that one made with a secret lost since is
+ *  taken for none. */
+export type Key = {
+  readonly of: (what: "file" | "address" | "text" | "reading", said: string) => string;
+  readonly seal: Seal;
+  readonly under: string;
+};
+const keyFrom = (secret: string): Key => ({
+  of: (what, said) => sha256(`${secret}\n${what}\n${said}`),
+  seal: sealOf(sha256(`${secret}\nruns`)),
+  under: sha256(`${secret}\nunder`),
+});
+const secretHeld = (state: NormsState): string | null => {
+  const [row] = state.rows(sql`SELECT secret FROM ${TEXT_KEY}`);
+  return row === undefined ? null : text(row.secret);
+};
+/** The key of the marks kept; where no secret is held none can be read, and any serves to compare what is read now. */
+export const keyOf = (state: NormsState): Key => keyFrom(secretHeld(state) ?? "");
+/** The same, its secret drawn where none is held: at the first mark, and never before, since a copy is put back only
+ *  into one in which nothing is written. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+function keyDrawn(state: NormsState, ctx: CallContext, { randomness }: C.TextsRead): Key {
+  const held = secretHeld(state);
+  if (held !== null) return keyFrom(held);
+  const bytes = new Uint8Array(32);
+  randomness.fill(bytes);
+  const secret = sha256(bytes);
+  must(
+    state.transact(ctx, (tx) => {
+      runIn(tx, sql`INSERT INTO ${TEXT_KEY} (one, secret) VALUES (1, ${secret})`);
+      return accept(true);
+    }),
+    "the key of the marks of norms' texts",
+  );
+  return keyFrom(secret);
+}
+
 // ---- the marks as they are read now ----
 
-/** Adds what the receipts of these files tell of where each came from, one original after another. */
-function gather(state: NormsState, ctx: CallContext, files: Iterable<string>, into: Gathered): void {
+/** Adds what the receipts of a file tell of where it came from, one original after another. */
+function gather(state: NormsState, ctx: CallContext, key: Key, file: string, into: Gathered): void {
   const seen = new Set<string>();
-  const from = [...files];
+  const from = [file];
   for (let one = from.pop(); one !== undefined; one = from.pop()) {
     if (seen.has(one)) continue;
     seen.add(one);
-    into.made.add(one);
+    into.made.add(key.of("file", one));
     for (const receipt of receiptsOf(state.given.provenance, ctx, one as Sha256Hex)) {
       const address = addressOf(receipt);
-      if (address !== null) into.at.add(sha256(address));
+      if (address !== null) into.at.add(key.of("address", address));
       for (const { evidence } of receipt.hops) {
         const { container, original } = factsOf(evidence);
-        if (typeof container === "string") into.within.add(container);
+        if (typeof container === "string") into.within.add(key.of("file", container));
         if (typeof original === "string") from.push(original);
       }
     }
@@ -79,13 +122,18 @@ function captureOf(state: NormsState, ctx: CallContext, document: string): strin
   return file?.sha256 ?? null;
 }
 
-const kept = (state: NormsState, document: string, tx: Transaction | null = null) =>
-  state.rowsIn(tx, sql`SELECT norm, kind, mark, reading FROM ${TEXT_MARK} WHERE document = ${document}`).map((row) => ({
-    norm: text(row.norm),
-    kind: text(row.kind) as keyof Marks,
-    mark: text(row.mark),
-    reading: text(row.reading),
-  }));
+const kept = (state: NormsState, { under }: Pick<Key, "under">, document: string, tx: Transaction | null = null) =>
+  state
+    .rowsIn(
+      tx,
+      sql`SELECT norm, kind, mark, reading FROM ${TEXT_MARK} WHERE document = ${document} AND under = ${under}`,
+    )
+    .map((row) => ({
+      norm: text(row.norm),
+      kind: text(row.kind) as keyof Marks,
+      mark: text(row.mark),
+      reading: text(row.reading),
+    }));
 
 /** The letters of a document's text at these places, or of all of it for `null`; `null` where nothing is read there. */
 export function lettersAt(state: NormsState, document: string, places: readonly Extent[] | null) {
@@ -98,18 +146,19 @@ export function lettersAt(state: NormsState, document: string, places: readonly 
 
 /** The marks of a document, or of a file by its digest, as the call may read them. To the scheduler's call, whose asker
  *  keeps them, those kept of a norm's document are among them; to any other they aren't, since an original's address is
- *  told to nobody who sees its copy alone. The text is read where it is asked for and no digest of it is kept. */
+ *  told to nobody who sees its copy alone. The text is read where it is asked for and no digest of it is kept. Of a
+ *  document that is gone `made` is empty only where nothing kept of it can be read, so that nothing can be told. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function marksOf(state: NormsState, ctx: CallContext, asked: string, withText: boolean): Marks {
+export function marksOf(state: NormsState, ctx: CallContext, key: Key, asked: string, withText: boolean): Marks {
   const marks = none();
   if (ctx.class === "scheduler")
-    for (const { norm, kind, mark } of kept(state, asked)) if (norm === "") marks[kind].add(mark);
+    for (const { norm, kind, mark } of kept(state, key, asked)) if (norm === "") marks[kind].add(mark);
   const isFile = parseSha256(asked).ok;
   const capture = isFile ? asked : captureOf(state, ctx, asked);
-  gather(state, ctx, capture === null ? marks.made : [...marks.made, capture], marks);
+  if (capture !== null) gather(state, ctx, key, capture, marks);
   if (withText && !isFile && capture !== null && marks.text.size === 0) {
     const digest = digestOf(lettersAt(state, asked, null) ?? []);
-    if (digest !== null) marks.text.add(digest);
+    if (digest !== null) marks.text.add(key.of("text", digest));
   }
   return marks;
 }
@@ -120,16 +169,19 @@ export type Named = { readonly norm: string; readonly places: readonly Extent[] 
  *  read now, where none is kept yet. */
 export function namedTexts(
   state: NormsState,
+  key: Key,
   document: string,
   { norm, places }: Named,
 ): readonly { readonly digest: string; readonly sample: Sample }[] {
   const rows = state.rows(
-    sql`SELECT mark, runs FROM ${TEXT_MARK} WHERE document = ${document} AND norm = ${norm} AND kind = 'text'`,
+    sql`SELECT mark, runs FROM ${TEXT_MARK} WHERE document = ${document} AND norm = ${norm} AND kind = 'text' AND under = ${key.under}`,
   );
   if (rows.length > 0) return rows.map(({ mark, runs }) => ({ digest: text(mark), sample: readBack(text(runs)) }));
   const letters = places === null ? null : lettersAt(state, document, places);
   const digest = digestOf(letters ?? []);
-  return letters === null || digest === null ? [] : [{ digest, sample: sampleOf(letters) }];
+  return letters === null || digest === null
+    ? []
+    : [{ digest: key.of("text", digest), sample: sampleOf(letters, key.seal) }];
 }
 
 export const meet = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => [...a].some((one) => b.has(one));
@@ -155,6 +207,7 @@ type Mark = {
   readonly mark: string;
   readonly reading: string;
   readonly runs: string;
+  readonly under: string;
 };
 /** Stands for the norm being declared, until its id is drawn. */
 const DECLARED = "declared";
@@ -174,37 +227,45 @@ export function namedBy(state: NormsState, norm: Row): ReadonlyMap<string, Named
 /** What a norm about to be declared names so. */
 export const namedByDeclared = (state: NormsState, norm: Row) => [namedBy(state, { ...norm, id: DECLARED })];
 
-/** The marks of these documents, and of what the norms name in them, that aren't kept yet, as the call reads them. */
+/** The marks of these documents, and of what the norms name in them, that aren't kept yet, as the call reads them; none
+ *  while nothing gives the randomness for the secret (`registerTextsRead`). */
 export function marksToKeep(
   state: NormsState,
   ctx: CallContext,
   documents: Iterable<string>,
   norms: readonly ReadonlyMap<string, Named>[],
 ): readonly Mark[] {
+  const { texts } = state;
   const all: Mark[] = [];
-  for (const document of new Set(documents)) {
+  let key: Key | null = null;
+  for (const document of texts === null ? [] : new Set(documents)) {
     const capture = captureOf(state, ctx, document);
-    if (capture === null) continue;
-    const held = kept(state, document);
+    if (texts === null || capture === null) continue;
+    key ??= keyDrawn(state, ctx, texts);
+    const { of, seal, under } = key;
+    const held = kept(state, key, document);
     const now = none();
-    gather(state, ctx, [capture], now);
+    gather(state, ctx, key, capture, now);
     for (const kind of ["made", "within", "at"] as const)
       for (const mark of now[kind])
         if (!held.some((one) => one.kind === kind && one.mark === mark))
-          all.push({ document, norm: "", kind, mark, reading: "", runs: "" });
-    const reading = state.texts?.readingOf(document as DocumentId) ?? null;
-    if (reading === null) continue;
+          all.push({ document, norm: "", kind, mark, reading: "", runs: "", under });
+    const read = texts.readingOf(document as DocumentId);
+    if (read === null) continue;
+    const reading = of("reading", read);
     const isKept = (norm: string) =>
       held.some((one) => one.kind === "text" && one.norm === norm && one.reading === reading);
     if (!isKept("")) {
-      const mark = digestOf(lettersAt(state, document, null) ?? []);
-      if (mark !== null) all.push({ document, norm: "", kind: "text", mark, reading, runs: "" });
+      const digest = digestOf(lettersAt(state, document, null) ?? []);
+      if (digest !== null)
+        all.push({ document, norm: "", kind: "text", mark: of("text", digest), reading, runs: "", under });
     }
     for (const { norm, places } of norms.flatMap((one) => one.get(document) ?? [])) {
       const letters = places === null || isKept(norm) ? null : lettersAt(state, document, places);
-      const mark = digestOf(letters ?? []);
-      if (letters === null || mark === null) continue;
-      all.push({ document, norm, kind: "text", mark, reading, runs: written(sampleOf(letters)) });
+      const digest = digestOf(letters ?? []);
+      if (letters === null || digest === null) continue;
+      const runs = written(sampleOf(letters, seal));
+      all.push({ document, norm, kind: "text", mark: of("text", digest), reading, runs, under });
     }
   }
   return all;
@@ -212,10 +273,11 @@ export function marksToKeep(
 
 /** Keeps the marks, but for any that was kept meanwhile. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export function keepMarks(state: NormsState, tx: Transaction, marks: readonly Mark[], declared: string | null): void {
   for (const one of marks) {
     const mark = one.norm === DECLARED && declared !== null ? { ...one, norm: declared } : one;
-    const isKept = kept(state, mark.document, tx).some(
+    const isKept = kept(state, mark, mark.document, tx).some(
       (other) =>
         other.norm === mark.norm &&
         other.kind === mark.kind &&

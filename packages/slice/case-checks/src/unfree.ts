@@ -42,8 +42,9 @@ export const passagesOnly = (citedAs: string, access: PassagesOnly["access"]): P
 
 /** What tells `substrate/norms` of a document's text: what the document itself says. A picture's words are left out,
  *  since a member may have them read at any time. */
-export const textsRead = ({ text, whole }: State["given"]): TextsRead => ({
+export const textsRead = ({ text, whole, randomness }: State["given"]): TextsRead => ({
   whole,
+  randomness,
   readingOf: (document) => {
     const facts = citedFacts(text, document as Id<string>);
     return facts.ok ? facts.value.reading : null;
@@ -81,11 +82,20 @@ type Standards = ReturnType<typeof standardsIn>;
 /** Of those, each that holds something of a case to its passages: one that isn't known to be free, which no later norm
  *  answers for. */
 const isHeldTo = ({ kept, stands }: TextIn): boolean => stands && kept !== false;
-const heldToIn = (standards: Standards, { material, behind }: Reached): readonly TextIn[] => [
-  ...standards(material).filter(isHeldTo),
-  // What a document was cut or copied from tells of it only where the standard was declared from that itself.
-  ...behind.flatMap((one) => standards(one).filter((standard) => standard.by === "document" && isHeldTo(standard))),
-];
+const heldToIn = (standards: Standards, { material, behind }: Reached): readonly TextIn[] => {
+  const own = standards(material).filter(isHeldTo);
+  // What a document was cut or copied from tells of it only where the standard was declared from that itself, and
+  // nothing past what the document's own answer says, so that one that is gone isn't told of.
+  const isNew = (standard: TextIn) => standard.by === "document" && !own.some(({ id }) => id === standard.id);
+  return [
+    ...own,
+    ...behind.flatMap((one) => standards(one).filter((standard) => isNew(standard) && isHeldTo(standard))),
+  ];
+};
+/** Whether it is said that the text is that standard's; of any other it only may be. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+const isSaid = ({ by }: TextIn): boolean => by === "document" || by === "text";
 const isArchiveHeldBack = (standards: Standards, { archive }: Reached): boolean =>
   archive !== null && [archive.capture, ...archive.files].some((one) => standards(one).some(isHeldTo));
 
@@ -97,7 +107,7 @@ const markOf = (standards: Standards, reached: readonly Reached[]): Sha256Hex =>
     JSON.stringify(
       reached.map((one) => [
         one.material,
-        [...new Set(heldToIn(standards, one).map(({ id, by }) => `${by} ${id}`))].sort(),
+        [...new Set(heldToIn(standards, one).map((held) => `${isSaid(held)} ${held.id}`))].sort(),
         isArchiveHeldBack(standards, one),
       ]),
     ),
@@ -168,17 +178,15 @@ export class UnfreeTexts {
   }
 
   /** How a document travels for a text it holds, or may hold, that is not known to be free, `null` where there is none.
-   *  Where it isn't known that its text is that one, as of another edition at one address or of a file that has most of
-   *  its words, it is cited as itself, and no more is said. */
+   *  Where it isn't said that its text is that one, as of another edition at one address, of a file that has most of its
+   *  words, or where the standard's own document is gone, it is cited as itself, and no more is said. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   // canon:8ghvb1 — Undetermined is a first-class answer
   async heldTo({ material, stated }: Stated): Promise<PassagesOnly | null> {
     const reached = this.#reached.get(material);
     const known: Unfree[] = [];
-    for (const { id, by } of reached === undefined ? [] : heldToIn(this.#standards, reached)) {
-      const unfree = await this.#unfreeOf(id);
-      known.push(by === "address" || by === "likeness" ? UNTOLD : unfree);
-    }
+    for (const held of reached === undefined ? [] : heldToIn(this.#standards, reached))
+      known.push(isSaid(held) ? await this.#unfreeOf(held.id) : UNTOLD);
     // Of several, one that says most of how the text may be had.
     const one =
       known.find(({ access }) => access !== "undetermined") ?? known.find((one) => one.citedAs !== null) ?? known[0];

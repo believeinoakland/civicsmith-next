@@ -606,7 +606,7 @@ export type MovedCause =
   | "calculation_changed"
   /** A standard it states is held otherwise now: how its text may be had, or whether it binds the body; or one that it
    *  doesn't name was declared whose text a document it brings holds, or may; or what came in or was read since tells
-   *  that one of them does, or no more. */
+   *  that one of them does, or no more; or it isn't said any more that one does, the standard's own document being gone. */
   | "standard_changed"
   /** A register's row it states changed, went or came back. */
   | "register_changed"

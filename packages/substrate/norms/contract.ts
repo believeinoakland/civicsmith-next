@@ -1,10 +1,9 @@
 // The contract of `substrate/norms`: the shape all four norms (a law, a standard, a policy or a judgment) share, and
 // its storage. This core alone registers the norms' dimension and holds a norm's words, versions, portions, forces,
 // relations and overrides, and each kind's detail as one value that its layer validates. The four layers register their
-// kinds here and write through the core, which imports none of them. It answers what a norm says, what was in force on
-// a date, a measure. Whom a norm binds, and what is proposed of norms, is `substrate/norm-binding`'s, above it. All is
-// team-wide, in the meaning scope, but a policy captured from confidential material, whose bundle keeps that material's
-// sight.
+// kinds here and write through the core, which imports none of them. Whom a norm binds, and what is proposed of norms,
+// is `substrate/norm-binding`'s, above it. All is team-wide, in the meaning scope, but a policy captured from
+// confidential material, whose bundle keeps that material's sight.
 
 import type { Figure } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
@@ -40,6 +39,7 @@ import type {
   PackageDeclaration,
   PackageName,
   PackageStore,
+  Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
@@ -98,8 +98,7 @@ export type FactId = Id<"NRF">;
 
 // ---- binding ----
 
-/** What the core declares to the store, to ops and to the record: its name, the meaning scope, its tables, its two id
- *  kinds and its dependencies. The norm bundle type (`NORM_BUNDLE`) is declared to `kernel/record` with it. */
+/** What the core declares to the store, to ops and, with `NORM_BUNDLE`, to the record. */
 // canon:j3f7kz — A norm is team-wide, and public law is shared by every project
 export const NORMS_PACKAGE: PackageDeclaration<MeaningScope> = core.NORMS_PACKAGE;
 
@@ -116,13 +115,11 @@ export const NORMS_READINGS: OwnerReadings = readings.NORMS_READINGS;
 export const NORM_BUNDLE: BundleType = core.NORM_BUNDLE;
 
 /** The core's handle: given by the composition root to the four layers, which register their kinds through it, and to
- *  the packages that read norms (`substrate/norm-binding`, `substrate/obligations`, `substrate/analysis`, the
- *  slices). */
+ *  whatever reads norms. */
 export type Norms = Branded<object, "Norms">;
 
-/** What the core is given at startup: its store handle; its holds on ops, the record (with `NORM_BUNDLE` declared), and
- *  the dimension registry; `kernel/provenance`, whose receipts give a capture's retrieval days (`recordKnownThrough`,
- *  `VersionBasis`); entities and time; the jurisdiction reader; and the clock. */
+/** What the core is given at startup. `NORM_BUNDLE` is declared to the record's hold, and provenance's receipts give a
+ *  capture's retrieval days (`recordKnownThrough`, `VersionBasis`). */
 export type NormsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -820,9 +817,8 @@ export const declareNorm: Op<
 
 // ---- portions ----
 
-/** A portion of a norm as held: its id, its path, the passage it points at, what it requires, each a quoted passage of
- *  the norm's held text, those of them whose place could not be told, the member who held it, and the instant (each
- *  `null` for a portion held before they were kept). */
+/** A portion of a norm as held: the passage it points at and what it requires, each a quoted passage of the norm's held
+ *  text; and who held it and when, each `null` for a portion held before they were kept. */
 // canon:xhmky6 — Portion, of an instrument
 // canon:z0gcss — Requirement, of a norm
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
@@ -880,10 +876,9 @@ export const holdPortion: Op<
 // canon:efsctg — Force, of a provision
 export type Force = "requires" | "recommends" | "allows" | "mandatory" | "discretionary";
 
-/** A confirmed force on one provision: the portion's path, the force, the passage of the provision's own words it
- *  cites, its kind's detail (for a discretionary policy provision, who holds the discretion and its criteria), its
- *  parts withheld as `NamedDetail` says, the proposal it confirms or `null`, who confirmed it, when and why, its
- *  passages whose place could not be told, and its withdrawal or `null`. */
+/** A confirmed force on one provision: `cites` is a passage of the provision's own words, and `proposal` the one it
+ *  confirms. The parts of its kind's detail (for a discretionary policy provision, who holds the discretion and its
+ *  criteria) are withheld as `NamedDetail` says. */
 // canon:kmy17w — Force is held per provision, never as one flag for a whole document
 // canon:rv52ck — A provision's force is taken from its own words and cited, and the machine never raises it
 export type ProvisionForce = {
@@ -991,16 +986,10 @@ export type EffectiveMissing = "effective_missing";
 
 /** What a layer, or the core for its own act, writes as a relation: `cites` is the passage that makes it, `effective` a
  *  temporal kind's date or event, and `proposal` the one it takes up. */
-export type RelationWrite = {
-  readonly kind: RelationshipKindName;
-  readonly from: { readonly norm: NormId; readonly path: PortionPath | null };
-  readonly to: { readonly norm: NormId; readonly path: PortionPath | null };
-  readonly cites: CitedPassage;
-  readonly effective: { readonly date: string } | { readonly event: EventId } | null;
-  readonly detail: JsonValue;
-  readonly reason: string;
-  readonly proposal: ProposalId | null;
-};
+export type RelationWrite = Pick<
+  Relation,
+  "kind" | "from" | "to" | "cites" | "effective" | "detail" | "reason" | "proposal"
+>;
 
 /** Takes a layer's hold, the context and a relation, and writes it in the core's relation table as the caller's act, or
  *  refuses: the kind must be one the hold's layer claimed or added; the core checks the ends' kinds, the citation, the
@@ -1167,8 +1156,7 @@ export const releaseNorm: (
 // ---- what was in force on a date ----
 
 /** A member's record that a version whose text is held is known in force through a date, from a passage of a held
- *  source checked that day: whether the date is as retrieved or as stated (`recordKnownThrough`), who recorded it, when
- *  and why, and its withdrawal or `null`. */
+ *  source checked that day; `as` is told by `recordKnownThrough`. */
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
 // canon:p49erd — A known-through date is no later than its source's latest retrieval day, except a member's upload, answered as stated
 export type KnownThrough = {
@@ -1255,8 +1243,8 @@ export type InForceAnswer = {
   readonly version: NormId | null;
 };
 
-/** What the in-force read is asked: a norm (its instrument's versions are read when it has a key; the norm alone
- *  when it has none) or an instrument's key, a portion's path or `null` for the whole, and a calendar date. */
+/** What the in-force read is asked, `path` being `null` for the whole. Of a norm whose instrument has a key, that
+ *  instrument's versions are read; of any other, the norm alone. */
 export type InForceAsk =
   | { readonly norm: NormId; readonly path: PortionPath | null; readonly date: string }
   | { readonly instrument: InstrumentKey; readonly path: PortionPath | null; readonly date: string };
@@ -1414,39 +1402,44 @@ export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent
  *  archive that has it or a file of one, or read as the same text or as what the norm names of it; half of the one's
  *  text or more lies in the other's (`likeness`, of a text not known to be free, to the scheduler's call alone); or both
  *  were served at one `address`. The last two only may be the norm's text, and aren't told of what a free norm was
- *  declared from. `kept`: whether the text is kept inside the team, `null` where nobody knows. `stands` is `false` where
- *  a later norm answers for what lies there: one that corrects it, whatever was expunged since, or, of a text not known
- *  to be kept, one of its line that holds the same passages, which can't be told of a document expunged. */
+ *  declared from. Where the document it was declared from is gone, `undetermined` is all that is said of any other: it is
+ *  one of these, or nothing kept of the one gone can be read, as where a copy was put back without it, so that nobody
+ *  can tell. `kept`: whether the text is kept inside the team, `null` where nobody knows. `stands` is `false` where a
+ *  later norm answers for what lies there: one that corrects it, whatever was expunged since, or, of a text not known to
+ *  be kept, one of its line that holds the same passages, which can't be told of a document that is gone. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 export type TextIn = Pick<Norm, "id" | "kind"> & {
-  readonly by: "document" | "text" | "likeness" | "address";
+  readonly by: "document" | "text" | "likeness" | "address" | "undetermined";
   readonly kept: boolean | null;
   readonly stands: boolean;
 };
 
 /** Takes the handle, the context, and documents or captured files by their digests, and answers of each every norm
  *  whose text it holds, or may, as far as the call may see it (`TextIn`); one that holds none is left out. The
- *  scheduler's call is told of a document expunged and a norm purged too, so that nobody takes the text for free
- *  elsewhere: digests, and no word, are kept from the declaring on, and no read answers them. */
+ *  scheduler's call is told of a document expunged and a norm purged too, by marks kept from the declaring on, keyed by a
+ *  secret that goes with them in the team's own copy; no read answers either. In that call `slice/case-checks` alone
+ *  asks, to check a case, and tells nobody that a file matches one expunged. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export const normsByDocument: (
   norms: Norms,
   ctx: CallContext,
   asked: readonly string[],
 ) => ReadonlyMap<string, readonly TextIn[]> = kept.normsByDocument;
 
-/** What tells of documents' texts, for `normsByDocument` alone: the context over the whole record; which reading of a
- *  document stands; and what it says itself at a place, or in all for `null`, in pieces and without its pictures' words:
- *  `null` where nothing is read. */
+/** What tells of documents' texts, for `normsByDocument` alone: the context over the whole record; what the secret is
+ *  drawn from; which reading of a document stands; and what it says itself at a place, or in all for `null`, in pieces
+ *  and without its pictures' words: `null` where nothing is read. */
 export type TextsRead = {
   readonly whole: () => CallContext;
+  readonly randomness: Randomness;
   readonly readingOf: (document: DocumentId) => string | null;
   readonly wordsOf: (document: DocumentId, place: Extent | null) => Iterable<string> | null;
 };
 
 /** Takes the handle and what tells of documents' texts, and registers it. Filled once, by `slice/case-checks`' start;
- *  until then no document is known by its text. */
+ *  until then no document is known by its text, and no mark is kept. */
 export const registerTextsRead: (norms: Norms, texts: TextsRead) => Outcome<true, SlotClosed> = marks.registerTextsRead;
 
 /** How a norm stands on a date, whoever may see it: its kind, who declared it, the documents its text is in, each once,
