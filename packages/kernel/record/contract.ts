@@ -660,10 +660,13 @@ export const wholeRestriction: (hold: RecordHold, bundle: Id<string>) => readonl
 
 /** Takes a package's hold and a bundle's id, and answers the projects the bundle belongs to, each once, so that a hold
  *  on any of them covers it: the one it is recorded under, or, for a team-wide bundle, those its owner's reader says
- *  (none for a bundle of no project); or refuses. The bundle is looked for where the hold is and then in each team-wide
- *  scope, as `readBundle` looks, and one removed by a gated deletion is answered too. Internal: it takes no context and
- *  applies no sight. It has two uses: the litigation hold's check, which is asked by a purge and by an expunging; and
- *  the weekly seal, which lists what a project's members worked on. It is never for what a member is shown. */
+ *  (none for a bundle of no project); or refuses. The bundle is looked for where the hold is, then in each team-wide
+ *  scope, and last, through a team-wide package's hold, in the scope of every project (`registerEveryProjectReader`):
+ *  where those can't be read, it answers `focus_unknown`. A hold opened on a project looks in no other project's scope,
+ *  and one not opened on any reaches no bundle, as `onProject` promises. One removed by a gated deletion is answered
+ *  too, and one purged is `bundle_unknown`. Internal: it takes no context and applies no sight, so it may name a hidden
+ *  project. It has two uses: the litigation hold's check, which is asked by a purge and by an expunging; and the weekly
+ *  seal, which lists what a project's members worked on. It is never for what a member is shown. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export const focusOf: (
