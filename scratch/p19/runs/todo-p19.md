@@ -123,3 +123,4 @@ FINISHED claude/w10-docket-pieces 70424b77d (it has claude/w10-orders-beneath 33
 - 813 (handoff for Port #20), 814 (records) MERGED. No job yet: n5pfr92cg (slice/inquiry), n7nr4k4zp (ui/shell each, a sentence of a comment). slice/contradiction stands at 90,808 bytes: cut before anything is added.
 - claude/w11-names is pushed whole (af8e76c6f), 816 auto-merges: wave11-5, wave12-2 and wave11-3 can start from it now.
 - 816 (w11-names) MERGED: start wave11-5, wave12-2, wave11-3 with BASE=origin/main.
+- 817 (contradiction screen) auto-merges, closes n6s0zq7nm,na972pgv1,njpd79x0p,n7nr4k4zp,npyxt0kae (so n7nr4k4zp has its mend).
