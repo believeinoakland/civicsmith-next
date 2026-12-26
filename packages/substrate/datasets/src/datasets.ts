@@ -4,7 +4,14 @@
 // how the call's sight of a table is judged.
 import { type FieldType, fieldTypes, parseFigure } from "@civicsmith/found-calc";
 import { isCalendarDate, type Jurisdiction, type Validity, validAt } from "@civicsmith/found-civil-time";
-import { type CellsExtent, readCells } from "@civicsmith/found-formats";
+import {
+  type CellsRead,
+  type CellsRefusal,
+  readCells,
+  readWorkbook,
+  type WorkbookRefusal,
+} from "@civicsmith/found-formats";
+import { hasLeftOut } from "@civicsmith/found-jurisdictions";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import {
@@ -50,7 +57,7 @@ import {
   parseValidOn,
   RESOLVED_ROLES,
 } from "./declare.ts";
-import { leavingOf, leftOutOf, valueIn } from "./leaving.ts";
+import { leavingOf, leftOutOf, sheetCut, sheetPlace, valueIn } from "./leaving.ts";
 import { heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
@@ -108,9 +115,38 @@ function sourceExtent(value: unknown): SourceExtent | null {
   return null;
 }
 
-/** The extent as `found/formats` reads it: a delimited file or a portal's export read whole, or a sheet's range. */
-const cellsExtent = (extent: SourceExtent): CellsExtent =>
-  "whole" in extent ? { whole: "delimited" } : { sheet: extent.sheet, range: extent.range };
+/** An extent as it is held: that of a sheet whose name something is left out of has with it the sheet's place in the
+ *  workbook, from 0, by which it is found again. */
+type HeldExtent = SourceExtent & { readonly at?: number };
+
+/** An extent held, as it is told: a sheet's place is no part of it. */
+function extentTold(row: Row): SourceExtent {
+  const { at: _, ...extent } = json<HeldExtent>(row.extent);
+  return extent;
+}
+
+/** Reads the cells of an extent through `found/formats`, a delimited file or a portal's export whole or a sheet's range by
+ *  the name the file gives the sheet, and says how the extent is held. The workbook is read for the names of its sheets
+ *  only where the one given isn't held as it is; one that is no sheet's is left for the reader to refuse. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+async function cellsAt(
+  file: Uint8Array,
+  extent: HeldExtent,
+  jurisdiction: Jurisdiction,
+): Promise<{ readonly held: HeldExtent; readonly read: CellsRead | CellsRefusal | WorkbookRefusal }> {
+  if ("whole" in extent) return { held: extent, read: await readCells(file, { whole: "delimited" }) };
+  const { sheet, range, at } = extent;
+  if (at === undefined && !hasLeftOut(sheet) && sheetCut(jurisdiction, sheet) === sheet)
+    return { held: { sheet, range }, read: await readCells(file, { sheet, range }) };
+  const book = await readWorkbook(file);
+  if (!book.ok) return { held: extent, read: book };
+  const names = book.sheets.map(({ name }) => name);
+  const place = at ?? sheetPlace(jurisdiction, names, sheet);
+  const name = names[place] ?? sheet;
+  const cut = sheetCut(jurisdiction, name);
+  const held = cut === name ? { sheet: name, range } : { sheet: cut, range, at: place };
+  return { held, read: await readCells(file, { sheet: name, range }) };
+}
 
 /** A declared header from outside: distinct names, each non-blank and within its limit, or `null`. */
 function header(names: readonly string[]): readonly string[] | null {
@@ -594,7 +630,7 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: 
     key: text(row.key) as TableKey,
     // A frozen table of uses is held under no document, and what stands for a capture and an extent in its row names none.
     capture: row.document === null ? null : (text(row.capture) as Table["capture"]),
-    extent: row.document === null ? null : json<SourceExtent>(row.extent),
+    extent: row.document === null ? null : extentTold(row),
     columns,
     header: json<readonly string[]>(row.header),
     rows: Number(row.rows),
@@ -705,7 +741,7 @@ export function tableGrade(row: Row): { readonly grade: Grade; readonly why: Cou
 /** What a table is declared from, already parsed. */
 type Given = {
   readonly capture: string;
-  readonly extent: SourceExtent;
+  readonly extent: HeldExtent;
   readonly columns: readonly unknown[];
   readonly header: readonly string[];
   readonly vintage: unknown;
@@ -762,7 +798,7 @@ function givenByTypes(
   if (row.document === null) return refuse("capture_unknown");
   return {
     capture: text(row.capture),
-    extent: json<SourceExtent>(row.extent),
+    extent: json<HeldExtent>(row.extent),
     columns: withContacts(columns, json<readonly Column[]>(row.columns)),
     header: json<readonly string[]>(row.header),
     vintage: row.vintage === null ? null : json<Vintage>(row.vintage),
@@ -836,7 +872,7 @@ async function declaring<C extends string, G extends string>(
   if (!captured.ok) return captured;
   const { document, grade, bytes: file } = captured.value;
 
-  const read = await readCells(file, cellsExtent(given.extent));
+  const { held: extent, read } = await cellsAt(file, given.extent, state.jurisdiction());
   const decidedAsParsed = closed();
   if (decidedAsParsed !== null) return decidedAsParsed;
   if (!read.ok) {
@@ -858,7 +894,7 @@ async function declaring<C extends string, G extends string>(
   if (bytes.byteLength > bytesBound) return over("table_over", bytes.byteLength, bytesBound);
   const key = sha256(bytes) as TableKey;
   const declared = {
-    extent: canonicalJson(given.extent as unknown as JsonValue),
+    extent: canonicalJson(extent as unknown as JsonValue),
     columns: JSON.stringify(cols),
     header: JSON.stringify(names),
     undetermined: JSON.stringify(built.undetermined),

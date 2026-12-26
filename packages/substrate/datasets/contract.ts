@@ -44,7 +44,9 @@
 // profiles active then. An empty cell stays empty. A cell with a mark is held and read with it, is no value to anything
 // that is counted, matched, resolved or written, and is not undetermined. So these stay: a street that nothing shows to
 // be one ("100 Broadway"); seven digits run together; a telephone number typed as a number into a column of amounts;
-// and a heading, which a member writes. The captured file is never changed.
+// and a heading, which a member writes. The name of the sheet a table is read from is searched as a cell of text is, a
+// mark standing in it for what is left out, and the sheet is still found in the captured file, by its place there; the
+// workbook is then read whole for it, and is held to the bounds of one. The captured file is never changed.
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 
 import type { FieldType, FigureStanding, PeriodOver } from "@civicsmith/found-calc";
@@ -149,7 +151,9 @@ export type DrawKey = Sha256Hex;
 // ---- the ports the composition root binds ----
 
 /** Where a table is read from within its capture: the whole file (a delimited file or a portal's export), or a sheet's
- *  range of a workbook (`null` for the sheet's used range). */
+ *  range of a workbook (`null` for the sheet's used range). A sheet is given by the name the file gives it; or by the
+ *  one it is held and answered under, where something is left out of that (rule: what is left out of a table's cells) and
+ *  no other sheet of the workbook is held under the same. */
 export type SourceExtent =
   { readonly whole: "file" | "export" } | { readonly sheet: string; readonly range: string | null };
 
@@ -257,7 +261,8 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest) 
  *  of that key a member adopted for that table, with who and when, or `null` when none is adopted that the call may
  *  see. One adopted over a declaration of the table the call may not see is not answered to it, nor one whose payer,
  *  payee or fund is read through a crosswalk's table it may not see, so a fact written through a crosswalk is seen only
- *  with it. It names the passage the table was read from (the sheet's range, or the whole document), of a declaration
+ *  with it. It names the passage the table was read from (the sheet's range, or the whole document, also where something
+ *  is left out of the sheet's name, since no passage could be found by what is left of it), of a declaration
  *  the call sees, one whose document is in use where there is one; none for a frozen table of uses, which was read from
  *  no document. With the passage goes what is said of that declaration's data (rule: what is said of a table's data),
  *  read afresh at each call: how settled its source calls the table as a whole, with the source's words and passage, or

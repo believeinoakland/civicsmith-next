@@ -726,13 +726,15 @@ export type ContactFinder = {
  * from a source leaves them behind. It goes by shape and says nothing of whose they are. A street is a house number,
  * one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post office box. A number that is
  * written as a telephone number is taken for one, and a few words that only look like a street are taken for one. Ten
- * digits with no country code that can't be a North American number are none: those whose area code or exchange would
- * begin with 0 or 1, and those parted elsewhere than such a number is. But where a blank parts seven of them, written
- * 3-4, from the other three, the two may be two things, and the seven are found: `555-0100` in "Suite 100 555-0100",
- * `555 0100` in "555 0100 123 copies"; not where blanks part all ten and the first is 0 or 1. Nor are seven digits
- * written 3-4 a number where a dash or a point joins them to more digits before or after: a parcel's `024-0481-012` or
- * `024-0481-12` is no telephone number. But where all that is so joined is whole numbers, as in "555-0100-555-0101",
- * each of them is found. An address that is part of an organization's name
+ * digits with no country code that can't be a North American number are none, where nothing more is joined to them: those
+ * whose area code or exchange would begin with 0 or 1, and those that blanks alone part 3-4-3, the first of them 0 or 1.
+ * But where a blank parts seven of them, written 3-4, from the other three, the two may be two things, and the seven are
+ * found: `555-0100` in "Suite 100 555-0100", `555 0100` in "555 0100 123 copies". Digits that a dash or a point joins are
+ * judged together. A parcel's number is none: 3-4-3, 3-4-2 or 3-4-3-2 digits, parted by one and the same sign, as
+ * `024-0481-012`, `024-0481-12` and `024-0481-012-00` are. Where all that is so joined is whole numbers, as in
+ * "555-0100-555-0101", each of them is found. Any other digits that hold a telephone number, one run together or parted,
+ * are found whole, with what is joined to it: a footnote's figure in "555-0100.12", the end of a range in
+ * "555-0100-0107"; but ten digits that are a decimal's fraction, as in "0.5105550100", are none. An address that is part of an organization's name
  * ("1221 Oak Street LLC") is none, nor is the number of an office or a court ("Division 3 Appellate Court"). Never
  * throws.
  */

@@ -252,6 +252,24 @@ export const Cases = casesObject({
       })
     ).made;
     assert.equal(plain, t.key);
+    // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+    const named = {
+      capture: capture(
+        w,
+        spreadsheet([{ name: "Lee 510-555-0123", rows: [[{ text: "name" }], [{ text: "Ada Park" }]] }]),
+      ),
+      extent: { sheet: "Lee 510-555-0123", range: null },
+      header: ["name"],
+    };
+    const { proposal: sheet } = value(
+      await act(w, proposeToAnalysis, { request: null, proposal: { structure: named } }),
+    );
+    const [open] = (await looked(w, openAnalysisProposals, { request: null, after: null, limit: 9 })).items;
+    assert.ok(open && "structure" in open.proposal);
+    assert.deepEqual(open.proposal.structure.extent, { sheet: "Lee [telephone number left out]", range: null });
+    const taking = { proposal: sheet, taken: { uptake: "as_proposed" as const }, reason: "It is so." };
+    const from = (await wrote(w, acceptAnalysisProposal, taking)).made as string;
+    assert.equal((await looked(w, readTable, { table: from, after: null, limit: 9 })).rows.items.length, 1);
     const book = (
       await wrote(w, addWorkbook, {
         capture: capture(w, erring(spreadsheet([{ name: "M", rows: [[{ text: "#N/A" }]] }]))),

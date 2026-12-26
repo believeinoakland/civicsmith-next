@@ -484,16 +484,30 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "024-0481-012-03",
     "024-0481-12",
     "APN 555.0100.12",
-    "12-555-0100",
-    "225-0110-045-0000",
-    "024-0481-555-0100",
     "024 0481 012",
+    "024-0481-012-00",
+    "024-0481-012 1234 Broadway",
+    "0.5105550100",
   ])
     assert.deepEqual(found(other), [], other);
   // Seven digits after what can't be an area code, and before what is no part of them.
   assert.deepEqual(found("Suite 100 555-0100"), [["phone", "555-0100"]]);
   assert.deepEqual(found("555 0100 123 copies"), [["phone", "555 0100"]]);
   assert.deepEqual(found("Call 555-0100. 12 did."), [["phone", "555-0100"]]);
+  // Seven digits or ten with something joined that makes no parcel's number of them.
+  for (const run of [
+    "555-0100.12",
+    "555-0100-0107",
+    "024-0481.012",
+    "024-0481-0107",
+    "12-555-0100",
+    "225-0110-045-0000",
+    "024-0481-555-0100",
+    "510-555-0100-0107",
+    "(510) 555-0100.12",
+    "5105550100-0107",
+  ])
+    assert.deepEqual(found(`Pat Lee, ${run}`), [["phone", run]], run);
   // Whole numbers that a dash or a point joins.
   for (const [joined, ...each] of [
     ["555-0100-555-0101", "555-0100", "555-0101"],
@@ -518,7 +532,7 @@ test("a text is cut of every telephone number and street address, each leaving i
     ["Pat Lee, (510) 555-0100", `Pat Lee, ${PHONE_LEFT_OUT}`],
     ["12 Quay Street, Port Ellery", `${ADDRESS_LEFT_OUT}, Port Ellery`],
     ["Call 555-0100 or 12 Quay Street", `Call ${PHONE_LEFT_OUT} or ${ADDRESS_LEFT_OUT}`],
-    // What is left once the first is taken out reads as another.
+    // Two that a dash joins, one of them run together.
     ["510-555-0100-5105550101", `${PHONE_LEFT_OUT}-${PHONE_LEFT_OUT}`],
   ] as const) {
     assert.equal(cut(text), left);

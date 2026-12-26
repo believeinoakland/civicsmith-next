@@ -12,6 +12,7 @@ import {
   stateTableData,
   type Table,
   type TableTaking,
+  tableSources,
   tablesHeld,
   tableValidOn,
   takeUpTable,
@@ -181,6 +182,40 @@ export const Cases = casesObject({
       assert.ok(all.includes("Ada Park"));
       for (const one of ["Oak", "555-0", "0147"]) assert.ok(!all.includes(one), one);
     },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a sheet named by a telephone number is held under what is left of its name, and is found again in the file": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const sheet = (name: string, who: string) => ({ name, rows: [[{ text: "name" }], [{ text: who }]] });
+    const of = capture(w, spreadsheet([sheet("Lee 510-555-0123", "Ada Park"), sheet("Lee 510-555-0147", "Ben Cole")]));
+    const from = (named: string) =>
+      table(w, "", [column("name")], { capture: of, extent: { sheet: named, range: "A1:A2" } });
+    const held = value(await from("Lee 510-555-0147")).written;
+    const shown = { sheet: `Lee ${PHONE}`, range: "A1:A2" };
+    assert.deepEqual(held.extent, shown);
+    const typed = value(
+      await takeUpTable(w.datasets, w.ctx.ann, {
+        makes: { types: { table: held.key, columns: [column("name", "number")] } },
+        open: () => null,
+        mark: () => ({ ok: true, value: true }),
+      }),
+    ).made;
+    const read = await looked(w, readTable, { table: typed, after: null, limit: 9 });
+    assert.deepEqual([read.table.extent, read.rows.items[0]?.cells], [shown, ["Ben Cole"]]);
+    refusedWith(await from(shown.sheet), "port_refused", "two sheets are held under it");
+    assert.equal(tableSources(w.datasets)(w.ctx.ann, held.key)[0]?.passage.extent.kind, "document");
+    assert.ok(!everyRow(s).includes("555-01"));
+    const alone = capture(w, spreadsheet([sheet("Notes", "Cy Diaz"), sheet("510-555-0123", "Ada Park")]));
+    const again = value(
+      await table(w, "", [column("name")], { capture: alone, extent: { sheet: PHONE, range: null } }),
+    ).written;
+    assert.equal(
+      (await looked(w, readTable, { table: again.key, after: null, limit: 9 })).rows.items[0]?.cells[0],
+      "Ada Park",
+    );
+  },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
   "a table declared before what was left out was told is kept, and doesn't say": async (s) => {

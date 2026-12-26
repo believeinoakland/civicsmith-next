@@ -1,5 +1,5 @@
-// What is left out of a declared table's cells before it is held: a telephone number and a street address, a mark in the
-// place of each. Which cells are kept, replaced whole or searched is judged here and nowhere else; what finds a contact
+// What is left out of a declared table's cells, and of the name of its sheet, before it is held: a telephone number and a
+// street address, a mark in the place of each. Which cells are kept, replaced whole or searched is judged here and nowhere else; what finds a contact
 // is `found/jurisdictions`', and what a heading names `found/register-files`'.
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { ADDRESS_LEFT_OUT, contactCutter, hasLeftOut, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
@@ -20,6 +20,20 @@ type Leaving = {
   /** For each column, what a cell of it is held as where something is left out of it; `null` where nothing is. */
   readonly columns: readonly ((cell: string, read: CellRead) => string | null)[];
 };
+
+/** What the name of a sheet is held and shown as: the name, searched as a cell of text is. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const sheetCut = ({ view }: Jurisdiction, sheet: string): string => contactCutter(view).cut(sheet);
+
+/** The place, from 0, of the sheet that a name is of: the one that has it in the file; else the only one held under it,
+ *  something being left out of its own; `-1` where there is none, or more than one. */
+export function sheetPlace(jurisdiction: Jurisdiction, sheets: readonly string[], named: string): number {
+  const own = sheets.indexOf(named);
+  if (own !== -1 || !hasLeftOut(named)) return own;
+  const { cut } = contactCutter(jurisdiction.view);
+  const alike = sheets.flatMap((sheet, place) => (cut(sheet) === named ? [place] : []));
+  return alike.length === 1 ? (alike[0] as number) : -1;
+}
 
 /** What is left out of the cells of each column, under the active profiles. A column whose contacts a member says are
  *  nobody's is kept. Under a heading that names an address, and in a text column under one that names a telephone

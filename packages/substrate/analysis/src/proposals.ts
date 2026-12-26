@@ -1,6 +1,7 @@
 // What the assistant proposes in analysis, held apart and labeled as the machine's until a member takes it up: a recipe
 // for a member's question, a table's types or structure, an explanation of lint; the member's act that takes one up,
 // performing what it proposes as the member's own, the uptake kept; and the member's act that sets one aside.
+import { contactCutter } from "@civicsmith/found-jurisdictions";
 import type { Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
@@ -155,6 +156,16 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed
   return "arguments_malformed";
 }
 
+/** What is proposed as it is held: something may be left out of the name of a sheet. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function asHeld(state: AnalysisState, proposal: AnalysisProposal): AnalysisProposal {
+  const { cut } = contactCutter(state.jurisdiction().view);
+  if ("lint" in proposal) return { lint: { ...proposal.lint, sheet: cut(proposal.lint.sheet) } };
+  if (!("structure" in proposal) || !("sheet" in proposal.structure.extent)) return proposal;
+  const { sheet, range } = proposal.structure.extent;
+  return { structure: { ...proposal.structure, extent: { sheet: cut(sheet), range } } };
+}
+
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["table_unknown", "workbook_unknown"];
 
@@ -231,7 +242,7 @@ export async function proposeRun(
       tx,
       sql`INSERT INTO ${PROPOSAL} (id, request, capture, proposer, machine, member, made_at) VALUES (${id}, ${args.value.request}, ${capture}, ${ctx.caller}, ${isMachine(ctx)}, ${member}, ${state.now()})`,
     );
-    hold(tx, heldAs.proposal(id), proposal);
+    hold(tx, heldAs.proposal(id), asHeld(state, proposal));
   });
   return accept({ proposal: id });
 }
@@ -353,7 +364,8 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
     return refuse(content === "table_unknown" ? "input_unknown" : content);
   }
   if ("ok" in content) return content;
-  const taking: Taking = { id, uptake: uptake.value as unknown as Taking["uptake"], reason };
+  const kept = "content" in uptake.value ? { ...uptake.value, content: asHeld(state, content) } : uptake.value;
+  const taking: Taking = { id, uptake: kept as unknown as Taking["uptake"], reason };
   if ("types" in content || "structure" in content) {
     const declared = await takeUpTable<"proposal_unknown">(state.datasets, ctx, {
       makes: "types" in content ? { types: content.types } : { table: declaration(content.structure) },
