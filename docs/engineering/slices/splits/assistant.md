@@ -1,6 +1,6 @@
 # Splitting `slice/assistant`
 
-*On paper, 25 December 2026, with its contracts written: [`slice-answer-check.ts`](contracts/slice-answer-check.ts), [`slice-run-kinds.ts`](contracts/slice-run-kinds.ts), [`slice-run-web.ts`](contracts/slice-run-web.ts) and [`slice-assistant.ts`](contracts/slice-assistant.ts). Measured on them. One reader has read the papers blind, and they were mended on it: the fourth piece came of that. The package never had code.*
+*On paper, 25 December 2026, with its contracts written: `slice/answer-check` (now [its contract](../../../../packages/slice/answer-check/contract.ts), with its code), [`slice-run-kinds.ts`](contracts/slice-run-kinds.ts), [`slice-run-web.ts`](contracts/slice-run-web.ts) and [`slice-assistant.ts`](contracts/slice-assistant.ts). Measured on them. One reader has read the papers blind, and they were mended on it: the fourth piece came of that. The package never had code.*
 
 **In short.** Four packages, since what the design and the rulings ask would bring the one contract to some 135 KB bound to its code.
 - `slice/answer-check`, **17 KB** bound: whether what an AI says may be shown or proposed. Pure, with no table.
@@ -71,7 +71,7 @@ No package has code or a contract that imports `slice/assistant`. No cycle, by s
 
 ## Order
 
-`slice/answer-check`, `slice/run-kinds`, `slice/run-web`, `slice/assistant`, after `slice/plan-replies`. The check needs nothing but `slice/guides` and a type of `slice/project-journal`, so it can be written at any time after that, and the kinds beside it. In how many pull requests, and by which worlds of tests: [`six-assistant-contracts.md`](../port/owed/six-assistant-contracts.md), "Owes".
+`slice/answer-check`, `slice/run-kinds`, `slice/run-web`, `slice/assistant`, after `slice/plan-replies`. The check needs nothing but `slice/guides` and a type that `slice/project-journal` is to have, and takes from `slice/projects` until then, so it can be written at any time after that, and the kinds beside it. In how many pull requests, and by which worlds of tests: [`six-assistant-contracts.md`](../port/owed/six-assistant-contracts.md), "Owes".
 
 **For Bob:** he was asked of the cut in the viewer (`qvh9kvwwa`), and agreed (item 768 (b)). No answer, refusal or screen changes by it.
 

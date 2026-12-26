@@ -61,6 +61,7 @@
     "@civicsmith/slice-ai-accounts": "workspace:*",
     "@civicsmith/slice-ai-catalog": "workspace:*",
     "@civicsmith/slice-ai-use": "workspace:*",
+    "@civicsmith/slice-answer-check": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-case-drafts": "workspace:*",
     "@civicsmith/slice-citing": "workspace:*",
