@@ -978,12 +978,13 @@ export const escalationsOf: (
 ) => readonly EscalationListed[] = escalationsOfImpl;
 /** Takes the handle, and returns the source `slice/action-dates` asks for a case's record of actions
  *  (`registerOutwardActSource`, under `escalation`). `read` answers what is public of the project's escalations (rule:
- *  what is public), each act with its day. What was done is said in one of this package's own fixed sentences, one for
+ *  what is public), each act with its day, under its escalation's id. What was done is said in one of this package's own fixed sentences, one for
  *  each kind of act, each stage and each ending, with the office's label in `substrate/entities`, of the office so read
  *  when the escalation was opened (rule: days and offices): no act changes a label, and a correction made since alters
  *  no sentence. No word that a member wrote is in it, a stop's reason is `null`, and an end with "no breach" says that
  *  a member judged anew and found none, with both days, and never that anything was put right. It is `null` where any
- *  part can't be read.
+ *  part can't be read. `sees` answers whether the call may see each escalation asked about, or, for no call, whether
+ *  anything of it is public.
  *
  *  `movedAfter` tells whether that changed: by a public act; where the determination came to rest, or rests no longer,
  *  on a finding not yet published (`determinationsChangedAfter` of `slice/determinations`); and where the attaching of

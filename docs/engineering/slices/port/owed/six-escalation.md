@@ -7,15 +7,15 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 - `slice/escalation`, the record: `ncp3tfywf`, `ncvmgtagf`, `nda0r8wpa`, `ngbd0v77z`, `nkqygqs1w`, `nsmqwa96x`, `n71yx1faq` (the two endings, and what shows a norm restored); `ne97yxsmq` (why words are gone); `npaewvjgj` (each table's class); `njp6e954h` (how the breach reads); `n1rrf0z3y`, which asks nothing of the code: an expunging asks for the password.
 - `slice/escalation`: "`ConsequencesNotAddressed`" of `p16-refusal-facts.md`: the fact `consequences`, a code of `slice/determinations`.
 - `slice/escalation`, the stages: `n8hfsx3v3`, `n962bj657`, `nw465shyz` (a reply waits until an evaluation names it; what was sent before its action was attached counts). "`StageNotProposed`" of `p16-refusal-facts.md`: a fact `lacks` for each thing lacking, and `stage` or `state` where one stands in the way.
-
 - `slice/escalation`, what is told: `n6gg5r8h0`, `nc47n2mad` (what is only planned, and what rests on a finding not yet published, is told in no case); `nkqygqs1w` (`pwvwan` is retired with this code).
+- `slice/escalation`: `OutwardActSource` of `slice/action-dates` ([`w14-action-dates.md`](w14-action-dates.md), "Must act"): each act with its escalation's id, and `sees`; the contract's comment says so.
+- `slice/escalation`: `nmv8bna9w` (`cyhzyr`): of an ended escalation, which ending it was, and by what, or who judged anew, when and why (`EscalationListed`, `ExitShown`).
+- `app/plane`: the start, right after the dates; the source of outward acts and the lane of the timeline (`src/escalating.ts`), the feed of removals (`src/holds.ts`), the package and its readings. No rebuild, and no name in `RESTING`: nothing here rests on a document.
 - `edge/words`: every act, item, refusal, code and fact of `slice/escalation`: the facts `stage`, `lacks` and `consequences` are new.
-- `slice/restore`'s test starts nothing for this package, which rebuilds no table, as with `slice/determinations`.
+- `slice/restore`'s test starts nothing for this package, which rebuilds nothing: every row comes back as it was, and the number of the last act with it.
 
 ## Owed by others
 
-- `app/plane`: the start of `slice/litigation-holds` and of `slice/action-dates`, whose handle this package's start takes; theirs waits for `slice/case-preparation`. Until then this package isn't started, and `test/names.test.ts` there says so. What the root gives of it stands ready: `src/escalating.ts`, and its feed in `src/holds.ts`. Left are the start itself, right after the dates, and its package and readings in `src/own.ts`; no rebuild, and no name in `RESTING`.
-- `slice/action-dates`: `n3kma7qzs`, a flaw of `outwardActs`, whose `movedAfter` can ask itself without end once a prepared case, a determination on a finding of it and an action on that determination stand together. It blocks the start above, and nothing here.
 - `substrate/organisations`: `SeededOffice` doesn't say how `rule.entry` is written, and what the profile says of an office is found by it (`src/offices.ts`): `nrwqxkb0h`. It blocks nothing.
 
 ## Decided
@@ -47,4 +47,5 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 
 ## Must act
 
+- `slice/escalation` `escalationActs` -> none: the comment says of what id each act is and what `sees` answers, as its type had it already; `app/plane` alone uses it.
 - `slice/escalation` * -> none: what is bound stands as its contract had it. `slice/plans`, which uses it, is a contract alone; `app/plane` and `edge/words` are in step.

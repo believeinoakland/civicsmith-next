@@ -30,14 +30,15 @@ import { wasSent } from "./courses.ts";
 import { teamDay, zoneOf } from "./days.ts";
 import { EFFECTS } from "./effects.ts";
 import { judgedBy } from "./exit.ts";
-import { type Held, heldOf } from "./eyes.ts";
+import { escalationSeen, type Held, heldAt, heldOf } from "./eyes.ts";
 import { lastOf } from "./line.ts";
 import { type ActDone, actsDone, escalationRows } from "./listing.ts";
 import { State } from "./state.ts";
 import { ACT } from "./tables.ts";
 import { must } from "./values.ts";
 
-type OutwardAct = NonNullable<ReturnType<ReturnType<typeof C.escalationActs>["read"]>>[number];
+type Told = NonNullable<ReturnType<ReturnType<typeof C.escalationActs>["read"]>>[number];
+type OutwardAct = Told["act"];
 
 // ---- what is said ----
 
@@ -112,13 +113,13 @@ const isTold = (state: State, project: string, action: string): boolean => {
 
 /** What is told of one escalation that is public; `null` where a part can't be read. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
-function actsOf(state: State, one: Held): readonly OutwardAct[] | null {
+function actsOf(state: State, one: Held): readonly Told[] | null {
   const office = entityOf(state.given.entities, state.given.whole(), one.office);
   const zone = zoneOf(state);
   if (!office.ok || zone === null) return null;
   const anew = one.stands.ended?.ending === "no_breach" ? judgedBy(lastOf(one.line)) : null;
   const judgedOn = anew === null ? null : teamDay(state, anew.at);
-  const acts: OutwardAct[] = [];
+  const acts: Told[] = [];
   for (const act of actsDone(state, one.escalation)) {
     const { published } = EFFECTS[act.did];
     if (published === "never") continue;
@@ -127,13 +128,13 @@ function actsOf(state: State, one: Held): readonly OutwardAct[] | null {
     const said =
       day === null ? null : saidOf(act, office.value.label, { value: day, precision: "day", zone }, judgedOn);
     if (said === null) return null;
-    acts.push(said);
+    acts.push({ action: one.escalation, act: said });
   }
   return acts;
 }
 /** What is told of every escalation held; read as whoever sees everything, since what may be published is the same for
  *  every reader. */
-function toldOf(state: State, held: readonly Held[]): readonly OutwardAct[] | null {
+function toldOf(state: State, held: readonly Held[]): readonly Told[] | null {
   const each = held.filter(isPublic).map((one) => actsOf(state, one));
   return each.includes(null) ? null : each.flatMap((acts) => acts ?? []);
 }
@@ -149,7 +150,7 @@ type Place = {
   readonly told: string;
   readonly open: readonly string[];
 };
-const markOf = (acts: readonly OutwardAct[]): string => sha256(canonicalJson(acts as unknown as JsonValue));
+const markOf = (acts: readonly Told[]): string => sha256(canonicalJson(acts as unknown as JsonValue));
 /** Before anything was told. */
 const START: Place = { acts: 0, determinations: null, actions: null, told: markOf([]), open: [] };
 const isPlace = (value: unknown): boolean => value === null || Number.isSafeInteger(value);
@@ -314,6 +315,13 @@ export const escalationActs: typeof C.escalationActs = (handle) => {
       if (state.given.counselMatter(project)) return [];
       const held = heldIn(state, project);
       return held === null ? null : toldOf(state, held);
+    },
+    sees(ctx, project, acts) {
+      if (ctx === null && state.given.counselMatter(project)) return acts.map(() => false);
+      return acts.map((id) => {
+        const one = ctx === null ? heldAt(state, id) : escalationSeen(state, ctx, id);
+        return one !== null && one.project === project && (ctx !== null || isPublic(one));
+      });
     },
     // canon:4v8k5m — A held check is void as soon as anything it covered changes
     movedAfter(project, after) {

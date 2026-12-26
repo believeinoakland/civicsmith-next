@@ -73,6 +73,11 @@ export function heldOf(state: State, row: Row): Held | null {
     line,
   };
 }
+/** An escalation as it is held, whoever asks; `null` where the id names none, or it can't be read. */
+export function heldAt(state: State, asked: string): Held | null {
+  const row = state.row(sql`SELECT * FROM ${ESCALATION} WHERE over_bundle = ${asked}`);
+  return row === null ? null : heldOf(state, row);
+}
 /** What a row holds as the call may see it. An escalation whose determination it is refused is not there for it. */
 export function seenIn(state: State, ctx: CallContext, row: Row): Seen | null {
   const reader = readerOf(state, ctx, String(row.project));

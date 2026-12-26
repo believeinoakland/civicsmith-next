@@ -314,6 +314,7 @@ import {
   publishedLane,
   startDocketSigning,
 } from "@civicsmith/slice-docket-signing";
+import { ESCALATION_ITEMS, ESCALATION_PACKAGE, ESCALATION_TYPES, startEscalation } from "@civicsmith/slice-escalation";
 import {
   EXPORT_ITEMS,
   EXPORT_PACKAGE,
@@ -677,6 +678,7 @@ import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { datesReaders } from "./dates.ts";
+import { escalationReaders } from "./escalating.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
@@ -2230,6 +2232,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   for (const register of datesReaders(dates, { steps, calendar, checks: checking, watches })) kept(register());
+  const escalations = kept(
+    startEscalation({
+      ...holds(ESCALATION_PACKAGE),
+      ...common,
+      record: recordOf(ESCALATION_PACKAGE, ESCALATION_TYPES),
+      items: itemsOf(ESCALATION_PACKAGE, ESCALATION_ITEMS),
+      ...{ stances, actions, dates, organisations, entities, time },
+      determinations: determining,
+      profiles: jurisdiction,
+    }),
+  );
+  for (const register of escalationReaders(escalations, { dates, time })) kept(register());
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2269,7 +2283,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       journal,
     },
-    ...{ guides, actions, dates },
+    ...{ guides, actions, dates, escalations },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));

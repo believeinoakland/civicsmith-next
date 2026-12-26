@@ -49,7 +49,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const one = await breach(w);
-      const { read, movedAfter } = escalationActs(escalationsOf(w));
+      const { read, sees, movedAfter } = escalationActs(escalationsOf(w));
       const places = { n: 0 };
       let after = movedAfter(TIPS, null)?.next ?? assert.fail();
       const isMoved = () => {
@@ -58,11 +58,16 @@ export const Cases = casesObject({
         return now.moved;
       };
       const ctx = await w.as("ann");
-      const told = () => (read(ctx, TIPS) ?? assert.fail()).map((act) => [act.is, act.when?.value]);
-      const words = () => (read(ctx, TIPS) ?? assert.fail()).map(({ what }) => what);
+      const told = () => (read(ctx, TIPS) ?? assert.fail()).map(({ act }) => [act.is, act.when?.value]);
+      const words = () => (read(ctx, TIPS) ?? assert.fail()).map(({ act }) => act.what);
 
       let at = await answered(w, await open(w, one.determination), "notification");
       assert.deepEqual([told(), isMoved()], [[], false]);
+      const mayTell = async () => [
+        ...[ctx, await w.as("dee"), null].flatMap((asks) => sees(asks, TIPS, [at.escalation])),
+        ...[ctx, null].flatMap((asks) => sees(asks, MINE, [at.escalation])),
+      ];
+      assert.deepEqual(await mayTell(), [true, false, false, false, false]);
       // What it rested on between two looks at the breach can't be told, so that counts as a move; one look doesn't.
       const looked = async () => {
         const { determination } = one;
@@ -80,6 +85,8 @@ export const Cases = casesObject({
         ["escalation", "2026-12-22"],
       ];
       assert.deepEqual([told(), isMoved(), isMoved()], [two, true, false]);
+      assert.deepEqual(await mayTell(), [true, false, true, false, false]);
+      assert.ok(read(ctx, TIPS)?.every(({ action }) => action === at.escalation));
       assert.ok(words().every((what) => what.includes("Harbour Master")));
 
       // What the team only plans is told by nothing, nor is an action of another project, nor what is kept inside.
@@ -107,7 +114,7 @@ export const Cases = casesObject({
       assert.deepEqual([told().length, isMoved()], [3, false]);
       await w.pass(DAY);
       at = await changed(w, at, "stop");
-      const stopped = read(ctx, TIPS)?.at(-1);
+      const stopped = read(ctx, TIPS)?.at(-1)?.act;
       assert.deepEqual(
         [stopped?.is, stopped?.when?.value, stopped && "reason" in stopped && stopped.reason, isMoved()],
         ["stopped_pursuing", "2026-12-23", null, true],
@@ -134,7 +141,7 @@ export const Cases = casesObject({
       await ended(w, at, "no_breach");
       assert.deepEqual([told(), isMoved()], [[], true]);
       await cameOut(w, places);
-      const end = read(ctx, TIPS)?.at(-1);
+      const end = read(ctx, TIPS)?.at(-1)?.act;
       assert.deepEqual([end?.is, end?.when?.value, isMoved()], ["escalation", "2026-12-24", true]);
       assert.ok(end?.what.includes("2026-12-23"), "it says when a member judged again");
       const said_ = JSON.stringify(read(ctx, TIPS));
@@ -143,7 +150,7 @@ export const Cases = casesObject({
 
       assert.equal(read(await w.as("dee"), TIPS), null);
       w.here.projects.set(TIPS, project(["ann"], ["bo"], { counsel: true }));
-      assert.deepEqual(told(), []);
+      assert.deepEqual([told(), sees(null, TIPS, [at.escalation])], [[], [false]]);
     },
 
   // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
