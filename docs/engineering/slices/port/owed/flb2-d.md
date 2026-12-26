@@ -38,7 +38,7 @@ For the County, the state, a district and an unknown level, the rows of `records
 
 ## Must act
 
-- `found/civil-time` `RuleQuery`, `evaluateRule`, `RuleTrace`, `RuleHead`, `NoteCode`, `ReasonCode` -> none: `found/recognisers`, `substrate/calendar`, `substrate/obligations` and `edge/words` are brought into step here, and `ui/subjects`, which shows the trace; no other package asks for a rule's date itself.
+- `found/civil-time` `RuleQuery`, `evaluateRule`, `RuleTrace`, `RuleHead`, `Observed`, `NoteCode`, `ReasonCode` -> none: `found/recognisers`, `substrate/calendar`, `substrate/obligations` and `edge/words` are brought into step here, and `ui/subjects`, which shows the trace; no other package asks for a rule's date itself.
 - `found/civil-time` `DueQuery`, `due` -> none: the same query, by the same users.
 - `substrate/calendar` `dueDate` -> `slice/action-dates`: hand over as `office` the office that the request went to, never `null` where the action has one, since its level is found by it in the profiles' `counterparties`; and `{ venue: kind }` only for what the team files at that very venue, since the date is then counted for the level the venue is for. A date with `candidates` has the earlier first, and is shown with both. `proposed.ts` (`ruleDates`) does the first two on claude/w14-action-dates as it stands.
 - `substrate/calendar` `dueDate`, `proposeDeadline` -> none: `substrate/obligations` gives the office of the duty and reads both candidates already, and `slice/watches` counts notices of meetings, which no venue moves.
