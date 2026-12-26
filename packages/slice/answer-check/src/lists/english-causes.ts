@@ -25,6 +25,8 @@ const LINKS: readonly Link[] = [
 /** Words by which several are told of as one, or by what they did: "not by the vendor or the city acting together" says of
  *  neither that it had no part. */
 const AS_ONE = new Set(["together", "jointly", "combined", "both", "acting", "working"]);
+/** What may follow a cause and bound what is denied of it: "not by the vendor or the city alone". */
+const BOUNDS_IT = /[\p{L}\p{N}] (?:alone|themselves|itself|himself|herself|first|either|\p{L}+(?:ly|ing|ed))\s*$/iu;
 
 const { turns, denies, joints, places, begins, counts, whole, isFinite } = ENGLISH_GRAMMAR;
 /** Words that join and yet say how far a thing goes. */
@@ -101,7 +103,8 @@ function setApart(text: string): SetApart | null {
       const [, of = "", were = "", not = "", but = ""] = isNotBut.exec(text) ?? notByBut.exec(text) ?? [];
       if (of !== "") return { effect: of, be: were, link, is: but, isNot: [not] };
       const [, what = "", as = "", one = "", other = ""] = neither.exec(text) ?? isNotOr.exec(text) ?? [];
-      if (what !== "") return { effect: what, be: as, link, is: null, isNot: [one, other] };
+      if (what !== "" && !BOUNDS_IT.test(one) && !BOUNDS_IT.test(other))
+        return { effect: what, be: as, link, is: null, isNot: [one, other] };
     }
     const [, is = "", isNot = "", effect = ""] = CLEFT.exec(text) ?? NOT_IT.exec(text) ?? [];
     if (effect !== "") return { effect, be: "was", link: CAUSED, is, isNot: [isNot] };

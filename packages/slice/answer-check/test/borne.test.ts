@@ -665,6 +665,7 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["The delay was caused by heavy rain, not by the vendor alone.", "The delay was not caused by the vendor."],
     ["The auditor doubted that the delay was caused by the vendor.", "The delay was not caused by the vendor."],
     ["The delay was not caused by the vendor or the city acting together.", "The delay was not caused by the vendor."],
+    ["The delay was not caused by the vendor or the city alone.", "The delay was not caused by the vendor."],
     ["Heavy rain caused the delay, not the closure.", "The closure did not cause the delay."],
     // Whoever's word the first part is, the rest may be theirs too; and what is left out may bound what is told.
     ["The vendor swore the roof leaked and the city sold the park.", "The city sold the park."],
@@ -679,6 +680,7 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["In Smith's account, the mayor fired the clerk who took the money.", "The clerk took the money."],
     ["Smith was the clerk who took the money.", "Smith was the clerk."],
     ["The city did not sue the vendor who hid the invoice.", "The city did not sue the vendor."],
+    ["The city called the vendor who hid the invoice a hero.", "The city called the vendor."],
     ["Smith, the story goes, took the money.", "Smith took the money."],
     // What opens a sentence is told by itself only where it was so.
     ["After the clerk took the money, the mayor left in Smith's account.", "The clerk took the money."],

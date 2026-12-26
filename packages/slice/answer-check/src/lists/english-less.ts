@@ -319,12 +319,12 @@ function acts(text: string): string[] {
 
 const DONE_TO = set(`
   sued hired fired paid arrested met elected appointed praised criticized charged fined replaced promoted dismissed suspended
-  removed bought sold signed repaired closed opened thanked honored visited helped called interviewed audited contacted
+  removed bought sold signed repaired closed opened thanked honored visited helped interviewed audited contacted
   approved adopted read published posted`);
 /** "The city sued the vendor who hid the invoice": that it sued the vendor, and that the vendor hid it. It is told only
  *  of what is done to somebody or something. Of "Smith was the clerk who took the money" it would be that he was the
- *  clerk, of "Smith imagined the clerk who ..." that there was one, and of "did not sue the vendor who ..." that no
- *  vendor was sued. */
+ *  clerk, of "Smith imagined the clerk who ..." that there was one, of "called the vendor who ... a liar" that the vendor
+ *  was called, and of "did not sue the vendor who ..." that no vendor was sued. */
 function related(text: string): string[] {
   const m = /^(.*\p{L} )((?:the|an?) [\p{L}'-]+)( (?:who|which|that)) (?=(\p{L}+))/u.exec(text);
   if (m === null || !isFinite(m[4] ?? "")) return [];
