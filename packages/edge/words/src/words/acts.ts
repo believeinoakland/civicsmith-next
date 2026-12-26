@@ -525,6 +525,39 @@ export const ACTS = {
   apply_statement: ["Apply a bias statement", "What it asks is applied here, and shown."],
   ask_for_versions: ["Ask for ways to argue this", "Members see your request among the work to be done."],
   change_leg: ["Change", "What it does for the answer is worked out anew. What it was stays in the history."],
+  declare_bar: [
+    "Set the project's bar",
+    "The project's questions are held to it when a case is published, and nowhere before. What was published keeps its own.",
+  ],
+  draw_on_question: [
+    "Draw on this question",
+    "It is listed among the project's questions. The question itself isn't changed.",
+  ],
+  set_stance: [
+    "Say how the project stands with this question",
+    "It is so for this project alone. The question, and what other projects make of it, stay as they are.",
+  ],
+  stand_on_version: ["Stand on this version", "The project reads the question by it. You can choose another later."],
+  conclude_for_project: [
+    "Conclude for the project",
+    "The project takes this version's claim as its own. No other project's conclusion is changed.",
+  ],
+  withdraw_project_conclusion: [
+    "Take the project's conclusion back",
+    "It stands no longer, and stays in the record. What was published stays as it was signed.",
+  ],
+  looked_again: [
+    "Say that it still stands",
+    "What you were shown counts as looked at until it changes again. The conclusion stays as it is.",
+  ],
+  apply_in_project: [
+    "Apply a bias statement in this project",
+    "It counts in this project's reading of the question alone, until you take it off.",
+  ],
+  record_reevaluation: [
+    "Say that you looked again",
+    "What you looked at counts as answered until it changes again. Nothing else changes: not what the finding rests on, how strong it reads, or what was concluded.",
+  ],
   cite_leg: ["Cite", "The answer rests on this from now on."],
   clear_hunch: ["Clear this hunch", "It is a hunch no longer, for the reason you give."],
   conclude_question: ["Conclude", "This version becomes the team's answer to the question."],
@@ -1169,6 +1202,10 @@ export const WARNED_ACTS = {
   expunge_applied_words: [
     "Remove these words for good",
     "Why the statement was applied, and why it was taken off, is destroyed. That it was applied stays. This can never be undone.",
+  ],
+  expunge_from_reevaluations: [
+    "Remove these words for good",
+    "What was noted on looking again is destroyed. That somebody looked again, who and when, stays, and so does what they answered. This can never be undone.",
   ],
   expunge_from_question: [
     "Remove these words for good",

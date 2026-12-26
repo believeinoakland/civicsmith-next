@@ -50,10 +50,12 @@ import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as ProjectStances from "@civicsmith/slice-project-stances";
 import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
 import type * as QuestionReading from "@civicsmith/slice-question-reading";
+import type * as Reevaluation from "@civicsmith/slice-reevaluation";
 import type * as RegisterImports from "@civicsmith/slice-register-imports";
 import type * as Registers from "@civicsmith/slice-registers";
 import type * as Renditions from "@civicsmith/slice-renditions";
@@ -137,8 +139,10 @@ type OfOps =
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
   | RefusedBy<typeof Operations>
+  | RefusedBy<typeof ProjectStances>
   | RefusedBy<typeof PublicRead>
   | RefusedBy<typeof QuestionReading>
+  | RefusedBy<typeof Reevaluation>
   | RefusedBy<typeof RegisterImports>
   | RefusedBy<typeof Registers>
   | RefusedBy<typeof Renditions>
@@ -1285,6 +1289,26 @@ export const REFUSALS = {
     "There is nothing to show. A case that carries the document itself gives its own fingerprint.",
   ],
   never_drafted: ["The assistant never drafts this part.", "Write it yourself."],
+  bar_unchanged: ["The project's bar is that already.", "There is nothing more to do."],
+  moved: [
+    "Somebody has changed this since you read it, or there is something new to look at.",
+    "Read it again as it now stands, then decide.",
+  ],
+  not_concluded_here: ["The project has no conclusion here that stands.", "Conclude first."],
+  not_drawn_on: [
+    "The project doesn't draw on this question, or no longer does.",
+    "Have it draw on the question first.",
+  ],
+  stance_aside: ["The project set this question aside.", "Take it up again for the project first."],
+  stance_concluded: [
+    "The project stands concluded on this question.",
+    "Take the project's conclusion back first, if that is what you mean.",
+  ],
+  stance_unchanged: ["The project stands so already.", "There is nothing more to do."],
+  cause_unknown: [
+    "One of these reasons to look again no longer stands, or you can't see it.",
+    "Reload the page to see what stands now, then say what you found.",
+  ],
   nothing_there: [
     "There are no words left at one of these places, or you can't see them.",
     "Reload the page to see what is there.",

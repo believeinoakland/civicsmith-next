@@ -1,6 +1,7 @@
 // What the cases do again and again: a project that draws on a question with evidence, stands on an account of it and
 // concludes; and a statement of its own lens in force.
 import { adoptBiasSet, createBiasSet, moveBiasSet, readBiasSet, type StatementRef } from "@civicsmith/slice-bias";
+import { writeVersion } from "@civicsmith/slice-citing";
 import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { createEntity } from "@civicsmith/substrate-entities";
@@ -29,6 +30,21 @@ export async function resting(w: World, beneath: string, words = "Did the Board 
   const leg = await cited(w, its, { target: { kind: "inquiry", inquiry: beneath } } as never);
   await accepted(w, its, "The Board broke its own rules");
   return { question: its as string, leg: leg as string };
+}
+const reason = "We go on with the lease first.";
+/** Writes an account of a question that a member doesn't have accepted. */
+export async function wrote(
+  w: World,
+  question: string,
+  name: string,
+  claim: string | null,
+  who = "ann",
+): Promise<void> {
+  const { basis, seen } = await w.done(who, readQuestion, { question });
+  await w.done(who, writeVersion, {
+    ...{ question, seen, derivedFrom: null, name, description: "another account", claim },
+    ...{ legs: basis.legs.map(({ leg }) => leg), grounds: [], regroupedWhy: null, drafted: null, limited: true },
+  });
 }
 /** Sets a question aside for the team, or takes it up again. */
 export async function asideForAll(w: World, question: string, isAside: boolean): Promise<void> {

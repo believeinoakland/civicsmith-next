@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { moveVersion, writeVersion } from "@civicsmith/slice-citing";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, SECOND, TIPS, type World } from "@civicsmith/world";
+import { MINE, SECOND, TIPS } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
 import {
@@ -20,18 +20,10 @@ import {
   whereEvidenceStands,
   withdrawConclusion,
 } from "../../contract.ts";
-import { CLAIM, concludedOn, concluding, inForce, last, on, PAGE, question, resting } from "./support.ts";
+import { CLAIM, concludedOn, concluding, inForce, last, on, PAGE, question, resting, wrote } from "./support.ts";
 import { aboveOf, stancesOf, world } from "./world.ts";
 
 const reason = "We go on with the lease first.";
-/** Writes an account of a question that a member doesn't have accepted. */
-async function wrote(w: World, question: string, name: string, claim: string | null, who = "ann"): Promise<void> {
-  const { basis, seen } = await w.done(who, readQuestion, { question });
-  await w.done(who, writeVersion, {
-    ...{ question, seen, derivedFrom: null, name, description: "another account", claim },
-    ...{ legs: basis.legs.map(({ leg }) => leg), grounds: [], regroupedWhy: null, drafted: null, limited: true },
-  });
-}
 
 export const Cases = casesObject({
   // canon:nfybh0 — "Concluded" belongs to a project's relationship with an inquiry

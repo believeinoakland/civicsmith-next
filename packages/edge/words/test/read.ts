@@ -243,6 +243,10 @@ export const READ_AS: Readonly<
   "slice/standing-acts": {
     refusal: ["ActMovedOn", "AddressClosed", "ProjectUnknown"],
   },
+  // What the ops of `slice/project-journal` and `slice/projects` refuse with, by the types the three share.
+  "slice/project-stances": {
+    refusal: ["DayMalformed", "DemandKindUnlisted", "NothingThere", "ReasonMissing", "TooMany"],
+  },
   "slice/public-read": {
     "public-read": ["DomainVerdict"],
   },
@@ -561,6 +565,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/guides",
     "slice/import-keeping",
     "slice/looks",
+    "slice/project-stances",
     "slice/question-reading",
     "slice/standing-acts",
     "slice/steps",
@@ -604,7 +609,15 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   suggestion_unknown: ["intake/review", "slice/citing", "slice/docket"],
   task_anothers: ["kernel/provenance", "ui/feed"],
   term_malformed: ["kernel/credentials", "kernel/members"],
-  text_malformed: ["slice/case-drafts", "slice/contradiction", "slice/guides", "slice/looks", "slice/steps", "ui/feed"],
+  text_malformed: [
+    "slice/case-drafts",
+    "slice/contradiction",
+    "slice/guides",
+    "slice/looks",
+    "slice/project-stances",
+    "slice/steps",
+    "ui/feed",
+  ],
   version_unknown: ["slice/operations", "substrate/contracts"],
   vocabulary_unknown: ["substrate/datasets", "substrate/money", "substrate/organisations", "substrate/time"],
   words_malformed: [],

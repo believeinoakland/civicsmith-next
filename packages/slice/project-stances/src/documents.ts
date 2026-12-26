@@ -130,6 +130,8 @@ export const PROJECT_STANCES_TYPES: typeof C.PROJECT_STANCES_TYPES = Object.free
 // ---- reading ----
 
 export const pathOf = (act: string): string => `acts/${act}.json`;
+/** The act whose file a path is, or `null`. */
+export const actAt = (path: string): string | null => /^acts\/(.+)\.json$/.exec(path)?.[1] ?? null;
 /** A bundle of the package's own, as it is live. It is read whoever asks, since `gate` has judged who may be shown of
  *  it, and may have let in a member whose sight doesn't hold the project. */
 const viewOf = (state: State, hold: RecordHold, bundle: Id<string>): BundleView =>
@@ -182,25 +184,22 @@ export function barKept(state: State, project: Id<string>): BarKept | null {
   const bundle = String(row.bundle) as Id<"PBAR">;
   return { bundle, acts: actsOf(state, project, bundle) };
 }
+/** A stance by its document and its question. */
+export type StanceHeld = { readonly bundle: C.StanceId; readonly question: Id<string> };
+export const heldIn = ({ bundle, question }: Readonly<Record<string, unknown>>): StanceHeld => ({
+  bundle: String(bundle) as C.StanceId,
+  question: String(question) as Id<string>,
+});
 /** Each stance of a project with its question, in the order drawn. */
-export const stancesHeld = (
-  state: State,
-  project: Id<string>,
-): readonly { readonly bundle: C.StanceId; readonly question: Id<string> }[] =>
+export const stancesHeld = (state: State, project: Id<string>): readonly StanceHeld[] =>
   state
     .rows(
       project,
       sql`SELECT bundle, question FROM ${ACT} WHERE project = ${project} AND question IS NOT NULL GROUP BY bundle, question ORDER BY min(n)`,
     )
-    .map(({ bundle, question }) => ({
-      bundle: String(bundle) as C.StanceId,
-      question: String(question) as Id<string>,
-    }));
-export const stanceRead = (
-  state: State,
-  project: Id<string>,
-  { bundle, question }: { readonly bundle: C.StanceId; readonly question: Id<string> },
-): Stance => stanceFrom(bundle, question, actsOf(state, project, bundle));
+    .map(heldIn);
+export const stanceRead = (state: State, project: Id<string>, { bundle, question }: StanceHeld): Stance =>
+  stanceFrom(bundle, question, actsOf(state, project, bundle));
 /** The project's stance on a question, or `null` where it never drew on it. */
 export function stanceOn(state: State, project: Id<string>, question: string): Stance | null {
   const [row] = state.rows(
@@ -214,7 +213,7 @@ export function stanceOn(state: State, project: Id<string>, question: string): S
 /** What an act's file names that a reader of the bundle must see to be given it: the question of its stance, and the
  *  sets of the lens. */
 export const filesName: FileReferencesReader = ({ path, text }) => {
-  if (!path.startsWith("acts/")) return null;
+  if (actAt(path) === null) return null;
   const act = JSON.parse(text) as ActKept;
   const lens = act.did === "concluded" || act.did === "looked_again" ? act.lens.lens : null;
   const sets = [

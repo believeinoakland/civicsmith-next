@@ -125,6 +125,10 @@ import {
   withdrawConclusion as withdrawConclusionImpl,
 } from "./src/declare.ts";
 import { PROJECT_STANCES_TYPES as PROJECT_STANCES_TYPESImpl } from "./src/documents.ts";
+import {
+  projectChangedAfter as projectChangedAfterImpl,
+  projectsExpungedUnderHold as projectsExpungedUnderHoldImpl,
+} from "./src/feed.ts";
 import { lookAtStanceFlag as lookAtStanceFlagImpl, stanceFlags as stanceFlagsImpl } from "./src/flags.ts";
 import {
   gate as gateImpl,
@@ -134,11 +138,30 @@ import {
   tellsOfSource as tellsOfSourceImpl,
 } from "./src/gate.ts";
 import { PROJECT_BAR_ID as PROJECT_BAR_IDImpl, STANCE_ID as STANCE_IDImpl } from "./src/ids.ts";
+import { PROJECT_STANCES_ITEMS as PROJECT_STANCES_ITEMSImpl } from "./src/items.ts";
+import {
+  bringStances as bringStancesImpl,
+  stancesChangedSince as stancesChangedSinceImpl,
+  stancesEmpty as stancesEmptyImpl,
+  stanceWords as stanceWordsImpl,
+} from "./src/joined.ts";
 import { PROJECTS_PAGE_MAX as PROJECTS_PAGE_MAXImpl } from "./src/pages.ts";
+import {
+  barOf as barOfImpl,
+  findingsUnderLens as findingsUnderLensImpl,
+  importReader as importReaderImpl,
+  stanceOf as stanceOfImpl,
+  stancesTaken as stancesTakenImpl,
+} from "./src/readers.ts";
 import { readingOf as readingOfImpl } from "./src/reads.ts";
+import {
+  PROJECT_STANCES_READINGS as PROJECT_STANCES_READINGSImpl,
+  projectStancesRebuild as projectStancesRebuildImpl,
+} from "./src/rebuild.ts";
 import { openToAll as openToAllImpl, thingsSeen as thingsSeenImpl } from "./src/seen.ts";
 import { stancesNow as stancesNowImpl } from "./src/stances-now.ts";
 import { startProjectStances as startProjectStancesImpl } from "./src/start.ts";
+import { thinkingOf as thinkingOfImpl } from "./src/thinking.ts";
 import {
   askStanceWords as askStanceWordsImpl,
   expungeStanceWords as expungeStanceWordsImpl,
@@ -160,7 +183,7 @@ export const PROJECT_STANCES_PACKAGE: PackageDeclaration<ProjectScope> = PROJECT
  *  the record's own tables. Of this package's none leaves: each holds a position, or what is worked out again. None is
  *  a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const PROJECT_STANCES_READINGS: OwnerReadings;
+export const PROJECT_STANCES_READINGS: OwnerReadings = PROJECT_STANCES_READINGSImpl;
 
 /** The id kinds of its two bundle types: `PBAR`, a project's bar; `STANCE`, its relationship with one question. Each is
  *  opaque, and none is a kind a leg may name. */
@@ -310,7 +333,7 @@ export const startProjectStances: (
  *  `slice/inquiry` sets no question aside. The composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const projectStancesRebuild: (stances: ProjectStances) => OwnerRebuild;
+export const projectStancesRebuild: (stances: ProjectStances) => OwnerRebuild = projectStancesRebuildImpl;
 
 /** The most items one page of a read holds, here, in `slice/project-journal` and in `slice/projects`. A larger limit is
  *  read as this one, and one that is no positive whole number as 1. */
@@ -1040,7 +1063,7 @@ export type StanceMovedCode = "finding_moved" | "version_moved" | "question_move
 // canon:rj5yxh — Civicsmith sends no email
 // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
 // canon:m3nb22 — A count is a disclosure
-export declare const PROJECT_STANCES_ITEMS: readonly [stanceMoved: ItemKind<StanceMovedCode>];
+export const PROJECT_STANCES_ITEMS: readonly [stanceMoved: ItemKind<StanceMovedCode>] = PROJECT_STANCES_ITEMSImpl;
 
 // ---- whether the project is open ----
 
@@ -1191,7 +1214,7 @@ export type KeptWords<On extends string> = {
  *  every text members wrote in what this package keeps, those replaced among them, newest first. A text on a question
  *  that is withheld from the caller is left out, and `withheld` says so. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const stanceWords: (
+export const stanceWords: (
   joining: StancesForProjects,
   ctx: CallContext,
   project: Id<string>,
@@ -1201,7 +1224,7 @@ export declare const stanceWords: (
   readonly words: readonly KeptWords<"bar" | "stance" | "conclusion" | "flag">[];
   readonly next: string | null;
   readonly withheld: boolean;
-};
+} = stanceWordsImpl;
 
 /** Which words are to be expunged: those that acts wrote; or those that are withheld from every member since something
  *  they are on was purged, by that thing's id. */
@@ -1242,10 +1265,11 @@ export const expungeStanceWords: (
 ) => Promise<Outcome<true, HoldInPlace | HoldUnknown, OffendingItems>> = expungeStanceWordsImpl;
 
 /** Takes the hold and a project, and answers whether nothing was ever written in what this package keeps of it. */
-export declare const stancesEmpty: (joining: StancesForProjects, project: Id<string>) => boolean;
+export const stancesEmpty: (joining: StancesForProjects, project: Id<string>) => boolean = stancesEmptyImpl;
 
 /** Takes the hold, a project and an instant, and answers whether an act was done here after it. */
-export declare const stancesChangedSince: (joining: StancesForProjects, project: Id<string>, since: Instant) => boolean;
+export const stancesChangedSince: (joining: StancesForProjects, project: Id<string>, since: Instant) => boolean =
+  stancesChangedSinceImpl;
 
 /** What was not brought from one project into another: `withheld`, something the caller may not see;
  *  `noRoom`, something for which a bound left no room, by what members wrote meanwhile. */
@@ -1263,13 +1287,13 @@ export type NotBrought = { readonly withheld: boolean; readonly noRoom: boolean 
  *  is brought without it. */
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 // canon:8q1yq0 — A fork does not disclose the original
-export declare const bringStances: (
+export const bringStances: (
   joining: StancesForProjects,
   ctx: CallContext,
   project: Id<string>,
   from: Id<string>,
   reason: string,
-) => Promise<Outcome<NotBrought, NotForYou | NotAnOwner | NotASession, OffendingItems>>;
+) => Promise<Outcome<NotBrought, NotForYou | NotAnOwner | NotASession, OffendingItems>> = bringStancesImpl;
 
 // ---- for the packages below ----
 
@@ -1278,7 +1302,7 @@ export declare const bringStances: (
  *  without being declared; and a question as the project reads it. */
 // canon:962bct — An imported finding is shown against the importing team's own bar
 // canon:vat4nm — The bar is a property of a project, and nothing composes across projects
-export declare const importReader: (stances: ProjectStances) => ProjectsReader;
+export const importReader: (stances: ProjectStances) => ProjectsReader = importReaderImpl;
 /** Takes the handle, and returns the findings a project made under its lens (`slice/bias`' `registerWorkProducts`):
  *  each entry of a record of conclusions that concluded or looked again, a later one on the same question re-making the
  *  one before, in the order they were made. The position it gives names a place in each project's own record, so one
@@ -1288,7 +1312,7 @@ export declare const importReader: (stances: ProjectStances) => ProjectsReader;
 // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
 // canon:psnfrw — Work product
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const findingsUnderLens: (stances: ProjectStances) => WorkProductSource;
+export const findingsUnderLens: (stances: ProjectStances) => WorkProductSource = findingsUnderLensImpl;
 
 // ---- for the packages above ----
 
@@ -1298,7 +1322,7 @@ export declare const findingsUnderLens: (stances: ProjectStances) => WorkProduct
  *  asked of `slice/citing` (`LookAgain`). */
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 // canon:xzzwvq — Each finding's own strength is shown beside the project's bar
-export declare const stanceOf: (
+export const stanceOf: (
   stances: ProjectStances,
   ctx: CallContext,
   project: unknown,
@@ -1308,27 +1332,27 @@ export declare const stanceOf: (
     { readonly stance: StanceListed; readonly reading: ProjectReading; readonly lookAgain: LookAgain },
     NotForYou | QuestionUnknown | NotDrawnOn
   >
->;
+> = stanceOfImpl;
 /** Takes the handle, the call's context and a project, and returns the version it stands on for every question where it
  *  stands on one, by which `slice/question-reading`'s `chainOf` reads what lies beneath a finding as the project does.
  *  One it left is not among them. It names questions whether or not the call may see them, since the reading counts
  *  them all: it is given to that reading, and shown to nobody. */
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
-export declare const stancesTaken: (
+export const stancesTaken: (
   stances: ProjectStances,
   ctx: CallContext,
   project: Id<string>,
-) => Outcome<ReadonlyMap<Id<string>, string>, NotForYou>;
+) => Outcome<ReadonlyMap<Id<string>, string>, NotForYou> = stancesTakenImpl;
 /** Takes the handle, the call's context and a project, and returns its bar as declared, `null` for none: what refuses a
  *  load-bearing finding at publication, and a plan's step at an outward act. The team's default is never answered. */
 // canon:k1dpv8 — Every load-bearing finding of a case meets the project's bar
 // canon:30aymh — The bar is never a gate on strength, a leg or concluding; it refuses mechanically at publication and an outward act
 // canon:5mhwtg — A project that declares no bar has none, stated as absent and never as zero
-export declare const barOf: (
+export const barOf: (
   stances: ProjectStances,
   ctx: CallContext,
   project: Id<string>,
-) => Outcome<BarDeclared | null, NotForYou>;
+) => Outcome<BarDeclared | null, NotForYou> = barOfImpl;
 
 /** One thing of a project's thinking as it is opened to the public: a question it drew on, with where the project
  *  stands; or one act on it, what was ruled out, concluded, taken back or noted and why; or, in place of either, that
@@ -1349,13 +1373,13 @@ export type ThinkingOpened = StanceListed | StanceEntry | { readonly withheld: "
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-export declare const thinkingOf: (
+export const thinkingOf: (
   stances: ProjectStances,
   project: Id<string>,
   withheld: readonly Sha256Hex[],
   after: string | null,
   limit: number,
-) => { readonly items: readonly ThinkingOpened[]; readonly next: string | null };
+) => { readonly items: readonly ThinkingOpened[]; readonly next: string | null } = thinkingOfImpl;
 
 /** A position in one project's feed of what was done here, in this package alone. Positions only increase. */
 export type ProjectPosition = Branded<number, "ProjectPosition">;
@@ -1384,18 +1408,18 @@ export type ProjectChanged = {
  *  applies no sight. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const projectChangedAfter: (
+export const projectChangedAfter: (
   stances: ProjectStances,
   project: Id<string>,
   after: ProjectPosition | null,
   limit: number,
-) => { readonly changes: readonly ProjectChanged[]; readonly next: ProjectPosition | null };
+) => { readonly changes: readonly ProjectChanged[]; readonly next: ProjectPosition | null } = projectChangedAfterImpl;
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the expungings
  *  of words kept here in it that went on while a litigation hold covered the project, or could not be asked, in order,
  *  for the package that keeps the holds, which tells the hold's placer and the administrators. `over` is what the hold
  *  was asked of, by which its placers are found: the project. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const projectsExpungedUnderHold: (
+export const projectsExpungedUnderHold: (
   stances: ProjectStances,
   project: Id<string>,
   after: ProjectPosition | null,
@@ -1410,4 +1434,4 @@ export declare const projectsExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: ProjectPosition | null;
-};
+} = projectsExpungedUnderHoldImpl;

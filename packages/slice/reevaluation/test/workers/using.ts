@@ -230,7 +230,17 @@ export function using(w: Beneath) {
     };
   }
 
+  /** The whole of a document as a fact beneath cites it. */
+  async function passage(document: Id<string>): Promise<JsonValue> {
+    const ctx = await as("ann");
+    const { address } = value(await cite(w.contents, ctx, document, { kind: "doc-para", ref: "¶1", para: 0 }));
+    const [piece] = contentNamed(w.contents, ctx, [{ document, address }]);
+    assert.ok(piece != null);
+    return { document, extent: piece.place } as never;
+  }
+
   return {
+    passage,
     ask,
     done,
     refused,

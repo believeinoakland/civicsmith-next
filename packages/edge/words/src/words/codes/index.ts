@@ -185,11 +185,13 @@ import { inquiry } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
+import { projectStances, projectStancesStanceEntryDid, projectStancesUnmet } from "./slice-project-stances.ts";
 import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
 import { publicationEditionRefusal } from "./slice-publication.ts";
 import { questionKeeping } from "./slice-question-keeping.ts";
 import { questionReading, questionReadingQuestionActDid } from "./slice-question-reading.ts";
+import { reevaluation } from "./slice-reevaluation.ts";
 import {
   registers,
   registersAlertNotRunning,
@@ -359,6 +361,9 @@ export const VOCABULARIES = {
   content,
   contradiction,
   "contradiction-acts": contradictionActs,
+  reevaluation,
+  "project-stances": projectStances,
+  "project-stances.stance-entry.did": projectStancesStanceEntryDid,
   "contradiction.weight": contradictionWeight,
   "contradiction.judgment-label": contradictionJudgmentLabel,
   "contradiction.respect-fact.what": contradictionRespectFactWhat,
@@ -496,6 +501,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "slice/filings": filingsUnmet,
   "slice/find": findUnmet,
   "slice/looks": looksUnmet,
+  "slice/project-stances": projectStancesUnmet,
   "slice/public-read": publicReadUnmet,
   "slice/public-docket": publicDocketUnmet,
   "slice/review-copies": reviewCopiesUnmet,
