@@ -34,7 +34,7 @@ const custom = (over: any) => ({
   ...over,
 });
 const run = (j: any, rule: any, anchor: any, extra: any = {}) =>
-  evaluateRule({ rule, anchor, jurisdiction: j, ...extra });
+  evaluateRule({ rule, anchor, jurisdiction: j, level: "city", ...extra });
 const pick = (r: any) => {
   assert.ok(r && Number.isInteger(r.min), JSON.stringify(r));
   assert.ok(r.trace);
@@ -188,7 +188,7 @@ test("business hours count only the hours of days not closed, forward and backwa
 // canon:z3v9ry — Rules count the law's way
 test("an extension counts from the original due as the rule counts, and where its start is left open gives both candidates", () => {
   const v = first();
-  assert.equal(ev(v, "foia_response", day("2026-10-05", LA)).extension.due.value, "2026-11-18");
+  assert.equal(ev(v, "foia_appeal_response", day("2026-10-05", LA)).extension.due.value, "2026-11-18");
   // Day 10 is 09-25 (Native American Day), rolled to 09-28; 14 more from either is 10-09 or 10-12.
   const r = ev(v, "records_response", day("2026-09-15", LA));
   assert.deepEqual(
@@ -495,6 +495,7 @@ test("a due date carries its basis kind; law sets only a rule's; a dependency mo
     rule: ruleOf(v, "records_response"),
     anchor: day("2026-10-05", LA),
     jurisdiction: v,
+    level: "city",
   });
   assert.deepEqual([rule.due.value, rule.basisKind, rule.lawSet], ["2026-10-15", "rule", true]);
   assert.ok(rule.trace);
@@ -529,6 +530,7 @@ test("a due date carries its basis kind; law sets only a rule's; a dependency mo
     rule: ruleOf(v, "records_response"),
     anchor: day("2026-12-28", LA),
     jurisdiction: firstUncovered2027(),
+    level: "city",
   });
   assert.deepEqual([undet.undetermined, undet.basisKind, undet.lawSet], [true, "rule", true]);
 });
