@@ -22,13 +22,13 @@ import { daysFrom } from "./behind.ts";
 import { parseTransitions } from "./declare.ts";
 import { fillFeed, tell, tellUnanswered } from "./feed.ts";
 import { obligorBinding } from "./fields.ts";
-import { fieldsOf, type Held, heldIds, inForceOn, obligationRow, periodOf, seenHeld } from "./held.ts";
+import { fieldsOf, type Held, heldIds, inForceOn, isSaidStill, obligationRow, periodOf, seenHeld } from "./held.ts";
 import { lastAhead } from "./how-far.ts";
 import { givenNow, recorded } from "./named.ts";
 import { dayOf, deriveOccurrence, type Instance, instancesOf, transitionOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { type Rests, sameMatch, transitionSight } from "./rests.ts";
-import { canonical, isCalendarDateText, json, pageLimit, secondOf, text, textOrNull } from "./shapes.ts";
+import { canonical, isCalendarDateText, json, pageLimit, placeless, secondOf, text, textOrNull } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION, RUN, TRANSITION } from "./tables.ts";
 
@@ -134,12 +134,14 @@ function stillGiven(
 
 /** Keeps whether the obligation is answered to a sight of the whole record, `held` being what that finds: the feed is
  *  told once that it isn't, and again where it was answered since. What it rests on may go without its document being known here, as a
- *  table's money fact does. While proceedings can't be read, one that names one as its matter is not known to be gone. */
+ *  table's money fact does. While proceedings can't be read, one that names one as its matter is not known to be gone. Of one whose clause went
+ *  with its contract's document nothing is told. */
 // canon:tnxf4b — The removal of cited material is never silent
 function markAnswered(state: ObligationsState, ctx: CallContext, id: string, held: Held | null): void {
   const row = obligationRow(state, id);
   if (row === null || (held === null) === (Number(row.gone) === 1)) return;
   if (held === null && state.slots.proceedings === null && textOrNull(row.matter)?.startsWith("proceeding:")) return;
+  if (held === null && !isSaidStill(state, row)) return;
   inTransaction(state, ctx, (tx) => {
     if (held === null) tellUnanswered(state, tx, id as ObligationId);
     else runIn(tx, sql`UPDATE ${OBLIGATION} SET gone = 0 WHERE id = ${id}`);
@@ -208,7 +210,7 @@ async function recordPart(
           recorded_at: at,
           cause: causeOf(last, occurrence, rests),
           trigger: JSON.stringify(occurrence.trigger),
-          derivation: JSON.stringify(occurrence.derivation),
+          derivation: JSON.stringify(placeless(occurrence.derivation, held.gone)),
           rests: JSON.stringify(rests),
           documents: canonical(daysFrom(state, ctx, id, fields, occurrence, rests)),
           author: ctx.caller,

@@ -7,38 +7,46 @@ import { bundleHeld } from "@civicsmith/kernel-record";
 import { type ClauseRef, clauseAt } from "@civicsmith/substrate-contracts";
 import { factOf } from "@civicsmith/substrate-money";
 import { normOf, portionOf } from "@civicsmith/substrate-norms";
-import { type AttestationId, datedFactOf, eventOf } from "@civicsmith/substrate-time";
-import type { ObligationFields, ObligationsProposal, Occurrence, ProposedSource } from "../contract.ts";
+import { namedIn } from "@civicsmith/substrate-obligation-forms";
+import { type AttestationId, datedFactOf, eventOf, type LimitedTo } from "@civicsmith/substrate-time";
+import type { ObligationFields, Occurrence, ProposedSource } from "../contract.ts";
 import { itemOf } from "./named.ts";
 import type { Rests } from "./rests.ts";
 import { isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
-/** A document behind a version: what it states is what the obligation says where it is the text of its source (a clause's,
- *  or a norm's), and a figure that the obligation names where it is a money fact's. */
-export type Behind = { readonly version: number; readonly document: string; readonly by: "source" | "fact" };
+/** A document behind a version: a clause's text (`source`), without which nobody sees the obligation, and nothing of it is taken; the text of a norm
+ *  that the obligation names (`norm`), which leaves it as it was adopted, with whom the document was limited to once it
+ *  is expunged; or that of a money fact (`fact`). */
+export type Behind = {
+  readonly version: number;
+  readonly document: string;
+  readonly by: "source" | "norm" | "fact";
+  readonly limitedTo?: LimitedTo;
+};
 
 const clauseIn = (state: ObligationsState, ctx: CallContext, ref: ClauseRef): readonly string[] => {
   const found = clauseAt(state.contracts, ctx, ref);
   return found.ok ? [found.value.clause.passage.document] : [];
 };
 
-/** The documents of what a source says: of a clause, its passage's; of a norm, its portion's where one is named, else
- *  those of all its text that stand in the record. None for a norm whose text isn't held, or is no more: what is said of
- *  that is the member's own. */
-function sourceIn(state: ObligationsState, ctx: CallContext, source: ProposedSource): readonly string[] {
-  if (source.kind === "clause") return clauseIn(state, ctx, source.clause);
-  if (source.kind !== "norm" && source.kind !== "court") return [];
-  if (source.path !== null) {
-    const portion = portionOf(state.norms, ctx, source.norm, source.path);
-    return portion.ok ? [portion.value.passage.document] : [];
-  }
-  const norm = normOf(state.norms, ctx, source.norm);
-  return norm.ok
-    ? norm.value.passages
-        .map(({ passage }) => passage.document)
-        .filter((document) => bundleHeld(state.record, document as Id<string>))
-    : [];
+/** The document of the clause that a source is, none for another source. */
+export const clauseBehind = (state: ObligationsState, ctx: CallContext, source: ProposedSource): readonly string[] =>
+  source.kind === "clause" ? clauseIn(state, ctx, source.clause) : [];
+
+/** The documents that stand in the record of the text of each norm the fields name: that of their source and those
+ *  beside it, as the law that states the due date. */
+function normsIn(state: ObligationsState, ctx: CallContext, fields: ObligationFields): readonly string[] {
+  const { source } = fields;
+  const own = source.kind === "norm" || source.kind === "court" ? source : null;
+  const portion = own === null || own.path === null ? null : portionOf(state.norms, ctx, own.norm, own.path);
+  const texts = [...(own === null ? [] : [own.norm]), ...namedIn(fields).normsBeside].flatMap((id) => {
+    const norm = normOf(state.norms, ctx, id);
+    return norm.ok ? norm.value.passages.map(({ passage }) => passage.document) : [];
+  });
+  return [...(portion?.ok ? [portion.value.passage.document] : []), ...texts].filter((document) =>
+    bundleHeld(state.record, document as Id<string>),
+  );
 }
 
 /** The document a money fact was read from, or the fact it was taken from; none for one of a table, whose document only
@@ -51,17 +59,19 @@ function factIn(state: ObligationsState, ctx: CallContext, id: string): readonly
   return "fact" in source ? factIn(state, ctx, source.fact) : [];
 }
 
-/** The documents behind a version's source and money facts, each once for each. */
+/** The documents behind a version's clause, the norms it names and its money facts, each once for each. */
 export function behindOf(
   state: ObligationsState,
   ctx: CallContext,
-  { source, performance }: Pick<ObligationFields | ObligationsProposal["fields"], "source" | "performance">,
+  fields: ObligationFields,
   version: number,
 ): readonly Behind[] {
-  const said = new Set(sourceIn(state, ctx, source));
-  const facts = new Set(performance.moneyFacts.flatMap((fact) => factIn(state, ctx, fact)));
+  const said = new Set(clauseBehind(state, ctx, fields.source));
+  const texts = new Set(normsIn(state, ctx, fields));
+  const facts = new Set(fields.performance.moneyFacts.flatMap((fact) => factIn(state, ctx, fact)));
   return [
     ...[...said].map((document) => ({ version, document, by: "source" as const })),
+    ...[...texts].map((document) => ({ version, document, by: "norm" as const })),
     ...[...facts].map((document) => ({ version, document, by: "fact" as const })),
   ];
 }

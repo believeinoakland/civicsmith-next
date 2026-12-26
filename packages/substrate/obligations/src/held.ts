@@ -4,13 +4,13 @@
 
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { bundleHeld } from "@civicsmith/kernel-record";
+import { bundleHeld, purgedBundle } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } from "@civicsmith/substrate-contracts";
 import { factOf } from "@civicsmith/substrate-money";
 import { type InForceAnswer, inForce, normOf } from "@civicsmith/substrate-norms";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
-import { type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
+import { type Event, type EventId, eventOf, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type {
   InForceRead,
   Matter,
@@ -24,12 +24,17 @@ import type {
 } from "../contract.ts";
 import type { Behind } from "./behind.ts";
 import { judgeMatter, obligorBinding } from "./fields.ts";
-import { idText, json, text, textOrNull } from "./shapes.ts";
+import { idText, json, placeless, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
 import { OBLIGATION, PROPOSAL, USE_LINK, VERSION } from "./tables.ts";
 
-/** An obligation held: its row and every version, oldest first. */
-export type Held = { readonly row: Row; readonly versions: readonly ObligationVersion[] };
+/** An obligation held: its row, every version, oldest first, and the texts it was adopted from that are held no more
+ *  (`textsGone`). */
+export type Held = {
+  readonly row: Row;
+  readonly versions: readonly ObligationVersion[];
+  readonly gone: ReadonlyMap<string, LimitedTo>;
+};
 
 /** The current version's fields of a held obligation. */
 export const fieldsOf = (held: Held): ObligationFields => {
@@ -46,12 +51,37 @@ export function obligationRow(state: ObligationsState, id: unknown): Row | null 
   return row ?? null;
 }
 
-/** Every version of an obligation, oldest first. */
-function versionsOf(state: ObligationsState, id: string): readonly ObligationVersion[] {
+/** The documents of the laws and policies an obligation was adopted from that the record holds no more, each with whom it
+ *  was limited to. What a member adopted from one stays, in the words it has; of the passages cited there, only the
+ *  document is told. Whom a purged one was limited to can't be told, so it then hides what cites it from whoever doesn't
+ *  see every project, unless its expunging was marked before the purge. */
+// canon:te0cnm — An obligation adopted from a norm's text stays once the team's copy of that text is expunged
+export function textsGone(
+  { record, time }: ObligationsState,
+  { behind }: Pick<Row, string>,
+): ReadonlyMap<string, LimitedTo> {
+  const gone = new Map<string, LimitedTo>();
+  for (const { by, document, limitedTo: kept } of json<readonly Behind[]>(behind ?? "[]"))
+    if (by === "norm" && !bundleHeld(record, document as Id<string>))
+      gone.set(
+        document,
+        kept ?? (purgedBundle(record, document as Id<string>) ? [[]] : limitedTo(time, document as Id<string>)),
+      );
+  return gone;
+}
+
+/** Every version of an obligation, oldest first, a passage in a text that is held no more naming its document whole. */
+function versionsOf(
+  state: ObligationsState,
+  id: string,
+  gone: ReadonlyMap<string, LimitedTo>,
+): readonly ObligationVersion[] {
   return state.rows(sql`SELECT * FROM ${VERSION} WHERE obligation = ${id} ORDER BY version`).map((row) => ({
     version: Number(row.version),
-    fields: json<ObligationFields>(row.fields),
-    passagesUndetermined: json<readonly PassageUndetermined[]>(row.undetermined),
+    fields: placeless(json<ObligationFields>(row.fields), gone),
+    passagesUndetermined: json<readonly PassageUndetermined[]>(row.undetermined).filter(
+      ({ passage }) => !gone.has(passage.document),
+    ),
     reason: textOrNull(row.reason),
     by: text(row.author) as Actor,
     at: text(row.made_at) as Instant,
@@ -62,19 +92,25 @@ function versionsOf(state: ObligationsState, id: string): readonly ObligationVer
  *  report's passage, practice's passages), the norms named beside it, every passage it cites, the money facts its
  *  performance cites, and its matter. A public document a hidden project captured is held team-wide and seen by all;
  *  only what rests on confidential material or a project's own thinking is withheld. What is judged here, the matter's
- *  proceeding aside, `seenBy` names. */
+ *  proceeding aside, `seenBy` names. A text in `gone`, one it was adopted from that is held no more, hides nothing. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
-function restsOnSeen(state: ObligationsState, ctx: CallContext, fields: ObligationFields): boolean {
+function restsOnSeen(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: ObligationFields,
+  gone: ReadonlySet<string>,
+): boolean {
   const s = fields.source;
   if ((s.kind === "norm" || s.kind === "court") && !normOf(state.norms, ctx, s.norm).ok) return false;
   if (s.kind === "clause" && !clauseAt(state.contracts, ctx, s.clause).ok) return false;
   const { normsBeside, passages } = namedIn(fields);
   for (const norm of normsBeside) if (!normOf(state.norms, ctx, norm).ok) return false;
-  for (const cited of passages) if (!state.sees(ctx, cited.document)) return false;
+  for (const { document } of passages) if (!gone.has(document) && !state.sees(ctx, document)) return false;
   for (const fact of fields.performance.moneyFacts) if (!factOf(state.money, ctx, fact).ok) return false;
-  if (fields.matter !== null && judgeMatter(state, ctx, fields.matter) !== null) return false;
-  return true;
+  const { matter } = fields;
+  if (matter === null || ("document" in matter && gone.has(matter.document))) return true;
+  return judgeMatter(state, ctx, matter) === null;
 }
 
 /** What one version's fields are seen by, which is what `restsOnSeen` judges but for a matter's proceeding, an entity:
@@ -102,8 +138,8 @@ export function seenBy(
 /** Whether a version's fields are gone with a document that is expunged, of which the row then holds the id alone. */
 export const areGone = (fields: object): boolean => !("modality" in fields);
 
-/** Whether each document still stands in the record that an obligation's source says what it does in. A norm is answered
- *  whatever became of its text, but an obligation adopted from that text says what it said. */
+/** Whether each document still stands in the record that the clause of an obligation or a proposal, or the norm still
+ *  proposed that is a proposal's source, says what it does in. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const isSaidStill = ({ record }: ObligationsState, { behind }: Pick<Row, string>): boolean =>
   json<readonly Behind[]>(behind ?? "[]").every(
@@ -113,9 +149,14 @@ export const isSaidStill = ({ record }: ObligationsState, { behind }: Pick<Row, 
 /** The obligation held under the id, where the call may see every version of it; `null` otherwise. */
 export function seenHeld(state: ObligationsState, ctx: CallContext, id: unknown): Held | null {
   const row = obligationRow(state, id);
-  if (row === null || !isSaidStill(state, row)) return null;
-  const versions = versionsOf(state, text(row.id));
-  return versions.every(({ fields }) => !areGone(fields) && restsOnSeen(state, ctx, fields)) ? { row, versions } : null;
+  if (row === null) return null;
+  const gone = textsGone(state, row);
+  const versions = versionsOf(state, text(row.id), gone);
+  const open = new Set(
+    [...gone].flatMap(([id, to]) => (seenOrGone(state.time, ctx, id as Id<string>, to) ? [id] : [])),
+  );
+  const seen = versions.every(({ fields }) => !areGone(fields) && restsOnSeen(state, ctx, fields, open));
+  return seen ? { row, versions, gone } : null;
 }
 
 /** Every obligation id held, in id order, after the one given. */

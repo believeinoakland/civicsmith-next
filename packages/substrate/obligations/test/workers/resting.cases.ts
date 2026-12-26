@@ -280,7 +280,8 @@ export const Cases = casesObject({
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  "what obligations read from an expunged document goes once no hold keeps it, each that rests on it told once as withdrawn, and an occurrence it dated is recorded anew":
+  // canon:te0cnm — An obligation adopted from a norm's text stays once the team's copy of that text is expunged
+  "what obligations read from an expunged document goes once no hold keeps it, each that rests on it told once as withdrawn, and an occurrence it dated is recorded anew; a duty adopted from a law's text stays without the places of its passages":
     async (s) => {
       const w = await world(s);
       const office = await entity(w);
@@ -311,10 +312,19 @@ export const Cases = casesObject({
           .proposal,
         taken: { uptake: "as_proposed" },
       });
-      const bylaw = await norm(w, { citation: "P.E.B.L. § 31" });
-      const text = bylaw.passages[0]?.passage.document;
-      assert.ok(text !== undefined);
-      const swept = await declared(w, fields(office, bylaw, { performance: performing("sweep the quay") }));
+      const text = captured(w);
+      const bylaw = await norm(w, {
+        held: { state: "text", text: [page(text)] },
+        period: { start: { stated: true, date: day("2020-01-01"), cites: page(text, 4) }, end: { stated: false } },
+      });
+      const swept = await declared(
+        w,
+        fields(office, bylaw, {
+          performance: performing("sweep the quay"),
+          trigger: { kind: "date", date: day("2026-02-06") },
+          exceptions: [{ words: "but at low tide", cites: page(text, 4) }],
+        }),
+      );
       w.fakes.proceedings.set(office, []);
       const pleaded = await declared(w, fields(office, n, { matter: { proceeding: office } }));
       const later = captured(w);
@@ -327,7 +337,7 @@ export const Cases = casesObject({
       );
       const { document: terms, contract, clause } = await contractClause(w);
       const source = { kind: "clause", clause, contract };
-      const under = await declared(w, fields(office, n, { source, performance: performing("keep the berth") }));
+      await declared(w, fields(office, n, { source, performance: performing("keep the berth") }));
       const paying = await declared(
         w,
         fields(office, n, { performance: performing("pay the grant", [await paidIn(w, office, doc)]) }),
@@ -356,8 +366,8 @@ export const Cases = casesObject({
           .map(({ name }) => String(name))
           .filter((name) => name.includes("substrate_obligations"))
           .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(words));
-      const words = ["page 7", "page 8", "Page eight", "in a frost", "Clause 77", "winter notice", "keep the berth"];
-      words.push("The frost page", "sweep the quay", "2026-02-05", "2026-02-03", key);
+      const words = ["page 7", "page 8", "Page eight", "in a frost", "Clause 77", "winter notice"];
+      words.push("The frost page", "page 5", "2026-02-05", "2026-02-03", key);
       for (const text of words) assert.notDeepEqual(kept(text), [], text);
       const days = async () =>
         (
@@ -365,13 +375,20 @@ export const Cases = casesObject({
         ).items.map(({ derivation }) => derivation.triggerDate?.value);
       assert.deepEqual(await days(), ["2026-02-03"]);
 
+      const recorded = async () => {
+        const all = { obligation: swept, occurrence: null, knownOn: null, after: null, limit: 10 };
+        return (await looked(w, transitionsOf, all)).items.map(({ state, at }) => [state, at]);
+      };
+      const before = await recorded();
+      assert.notDeepEqual(before, []);
+
       const { next } = obligationsChangedAfter(w.obligations, null, 500);
       const told = () => obligationsChangedAfter(w.obligations, next, 500).changes;
       const withdrawn = () => told().flatMap((one) => (one.did === "withdrawn" ? [one.obligation] : []));
       for (const one of [doc, terms, minutes, text]) await expunged(w, one, { ground: "confidential" });
       w.litigation.stands = true;
       await firePass(w);
-      const gone = [cited, beside, swept, twice, under, paying].sort();
+      const gone = [cited, beside, twice, paying].sort();
       assert.deepEqual(withdrawn(), gone, "told at once, whatever a hold keeps");
       assert.deepEqual(
         told().map((one) => one.obligation),
@@ -389,14 +406,21 @@ export const Cases = casesObject({
       await firePass(w);
       assert.deepEqual(kept("in a flood"), []);
       assert.deepEqual(withdrawn(), [...gone, pleaded], "each once, and one whose matter alone is held no more");
+      assert.notDeepEqual(kept("keep the berth"), [], "one under a contract's clause is left as it is, seen by nobody");
       assert.notDeepEqual(kept("It froze that day."), [], "a member's own reason stays");
       assert.deepEqual(await days(), ["2026-02-10"], "recorded anew from what is left");
       const asked = { entity: office, as: "obligor", modalities: null, at: "2026-06-01", withdrawn: true };
       const left = await looked(w, obligationsOf, { ...asked, after: null, limit: 10 });
-      assert.deepEqual(
-        left.items.map(({ id }) => id),
-        [dated],
-      );
+      assert.deepEqual(left.items.map(({ id }) => id).sort(), [swept, dated].sort());
+      const stays = left.items.find(({ id }) => id === swept)?.fields;
+      assert.equal(stays?.performance.act, "sweep the quay");
+      assert.deepEqual(stays?.exceptions, [
+        {
+          words: "but at low tide",
+          cites: { document: text, extent: { kind: "document", ref: "the whole document" } },
+        },
+      ]);
+      assert.deepEqual(await recorded(), before);
       assert.deepEqual(resting(w, captured(w)), []);
       assert.deepEqual(obligationsExpungedUnderHold(w.obligations, null, 10).expunged, []);
     },

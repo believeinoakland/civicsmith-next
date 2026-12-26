@@ -53,7 +53,8 @@ export const OBLIGATION = table(
 
 /** Every version of every obligation, kept whole: its fields (as JSON), the passages it cites that the record could not
  *  place when each was first cited (as JSON), the reason for a revision, who made it and when. Version 1 is its
- *  adoption. The fields of one that rests on an expunged document are that document's id alone, and nobody sees it. */
+ *  adoption. The fields of one that rests on an expunged document are that document's id alone, and nobody sees it;
+ *  but where that is the text of a norm it names, they stay, each passage there naming the document whole. */
 export const VERSION = table(
   "version",
   "exported",

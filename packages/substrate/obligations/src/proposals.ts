@@ -26,7 +26,7 @@ import { type NormId, type NormKind, normOf, type ProposalId } from "@civicsmith
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import type { ObligationFields, ObligationId, ObligationsProposal, OpenObligationsProposal } from "../contract.ts";
 import { holdObligation, judgeForWrite, matterDocument } from "./acts.ts";
-import { type Behind, behindOf, documentsIn } from "./behind.ts";
+import { type Behind, clauseBehind, documentsIn } from "./behind.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { kindOf } from "./declare.ts";
 import { addressGiven, type FieldCode, judgeProposed } from "./fields.ts";
@@ -139,7 +139,7 @@ async function adoptedSource(
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["passage_unknown", "norm_unknown", "clause_unknown", "entity_unknown"];
 
-/** Whether the call may see everything a held proposal names, and the text of its source stands. To a caller who may not, the proposal is as one not held:
+/** Whether the call may see everything a held proposal names, and the text of its clause, or of the norm still proposed, stands. To a caller who may not, the proposal is as one not held:
  *  neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 async function seen(state: ObligationsState, ctx: CallContext, row: Row): Promise<boolean> {
@@ -205,10 +205,8 @@ export async function proposeRun(
       : judgeProposed(state, ctx, { ...fields, source: STAND_IN }, pending.kind);
   if (typeof standing === "string") return refuse(standing);
   if (!state.sees(ctx, proposal.from.document)) return refuse("passage_unknown");
-  const behind: readonly Behind[] =
-    pending === null
-      ? behindOf(state, ctx, fields, 1).filter(({ by }) => by === "source")
-      : pending.documents.map((document) => ({ version: 1, document, by: "source" }));
+  const documents = pending === null ? clauseBehind(state, ctx, fields.source) : pending.documents;
+  const behind: readonly Behind[] = documents.map((document) => ({ version: 1, document, by: "source" }));
   const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     runIn(
