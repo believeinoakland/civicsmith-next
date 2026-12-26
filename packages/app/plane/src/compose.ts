@@ -2243,15 +2243,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
-  kept(
-    registerDeterminations(checking, {
-      ...determinationsForCases(successes),
-      // `determinationsOnFindings` doesn't tell that what a live determination says has changed (notice nscep1k0p), so
-      // whether it did can't be told, and no case is told as held; once it does, this line goes.
-      // canon:8ghvb1 — Undetermined is a first-class answer
-      movedAfter: () => null,
-    }),
-  );
+  kept(registerDeterminations(checking, determinationsForCases(successes)));
   const preparing = kept(
     startCasePreparation({
       ...holds(CASE_PREPARATION_PACKAGE),

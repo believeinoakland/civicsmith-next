@@ -2,6 +2,7 @@
 // questions and cases that rest on it.
 import assert from "node:assert/strict";
 import { citeLeg } from "@civicsmith/slice-citing";
+import type { PageSaid } from "@civicsmith/slice-import-keeping";
 import { flagOf } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -110,8 +111,8 @@ export const Cases = casesObject({
     await w.accepts(at);
     const work = await C.acceptedWork(w.importing, await w.as("ann"), ref);
     assert.ok(work.ok);
-    const { team, edition, shown, says, accepted } = work.value;
-    const names = { team, case: work.value.case, edition, shown, says, acceptedAt: accepted.at };
+    const { team, edition, shown, says, taken, accepted } = work.value;
+    const names = { team, case: work.value.case, edition, shown, says, taken, acceptedAt: accepted.at };
     assert.deepEqual(C.workNamed(w.importing, ref), names);
     await w.pass(DAY);
     await w.done("ann", C.withdrawAcceptance, { at, findings: "all", reason: "We no longer need it." });
@@ -326,4 +327,73 @@ export const Cases = casesObject({
       [[found, first?.mark]],
     );
   },
+
+  // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "that a publisher says otherwise of itself or its stake is told of each edition, though it says as before again":
+    async (state, env: CasesEnv) => {
+      const w = await world(state, env);
+      const { key, first, at } = await brought(w);
+      const second = await w.kept(await pack(caseOf({}, first.document), key), key);
+      const { says } = await w.shown(at);
+      assert.ok(says !== null && "team" in says.identity);
+      const { identity, readAt } = says;
+      const editions = await Promise.all([at, second].map(async (one) => (await w.shown(one)).id));
+      const history = await w.history(at);
+      let heard = w.changes().length;
+      /** What the feed tells since it was last asked. */
+      const told = () => {
+        const all = w.changes();
+        const since = all.slice(heard);
+        heard = all.length;
+        return since.map(({ happened, edition, findings }) => [happened, edition, findings]);
+      };
+      assert.ok(
+        !w.changes().some(({ happened }) => happened === "publisher_said"),
+        "a first page says nothing otherwise",
+      );
+      const each = editions.map((edition) => ["publisher_said", edition, null]).sort();
+      const page = async (over: Parameters<typeof w.pageSays>[1]) => {
+        await w.pageSays(at, { identity, ...over });
+        return told().sort();
+      };
+      const { seen } = await w.shown(at);
+      const stake = { says: "One of us, Jo Park, rents there", since: readAt };
+      const before = new Date(Date.parse(readAt) - DAY).toISOString() as typeof readAt;
+      assert.deepEqual(await page({}), []);
+      assert.deepEqual(await page({ matterStake: stake, readAt: before }), [], "a later page said otherwise already");
+      assert.deepEqual(await page({ matterStake: "stake_untold" }), []);
+      assert.equal((await w.shown(at)).seen, seen);
+      assert.deepEqual(await page({ matterStake: stake }), each);
+      assert.notEqual((await w.shown(at)).seen, seen, "a member who accepts reads it first");
+      assert.deepEqual(await page({}), each);
+      assert.deepEqual(await page({ identity: { ...identity, stake: null } }), each);
+      const listed = async (stamps: NonNullable<PageSaid["editions"]>[number]["standing"]["stamps"]) =>
+        page({
+          editions: [
+            {
+              edition: at.edition,
+              document: first.manifest.document,
+              publishedAt: readAt,
+              standing: { newest: null, withdrawn: false, stamps },
+            },
+          ],
+        });
+      const gone = { ground: "unlawful_to_hold", reason: "It named a child." } as const;
+      const stamp = { at: readAt, is: "document_deleted", entry: 3, material: LEASE, ...gone } as const;
+      await listed([]);
+      const its = each.filter(([, id]) => id === editions[0]);
+      assert.deepEqual([await listed([]), await listed([stamp])], [[], its]);
+      assert.deepEqual(await listed([]), its, "it lists it as whole again");
+      assert.deepEqual(await w.history(at), history, "which is no act of anybody's");
+
+      await w.done("ann", C.expungeImported, {
+        at: { imported: at.imported, edition: null },
+        what: { at: "publisher_says" },
+        ground: { ground: "unlawful_to_hold" },
+        reason: "We may not hold it.",
+      } as never);
+      assert.deepEqual(told().sort(), each);
+      assert.deepEqual(await page({ identity: { ...identity, stake: null } }), [], "it is expunged still");
+    },
 });

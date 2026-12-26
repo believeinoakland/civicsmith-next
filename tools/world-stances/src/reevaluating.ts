@@ -112,6 +112,8 @@ export const beneathArrivalsOf = (w: World) => {
   const { held, writing, within } = imports(w);
   return { held, writing, within };
 };
+/** What keeps an edition of another team's, and what its pages say, for a test that has one. */
+export const keepingImportsOf = (w: World) => imports(w).writing;
 
 export const reevaluatingOf = starter("slice-reevaluation", (w) => {
   const { gives, own } = givenOf(w);

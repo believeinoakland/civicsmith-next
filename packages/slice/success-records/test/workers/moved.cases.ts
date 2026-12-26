@@ -1,12 +1,21 @@
 // Whether anything a case is given moved, though it was undone, and though nobody noted it yet.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { endCure, supersede } from "@civicsmith/slice-determinations";
+import {
+  determine,
+  endCure,
+  expungeFromDeterminations,
+  readDetermination,
+  supersede,
+} from "@civicsmith/slice-determinations";
 import { reopenQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
+import { askForDate } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import type { World } from "@civicsmith/world";
-import { carryOutcome, type OutcomeCarriedAsked, withdrawCarried } from "../../contract.ts";
+import { DUES, TIPS, type World } from "@civicsmith/world";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
+import { carryOutcome, expungeFromSuccessRecords, type OutcomeCarriedAsked, withdrawCarried } from "../../contract.ts";
 import { caseOf } from "./given.ts";
 import {
   answered,
@@ -16,8 +25,11 @@ import {
   cured,
   day,
   event,
+  foundPublished,
+  governs,
   harm,
   piece,
+  placedAt,
   putRight,
   recorded,
   says,
@@ -63,6 +75,83 @@ export const Cases = casesObject({
     const by = await its.asked("compliant");
     await w.done("ann", supersede, { determination: its.id, by, reason: says("The minutes were found.") });
     assert.deepEqual([moved(), moved()], [true, false]);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a case is told that words it was given were removed for good, of a determination that another took the place of too":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const { slot, of } = caseOf(w, its.found);
+      let last: string | null = null;
+      const gone = () => {
+        const now = slot.movedAfter(TIPS, of, last);
+        last = now?.next ?? null;
+        return now?.expunged;
+      };
+      const cause = { says: says("The clerk was away."), shownBy: [{ piece: its.minutes }] };
+      const { determination } = await w.done("ann", determine, {
+        project: TIPS,
+        ...{ ...(await its.asked("noncompliant")), cause },
+      });
+      const act = (await w.done("ann", readDetermination, { determination })).determination.cause?.says.act;
+      assert.equal(gone(), false);
+      const by = await its.asked("compliant");
+      await w.done("ann", supersede, { determination, by, reason: says("The minutes were found.") });
+      assert.equal(gone(), false);
+      const ground = { ground: "unlawful_to_hold" } as const;
+      const reason = "It named a witness.";
+      await w.done("ann", expungeFromDeterminations, { what: [{ act: act ?? "" }], ground, reason });
+      assert.deepEqual([gone(), gone()], [true, false]);
+
+      const part = await harm(w, its);
+      await putRight(w, its, part);
+      const carried = await carry(w, its, { addressed: part });
+      assert.equal(gone(), false);
+      await w.done("ann", expungeFromSuccessRecords, { acts: [carried], ground, reason });
+      assert.deepEqual([gone(), gone()], [true, false]);
+    },
+
+  "a case is told where a determination that stands reads otherwise, one that only an outcome names too": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const { moved, read } = caseOf(w, its.found);
+    const days = async (who?: "bo") => {
+      const given = await read(who);
+      return [given?.determinations.map(({ act }) => act.when?.value), given?.unseen];
+    };
+    assert.deepEqual([moved(), moved()], [true, false]);
+    await placedAt(w, its.act, "2024-06-04");
+    assert.deepEqual([moved(), moved()], [true, false]);
+    assert.deepEqual(await days(), [["2024-06-04"], false]);
+
+    // The later act is judged on a finding of another case, so that only the cure brings it into this one.
+    const other = await foundPublished(w, "Was the vote recorded?");
+    const later = await event(w, day("2024-09-10"));
+    const on = [{ from: "published", ...other.edition, finding: other.question }] as const;
+    const cure = await cured(w, its, await its.determined("compliant", later, on));
+    assert.equal(moved(), false);
+    await carry(w, its, { cure });
+    assert.deepEqual([moved(), moved()], [true, false]);
+    await placedAt(w, later, "2024-09-11");
+    assert.deepEqual([moved(), moved()], [true, false]);
+    assert.deepEqual(await days(), [["2024-06-04", "2024-09-11"], false]);
+
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    // Whoever may not see what says the day is given no other day: something is withheld from them.
+    const { document } = await bring(w, "The lease was signed on 5 June 2024.");
+    const passage = { document, extent: paragraph(0) };
+    const dated = { passage, kind: "meeting", value: day("2024-06-05"), method: "read" };
+    const { id: datedFact } = await w.done("ann", askForDate, dated);
+    const act = await event(w, day("2024-06-03"));
+    await its.determined("compliant", act);
+    await governs(w, act, { datedFact, passage });
+    await limit(w, document, [DUES]);
+    assert.deepEqual(await days(), [["2024-06-04", "2024-06-05", "2024-09-11"], false]);
+    assert.deepEqual(await days("bo"), [["2024-06-04", "2024-09-11"], true]);
   },
 
   "a success is told of whenever anything under a question that shows it moved": async (state, env) => {
