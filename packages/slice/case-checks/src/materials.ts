@@ -154,10 +154,9 @@ async function extractsStated(making: Making, { material }: Stated): Promise<Tra
       cells: cells.map(({ heading, written }) => ({ heading, written })),
       leftOut: [...leftOut],
       file: {
-        // An address that the record tells no more is empty there, and is stated as none.
         origin:
           origin.came === "served"
-            ? { came: "served", address: origin.address || null, at: moment(origin.at), changed: origin.changed }
+            ? { came: "served", address: origin.address, at: moment(origin.at), changed: origin.changed }
             : { came: "given", at: moment(origin.at), published: origin.published },
         inside,
         bytes,

@@ -2,16 +2,15 @@
 // copy put back keeps, what a review copy may still show and its sentences cite, and what a published case owes.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import type { Id } from "@civicsmith/kernel-grammar";
-import * as kernelStore from "@civicsmith/kernel-store";
-import { transact } from "@civicsmith/kernel-store";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { sql, transact } from "@civicsmith/kernel-store";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { bytesOf, readyEvidence } from "@civicsmith/slice-case-evidence";
 import { docketOwes } from "@civicsmith/slice-docket-signing";
 import { drawCaseId } from "@civicsmith/slice-publication";
-import { recordFact, withdrawFact } from "@civicsmith/substrate-money";
+import { declareTable } from "@civicsmith/substrate-datasets";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
+import { rebuilt } from "@civicsmith/workers-test/copies";
 import { DAY, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { keyOf } from "@civicsmith/world/keys";
@@ -21,23 +20,28 @@ import { publicationOf, publishedFamilyOf } from "@civicsmith/world/slice-public
 import { held, publishCase } from "@civicsmith/world-published/publishers";
 import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
-import type { State } from "../../src/state.ts";
-import { calculated, composed, drafted, finding, judged, kept, pause, type Rests, wants, worded } from "./support.ts";
+import { runIn, type State } from "../../src/state.ts";
+import { TABLES } from "../../src/tables.ts";
+import { calculated, column, composed, drafted, finding, judged, kept, pause, wants, worded } from "./support.ts";
 import { checksOf, evidenceOf, NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
 
 const MINUTES = "Item 7. The Board approved the lease.\n\nNo vote was taken.";
 const project = TIPS as Id<string>;
 /** A relied-on document that nothing confirms, and that an owner says they rely on all the same; with what else the
- *  finding rests on. */
-async function relied(w: World, also: (document: string) => Promise<readonly Rests[]> = async () => []) {
+ *  finding rests on, and the document that is in. */
+async function relied(w: World, also: { readonly sheet: string; readonly target: object } | null = null) {
   const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
-  const question = await finding(w, [{ document, place: paragraph(0) }, ...(await also(document))]);
-  const draft = await drafted(w, [question], [document], { role: "relied_on" });
+  const rests = also === null ? [] : [{ target: also.target } as never];
+  const question = await finding(w, [{ document, place: paragraph(0) }, ...rests]);
+  const documents = also === null ? [document] : [document, also.sheet];
+  const draft = await drafted(w, [question], documents, { role: "relied_on" });
   await w.done("ann", readyEvidence, { project: TIPS, draft, after: null });
-  const want = (await composed(w, draft)).wants.find((one) => one.want === "self_attested_acknowledged");
-  if (want?.want !== "self_attested_acknowledged") assert.fail("it is not wanted");
-  const of = { selfAttested: document, reason: "The Board publishes nothing else." };
-  await w.done("ann", C.acknowledgeForCase, { project: TIPS, draft, shown: want.shown as string, of });
+  const reason = "The Board publishes nothing else.";
+  for (const one of (await composed(w, draft)).wants) {
+    if (one.want !== "self_attested_acknowledged") continue;
+    const of = { selfAttested: one.document, reason };
+    await w.done("ann", C.acknowledgeForCase, { project: TIPS, draft, shown: one.shown as string, of });
+  }
   await w.settle();
   await w.pass(SECOND);
   const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
@@ -52,6 +56,7 @@ async function publishedAs(w: World, { document, files }: C.CaseComposed) {
   for (const file of files)
     held(value(await bytesOf(evidenceOf(w), ctx, file, { offset: 0, length: 10_000_000 })).bytes);
   const all = { ...publishedFamilyOf(w), clock: w.clock, team: w.team() };
+  await w.pass(SECOND);
   await publishCase(all, { ctx, member: "ann" as never, key: await keyOf(w, "ann") }, document);
   return { case: document.case, edition: document.edition };
 }
@@ -184,68 +189,74 @@ export const Cases = casesObject({
 
   // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a published case whose calculation was given something withdrawn since owes that, once it is known since when":
-    async (state, env) => {
-      const w = world(state, env);
-      let fact = "";
-      let calculation = "";
-      const { made } = await relied(w, async (document) => {
-        const party = (asWritten: string) => ({ stated: true, entity: null, fund: null, account: null, asWritten });
-        ({ fact } = await w.done("ann", recordFact, {
-          ...{ figure: "$1,200.00", kind: "payment", phase: "actual", stage: "paid", adjusts: null, basis: "cash" },
-          ...{
-            period: { period: { value: "2026-12-01", precision: "day", zone: "America/Los_Angeles" }, fiscal: null },
-          },
-          ...{ standing: null, debtPart: null, payer: party("Port Ellery"), payee: party("Harbor Tugs") },
-          ...{ balanceClass: null, buys: null, concerns: [], source: { passage: { document, extent: paragraph(0) } } },
-          ...{ method: "typed", inquiry: null },
-        } as never));
-        const steps = [{ as: "count", op: "count", from: "paid" }];
-        calculation = await calculated(w, {
-          inputs: [{ name: "paid", ref: { moneyFacts: [fact] } }],
-          recipe: { method: "bio-calc/2", inputs: [{ name: "paid", kind: "table" }], steps, output: "count" },
-        });
-        return [{ target: { kind: "calculation", calculation } } as never];
+  "a published case whose calculation was given a table read anew since owes that, once it is known since when": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document: sheetOf, bytes } = await capture(
+      w,
+      "https://port.example.gov/paid.csv",
+      "vendor,day\r\nA,2026-01-06\r\n",
+    );
+    const zone = "America/Los_Angeles";
+    /** Declares the sheet a table of its period, by what its second column is said to hold. */
+    const declared = (type: string) =>
+      w.done("ann", declareTable, {
+        capture: sha256(bytes),
+        extent: { whole: "file" },
+        columns: [column("vendor"), column("day", type)],
+        header: ["vendor", "day"],
+        vintage: { key: "paid", valid: { valid: { from: "2026-01-01", to: "2026-12-31", precision: "day", zone } } },
+        focus: null,
       });
-      const edition = await publishedAs(w, await made());
-      const owed = async () => {
-        const { items, untold } = await w.done("ann", docketOwes, { case: edition.case, after: null, limit: 10 });
-        return { late: items.flatMap((one) => (one.owes === "late" ? [one.late] : [])), untold };
-      };
-      assert.deepEqual(await owed(), { late: [], untold: [] });
-      await w.pass(SECOND);
-      await w.done("ann", withdrawFact, { fact, reason: "It was read wrongly." });
-      assert.deepEqual(await owed(), { late: [], untold: ["other_disclosures"] });
-      await w.pass(DAY);
-      await w.settle();
-      const { late, untold } = await owed();
-      assert.deepEqual(
-        late.map(({ key, code, values }) => [key, code, values]),
-        [[`calculation_differs ${calculation}`, "calculation_differs", { calculation }]],
-      );
-      assert.deepEqual(untold, []);
-    },
+    const steps = [{ as: "count", op: "count", from: "paid" }];
+    const calculation = await calculated(w, {
+      inputs: [{ name: "paid", ref: { table: (await declared("string")).key } }],
+      recipe: { method: "bio-calc/2", inputs: [{ name: "paid", kind: "table" }], steps, output: "count" },
+    });
+    const { made } = await relied(w, { sheet: sheetOf, target: { kind: "calculation", calculation } });
+    const edition = await publishedAs(w, await made());
+    const owed = async () => {
+      const { items, untold } = await w.done("ann", docketOwes, { case: edition.case, after: null, limit: 10 });
+      return { late: items.flatMap((one) => (one.owes === "late" ? [one.late] : [])), untold };
+    };
+    assert.deepEqual(await owed(), { late: [], untold: [] });
+    await w.pass(SECOND);
+    await declared("date");
+    assert.deepEqual(await owed(), { late: [], untold: ["other_disclosures"] });
+    await w.pass(DAY);
+    await w.settle();
+    const { late, untold } = await owed();
+    assert.deepEqual(
+      late.map(({ key, code, values }) => [key, code, values]),
+      [[`calculation_differs ${calculation}`, "calculation_differs", { calculation }]],
+    );
+    assert.deepEqual(untold, []);
+  },
 
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   "an acknowledgment in a team's copy put back stands while its thing does, and what is acknowledged next is told after it":
     async (state, env) => {
       const w = world(state, env);
+      const checking = checksOf(w);
       const { draft, document, question } = await relied(w);
-      const { next } = C.acknowledgedAfter(checksOf(w), project, null, 10);
-      const copy = takeCopy(kernelStore, state, w.store, C.CASE_CHECKS_PACKAGE.name);
-      await state.storage.deleteAll();
-      const back = world(state, env);
-      putBack(kernelStore, back.store, C.CASE_CHECKS_PACKAGE.name, copy);
-      rebuilt(C.caseChecksRebuild(checksOf(back)));
-      await back.pass(SECOND);
-      assert.deepEqual(wants(await composed(back, draft, {}, "ann", worded(question))), []);
+      const { next } = C.acknowledgedAfter(checking, project, null, 10);
+      const was = (await composed(w, draft)).wants;
+      // A copy brings every row of this package but those that never leave, its secrets.
+      (checking as unknown as State).transact(null, project, (tx) => {
+        for (const table of TABLES) if (table.exportClass === "never") runIn(tx, sql`DELETE FROM ${table}`);
+        return { ok: true, value: true } as const;
+      });
+      rebuilt(C.caseChecksRebuild(checking));
+      assert.deepEqual([was, wants(await composed(w, draft, {}, "ann", worded(question)))], [[], []]);
       const claim = (one: string) => ({ claim: { question: one, version: "first" } });
-      await conflict(back, claim(question), claim(await finding(back, [document], {}, "It was put to a vote")));
-      const want = (await composed(back, draft)).wants.find((one) => one.want === "conflict_acknowledged");
+      await conflict(w, claim(question), claim(await finding(w, [document], {}, "It was put to a vote")));
+      const want = (await composed(w, draft)).wants.find((one) => one.want === "conflict_acknowledged");
       if (want?.want !== "conflict_acknowledged") assert.fail("it is not wanted");
       const of = { conflict: want.conflict as string, finding: want.finding as string };
-      await back.done("ann", C.acknowledgeForCase, { project: TIPS, draft, shown: want.shown as string, of });
-      const { worked } = C.acknowledgedAfter(checksOf(back), project, next, 10);
+      await w.done("ann", C.acknowledgeForCase, { project: TIPS, draft, shown: want.shown as string, of });
+      const { worked } = C.acknowledgedAfter(checking, project, next, 10);
       assert.deepEqual(
         worked.map((one) => one.draft),
         [draft],

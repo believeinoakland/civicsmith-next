@@ -6,32 +6,26 @@ This page holds what its writers met, needed and decided.
 
 - Nobody's yet: `ChainFinding.againstOffice`, the form of a finding against an office (`nh6ewp`). No record holds the office, criteria, condition, cause and effect of a finding, so a case states `null` for every one. The nearest is a determination, which states them of an act.
 - `substrate/organisations`: `DisclosedTie` carries no words of the member's, and `TieAttestation.ties` of `slice/case-document` asks for the tie in their words. A case names whom the tie is to, and not its kind.
-- `substrate/analysis`: in which cells of a workbook its results stand. `WorkbookCalculation.results` of `slice/case-facts` names them and `calculation_incomplete` asks for one at least; nothing holds them, neither the calculation nor a leg on it. Until it does, a calculation by a workbook is unread, so no case can rest on one. *Recommended:* `WorkbookForCase` gives `results`, each formula cell that no other formula of the file reads, with the value the file holds, which its lint has the references for. *The other ways:* a member names them as the workbook is taken in, an act and a screen more; or the leg names them, which changes `LegTarget`, and with it every signed finding's form.
-- `substrate/norms`, flaw `nsq30m5nw`: `portionOf` answers the scheduler's call nothing of a standard read in a reading room or sold, so `slice/question-reading` lets no leg rest on a portion of one. The portion's words are stated here all the same, and shown over a law; the case with one that is sold rests on the whole.
 - `slice/case-evidence` and here: a leg may rest on a connection derived by `substrate/obligations` (`met_by`, `used_in`) or `slice/contradiction` (`in_tension_with`) too, and `connectionFrom` of `substrate/ties` knows its own alone. Of any other neither the documents behind it nor its words can be told, so it reads as out of the owner's sight and holds the case. *Recommended:* the root gives both the reader of the dimensions, whose `rederive` tells the ends of any, and each owner a function that says its connection in words with its passages, as `connectionFrom` does.
-- `slice/registers`, flaw `nz270fskv` (it stood already; what a case shows of it is added): a row goes on telling the address of its file after that document was expunged or its address cut back, so a case prints it. `composeCase` states `null` for an empty address and needs one line changed once `FileOrigin.address` may be `null`; `nxvmjcb0z` is whole with that.
 - Nobody's: how deep a case's conflicts reach. `conflictsToDisclose` goes one level beneath a finding "which whoever publishes says", and no fixed word of `slice/case-document` says it, so a reader isn't told that a conflict further down isn't looked for. *Recommended:* a sentence beside the conflicts in the complete edition, by `slice/case-document` at its next change of format. *The other way:* asking for every finding of the chain, which goes to the bottom, and has an owner acknowledge conflicts on findings the case doesn't put forward.
-- `slice/registers`, flaw raised with this unit on `RowExtract`: `rowsMovedAfter` names a row and its register by their ids, and a cited row tells neither. So whatever moved in any register while a case states a row is `untold`, until its preparer judges it again, and a row changed and changed back voids nothing. *Recommended:* `RowExtract` gives both ids, for `rows` of the pins; then the line `rows` of `TOLD` (`src/moved.ts`) compares them.
 - `slice/action-dates` and `slice/success-records`, with their code: `sees` of what each gives a case ("Must act").
 
 ## Met
 
-- Tests' worlds: `tools/world` starts `substrate/standards` (`standardsOf`). `tools/world-drafts` gives its network and its public door by name, and the address of the door is a world's to say (`DOORS`). `tools/world-stances` starts the docket as it stands since it was cut, and gives it and other teams' cases by name.
-
+- Tests' worlds: `tools/world` starts `substrate/standards` (`standardsOf`). `tools/world-drafts` gives its network and its public door by name, and the address of the door is a world's to say (`DOORS`). `tools/world-stances` starts the docket as it stands since it was cut, and gives it, its signing and other teams' cases by name.
 - `slice/case-evidence`, mended here, both in its own unmerged code: `reachOf` read an occurrence as of an instant with milliseconds, which `occurrenceAt` refuses, so a document that holds an obligation was in no case; and the readings of identifiers were written with a type of field (`text`) that `readCalculationInput` refuses, so a stranger could read none of them.
 - `njt9s1e25`, `nh7s4k1g3`, `n6538aa8d`: met by `src/calculations.ts`.
 - A row of a register was stated as published by `@civicsmith/kernel-provenance`, with a hop `unrecorded`, so no case could rest on one. Its custody now names the site that published the file and Civicsmith, which kept the rows.
 - `711200`: only the draft's own parts were said to have begun as the assistant's. The findings, the declared bias, what is opened of the project's thinking, the determinations and the outcomes are too, each by the mark its text carries.
-
 - `nrqwadcb6`: `not_publishable`, by `foreseeEdition` and `unlawfulOver`, told to owners though something wanted leaves the case without a text. `nq3g8n7s6`: `finding_moved` holds the bar too. `nf6xb9f2p`: the notice `taken_from_the_last`.
-
-## Owes
-
-- `app/plane`, in this pull request: the start with `whole`, beside what the contracts' page asks; till a slot has its owner, `sees` answers `false` for each.
+- Three flaws that `slice/case-preparation` raised: `n0txc87x1` (a cite of a draft is known by whatever order its fields come back in; without it no draft written by its own acts had a text), `n2w78vzyw` (`CaseFault.unmade`) and `n9fr7r48z` (`CaseMoved.expunged`, and a cause for a comment whose words went, or a reader whose name did).
+- `n7n0bjs54` (`slice/registers`, `RowExtract`): a case pins each row it states with its register's id, and `register_changed` is told by the feed; nothing of a register is `untold` any more. `ng67xycf6` (`slice/case-document`, `CarriedSide`): each side is stated in `SideShown.words` and at the place asked for, but for one that a covered copy may not show.
+- `nxvmjcb0z`: a row's file has no address in a case once the record tells none (`FileOrigin.address`, `nz270fskv`).
+- `bn-3`: a calculation by a workbook is stated, with the cells its results stand in. `bn-2`: a leg may rest on a portion of a standard that is sold.
+- `app/plane` starts the package with `whole`, fills both slots with one that has nothing and that nothing moved, and gives a review copy its composer; `edge/words` has its words.
 
 ## Decided
 
-- `slice/case-checks`, `CaseFault`: the field `order` of `not_publishable` is `entry`, of the type `EntryRef`: `slice/public-docket` has no `OrderRef` since court orders came out.
 - `slice/case-checks`: takes the handle of provenance at its start, by which a document's custody and who wrote it are stated: `MaterialHere` tells neither. The title and the address come by `heldDocument` of `intake/review`. *Tradeoff:* a page the team fetched has no title, since that read gives a file's name alone.
 - `slice/case-checks`: a document's custody is told by one arrival: the first in which no person gave it, where there is one, and else the first. A hop of a kind of evidence that has no words here reads `unrecorded`, which holds the case back. *Tradeoff:* a new kind in provenance waits for its words.
 - `slice/case-checks`: where a member made a record in person and chose not to be named, its source is "a member of the team".
@@ -43,7 +37,6 @@ This page holds what its writers met, needed and decided.
 - `slice/case-checks`: a comment whose words, or whose reader's name, were expunged is left out of the case, as nobody's any more.
 - `slice/case-checks`: a finding whose falsifier nobody stated, nor accepted the want of, can't be stated, so its part is unread.
 - `slice/case-checks`: only what the thinking concluded, took back or dismissed, with the questions it drew on, is opened. A question put off, a version chosen, a bias statement applied and a second look have no form in a case.
-
 - `slice/case-checks`: takes the handle of `intake/text` at its start, by which the words of a norm's portion are read: `passageText` reads a place that nobody has cited, and `cite` of `slice/content` would write.
 - `slice/case-checks`: a leg on a standard names the one body, office or institution that its question is about, and says as of which day it binds them, the day the case is prepared; where the question is about none, or several, the answer is `undetermined`, saying so. *Tradeoff:* nothing holds the day of the act measured, so a law in force then and not now reads as it does now, with the day said.
 - `slice/case-checks`: how a text may be had is held of a standard alone (`n8h7sd`). The text of a law, a policy or an order is `free`, but `undetermined` where the team itself keeps the norm from being public.
@@ -85,9 +78,15 @@ This page holds what its writers met, needed and decided.
 - `slice/case-checks`, for a reader outside: a document that a person gave is told of only while its source may be named, since whether an unnamed one withdrew only a member's session is told; and nothing that rests on an occurrence, whose event must be waited for. A copy itself is drawn again once any of its documents may have another source. *Tradeoff:* more sentences are covered for them than need be.
 - `slice/case-checks`: of a document nobody looked through yet a copy quotes the words with every telephone number and street address left out, found by form.
 
+- `slice/case-checks`: a calculation by a workbook is stated only where the last recompute anyone asked for is held, since composing asks no outside service; where nobody asked, or the file couldn't be read then, it is unread, and a member has it recomputed. Beyond the first 1,000 result cells none is stated. *Tradeoff:* an engine that came since isn't asked by itself.
+- `slice/case-checks`: a workbook that travels whole, since its own site published it, is stated as one file with nothing to clean. One in which something is covered is in no case that rests on its calculation: its copy tells less than the workbook does, and the calculation is unread. *Tradeoff:* the finding rests on another copy, or on a recipe.
+- `slice/case-checks`, `CaseMoved.expunged`: `true` too where a register tells that a file of it came to have no address any more, since the case prints the address and the feed doesn't say of which file. *Tradeoff:* the text of a void case is held back where it needn't be.
+- `slice/case-checks`, `CaseMoved.expunged`: what an outward act, a determination or an outcome says may be expunged in its own package, which the slots tell as moved alone; so the case is void by it, and `expunged` stays `false`.
+- `slice/review-copies`: whether a comment's words, or a reader's name, went is read as it stands (`saidExpunged`), and not from a feed: an expunging is never undone.
+
 ## Must act
 
-- `slice/case-checks` `OutwardActsReader`, `OutwardActsForCases`, `DeterminationsForCases` -> none: each act is given with its id (`{ action, act }`), by which a draft cites it, and each slot has `sees`. `slice/action-dates` and `slice/success-records` have no code yet and take them as they find them.
+- `slice/case-checks` `OutwardActsReader`, `OutwardActsForCases`, `DeterminationsForCases` -> none: each act is given with its id (`{ action, act }`), by which a draft cites it, and each slot has `sees`. `slice/action-dates` and `slice/success-records` are written on branches and take them as they find them.
+- `slice/case-checks` `CaseFault`, `CaseMoved`, `CaseNotice`, `CHECKED`, `MoveTold`, `MovedCause`, `CaseChecksStart` -> none: `slice/case-preparation` and `slice/case-signing` are written on branches of this one and take up `unmade` and `expunged` as they merge it in; `edge/words` and `app/plane` are brought into step here.
 - `slice/case-evidence` `CaseReach`, `ConfirmedHere` -> none: a field more in each; only `slice/case-checks` reads them.
-- `slice/case-checks` `CaseNotice` -> `edge/words`, in this pull request: words for `calculation_inputs_moved`; else none.
-- `slice/case-checks` `CaseFault`, `CaseChecksStart` -> none: `slice/case-signing` takes `CaseFault` whole and names no field, and nobody starts the package yet.
+- `slice/review-copies` `StatementFacts`, `saidExpunged` -> none: a reader's reading names its grant too, and the read is new; only `slice/case-checks` uses either.

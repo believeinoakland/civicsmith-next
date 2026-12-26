@@ -226,6 +226,12 @@ import {
   startBias,
 } from "@civicsmith/slice-bias";
 import {
+  CASE_CHECKS_PACKAGE,
+  registerDeterminations,
+  registerOutwardActs,
+  startCaseChecks,
+} from "@civicsmith/slice-case-checks";
+import {
   CASE_DRAFTS_PACKAGE,
   type CaseDrafts,
   DRAFTING_WORK,
@@ -234,12 +240,6 @@ import {
   draftsWorkedAfter,
   startCaseDrafts,
 } from "@civicsmith/slice-case-drafts";
-import {
-  CASE_CHECKS_PACKAGE,
-  registerDeterminations,
-  registerOutwardActs,
-  startCaseChecks,
-} from "@civicsmith/slice-case-checks";
 import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "@civicsmith/slice-case-evidence";
 import { bindQuestionOpener, CITING_ITEMS, CITING_PACKAGE, startCiting, VERSION_WORK } from "@civicsmith/slice-citing";
 import {

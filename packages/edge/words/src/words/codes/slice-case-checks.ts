@@ -83,7 +83,8 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
   cover: "What is to be covered in this document can't be.",
   copy: "The copy of this document is still being made.",
   other_material: "No copy of this can be made, so another has to be found, or the finding has to do without it.",
-  conflict_acknowledged: "A contradiction in the record bears on this finding, and no owner has said that they know of it.",
+  conflict_acknowledged:
+    "A contradiction in the record bears on this finding, and no owner has said that they know of it.",
   self_attested_acknowledged:
     "Nothing outside the team confirms all of how this document was captured, and no owner has said why the case relies on it.",
   how_they_know: "The case leaves out who the source is, and nobody has said how they came to learn it.",

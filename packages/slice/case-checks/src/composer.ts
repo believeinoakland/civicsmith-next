@@ -46,5 +46,6 @@ function missingOf(composed: C.CaseComposed, { faults, wants }: C.CaseJudged): C
     const leg = "leg" in one ? one.leg : null;
     return { ...NOWHERE, material, finding, leg, hour: null, check, told: one.told };
   });
-  return [...faults, ...wanted];
+  // A copy says that something is missing, and not whether its check could be made.
+  return [...faults.map(({ unmade: _, ...one }) => one), ...wanted];
 }

@@ -263,15 +263,19 @@ export const Cases = casesObject({
       assert.deepEqual([first.causes, first.untold, first.expunged], [[], false, false]);
 
       const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeFromDraft, { ...on, places: [{ at: "comment", comment }], ground, reason });
+      const second = moved(w, of, first.mark);
+      assert.deepEqual([second.causes, second.untold, second.expunged], [["material_removed"], false, true]);
+      const { faults } = await judged(w, of);
+      assert.deepEqual(
+        faults.filter(({ check }) => check === "material_not_in_use").map(({ unmade }) => unmade),
+        [false],
+      );
       await w.done("ann", removeRow, { row: row.row, ground, reason });
       await w.settle();
-      const second = moved(w, of, first.mark);
-      assert.deepEqual([second.causes, second.untold, second.expunged], [["register_changed"], false, true]);
-      await w.done("ann", expungeFromDraft, { ...on, places: [{ at: "comment", comment }], ground, reason });
       const third = moved(w, of, second.mark);
-      assert.deepEqual([third.causes, third.expunged], [["material_removed"], true]);
-      const { faults } = await judged(w, of);
-      assert.ok(faults.some(({ check, unmade }) => check === "material_not_in_use" && !unmade));
+      assert.ok(third.causes.includes("register_changed"));
+      assert.deepEqual([third.untold, third.expunged], [false, true]);
     },
 
   // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
