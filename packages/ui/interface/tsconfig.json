@@ -16,6 +16,7 @@
     { "path": "../find" },
     { "path": "../intake" },
     { "path": "../published" },
+    { "path": "../question" },
     { "path": "../settings" },
     { "path": "../shell" },
     { "path": "../subjects" }
