@@ -33,7 +33,7 @@ export async function finding(
   await w.settle();
   return question;
 }
-/** A draft over these findings, each supporting unless said to be relied on, whose publisher says to be credited by the team, with its documents looked through:
+/** A draft over these findings, of a new case or of the next edition of the one given (`of`), each supporting unless said to be relied on, whose publisher says to be credited by the team, with its documents looked through:
  *  what is found of a person in one is said to be nobody's, or, with `covers`, is covered, with the places `marked` besides. */
 export async function drafted(
   w: World,
@@ -43,18 +43,20 @@ export async function drafted(
     role = "supporting",
     covers = false,
     marked = [],
+    of = null,
     who = "ann",
   }: {
     readonly role?: "relied_on" | "supporting";
     readonly covers?: boolean;
     readonly marked?: readonly ToCover[];
+    readonly of?: string | null;
     readonly who?: Who;
   } = {},
 ): Promise<string> {
   const draft = await draftOn(
     w,
     questions.map((question) => ({ question, role })),
-    null,
+    of,
     who,
   );
   const on = { project: TIPS, draft };

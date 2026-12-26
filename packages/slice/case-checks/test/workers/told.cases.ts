@@ -1,13 +1,17 @@
 // A case whose every part can be stated, whole; and what it tells beside its findings: its timeline, what was searched,
 // the conflicts that bear on it, and the public material its declared bias cites.
 import assert from "node:assert/strict";
+import type { Instant } from "@civicsmith/kernel-grammar";
 import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
 import { checkCaseDocument } from "@civicsmith/slice-case-judging";
 import { recordLead, recordLeadLook } from "@civicsmith/slice-looks";
+import { declareBar } from "@civicsmith/slice-project-stances";
 import { createEntity } from "@civicsmith/substrate-entities";
+import { declareTie, discloseTie } from "@civicsmith/substrate-organisations";
 import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, MINE, SECOND, TIPS, type World } from "@civicsmith/world";
+import { at, DAY, MINE, SECOND, TIPS, type World } from "@civicsmith/world";
+import { published } from "@civicsmith/world/editions";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
@@ -101,6 +105,64 @@ export const Cases = casesObject({
       "statement_missing",
     ]);
   },
+
+  // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+  // canon:mdzrps — A published case's record of actions holds the team's outward acts only
+  // canon:a9zqec — The case document states an unset axis in words, never as a default and never by omitting it
+  // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
+  "a next edition states the one before it, what the team did since, its bar, its stake, whom it names and what is opened":
+    async (state, env) => {
+      const w = world(state, env);
+      const { entity } = await w.done("ann", createEntity, { kind: "office", label: "Harbor Board", aliases: [] });
+      const { document, bytes } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [document], { about: [{ entity }] as never });
+      const first = await published(w, { project: TIPS, question, papers: [{ document, bytes }] });
+      const bar = { capture: "B", connection: null };
+      await w.done("ann", declareBar, { project: TIPS, bar, reason: "We hold to it.", was: null } as never);
+      const since = at(w.clock.now()) as Instant;
+      const slots = slotsOf(w);
+      slots.stake = { stake: "We rent a berth there." as never, since };
+      const action = "ACT-2026-aaaaaaaaaaaaaaaa" as never;
+      const act = { is: "act", what: "The team wrote to the Board.", when: null } as const;
+      slots.outward = { acts: [{ action, act }], risk: "undetermined" };
+      const tie = { entity, kind: "holds", capacity: "employee", note: "I keep its books.", attribution: "team" };
+      slots.concerns = [entity];
+      const { line } = await w.done("bo", declareTie, tie);
+      await w.done("bo", discloseTie, { tie: line, project: TIPS, attribution: "team" });
+      const draft = await drafted(w, [question], [document], { of: first.case });
+      await w.pass(SECOND);
+
+      const people = [{ key: "a", name: "Dana Ruiz", basis: "act", cites: [{ to: "finding", question }] }];
+      const account = [
+        { text: "The team wrote to the Board.", cites: [{ to: "action", action }], as: "fact", framedBy: null },
+      ];
+      const as = { ...first, edition: 2 };
+      const made = await composed(w, draft, { as, opens: "public" }, "ann", { people, account });
+      const whole = made.document ?? assert.fail(wants(made).join(", "));
+      assert.deepEqual([whole.case, whole.edition, whole.previous?.edition], [first.case, 2, 1]);
+      assert.deepEqual(
+        whole.timeline.weDid.map(({ when, what, source }) => [when?.precision, what, source]),
+        [["day", "The team published edition 1 of this case.", "team_record"]],
+      );
+      assert.deepEqual([whole.actions, whole.account[0]?.cites], [[act], [{ to: "action", item: 0 }]]);
+      assert.deepEqual([whole.bar?.capture, whole.bar?.connection, whole.bar?.reason], ["B", null, "We hold to it."]);
+      assert.deepEqual(whole.stakes, { team: null, matter: { says: "We rent a berth there.", since } });
+      const [key] = whole.findings.map((one) => one.key);
+      assert.deepEqual(whole.people, [{ name: "Dana Ruiz", basis: "act", cites: [{ to: "finding", finding: key }] }]);
+      assert.deepEqual(
+        whole.ties.map(({ by, signs, ties }) => [by, signs, ties]),
+        [
+          [{ level: "team" }, true, []],
+          [{ level: "team" }, false, ["Harbor Board"]],
+        ],
+      );
+      assert.deepEqual(
+        whole.thinking.map(({ is }) => is),
+        ["question", "concluded"],
+      );
+      const faults = new Set(checkCaseDocument(whole).map(({ check }) => check));
+      assert.deepEqual([...faults].sort(), ["no_relied_on_finding", "statement_missing"]);
+    },
 
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   // canon:kz6rn4 — The disclosure is stated and attributed

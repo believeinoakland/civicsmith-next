@@ -15,6 +15,7 @@ import {
   rowPlaces,
   startRegisters,
 } from "@civicsmith/slice-registers";
+import { registerPositionReader, registerProjectConcerns } from "@civicsmith/substrate-organisations";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -179,8 +180,11 @@ const docketSigningOf = starter("slice-docket-signing", (w) => {
   );
 });
 
-/** What the two slots answer of a case, which a test may change at any moment. */
+/** What the two slots answer of a case, and the project's stake as it stands, which a test may change at any moment. */
 export type Slots = {
+  stake: ReturnType<C.CaseChecksStart["stake"]>;
+  /** What the project concerns. */
+  concerns: readonly string[];
   outward: ReturnType<C.OutwardActsReader>;
   determined: Awaited<ReturnType<C.DeterminationsForCases["read"]>>;
 };
@@ -196,12 +200,26 @@ export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
 };
 export const slotsOf = starter(
   "the slots",
-  (): Slots => ({ outward: { acts: [], risk: "undetermined" }, determined: NOTHING_DETERMINED }),
+  (): Slots => ({
+    stake: { stake: null, since: null },
+    concerns: [],
+    outward: { acts: [], risk: "undetermined" },
+    determined: NOTHING_DETERMINED,
+  }),
 );
 
 export const checksOf = starter("slice-case-checks", (w) => {
   const own = w.holds(C.CASE_CHECKS_PACKAGE);
   const { authority } = w;
+  const organisations = organisationsOf(w);
+  value(registerPositionReader(organisations, authority.position));
+  // Every project here concerns whatever a test registers, so that a member's tie to it can be disclosed there.
+  value(
+    registerProjectConcerns(organisations, {
+      projects: () => [],
+      concerns: () => ({ entities: slotsOf(w).concerns as never, moneyFacts: [], published: false }),
+    }),
+  );
   const checking = value(
     C.startCaseChecks({
       store: own.store,
@@ -230,7 +248,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
       sources: sourcesOf(w),
       provenance: provenanceOf(w),
       entities: entitiesOf(w),
-      organisations: organisationsOf(w),
+      organisations,
       ties: tiesOf(w),
       time: timeOf(w),
       money: moneyOf(w),
@@ -246,7 +264,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
       owners: authority.owners,
       joined: authority.joined,
       hidden: authority.hidden,
-      stake: () => ({ stake: null, since: null }) as never,
+      stake: () => slotsOf(w).stake,
       team: w.team,
       jurisdiction: w.jurisdiction,
       demandKinds: w.demandKinds,
