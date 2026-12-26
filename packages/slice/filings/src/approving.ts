@@ -1,7 +1,7 @@
 // Approving a text, taking that back, and what follows it outside: that it was sent, and a partner's signature. One
 // judge says what refuses an approval, for what a member is shown before it and for the act.
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
-import { canonicalJson, parseId } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { claimStands } from "@civicsmith/slice-action";
@@ -171,6 +171,7 @@ export async function takeBackApprovalRun(state: State, ctx: CallContext, args: 
     const may = actOnText(state, ctx, args.text);
     if (!may.ok) return may;
     const { text } = may.value.text;
+    if (!versionsHeld(state, text).some((one) => one.version === args.version)) return refuse("text_unknown");
     if (sentNow(state, text) !== null) return refuse("text_sent");
     const mine = mineOf(state, ctx, text, args.version);
     if (mine === null) return refuse("not_approved");
@@ -205,11 +206,12 @@ export async function recordTextSentRun(state: State, ctx: CallContext, args: Ar
 /** How a partner's signature is held: by a document that the member sees, or by their own account. */
 function signedBy(state: State, ctx: CallContext, held: ArgsOf<typeof C.recordSignatory>["held"]) {
   if ("account" in held) {
-    const account = wordingOf(held.account, "account", LONG());
+    const account = wordingOf(held.account, "signed_account", LONG());
     return account.ok ? accept({ account: account.value }) : account;
   }
   const document = parseId(INFORMATION_ID, held.document);
-  if (!document.ok || !heldAndVisible(state.given.record, ctx, document.value).ok) return refuse("document_unknown");
+  if (!document.ok || !heldAndVisible(state.given.record, ctx, document.value).ok)
+    return refuse("document_unknown", { items: [held.document as Id<string>] });
   return accept({ document: document.value });
 }
 // canon:7etyts — A joint text is approved by each team's own sending act, its fingerprint matching in each
@@ -221,10 +223,10 @@ export async function recordSignatoryRun(state: State, ctx: CallContext, args: A
     const approved = approvalsHeld(state, text.text).filter((one) => one.state === "standing");
     if (approved.length === 0) return refuse("not_approved");
     const partner = entityOf(state.given.entities, ctx, args.of);
-    if (!partner.ok) return refuse("entity_unknown");
+    if (!partner.ok) return refuse("entity_unknown", { items: [args.of as Id<string>] });
     const by = partner.value.id;
     if (eyes.action?.partners.some((one) => one.of === by || one.of === args.of) !== true)
-      return refuse("not_a_partner");
+      return refuse("not_a_partner", { items: [by] });
     const fingerprint = args.fingerprint.trim().toLowerCase();
     const same = approved.find((one) => one.fingerprint === fingerprint);
     if (same === undefined) return refuse("fingerprint_differs");

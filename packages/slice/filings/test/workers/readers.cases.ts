@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
+import { stateClock } from "@civicsmith/slice-action-dates";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { rebuilt } from "@civicsmith/workers-test/copies";
 import { DUES, id, TIPS, value } from "@civicsmith/world";
@@ -20,7 +21,9 @@ import {
   textsResting,
 } from "../../contract.ts";
 import { keepRetired, keepSignature, keepTemplateVersion } from "../../src/write.ts";
+import { beforeEvent, meetingIn } from "./cited.ts";
 import { approved, prepared, versionOf, writing } from "./kept.ts";
+import { prepare } from "./saying.ts";
 import { filingsOf, opened, words, world } from "./world.ts";
 
 const citing = (things: readonly (readonly [form: string, thing: string])[]) => ({
@@ -64,7 +67,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const action = await opened(w, await entity(w, "office", "Harbour Master"));
     const text = await prepared(w, action, "## Of {{account}}\nand no {{remedy}}", {
-      fills: [{ name: "account", value: "the {{remedy}} pier", from: "member", acts: [] }],
+      fills: [{ name: "account", value: "the {{remedy}} pier", from: "member", acts: [], through: [] }],
     });
     const template = await writing(w, "bo", (held, tx, ctx) => {
       const of = {
@@ -120,7 +123,7 @@ export const Cases = casesObject({
       borneOut: false,
       atVenue: "accepted",
     } as const;
-    const fills = [{ name: "reference" as const, value: "Lease 4", from: [document], acts: [] }];
+    const fills = [{ name: "reference" as const, value: "Lease 4", from: [document], acts: [], through: [] }];
     /** One text of each kind in a project, or in none. */
     const texts = async (project: Id<string> | null): Promise<readonly TextId[]> => {
       const text = async (says?: Parameters<typeof prepared>[3]) =>
@@ -136,6 +139,13 @@ export const Cases = casesObject({
       );
       return [shows, filled, signed];
     };
+    // A day is known by the document that tells of the event it goes by, which the page names and not that.
+    const told = await meetingIn(w, "2027-01-15");
+    const dated = await opened(w, office, {}, { project: DUES });
+    await w.done("ann", stateClock, { action: dated, entry: null, states: beforeEvent(told.event) as never });
+    const by = await prepare(w, dated, "We ask for {{dates}}.");
+    assert.notEqual(by.blanks[0]?.value, null);
+    assert.deepEqual(textsResting(filingsOf(w))([told.document], [TIPS], [TIPS, DUES]), [by.text]);
     const [, dues, open] = [await texts(TIPS), await texts(DUES), await texts(null)];
     const asked = () => textsResting(filingsOf(w))([document], [TIPS], [TIPS, DUES]);
     const outside = [...dues, ...open].sort();
@@ -193,7 +203,7 @@ export const Cases = casesObject({
     const action = await opened(w, await entity(w, "office", "Harbour Master"));
     const text = await prepared(w, action, "On {{reference}}.", {
       ...citing([["entry", "CORR-2026-aaaaaaaaaaaaaaaa"]]),
-      fills: [{ name: "reference", value: "Lease 4", from: [document], acts: [] }],
+      fills: [{ name: "reference", value: "Lease 4", from: [document], acts: [], through: [] }],
     });
     await approved(w, text);
     const { act } = versionOf(w, text, 1);

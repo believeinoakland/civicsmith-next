@@ -1,16 +1,18 @@
 // The sentences of a text: what a member may say of one, what each cites and what of that is withheld, how it stands to
 // the record, why it is pointed out, how that is resolved, and what is proposed.
 import assert from "node:assert/strict";
+import { expungeFromAction } from "@civicsmith/slice-action-dates";
+import { entryOf } from "@civicsmith/slice-action-keeping";
 import type { FindingAsked } from "@civicsmith/slice-determinations";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { addParticipant, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { aiIn, DUES, MINE, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { preparedOf } from "@civicsmith/world-actions";
+import { aboveOf, preparedOf } from "@civicsmith/world-actions";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   askForFilings,
@@ -26,7 +28,7 @@ import { citesStand } from "../../src/sentences.ts";
 import { keepSending } from "../../src/write.ts";
 import { codes, findingOf, judged, letter, mark, readBy, stating } from "./cited.ts";
 import { stateOf, writing } from "./kept.ts";
-import { opened, words, world, wrote } from "./world.ts";
+import { actionsOf, opened, words, world, wrote } from "./world.ts";
 
 const resting = (determination: string) => ({ rests: [{ on: { determination }, as: "rests_on" }] }) as never;
 const stands = (why: string): SentenceMark["resolved"] => ({ stands: words(why) });
@@ -165,6 +167,42 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  "a letter bears out what is left of it, says when it isn't read whole, and isn't checked for whom part of it is kept from":
+    async (state, env) => {
+      const w = world(state, env);
+      const action = await opened(w, await entity(w, "office", "Harbour Master"), {}, { project: MINE });
+      const { document } = await bring(w, "The board asks for $4,200.");
+      const { document: scan } = await bring(w, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+      const noted = await letter(w, action, "2026-05-03", { note: words("Jane says $95."), held: { document } });
+      const scanned = await letter(w, action, "2026-05-04", { held: { document: scan } });
+      const said = [
+        ["They asked for $4,200.", noted],
+        ["They asked for $95.", noted],
+        ["We wrote on May 4, 2026.", scanned],
+        ["They asked for $60.", scanned],
+      ] as const;
+      const marks = said.map(([one, entry]) => mark(one, { cites: [{ entry }] }));
+      const text = await stating(w, action, joined(said), { marks });
+      const read = async (who: Who = "ann") => (await readBy(w, text, who)).sentences.map((one) => codes(one));
+      const unread = ["sentence_fact_not_cited", "document_unread"];
+      assert.deepEqual(await read(), [[], [], [], unread]);
+
+      // To whom a published case lets in, the note would tell of a source: nothing is said of what it bears out.
+      const { opened: open, tells } = aboveOf(w);
+      open.set(MINE, "team");
+      const written = value(entryOf(actionsOf(w), await w.as("ann"), noted)).note;
+      tells.add(String(written?.act));
+      assert.deepEqual(await read("dee"), [null, null, [], unread]);
+
+      const what = [{ act: String(written?.act) }];
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeFromAction, { what, ground, reason: "It names a child." });
+      assert.deepEqual((await read()).slice(0, 2), [[], ["sentence_fact_not_cited"]]);
+    },
+
   // canon:343836 — A write over a stale base is never silently applied
   "what a sentence cites and a reader may not see stands once, unchecked, and stays as it is given back": async (
     state,
@@ -193,7 +231,8 @@ export const Cases = casesObject({
     assert.deepEqual(ann.sentences[0]?.cites, [{ entry }, { determination }]);
     const refused = async (marks: readonly SentenceMark[], who: Who = "dee") => {
       const done = await judged(w, action, first, { of, marks }, who);
-      return done.ok ? "accepted" : [done.code, (done.facts ?? []).map((one) => one.value ?? one.code)];
+      if (done.ok) return "accepted";
+      return [done.code, [...(done.items ?? []), ...(done.facts ?? []).map((one) => one.value ?? one.code)]];
     };
     const twenty = Array.from({ length: 21 }, (_, at) => ({ entry: `CORR-${at}` }));
     assert.deepEqual(
@@ -212,7 +251,7 @@ export const Cases = casesObject({
         ["sentence_unknown", [first, "Another."]],
         ["too_many", ["cites", first]],
         ["too_many", ["cites", first, 21, 20]],
-        ["determination_unknown", []],
+        ["determination_unknown", [determination]],
       ],
     );
     // Dropped, they are dropped.
@@ -265,7 +304,9 @@ export const Cases = casesObject({
     const w = world(state, env);
     const action = await opened(w, await entity(w, "office", "Harbour Master"));
     const stated = "The {{account}} was illegal.";
-    const fills = [{ name: "account" as const, value: "sale of {{act}}", from: "member" as const, acts: [] }];
+    const fills = [
+      { name: "account" as const, value: "sale of {{act}}", from: "member" as const, acts: [], through: [] },
+    ];
     const filled = "The sale of {{act}} was illegal.";
     const resolved = stands("We only ask.");
     // As the template has it, or as filled; the two are one.

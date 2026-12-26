@@ -28,6 +28,7 @@ export const PROTECTED_KEYS: readonly string[] = [
   "docket-inbox.withdrawal_is_told",
   "counsel-packets.no_legal_advice",
   "counsel-packets.not_for_filing",
+  "filings.needs_review",
   "filings.starter",
   "guides.legal_information_not_legal_advice",
   "instance.members",

@@ -18,7 +18,7 @@ import { citesStand, marksJudged } from "./sentences.ts";
 import { actOnAction, actOnText, type Eyes } from "./sight.ts";
 import { sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
-import { blanksRefused, wordingOf } from "./templates.ts";
+import { blanksRefused, templateNamed, wordingOf } from "./templates.ts";
 import { accept, asJson, blanksIn, filled, refuse, spelled, wordsOf } from "./values.ts";
 import { type BlankKept, keepVersion, makeText, type VersionKept } from "./write.ts";
 
@@ -42,10 +42,10 @@ function wordsStated({ eyes, purpose }: Place, { words }: C.TextAsked) {
   }
   const library = new Library(state);
   const found = library.version(words.template, words.version);
-  if (found === null) return refuse("template_unknown");
+  if (found === null) return refuse("template_unknown", templateNamed(words.template));
   const { of, version } = found;
   const refused = library.refusedFor(of, version, { use: "send", kind: action.kind, purpose: purpose.for });
-  if (refused !== null) return refuse(refused);
+  if (refused !== null) return refuse(refused, templateNamed(words.template));
   const drafted = version.held === null ? null : (said(state, version.held.act, "words")?.drafted ?? null);
   return accept({
     words: { words: spelled(version.words ?? ""), drafted } as Wording,
@@ -77,8 +77,10 @@ function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readon
     if (!words.ok) return { ...words, facts: [...words.facts, { name: "blank", value: name } satisfies RefusalFact] };
     const value = words.value.trim();
     const was = earlier.get(name);
-    if (was?.value === value) fills.push({ name, value, from: was.from, acts: was.acts });
-    else fills.push(recorded?.value === value ? recorded : { name, value, from: "member", acts: [] });
+    if (was?.value === value) {
+      const { from, acts, through } = was;
+      fills.push({ name, value, from, acts, through });
+    } else fills.push(recorded?.value === value ? recorded : { name, value, from: "member", acts: [], through: [] });
   }
   return accept(fills);
 }
@@ -86,7 +88,8 @@ function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readon
 function answerStated({ eyes }: Place, { answerBy }: C.TextAsked) {
   if (answerBy === null) return accept(null);
   const held = clockOf(eyes.state.given.dates, eyes.ctx, answerBy);
-  if (!held.ok || held.value.action !== eyes.action?.action) return refuse("clock_unknown");
+  if (!held.ok || held.value.action !== eyes.action?.action)
+    return refuse("clock_unknown", { items: [answerBy as ClockId] });
   return accept(held.value.clock as ClockId);
 }
 /** All that a text states but its marks, as it is kept, judged at once. */

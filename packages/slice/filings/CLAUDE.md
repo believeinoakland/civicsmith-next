@@ -2,7 +2,7 @@
 
 The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/port/owed/six-filings-contracts.md` and `six-filings.md` beside it, and why `slice/counsel-packets` is a package of its own in `docs/engineering/slices/splits/filings.md`.
 
-**It stands past the size at which a package is cut again** (90,000 bytes, bound to its code; some 2,400 over, which was let stand). Nothing is added to `contract.ts` without as much taken out, or a cut first.
+**It stands past the size at which a package is cut again** (90,000 bytes, bound to its code; some 2,700 over, which was let stand). Nothing is added to `contract.ts` without as much taken out, or a cut first.
 
 ## Keys this package implements
 
@@ -97,7 +97,7 @@ Export classes: texts, approvals, templates, reviews and signatories are exporte
 
 **The tables** (`src/tables.ts`). What members did is only added to; words are taken from `words` alone, and a proposal's from `proposed`. `drawn` and `feed` follow from the rest, and are made again by the rebuild. A removal is of no bundle, so that no purge takes what somebody is still to be told of.
 
-A version keeps its own copy of what filled its blanks, a value the record gave with the acts of the action whose words it holds, so what one version says goes with that version's act and leaves the next one's. A text's bundle holds the latest version's words as filled, since a search reads the bundle alone; so whoever expunges any of them writes it anew and has the versions before it removed.
+A version keeps its own copy of what filled its blanks, a value the record gave with the acts of the action whose words it holds and the documents it is known by, so what one version says goes with that version's act and leaves the next one's. A text's bundle holds the latest version's words as filled, since a search reads the bundle alone; so whoever expunges any of them writes it anew and has the versions before it removed.
 
 A proposal keeps each sentence by its key, never its words, so that a version that is expunged leaves none of them in one.
 

@@ -2,12 +2,12 @@
 // Templates are the team's, so an act asks contribute alone. Nothing here waits for anything, so each act judges once,
 // in the transaction that writes, by what stands in it.
 import { templateBlanks } from "@civicsmith/found-jurisdictions";
-import { type Outcome, sha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
+import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import { ACTION_TEXT_MAX, kindNow, type Wording } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
-import { type ArgsOf, FILINGS_MAX, FILINGS_PAGE_MAX } from "./declare.ts";
+import { type ArgsOf, FILINGS_MAX, FILINGS_PAGE_MAX, TEMPLATE_ID } from "./declare.ts";
 import {
   actHeld,
   approvalsHeld,
@@ -17,11 +17,11 @@ import {
   type TemplateNamed,
   versionsHeld,
 } from "./held.ts";
-import { Library, type Template, type Version } from "./library.ts";
+import { comesAfter, Library, placeOf, type Template, type Version } from "./library.ts";
 import { Eyes, textSeen } from "./sight.ts";
 import { VERSION_MOVES, versionState } from "./stands.ts";
 import { goesToCourt, type ReviewStated } from "./starters.ts";
-import { type State, templateActRefused } from "./state.ts";
+import { placeAfter, positionOf, type State, templateActRefused } from "./state.ts";
 import { accept, blanksIn, limitOf, refuse, wordsOf } from "./values.ts";
 import { keepInUse, keepRetired, keepReview, keepTemplateVersion, type TemplateVersionKept } from "./write.ts";
 
@@ -147,21 +147,19 @@ function versionShown(library: Library, eyes: Eyes, of: Template, version: Versi
 
 // ---- reading ----
 
-/** The position after a template in the list, which names it to nobody. The list is told by no count, and every member
- *  sees all of it, so whatever came or went since, a page goes on after the same one. */
-const placeOf = (secret: string, template: string): string => sha256(`${secret}\ntemplates\n${template}`);
 // canon:qjcerb — A template is offered only after a member has chosen the act
 export async function templatesRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.templates>) {
-  const [library, eyes, secret] = [new Library(state), Eyes.onTemplates(state, ctx), state.secret()];
-  const all = library.all();
-  const from = args.after === null ? 0 : all.findIndex((one) => placeOf(secret, one.template) === args.after) + 1;
-  if (args.after !== null && from === 0) return refuse("position_malformed");
-  const asked = all
-    .slice(from)
+  const [library, eyes] = [new Library(state), Eyes.onTemplates(state, ctx)];
+  const from = placeAfter(state, args.after);
+  if (!from.ok) return from;
+  // Whatever came or went since, a page goes on after where the last one ended.
+  const asked = library
+    .all()
+    .filter((one) => from.value === null || comesAfter(placeOf(one), from.value))
     .filter((one) => (args.kind === null || one.kind === args.kind) && (args.retired || !isRetired(one)));
   const page = asked.slice(0, limitOf(args.limit, FILINGS_PAGE_MAX));
   const last = page.at(-1);
-  const next = last === undefined || page.length === asked.length ? null : placeOf(secret, last.template);
+  const next = last === undefined || page.length === asked.length ? null : positionOf(state, placeOf(last));
   return accept({ items: page.map((one) => listed(library, eyes, one)), next });
 }
 const isRetired = ({ held }: Template): boolean => held?.state === "retired";
@@ -186,12 +184,17 @@ export function wordingOf(value: Wording, field: string, bound: Parameters<typeo
 const wordingOrNull = (value: Wording | null, field: string, bound: Parameters<typeof wordsOf>[2]) =>
   value === null ? accept(null) : wordingOf(value, field, bound);
 
+/** A template a refusal is about: a team's by its id, and a starter one by the name its profile gives it. */
+export function templateNamed(template: string): OffendingItems {
+  const id = parseId(TEMPLATE_ID, template);
+  return id.ok ? { items: [id.value] } : { facts: [{ name: "template", value: template }] };
+}
 /** A team's template that an act may still move, or why it may not. */
 // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
 // canon:14xb01 — Every version in use is offered for a filing, the latest by default, and a retired template offers none
 function movable(library: Library, template: string) {
   const of = library.one(template);
-  if (of === null) return refuse("template_unknown");
+  if (of === null) return refuse("template_unknown", templateNamed(template));
   if (of.held === null) return refuse("template_starter");
   return of.held.state === "retired" ? refuse("template_retired") : accept({ of, held: of.held });
 }
@@ -221,11 +224,11 @@ function madeFrom(library: Library, ctx: CallContext, from: Asked["from"]) {
   const { state } = library;
   if ("template" in from) {
     const found = library.version(from.template, from.version);
-    if (found === null || found.version.words === null) return refuse("template_unknown");
+    if (found === null || found.version.words === null) return refuse("template_unknown", templateNamed(from.template));
     return accept({ from: found.version.named, purpose: found.of.purpose } satisfies Made);
   }
   const seen = textSeen(state, ctx, from.text);
-  if (seen === null) return refuse("text_unknown");
+  if (seen === null) return refuse("text_unknown", { items: [from.text as Id<string>] });
   const { text, purpose } = seen.text;
   const approvals = approvalsHeld(state, text);
   const approved = versionsHeld(state, text).findLast(
@@ -233,7 +236,7 @@ function madeFrom(library: Library, ctx: CallContext, from: Asked["from"]) {
       approvals.some((one) => one.version === version && one.state === "standing") &&
       (said(state, act, "words")?.words ?? null) !== null,
   );
-  if (approved === undefined) return refuse("not_approved");
+  if (approved === undefined) return refuse("not_approved", { items: [text] });
   return accept({ from: { text, version: approved.version }, purpose: purpose.for } satisfies Made);
 }
 /** Why words to send are not kept for a kind. A kind that no profile gives any more says neither. */
@@ -279,7 +282,8 @@ export async function writeTemplateRun(state: State, ctx: CallContext, args: Ask
     const { kind, use, keeps } = of.value;
     const stopped = use === "send" ? sendRefused(state, kind) : null;
     if (stopped !== null) return refuse(stopped);
-    if ("title" in keeps && library.hasTitle(kind, keeps.title)) return refuse("title_taken");
+    const taken = "title" in keeps ? library.titled(kind, keeps.title) : null;
+    if (taken !== null) return refuse("title_taken", templateNamed(taken.template));
     const { from } = made.value;
     const earlier = "template" in keeps ? (library.one(keeps.template)?.versions ?? []) : [];
     const starterBorn = library.starterBorn(from) || earlier.some((one) => one.held?.starterBorn === true);

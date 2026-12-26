@@ -724,7 +724,7 @@ import { FEED_ITEMS, FEED_PACKAGE, startFeed } from "@civicsmith/ui-feed";
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
-import { datesReaders } from "./dates.ts";
+import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
 import { filingsReaders } from "./filings.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
@@ -1554,6 +1554,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   let understandingMade: Understanding | null = null;
   let aspiringMade: Aspiring | null = null;
   let determiningMade: Determinations | null = null;
+  let actionsMade: Parameters<typeof actionsWorked>[0] | null = null;
+  let datesMade: Parameters<typeof datesWorked>[0] | null = null;
   const network = kept(
     startNetwork({
       ...holds(NETWORK_PACKAGE),
@@ -1570,6 +1572,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         understanding: later(() => (understandingMade === null ? undefined : understandingWorked(understandingMade))),
         aspirations: later(() => (aspiringMade === null ? undefined : aspirationsWorked(aspiringMade))),
         cures: later(() => (determiningMade === null ? undefined : curesWorked(determiningMade))),
+        actions: later(() => (actionsMade === null ? undefined : actionsWorked(actionsMade))),
+        dates: later(() => (datesMade === null ? undefined : datesWorked(datesMade))),
       },
       publication,
       projects: everyProject,
@@ -2306,6 +2310,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       profiles: jurisdiction,
     }),
   );
+  actionsMade = actions;
+  datesMade = dates;
   for (const register of datesReaders(dates, { steps, calendar, checks: checking, watches })) kept(register());
   const filings = kept(
     startFilings({

@@ -248,7 +248,7 @@ export const Cases = casesObject({
   // canon:372vkk — The three risk tiers and what Civicsmith prepares at each
   "what can't be kept as a template is refused, with what was wrong of it": async (state, env) => {
     const w = world(state, env);
-    value(await write(w, fresh("A letter")));
+    const letters = value(await write(w, fresh("A letter"))).template;
     const own = await letter(w);
     const hidden = await letter(w, {}, { project: MINE });
     await approved(w, hidden);
@@ -269,6 +269,15 @@ export const Cases = casesObject({
     ];
     for (const [code, of, more, who] of cases)
       assert.equal(codeOf(await write(w, of, more, who)), code, JSON.stringify(of));
+    // Which has the title is told, by its id or by the name its profile gives it.
+    const others = [await write(w, fresh("A LETTER")), await write(w, fresh("Request under the records act"))];
+    assert.deepEqual(
+      others.map((one) => (one.ok ? [] : [one.items ?? null, one.facts ?? null])),
+      [
+        [[letters], null],
+        [null, [{ name: "template", value: CLEARED }]],
+      ],
+    );
     const blanks = await write(w, fresh("Another"), { words: words("{{team}} {{ team }} {{Act}} {{act}} {{x}}{{x}}") });
     assert.ok(!blanks.ok);
     assert.deepEqual(
@@ -295,6 +304,15 @@ export const Cases = casesObject({
       value(await w.ask("dee", templates, { kind: null, retired: false, after: null, limit: 200, ...more }));
     const kind = "records_request";
     const [b, c, a] = made;
+    // A page goes on after the last one's end though what stood there is held no more.
+    const purged = value(await write(w, fresh("ab"))).template;
+    const ended = await list({ kind, limit: 2 });
+    assert.equal(ended.items.at(-1)?.template, purged);
+    await w.purge(purged);
+    assert.deepEqual(
+      (await list({ kind, after: ended.next })).items.map((one) => one.template),
+      [b, c, CLEARED],
+    );
     const first = await list({ kind, limit: 2 });
     assert.deepEqual(
       first.items.map((one) => one.template),

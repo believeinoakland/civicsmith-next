@@ -74,8 +74,8 @@
 // `not_for_all`, also where that can't be told, and a member may write it in. A text keeps its words with the blanks in
 // them and each value apart, with what wrote it; so where words of an action are expunged that filled one, that blank
 // alone is open again. What an earlier version filled keeps its source. Words that a member wrote in a question or a
-// determination fill none, the claim of a finding not yet published among them: they are `yours_to_fill`, since once
-// expunged where they stand they would still stand here.
+// determination, or that a document holds, fill none, the claim of a finding not yet published and what the act was
+// among them: they are `yours_to_fill`, since once expunged where they stand they would still stand here.
 //
 // Rule: the label. A version carries the label that it needs competent review before filing where it is a starter one,
 // or where it or an earlier version of its template was made, at whatever remove, from a starter one, reviewed or not,
@@ -424,12 +424,12 @@ export type WordsRemoved = "words_removed";
 // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
 export type TemplateUse = "send" | "brief";
 /** The blanks a template or a text may hold, each written `{{name}}`. The first are filled from the record: whom the
- *  action speaks to, by role, body or description; the act judged and its day; the norms, findings and governing laws;
+ *  action speaks to, by role, body or description; the day of the act judged; the norms, findings and governing laws;
  *  the dates it runs under; the venue and how it takes filings; the team's name; and the day of preparing. The rest a
- *  member fills, from `records` on: the records asked for, their period, their form and the most to pay; how an office
- *  knows what the text is about, such as a request's number and day, an agenda item or a docket; what the member has to
- *  say, such as what happened or their reasons; what would put it right; for whom a motion is made and what is at stake
- *  for them; the name and office of whoever signs; and how the team can be reached. */
+ *  member fills: what was done (`act`); and, from `records` on, the records asked for, their period, their form and the
+ *  most to pay; how an office knows what the text is about, such as a request's number and day, an agenda item or a
+ *  docket; what the member has to say, such as what happened or their reasons; what would put it right; for whom a
+ *  motion is made and what is at stake for them; the name and office of whoever signs; and how to reach the team. */
 export type BlankName = TemplateBlank;
 /** Whose a template is: part of the starter set of a profile, which is Civicsmith's own; or a member's. */
 // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
@@ -795,12 +795,17 @@ export type PointedOut = {
   readonly by: "list" | "record" | { readonly proposal: WorkProposalId; readonly machine: boolean };
 };
 /** What the check finds in a sentence, and the words it is of. */
-export type FaultShown = { readonly code: SentenceFault["code"] | "language_unread"; readonly said: string | null };
+export type FaultShown = {
+  readonly code: SentenceFault["code"] | "language_unread" | "document_unread";
+  readonly said: string | null;
+};
 /** One sentence as it is read: its words; how it is stated and what it rests on; what the record does not bear out in
  *  it, or contradicts, by the check a case's account is held to, `null` where it cites something withheld, since it
  *  can't then be checked for this reader, and `language_unread` for one stated as fact in a language that check doesn't
- *  read, English alone being read, where it finds nothing: it is not said to be borne out; what is pointed out; how
- *  that was resolved, and whether that covers every reason there is now (rule: how a sentence stands). */
+ *  read, English alone being read, where it finds nothing: it is not said to be borne out; beside what it finds,
+ *  `document_unread` where a letter cited is of a document whose text isn't read whole, which may hold what is missing;
+ *  what is pointed out; how that was resolved, and whether that covers every reason there is now (rule: how a
+ *  sentence stands). */
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 export type SentenceShown = {
@@ -1472,7 +1477,8 @@ export const stampFor: (
  *  version as a briefing for counsel: why it is not offered for one now, for another kind or use, out of use or
  *  retired, else `null`; its words with the blanks in them, `null` once expunged; and how each blank reads for this
  *  call, those of an action `not_recorded` where there is none; or refuses. A packet pins the version, and has it read
- *  by this at every look, so that it keeps no words of another package. */
+ *  by this at every look, so that it keeps no words of another package. It waits for what another team's finding
+ *  claims. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 export const briefingOf: (
@@ -1481,11 +1487,13 @@ export const briefingOf: (
   template: unknown,
   version: unknown,
   action: ActionId | null,
-) => Outcome<
-  {
-    readonly refusedFor: TemplateRetired | TemplateNotOffered | null;
-    readonly words: string | null;
-    readonly blanks: readonly BlankFilled[];
-  },
-  TemplateUnknown
+) => Promise<
+  Outcome<
+    {
+      readonly refusedFor: TemplateRetired | TemplateNotOffered | null;
+      readonly words: string | null;
+      readonly blanks: readonly BlankFilled[];
+    },
+    TemplateUnknown
+  >
 > = briefingOfImpl;

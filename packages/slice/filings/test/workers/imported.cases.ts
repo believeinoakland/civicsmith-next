@@ -1,8 +1,16 @@
 // Another team's finding that this team accepted: what it claims fills a blank, bears out or contradicts a sentence that
 // cites it, and is disclosed with whose it is.
 import assert from "node:assert/strict";
+import { readBundle } from "@civicsmith/kernel-record";
 import { determine, type FindingAsked } from "@civicsmith/slice-determinations";
-import { acceptImported, importedEdition, importedFindings, importedGaps } from "@civicsmith/slice-import";
+import {
+  acceptImported,
+  expungeImported,
+  importedEdition,
+  importedFindings,
+  importedGaps,
+  registerWrittenOn,
+} from "@civicsmith/slice-import";
 import {
   bringings,
   IMPORT_ARRIVALS_PACKAGE,
@@ -26,8 +34,9 @@ import { passage } from "@civicsmith/world/slice-content";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import { CASE, caseOf, LEASED, Publisher, pack, TEAM } from "@civicsmith/world-imported";
 import { beneathArrivalsOf } from "@civicsmith/world-stances/reevaluating";
-import { beforePreparing, disclosuresFor } from "../../contract.ts";
+import { beforePreparing, briefingOf, disclosuresFor, FILINGS_PACKAGE } from "../../contract.ts";
 import { codes, mark, readBy, stating } from "./cited.ts";
+import { approve, prepare, readAs } from "./saying.ts";
 import { filingsOf, opened, world } from "./world.ts";
 
 const PAGE = { after: null, limit: 200 };
@@ -91,6 +100,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env, { standsBehind: true });
       arrivalsOf(w);
+      value(registerWrittenOn(beneathArrivalsOf(w).within, () => null));
       const its = await oneOfEach(w);
       const asked = await accepted(w);
       const says = (await passage(w, its.document, 0)) as never;
@@ -141,5 +151,32 @@ export const Cases = casesObject({
         [[TEAM, CASE, 1]],
       );
       assert.ok(!JSON.stringify(theirs).includes("We can do without"));
+      const [filings, bo] = [filingsOf(w), await w.as("bo")];
+      const brief = async () =>
+        value(await briefingOf(filings, bo, "TPL-test-commitment-brief", 1, action)).blanks.find(
+          (one) => one.name === "findings",
+        );
+      assert.deepEqual(await brief(), { name: "findings", value: claim, from: [asked.imported] });
+
+      // What the edition claims goes with it, from the blank, the file and what a search reads.
+      const filled = await prepare(w, action, "We found this: {{findings}}.");
+      assert.equal(filled.blanks[0]?.value, claim);
+      const file = await approve(w, filled.text);
+      assert.ok(file.approval.text?.includes(claim));
+      const { items } = await w.done("ann", bringings, PAGE);
+      const [done] = items;
+      const at = done?.state === "done" ? done.edition : assert.fail("no edition");
+      const gone = await w.done("ann", expungeImported, {
+        ...{ at, what: { at: "edition" }, ground: { ground: "unlawful_to_hold" }, reason: "It names a child." },
+      });
+      assert.deepEqual(gone.copiesLeft, []);
+      const now = await readAs(w, filled.text);
+      assert.deepEqual(
+        [now.blanks, now.approvals.map((one) => one.gone)],
+        [[{ name: "findings", value: null, why: "expunged" }], ["expunged"]],
+      );
+      const record = w.holds(FILINGS_PACKAGE).record();
+      assert.ok(!value(readBundle(record, await w.as("ann"), filled.text)).body.includes(claim));
+      assert.deepEqual(await brief(), { name: "findings", value: null, why: "undetermined" });
     },
 });

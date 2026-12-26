@@ -4,8 +4,31 @@ import type { SentenceFault } from "@civicsmith/slice-case-judging";
 import type * as Filings from "@civicsmith/slice-filings";
 import { type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
+/** What the contract has no code of: which part of what was given a refusal is about, told as a fact; and the label of a
+ *  template that isn't Civicsmith's own and began as one of its starter templates, and of a text begun from such a one,
+ *  which their answers tell as `needsReview`. */
+type Told =
+  | "words"
+  | "title"
+  | "notes"
+  | "reason"
+  | "why"
+  | "named"
+  | "of"
+  | "credential"
+  | "looked"
+  | "says"
+  | "stands"
+  | "cites"
+  | "fills"
+  | "sentences"
+  | "signatories"
+  | "signed_account"
+  | "needs_review";
+
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
+  | Told
   | Filings.TemplateUse
   | Filings.TemplateOrigin
   | At<Filings.TemplateReview, "found">
@@ -37,6 +60,8 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   starter:
     "One of Civicsmith's starter templates. It needs competent review before filing, until a lawyer has reviewed it.",
   team: "Your team's own",
+  needs_review:
+    "It began as one of Civicsmith's starter templates. It needs competent review before filing, until a lawyer has reviewed it.",
   no_concerns: "No concerns",
   concerns: "Concerns",
   changes_asked: "Asks for changes",
@@ -79,12 +104,30 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   filing: "A filing",
   communication: "A letter or message",
   language_unread: "Civicsmith can't check a sentence in this language, so nothing says that the record bears it out.",
+  document_unread: "A letter it cites hasn't been read in full, so what is missing here may be in it.",
   asserts_breach: "It says that a rule was broken.",
   states_position: "It states a position of your team's.",
   asks_own_benefit: "It asks for something your own team gains from.",
   names_staff: "It names staff.",
   list: "by a list of phrases",
   record: "by the record",
+
+  words: "Words",
+  title: "Title",
+  notes: "Notes",
+  reason: "Reason",
+  why: "Why it reads so",
+  named: "Who made the review",
+  of: "Their organization",
+  credential: "Their credential",
+  looked: "What was looked at",
+  says: "What the review says",
+  stands: "Why the sentence stands",
+  cites: "What a sentence cites",
+  fills: "What fills a blank",
+  sentences: "Sentences",
+  signatories: "Signatures of partners",
+  signed_account: "Your account of how they signed",
 });
 
 export const filingsBlankFilledFrom = vocabulary<Codes<At<Filings.BlankFilled, "from">>>()({

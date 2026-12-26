@@ -1,12 +1,17 @@
-// What the packages beneath are given of `slice/action-dates`, once it and they have started.
+// What the packages beneath are given of `slice/action-dates`, once it and they have started; and what members did on
+// actions and their dates, as whoever counts the weeks of work reads it.
+import { type ActionPosition, type Actions, actionsChangedAfter } from "@civicsmith/slice-action";
 import {
   type ActionDates,
   actionDeadlines,
   actionReader,
+  type DatesPosition,
+  datesChangedAfter,
   markableActions,
   outwardActs,
 } from "@civicsmith/slice-action-dates";
 import { type Checking, registerOutwardActs } from "@civicsmith/slice-case-checks";
+import type { RowsWorked } from "@civicsmith/slice-network";
 import { registerActionReader, type Steps } from "@civicsmith/slice-steps";
 import { registerMarkable, type Watches } from "@civicsmith/slice-watches";
 import { type Calendar, registerLiveDeadlines } from "@civicsmith/substrate-calendar";
@@ -31,3 +36,26 @@ export const datesReaders = (dates: ActionDates, { steps, calendar, checks, watc
     // canon:yjtmcf — Watch mark
     () => registerMarkable(watches, "action", markableActions(dates)),
   ] as const;
+
+/** What members did on actions, their letters among it: each entry of that feed is a member's own act. A line outlives
+ *  the action, so it is named by its place in the feed and says nothing of which action it was. */
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+export const actionsWorked =
+  (actions: Actions): RowsWorked =>
+  (after, limit) =>
+    actionsChangedAfter(actions, after as ActionPosition | null, limit).changes.map(({ at, position, project }) => ({
+      position,
+      row: `action/${position}`,
+      project,
+      at,
+      byMember: true,
+    }));
+
+/** What was done to the dates of actions, named as what is done on the actions is. That one passed is nobody's act. */
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+export const datesWorked =
+  (dates: ActionDates): RowsWorked =>
+  (after, limit) =>
+    datesChangedAfter(dates, after as DatesPosition | null, limit).changes.map(
+      ({ at, byMember, position, project }) => ({ position, row: `date/${position}`, project, at, byMember }),
+    );

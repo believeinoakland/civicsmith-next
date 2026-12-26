@@ -104,12 +104,12 @@ export const OUTGOING_VERSION = table(
   ],
   { key: ["outgoing", "version"], bundleColumn: "outgoing" },
 );
-/** A blank of a version that was filled: from what (`BlankFilled`), and the acts of the action whose words it holds. Its
- *  value is a slot of the version's act. */
+/** A blank of a version that was filled: from what (`BlankFilled`), the acts of the action whose words it holds, and the
+ *  documents by which what it was read from is known. Its value is a slot of the version's act. */
 export const FILL = table(
   "fill",
   (t) => [
-    sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, version INTEGER NOT NULL, blank TEXT NOT NULL, source TEXT NOT NULL, acts TEXT NOT NULL, UNIQUE (outgoing, version, blank))`,
+    sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, version INTEGER NOT NULL, blank TEXT NOT NULL, source TEXT NOT NULL, acts TEXT NOT NULL, through TEXT NOT NULL, UNIQUE (outgoing, version, blank))`,
   ],
   { key: ["outgoing", "version", "blank"], bundleColumn: "outgoing" },
 );
@@ -195,8 +195,8 @@ export const FEED = table(
   { mode: "mutable", key: ["removal"], derivedFrom: ["removal"] },
 );
 /** What each slot of a text was drawn from, while its words are held: `act`, an act of the action whose words it holds;
- *  `edition`, the edition of another team's case whose publisher it names; `thing`, what an exhibit is a piece of, what a
- *  blank was read from, or what holds a signature. */
+ *  `edition`, the edition of another team's case whose publisher it names; `claim`, one of which it holds what a finding
+ *  claims; `thing`, what an exhibit is a piece of, what a blank was read from and the documents that is known by, or what holds a signature. */
 export const DRAWN = table(
   "drawn",
   (t) => [

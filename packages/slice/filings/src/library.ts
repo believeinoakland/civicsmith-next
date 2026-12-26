@@ -45,6 +45,19 @@ export type For =
   | { readonly use: "send"; readonly kind: ActionKind; readonly purpose: C.TextPurpose["for"] }
   | { readonly use: "brief"; readonly kind: ActionKind | null };
 
+/** Where a template stands in the list, part by part: by its kind, then its title, those without one last, then its
+ *  name. */
+export const placeOf = ({ kind, title, template }: Template): readonly string[] => [
+  kind,
+  title === null ? "1" : "0",
+  titleKey(title ?? ""),
+  template,
+];
+export function comesAfter(one: readonly string[], other: readonly string[]): boolean {
+  const at = one.findIndex((part, i) => part !== other[i]);
+  return at >= 0 && (one[at] ?? "") > (other[at] ?? "");
+}
+
 /** The library as it stands while one call reads it: made anew in each call, and once more in a transaction. The rows are
  *  read at each asking, the profiles once. */
 export class Library {
@@ -91,18 +104,9 @@ export class Library {
       ...templatesHeld(this.state).map((held) => this.ofTeam(held)),
       ...[...this.starters.values()].map(Library.ofProfile),
     ];
-    const keyOf = ({ kind, title, template }: Template): readonly string[] => [
-      kind,
-      title === null ? "1" : "0",
-      titleKey(title ?? ""),
-      template,
-    ];
-    const keyed = all.map((one) => ({ one, key: keyOf(one) }));
-    return keyed
-      .sort((a, b) => {
-        const at = a.key.findIndex((part, i) => part !== b.key[i]);
-        return at < 0 ? 0 : (a.key[at] ?? "") < (b.key[at] ?? "") ? -1 : 1;
-      })
+    return all
+      .map((one) => ({ one, place: placeOf(one) }))
+      .sort((a, b) => (comesAfter(a.place, b.place) ? 1 : -1))
       .map(({ one }) => one);
   }
   /** One version, by its template's name and its number. */
@@ -182,14 +186,16 @@ export class Library {
     if (from.digest !== null) return true;
     return this.version(from.template, from.version)?.version.held?.starterBorn === true;
   }
-  /** Whether another template in use, of a kind, has a title. */
-  hasTitle(kind: string, title: string): boolean {
-    return this.all().some(
-      (one) =>
-        one.kind === kind &&
-        one.held?.state !== "retired" &&
-        one.title !== null &&
-        titleKey(one.title) === titleKey(title),
+  /** The template in use, of a kind, that has a title, `null` for none. */
+  titled(kind: string, title: string): Template | null {
+    return (
+      this.all().find(
+        (one) =>
+          one.kind === kind &&
+          one.held?.state !== "retired" &&
+          one.title !== null &&
+          titleKey(one.title) === titleKey(title),
+      ) ?? null
     );
   }
 }

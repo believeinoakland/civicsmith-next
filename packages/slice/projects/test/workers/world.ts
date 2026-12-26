@@ -310,7 +310,15 @@ const networkOf = starter("slice-network", (w) => {
       record: w.holds(NETWORK_PACKAGE).record(),
       projector: value(openProjector(w.recordKernel, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
       worked: {
-        ...{ steps: none, drafts: () => none, understanding: none, aspirations: none, cures: none },
+        ...{
+          steps: none,
+          drafts: () => none,
+          understanding: none,
+          aspirations: none,
+          cures: none,
+          actions: none,
+          dates: none,
+        },
         preparations: () => ({ evidence: () => [], checks: () => [], prepared: () => [] }),
       },
       publication: publicationOf(w),

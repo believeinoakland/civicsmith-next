@@ -1,6 +1,6 @@
 // What each thing that a sentence cites holds, as a call may see it, and the one check of sentences against it. The
 // check is `slice/case-judging`'s, by which a case's account is held to its evidence, and there is no second one.
-import { passageText } from "@civicsmith/intake-text";
+import { passageParts } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type EntryShown, entryOf } from "@civicsmith/slice-action";
 import { type CaseDocument, caseEvidence, type Evidence } from "@civicsmith/slice-case-document";
@@ -51,13 +51,24 @@ function inDocument(document: CaseDocument | null, finding: string): readonly Ev
 class Reading {
   private readonly eyes: Eyes;
   private readonly state: State;
+  /** Whether the text of a document asked for is not read, or not all of it. */
+  unread = false;
   constructor(eyes: Eyes) {
     this.eyes = eyes;
     this.state = eyes.state;
   }
+  /** What a read gives the call, and that it is withheld where the call alone is given none. */
+  private given<T>(read: (ctx: Eyes["ctx"]) => { readonly ok: true; readonly value: T } | { readonly ok: false }) {
+    const mine = read(this.eyes.ctx);
+    if (mine.ok) return mine.value;
+    if (read(this.state.given.whole()).ok) this.eyes.withheld = true;
+    return null;
+  }
+  private entity(id: Id<string>) {
+    return this.given((ctx) => entityOf(this.state.given.entities, ctx, id));
+  }
   private labelOf(entity: Id<string> | null): string | null {
-    const held = entity === null ? null : entityOf(this.state.given.entities, this.eyes.ctx, entity);
-    return held?.ok === true ? held.value.label : null;
+    return entity === null ? null : (this.entity(entity)?.label ?? null);
   }
 
   async finding(rests: RestsOnHeld): Promise<readonly Evidence[]> {
@@ -79,8 +90,7 @@ class Reading {
     return [claiming(this.question(finding)?.words ?? null, account.claim), ...legs];
   }
   private question(id: Id<string>) {
-    const held = questionOf(this.state.given.inquiries, this.eyes.ctx, id);
-    return held.ok ? held.value : null;
+    return this.given((ctx) => questionOf(this.state.given.inquiries, ctx, id));
   }
   /** What a leg of such a finding holds. */
   private async leg(target: NonNullable<ReturnType<typeof accountOf>>["legs"][number]["target"]) {
@@ -104,8 +114,8 @@ class Reading {
     }
     if (target.kind === "standard") {
       if (!eyes.sees(target.norm)) return null;
-      const held = normOf(state.given.norms, eyes.ctx, target.norm);
-      return held.ok ? evidence([held.value.citation, target.portion]) : null;
+      const held = this.given((ctx) => normOf(state.given.norms, ctx, target.norm));
+      return held === null ? null : evidence([held.citation, target.portion]);
     }
     if (target.kind === "derived_connection")
       return evidence([this.labelOf(target.from), this.labelOf(target.to), target.asOf]);
@@ -120,21 +130,20 @@ class Reading {
    *  found by each norm. */
   async determination(id: string): Promise<readonly Evidence[]> {
     const { eyes, state } = this;
-    const { entities, time } = state.given;
     const beneath = (determinationWhole(state, id)?.rests ?? []).flatMap((one) =>
       one.from === "accepted" ? [one.finding] : [],
     );
     const account = await accountOfDetermination(eyes, id, await claimsImported(eyes, beneath));
     if (account === null) return [];
     const { act, norms, cause } = account.held;
-    const event = act.event === null ? null : eventOf(time, eyes.ctx, act.event);
-    const office = entityOf(entities, eyes.ctx, act.office);
+    const event = act.event === null ? null : this.given((ctx) => eventOf(state.given.time, ctx, act.event));
+    const office = this.entity(act.office);
     return [
       evidence(
         [
           ...account.points.map((one) => one.says),
-          event?.ok === true ? dayOf(dateGiven(event.value)) : null,
-          ...(office.ok ? [office.value.label, ...office.value.aliases] : []),
+          event === null ? null : dayOf(dateGiven(event)),
+          ...(office === null ? [] : [office.label, ...office.aliases]),
           ...act.actors.map(({ entity }) => this.labelOf(String(entity) as Id<string>)),
           cause?.says.words,
         ],
@@ -144,59 +153,78 @@ class Reading {
     ];
   }
 
-  /** An entry of the team's correspondence: when it was, what was noted of it, and the words of the document it is. */
-  entry(entry: EntryShown): readonly Evidence[] {
-    const { note, receipt, saidBy, decided, fee } = entry;
-    const other = saidBy !== null && typeof saidBy === "object" && "other" in saidBy ? [saidBy.other] : [];
-    if (other.includes(null)) this.eyes.withheld = true;
+  /** An entry of the team's correspondence that stands: when it was, what was noted of it, and the words of the document
+   *  it is. What was removed of it for good is in nothing; what is kept from the call is withheld from the check too. */
+  entry(id: string): readonly Evidence[] | null {
+    const { actions, whole } = this.state.given;
+    const mine = entryOf(actions, this.eyes.ctx, id);
+    if (!mine.ok || !mine.value.stands) return null;
+    const all = entryOf(actions, whole(), id);
+    const kept = all.ok ? noted(all.value) : [];
+    const says = noted(mine.value);
+    const speaker = all.ok ? saidByOf(all.value) : [];
+    if (says.some((one, at) => one === null && (kept[at] ?? null) !== null)) this.eyes.withheld = true;
+    if (saidByOf(mine.value).some((one, at) => one === null && (speaker[at] ?? null) !== null))
+      this.eyes.withheld = true;
+    const { held, receipt } = mine.value;
     return [
       evidence([
-        ...[entry.at, receipt?.at].map((at) => dayOf(typeof at === "string" ? { value: at } : (at ?? null))),
-        ...[entry.by, note?.words, receipt?.means, receipt?.on, decided?.officeSays, decided?.exemptions],
-        ...(fee === null ? [] : [`${fee.amount} ${fee.currency}`, fee.basis]),
-        ...other.map((one) => this.labelOf(one)),
-        ...[entry.held, receipt?.held].flatMap((held) => this.holding(held ?? null)),
+        ...says,
+        ...saidByOf(mine.value).map((one) => this.labelOf(one)),
+        ...[held, receipt?.held].flatMap((one) => this.holding(one ?? null)),
       ]),
     ];
   }
-  private holding(held: EntryShown["held"]): readonly (string | null)[] {
-    if (held === null) return [];
-    if ("account" in held) return [held.account.words];
+  private holding(held: EntryShown["held"]): readonly string[] {
+    if (held === null || "account" in held) return [];
     if (held.document === null || !this.eyes.sees(held.document)) {
       this.eyes.withheld = true;
       return [];
     }
     const { texts } = this.state.given;
-    const read = passageText(texts, this.eyes.ctx, held.document, { kind: "document", ref: "document" });
-    return read.ok ? read.value.parts.map((one) => one.text) : [];
+    const read = passageParts(texts, this.eyes.ctx, held.document, { kind: "document", ref: "document" });
+    if (!read.ok || read.value.read !== "whole") this.unread = true;
+    return read.ok ? [...read.value].map((one) => one.text) : [];
   }
+}
+const saidByOf = ({ saidBy }: EntryShown): readonly (Id<string> | null)[] =>
+  saidBy !== null && typeof saidBy === "object" && "other" in saidBy ? [saidBy.other] : [];
+/** All that an entry says itself, each part in its place, so that what one call is shown can be laid beside the whole:
+ *  its days, its words, its fee and the accounts that hold it. */
+function noted(entry: EntryShown): readonly (string | null)[] {
+  const { at, by, note, receipt, decided, fee, held } = entry;
+  const day = (when: EntryShown["at"] | null) => dayOf(typeof when === "string" ? { value: when } : when);
+  const account = (one: EntryShown["held"]) => (one !== null && "account" in one ? one.account.words : null);
+  return [
+    ...[day(at), by, note?.words, day(receipt?.at ?? null), receipt?.means, receipt?.on],
+    ...[decided?.officeSays, decided?.exemptions, fee && `${fee.amount} ${fee.currency}`, fee?.basis],
+    ...[account(held), account(receipt?.held ?? null)],
+  ].map((one) => one ?? null);
 }
 
 type Cited = MarkHeld["cites"][number];
 /** What one cite holds for a call; `null` for one that stands no more, which bears out nothing. `whole` is whether the
- *  call may see all of what it holds. */
-type Holds = { readonly parts: readonly Evidence[] | null; readonly whole: boolean };
+ *  call may see all of what it holds, and `unread` whether some of its document's text isn't read. */
+type Holds = { readonly parts: readonly Evidence[] | null; readonly whole: boolean; readonly unread: boolean };
 async function holdsOf(eyes: Eyes, { on: cite, thing }: Cited): Promise<Holds> {
   const { state, ctx } = eyes;
-  const { actions, determinations } = state.given;
   // Eyes of its own, since what is withheld beneath one cite says nothing of another.
   const own = eyes.action === null ? Eyes.onTemplates(state, ctx) : Eyes.on(state, ctx, eyes.action.action);
-  if (own === null || !citeSeen(own, { on: cite, thing })) return { parts: [], whole: false };
+  if (own === null || !citeSeen(own, { on: cite, thing })) return { parts: [], whole: false, unread: false };
   const reading = new Reading(own);
   const read = async (): Promise<readonly Evidence[] | null> => {
     if ("finding" in cite) {
-      const { rests, because } = findingStands(determinations, cite.finding);
+      const { rests, because } = findingStands(state.given.determinations, cite.finding);
       return because.length > 0 ? null : reading.finding(rests);
     }
     if ("determination" in cite) {
       if (determinationWhole(state, cite.determination)?.standing.is !== "live") return null;
       return reading.determination(cite.determination);
     }
-    const entry = entryOf(actions, ctx, cite.entry);
-    return entry.ok && entry.value.stands && !entry.value.expunged ? reading.entry(entry.value) : null;
+    return reading.entry(cite.entry);
   };
   const parts = await read();
-  return { parts, whole: !own.withheld };
+  return { parts, whole: !own.withheld, unread: reading.unread };
 }
 
 /** The names any sentence may use, whatever it cites: the team's, those of whom the action speaks to, its partners' and
@@ -232,7 +260,8 @@ const keyOf = ({ on }: Cited): string => JSON.stringify(on);
 const NEITHER = evidence([], { determined: ["unclear"] });
 
 /** The one check of sentences against what they cite: a text's and a member's own words go through it alike. It waits, so
- *  whoever writes on it asks `citesStand` in the transaction. */
+ *  whoever writes on it asks `citesStand` in the transaction. `unreadIn` says of which sentences in a language it doesn't
+ *  read that is told: of statements of fact, or of every one. */
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 // canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
@@ -240,6 +269,7 @@ export async function checked(
   eyes: Eyes,
   sentences: readonly SentenceAsked[],
   language: string,
+  { unreadIn }: { readonly unreadIn: "facts" | "all" } = { unreadIn: "facts" },
 ): Promise<readonly SentenceChecked[]> {
   const cites = new Map(sentences.flatMap((one) => one.cites.map((cite) => [keyOf(cite), cite] as const)));
   const holds = new Map(
@@ -266,10 +296,15 @@ export async function checked(
   const departs = checkSentences(again, against).filter((one) => one.code === "sentence_contradicted");
   return sentences.map((one, at) => {
     const mine = [...faults, ...departs].filter(({ sentence }) => sentence === at).map(told);
-    const found = [...new Map(mine.map((each) => [JSON.stringify(each), each] as const)).values()];
-    const unread = found.length === 0 && one.as === "fact" && primaryOf(language) !== "en";
+    const found: C.FaultShown[] = [...new Map(mine.map((each) => [JSON.stringify(each), each] as const)).values()];
+    const asked = unreadIn === "all" || one.as === "fact";
+    if (found.length === 0 && asked && primaryOf(language) !== "en")
+      found.push({ code: "language_unread", said: null });
+    // What is borne out by what was read stays so: what wasn't may only hold what is missing.
+    else if (found.length > 0 && one.cites.some((cite) => holds.get(keyOf(cite))?.unread === true))
+      found.push({ code: "document_unread", said: null });
     return {
-      faults: unread ? [{ code: "language_unread", said: null }] : found,
+      faults: found,
       whole: one.cites.every((cite) => holds.get(keyOf(cite))?.whole === true),
     };
   });
