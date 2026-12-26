@@ -11,16 +11,17 @@ import {
   breachStands,
   type DeterminationHeld,
   determinationOf,
+  determine,
   type FindingAsked,
   type FindingRefused,
   judgeFinding,
+  type RowAsked,
   readDetermination,
 } from "../../contract.ts";
-import type { RowKept } from "../../src/kept.ts";
 import { determinationKept } from "../../src/kept.ts";
 import { State } from "../../src/state.ts";
 import { seenHolds, seenOf } from "../../src/stirred.ts";
-import { adopts, day, determined, entity, event, finding, norm, placed } from "./support.ts";
+import { adopts, day, determined, entity, event, finding, norm, placed, stating } from "./support.ts";
 import { determinationsOf, preparedOf, world } from "./world.ts";
 
 const held = async (w: World, id: string, who: Who = "ann"): Promise<DeterminationHeld> =>
@@ -82,7 +83,7 @@ export const Cases = casesObject({
       event: act,
       office,
       findings: [of],
-      norms: [{ norm: its.norm, outcome: "noncompliant" }],
+      norms: [{ ...its, outcome: "noncompliant" }],
     });
     assert.deepEqual([await stands(w, id), breach(w, id)], ["live", "live"]);
     now = { is: "undetermined" };
@@ -122,7 +123,7 @@ export const Cases = casesObject({
       event: act,
       office,
       findings: [asked],
-      norms: [{ norm: its.norm, outcome: "noncompliant" }],
+      norms: [{ ...its, outcome: "noncompliant" }],
     });
     const before = await w.done("ann", readDetermination, { determination: id });
     assert.deepEqual([before.determination.stirred, before.determination.withheld], [[], false]);
@@ -143,8 +144,8 @@ export const Cases = casesObject({
     const { office, its, withdraw, act, found } = await begun(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
     const states = { event: act, office, findings: [asked] };
-    const broke = await determined(w, { ...states, norms: [{ norm: its.norm, outcome: "noncompliant" }] });
-    const kept = await determined(w, { ...states, norms: [{ norm: its.norm, outcome: "compliant" }] });
+    const broke = await determined(w, { ...states, norms: [{ ...its, outcome: "noncompliant" }] });
+    const kept = await determined(w, { ...states, norms: [{ ...its, outcome: "compliant" }] });
     assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["live", "live"]);
     assert.equal(breach(w, kept), "no_breach");
     await withdraw();
@@ -165,19 +166,18 @@ export const Cases = casesObject({
       const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
       const read = async (date: unknown) => {
         const on = await event(w, date as never);
-        const id = await determined(w, {
-          event: on,
-          office,
-          findings: [asked],
-          norms: [{ norm: its.norm, outcome: "unclear" }],
-        });
+        const states = { event: on, office, findings: [asked], norms: [{ ...its, outcome: "unclear" }] } as const;
+        const args = { project: TIPS, ...(await stating(w, states)) };
+        const made = await w.ask("ann", determine, args);
+        if (!made.ok) return [made.code];
+        const id = made.value.determination;
         const [one] = (await held(w, id)).norms;
         return [one?.inForce.answer, one?.binds.answer, Object.keys(one?.inForce.reason ?? {})[0], await stands(w, id)];
       };
       const span = (written: string) => ({ ...day(written), precision: "edtf" });
       assert.deepEqual(await read(day("2024-06-15")), ["in_force", "binds", "covered", "live"]);
-      assert.deepEqual(await read(day("2024-06-14")), ["not_in_force", "benchmark", "excludedBy", "norm_moved"]);
-      assert.deepEqual((await read(span("2024-05"))).slice(0, 2), ["not_in_force", "benchmark"]);
+      assert.deepEqual(await read(day("2024-06-14")), ["norm_not_in_force"]);
+      assert.deepEqual(await read(span("2024-05")), ["norm_not_in_force"]);
       assert.deepEqual((await read(span("2024-06"))).slice(0, 2), ["undetermined", "undetermined"]);
       assert.deepEqual(await read(null), ["undetermined", "undetermined", "eventUndated", "live"]);
     },
@@ -187,7 +187,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { office, its, act, found } = await begun(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-    const norms = [{ norm: its.norm, outcome: "noncompliant" }] as const;
+    const norms = [{ ...its, outcome: "noncompliant" }] as const;
     const id = await determined(w, { event: act, office, findings: [asked], norms });
     await placed(w, act, day("2024-06-04"));
     const { determination } = await w.done("ann", readDetermination, { determination: id });
@@ -213,14 +213,18 @@ export const Cases = casesObject({
     const did = await passage(w, document);
     await limit(w, document, [DUES]);
     const requires = await passage(w, its.document);
-    const row = (reading: RowKept["reading"], piece: typeof did): RowKept =>
-      ({ requires, did: { piece }, reading, noted: false }) as never;
+    const row = (reading: RowAsked["reading"], piece: typeof did): RowAsked => ({
+      requires,
+      did: { piece },
+      reading,
+      note: null,
+    });
     const rows = [row("diverges", did), row("aligns", requires)];
     const id = await determined(w, {
       event: act,
       office,
       findings: [asked],
-      norms: [{ norm: its.norm, outcome: "noncompliant", rows }],
+      norms: [{ ...its, outcome: "noncompliant", rows }],
     });
     const readings = async (who: Who) => {
       const read = await held(w, id, who);
@@ -238,7 +242,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { office, its, withdraw, act, found } = await begun(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-    const norms = [{ norm: its.norm, outcome: "compliant" }] as const;
+    const norms = [{ ...its, outcome: "compliant" }] as const;
     const id = await determined(w, { event: act, office, findings: [asked], norms });
     const own = State.of(determinationsOf(w));
     const kept = determinationKept(own, id);

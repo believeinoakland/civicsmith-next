@@ -1,9 +1,12 @@
 // A cure as it is read, and whether it stands. A cure is seen by who sees both its determinations, and to any other it
 // is as none.
 import { compare } from "@civicsmith/found-civil-time";
+import type { Transaction } from "@civicsmith/kernel-store";
 import { eventDateHeld } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { EFFECTS, type EffectOf } from "./effects.ts";
 import { cureSeen, type Eyes, type Showing } from "./eyes.ts";
+import { tell } from "./feed.ts";
 import type { CuresShown } from "./forms.ts";
 import {
   type CureKept,
@@ -52,6 +55,21 @@ export function cureStands(state: State, cure: CureKept): boolean {
   if (newest === undefined || standingOf(state, newest).is !== "live") return false;
   const complies = newest.norms.some((one) => one.outcome === "compliant" && sameNorm(one, cure));
   return complies && !isBefore(state, newest.event, keptAt(state, cure.breach).event);
+}
+
+/** Reads which cures by a line stand, before an act that may change that, and returns what tells the breach of each
+ *  that stands otherwise once the act is written. */
+export function watchCuresBy(state: State, line: string, did: EffectOf): (tx: Transaction) => void {
+  if (!EFFECTS[did].ofCured) return () => {};
+  const linked = () => lineOf(state, line).flatMap(({ determination }) => curesLinkedBy(state, determination));
+  const stood = new Map(linked().map((cure) => [cure.cure, cureStands(state, cure)]));
+  return (tx) => {
+    for (const cure of linked()) {
+      if (cureStands(state, cure) === stood.get(cure.cure)) continue;
+      const { breach } = readUnder(state, cure);
+      tell(state, tx, { determination: breach, project: keptAt(state, breach).project }, "cure_moved");
+    }
+  };
 }
 
 /** A cure as a call that sees it is told it; `eyes` are those on the breach's project. */

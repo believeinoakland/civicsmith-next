@@ -171,6 +171,14 @@ import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { EventId, EventUnknown, Participant, Time } from "@civicsmith/substrate-time";
 import { DETERMINATIONS_TEAM_TEXTS as TEAM_TEXTS, DETERMINATIONS_TYPES as TYPES } from "./src/bundles.ts";
 import {
+  setComparisonAside as asideOp,
+  askForComparison as askOp,
+  comparisonFrom as fromOp,
+  openComparisons as openOp,
+  proposeComparison as proposeOp,
+  COMPARISON_WORK as WORK,
+} from "./src/comparing.ts";
+import {
   CONSEQUENCE_ID as consequenceId,
   DETERMINATION_ID as determinationId,
   DETERMINATIONS_MAX as MAX,
@@ -178,6 +186,7 @@ import {
   DETERMINATIONS_PAGE_MAX as PAGE_MAX,
   DETERMINATIONS_TEXT_MAX as TEXT_MAX,
 } from "./src/declare.ts";
+import { determine as determineOp, reevaluate as reevaluateOp, supersede as supersedeOp } from "./src/determining.ts";
 import {
   breachStands as breach,
   figureNow as figure,
@@ -651,12 +660,12 @@ export type DeterminationRefused =
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
 // canon:6yerxn — A member takes every act that commits the team
-export declare const determine: Op<
+export const determine: Op<
   DeterminationAsked,
   { readonly determination: DeterminationId },
   ActRefused | DeterminationRefused,
   "authored"
->;
+> = determineOp;
 
 /** No determination has the id, or the call may not see it; the two answer alike. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -671,12 +680,12 @@ export type DeterminationSuperseded = "determination_superseded";
  *  What becomes of the harm and the cures of a breach is in the rule: where a breach is read. Rung: reasoned. */
 // canon:cyhzyr — Matter
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const supersede: Op<
+export const supersede: Op<
   { readonly determination: string; readonly by: Omit<DeterminationAsked, "project">; readonly reason: Wording },
   { readonly determination: DeterminationId },
   ActRefused | DeterminationUnknown | DeterminationSuperseded | ActDiffers | DeterminationRefused,
   "authored"
->;
+> = supersedeOp;
 /** The new determination judges another event or another office. It is made on its own. */
 export type ActDiffers = "act_differs";
 
@@ -700,7 +709,7 @@ export type DeterminationMoved = "determination_moved";
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
-export declare const reevaluate: Op<
+export const reevaluate: Op<
   {
     readonly determination: string;
     readonly seen: string;
@@ -717,7 +726,7 @@ export declare const reevaluate: Op<
   | NormRefused
   | TooMany,
   "authored"
->;
+> = reevaluateOp;
 
 // ---- how it stands, and reading it ----
 
@@ -842,6 +851,12 @@ export type ComparisonProposal = {
   readonly norms: readonly Pick<NormAsked, "norm" | "portion" | "rows">[];
   readonly unanswered: readonly string[];
 };
+/** The same as it is read, each row as a determination's reads (`Row`). */
+export type ComparisonShown = Omit<ComparisonProposal, "norms"> & {
+  readonly norms: readonly (Pick<NormAsked, "norm" | "portion"> & {
+    readonly rows: readonly (Omit<RowAsked, "reading"> & Pick<Row, "reading">)[];
+  })[];
+};
 /** What a comparison is asked for. */
 type ComparisonAsked = {
   readonly project: string;
@@ -853,18 +868,18 @@ type ComparisonAsked = {
  *  the member's own. */
 // canon:n6hchy — Reaching a determination: a machine comparison, a member's outcome per norm
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const COMPARISON_WORK: WorkKind<ComparisonAsked, ComparisonProposal>;
+export const COMPARISON_WORK: WorkKind<ComparisonAsked, ComparisonProposal> = WORK;
 /** Why the act or a norm a comparison is of is refused. */
 type ComparedRefused = EventUnknown | EntityUnknown | NotAnOffice | NormUnknown | PortionUnknown | TooMany;
 /** Takes a project the member has joined, an act and the norms, and asks for a comparison: the request goes to the
  *  member, who may do it or hand it to the assistant by starting a run. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const askForComparison: Op<
+export const askForComparison: Op<
   ComparisonAsked,
   { readonly request: string },
   ActRefused | ComparedRefused | ForeignCode,
   "authored"
->;
+> = askOp;
 /** Takes a comparison and holds it apart, labeled the machine's where the assistant sent it. It is no determination,
  *  and a row against a norm that does not bind reads `below_benchmark` here as everywhere. Admitted to a member's
  *  session and to the assistant. */
@@ -872,7 +887,7 @@ export declare const askForComparison: Op<
 // canon:dwfzth — A machine comparison of an act against a norm never yields a breach, a verdict or a determination
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const proposeComparison: Op<
+export const proposeComparison: Op<
   Proposed<ComparisonProposal>,
   ProposalHeld,
   | ArgumentsMalformed
@@ -884,27 +899,27 @@ export declare const proposeComparison: Op<
   | DenominatorMissing
   | TextMalformed,
   "propose"
->;
+> = proposeOp;
 /** Answers the comparisons no member has drawn on or set aside that name nothing the call may not see. */
 // canon:3c03sk — Proposal
-export declare const openComparisons: Op<
+export const openComparisons: Op<
   OpenProposalsAsked,
-  readonly OpenProposal<ComparisonProposal>[],
+  readonly OpenProposal<ComparisonShown>[],
   ArgumentsMalformed,
   "look"
->;
+> = openOp;
 /** The comparison is not held, was set aside or drawn on already, is of another project, event or office than the
  *  determination, or names something the call may not see; all alike. */
 export type ComparisonUnknown = "comparison_unknown";
 /** Takes a comparison and why, or `null`, and sets it aside for good. A determination takes one up by naming it, and
  *  the record keeps which. Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const setComparisonAside: Op<
+export const setComparisonAside: Op<
   SettingAside,
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | ComparisonUnknown,
   "authored"
->;
+> = asideOp;
 /** The question was not opened from a conflict in the record that the call may see both sides of. */
 export type NotAContradiction = "not_a_contradiction";
 /** Takes a question opened from a conflict, and which of its two sides the member says states the standard, and answers
@@ -912,12 +927,12 @@ export type NotAContradiction = "not_a_contradiction";
  *  its source and date. The side is the member's to name. It answers no cause and no outcome. */
 // canon:537qee — Obligation against act is routed to the determination
 // canon:nh6ewp — The published form of an obligation-against-act finding
-export declare const comparisonFrom: Op<
+export const comparisonFrom: Op<
   { readonly question: string; readonly standard: SideName },
   { readonly requires: SideShown; readonly did: SideShown },
   ArgumentsMalformed | NotAContradiction,
   "look"
->;
+> = fromOp;
 
 // ---- what a breach did ----
 

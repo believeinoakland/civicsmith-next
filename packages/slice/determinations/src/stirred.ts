@@ -70,7 +70,7 @@ export function piecesShown(showing: Showing, about: string, look: string): bool
   return told.length > 0;
 }
 /** The figures that a record names, each with what stood of it at the latest look. */
-const figuresOf = (state: State, about: string) =>
+export const figuresOf = (state: State, about: string) =>
   (stoodOf(state, about)?.pins ?? [])
     .filter(({ what }) => what === "figure")
     .map(({ name, pin }) => ({

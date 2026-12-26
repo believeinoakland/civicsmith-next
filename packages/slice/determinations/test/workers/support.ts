@@ -1,26 +1,23 @@
 // What the cases do again and again: an event, a norm that binds an office, a published finding; and a determination,
-// as an act of a member's records it.
+// as a member states one.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { attest, chooseGoverning, holdEvent, readEvent } from "@civicsmith/substrate-time";
-import { TIPS, value, type Who, type World } from "@civicsmith/world";
+import { TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
-import { paragraph } from "@civicsmith/world/slice-content";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
-import type { FindingAsked, NormOutcome, NormShown } from "../../contract.ts";
-import { acting, makeDetermination } from "../../src/acts.ts";
-import { type Eyes, eyesOn } from "../../src/eyes.ts";
-import { judgeFinding } from "../../src/findings.ts";
-import type { FindingJudged } from "../../src/forms.ts";
-import { type DeterminationKept, determinationKept, type RowKept } from "../../src/kept.ts";
-import { stoodNow } from "../../src/standing.ts";
-import { State } from "../../src/state.ts";
-import { accept } from "../../src/values.ts";
-import type { Slot, Text } from "../../src/words.ts";
-import { determinationsOf } from "./world.ts";
+import {
+  type DeterminationAsked,
+  determine,
+  type FindingAsked,
+  type NormAsked,
+  type RowAsked,
+  supersede,
+} from "../../contract.ts";
 
 /** The zone of the world's team. */
 export const ZONE = "America/Halifax";
@@ -99,61 +96,42 @@ export async function finding(w: World, words = "Was the lease put to a vote?") 
 }
 export { entity };
 
-/** What a determination is made of here. */
+type Asked = Omit<DeterminationAsked, "project">;
+/** What a determination is made of here: each norm shown by one row of its own document beside what shows the act, and an
+ *  unclear one leaving a question open, where nothing else is said. */
 export type Stating = {
   readonly event: string;
   readonly office: string;
   readonly findings: readonly FindingAsked[];
-  readonly norms: readonly {
-    readonly norm: string;
-    readonly outcome: NormOutcome;
-    readonly rows?: readonly RowKept[];
-  }[];
-  readonly inPlaceOf?: string;
+  readonly norms: readonly (Pick<NormAsked, "norm" | "outcome"> & {
+    readonly document: string;
+    readonly rows?: readonly RowAsked[];
+  })[];
 };
-/** Records what a determination states as a member's act does, judging nothing: whether it may be made is `determine`'s
- *  to say. */
-export async function determined(w: World, stating: Stating, who: Who = "ann"): Promise<string> {
-  const state = State.of(determinationsOf(w));
-  const ctx = await w.as(who);
-  const judged: FindingJudged[] = [];
-  for (const asked of stating.findings) judged.push(value(await judgeFinding(state, ctx, TIPS, asked)));
-  const stated = {
-    project: TIPS,
-    event: stating.event,
-    office: stating.office,
-    shownBy: [],
-    norms: stating.norms.map((one, place) => ({
-      place,
-      norm: one.norm,
-      portion: null as NormShown["portion"],
-      outcome: one.outcome,
-      rows: one.rows ?? [],
-      questions: [],
-    })),
-    causeShownBy: null,
-    comparison: null,
-  } as unknown as DeterminationKept;
-  const texts = new Map<Slot, Text>(
-    stating.inPlaceOf === undefined ? [] : [["reason", { words: "Anew.", drafted: null }]],
-  );
-  const made = await acting(
-    state,
-    ctx,
-    () => accept(eyesOn(state, ctx, TIPS) as Eyes),
-    async () => accept(null),
-    (tx, eyes) => {
-      const rests = judged.map(({ named, pin }) => ({ ...named, pin }));
-      const inPlaceOf = stating.inPlaceOf === undefined ? null : determinationKept(state, stating.inPlaceOf);
-      return accept(
-        makeDetermination(state, tx, eyes, stated, {
-          texts,
-          rests,
-          stood: stoodNow(state, tx, stated, rests),
-          inPlaceOf,
-        }),
-      );
-    },
-  );
-  return value(made);
+export async function stating(w: World, { event, office, findings, norms }: Stating): Promise<Asked> {
+  const minutes = await passage(w, (await bring(w, `The minutes of ${event}: the lease was signed.`)).document);
+  const asked: NormAsked[] = [];
+  for (const { norm, document, outcome, rows } of norms) {
+    const aligned = {
+      requires: await passage(w, document),
+      did: { piece: minutes },
+      reading: "aligns",
+      note: null,
+    } as const;
+    const ask = { ask: { words: "Was there a quorum that day?", drafted: null }, acknowledged: [] };
+    const questions = outcome === "unclear" ? [ask] : [];
+    asked.push({ norm, portion: null, outcome, rows: rows ?? [aligned], questions });
+  }
+  return { act: { event, office, shownBy: [minutes] }, findings, norms: asked, cause: null, comparison: null };
 }
+/** Has a member determine it, or determine it anew in another's place, and answers its id. */
+export async function determined(w: World, its: Stating & { readonly inPlaceOf?: string }, who: Who = "ann") {
+  const asked = await stating(w, its);
+  const { inPlaceOf } = its;
+  const { determination } =
+    inPlaceOf === undefined
+      ? await w.done(who, determine, { project: TIPS, ...asked })
+      : await w.done(who, supersede, { determination: inPlaceOf, by: asked, reason: says("Anew.") });
+  return determination as string;
+}
+export const says = (words: string) => ({ words, drafted: null });

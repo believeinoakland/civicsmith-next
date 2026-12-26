@@ -75,6 +75,13 @@ export const parser =
 export const wording: Check = (value) =>
   isObject(value) && text(value.words) && Object.hasOwn(value, "drafted") && Object.keys(value).length === 2;
 export const piece: Check = shape({ document: text, address: text });
+/** One row of a comparison, in a determination and in what is proposed for one alike. */
+export const row: Check = shape({
+  requires: piece,
+  did: orNull(either(shape({ piece }), shape({ calculation: text }))),
+  reading: oneOf("aligns", "diverges", "open"),
+  note: orNull(wording),
+});
 export const evidence: Check = either(shape({ piece }), shape({ question: text }));
 export const ground: Check = either(
   shape({ ground: oneOf("unlawful_to_hold", "confidential") }),

@@ -3,14 +3,19 @@
 import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import {
   type AuthoredNature,
+  type CallContext,
   type CallerClass,
   declareOp,
   type LookNature,
   type ModelUse,
+  type OffendingItems,
   type Op,
+  type ProposeNature,
   type Rung,
 } from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
+import type { ProposalHeld, Proposed } from "@civicsmith/kernel-work";
+import type { State } from "./state.ts";
 import { TABLES } from "./tables.ts";
 import { must } from "./values.ts";
 
@@ -63,6 +68,13 @@ export const DETERMINATIONS_MAX = Object.freeze({
 
 // ---- makers of ops ----
 
+export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
+/** The work of an op, by its declaration: it answers what that promises, or refuses with one of its codes. */
+export type RunOf<O> =
+  O extends Op<infer A, infer T, infer K, infer _N>
+    ? (state: State, ctx: CallContext, args: A) => Promise<Outcome<T, K, OffendingItems>>
+    : never;
+
 type Parser<A> = (input: unknown) => Outcome<A, "arguments_malformed">;
 const base = { owner: PACKAGE_NAME, applies: "one", target: null, dryRun: false } as const;
 
@@ -95,6 +107,26 @@ export const look = <A, T extends JsonValue, K extends string>(
   const parses = parse as unknown as (input: unknown) => Outcome<A, K>;
   return must(
     declareOp<A, "one", T, K, LookNature>({ ...base, name, classes, nature: "look", parse: parses, model }),
+    `the op ${name}`,
+  );
+};
+/** An op that receives a proposal, by a member's session or the assistant, and holds it apart. */
+export const propose = <P extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<Proposed<P>>,
+  model: ModelUse,
+): Op<Proposed<P>, ProposalHeld, K, ProposeNature> => {
+  const classes: readonly CallerClass[] = ["interface", "assistant"];
+  const parses = parse as unknown as (input: unknown) => Outcome<Proposed<P>, K>;
+  return must(
+    declareOp<Proposed<P>, "one", ProposalHeld, K, ProposeNature>({
+      ...base,
+      name,
+      classes,
+      nature: "propose",
+      parse: parses,
+      model,
+    }),
     `the op ${name}`,
   );
 };

@@ -14,7 +14,13 @@ import { bindingsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { stancesOf } from "@civicsmith/world-stances";
 import { importingOf, reevaluatingOf } from "@civicsmith/world-stances/reevaluating";
-import { DETERMINATIONS_PACKAGE, DETERMINATIONS_TYPES, type HeldCases, startDeterminations } from "../../contract.ts";
+import {
+  COMPARISON_WORK,
+  DETERMINATIONS_PACKAGE,
+  DETERMINATIONS_TYPES,
+  type HeldCases,
+  startDeterminations,
+} from "../../contract.ts";
 
 /** The prepared cases, which a test changes at any moment. */
 export const preparedOf = starter("the prepared cases", (): { held: HeldCases } => ({
@@ -35,7 +41,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       ops: own.ops,
       record: own.record(DETERMINATIONS_TYPES),
       scheduler: own.scheduler,
-      work: own.work([]),
+      work: own.work([COMPARISON_WORK]),
       items: own.items([]),
       opener: openerOf(w, DETERMINATIONS_PACKAGE.name),
       inquiries: inquiriesOf(w),
