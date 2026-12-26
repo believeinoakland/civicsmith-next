@@ -111,12 +111,12 @@ export function fellBy<Arm extends Pin["arm"]>(
   return rows.filter(([, falls]) => falls(pin, now)).map(([cause]) => cause);
 }
 
-/** A finding at an edition as it stands: withdrawn, one deleted being out as well; and the newest edition there is. */
+/** A finding at an edition as it stands: whether it was withdrawn, and the newest edition there is. */
 function atEdition(state: State, at: EditionRef, finding: QuestionId) {
   const read = findingAt(state.given.publication, at, finding);
   if (!read.ok) return read;
-  const { withdrawn, deletedBy, newest } = read.value.standing;
-  return accept({ isWithdrawn: withdrawn || deletedBy !== null, newest: newest ?? at.edition });
+  const { withdrawn, newest } = read.value.standing;
+  return accept({ isWithdrawn: withdrawn, newest: newest ?? at.edition });
 }
 /** What an acceptance reads now, and what its publisher did. */
 const acceptance = (state: State, ref: ImportedFindingRef): NowOf["accepted"] => {
