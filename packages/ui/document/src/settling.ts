@@ -26,14 +26,15 @@ import {
   state,
   strong,
   subsection,
+  tag,
   thing,
   together,
   type View,
   written,
 } from "@civicsmith/ui-shell";
 import { passageField, passageIn, quoteOf } from "./citing.ts";
-import { type Candidate, standingsIn, type TensionView } from "./contradiction.ts";
-import { OPS } from "./ops.ts";
+import { type Candidate, restsOn, standingsIn, type TensionView } from "./contradiction.ts";
+import { type Answer, OPS } from "./ops.ts";
 import { asText, isProject, line, projectNamed, sentences, space, statedBy, turning } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
 import { asking, betweenProjects } from "./unseen.ts";
@@ -71,6 +72,16 @@ const WHICH: readonly Choice[] = [
 const sideOf = (value: string | null): "a" | "b" | null => (value === "a" || value === "b" ? value : null);
 const orNull = (text: string): string | null => text.trim() || null;
 
+/** What an act opens for good to everybody who sees both sides, said before it with the mark of what can't be undone. */
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+// canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+const opensForGood = (says: Phrase): View =>
+  layout(
+    "box",
+    tag("mark.never-undone.name", { as: "attention", means: "mark.never-undone.means" }),
+    paragraph(said(says)),
+  );
+
 // ---- in which respects they differ ----
 
 /** What the machine recommends, shown first with its reason. It is never chosen for the member: they take it by ticking
@@ -79,7 +90,7 @@ const orNull = (text: string): string | null => text.trim() || null;
 function recommended({ offers }: TensionView, { recommended: all }: Candidate): View | null {
   if (all.length === 0) return null;
   return together(
-    ...all.map(({ proposal, respects, at }) =>
+    ...all.map(({ proposal, respects, takingOpens, at }) =>
       machineWork(
         together(said("screen.contradiction.recommended-on"), space, moment(at)),
         list(
@@ -87,6 +98,7 @@ function recommended({ offers }: TensionView, { recommended: all }: Candidate): 
             sentences(strong(said(codeWord("contradiction", respect))), written(reason)),
           ),
         ),
+        takingOpens ? opensForGood("screen.contradictions.taking-opens") : null,
         field({
           name: `accept-${proposal}`,
           label: "screen.contradiction.accept",
@@ -340,6 +352,21 @@ const doContradict = (view: TensionView, { a, b }: Candidate): View | null =>
 
 /** The names of the persons a question may not name unsaid, as they are ticked beside the question's field. */
 const personsField = (question: string): string => `persons-${question}`;
+type Named = Answer<"personsNamed">["persons"];
+/** Saying of each person in no public role whom a question names that they are meant; nothing where it names none. */
+const meantField = (question: string, persons: Named): View | null =>
+  persons.length === 0
+    ? null
+    : field({
+        name: personsField(question),
+        label: "screen.contradiction.names-persons",
+        help: "screen.contradiction.names-persons-help",
+        takes: { any: persons.map(({ person, label }) => ({ value: person, words: called(label) })) },
+        choices: "plain",
+      });
+/** Those of them the member ticked. */
+const meantOf = (question: string, persons: Named, { ticked }: Given): readonly string[] =>
+  persons.map(({ person }) => String(person)).filter((one) => ticked(personsField(question)).includes(one));
 /** Writing a question, one line, and saying of each person in no public role whom it names that they are meant. */
 // canon:cvxbqn — Informing once, at the act, is respect
 function questionField(
@@ -357,28 +384,12 @@ function questionField(
       ownWords: true,
       paused: (value) => remember({ asked: value.trim() === "" ? null : { field: name, words: value.trim() } }),
     }),
-    memory.asked?.field !== name
-      ? null
-      : state(readings.persons, ({ persons }) =>
-          persons.length === 0
-            ? null
-            : field({
-                name: personsField(name),
-                label: "screen.contradiction.names-persons",
-                help: "screen.contradiction.names-persons-help",
-                takes: { any: persons.map(({ person, label: who }) => ({ value: person, words: called(who) })) },
-                choices: "plain",
-              }),
-        ),
+    memory.asked?.field !== name ? null : state(readings.persons, ({ persons }) => meantField(name, persons)),
   );
 }
 /** The persons the member said they mean to name, of those the question names as it stands. */
-const personsMeant = ({ memory, readings: { persons } }: TensionView, name: string, { ticked }: Given) =>
-  memory.asked?.field === name && persons.is === "read"
-    ? persons.value.persons
-        .map(({ person }) => String(person))
-        .filter((one) => ticked(personsField(name)).includes(one))
-    : [];
+const personsMeant = ({ memory, readings: { persons } }: TensionView, name: string, given: Given): readonly string[] =>
+  memory.asked?.field === name && persons.is === "read" ? meantOf(name, persons.value.persons, given) : [];
 
 /** Taking it up, which is where a member goes who finds that the two do contradict each other, or can't tell. */
 // canon:pqp298 — A tension mark opens a short clarifier
@@ -682,6 +693,28 @@ function turnedOut(view: TensionView, kind: Kind | null, one: Candidate, given: 
   }
 }
 
+/** Whether what the version concluded on rests on may be limited to projects that the question isn't, so that the act
+ *  refuses unless the member says that they cite it all the same: it is limited, or withheld from the member, or this
+ *  screen can't tell. A question that is limited itself is never refused so. */
+// canon:cvxbqn — Informing once, at the act, is respect
+function mayRestOnLimited({ readings: { question, concludedOn, restsLimited } }: TensionView): boolean {
+  const asked = question.is === "read" ? question.value.each[0] : undefined;
+  const version = concludedOn.is === "read" ? concludedOn.value.each[0] : undefined;
+  if (asked?.is !== "read" || asked.value.limited || version?.is !== "read" || restsLimited.is !== "read") return false;
+  const told = restsLimited.value.each;
+  const asksOf = restsOn(version.value).filter((target) => !("case" in target));
+  return (
+    version.value.basis.withheld ||
+    told.length < asksOf.length ||
+    told.some((one) => (one.is === "read" ? one.value : one.is !== "waiting"))
+  );
+}
+/** The persons whom the question it became names, where concluding it is what asks it. */
+const personsInIt = ({ readings: { personsInIt: read } }: TensionView): Named => {
+  const named = read?.is === "read" ? read.value.each[0] : undefined;
+  return named?.is === "read" ? named.value.persons : [];
+};
+
 /** Concluding the question it became, which only this act does. */
 // canon:8x26f7 — Two documents in tension
 function concluding(view: TensionView, one: Candidate): View {
@@ -742,6 +775,15 @@ function concluding(view: TensionView, one: Candidate): View {
                 takes: { any: [{ value: "none", words: said("screen.contradiction.no-falsifier") }] },
                 choices: "plain",
               }),
+              meantField("concluded", personsInIt(view)),
+              mayRestOnLimited(view)
+                ? field({
+                    name: "conclude-limited",
+                    label: "screen.contradiction.version-limited",
+                    takes: { any: [{ value: "yes", words: said("screen.document.limited-cite-yes") }] },
+                    choices: "plain",
+                  })
+                : null,
               layout("note", said("screen.contradiction.conclude-says")),
               act(OPS.concludeCandidate, {
                 tone: "primary",
@@ -760,8 +802,16 @@ function concluding(view: TensionView, one: Candidate): View {
                     version,
                     falsifier: stated === "" ? { none: true as const } : { stated },
                     drafted: null,
+                    acknowledged: meantOf("concluded", personsInIt(view), given),
+                    limited: given.ticked("conclude-limited").includes("yes"),
                     turnedOut: what,
                   };
+                },
+                names: (item) => {
+                  const person = personsInIt(view).find((one) => String(one.person) === item);
+                  return person === undefined
+                    ? statedBy(item, "screen.document.a-document", standingsIn(view))
+                    : called(person.label);
                 },
               }),
             ),
@@ -789,7 +839,9 @@ function mayReopen({ state: stands, resolved, saidToConflict, weight, a, b }: Ca
 export function acts(view: TensionView, one: Candidate): View {
   const { candidate, weight, state: stands, takenUp, asking: projects } = one;
   const undecided = stands === "open" || stands === "explained";
+  const mayAct = view.offers(OPS.takeUpCandidate) || view.offers(OPS.askToResolve);
   return together(
+    one.firstActOpens && mayAct ? opensForGood("screen.contradictions.first-act") : null,
     undecided && weight !== "lead" ? sayDiffer(view, one) : null,
     undecided && weight === "duty" ? sayWrong(one) : null,
     undecided && weight === "plurality" ? nothingExplains(one) : null,

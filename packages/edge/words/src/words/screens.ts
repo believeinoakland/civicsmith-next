@@ -3589,6 +3589,9 @@ export const SCREEN_WORDS = {
   },
   "screen.contradiction.version-help": { en: "Only an accepted version can be concluded on." },
   "screen.contradiction.version-needed": { en: "Choose the version you conclude on first." },
+  "screen.contradiction.version-limited": {
+    en: "Some of what this version rests on may be limited to certain projects",
+  },
   "screen.contradiction.waits-for": { en: "It waits for these projects:" },
   "screen.contradiction.what-shows": { en: "What shows it" },
   "screen.contradiction.what-you-can-do": { en: "What you can do" },
@@ -3609,6 +3612,7 @@ export const SCREEN_WORDS = {
   "screen.contradiction.wrong-says": {
     en: "It is never removed. It is marked as out of date, with your reason, your name and the time, and nothing that rests on it moves.",
   },
+  "screen.contradiction.words-removed": { en: "Words were removed for good by {member}," },
   "screen.contradiction.your-project": { en: "your project" },
   "screen.contradiction.your-side": { en: "What your project rests on" },
   "screen.account.administrator": { en: "An administrator of your team" },

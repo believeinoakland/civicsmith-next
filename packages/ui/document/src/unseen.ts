@@ -32,6 +32,22 @@ import { line, projectNamed, sentences, space, turning } from "./parts.ts";
 
 type Asking = Pick<Candidate["asking"][number], "asked" | "askedByAnother" | "named" | "everyoneAsked">;
 
+/** Each time that a project's own words were removed for good, as its members alone are told: by whom, when and why. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+const removals = (all: NonNullable<Asking["asked"]>["expunged"]): View | null =>
+  all.length === 0
+    ? null
+    : together(
+        ...all.map(({ by, at, reason }) =>
+          paragraph(
+            sentences(
+              together(said({ key: "screen.contradiction.words-removed", values: { member: by } }), space, moment(at)),
+              reason === null ? expunged : written(reason),
+            ),
+          ),
+        ),
+      );
+
 /** Asking for a project that the contradiction be settled. That the others are told so can't be taken back, and that
  *  every project is then named is said before the press. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
@@ -44,6 +60,7 @@ export function asking(view: TensionView, candidate: string, project: string, { 
           moment(asked.at),
         ),
         asked.words === null ? null : paragraph(written(asked.words)),
+        removals(asked.expunged),
       )
     : form(
         layout("note", said("screen.contradiction.ask-says")),
@@ -92,7 +109,7 @@ export function betweenProjects(
             ? empty("screen.contradiction.no-responses")
             : layout(
                 "sheet",
-                ...items.map(({ project: from, text, cover, reach, at, by }, index) =>
+                ...items.map(({ project: from, text, cover, reach, at, by, expunged: removed }, index) =>
                   row({
                     key: `response-${at}-${index}`,
                     mark: withIcon("testimony"),
@@ -104,6 +121,7 @@ export function betweenProjects(
                       reach === null ? null : said({ key: "screen.contradiction.reach-at", values: { reach } }),
                       moment(at),
                     ],
+                    ...(removed.length > 0 && { says: removals(removed) }),
                   }),
                 ),
               ),

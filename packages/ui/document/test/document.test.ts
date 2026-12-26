@@ -757,9 +757,11 @@ const sideOf = (id: string, words: string) => ({
   side: { passage: { document: id, address: "A1" } },
   words,
   wordsAbsent: null,
+  readInPart: false,
   document: { id, title: id },
   date: null,
   kind: null,
+  standing: null,
   by: null,
 });
 const CANDIDATE = {
@@ -780,6 +782,7 @@ const CANDIDATE = {
   facts: [],
   waitsFor: [],
   asking: [],
+  firstActOpens: false,
   standings: [],
 };
 /** The names of the ops a contradiction offers as it stands. */
@@ -790,6 +793,78 @@ test("a side whose words were too long to keep still says that more may stand th
   const a = { ...CANDIDATE.a, words: null, wordsAbsent: "not_kept", readInPart: true };
   const { keys } = drawn(tension, { readings: { candidate: yes({ ...CANDIDATE, a }) } });
   assert.ok(keys.includes("screen.document.more-stands-here"));
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a side read in part says that more may stand there, and one not read is undetermined, never empty", () => {
+  const says = (over: object) => {
+    const { keys } = drawn(tension, {
+      readings: { candidate: yes({ ...CANDIDATE, a: { ...CANDIDATE.a, ...over } }) },
+    });
+    return ["screen.document.more-stands-here", "screen.document.passage-unread"].map((key) => keys.includes(key));
+  };
+  assert.deepEqual(says({}), [false, false]);
+  assert.deepEqual(says({ readInPart: true }), [true, false]);
+  assert.deepEqual(says({ words: null, wordsAbsent: "not_read", readInPart: true }), [false, true]);
+});
+
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+// canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+test("what a first act, or taking a recommendation, opens for good is said before it, and only where it does", () => {
+  const says = (firstActOpens: boolean, takingOpens: boolean) => {
+    const respects = [{ respect: "scope", reason: "One is a part." }];
+    const recommended = [{ proposal: "WP-1", respects, takingOpens, at: AT }];
+    const { keys } = drawn(tension, {
+      readings: { candidate: yes({ ...CANDIDATE, firstActOpens, recommended }) },
+    });
+    return ["mark.never-undone.name", "screen.contradictions.first-act", "screen.contradictions.taking-opens"].map(
+      (key) => keys.includes(key),
+    );
+  };
+  assert.deepEqual(says(false, false), [false, false, false]);
+  assert.deepEqual(says(true, false), [true, true, false]);
+  assert.deepEqual(says(false, true), [true, false, true]);
+});
+
+// canon:cvxbqn — Informing once, at the act, is respect
+// canon:q7x94s — A question naming a person who holds no public role warns the member, who decides
+test("whoever concludes is asked of the persons named and of what is limited only where the act refuses without it", () => {
+  const candidate = { ...CANDIDATE, state: "taken_up", takenUp: { question: "INQ-1", by: "ana", at: AT } };
+  const asks = (question: object, limited: boolean, withheld = false) => {
+    const target = { kind: "content", document: "INFO-1", address: "A1" };
+    const version = { basis: { legs: [{ leg: "L1", note: null, target }], grounds: [], withheld } };
+    const asked = {
+      question: "INQ-1",
+      seen: "s",
+      words: "Which?",
+      state: "open",
+      limited: false,
+      about: [],
+      ...question,
+    };
+    const { keys } = drawn(tension, {
+      memory: { version: "One" },
+      readings: {
+        candidate: yes(candidate),
+        question: yes({ given: candidate, each: [yes(asked)] }),
+        versions: yes({ given: candidate, each: [yes(page({ name: "One", claim: null, state: "accepted" }))] }),
+        concludedOn: yes({ given: candidate, each: [yes(version)] }),
+        restsLimited: yes({ given: {}, each: [yes(limited)] }),
+        personsInIt: yes({
+          given: {},
+          each: asked.state === "surfaced" ? [yes({ persons: [{ person: "ENT-1", label: "R. Poe" }] })] : [],
+        }),
+      },
+    });
+    return ["screen.contradiction.version-limited", "screen.contradiction.names-persons"].map((key) =>
+      keys.includes(key),
+    );
+  };
+  assert.deepEqual(asks({}, false), [false, false]);
+  assert.deepEqual(asks({}, true), [true, false]);
+  assert.deepEqual(asks({}, false, true), [true, false]);
+  assert.deepEqual(asks({ limited: true }, true), [false, false]);
+  assert.deepEqual(asks({ state: "surfaced" }, false), [false, true]);
 });
 
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
