@@ -121,3 +121,6 @@ Left on Port #20's machine: claude/dk-1 alone (into 850).
 - dk-1 is in the branch of 850 (ecbb34738). Known fault 3 (a conflict purged unread can hide another in the same words) is being mended by small-p20-12 (dk-2), whose blind checker also reads f57e8ff34; then 850 merges. DECIDED: 850 lands past nywcx5n3f and the three notices on slice/case-checks.
 - dk-2 is in the branch of 850 (4238e7b16), read by me; auto-merge ON again.
 - 850 failed ci on two test files (SideNamed not listed; slice/citing handed ann's stamp to bo, stale since 841, on main too): mended, pushed.
+
+850 MERGED: WAVE 10 WHOLE, its notices closed; 407 and 410 closed unmerged, their branches stay. Port #21 can land, in the order above, from claude/w11-reevaluation (wave11-5b) on.
+PORT #20 HAS NOTHING LEFT: every branch is Port #21's.
