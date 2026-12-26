@@ -78,9 +78,11 @@ export const keep = (tx: Transaction, project: string, name: string, value: stri
     sql`INSERT INTO ${KEPT} (project, name, value) VALUES (${project}, ${name}, ${String(value)}) ON CONFLICT (project, name) DO UPDATE SET value = excluded.value`,
   );
 
+/** Under which name `KEPT` holds the last number that a copy put back brought (`readings.ts`). */
+export const LAST_ACT = "last act";
 /** Writes that something was done that bears on a draft's case, in the commit of the act itself, and answers its number.
- *  A number follows the clock and is greater than every one before, so that a team's copy put back, which brings none of
- *  these rows, goes on past the last one given. */
+ *  A number follows the clock and is greater than every one before, in a team's copy put back too, which brings none of
+ *  these rows. */
 export function moved(
   state: State,
   tx: Transaction,
@@ -88,7 +90,8 @@ export function moved(
   one: Pick<C.EvidenceMoved, "did"> & { readonly draft: string; readonly material: string | null },
 ): number {
   const [last] = runIn(tx, sql`SELECT max(position) AS last FROM ${MOVED} WHERE project = ${project}`);
-  const position = Math.max(state.given.clock.now(), Number(last?.last ?? 0) + 1);
+  const before = Math.max(Number(last?.last ?? 0), Number(state.kept(project, LAST_ACT) ?? 0));
+  const position = Math.max(state.given.clock.now(), before + 1);
   runIn(
     tx,
     sql`INSERT INTO ${MOVED} (project, position, draft, did, material, at) VALUES (${project}, ${position}, ${one.draft}, ${one.did}, ${one.material}, ${state.instant()})`,

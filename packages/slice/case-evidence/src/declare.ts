@@ -4,7 +4,7 @@ import { type AuthoredNature, declareOp, type LookNature, type Op, type Rung } f
 import { type PackageDeclaration, type ProjectScope, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { either, fields, flag, isObject, listOf, must, oneOf, orNull, parser, text } from "./values.ts";
+import { either, fields, flag, isObject, listOf, must, number, oneOf, orNull, parser, text } from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-case-evidence");
@@ -27,7 +27,6 @@ export const CASE_EVIDENCE_PACKAGE: PackageDeclaration<ProjectScope> = Object.fr
       "intake-text",
       "intake-withholding",
       "slice-content",
-      "substrate-standards",
     ].map(nameOf),
   ),
 }) as PackageDeclaration<ProjectScope>;
@@ -76,8 +75,44 @@ const named = { project: text, draft: text } as const;
 const SAID_MAX = 5_000;
 const placed = fields({ what: oneOf("home_address", "phone_number"), place: isObject });
 
+const contribution = either(
+  oneOf("publishing", "everything_else"),
+  fields({ observation: text }),
+  fields({ attested: text }),
+);
+/** A contribution as its own member names it. */
+const mine = either(fields({ ask: text }), fields({ ...named, for: contribution }));
+/** One of the four grounds, with what it names; whether that is blank, the act judges. */
+const ground = either(
+  fields({ ground: oneOf("unlawful_to_hold", "confidential") }),
+  fields({ ground: oneOf("court_order"), order: text }),
+  fields({ ground: oneOf("lawful_demand"), demandKind: text, demand: text }),
+);
+/** The most places one act of removal names. */
+const PLACES_MAX = 200;
+const place = either(
+  fields({ at: oneOf("credit"), draft: text, for: contribution }),
+  fields({ at: oneOf("how_they_know"), draft: text, material: text }),
+);
+const isSome = (value: unknown) => Array.isArray(value) && value.length > 0;
+
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
+  credits: parser<ArgsOf<typeof C.credits>>({ ...named, after: orNull(text), limit: number }),
+  askForCredits: parser<ArgsOf<typeof C.askForCredits>>(named),
+  creditAsked: parser<ArgsOf<typeof C.creditAsked>>({ ask: text }),
+  chooseCredit: parser<ArgsOf<typeof C.chooseCredit>>({
+    on: mine,
+    credit: fields({ level: oneOf("team", "project", "cover", "name") }),
+    reason: text,
+  }),
+  expungeFromEvidence: parser<ArgsOf<typeof C.expungeFromEvidence>>({
+    project: text,
+    places: (value) => isSome(value) && listOf(place, PLACES_MAX)(value),
+    ground,
+    reason: text,
+  }),
+  expungeMyCredit: parser<ArgsOf<typeof C.expungeMyCredit>>({ on: mine, ground, reason: text }),
   readyEvidence: parser<ArgsOf<typeof C.readyEvidence>>({ ...named, after: orNull(text) }),
   leaveOutOfCase: parser<ArgsOf<typeof C.leaveOutOfCase>>({
     ...named,
@@ -111,3 +146,17 @@ export const checkHomeDetails: typeof C.checkHomeDetails = act(
   PARSE.checkHomeDetails,
   "reversible",
 );
+
+export const credits: typeof C.credits = look("credits", PARSE.credits);
+export const askForCredits: typeof C.askForCredits = act("ask_for_credits", PARSE.askForCredits, "reversible");
+export const creditAsked: typeof C.creditAsked = look("credit_asked", PARSE.creditAsked);
+export const chooseCredit: typeof C.chooseCredit = act("choose_credit", PARSE.chooseCredit, "reasoned");
+export const expungeFromEvidence: typeof C.expungeFromEvidence = act(
+  "expunge_from_evidence",
+  PARSE.expungeFromEvidence,
+  "terminal",
+  { forGood: { asksPassword: true } },
+);
+export const expungeMyCredit: typeof C.expungeMyCredit = act("expunge_my_credit", PARSE.expungeMyCredit, "terminal", {
+  forGood: { asksPassword: true },
+});

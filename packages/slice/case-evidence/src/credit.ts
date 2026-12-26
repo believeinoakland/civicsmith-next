@@ -9,9 +9,10 @@ import { type CreditStands, creditStands } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
 import { CREDIT, CREDIT_ASK, CREDIT_SHOWN, CREDIT_WORDS, WHOSE } from "./tables.ts";
 
-/** Which edition of which case a draft would be, as a row keeps it. A choice made for another begins again. */
+/** Which edition of which case a draft would be, or became, as a row keeps it: the first of a case has no id until the
+ *  case is prepared. A choice made for another begins again. */
 export const stoodOf = (stands: C.DraftHere["stands"]): string =>
-  stands.as === "new_case" ? "new_case" : `${stands.case} ${stands.edition}`;
+  stands.as === "new_case" || stands.edition === 1 ? "new_case" : `${stands.case} ${stands.edition}`;
 
 /** A contribution as the rows name it: a word for a document by the document and its member, so that it is the very
  *  same one in a team's copy put back, where its id is another. */
@@ -60,11 +61,13 @@ export function namedIn(state: State, project: string, of: C.ContributionIn): Na
     : { kind: "attested", thing: held.document, member: held.member };
 }
 
-/** How one contribution stands, with what its rows say: the act that chose it, what the last edition showed of it, and
- *  when its member was asked. */
+/** How one contribution stands, with what its rows say: the member's act by which the level in force was chosen; their
+ *  last act for this edition, which an expunging is one of; the edition a level is kept from; what they chose for the
+ *  last one; and when they were asked. */
 export type Standing = {
   readonly stands: CreditStands;
   readonly act: number | null;
+  readonly newest: number | null;
   readonly level: CreditLevel | null;
   readonly name: string | null;
   readonly at: Instant | null;
@@ -73,6 +76,7 @@ export type Standing = {
   readonly asked: Instant | null;
 };
 const orNull = (value: unknown) => (value === null || value === undefined ? null : String(value));
+const isNamed = (level: unknown): boolean => level === "cover" || level === "name";
 
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:9xr2xx — Choose how I am named for my observation in a case
@@ -81,37 +85,49 @@ export function standingOf(state: State, draft: C.DraftHere, { kind, thing, memb
   const stood = stoodOf(stands);
   const [chose] = state.rows(
     project,
-    sql`SELECT c.act, c.level, c.gone, c.at, w.name, w.act AS worded FROM ${CREDIT} c LEFT JOIN ${CREDIT_WORDS} w ON w.project = c.project AND w.act = c.act WHERE c.project = ${project} AND c.draft = ${draft.draft} AND c.stood = ${stood} AND c.kind = ${kind} AND c.thing = ${thing} AND c.member = ${member} ORDER BY c.act DESC LIMIT 1`,
+    sql`SELECT c.act, c.level, c.gone, c.at, w.name FROM ${CREDIT} c LEFT JOIN ${CREDIT_WORDS} w ON w.project = c.project AND w.act = c.act WHERE c.project = ${project} AND c.draft = ${draft.draft} AND c.stood = ${stood} AND c.kind = ${kind} AND c.thing = ${thing} AND c.member = ${member} ORDER BY c.act DESC LIMIT 1`,
   );
   const [shown] =
     stands.as === "new_case"
       ? []
       : state.rows(
           project,
-          sql`SELECT level, name, at, edition FROM ${CREDIT_SHOWN} WHERE project = ${project} AND case_id = ${stands.case} AND edition = ${stands.edition - 1} AND kind = ${kind} AND thing = ${thing} AND member = ${member}`,
+          sql`SELECT s.act, s.level, s.gone, s.at, s.edition, w.name FROM ${CREDIT_SHOWN} s LEFT JOIN ${CREDIT_WORDS} w ON w.project = s.project AND w.act = s.act WHERE s.project = ${project} AND s.case_id = ${stands.case} AND s.edition = ${stands.edition - 1} AND s.kind = ${kind} AND s.thing = ${thing} AND s.member = ${member}`,
         );
-  const [asked] = state.rows(
-    project,
-    sql`SELECT at FROM ${CREDIT_ASK} WHERE project = ${project} AND draft = ${draft.draft} AND stood = ${stood} AND kind = ${kind} AND thing = ${thing} AND member = ${member} ORDER BY at LIMIT 1`,
-  );
-  // One whose name or cover was expunged from the edition's own row can be kept no more.
-  const whole = shown !== undefined && (shown.name !== null || shown.level === "team" || shown.level === "project");
+  const asked = askOf(state, draft, { kind, thing, member }, "first");
+  // One whose words were expunged can be kept no more.
+  const isWhole = shown !== undefined && Number(shown.gone) === 0 && (shown.name !== null || !isNamed(shown.level));
   const at = creditStands({
     chose: chose === undefined ? null : Number(chose.gone) === 1 ? "gone" : "chosen",
-    shownBefore: whole && (kind === "observation" || kind === "attested"),
-    asked: asked !== undefined,
+    shownBefore: isWhole && (kind === "observation" || kind === "attested"),
+    asked: asked !== null,
   });
   const row = at === "chosen" ? chose : at === "none" ? undefined : shown;
   return {
     stands: at,
-    act: chose === undefined ? null : Number(chose.act),
+    act: row === undefined ? null : Number(row.act),
+    newest: chose === undefined ? null : Number(chose.act),
     level: orNull(row?.level) as CreditLevel | null,
     name: orNull(row?.name),
     at: orNull(row?.at) as Instant | null,
     kept: at === "kept" || at === "kept_asked" ? Number(shown?.edition) : null,
     last: orNull(shown?.level) as CreditLevel | null,
-    asked: orNull(asked?.at) as Instant | null,
+    asked: asked?.at ?? null,
   };
+}
+/** The first or the last request put to a member for a contribution to the edition a draft would be. */
+export function askOf(
+  state: State,
+  { project, draft, stands }: C.DraftHere,
+  { kind, thing, member }: Named,
+  which: "first" | "last",
+) {
+  const rows = state.rows(
+    project,
+    sql`SELECT ask, act, at FROM ${CREDIT_ASK} WHERE project = ${project} AND member = ${member} AND draft = ${draft} AND kind = ${kind} AND thing = ${thing} AND stood = ${stoodOf(stands)} ORDER BY act`,
+  );
+  const row = which === "first" ? rows[0] : rows.at(-1);
+  return row === undefined ? null : { ask: String(row.ask), act: Number(row.act), at: String(row.at) as Instant };
 }
 export const creditOfLevel = (level: CreditLevel, name: string | null): Credit =>
   level === "team" || level === "project" ? { level } : { level, name: name ?? "" };

@@ -4565,12 +4565,12 @@ importers:
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../substrate/norms
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../../substrate/obligations
-      '@civicsmith/substrate-standards':
-        specifier: workspace:*
-        version: link:../../substrate/standards
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties

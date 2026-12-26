@@ -133,24 +133,40 @@ import type {
   ReviewCopies,
 } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
+import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
-import type { Standards } from "@civicsmith/substrate-standards";
 import type { Ties } from "@civicsmith/substrate-ties";
 import {
+  askForCredits as askForCreditsImpl,
   CASE_EVIDENCE_PACKAGE as CASE_EVIDENCE_PACKAGEImpl,
   checkHomeDetails as checkHomeDetailsImpl,
+  chooseCredit as chooseCreditImpl,
+  creditAsked as creditAskedImpl,
+  credits as creditsImpl,
+  expungeFromEvidence as expungeFromEvidenceImpl,
+  expungeMyCredit as expungeMyCreditImpl,
   homeDetails as homeDetailsImpl,
   leaveOutOfCase as leaveOutOfCaseImpl,
   readyEvidence as readyEvidenceImpl,
   sayHowTheyKnow as sayHowTheyKnowImpl,
 } from "./src/declare.ts";
+import { CASE_EVIDENCE_ITEMS as CASE_EVIDENCE_ITEMSImpl } from "./src/items.ts";
 import {
   CASE_PREPARATION_PAGE_MAX as CASE_PREPARATION_PAGE_MAXImpl,
   CASE_PREPARATION_TEXT_MAX as CASE_PREPARATION_TEXT_MAXImpl,
   READY_AT_ONCE as READY_AT_ONCEImpl,
 } from "./src/limits.ts";
 import {
+  CASE_EVIDENCE_READINGS as CASE_EVIDENCE_READINGSImpl,
+  caseEvidenceRebuild as caseEvidenceRebuildImpl,
+} from "./src/readings.ts";
+import {
   bytesOf as bytesOfImpl,
+  creditOf as creditOfImpl,
+  creditsPublished as creditsPublishedImpl,
+  evidenceExpungedUnderHold as evidenceExpungedUnderHoldImpl,
+  evidenceMovedAfter as evidenceMovedAfterImpl,
+  evidenceStill as evidenceStillImpl,
   materialOf as materialOfImpl,
   momentOf as momentOfImpl,
   reachOf as reachOfImpl,
@@ -174,7 +190,7 @@ export const CASE_EVIDENCE_PACKAGE: PackageDeclaration<ProjectScope> = CASE_EVID
 
 /** What the rows of this package name, for an export: no file. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const CASE_EVIDENCE_READINGS: OwnerReadings;
+export const CASE_EVIDENCE_READINGS: OwnerReadings = CASE_EVIDENCE_READINGSImpl;
 
 /** The handle of this package, given by the composition root to `slice/case-checks` and `slice/case-preparation`, and
  *  to whoever reads a feed here. */
@@ -210,7 +226,7 @@ export type CaseEvidenceStart = {
   readonly sources: Sources;
   readonly provenance: Provenance;
   readonly analysis: Analysis;
-  readonly standards: Standards;
+  readonly norms: Norms;
   readonly obligations: Obligations;
   readonly ties: Ties;
   readonly contribute: ContributeReader;
@@ -248,7 +264,7 @@ export const startCaseEvidence: (
  *  the last position given, and new secrets are drawn, so nothing shown or pinned before is taken for how things stand.
  *  No request came with the copy, so a member is asked again. The composition root registers it with the package that
  *  puts a copy back. */
-export declare const caseEvidenceRebuild: (evidencing: Evidencing) => OwnerRebuild;
+export const caseEvidenceRebuild: (evidencing: Evidencing) => OwnerRebuild = caseEvidenceRebuildImpl;
 
 /** The bounds, in characters: a reason, and a name a member would appear under. */
 export const CASE_PREPARATION_TEXT_MAX: { readonly reason: 2000; readonly name: 200 } = CASE_PREPARATION_TEXT_MAXImpl;
@@ -281,7 +297,7 @@ export type ProjectUnknown = "project_unknown";
 // piece of a document and every observation. Four kinds of leg name a thing that is no document and still bring
 // documents in, so these are read beside it: a calculation, the documents its inputs were read from
 // (`gradeFactsOf` of `substrate/analysis`); a standard and an occurrence, those that hold their text, their rule
-// or their starting date (`substrate/standards`, `substrate/obligations`); a derived connection, those that hold it
+// or their starting date (`substrate/norms`, `substrate/obligations`); a derived connection, those that hold it
 // (`substrate/ties`). A register's row brings in no document but the kept file its leg names. What a determination, an
 // outcome or an event of the timeline is shown by brings in none: what the case doesn't carry is said there not to be
 // carried.
@@ -622,12 +638,12 @@ export type CreditShown = {
  *  member who has joined the project. */
 // canon:1xppq4 — Case
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
-export declare const credits: Op<
+export const credits: Op<
   DraftNamed & { readonly after: string | null; readonly limit: number },
   { readonly credits: PreparationPage<CreditShown>; readonly withheld: boolean },
   ArgumentsMalformed | NotASession | DraftUnknown | PositionMalformed,
   "look"
->;
+> = creditsImpl;
 
 /** The id of a request put to a member, opaque. It alone finds what was asked: it tells no project, and two of them do
  *  not tell whether they come from one. */
@@ -652,12 +668,12 @@ export type CreditAskId = Branded<string, "CreditAskId">;
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:m3nb22 — A count is a disclosure
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
-export declare const askForCredits: Op<
+export const askForCredits: Op<
   DraftNamed,
   { readonly asked: number; readonly withheld: boolean },
   OwnerRefused | DraftPublished | DraftAside,
   "authored"
->;
+> = askForCreditsImpl;
 
 /** No request of that id was put to the caller. */
 export type AskUnknown = "ask_unknown";
@@ -671,7 +687,7 @@ export type AskUnknown = "ask_unknown";
  *  session of the member asked, who need not have joined it, and is told nothing more of it. */
 // canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const creditAsked: Op<
+export const creditAsked: Op<
   { readonly ask: string },
   {
     readonly for: CreditedFor;
@@ -682,7 +698,7 @@ export declare const creditAsked: Op<
   },
   ArgumentsMalformed | NotASession | AskUnknown,
   "look"
->;
+> = creditAskedImpl;
 
 /** A contribution as the caller names their own: by the request put to them, or by a draft that would carry it. */
 export type MyContribution =
@@ -720,7 +736,7 @@ export type CoverAbsent = "cover_absent";
 // canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:qf5gjf — What an observation counts for follows the level of attribution chosen
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
-export declare const chooseCredit: Op<
+export const chooseCredit: Op<
   { readonly on: MyContribution; readonly credit: CreditChosen; readonly reason: string },
   CreditShown,
   | ArgumentsMalformed
@@ -734,7 +750,7 @@ export declare const chooseCredit: Op<
   | DraftPublished
   | TextMalformed,
   "authored"
->;
+> = chooseCreditImpl;
 
 /** How one contribution is credited in one edition, for the packages that compose and judge it: whose it is; the credit
  *  as the case states it, `null` for none in force; whether its member chose it for this edition, or `kept` from which,
@@ -757,11 +773,11 @@ export type CreditHeld = {
  *  Internal: it applies no sight. */
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:9xr2xx — Choose how I am named for my observation in a case
-export declare const creditOf: (
+export const creditOf: (
   evidencing: Evidencing,
   draft: DraftHere,
   of: readonly ContributionIn[],
-) => { readonly credits: readonly CreditHeld[]; readonly pins: EvidencePins };
+) => { readonly credits: readonly CreditHeld[]; readonly pins: EvidencePins } = creditOfImpl;
 
 // ---- making the evidence ready ----
 
@@ -975,7 +991,7 @@ export type EvidenceLapsed =
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export declare const evidenceStill: (
+export const evidenceStill: (
   evidencing: Evidencing,
   ctx: CallContext | null,
   draft: DraftHere,
@@ -983,7 +999,7 @@ export declare const evidenceStill: (
 ) => {
   readonly lapsed: readonly { readonly why: EvidenceLapsed; readonly material: Id<string> | null }[];
   readonly untold: boolean;
-};
+} = evidenceStillImpl;
 
 /** A position in one of this package's feeds, of one project. Positions only increase. */
 export type EvidencePosition = Branded<number, "EvidencePosition">;
@@ -1005,12 +1021,12 @@ export type EvidenceMoved = {
  *  change was undone, and whoever counts the weeks a project's members worked in counts them. Internal: it applies no
  *  sight. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export declare const evidenceMovedAfter: (
+export const evidenceMovedAfter: (
   evidencing: Evidencing,
   project: Id<string>,
   after: EvidencePosition | null,
   limit: number,
-) => { readonly moved: readonly EvidenceMoved[]; readonly next: EvidencePosition | null };
+) => { readonly moved: readonly EvidenceMoved[]; readonly next: EvidencePosition | null } = evidenceMovedAfterImpl;
 
 /** Takes the handle, the open transaction in which `slice/case-preparation` closes a published case, in that project's
  *  scope, the draft, the edition and what the case rested on, and keeps in that commit what the edition showed of every
@@ -1018,13 +1034,13 @@ export declare const evidenceMovedAfter: (
  *  this draft has ended. A second call for the same edition changes nothing. */
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:9xr2xx — Choose how I am named for my observation in a case
-export declare const creditsPublished: (
+export const creditsPublished: (
   evidencing: Evidencing,
   tx: Transaction,
   draft: DraftHere,
   as: EditionRef,
   pins: readonly EvidencePins[],
-) => void;
+) => void = creditsPublishedImpl;
 
 // ---- removing what may not be held ----
 
@@ -1063,7 +1079,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const expungeFromEvidence: Op<
+export const expungeFromEvidence: Op<
   {
     readonly project: string;
     readonly places: readonly ExpungedPlace[];
@@ -1082,7 +1098,7 @@ export declare const expungeFromEvidence: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
->;
+> = expungeFromEvidenceImpl;
 
 /** Takes a contribution of the caller's own, the ground and why, and removes for good every reason they gave for how it
  *  is credited and the cover or handle kept with it, as `expungeFromEvidence` does, a reason that begins with a web
@@ -1093,7 +1109,7 @@ export declare const expungeFromEvidence: Op<
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const expungeMyCredit: Op<
+export const expungeMyCredit: Op<
   { readonly on: MyContribution; readonly ground: AsData<ExpungeGround>; readonly reason: string },
   { readonly expunged: true },
   | ArgumentsMalformed
@@ -1108,7 +1124,7 @@ export declare const expungeMyCredit: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
->;
+> = expungeMyCreditImpl;
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the expungings
  *  there that went on while a litigation hold covered the project or any case of it, or could not be asked, in order,
@@ -1118,7 +1134,7 @@ export declare const expungeMyCredit: Op<
  *  what was their own (`expungeMyCredit`), since it would tell whose a contribution is. Internal: it applies no
  *  sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const evidenceExpungedUnderHold: (
+export const evidenceExpungedUnderHold: (
   evidencing: Evidencing,
   project: Id<string>,
   after: EvidencePosition | null,
@@ -1133,11 +1149,12 @@ export declare const evidenceExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: EvidencePosition | null;
-};
+} = evidenceExpungedUnderHoldImpl;
 
 // ---- what others are told ----
 
-/** What an item says to a member asked how they would be named. */
+/** What an item says to a member asked how they would be named. With each come `chosen`, whether they have chosen since
+ *  they were asked, and `sayKnows`, as in `creditAsked`. */
 export type CreditAskedCode = "observation_in_a_case" | "word_for_a_document_in_a_case";
 
 /** The kind of item this package puts before members, for the composition root to bind to the catalog: a To-do for a
@@ -1148,4 +1165,4 @@ export type CreditAskedCode = "observation_in_a_case" | "word_for_a_document_in_
 // canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
-export declare const CASE_EVIDENCE_ITEMS: readonly [ItemKind<CreditAskedCode>];
+export const CASE_EVIDENCE_ITEMS: readonly [ItemKind<CreditAskedCode>] = CASE_EVIDENCE_ITEMSImpl;

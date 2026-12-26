@@ -4,7 +4,7 @@
 import { arrivalNamed, arrivalsOf, gradeOf } from "@civicsmith/intake-capture";
 import { arrivalsGiven, attributionOf, restsOf } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { CreditLevel, LegTarget } from "@civicsmith/slice-basis";
 import type { ObservationId } from "@civicsmith/slice-content";
@@ -14,8 +14,8 @@ import { stanceOf, stancesTaken } from "@civicsmith/slice-project-stances";
 import { type Chain, chainOf } from "@civicsmith/slice-question-reading";
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import { calculationForCase, gradeFactsOf } from "@civicsmith/substrate-analysis";
+import { normDocuments } from "@civicsmith/substrate-norms";
 import { occurrenceAt } from "@civicsmith/substrate-obligations";
-import { readStandard } from "@civicsmith/substrate-standards";
 import { connectionFrom } from "@civicsmith/substrate-ties";
 import type * as C from "../contract.ts";
 import { heldCredit, remember, wordId } from "./credit.ts";
@@ -76,15 +76,10 @@ function ofCalculation(state: State, ctx: CallContext, id: Id<"CALC">): Document
     unread: rests.every((one) => one.whole || mayBeWord(one.name)) ? null : "calculations",
   };
 }
-/** The documents that hold a standard's text, or the passage that cites it. */
-async function ofStandard(state: State, ctx: CallContext, norm: string): Promise<Documents> {
-  const read = await call(state.given.ops, ctx, readStandard, { standard: norm });
-  // What is no standard, such as a law, is held as text by the same kind of row, whose text the leg's own reading had.
-  if (!read.ok) return none(true, "materials");
-  const { held } = read.value.norm;
-  const passages =
-    held.state === "text" ? held.text : held.state === "cited" && held.citedBy !== null ? [held.citedBy] : [];
-  return { documents: unique(passages.map(({ document }) => document as Id<string>)), seen: true, unread: null };
+/** The documents that hold the text of a standard, a law or a policy, or the passage that cites it. */
+function ofStandard(state: State, ctx: CallContext, norm: Extract<LegTarget, { readonly kind: "standard" }>["norm"]) {
+  const documents = normDocuments(state.given.norms, ctx, norm);
+  return documents.ok ? { documents: documents.value, seen: true, unread: null } : none(false);
 }
 /** The documents that hold an occurrence's rule and the date that set it running. */
 async function ofOccurrence(
@@ -127,7 +122,7 @@ const BY = {
 /** The members who gave their word for how a document that came off the record reached the team: those behind each
  *  arrival in which a person gave it. `null` where that can't be told. */
 // canon:51xhbz — How a firsthand observation is attributed is the member's choice among four levels
-function vouching(state: State, ctx: CallContext, document: Id<string>): readonly Actor[] | null {
+export function vouching(state: State, ctx: CallContext, document: Id<string>): readonly Actor[] | null {
   const { sources, capturing } = state.given;
   const rests = restsOf(sources, ctx, document, "public");
   if (!rests.ok) return null;
@@ -248,7 +243,7 @@ export async function reachIn(state: State, ctx: CallContext, asked: C.ReachAske
         : !seen
           ? none(false)
           : target.kind === "standard"
-            ? await ofStandard(state, ctx, target.norm)
+            ? ofStandard(state, ctx, target.norm)
             : target.kind === "occurrence"
               ? await ofOccurrence(state, ctx, target)
               : target.kind === "derived_connection"

@@ -4,6 +4,7 @@ import { documentFacts } from "@civicsmith/intake-capture";
 import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { observationsChangedAfter } from "@civicsmith/slice-content";
 import type { State } from "./state.ts";
 
 const PAGE = 200;
@@ -30,6 +31,17 @@ export function goneFor(state: State, ctx: CallContext, id: Id<string>): boolean
       );
     }
     if (gone.length === 0 || next === null) return false;
+    after = next;
+  }
+}
+
+/** Whether an observation was expunged, asked of its owner's feed, whoever may see it. */
+export function observationExpunged(state: State, id: Id<string>): boolean {
+  let after: Parameters<typeof observationsChangedAfter>[1] = null;
+  for (;;) {
+    const { changes, next } = observationsChangedAfter(state.given.contents, after, PAGE);
+    if (changes.some(({ observation, did }) => observation === id && did === "expunged")) return true;
+    if (changes.length === 0 || next === null) return false;
     after = next;
   }
 }

@@ -2,7 +2,7 @@
 // waits for nothing, so that the turn that states a case can ask it again.
 
 import { arrivalNamed, arrivalsOf } from "@civicsmith/intake-capture";
-import { arrivalsGiven, attributionOf } from "@civicsmith/intake-sources";
+import { type Attribution, arrivalsGiven, attributionOf } from "@civicsmith/intake-sources";
 import { citedFacts } from "@civicsmith/intake-text";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -39,10 +39,10 @@ export function knowsOf(state: State, { project, draft }: C.DraftHere, material:
     project,
     sql`SELECT k.act, k.says, w.words FROM ${KNOWS} k LEFT JOIN ${KNOWS_WORDS} w ON w.project = k.project AND w.act = k.act WHERE k.project = ${project} AND k.draft = ${draft} AND k.material = ${material} ORDER BY k.act DESC LIMIT 1`,
   );
-  if (row === undefined) return { act: null, knows: null };
+  if (row === undefined) return { act: null, says: null, knows: null };
   const knows: HowTheyKnow | null =
     row.says === "not_safe" ? { notSafeToSay: true } : row.words == null ? null : { words: String(row.words) };
-  return { act: Number(row.act), knows };
+  return { act: Number(row.act), says: String(row.says), knows };
 }
 
 // ---- who gave it ----
@@ -81,12 +81,8 @@ export function sourceHere(
   if (!told.ok) return null;
   const { sources, ...rest } = told.value;
   const withheld = isUntold(rest.rests);
-  const unnamed = withheld ? sources.filter((one) => one.withheld !== null) : [];
   const unsaid = vouching.filter((member) =>
-    unnamed.some(
-      (one) =>
-        !one.said.some(({ by }) => by === member) && sightNoted(state, draft.project, id, member, one.source) !== false,
-    ),
+    askedOfSource(told.value, member).some((source) => sightNoted(state, draft.project, id, member, source) !== false),
   );
   return {
     ...rest,
@@ -96,6 +92,14 @@ export function sourceHere(
     unsaid: unsaid.map((member) => wordId(state, draft.project, id, member)),
   };
 }
+/** The sources a case would withhold of a document of which a member hasn't said whether they know them. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+export const askedOfSource = ({ rests, sources }: Attribution, member: Actor): readonly Id<string>[] =>
+  isUntold(rests)
+    ? sources
+        .filter((one) => one.withheld !== null && !one.said.some(({ by }) => by === member))
+        .map(({ source }) => source as Id<string>)
+    : [];
 /** Whether a member may see a source, as they last chose their level; `null` where no choice of theirs noted it. */
 export function sightNoted(
   state: State,
@@ -106,7 +110,7 @@ export function sightNoted(
 ): boolean | null {
   const [row] = state.rows(
     project,
-    sql`SELECT sees FROM ${CREDIT_SIGHT} WHERE project = ${project} AND document = ${document} AND member = ${member} AND source = ${source}`,
+    sql`SELECT sees FROM ${CREDIT_SIGHT} WHERE project = ${project} AND document = ${document} AND member = ${member} AND source IN (${source}, '') ORDER BY source DESC LIMIT 1`,
   );
   return row === undefined ? null : Number(row.sees) === 1;
 }

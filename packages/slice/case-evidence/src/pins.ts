@@ -1,11 +1,13 @@
 // What a case rests on of its evidence, as whoever prepares it keeps it and gives it back. A pin holds ids, digests, and
 // marks under the project's secret; no words, no name, no source and no instant that can be read out of it.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Actor, sql } from "@civicsmith/kernel-store";
 import type { Carried } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
-import { type Named, standingOf } from "./credit.ts";
-import { knowsOf, leftOutRows, lookActOf } from "./said.ts";
+import { type Named, namedIn, standingOf, whose } from "./credit.ts";
+import { knowsOf, leftOutRows, lookActOf, lookOf } from "./said.ts";
 import type { State } from "./state.ts";
+import { CREDIT } from "./tables.ts";
 import { asJson } from "./values.ts";
 
 /** The copy that travels in a document's place, by its digest. */
@@ -20,42 +22,101 @@ export const containerOf = (travels: Carried): Sha256Hex | null =>
     ? travels.container.capture
     : null;
 
-/** One document or observation: a mark of the acts that last decided what is covered in it, left out of it and said of
- *  how its source knows; the copy and the archive that travel; and a mark of all that is told of its source. */
+/** One document or observation: a mark of the acts that last decided what is covered in it and left out of it, and one of
+ *  what was last said of how its source knows; the copy and the archive that travel; a mark of all that is told of its
+ *  source; and one of each detail of a source that the case shows, by which it is told whether each may be shown yet. */
 export type MaterialPin = {
   readonly material: Id<string>;
-  readonly act: string;
+  readonly cover: string;
+  readonly knows: string;
   readonly copy: Sha256Hex | null;
   readonly container: Sha256Hex | null;
   readonly source: string;
+  readonly shows: readonly string[];
 };
-/** One contribution: a mark of the act by which its member chose, or of the edition it is kept from. */
-export type CreditPin = { readonly of: C.ContributionIn; readonly act: string };
-/** `made` is the instant from which what is pinned was read, before any copy was made, under the project's secret, as `carriageLapsed` of `slice/renditions` asks. */
+/** One contribution, by its id, or, where only its member tells it from another's, by a mark of that member, since a
+ *  pin names nobody; and a mark of the act by which it is credited. */
+export type CreditPin = {
+  readonly of:
+    | Extract<C.ContributionIn, { readonly observation: unknown } | { readonly attested: unknown }>
+    | { readonly kind: "publishing" | "everything_else"; readonly who: string };
+  readonly act: string;
+};
+/** `made` is the instant from which what is pinned was read, before any copy was made, under the project's secret, as
+ *  `carriageLapsed` of `slice/renditions` asks. */
 export type Pins = {
   readonly made: string;
   readonly materials: readonly MaterialPin[];
   readonly credits: readonly CreditPin[];
 };
 
-/** A mark of the newest acts here on a document: of the act and not of what it says, so a change undone is seen. */
+/** A mark of the newest acts here on what is covered in a document or left out of it, and of whether the look through it
+ *  still counts: of the act and not of what it says, so a change undone is seen. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export const actMark = (state: State, draft: C.DraftHere, material: Id<string>): string =>
-  state.sealed(draft.project, "act", [
+export const coverMark = (state: State, draft: C.DraftHere, material: Id<string>): string =>
+  state.sealed(draft.project, "cover", [
     material,
     lookActOf(state, draft, material),
+    material.startsWith("OBS") ? null : (lookOf(state, draft, material)?.act ?? null),
     [...leftOutRows(state, draft, material)].map(([what, { act }]) => [what, act]),
-    knowsOf(state, draft, material).act,
   ]);
+export const knowsMark = (state: State, draft: C.DraftHere, material: Id<string>): string => {
+  const { act, says } = knowsOf(state, draft, material);
+  return state.sealed(draft.project, "knows", [material, act, says]);
+};
 /** A mark of what is told of a source. How the source knows is an act's, above. */
 export const sourceMark = (state: State, project: string, source: C.SourceHere): string => {
   const { howTheyKnow: _, ...told } = source;
   return state.sealed(project, "source", told);
 };
-export const creditMark = (state: State, draft: C.DraftHere, named: Named): string => {
-  const { act, stands, kept, level, name } = standingOf(state, draft, named);
-  return state.sealed(draft.project, "credit", [named, stands === "chosen" ? act : [act, kept, level, name]]);
+/** A mark of each detail that may be shown of the sources of a document, with what lets it be shown. */
+export const showsMarks = (state: State, project: string, material: Id<string>, source: C.SourceHere) =>
+  source.sources.flatMap(({ shown }) => shown.map((one) => state.sealed(project, "shows", [material, one])));
+const whoMark = (state: State, project: string, member: Actor): string => state.sealed(project, "who", member);
+/** A mark of how a contribution is credited; of none, for one of no member. That its member was asked changes nothing. */
+const markOf = (state: State, draft: C.DraftHere, kind: string, who: string, named: Named | null): string => {
+  const stands = named === null ? null : standingOf(state, draft, named);
+  return state.sealed(draft.project, "credit", [
+    kind,
+    named === null || named.thing === "" ? who : [named.thing, who],
+    stands === null || stands.stands === "none" ? "none" : stands.kept === null ? "chosen" : "kept",
+    stands?.act ?? null,
+    stands?.newest ?? null,
+    stands?.kept ?? null,
+  ]);
 };
+export function creditPin(state: State, draft: C.DraftHere, of: C.ContributionIn): CreditPin {
+  const named = namedIn(state, draft.project, of);
+  const who = whoMark(state, draft.project, named.member);
+  return {
+    of: "observation" in of || "attested" in of ? of : { kind: named.kind as "publishing" | "everything_else", who },
+    act: markOf(state, draft, named.kind, who, named),
+  };
+}
+/** The contribution a pin is of; `null` where it is kept here no more; `nobody` where its member never chose, by which
+ *  alone a mark of them could be told whose it is. */
+export function pinnedOf(state: State, draft: C.DraftHere, { of }: CreditPin): Named | "nobody" | null {
+  if ("kind" in of) {
+    const { kind, who } = of;
+    const chose = state
+      .rows(
+        draft.project,
+        sql`SELECT DISTINCT member FROM ${CREDIT} WHERE project = ${draft.project} AND draft = ${draft.draft} AND kind = ${kind}`,
+      )
+      .map(({ member }) => String(member) as Actor)
+      .find((member) => whoMark(state, draft.project, member) === who);
+    return chose === undefined ? "nobody" : { kind, thing: "", member: chose };
+  }
+  const id = "observation" in of ? of.observation : of.attested;
+  return whose(state, draft.project, id) === null ? null : namedIn(state, draft.project, of);
+}
+/** Whether a contribution is credited as it was when it was pinned. */
+export function creditStill(state: State, draft: C.DraftHere, pin: CreditPin): boolean {
+  const named = pinnedOf(state, draft, pin);
+  if (named === null) return false;
+  if (named === "nobody") return "kind" in pin.of && markOf(state, draft, pin.of.kind, pin.of.who, null) === pin.act;
+  return markOf(state, draft, named.kind, whoMark(state, draft.project, named.member), named) === pin.act;
+}
 
 /** The instant from which a case's evidence was read, crossed with a stream only this project's secret makes; and read back. */
 const crossed = (state: State, project: string, salt: string, at: number): number =>
@@ -82,12 +143,24 @@ export const pinsOf = (
         ? [
             {
               material: one.material,
-              act: actMark(state, draft, one.material),
+              cover: coverMark(state, draft, one.material),
+              knows: knowsMark(state, draft, one.material),
               copy: copyOf(one.travels),
               container: containerOf(one.travels),
               source: sourceMark(state, draft.project, one.source),
+              shows: showsMarks(state, draft.project, one.material, one.source),
             },
           ]
         : [],
     ),
   });
+
+/** What each contribution rests on; it holds no document. */
+export const creditPinsOf = (state: State, draft: C.DraftHere, of: readonly C.ContributionIn[]): C.EvidencePins =>
+  pinned({
+    made: madeFrom(state, draft.project, state.given.clock.now()),
+    materials: [],
+    credits: of.map((one) => creditPin(state, draft, one)),
+  });
+/** What was pinned, read back: only `pinned` makes one, so nothing else is of its type. */
+export const readPins = (pins: C.EvidencePins): Pins => pins as unknown as Pins;
