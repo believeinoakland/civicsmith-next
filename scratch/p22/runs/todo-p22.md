@@ -9,3 +9,6 @@
 - Units D,E,F,g1,h ready (small-p22-<x>.js; worktrees made); g2 waits for determinations on main. B merges into success-records, no PR of its own. g1: parcel shape starting 0/1 stays unmarked: ACCEPTED. H lands when no other landing waits. Memory is the limit (13 of 15 GB at 6 jobs).
 - 14:32: two checks at once filled the memory and Biome was killed twice (a false failure): /root/.local/bin/pnpm now lets a second check run only with 6 GB free, a third with 9 (runs/pnpm-limit-p22.sh). D to H start when two of the six jobs have ended or only read.
 - Arch #15, 14:29: Bob considers a second porting session for E to H: START NONE of E, G, H until Arch writes. F has begun here (told). Write to no other porting session. Before a landing look at open PRs, wait while another that changes code is on its way.
+- Port B #1 (session_018BhcegKj1EgVTmKtMV5wac) has E, G (g1,g2), H: start none, never write to it; worktrees removed.
+- n5fpf425m (slice/watches, a comment) goes with litigation-holds: say-w14-holds-join.txt is its SAY.
+- nbcrska5v, nept3kvbn closed by 834: links only, the code (834) was written after the fold; m5zjpn is aspirations' now.
