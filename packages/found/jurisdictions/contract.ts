@@ -75,6 +75,10 @@ export type ViewId = string & { readonly __brand: "ViewId" };
  * law's `citation`. Such a last day moves past those days and past the ones of the deadline's own `closures`. A level in
  * none of them has its closed days held nowhere, so a last day for it isn't certain: it may be a later one.
  *
+ * A venue that is one of the profile's own offices says which in `office`, `{role, body}`, as its entry in
+ * `counterparties` does. One that names none is no office that the profile lists, whatever its `name` is like. In a view
+ * it holds one value, as the venue's hours do, with the profiles that gave it.
+ *
  * A venue that a profile can't know has, in place of `name` and `how`, `undetermined`, the reason in words, with its
  * `citation`. A deadline whose count may start later than the receipt it is counted from has `start_delay`,
  * `{days, count, when, citation}`: by how many days at most, and when. Its date is then between the one counted from
@@ -218,6 +222,8 @@ export type ProfileFaultCode =
   | "hours_invalid"
   /** A venue's cutoff, outages or receipt rule are malformed. */
   | "channel_invalid"
+  /** A venue's office is not given as the role and body of a counterparty of this profile. */
+  | "office_unknown"
   /** A weekend is malformed or leaves no day open. */
   | "weekend_invalid"
   /** The day a week begins on is malformed or no weekday. */
@@ -295,7 +301,7 @@ export type ConflictCode =
   /** An office's oversight mark, hours, zone, identifiers, parent organization or body-variant key. */
   | "counterparties"
   /** A kind's records laws, where profiles name some that bind no body in common; its tier, venue, template, advisory note, evidence standard, shape, whether it follows a procedure (`null` for
-   *  a profile that does not say it follows none), or a venue's fact or channel. */
+   *  a profile that does not say it follows none), or a venue's office, fact or channel. */
   | "action_kinds"
   /** A field of a deadline. */
   | "deadlines"
