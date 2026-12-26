@@ -32,7 +32,7 @@ The paper of `slice/import-keeping` has left `splits/contracts/`. Of `slice-impo
 - `slice/import`: what a member sent is unpacked before the publisher's page is waited for, so that a document expunged meanwhile goes alone. *Tradeoff:* the work is done for a case that may then be refused a place.
 - `slice/import`: which of a case's files an archive sent holds is told by its own directory, file by file, however it was cut. One that can't be opened alone is taken to hold all.
 - `slice/import`: a bringing in ends with the first check that answers what it asked for, and keeps that time; its item tells the edition's counts as they stand.
-- `slice/import`: where words of a publisher's are expunged, what its page said goes whole from whatever of that case is being brought in, and its page is asked again before the edition is kept.
+- `slice/import`: where words of a publisher's are expunged, what its page said goes whole from whatever of that case is being brought in, and its page is asked again before the edition is kept. Of a case with words expunged, what a page read later says isn't kept with what is being brought in either; it is asked for again as the edition is kept. *Tradeoff:* one request more.
 - `slice/import-keeping`: of what was read of a publisher's pages, each thing has the time it was read, and only a later reading takes its place.
 - `slice/import-keeping`: a publisher's identity and stake expunged both stand as expunged from that moment, not as never read.
 - `slice/import-keeping`: an archive stamped with a document's deletion says nothing of what else came in it. A deletion "through" an edition takes the document only from those that carried it.

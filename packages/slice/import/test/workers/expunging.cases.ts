@@ -26,6 +26,9 @@ import {
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const REASON = "It names somebody who may not be named.";
 const lease = pathOf({ is: "original", material: LEASE });
+/** What is held of a publisher's pages with all that is being brought in. */
+const readOfPages = (state: DurableObjectState, w: World): string =>
+  JSON.stringify([...state.storage.sql.exec(`SELECT page FROM "${w.tableOf("slice_import", "bringing")}"`)]);
 /** Has files sent for a publisher whose page never answers, so that what they brought waits, and answers its id. */
 async function sendWaiting(w: World, files: readonly Uint8Array[], what: C.BringingFor): Promise<string> {
   const { bringing } = await w.done("ann", C.openBringing, { what, publisher: "https://gone.example.org/" });
@@ -352,8 +355,7 @@ export const Cases = casesObject({
     await w.done("ann", C.expungeImported, expunging(at, { at: "document", material: LEASE }));
     const says = { at: { imported: at.imported, edition: null } };
     await w.done("ann", C.expungeImported, expunging(at, { at: "publisher_says" }, says));
-    const { rows } = { rows: state.storage.sql.exec(`SELECT page FROM "${w.tableOf("slice_import", "bringing")}"`) };
-    assert.ok(![...rows].some(({ page }) => String(page).includes("rent a berth")));
+    assert.ok(!readOfPages(state, w).includes("rent a berth"));
     theirs.refresh();
     const asked = w.asked.length;
     await w.pass(HOUR);
@@ -367,6 +369,29 @@ export const Cases = casesObject({
       (await w.materials(second)).map(({ held }) => held.state),
       ["filed", "removed"],
     );
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "words expunged are not kept with an edition brought in after that, though its page gives them again": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, first, at } = await brought(w);
+    const says = { at: { imported: at.imported, edition: null } };
+    await w.done("ann", C.expungeImported, expunging(at, { at: "publisher_says" }, says));
+    const next = await pack(caseOf({}, first.document), theirs.key);
+    theirs.publish(next);
+    w.pages.set(theirs.fileAt(sha256(next.manifestText)), { status: 500 });
+    const begun = await w.bring(theirs.casePage());
+    assert.equal(begun.state, "coming");
+    const read = readOfPages(state, w);
+    assert.deepEqual([read.includes("rent a berth"), read.includes("to_read_again")], [false, true]);
+    theirs.refresh();
+    await w.pass(HOUR);
+    const second = w.editionIn(await w.bringing(begun.bringing));
+    assert.ok(isUnsaid((await w.shown(second)).says));
+    assert.equal((await w.shown(second)).publisher.lists, "this_text");
   },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

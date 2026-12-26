@@ -1,7 +1,7 @@
 // The consumer that brings cases in: one step of one bringing in at a time, each done under a claim and written in one
 // commit that finds the bringing in where the step began, so that a run stopped at any instant is done again from there.
 import { CAPTURE_LIMITS } from "@civicsmith/intake-capture";
-import { type Instant, instantAt, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { parseFileUpload, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type CaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
@@ -15,6 +15,7 @@ import {
 import {
   addToEdition,
   armImportsHeld,
+  casesInHand,
   checkAnew,
   type EditionComing,
   editionSigner,
@@ -66,7 +67,7 @@ import {
 } from "./opening.ts";
 import { textOf, utf8 } from "./platform.ts";
 import { type ImportState, runIn } from "./state.ts";
-import { BRINGING, COMING, GIVEN, GIVEN_PIECE } from "./tables.ts";
+import { BRINGING, COMING, DONE, GIVEN, GIVEN_PIECE, GONE_ENTRY } from "./tables.ts";
 import { json, textOrNull, written } from "./values.ts";
 
 /** Why a file is not here that nothing a member sent held, and one that was expunged from here. */
@@ -166,6 +167,7 @@ async function takePage(at: At): Promise<void> {
     read: null,
   };
   if (placedEarly(at, coming)) return;
+  const its = { team: slug, case: askedCase };
   const put = await putStream(state, held.id, edition.sha256, one(text));
   if (put.put !== "held") return notPut(at, put, () => failed(at, "public_page_malformed"));
   settle(
@@ -173,7 +175,7 @@ async function takePage(at: At): Promise<void> {
     (tx) => {
       runIn(
         tx,
-        sql`UPDATE ${BRINGING} SET page = ${written(facts)}, manifest = ${caseFile.manifest}, team = ${slug}, case_id = ${askedCase}, number = ${edition.edition} WHERE bringing = ${held.id}`,
+        sql`UPDATE ${BRINGING} SET page = ${written(hasExpungedWords(state, held, its) ? { ...facts, said: "to_read_again" } : facts)}, manifest = ${caseFile.manifest}, team = ${slug}, case_id = ${askedCase}, number = ${edition.edition} WHERE bringing = ${held.id}`,
       );
       runIn(
         tx,
@@ -183,6 +185,29 @@ async function takePage(at: At): Promise<void> {
       goOn(state, tx, held.id, "keys");
     },
     [edition.sha256],
+  );
+}
+/** Whether words were expunged of what is held of a case, its publisher's of itself or an entry's: then what a page
+ *  says is not kept with what is being brought in, since it may give them again. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+function hasExpungedWords(
+  state: ImportState,
+  { forEdition }: Held,
+  its: { readonly team: string | null; readonly case: string | null },
+): boolean {
+  const added = forEdition === null ? null : editionOf(state, forEdition);
+  const imported =
+    added !== null
+      ? [added.imported]
+      : its.case === null
+        ? []
+        : [...casesInHand(state.given.held, { case: its.case as Id<"CASE"> })]
+            .filter(({ team }) => team === its.team)
+            .map((one) => one.imported);
+  return imported.some((one) =>
+    state.has(
+      sql`SELECT 1 AS gone FROM ${GONE_ENTRY} WHERE imported = ${one} UNION ALL SELECT 1 FROM ${DONE} WHERE imported = ${one} AND edition IS NULL AND did = 'expunged' LIMIT 1`,
+    ),
   );
 }
 const saidOn = (
@@ -265,11 +290,16 @@ async function takeKeys(at: At): Promise<void> {
   const said = teamSaid(came.page, copy.value, came.at);
   settle(at, (tx) => {
     runIn(tx, sql`UPDATE ${BRINGING} SET keys = ${written(read)} WHERE bringing = ${held.id}`);
-    if (held.page === null)
-      runIn(
-        tx,
-        sql`UPDATE ${BRINGING} SET page = ${written({ said, document: "", deleted: [], archives: [] })} WHERE bringing = ${held.id}`,
-      );
+    if (held.page === null) {
+      const its = { team: textOrNull(held.row.team), case: textOrNull(held.row.case_id) };
+      const facts: PageFacts = {
+        said: hasExpungedWords(state, held, its) ? "to_read_again" : said,
+        document: "" as Sha256Hex,
+        deleted: [],
+        archives: [],
+      };
+      runIn(tx, sql`UPDATE ${BRINGING} SET page = ${written(facts)} WHERE bringing = ${held.id}`);
+    }
     goOn(state, tx, held.id, then);
   });
 }
@@ -841,29 +871,32 @@ const comeOf = (state: ImportState, { id, member }: Held): readonly FileCome[] =
     by: (row.by_actor ?? member) as FileCome["by"],
   }));
 
-/** What the publisher's page said, `null` where none is had of it. */
-const saidOf = ({ page }: Held): PageSaid | null => (typeof page?.said === "object" ? page.said : null);
-/** Asks again for what a publisher's page says, since what was read of it went with words that were expunged: of those,
- *  the store keeps only that they were. A page that can't be had stops nothing. */
+/** What the publisher's page said, `null` where none is had of it, or `waits` where that is asked for later. It is asked
+ *  for again where words of it were expunged here, and then goes from the page to the store alone, which keeps of those
+ *  only that they were. A page that can't be had stops nothing, and a new check doesn't wait for one. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-async function readAgain(at: At, facts: PageFacts): Promise<void> {
-  const { held } = at;
-  const goOnWith = (said: PageSaid | null) =>
-    settle(at, (tx) => {
-      runIn(tx, sql`UPDATE ${BRINGING} SET page = ${written({ ...facts, said })} WHERE bringing = ${held.id}`);
-      goOn(at.state, tx, held.id, "keep");
-    });
-  const copy = copyOf(held.address ?? held.publisher ?? "");
-  if (!copy.ok) return goOnWith(null);
-  if (held.address === null || held.askedCase === null) {
-    const team = await askPage(askingOf(at), copy.value, { at: "team" });
-    if ("nothing" in team) return without(at, team.nothing, () => goOnWith(null));
-    return goOnWith("page" in team ? teamSaid(team.page, copy.value, team.at) : null);
+async function saidNow(at: At): Promise<PageSaid | "waits" | null> {
+  const { state, held } = at;
+  const { page, address, askedCase } = held;
+  if (page?.said !== "to_read_again") return page?.said ?? null;
+  const copy = copyOf(address ?? held.publisher ?? "");
+  if (!copy.ok) return null;
+  const isCases = address !== null && askedCase !== null;
+  const came = isCases
+    ? await askPage(askingOf(at), copy.value, { at: "case", case: askedCase, edition: Number(held.row.number) })
+    : await askPage(askingOf(at), copy.value, { at: "team" });
+  if ("nothing" in came) {
+    if (held.what === "check") return null;
+    without(at, came.nothing, () =>
+      settle(at, (tx) => {
+        runIn(tx, sql`UPDATE ${BRINGING} SET page = ${written({ ...page, said: null })} WHERE bringing = ${held.id}`);
+        goOn(state, tx, held.id, held.step);
+      }),
+    );
+    return "waits";
   }
-  const target = { at: "case", case: held.askedCase, edition: Number(held.row.number) } as const;
-  const came = await askPage(askingOf(at), copy.value, target);
-  if ("nothing" in came) return without(at, came.nothing, () => goOnWith(null));
-  return goOnWith("page" in came ? saidOn(came.page, copy.value, came.at) : null);
+  if (!("page" in came)) return null;
+  return came.page.at === "case" ? saidOn(came.page, copy.value, came.at) : teamSaid(came.page, copy.value, came.at);
 }
 
 /** Keeps the edition with what came of it, in the project it belongs to now; or adds what came to the one held. */
@@ -875,7 +908,8 @@ async function keep(at: At): Promise<void> {
     if (edition === null) return failed(at, "edition_expunged");
     return settle(at, (tx) => add(at, tx, edition));
   }
-  if (held.page?.said === "to_read_again") return readAgain(at, held.page);
+  const said = await saidNow(at);
+  if (said === "waits") return;
   const sha = held.manifest;
   const manifest = sha === null ? null : await manifestOf(state, sha);
   if (sha === null || manifest === null) throw new FilesDown();
@@ -907,7 +941,7 @@ async function keep(at: At): Promise<void> {
       document,
       signer,
       keys: held.keys,
-      said: saidOf(held),
+      said,
       files: comeOf(state, held),
       into: held.into,
       again: held.again,
@@ -951,14 +985,15 @@ function checkFrom(
 /** Has an edition checked again with the keys its publisher's page lists now, or, where that could not be read, with
  *  those read before. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
-function recheck(at: At): void {
+async function recheck(at: At): Promise<void> {
   const { state, held } = at;
   const { writing } = state.given;
-  const edition = editionOf(state, held.forEdition ?? "");
+  const said = await saidNow(at);
+  if (said === "waits") return;
   settle(at, (tx) => {
+    const edition = editionOf(state, held.forEdition ?? "");
     if (edition !== null) {
       if (held.keys !== null) keepKeys(writing, tx, edition.imported, held.keys);
-      const said = saidOf(held);
       if (said !== null && held.keys !== null) keepSaid(writing, tx, edition.imported, said);
       checkAnew(writing, tx, edition.id);
     }
