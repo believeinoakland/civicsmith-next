@@ -17,10 +17,6 @@ export function lineOf(value: string, most: number): string | null {
   const text = value.trim();
   return shows(text) && [...text].length <= most && frontMatterCarries(text) ? text : null;
 }
-/** As `lineOf`, for a text that may be left out: `undefined` for one that is given and malformed. */
-export const lineOrLeft = (value: string | null, most: number): string | null | undefined =>
-  value === null ? null : (lineOf(value, most) ?? undefined);
-
 /** A page's limit: a larger one is read as the most, and one that is no positive whole number as 1. */
 export const limitOf = (value: number, most: number): number =>
   Number.isSafeInteger(value) && value >= 1 ? Math.min(value, most) : 1;

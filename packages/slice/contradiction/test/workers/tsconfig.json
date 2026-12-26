@@ -20,6 +20,9 @@
       "path": "../../../../intake/attestations"
     },
     {
+      "path": "../../../../intake/capture"
+    },
+    {
       "path": "../../../../intake/fetch"
     },
     {

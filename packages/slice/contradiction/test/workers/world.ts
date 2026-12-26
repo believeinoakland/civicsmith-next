@@ -28,7 +28,7 @@ import {
   startCredentials,
 } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
-import { type Id, type Instant, type Outcome, type TeamSlug } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type JsonValue, type Outcome, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { MEMBERS_PACKAGE, ownFacts } from "@civicsmith/kernel-members";
 import { bindItemPackage, createItemCatalog } from "@civicsmith/kernel-notice";
 import {
@@ -83,10 +83,13 @@ import { receiveDrawings } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, registerAuthority, startLooks } from "@civicsmith/slice-looks";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
+import type { TableSourcesReader } from "@civicsmith/substrate-datasets";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
+  type BindingResolver,
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
+  registerBindingResolver,
   registerLineReader,
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
@@ -128,13 +131,12 @@ import { PUBLISHED_FAMILY, startPublishedFamily } from "@civicsmith/world-publis
 import { QUESTION_FAMILY, QUESTION_FAMILY_RESTING, startQuestionFamily } from "@civicsmith/world-questions";
 import { SOURCES_FAMILY, startSourcesFamily } from "@civicsmith/world-sources";
 import {
-  CONTRADICTION_ITEMS,
   CONTRADICTION_PACKAGE,
-  CONTRADICTION_WORK,
   type ContradictionStart,
   contestedReader,
   restingReader as contradictionsResting,
   startContradiction,
+  UNSEEN_ITEMS,
 } from "../../contract.ts";
 
 export * from "@civicsmith/clock";
@@ -153,7 +155,8 @@ export const at = (ms: number) => new Date(ms).toISOString() as Instant;
 export const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
 export const pkg = (name: string) => value(parsePackageName(`@civicsmith/${name}`));
 
-/** A package above, through which the cases call ops. */
+/** A package above, through which the cases call ops, and which raises candidates and keeps acts by the hold, as
+ *  `slice/contradiction-acts` does. */
 export const ABOVE: PackageDeclaration<"meaning"> = {
   name: pkg("slice-above"),
   scope: "meaning",
@@ -303,6 +306,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     parted: new Set<string>(),
     /** The cover the administrators gave each member. */
     covers: new Map<string, string>(),
+    /** The passages each table was read from, by its key, in the order declared; one it does not hold is bound to none. */
+    tables: new Map<
+      string,
+      readonly { readonly document: Id<string>; readonly extent: JsonValue; readonly at: Instant }[]
+    >(),
     /** The question the run of the caller `asking` is over. */
     question: null as string | null,
   };
@@ -752,6 +760,19 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   value(registerMoneyHypothesisTest(money, never));
+  /** What a table is from, as `substrate/datasets` tells it: every declaration that the call sees; or, where no call
+   *  asks, every one. */
+  const tables: TableSourcesReader = (ctx, table) =>
+    (here.tables.get(table) ?? [])
+      .filter(({ document }) => ctx === null || sees(ctx, document))
+      .map(({ at: declared, ...passage }) => ({ passage: passage as never, at: declared }));
+  const tableBindings: BindingResolver = (ctx, table, binding) => {
+    const [first] = tables(ctx, table);
+    if (first === undefined) return { ok: true, value: null };
+    const bound = { binding, table, passage: first.passage, adoptedBy: actor("ann"), at: at(START) };
+    return { ok: true, value: bound };
+  };
+  value(registerBindingResolver(money, tableBindings));
   value(
     startMoneySums({
       store: bound(MONEY_SUMS_PACKAGE),
@@ -957,20 +978,21 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ops: holdOf(CONTRADICTION_PACKAGE),
     record: meaning(CONTRADICTION_PACKAGE),
     scheduler: schedulerOf(CONTRADICTION_PACKAGE),
-    work: workOf(CONTRADICTION_PACKAGE, CONTRADICTION_WORK),
-    items: value(bindItemPackage(catalog, CONTRADICTION_PACKAGE.name, [...CONTRADICTION_ITEMS])),
+    items: value(bindItemPackage(catalog, CONTRADICTION_PACKAGE.name, [...UNSEEN_ITEMS])),
     dimension: dimensionOf(CONTRADICTION_PACKAGE),
-    opener: family.openerOf(CONTRADICTION_PACKAGE.name),
     inquiries,
     reading,
     citing,
     contents,
     withholding,
+    safety,
     text,
     interpreting,
     entities,
     money,
     norms,
+    bindings: tableBindings,
+    tables,
     contribute,
     position,
     fence,
@@ -983,7 +1005,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ...options.start,
   };
   options.first?.(start);
-  const contradictions = value(startContradiction(start));
+  const { contradictions, acting } = value(startContradiction(start));
   value(registerRestingReader(withholding, CONTRADICTION_PACKAGE.name, contradictionsResting(contradictions)));
   value(registerContested(reviewing, contestedReader(contradictions)));
   whole.ctx = value(await admitCaller(ops, "scheduler"));
@@ -1023,6 +1045,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     here,
     start,
     contradictions,
+    acting,
+    opener: family.openerOf(ABOVE.name),
     inquiries,
     laws,
     norms,

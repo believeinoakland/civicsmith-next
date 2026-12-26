@@ -207,6 +207,10 @@ export const READ_AS: Readonly<
     content: ["ContentSought"],
     refusal: ["ConnectionUnknown", "ObservationWithdrawn"],
   },
+  // What it refuses `slice/contradiction-acts`, whose acts pass it on.
+  "slice/contradiction": {
+    refusal: ["QuoteAbsent", "SideUnknown", "SidesOne"],
+  },
   "slice/export": {
     refusal: [
       "FileAltered",
@@ -580,7 +584,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/ties",
     "substrate/time",
   ],
-  quote_absent: ["slice/content", "slice/contradiction"],
   reading_unknown: ["slice/review-copies"],
   reason_malformed: ["kernel/instance", "slice/standing-acts"],
   reason_missing: ["slice/ai-catalog", "slice/bias", "substrate/datasets"],

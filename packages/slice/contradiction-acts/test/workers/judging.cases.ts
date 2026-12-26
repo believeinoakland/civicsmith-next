@@ -1,12 +1,13 @@
 // A judgment of a pair, by a member or by the assistant: what is held of it, what is refused, and what of a run over a
 // hidden project anybody else is told.
 import assert from "node:assert/strict";
+import * as L from "@civicsmith/slice-contradiction";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, type CallerName, type World, world } from "./support.ts";
+import { asked, type CallerName, sideTold, type World, world } from "./support.ts";
 
 type Given = {
-  readonly label?: C.JudgmentLabel;
+  readonly label?: L.JudgmentLabel;
   readonly reason?: string;
   readonly quoted?: { readonly a?: string; readonly b?: string };
 };
@@ -26,7 +27,7 @@ async function judgment(w: World, given: Given = {}) {
 const judge = async (w: World, who: CallerName, given: Given = {}) =>
   w.done(who, C.proposeJudgment, await judgment(w, given)) as Promise<{
     readonly proposal: string | null;
-    readonly candidate: C.CandidateId;
+    readonly candidate: L.CandidateId;
     readonly already: boolean;
   }>;
 const PERFECT = { work: "judgment", falseConflicts: { count: 0, of: 40 }, found: { count: 12, of: 20 } } as const;
@@ -51,8 +52,8 @@ export const Cases = casesObject({
       seen.push(given);
       return measured;
     };
-    assert.equal(C.registerMeasured(w.contradictions, reader).ok, true);
-    const again = C.registerMeasured(w.contradictions, reader);
+    assert.equal(C.registerMeasured(w.acts, reader).ok, true);
+    const again = C.registerMeasured(w.acts, reader);
     assert.equal(!again.ok && again.code, "measured_registered");
     assert.equal(await refused(), "judge_untested");
     assert.deepEqual(seen, [["RUN-1", "judgment", C.MACHINE_INSTRUCTIONS.judgment.digest, "same_subject"]]);
@@ -109,7 +110,7 @@ export const Cases = casesObject({
       reason: "They differ.",
     } as const;
     const answer = await w.ask("ann", C.proposeJudgment, { request: null, proposal });
-    assert.deepEqual(answer.ok ? null : [answer.code, answer.items], ["quote_absent", ["a"]]);
+    assert.deepEqual(answer.ok ? null : [answer.code, answer.facts], ["quote_absent", [sideTold("a")]]);
     const quoted = { a: "90,000", b: "40,000" };
     const isFirst = words.b?.includes("90,000") === true;
     const right = isFirst ? quoted : { a: quoted.b, b: quoted.a };
@@ -132,13 +133,13 @@ export const Cases = casesObject({
   "a judgment of no conflict is counted and told beside the pair, never as a conflict; a member may say otherwise":
     async (state, env) => {
       const w = await world(state, env);
-      C.registerMeasured(w.contradictions, () => PERFECT);
+      C.registerMeasured(w.acts, () => PERFECT);
       const { one, other } = await w.apart();
       const first = await judge(w, "run", { label: "precision" });
-      assert.equal(await w.refused("ann", C.readCandidate, { candidate: first.candidate }), "candidate_unknown");
+      assert.equal(await w.refused("ann", L.readCandidate, { candidate: first.candidate }), "candidate_unknown");
       assert.deepEqual(await w.marks(one.side), []);
       assert.deepEqual(await w.items(), []);
-      assert.equal(C.contradictionsChangedAfter(w.contradictions, null, 100).changes.length, 0);
+      assert.equal(L.contradictionsChangedAfter(w.contradictions, null, 100).changes.length, 0);
       const listed = await w.listed();
       assert.deepEqual([listed.items.length, listed.noConflict], [0, { precision: 1, unrelated: 0 }]);
       assert.equal(listed.none, "none_asked_for");
@@ -172,20 +173,20 @@ export const Cases = casesObject({
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   "what a run over a hidden project judged is that project's alone until a member acts on it": async (state, env) => {
     const w = await world(state, env);
-    C.registerMeasured(w.contradictions, () => PERFECT);
+    C.registerMeasured(w.acts, () => PERFECT);
     const { one } = await w.apart();
     const before = [await w.listed({}, "bo"), await w.items("bo"), await noConflictOf(w, "bo")];
-    const start = C.contradictionsChangedAfter(w.contradictions, null, 100).next;
+    const start = L.contradictionsChangedAfter(w.contradictions, null, 100).next;
     const { candidate } = await judge(w, "hidden");
     assert.equal((await w.shown(candidate, "ann")).weight, "duty");
     assert.deepEqual(await w.told("ann"), [["machine_duties", "to_resolve"]]);
     assert.deepEqual([await w.listed({}, "bo"), await w.items("bo"), await noConflictOf(w, "bo")], before);
-    assert.equal(await w.refused("bo", C.readCandidate, { candidate }), "candidate_unknown");
+    assert.equal(await w.refused("bo", L.readCandidate, { candidate }), "candidate_unknown");
     assert.deepEqual(await w.marks(one.side, "bo"), []);
-    assert.equal(C.contradictionsChangedAfter(w.contradictions, start, 100).changes.length, 0);
+    assert.equal(L.contradictionsChangedAfter(w.contradictions, start, 100).changes.length, 0);
     await w.done("ann", C.sayOneIsWrong, { candidate, wrong: "a", reason: "It is another office." });
     assert.equal((await w.shown(candidate, "bo")).state, "resolved");
-    assert.equal(C.contradictionsChangedAfter(w.contradictions, start, 100).changes.length > 0, true);
+    assert.equal(L.contradictionsChangedAfter(w.contradictions, start, 100).changes.length > 0, true);
   },
 
   // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
@@ -194,12 +195,12 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    C.registerMeasured(w.contradictions, () => PERFECT);
+    C.registerMeasured(w.acts, () => PERFECT);
     await w.apart();
     const { candidate } = await judge(w, "hidden");
     await w.done("ann", C.askForRespects, { candidate });
-    assert.equal(await w.refused("bo", C.readCandidate, { candidate }), "candidate_unknown");
-    await w.done("ann", C.expungeFromCandidate, {
+    assert.equal(await w.refused("bo", L.readCandidate, { candidate }), "candidate_unknown");
+    await w.done("ann", L.expungeFromCandidate, {
       candidate,
       words: [{ raised: true }],
       ground: { ground: "unlawful_to_hold" },
@@ -221,14 +222,14 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    C.registerMeasured(w.contradictions, () => PERFECT);
+    C.registerMeasured(w.acts, () => PERFECT);
     const { one, other } = await w.apart();
     const hidden = await judge(w, "hidden");
     // A second hidden project's run would be told nothing of the first either.
     const seen = await judge(w, "bo");
     assert.equal(seen.already, false);
     assert.notEqual(seen.candidate, hidden.candidate);
-    assert.equal(await w.refused("ann", C.readCandidate, { candidate: hidden.candidate }), "candidate_unknown");
+    assert.equal(await w.refused("ann", L.readCandidate, { candidate: hidden.candidate }), "candidate_unknown");
     assert.deepEqual(await w.ids({}, "ann"), [seen.candidate]);
     assert.equal(await w.flag(one.side, other.side, "ann"), seen.candidate);
   },

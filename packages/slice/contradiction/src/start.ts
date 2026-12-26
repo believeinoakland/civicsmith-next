@@ -1,5 +1,5 @@
 // Starting contradiction: its id's resolver registered with the record, its dimension, its producer of items and its
-// consumer, every op provided, and its handle made.
+// consumer, every op provided, and its handle and its hold made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
@@ -9,21 +9,16 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { candidateSeen } from "./candidate.ts";
 import { consumerOf } from "./consumer.ts";
-import { differRun, dismissRun, noDifferenceRun, reopenRun, wrongRun } from "./deciding.ts";
 import * as D from "./declare.ts";
 import { declarationOf } from "./dimension.ts";
 import { expungeRun } from "./expunge.ts";
 import { CANDIDATE_ID } from "./ids.ts";
 import { producer } from "./items.ts";
-import { askRun as askJudgmentsRun, flagRun, proposeRun, toJudgeRun } from "./judging.ts";
 import { marksRun } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
-import { pairsRun } from "./pairing.ts";
-import { concludeRun, exploreRun, questionRun, takeUpRun } from "./questions.ts";
 import { historyRun, listRun, readRun } from "./reading.ts";
-import { asideRun, askRun as askRespectsRun, faredRun, openRun, recommendRun } from "./recommendations.ts";
 import { Eyes } from "./sight.ts";
-import { ContradictionState } from "./state.ts";
+import { Acting, ContradictionState } from "./state.ts";
 import { askRun, respondRun, responsesRun, unseenRun } from "./unseen.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -78,29 +73,10 @@ export const startContradiction: typeof C.startContradiction = (start) => {
     );
   const { PARSE } = D;
   const provisions = [
-    provide(D.pairsToCompare, PARSE.pairsToCompare, pairsRun),
-    provide(D.pairsToJudge, PARSE.pairsToJudge, toJudgeRun),
-    provide(D.askForJudgments, PARSE.askForJudgments, askJudgmentsRun),
-    provide(D.proposeJudgment, PARSE.proposeJudgment, proposeRun),
-    provide(D.flagCandidate, PARSE.flagCandidate, flagRun),
     provide(D.readCandidate, PARSE.readCandidate, readRun),
     provide(D.candidates, PARSE.candidates, listRun),
     provide(D.candidateHistory, PARSE.candidateHistory, historyRun),
     provide(D.marksOn, PARSE.marksOn, marksRun),
-    provide(D.askForRespects, PARSE.askForRespects, askRespectsRun),
-    provide(D.recommendRespects, PARSE.recommendRespects, recommendRun),
-    provide(D.openRecommendations, PARSE.openRecommendations, openRun),
-    provide(D.setAsideRecommendation, PARSE.setAsideRecommendation, asideRun),
-    provide(D.howJudgmentsFared, PARSE.howJudgmentsFared, faredRun),
-    provide(D.sayHowTheyDiffer, PARSE.sayHowTheyDiffer, differRun),
-    provide(D.sayOneIsWrong, PARSE.sayOneIsWrong, wrongRun),
-    provide(D.sayNoDifference, PARSE.sayNoDifference, noDifferenceRun),
-    provide(D.dismissLead, PARSE.dismissLead, dismissRun),
-    provide(D.reopenCandidate, PARSE.reopenCandidate, reopenRun),
-    provide(D.takeUpCandidate, PARSE.takeUpCandidate, takeUpRun),
-    provide(D.exploreRespect, PARSE.exploreRespect, exploreRun),
-    provide(D.concludeCandidate, PARSE.concludeCandidate, concludeRun),
-    provide(D.contradictionQuestion, PARSE.contradictionQuestion, questionRun),
     provide(D.unseenConflicts, PARSE.unseenConflicts, unseenRun),
     provide(D.askToResolve, PARSE.askToResolve, askRun),
     provide(D.respondToConflict, PARSE.respondToConflict, respondRun),
@@ -108,5 +84,6 @@ export const startContradiction: typeof C.startContradiction = (start) => {
     provide(D.expungeFromCandidate, PARSE.expungeFromCandidate, expungeRun),
   ];
   for (const provided of provisions) if (!provided.ok) return refuse(provided.code);
-  return accept(held as C.Contradictions);
+  const acting: object = new Acting(state);
+  return accept({ contradictions: held as C.Contradictions, acting: acting as C.CandidatesHold });
 };

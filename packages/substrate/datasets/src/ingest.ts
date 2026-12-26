@@ -27,6 +27,8 @@ import type {
   SourceExtent,
   TableKey,
   TableRow,
+  TableSource,
+  TableSourcesReader,
 } from "../contract.ts";
 import { heldOutOfUse } from "./citations.ts";
 import {
@@ -499,4 +501,16 @@ export function bindingResolver(datasets: Datasets): BindingResolver {
       at: text(row.made_at) as Instant,
     });
   };
+}
+
+/** Where a table was read from, by each of its declarations: those a call sees, or, with no call's context, every one,
+ *  whether or not its document is held still. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function tableSources(datasets: Datasets): TableSourcesReader {
+  const state = DatasetsState.of(datasets);
+  return (ctx, table) =>
+    declarationsOf(state.serve(), table).flatMap((row): readonly TableSource[] => {
+      const passage = ctx === null || tableSeen(state, ctx, row) ? passageOf(row) : null;
+      return passage == null ? [] : [{ passage, at: text(row.made_at) as Instant }];
+    });
 }

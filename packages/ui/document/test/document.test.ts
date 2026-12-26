@@ -745,7 +745,7 @@ test("a project is called by its name where the member sees it, and nothing lead
 
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
 test("the respects offered, and the text of a signed account, are their owners'", () => {
-  assert.deepEqual(RESPECTS_OFFERED, contradiction.RESPECTS);
+  assert.deepEqual(RESPECTS_OFFERED, contradictionActs.RESPECTS);
   const words = "I saved it\nas it stood.";
   assert.deepEqual(
     new TextEncoder().encode(accountText(HELD.capture, words)),
