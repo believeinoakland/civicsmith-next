@@ -11,4 +11,5 @@ The flaw notice `nqfe2g4ne` (`kernel/record`, `focusOf`), met whole.
 
 ## Must act
 
-Nobody: the changed items are `focusOf` and those three, in their comments alone, and what their users do by them stays right.
+- `kernel/record` `focusOf` -> none: a bundle of a project is now found, and its answers are read as before.
+- `kernel/record-declared` `EveryProjectReader`, `registerEveryProjectReader`, `FocusUnknown` -> none: their comments alone changed, to tell what `focusOf` does.
