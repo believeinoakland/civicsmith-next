@@ -73,3 +73,4 @@
 - 895 (slice/case-checks) MERGED, 21 closed. Tell Arch with the next landing.
 - 17:20 BOB asks for a refresh: Port #23 starts while this session finishes what runs. START NOTHING NEW HERE.
 - 896 = the handoff to Port #23. Hand over each branch here by a line "HANDED OVER: <branch>" and save.sh.
+- HANDED OVER: claude/w14-action-dates (2ed6f2ae1; checked, 15 mended). Lands after litigation-holds: SAY="$(cat say-w14-dates-land.txt)" python3 land.py wave14-pieces-5-action-dates w14-action-dates land. A flaw on found/jurisdictions (FOIA lacks in `laws` of records_request) raised: Port B's, by Arch.
