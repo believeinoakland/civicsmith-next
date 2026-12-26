@@ -2,7 +2,7 @@
 // type-check, and so does one that must compile and stops to.
 
 import type { Op } from "@civicsmith/kernel-ops";
-import type { OwnSentence } from "@civicsmith/slice-projects";
+import type { OwnSentence } from "@civicsmith/slice-project-journal";
 import type {
   Approval,
   approveText,

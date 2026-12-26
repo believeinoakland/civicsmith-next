@@ -30,4 +30,4 @@ Export classes: every row is exported, marked with its project.
 
 ## Dependencies
 
-`slice/action`, `slice/determinations`, `slice/guides`, `slice/projects`; `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `found/passages`; `intake/file-safety`; `kernel/authority`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.
+`slice/action`, `slice/determinations`, `slice/guides`, `slice/project-stances` (two types); `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `found/passages`; `intake/file-safety`; `kernel/authority`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.
