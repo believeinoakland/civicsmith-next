@@ -1,6 +1,0 @@
-{
-  "private": true,
-  "dependencies": {
-    "@ampcode/cli-linux-x64": "^0.0.1797955246-g1cf822"
-  }
-}
