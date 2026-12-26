@@ -64,7 +64,8 @@ const started = starter("slice-project-stances", (w) => {
     tellsOfSource: (what) => above.tells.has(what),
   });
   value(registerOpened(made.stances, opened));
-  if (!saysItself.has(w)) value(registerLife(made.joining, (project) => (above.closed.has(project) ? "closed" : "open")));
+  if (!saysItself.has(w))
+    value(registerLife(made.joining, (project) => (above.closed.has(project) ? "closed" : "open")));
   return { ...made, above };
 });
 export const stancesOf = (w: World) => started(w).stances;
