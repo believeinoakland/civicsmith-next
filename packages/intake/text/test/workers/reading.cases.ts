@@ -16,7 +16,7 @@ import {
   type UnitShown,
   unitsNamed,
 } from "../../contract.ts";
-import { pdfOf, readFile, workbookOf } from "./files.ts";
+import { pdfOf, readFile, workbookOf, zipOf } from "./files.ts";
 import { cell, cells, landed, madeOf, para, part, slide, unit, unread } from "./office.ts";
 import { FILE, one, readOf, runs } from "./one.ts";
 import { OTHER, PLACE, painted, pictures, read } from "./pictures.ts";
@@ -27,6 +27,27 @@ const json = (place: object): JsonValue => ({ ...place, ref: "a place" }) as unk
 const texts = (items: readonly Pick<UnitShown, "text">[]) => items.map(({ text }) => text);
 const line = (text: string, rect: readonly number[], space = "user") =>
   ({ text, confidence: 0.9, source: { kind: "pdf-page", page: 0, rect, space } }) as never;
+
+/** A world of two projects, with what reads a document to its end, two pages with a word on each, and what a caller is
+ *  then given of it. */
+async function copies(...given: Parameters<typeof one>) {
+  const [project, other] = ["a", "b"].map((letter) => `PROJ-2026-${letter.repeat(16)}`) as [Id<"PROJ">, Id<"PROJ">];
+  const w = await world(...given, { projects: [project, other] });
+  const scheduler = await w.as("scheduler");
+  const readWhole = (document: Id<string>, words = FILE) => {
+    const begun = { reads: "first", capture: w.digestOf(words), build: "b1", asked: null, again: null } as const;
+    const id = value(w.inTx((tx) => beginBody(w.landing, tx, scheduler, document, begun)));
+    const ladder = reading(2);
+    const piece = ladder.piece({ 0: { words: ["zero"] }, 1: { words: ["one"] } });
+    value(w.inTx((tx) => landPiece(w.landing, tx, scheduler, document, id, piece)));
+    value(w.inTx((tx) => endBody(w.landing, tx, scheduler, document, id, ladder.finished(), null)));
+  };
+  const readBy = async (who: "ann" | "assistant", document: Id<string>) => {
+    const answer = await w.ask(who, readText, { document, from: null, limit: 9 });
+    return answer.ok ? [...texts(answer.value.items), answer.value.membersOnly ?? false] : answer.code;
+  };
+  return { w, project, other, readWhole, readBy };
+}
 
 export const Cases = casesObject({
   // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
@@ -202,22 +223,7 @@ export const Cases = casesObject({
     state,
     env,
   ) => {
-    const project = "PROJ-2026-aaaaaaaaaaaaaaaa" as Id<"PROJ">;
-    const w = await world(state, env, { projects: [project] });
-    const scheduler = await w.as("scheduler");
-    /** Reads a document to its end, two pages with a word on each. */
-    const readWhole = (document: Id<string>) => {
-      const begun = { reads: "first", capture: w.digestOf(FILE), build: "b1", asked: null, again: null } as const;
-      const id = value(w.inTx((tx) => beginBody(w.landing, tx, scheduler, document, begun)));
-      const ladder = reading(2);
-      const given = ladder.piece({ 0: { words: ["zero"] }, 1: { words: ["one"] } });
-      value(w.inTx((tx) => landPiece(w.landing, tx, scheduler, document, id, given)));
-      value(w.inTx((tx) => endBody(w.landing, tx, scheduler, document, id, ladder.finished(), null)));
-    };
-    const readBy = async (who: "ann" | "assistant", document: Id<string>) => {
-      const answer = await w.ask(who, readText, { document, from: null, limit: 9 });
-      return answer.ok ? [...texts(answer.value.items), answer.value.membersOnly ?? false] : answer.code;
-    };
+    const { w, project, readWhole, readBy } = await copies(state, env);
     // A copy limited to a project and one open to the team are two documents; the other way round they would be one.
     const second = await w.brought(FILE, "ann", [project]);
     const declared = await w.brought(FILE);
@@ -249,9 +255,10 @@ export const Cases = casesObject({
       [await readBy("assistant", later), await readBy("ann", later)],
       ["not_a_session", ["zero", "one", false]],
     );
+    const marks = w.tombstones().filter(({ table }) => table.startsWith("kept_copy"));
     assert.deepEqual(
-      w.tombstones().filter(({ table }) => table.startsWith("kept_copy")),
-      [],
+      marks.map(({ table, key }) => [table, key]),
+      ["kept_copy", "kept_copy_of"].map((table) => [table, { document: second }]),
     );
 
     // In a team's copy put back, which carries no row of this table, nobody can tell whose text it is.
@@ -259,6 +266,36 @@ export const Cases = casesObject({
     w.here.kept.clear();
     assert.equal(await readBy("assistant", later), "not_a_session");
   },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a text stays kept in the other copies of a file though those expunged were never read, and in nothing else of an archive":
+    async (state, env) => {
+      const { w, project, other, readWhole, readBy } = await copies(state, env);
+      const read = await w.brought(FILE, "ann", [project]);
+      const unread = await w.brought(FILE, "ann", [other]);
+      const declared = await w.brought(FILE);
+      readWhole(read);
+      w.here.kept.set(declared, () => true);
+      await w.expunged(declared);
+      assert.equal(await readBy("assistant", read), "not_a_session");
+      // The one copy left that is known to hold the text was never read either.
+      await w.expunged(read);
+      const later = await w.brought(FILE);
+      assert.notEqual(later, unread);
+      readWhole(later);
+      await w.expunged(unread);
+      assert.equal(await readBy("assistant", later), "not_a_session");
+
+      const [paid, open] = ["the standard's own words", "the minutes of a meeting"];
+      const [standard, minutes] = [await w.brought(paid), await w.brought(open)];
+      await w.brought(zipOf({ "a.txt": paid, "b.txt": open }));
+      await w.pass(60 * 60 * 1000);
+      readWhole(standard, paid);
+      readWhole(minutes, open);
+      w.here.kept.set(standard, () => true);
+      await w.expunged(standard);
+      assert.deepEqual(await readBy("assistant", minutes), ["zero", "one", false]);
+    },
 
   // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
   "the units a search names are given while they stand, and while a first reading lands": async (state, env) => {

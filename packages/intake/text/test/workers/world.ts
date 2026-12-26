@@ -497,11 +497,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   }
   /** A file brought in and scanned, so in use. */
   async function brought(
-    words: string,
+    given: string | Uint8Array,
     who: CallerName = "ann",
     limitedTo: readonly Id<string>[] | null = null,
   ): Promise<Id<string>> {
-    const bytes = new TextEncoder().encode(words);
+    const bytes = typeof given === "string" ? new TextEncoder().encode(given) : given;
     const { upload } = await done(who, beginUpload, {
       sha256: sha256(bytes),
       bytes: bytes.length,

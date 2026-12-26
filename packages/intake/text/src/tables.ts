@@ -107,7 +107,7 @@ export const ENDED = table("ended", ["position"], (t) => [
 ]);
 /** The held copies of an expunged document whose text was kept inside the team. Where `KEPT_COPY_OF` names no such
  *  document for one, as in a team's copy put back, nobody can tell what has become of that text, and the copy is kept
- *  whole. A row goes with its copy and leaves no tombstone, which would tell what bytes the copy had. */
+ *  whole. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const KEPT_COPY = table(
   "kept_copy",
