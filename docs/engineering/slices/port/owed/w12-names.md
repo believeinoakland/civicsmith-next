@@ -1,6 +1,6 @@
 # `w12-names`: the contracts of `slice/project-stances`, `slice/project-journal` and `slice/projects` in their places
 
-The names job of [`w12-projects-contracts.md`](w12-projects-contracts.md), "In what order", 2. `slice/project-stances` and `slice/project-journal` are packages with a contract alone, and the paper of `slice/projects` is its contract. Every item is declared and none is bound. Contracts in bytes: `slice/project-stances` 85,954; `slice/project-journal` 65,572; `slice/projects` 83,866, which was 149,358. Bound to its code each comes to some 2 KB more.
+The names job of [`w12-projects-contracts.md`](w12-projects-contracts.md), "In what order", 2. `slice/project-stances` and `slice/project-journal` are packages with a contract alone, and the paper of `slice/projects` is its contract. Every item is declared and none is bound. Contracts in bytes: `slice/project-stances` 85,954; `slice/project-journal` 65,572; `slice/projects` 83,866, which was 149,353. Bound to its code each comes to some 2 KB more.
 
 `slice/projects` passes on seven types that its users take from it today: `DemandKindReader`, `LookAgain`, `OpenedReader` and `OpenedTo` of `slice/project-stances`; `InterviewQuestion`, `OwnSentence` and `OwnWordsChecker` of `slice/project-journal`. Each goes once nobody takes it from there.
 
