@@ -210,6 +210,26 @@ test("a directory's entries keep no telephone number and no street address, whol
     [["phone"], "Person 0 user0@city.gov", "Person 1 user1@city.gov Room 214"],
   );
   assert.equal(of(`${entry(5, "612 345 678")}`).entities[0]?.facts.line, "Person 5, Clerk user5@city.gov");
+  // However it is parted, over cells too; and what only looks like one stays, an address that begins with figures too.
+  for (const parted of ["612.345.678", "612/345/678", "612 / 345 678", "612·345·678"])
+    assert.equal(of(entry(6, parted)).entities[0]?.facts.line, "Person 6, Clerk user6@city.gov", parted);
+  const split = of(["Name\tE-mail\tPhone", row(0, "612", "345", "678")].join("\n"));
+  assert.deepEqual([split.leftOut, split.entities[0]?.facts.line], [["phone"], "Person 0 user0@city.gov"]);
+  for (const kept of [
+    "5550142.lee@city.gov",
+    "5550142-lee@city.gov",
+    "Oakland 94612 10:00-16:00",
+    "9:00-17:00 0900-1700",
+    "Rooms 101 102 103",
+    "https://city.gov/staff?id=1234567",
+  ])
+    assert.equal(of(entry(7, kept)).entities[0]?.facts.line, `Person 7, Clerk user7@city.gov ${kept}`);
+  // The headings of a table say nothing of the one after it, and the name of a department ends none.
+  const two = ["Name\tE-mail\tPhone", row(0, "55501"), "Parks", row(1, "55502"), "Officers"];
+  assert.deepEqual(
+    of([...two, "Officer\tE-mail\tEmployee number", row(2, "104477")].join("\n")).entities.map((e) => e.facts.line),
+    ["Person 0 user0@city.gov", "Person 1 user1@city.gov", "Person 2 user2@city.gov 104477"],
+  );
   // One long line, cut around each address at every offset of the number that follows it.
   for (let pad = 280; pad < 310; pad++) {
     const long = of(`${"w ".repeat(400)}user1@city.gov ${"v".repeat(pad)} (510) 555-0199 ${"z ".repeat(400)}`);

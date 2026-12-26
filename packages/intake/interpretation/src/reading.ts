@@ -212,10 +212,10 @@ export async function runReader(
 
 /** What stands beside the words that a reader kept of a text and names them. A line of a budget is read from the columns
  *  its reader knows alone, none of them a telephone's, and its sums stay whatever another column's heading says. */
-export const besideWords = (reading: Reading | undefined, given: TextGiven, type: string | null): readonly Beside[] => [
-  ...namedIn(reading),
-  ...(type === "budget_table" ? [] : headed(given)),
-];
+export function* besideWords(reading: Reading | undefined, given: TextGiven, type: string | null): Iterable<Beside> {
+  yield* namedIn(reading);
+  if (type !== "budget_table") yield* headed(given);
+}
 
 async function foundIn(state: State, ctx: CallContext, document: string, text: BodyText): Promise<Found> {
   const view = state.given.view();

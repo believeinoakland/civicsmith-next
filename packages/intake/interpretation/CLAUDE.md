@@ -62,7 +62,8 @@ The head of `src/state.ts` has which place answers each fact, and the tables of 
 
 - `declare.ts`, `tables.ts`, `values.ts`, `platform.ts`: the declaration, the tables, the shared shapes, and what of the runtime is used.
 - `state.ts`: the state that the handle is, the other object that the hold is, transactions, and `textStands`, the one judge of whether a call may be told of a document.
-- `beside.ts`: what stands beside the words kept and names them: a table's headings, by `tableDown` of `found/redaction`; a register's own field names; the words quoted. Every `Contacts` of a document's words is given it.
+- `beside.ts`: what stands beside the words kept and names them: a table's headings, by `tableDown` of `found/redaction`; a register's own field names; the words quoted; the name a proposed fact stands under. Every `Contacts` of a document's words is given it, an item at a time and never as a list, since a long table has very many.
+- `numbers.ts`: which digits of a text are one number, and which are written as a number of another kind.
 - `contacts.ts`: where telephone numbers and streets are left out, and by which what is proposed or stated is refused. `found/jurisdictions`' finder answers a number and a street right after it as one stretch, which is parted here.
 - `given.ts`: the text a reader is given, made of a document's units, and the places its offsets stand at.
 - `kinds.ts`, `civic.ts`: every kind of document, `found/recognisers`' and, made content types here, `found/readers-civic`'s. The registry is made anew for each document, since some kinds are read by its address, a page's markup or a sheet's cells.
@@ -85,7 +86,7 @@ The head of `src/state.ts` has which place answers each fact, and the tables of 
 - `resolving.ts`: one run at the names of a stated reading, a turn of `part-asked`. `rebuilding.ts`: what is made again in a copy put back.
 - `start.ts`, `work.ts`, `forgetting.ts`: the start and the slots, the lists of consumers and ops, and what goes with a document.
 
-A kind's version in `civic.ts` goes up whenever what that file makes of a reading could change.
+A kind's version in `civic.ts` goes up whenever what that file makes of a reading could change; `LEAVES` in `contacts.ts` whenever what is left out could, of any kind.
 
 ## Dependencies
 

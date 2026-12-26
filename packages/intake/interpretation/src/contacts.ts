@@ -3,7 +3,14 @@
 import { type ContactFinder, type ContactPlace, contactFinder, type View } from "@civicsmith/found-jurisdictions";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { Beside } from "./beside.ts";
+import { digitsOf, FEWEST, longNumbersIn, numbersIn } from "./numbers.ts";
 import { isObject } from "./values.ts";
+
+/** Goes up whenever what is left out of a document's words could change, so that those read before are found. */
+// canon:vxxwb2 — A recognizer's version changes whenever its judgment could change
+export const LEAVES = "left_out@2";
+/** The most names beside one number that are asked of it: a table says no more over a cell. */
+const NAMES_ASKED = 12;
 
 /** What was left out, by its code, in the order it is told in. */
 export type LeftOut = ContactPlace["is"];
@@ -47,16 +54,6 @@ function phoneWithin(finder: ContactFinder, stretch: string, is: LeftOut): Conta
   return finder.in(`1 ${stretch.slice(first.to)}`).some((one) => one.is === "street_address") ? first : null;
 }
 
-/** What parts the digits of one number; and what stands before or after digits that are part of a sum, a word or an
- *  address. */
-const JOINED = /^[\s().·/–-]{1,3}$/u;
-const FOLLOWS = /(?:[\p{L}\p{Sc}]|\d[.,])$/u;
-const GOES_ON = /^(?:[.,]\d|[\p{L}@])/u;
-/** The fewest digits of a telephone number that a word beside it tells, and the most of any. */
-const FEWEST = 5;
-const MOST = 15;
-const digitsOf = (words: string): string => words.replace(/\D/g, "");
-
 /** The numbers of a document that something beside them says are telephones', though they are written just as figures are.
  *  Each is known by its digits, so that it is found wherever what is kept of the document has it. */
 class Told {
@@ -71,53 +68,56 @@ class Told {
   #all(): ReadonlySet<string> {
     if (this.#numbers !== null) return this.#numbers;
     const numbers = new Set<string>();
-    // Whether a heading may say so is asked once of each, since a column has as many cells as its table has rows.
+    // Whether a name may say so is asked once of each, and once of all that stand over the same cells, since a column has
+    // as many cells as its table has rows.
     const names = new Map<string, boolean>([["", true]]);
-    for (const [lead, words] of this.#beside()) {
-      const isName = names.get(lead) ?? this.#finder.in(`${lead}612 345 678`).some(({ is }) => is === "phone");
-      names.set(lead, isName);
-      if (!isName) continue;
-      for (const { is, from, to } of this.#finder.in(lead + words)) {
-        if (is !== "phone" || to <= lead.length) continue;
-        for (const run of (lead + words).slice(Math.max(from, lead.length), to).split(/\p{L}+/u))
-          if (digitsOf(run).length >= FEWEST) numbers.add(digitsOf(run));
-      }
+    const isName = (lead: string): boolean => {
+      const known = names.get(lead) ?? this.#finder.in(`${lead}612 345 678`).some(({ is }) => is === "phone");
+      names.set(lead, known);
+      return known;
+    };
+    const asked = new WeakMap<readonly string[], readonly string[]>();
+    for (const { leads, words, isLoose } of this.#beside()) {
+      const telling = asked.get(leads) ?? leads.filter(isName).slice(0, NAMES_ASKED);
+      asked.set(leads, telling);
+      if (telling.length === 0) continue;
+      if (!isLoose) for (const lead of telling) for (const number of this.#after(lead, words)) numbers.add(number);
+      else
+        for (const number of longNumbersIn(words))
+          if (telling.some((lead) => this.#after(lead, number).length > 0)) numbers.add(digitsOf(number));
     }
     this.#numbers = numbers;
     return numbers;
   }
+  /** The digits of the telephone numbers that some words hold where that name stands before them. */
+  #after(lead: string, words: string): readonly string[] {
+    return this.#finder
+      .in(lead + words)
+      .flatMap(({ is, from, to }) =>
+        is !== "phone" || to <= lead.length
+          ? []
+          : (lead + words)
+              .slice(Math.max(from, lead.length), to)
+              .split(/\p{L}+/u)
+              .map(digitsOf),
+      )
+      .filter((digits) => digits.length >= FEWEST);
+  }
   /** Where they stand in a text, each whole. */
   in(words: string): readonly ContactPlace[] {
-    const runs = [...words.matchAll(/\d+/g)].map(({ 0: digits, index }) => ({
-      digits,
-      from: index,
-      to: index + digits.length,
-    }));
-    if (runs.reduce((all, { digits }) => all + digits.length, 0) < FEWEST) return [];
-    const numbers = this.#all();
     const found: ContactPlace[] = [];
+    if (digitsOf(words).length < FEWEST) return found;
+    const numbers = this.#all();
     if (numbers.size === 0) return found;
-    for (let n = 0; n < runs.length; n += 1) {
-      const { from } = runs[n] as (typeof runs)[number];
-      if (FOLLOWS.test(words.slice(Math.max(0, from - 2), from))) continue;
-      let digits = "";
-      let last: number | null = null;
-      for (let m = n; m < runs.length; m += 1) {
-        const run = runs[m] as (typeof runs)[number];
-        if (m > n && !JOINED.test(words.slice(runs[m - 1]?.to, run.from))) break;
-        digits += run.digits;
-        if (digits.length > MOST) break;
-        if (numbers.has(digits) && !GOES_ON.test(words.slice(run.to, run.to + 2))) last = m;
-      }
-      if (last === null) continue;
-      const to = runs[last]?.to ?? from;
+    let last = 0;
+    for (const begun of numbersIn(words)) {
+      const told = begun.find(({ digits, from }) => from >= last && numbers.has(digits));
+      if (told === undefined) continue;
+      const { from, to } = told;
       const signs = words.slice(from, to).includes(")") ? /\+?\($/ : /\+$/;
-      found.push({
-        is: "phone",
-        from: from - (signs.exec(words.slice(Math.max(0, from - 2), from))?.[0].length ?? 0),
-        to,
-      });
-      n = last;
+      const signed = signs.exec(words.slice(Math.max(0, from - 2), from))?.[0].length ?? 0;
+      found.push({ is: "phone", from: from - signed, to });
+      last = to;
     }
     return found;
   }
@@ -223,7 +223,7 @@ export class Contacts {
     type: string | null,
     thing: string | null,
     words: string,
-    beside: readonly Beside[] = [],
+    beside: Iterable<Beside> = [],
   ): "phone_in_text" | "street_address_in_text" | null {
     const found = new Set(placesIn(this.#finder, words).map(({ is }) => is));
     const told = [this.#told, new Told(this.#finder, () => beside)];

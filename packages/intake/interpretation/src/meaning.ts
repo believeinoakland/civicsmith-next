@@ -127,9 +127,9 @@ export class Telling {
   /** `both` are the two compared, `null` where nothing was read of them. */
   constructor(view: View, type: string | null, both: Both<Said> | null) {
     const said = both === null ? [] : [both.before, both.after];
-    this.#contacts = new Contacts(view, () =>
-      said.flatMap(({ given, ran }) => besideWords(ran.of?.reading, given, ran.type)),
-    );
+    this.#contacts = new Contacts(view, function* () {
+      for (const { given, ran } of said) yield* besideWords(ran.of?.reading, given, ran.type);
+    });
     this.#type = type;
   }
   facts(detail: Readonly<Record<string, unknown>>): Readonly<Record<string, JsonValue>> {

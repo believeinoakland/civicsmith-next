@@ -92,6 +92,26 @@ export const Cases = casesObject({
     await w.read(list, "text", [APPEAL, ...rows, "Adjournment"].join("\n"));
     const last = (await w.done("ann", contentOf, { document: list, ...first })).items.at(-1);
     assert.deepEqual([last?.key, last?.label, last?.facts.leftOut], ["25-0460", "Jane Doe 700 345 678", ["phone"]]);
+    // An extension that a heading tells is no piece of a contract's number.
+    const short = await w.bring("a list with an extension");
+    const extended = ["Speaker\tPhone\tRoom", "Jane Doe\t8-3301\t214", "Contract 25-83301", "25-0463"];
+    await w.read(short, "text", [APPEAL, ...extended, "Adjournment"].join("\n"));
+    assert.equal(
+      (await w.done("ann", contentOf, { document: short, ...first })).items.at(-1)?.label,
+      "Contract 25-83301",
+    );
+    // A page of a PDF doesn't tell its columns, so any heading above a number may be its own.
+    const paged = await w.bring("a list on a page");
+    const lines = ["Speaker Phone Room", "Bo Lee 612 345 678", "25-0461", "Jane Doe 700 345 678", "25-0462"];
+    await w.read(paged, "pdf", [[APPEAL, ...lines, "Adjournment"].join("\n")]);
+    const { items } = await w.done("ann", contentOf, { document: paged, ...first });
+    assert.deepEqual(
+      items.slice(-2).map(({ key, label }) => [key, label]),
+      [
+        ["25-0461", "Bo Lee"],
+        ["25-0462", "Jane Doe"],
+      ],
+    );
   },
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
   "a thing named in the publisher's own text is not told as a machine's for a scanned page beside it": async (

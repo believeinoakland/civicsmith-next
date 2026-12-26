@@ -177,6 +177,8 @@ export const Cases = casesObject({
       [[{ ...contract, key: "C-22" }], "key_not_in_quote", { position: 1 }],
       [[{ ...trust, facts: { call: "510-555-1234" } }], "phone_in_text", { position: 1, field: "facts" }],
       [[{ ...trust, facts: { call: 5105551234 } }], "phone_in_text", { position: 1, field: "facts" }],
+      // A number written as a figure is, by the name it is given under.
+      [[{ ...trust, facts: { phone: "612 345 678" } }], "phone_in_text", { position: 1, field: "facts" }],
       [
         [{ ...trust, kind: "person", label: "Jane Doe, 12 Elm Street" }],
         "street_address_in_text",

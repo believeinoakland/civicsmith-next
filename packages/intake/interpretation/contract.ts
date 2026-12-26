@@ -401,10 +401,12 @@ export const kindsTold: (
  *  number, a sum, a count or a system's own id, is no text and is not looked through.
  *
  *  A number that `contactFinder` finds only with the name beside it ("Phone", then "612 345 678") is a telephone's here
- *  wherever a thing or a fact of that document has it: the heading over its cell, where the text is a table's rows or a
- *  word-processing document's cells; and the name of a register's field as the page writes it, but no name of a reader's
- *  own. A page of a PDF and a slide tell no cells, and a line of a budget keeps its figures. Such a name only adds a
- *  reason to look.
+ *  wherever a thing or a fact of that document has it whole, no piece of a longer identifier: the heading over its cell;
+ *  and the name of a register's field as the page writes it, but no name of a reader's own. Where the text doesn't tell
+ *  cells or their columns apart, as in a page of a PDF, a slide, a word-processing document's cells and a page's row over
+ *  several columns, it is any heading shortly above, and the line right above; and then only for seven digits or more
+ *  that aren't written as a date, hours, an amount, a docket's or a parcel's number is. A line of a budget keeps its
+ *  figures. Such a name only adds a reason to look.
  *
  *  No word left out is kept here, not to find the thing by either. A name is found by the words left of it, and a thing
  *  in its document by its `places`, which its reader gave over the whole text before anything was left out: whatever
@@ -993,8 +995,9 @@ export type NamesRefused =
   // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
   | "key_not_in_quote"
   /** A key, a label, a fact, a table's cell or a cleaned text holds what `Named` leaves out: what `found/jurisdictions`'
-   *  `contactFinder` reads as a telephone number, whatever the thing and whoever's it is, by the words quoted and by the
-   *  headings of the document's tables and of the table proposed too; or as a street address, in a
+   *  `contactFinder` reads as a telephone number, whatever the thing and whoever's it is, by the words quoted, by the
+   *  names `Named` goes by, by a fact's name or the thing's kind, and in a table proposed by its headings and, but for a
+   *  sum, the words before it in its row; or as a street address, in a
    *  thing of the kind `person`, and anywhere in what is said of a document in whose kind `Named` keeps no street.
    *  Neither is taken into the record; the document keeps it, and the rest is taken where those words are left out, of
    *  a cell or a cleaned text too. The quote is the document's and is not judged; no other package is given it as a
@@ -1547,8 +1550,8 @@ export const followPicture: (kinds: KindLanding, tx: Transaction, document: Id<s
 export const voidKind: (kinds: KindLanding, tx: Transaction, document: Id<string>) => void = voidKindImpl;
 
 /** Takes the hold, the call's context and at most `ACQUISITION_PAGE_MAX` documents (`intake/text`), and returns of each
- *  whether its kind was judged, or read or given up in reading, by an earlier version of its readers than this program
- *  has, or had none and would have one now; `false` for one of which no text is held. */
+ *  whether its kind was judged, or read or given up in reading, by an earlier version of its readers, or of what `Named`
+ *  leaves out, than this program has, or had none and would have one now; `false` for one of which no text is held. */
 // canon:vxxwb2 — A recognizer's version changes whenever its judgment could change
 export const kindReadersNewer: (
   kinds: KindLanding,

@@ -19,6 +19,7 @@ import { type TableDown, tableDown } from "@civicsmith/found-redaction";
 import type { Assessment, Change, ContentType, Entity, Reading, Signal } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { diffEntities, entity, intactCount } from "../entities.ts";
+import { longNumbers, withoutAddresses } from "../long-numbers.ts";
 import { allUses, languagePiece, useRegex, type WordNeeds, wordsLacking } from "../vocab.ts";
 import { counted, firstLines, flatCount, spend } from "../windows.ts";
 
@@ -115,12 +116,10 @@ function addresses(raw: string): {
   return { all: [...all.values()], domain, atDomain, read, cut };
 }
 
-// Seven digits or more in one cell, with the marks a telephone number is written with; and what is written so too: years,
-// dates, and a postal code with four digits more.
-const LONG_NUMBER =
-  /(?<![\p{L}\d.,$/@_-])\+?\(?\d(?:[^\S\t\n]{0,2}[()–-]{0,2}[^\S\t\n]{0,2}\d){6,}(?![\d@_\p{L}]|[.,]\d)/gu;
-const NO_TELEPHONE =
-  /^(?=.*\b(?:19|20)\d\d\b)(?:\d{1,2}|(?:19|20)\d\d)(?:[\s–-]+(?:\d{1,2}|(?:19|20)\d\d))*$|^\d{5}-\d{4}$/;
+/** The fewest cells of a row that are taken for another table's headings, but where its table has fewer. */
+const HEADINGS = 3;
+/** The most cells after its first that one number is written over. */
+const SPLIT_MAX = 4;
 
 /** A cell of a line: where it stands, and the headings over it, each as it is put before the cell. */
 interface Cell {
@@ -129,11 +128,15 @@ interface Cell {
   readonly leads: readonly string[];
 }
 
-/** Goes down the lines of a text once, those whose cells tabs part being the rows of one table. */
+/** Goes down the lines of a text once, those whose cells tabs part being the rows of a table. The name of a department
+ *  between its rows ends none; where a row without a figure or an address, and no narrower than the table, follows such a
+ *  line, it is the headings of another. */
 class Rows {
   readonly #raw: string;
-  readonly #table: TableDown = tableDown();
+  #table: TableDown = tableDown();
   #next = 0;
+  #widest = 0;
+  #isParted = false;
   constructor(raw: string) {
     this.#raw = raw;
   }
@@ -151,8 +154,18 @@ class Rows {
   #cells(start: number, end: number): readonly Cell[] {
     spend(end - start);
     const texts = this.#raw.slice(start, end).split("\t");
-    if (texts.length === 1) return [];
+    if (texts.length === 1) {
+      this.#isParted ||= /\S/.test(texts[0] ?? "");
+      return [];
+    }
     const filled = texts.flatMap((text, column) => (/\S/.test(text) ? [[column, text] as const] : []));
+    const heads = filled.length >= Math.min(HEADINGS, this.#widest) && filled.every(([, text]) => !/[\d@]/.test(text));
+    if (this.#isParted && heads) {
+      this.#table = tableDown();
+      this.#widest = 0;
+    }
+    this.#isParted = false;
+    this.#widest = Math.max(this.#widest, filled.length);
     const beside = this.#table.next(filled);
     let from = start;
     return texts.map((text, column) => {
@@ -162,6 +175,21 @@ class Rows {
       return cell;
     });
   }
+}
+
+/** Where the last cell ends that a number begun in a cell goes on over: those right after it that hold digits alone and
+ *  stand under no other heading. */
+function splitOver(raw: string, cells: readonly Cell[], first: number): number {
+  const digits = /^\s*[\d()+–-]{1,6}\s*$/;
+  const { from, to, leads } = cells[first] as Cell;
+  let last = to;
+  if (!digits.test(raw.slice(from, to))) return last;
+  for (const next of cells.slice(first + 1, first + 1 + SPLIT_MAX)) {
+    const isSame = next.leads.every((lead) => leads.includes(lead));
+    if (!isSame || !digits.test(raw.slice(next.from, next.to))) break;
+    last = next.to;
+  }
+  return last;
 }
 
 /** A stretch of the text as an entry carries it, its spaces made one: with no telephone number and no street address,
@@ -174,8 +202,7 @@ function lineOf(raw: string, from: number, to: number, finder: ContactFinder, ce
   const seen = raw.slice(start, end);
   spend(seen.length);
   const found: { from: number; to: number; is: ContactPlace["is"] | null }[] = [...finder.in(seen)];
-  for (const { 0: number, index } of seen.matchAll(LONG_NUMBER))
-    if (!NO_TELEPHONE.test(number)) found.push({ from: index, to: index + number.length, is: null });
+  for (const long of longNumbers(seen)) found.push({ ...long, is: null });
   // The first cell that reaches into the stretch, since a line may hold as many cells as entries.
   let low = 0;
   for (let high = cells.length; low < high; ) {
@@ -183,14 +210,19 @@ function lineOf(raw: string, from: number, to: number, finder: ContactFinder, ce
     if ((cells[middle] as Cell).to < start) low = middle + 1;
     else high = middle;
   }
+  // An address under "Phone / E-mail" is no number, whatever figures it begins with.
+  const read = withoutAddresses(seen).replaceAll("~", " ");
   for (let cell = cells[low]; cell !== undefined && cell.from < end; cell = cells[++low]) {
-    const base = Math.max(cell.from, start);
-    const words = raw.slice(base, Math.min(cell.to, end));
-    if (!/\d/.test(words)) continue;
+    if (cell.leads.length === 0) continue;
+    const base = Math.max(cell.from, start) - start;
+    const upTo = (to: number) => read.slice(base, Math.min(to, end) - start);
+    const words = [upTo(cell.to)];
+    const split = splitOver(raw, cells, low);
+    if (split > cell.to) words.push(upTo(split).replace(/\t/g, " "));
     for (const lead of cell.leads)
-      for (const one of finder.in(lead + words))
+      for (const one of words.flatMap((text) => (/\d/.test(text) ? finder.in(lead + text) : [])))
         if (one.is === "phone" && one.to > lead.length) {
-          const at = base - start - lead.length;
+          const at = base - lead.length;
           found.push({ from: at + Math.max(lead.length, one.from), to: at + one.to, is: one.is });
         }
   }
