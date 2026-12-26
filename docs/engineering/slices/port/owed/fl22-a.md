@@ -24,7 +24,7 @@
   - `CLAUDE.md`, line 75: the paragraph "A definition of a flow has to be waited for" goes.
   - Its page `w14-action.md`, line 14: the point on `substrate/calendar` goes, since this meets it.
   - `test/workers/replies.cases.ts`, the case of a reply "laid out by the claims the action names, by a member or in an act above", is the one that calls `changeIn`: it then shows a change of `seeks` too. That takes a records request (its action is a request for comment, which seeks nothing) and a flow, declared as `changing.cases.ts` declares `port-meeting`.
-- `slice/action-dates`, by whoever lands `claude/w14-action-dates`: the same. `ActionDatesStart` has the calendar already. That branch carries `slice/action` too, at other lines: it takes that package from `claude/w14-action`.
+- `slice/action-dates`, by whoever lands `claude/w14-action-dates`: the same. `ActionDatesStart` has the calendar already. That branch carries a copy of `slice/action` too, at other lines: the change above holds for whichever copy lands.
   - `src/proposals.ts`, line 4: `call` leaves the import. Line 20: `progressionOf` in place of `readProgression`.
   - Lines 34 to 47: `Flows` and `flowsOf` go, with their comments.
   - `judged`, line 62: the parameter `flows` goes. Lines 94 to 96 become:
@@ -37,6 +37,10 @@
   - `proposeRun`, line 150, `openRun`, lines 192 to 196, `acceptRun`, lines 262 and 263, and `setAsideRun`, lines 325 and 326, go; and `flows` on lines 152, 200, 268 and 332.
   - `CLAUDE.md`, line 45: the last sentence, on a flow read before the transaction, goes.
   - Its page `w14-action-dates.md`, line 19: the point on `substrate/calendar` goes.
+
+## Owes
+
+- `substrate/calendar` `readProgression`: a definition whose basis cites a document that the call may not see is shown with that basis, where the package's search leaves it out. It was so before, and this unit was to leave the op as it is: flaw notice `naaxp5a7b`.
 
 ## Must act
 
