@@ -8,10 +8,10 @@ A team's copy is read table by table while members act, so an act that writes in
 
 ## How it was checked
 
-- @@MERGE: what was run after main was merged in, and with what result@@
-- Before that merge `pnpm check` passed for `slice/export`, `kernel/store` and `edge/words` (181 tasks, 0 failed), and, before the last fixes, for `slice/restore` and `tool/team-copy`, which those fixes didn't change. The rest is `ci`'s.
+- After main was merged in, with pull request 850, without conflicts: `pnpm check` passed for `edge/words`, the only package both sides changed (180 tasks, 109 run, 0 failed).
+- Before it `pnpm check` passed for `slice/export`, `kernel/store` and `edge/words` (181 tasks, 0 failed), and, before the last fixes, for `slice/restore` and `tool/team-copy`, which those fixes didn't change. The rest is `ci`'s.
 - `canon package-keys --check` finds every key list right, and `canon merged --dry-run` that the merge raises no contract notice.
-- A blind checker read the unit and found three things, all mended. **Read by no blind checker:** 29b8e6167, which mends them.
+- A blind checker read the unit and found three things, all mended. 29b8e6167, which mends them, was read by the coordinating session, not by a blind checker.
 - New cases: the count (`kernel/store`); an act in two tables on either side of their reading, and a taking again broken off (`slice/export`); a fault in `slice/restore`'s list. A case of `tool/team-copy` now plays a Civicsmith that doesn't tell `written`, since otherwise the tear is mended before the check finds it. Not walked, and the cost of the count not measured.
 
 ## Contract changes, and who must act
@@ -33,17 +33,15 @@ Closes `nywcx5n3f`, met whole by the second of the two ways it names: a copy tel
 Stay open, and why this lands past them (item 533):
 
 - `kernel/store` n2qfkhbnv, ne7nsrbde, ntzaj0qr3: a court's order as a ground to destroy what was published. This branch touches nothing of expunging or of the removal of files.
-- `edge/words` nk772cjq9: @@met by pull request 850; drop this line once it is closed@@
-- @@any raised since on the five packages: ask again@@
 - Those on packages that this branch doesn't change stay with their own jobs.
 
 ## Known faults
 
-None.
+None of this branch's own. The known fault of pull request 850, in `slice/docket-signing`, is made rarer and is told, but not gone: where a copy still names the docket's tables as not standing together, a response put back from it can stand as owed, and be listed twice. That package can't lean on this in its code, since no package is told, as a copy is put back, which tables its manifest names; whoever puts the copy back is told. `w10-docket-family.md` and `fl21-2.md`, under what is owed, keep it.
 
 ## Left open
 
-- `slice/docket-signing` can't lean on this in its code, since no package is told, as a copy is put back, which tables its manifest names. It keeps its own mend, and whoever puts the copy back is told. The unit's page says more. So fault 1 of pull request 850 is no longer silent.
+Nothing else.
 
 Questions for Bob: none.
 

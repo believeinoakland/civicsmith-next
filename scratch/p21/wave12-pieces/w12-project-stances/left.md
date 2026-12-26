@@ -1,17 +1,17 @@
-# w12-project-stances: landing (written 26 December, about 03:45 UTC)
+# w12-project-stances: landing (written 26 December, about 08:10 UTC)
 
-Pushed on claude/w12-project-stances at 7224587e3. No pull request is open, since the branch holds claude/w11-reevaluation (merged in to dbe5b4599), which isn't on main. origin/main is merged in to 833; 834 to 836 are not.
+Pushed on claude/w12-project-stances at 84f009b6c, with origin/main merged in to 858 (which is claude/w11-reevaluation); worktree /home/user/w12-project-stances. No pull request is open. claude/st-1 and claude/st-2 are in it.
 
 ## Done in this round
-- nt8wx8g3m mended: `Question.concludedBy` in slice/inquiry, and `conclude` refuses `concluded_elsewhere` (`concludedNotHere` in src/acts.ts), with a new case in stances.cases.ts.
-- `sourceWithheld` in `journalFlags` and `journalWords` of slice/project-journal (contract alone).
-- edge/words: the fact `act` had two wordings, one from each branch; slice/reevaluation's stays.
-- `pnpm check` of inquiry, project-stances, app/plane and edge/words passed; after the last contract change the whole tree typechecks; the key lists are right; `canon merged --dry-run` raises nothing.
+- `signing` is given to startReevaluation in tools/world-stances and in slice/project-stances' own test world; app/plane gave it already. `renditions` is an empty stand-in in both, since nothing is filed or signed there: a world above that files or signs in the docket has to start slice/renditions, which needs a forgetter in tools/world.
+- src/items.ts asks no more whether an edition was deleted (`EditionStanding.deletedBy` went with 850).
+- edge/words: `refusal.fact.act` is "Act", as claude/w11-reevaluation settled it last.
+- `pnpm check` of slice/project-stances, slice/reevaluation, app/plane, edge/words passed (one case of app/plane at a second run: storage timeout under load). After it came 124f06604 of claude/w11-reevaluation, whose tests of slice/reevaluation were not run again here; the whole tree typechecks with it, and app/plane passed with it.
+- The fault that st-1/left.md held the landing for (askStanceWords by the purged document) and n2j59wvms are mended by claude/st-2.
+- `canon package-keys --check` is right; `canon merged --dry-run` raises the four that pr.md names.
 
-## Left, once claude/w11-reevaluation is on main
-1. Merge origin/main in; `pnpm install`; check only what both sides changed; `canon package-keys --check --since origin/main`; push.
-2. `canon notices --below slice/project-stances,slice/project-journal,slice/inquiry,app/plane,edge/words`: about 50, listed in below.txt here. Read here were those on contradiction, content, publication and question-keeping alone; the others (docket, registers, filings, case-*, determinations, network, public-read, case-checker) are to be read and named in pr.md.
-3. Open the pull request with pr.md (this folder) as its description; mend its NEXT WORKER line, DATE and the QUESTIONS line. Unsubscribe from its notices.
-
-## The coordinator must decide
-nhz76abt1 (slice/question-keeping) lets a promise of this package fail (`LookAgain`: a flag tells of nothing the caller may not see), so by step f it holds the landing unless it is mended or he says otherwise. The notice's recommendation isn't a small change: with no cascade, those who may see the leg get no flag, and slice/reevaluation has no cause for a live basis that gained a leg. claude/w10-docket* changes contract.ts, consumer.ts, flag.ts and state.ts of that package.
+## Left
+1. Only if main moved past 858: merge origin/main in; `pnpm install`; typecheck; check only what both sides changed; push.
+2. Ask `canon notices --below slice/question-keeping,slice/question-reading,slice/project-stances,slice/project-journal,slice/inquiry,app/plane,edge/words` once more, and add to pr.md what is newer than 08:00 UTC of 26 December: every one of the 33 open then is in it.
+3. Open the pull request with pr.md as its description; mend DATE. n0jrss1sq, nqmnfy0rr and nhz76abt1 are closed already, so it doesn't name them to close.
+4. Tell the writers of claude/w12-project-journal and claude/w12-projects of owed/st-1.md and owed/st-2.md, which no notice reaches.

@@ -13,7 +13,7 @@ The code of `slice/project-journal`, written from its contract (wave 12 of the s
 
 ## How it was checked
 
-- `pnpm check packages/slice/project-journal` passed on the code as it stands. LANDER: `pnpm check packages/edge/words packages/app/plane` after main is merged in, and the key lists. `ci` runs the rest.
+- With `slice/project-stances` and `main` (to 858) merged in, `pnpm check` of `slice/project-journal`, `app/plane` and `edge/words` passed, three test files (`selection` and `told` here, `program` of `app/plane`) at a second run by themselves, since at the first the busy machine's storage timed out. The key lists are what the canon says. `ci` runs the rest.
 - A blind check, the read of the session that prepared the landing, and a second blind check of what came after. Every finding is mended, the last four in 5842abd9d: whom a look is told to, before and after a purge; the flag on a report whose question was purged; two comments. That commit was read once more before the landing, and nothing was found.
 
 ## Contract changes, and who must act
@@ -44,12 +44,15 @@ Nobody must act on the others:
 
 **Met here:** `n5431r6pq`, `njmekaycm`, `nsnvkcmt9`. `nn956x4st`: this package's share is met; it stays open for `slice/projects`.
 
-LANDER: `ntfsvcyv1` on `slice/inquiry` `setQuestionAside`, raised here, was not among the open ones on 26 December 08:00 UTC. Of the changed packages' notices, as they stood then:
+The merge of `slice/project-stances` raises two contract notices on this package, for `FlagStands` with `lookAtStanceFlag`, and for `WordsNamed`. Both are met here: a look goes by the stamp, and an asking by a thing purged takes the looks at its flags (`flagLookPurged`).
 
-**Landed past, by item 533:**
+Nothing is open on what this branch changes. **Landed past, by item 533,** each on a package that this branch only uses:
 
-- `n8kycvsd0`, `nc8w2mrxt`, `nq3t9sqcx` on `app/plane`, and `nk772cjq9` on `edge/words`: the rules on court orders, retired. They are cited in `published.ts` and `slice-public-docket.ts`, which this branch doesn't touch.
-- LANDER: add those on packages beneath that `canon notices --below` still names (87 stood on 26 December).
+- on published cases: `n2qfkhbnv`, `ntzaj0qr3` (`kernel/store`), `ne47fm3ct`, `nfgc61zfm` (`kernel/record-forms`), on editions no court order deletes any more;
+- asked for by a package above: `n344h1a9j` (`slice/content`), `n0cd7hk4d` (`slice/import`), `n6pntc9rk`, `nn4vka7ja`, `n5xgwc82b` (`substrate/analysis`), `nw38hr10m` (`intake/sources`), `nqhsfn0j5` (`slice/web-search`), `nehfdky7q` (`substrate/norm-binding`), `nrwqxkb0h` (`substrate/organisations`);
+- a reader of what a hold is on: `nqry8tjqm` (`intake/capture`), `nh3fz228s` (`slice/register-list`), `nmk948zbq` (`substrate/contracts`);
+- `ntw3924qd` (`substrate/time`), `npxnvcscy` (`slice/looks`), `nywcx5n3f` (`slice/export`);
+- met through `app/plane` and `edge/words` alone: `nf4ymd91k` (`slice/docket-signing`), on a response listed while a copy was written; `ndts44z8h`, `np71q4whx` (`slice/determinations`); `nycr84pmv`, `nn26qb5gn`, `nd769mwqm`, `n4n4mt5xs`, `nb42zqkk4`, `nhhkz177h`, `n04wdshqh`, `nt6ptzn01`, `n0eydwcsg`, `ntgfk1rjj` (`slice/filings`).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
