@@ -3,12 +3,77 @@
 import type * as Action from "@civicsmith/slice-action";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
+/** What a refusal tells as a fact of its own: which part of what was given is at fault, and why no silence is recorded. The
+ *  contract has no type of either. */
+type Told =
+  | "name"
+  | "asks"
+  | "kind"
+  | "role"
+  | "holder"
+  | "described"
+  | "why"
+  | "to"
+  | "copied"
+  | "partners"
+  | "contact"
+  | "press"
+  | "embargo_until"
+  | "release_at"
+  | "seeks"
+  | "stage"
+  | "stake"
+  | "rests"
+  | "laws"
+  | "citation"
+  | "level"
+  | "cites"
+  | "day"
+  | "what"
+  | "when"
+  | "reason"
+  | "outcome"
+  | "follows"
+  | "at"
+  | "by"
+  | "held"
+  | "account"
+  | "spoken_by"
+  | "answers"
+  | "receipt"
+  | "means"
+  | "served_on"
+  | "said_by"
+  | "status"
+  | "office_says"
+  | "exemptions"
+  | "amount"
+  | "currency"
+  | "fee_basis"
+  | "revises"
+  | "note"
+  | "claims"
+  | "says"
+  | "arisen"
+  | "nobody_said"
+  | "none_owed";
+
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  Action.ActionState | At<Action.OverrideGround, "ground"> | Action.SentStage | At<Action.ReceiptAsked, "how">
+  | Action.ActionState
+  | At<Action.OverrideGround, "ground">
+  | Action.SentStage
+  | At<Action.ReceiptAsked, "how">
+  | Action.Resolution
+  | Action.WhoseMove
+  | Action.PromiseKind
+  | At<Exclude<Action.PressTerms, null>, "record">
+  | At<Action.BasisAsked, "as">
+  | At<Action.OfficeSuggested, "because">
+  | At<Action.ActionHeld, "thanksFor">
 >;
 
-export const action = vocabulary<Met>()({
+export const action = vocabulary<Met | Told>()({
   planned: "Planned",
   active: "Under way",
   awaiting: "Waiting for a reply",
@@ -21,4 +86,79 @@ export const action = vocabulary<Met>()({
   reconsideration: "A request to look at it again",
   received: "when it was received",
   served: "when it was served",
+
+  complied: "The office did what was asked",
+  denied: "The office refused",
+  escalated: "It was taken further",
+  withdrawn: "Your team withdrew it",
+  completed: "It was carried out",
+  ours: "The next move is your team's",
+  theirs: "The next move is theirs",
+  nobody: "Nobody has a move left",
+  embargo: "Not to publish before a day",
+  anonymity: "Not to name somebody",
+  other: "Something else",
+  on_record: "On the record",
+  background: "For background, without a name",
+  off_record: "Off the record",
+  rests_on: "It rests on this",
+  advances: "It carries this further",
+  custodian_of: "It keeps this",
+  responsible_for: "It answers for this",
+  itself: "This is the office itself",
+  compliant: "It thanks for something found to keep the rules",
+  success: "It thanks for a change for the better that is recorded",
+  promise_only: "It thanks for what was only promised",
+
+  name: "Name of the action",
+  asks: "What it asks for",
+  kind: "Kind of action",
+  role: "Role",
+  holder: "Name of the reporter",
+  described: "Who the audience is",
+  why: "Why",
+  to: "Whom it is sent to",
+  copied: "Offices sent a copy",
+  partners: "Who acts with your team",
+  contact: "Who answers for it",
+  press: "Terms agreed with the press",
+  embargo_until: "Held back until",
+  release_at: "May be published from",
+  seeks: "The record it seeks",
+  stage: "Stage",
+  stake: "Your team's stake in this",
+  rests: "What it rests on",
+  laws: "Laws it goes under",
+  citation: "Citation of the law",
+  level: "Level of the law",
+  cites: "The law that sets the deadline",
+  day: "Day",
+  what: "What is about to happen",
+  when: "When it happens",
+  reason: "Reason",
+  outcome: "What came of it",
+  follows: "What it follows",
+  at: "When it was sent or came",
+  by: "How it was sent",
+  held: "What holds it",
+  account: "Your account of it",
+  spoken_by: "Who spoke or signed for the team",
+  answers: "What it answers",
+  receipt: "When they received it",
+  means: "How they received it",
+  served_on: "Who took it",
+  said_by: "Whose words it is",
+  status: "The office's status for it",
+  office_says: "What the office says",
+  exemptions: "Exemptions claimed",
+  amount: "Amount",
+  currency: "Currency",
+  fee_basis: "How the fee was worked out",
+  revises: "The earlier fee it changes",
+  note: "Note",
+  claims: "What it says of each claim",
+  says: "Their words",
+  arisen: "What came of the reply",
+  nobody_said: "nobody has said that they owe your team a reply",
+  none_owed: "a member said that they owe your team no reply",
 });

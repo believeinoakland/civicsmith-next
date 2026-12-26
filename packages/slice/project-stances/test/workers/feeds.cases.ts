@@ -5,10 +5,10 @@ import { setQuestionAside } from "@civicsmith/slice-inquiry";
 import { drawingsOf, readQuestion } from "@civicsmith/slice-question-reading";
 import { REEVALUATION_PACKAGE } from "@civicsmith/slice-reevaluation";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { id, MINUTE, project, TIPS, value, type World } from "@civicsmith/world";
+import { HOUR, id, MINUTE, project, TIPS, value, type World } from "@civicsmith/world";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import { conclude, drawOn, projectStancesRebuild, stanceFlags, standOn } from "../../contract.ts";
-import { CLAIM, concluding, expungeVersion, on, question } from "./support.ts";
+import { CLAIM, concluding, expungeVersion, on, question, reworded } from "./support.ts";
 import { joiningOf, stancesOf, world } from "./world.ts";
 
 /** What the question's own page says that a project makes of it. */
@@ -83,7 +83,8 @@ export const Cases = casesObject({
         value(cascade(record() as RecordHold, tx, ctx, { cause: "source_status", source } as never));
         return { ok: true, value: true } as const;
       });
-    setOff(its);
+    w.clock.advance(HOUR);
+    await reworded(w, its);
     w.clock.advance(-5 * MINUTE);
     // Three projects have more of them than one batch holds.
     for (let i = 0; i < 30; i += 1) setOff(other);
@@ -92,6 +93,16 @@ export const Cases = casesObject({
     assert.deepEqual(
       flags.map(({ on: flagged }) => flagged),
       [stance.stance],
+    );
+    // Whoever may be told of each event still is, though a later one came at an earlier instant.
+    for (const _ of [1, 2]) {
+      w.clock.advance(-5 * MINUTE);
+      await reworded(w, its);
+      await w.settle();
+    }
+    assert.deepEqual(
+      stanceFlags(joiningOf(w), ctx, TIPS, null, 10).flags.map(({ moved }) => moved.length),
+      [3],
     );
   },
 });

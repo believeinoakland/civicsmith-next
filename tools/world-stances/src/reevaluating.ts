@@ -3,9 +3,11 @@
 import type { BundleType } from "@civicsmith/kernel-record";
 import type { PackageDeclaration } from "@civicsmith/kernel-store";
 import { DOCKET_PACKAGE, startDocket } from "@civicsmith/slice-docket";
+import { DOCKET_SIGNING_ITEMS, DOCKET_SIGNING_PACKAGE, startDocketSigning } from "@civicsmith/slice-docket-signing";
 import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
 import { IMPORT_KEEPING_PACKAGE, startImportKeeping } from "@civicsmith/slice-import-keeping";
 import { REEVALUATION_ITEMS, REEVALUATION_PACKAGE, startReevaluation } from "@civicsmith/slice-reevaluation";
+import type { Renditions } from "@civicsmith/slice-renditions";
 import { STEP_WORK, STEPS_ITEMS, STEPS_PACKAGE, startSteps } from "@civicsmith/slice-steps";
 import { at, starter, value, type World } from "@civicsmith/world";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
@@ -46,6 +48,11 @@ const started = starter("slice-reevaluation", (w) => {
     publication: publicationOf(w),
     looks: looksOf(w),
     entities: entitiesOf(w),
+    publicDocket: publicDocketOf(w),
+    // Nothing is filed or signed in these worlds, and the copies in which a document travels are asked for by that alone.
+    renditions: {} as Renditions,
+    today: () => at(clock.now()).slice(0, 10),
+    whole: w.whole,
   };
   const docket = value(
     startDocket({
@@ -53,11 +60,15 @@ const started = starter("slice-reevaluation", (w) => {
       ...own(DOCKET_PACKAGE),
       sources: sourcesOf(w),
       attesting: attestingOf(w),
-      docket: publicDocketOf(w),
-      // Asked only as a filing's entry is made ready to be placed, which nothing over this world does.
-      renditions: {} as never,
-      jurisdiction: () => jurisdiction(),
-      today: () => at(clock.now()).slice(0, 10),
+      docket: gives.publicDocket,
+    }),
+  );
+  const signing = value(
+    startDocketSigning({
+      ...gives,
+      ...own(DOCKET_SIGNING_PACKAGE),
+      items: w.holds(DOCKET_SIGNING_PACKAGE).items(DOCKET_SIGNING_ITEMS),
+      docket,
     }),
   );
   const { held, writing } = value(
@@ -84,8 +95,9 @@ const started = starter("slice-reevaluation", (w) => {
       ...gives,
       ...own(REEVALUATION_PACKAGE),
       items: w.holds(REEVALUATION_PACKAGE).items(REEVALUATION_ITEMS),
-      published: publicDocketOf(w),
+      published: gives.publicDocket,
       docket,
+      signing,
       importing: importing.importing,
       steps,
       norms: normsOf(w),

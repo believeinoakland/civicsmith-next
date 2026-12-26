@@ -1107,34 +1107,25 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Ungrounded",
     ],
   },
+  "slice/action": {
+    starting: ["SlotFilled"],
+    names: ["ActionConsumer"],
+    // Which part a change is of, which the act that makes it names.
+    shape: ["ActionChange", "ChangeIn", "ReasonedChange"],
+    // `slice/action-dates`, whose act expunges, declares its own.
+    between_packages: ["DemandKindUnlisted"],
+  },
   "slice/action-keeping": {
     starting: ["RegistrationRefused"],
-    // Each becomes a member's own refusal, or is met on an action, with the ops of `slice/action`, which passes it on.
+    // Each is met with the page and the history of an action, which are `slice/action-dates`'.
     between_packages: [
-      "ActionField",
-      "ActionHeld",
-      "ActionMoved",
       "ActionDeed",
+      "ActionField",
       "ActionSays",
       "ActionWrite",
-      "AddresseeFixed",
-      "AnsweredAlready",
-      "BasisKept",
-      "BasisShown",
-      "DisclosureHeld",
-      "EntryHeld",
-      "EntryUnknown",
       "ExpungedInAction",
-      "MoveIllegal",
-      "NoReplyOwed",
-      "NothingChanged",
       "NothingThere",
       "OwnActionKind",
-      "PressTerms",
-      "PromiseKind",
-      "PromiseUnknown",
-      "Resolution",
-      "WhoseMove",
     ],
   },
   "slice/ai-accounts": {
@@ -1231,7 +1222,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/contradiction": {
     starting: ["RegistrationRefused"],
-    between_packages: ["ActToKeep", "ToDisclose"],
+    between_packages: ["ActToKeep", "SideNamed", "ToDisclose"],
   },
   "slice/contradiction-acts": {
     starting: ["MeasuredRegistered", "RegistrationRefused"],
@@ -1426,6 +1417,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["ProjectStancesConsumer"],
     // The last four become a member's own refusals, or a flag's own words, with the ops of `slice/projects`.
     between_packages: [
+      "FlagEventSeen",
+      "FlagLookSeen",
       "LifeReader",
       "OpenedTo",
       "ProjectChanged",

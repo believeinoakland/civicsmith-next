@@ -350,10 +350,11 @@ export const REFUSED_WORDS = {
   "refusal.fact.file": "File",
   "refusal.fact.index": "Piece",
   "refusal.fact.state": "How it stands",
-  "refusal.fact.ground": "Set of reasons",
+  "refusal.fact.ground": "Reasons",
   "refusal.fact.side": "Which of the two",
   "refusal.fact.respect": "How they may differ",
   "refusal.fact.words": "Words asked for",
+  "refusal.fact.act": "Act",
   "refusal.fact.bar": "What keeps it back",
   "refusal.fact.case": "Case",
   "refusal.fact.edition": "Edition",
@@ -387,5 +388,4 @@ export const REFUSED_WORDS = {
   "refusal.fact.chosen": "Chosen",
   "refusal.fact.more": "More such figures, not named here",
   "refusal.fact.cause": "What moved, by its own id",
-  "refusal.fact.act": "What was done, by its own id",
 } as const;

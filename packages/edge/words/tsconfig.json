@@ -262,9 +262,6 @@
       "path": "../../slice/inquiry"
     },
     {
-      "path": "../../slice/litigation-holds"
-    },
-    {
       "path": "../../slice/looks"
     },
     {
@@ -296,9 +293,6 @@
     },
     {
       "path": "../../slice/register-imports"
-    },
-    {
-      "path": "../../slice/reevaluation"
     },
     {
       "path": "../../slice/register-list"

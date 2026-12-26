@@ -3,6 +3,15 @@
 
 /** How sentences of one language are put together, as far as words tell. */
 export type Grammar = {
+  /** Words that stand for somebody or something not named, or for a place: "it", "others", "here". Where one tells of the
+   *  thing right after it ("this lease") it stands for nothing. */
+  readonly standing: ReadonlySet<string>;
+  /** Of those the ones that may tell of the thing after them. */
+  readonly determines: ReadonlySet<string>;
+  /** Those that stand for what was named before, or are of it: "it", "his". */
+  readonly before: ReadonlySet<string>;
+  /** What is under way and not done: "is being closed". */
+  readonly underway: ReadonlySet<string>;
   /** A word in the one of its forms by which it is known: "paid", "payment" and "pays" are one. */
   readonly stem: (word: string) => string;
   readonly denies: ReadonlySet<string>;
@@ -30,6 +39,10 @@ export type Grammar = {
   readonly of: ReadonlySet<string>;
   /** Of the places below, the ones that say when or where, each as well as another. */
   readonly where: ReadonlySet<string>;
+  /** Of the words that lead to a thing, the ones that may be left out before it: "paid to Acme", "paid Acme". */
+  readonly slight: ReadonlySet<string>;
+  /** Of those the ones by which a figure is what was reached, and not by how much: "rose to $5". */
+  readonly reaching: ReadonlySet<string>;
   /** Words that begin when, where or to whom. */
   readonly places: ReadonlySet<string>;
   /** Those of `places` and `of`, and others that lead to a thing named: "about". */
@@ -74,6 +87,8 @@ export type Grammar = {
   readonly speakers: ReadonlySet<string>;
   /** Words by which a sentence points to what it names: "here is the contract". */
   readonly pointers: ReadonlySet<string>;
+  /** Words that ask who did a thing, or which of several, and so take for so that it was done. */
+  readonly whoever: ReadonlySet<string>;
   /** Words that begin a clause within another: "how", "because". */
   readonly clauses: ReadonlySet<string>;
   /** Of those the ones that leave open what follows: "whether". */
@@ -103,11 +118,27 @@ export type Grammar = {
   readonly leads: ReadonlySet<string>;
 };
 
+/** Takes a sentence, and what another says, and returns what the first says that is less than all of it, as the sentence
+ *  with the rest written over by blanks, so that each word stands where it stood. `has` tells whether the other says any
+ *  of a stretch, or all of it, which is then kept; `isDone`, that it tells what was done and not by whom; `isTurned`, that something
+ *  keeps the sentence from being said outright, so that nothing less is said but one of several things that one did. */
+export type Less = (
+  text: string,
+  said: {
+    readonly has: (stretch: string, isWhole?: boolean) => boolean;
+    readonly isDone: boolean;
+    readonly isTurned: boolean;
+  },
+) => readonly string[];
+
 /** The words that tell what a sentence does, in one language. Each pattern is matched against a sentence in the one
  *  form and in small letters, with its quotes taken out. */
 export type WordLists = {
   /** How a sentence is put together, by which two are told to say the same. */
   readonly grammar: Grammar;
+  readonly less: Less;
+  /** The same as a sentence says, put otherwise, none where nothing of it can be. */
+  readonly alike: (text: string) => readonly string[];
   readonly language: string;
   /** Whether words are written in this language: enough of them are among its common words, and no run of them is in
    *  another. */
@@ -191,6 +222,16 @@ export type WordLists = {
   readonly asksOf: RegExp;
   /** It tells what is asked, and nothing of the answer, without a question's mark. */
   readonly wonders: RegExp;
+  /** It answers whoever asked, or says that they are right: "yes", "he did", "as you say". */
+  readonly answers: RegExp;
+  /** Words for an answer's own parts, its documents and their order: what ties others together speaks of one of these. */
+  readonly speaksOf: ReadonlySet<string>;
+  /** Where a statement of its own follows what was said back: "..., and so he did". */
+  readonly beyond: RegExp;
+  /** Words of a field's name that say its value is not yet, no longer or not quite so: "planned", "estimated". */
+  readonly unsettled: ReadonlySet<string>;
+  /** Words of a field's name that say nothing of what its value is of: "status", "amount". */
+  readonly plain: ReadonlySet<string>;
   /** It says back to whoever asked what they asked. */
   readonly speaksToAsker: RegExp;
 };

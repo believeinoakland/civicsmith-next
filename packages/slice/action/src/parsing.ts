@@ -82,7 +82,10 @@ const change: Check = either(
 /** A level is judged by the act, which has a code of its own for one that is none. */
 const reasoned: Check = either(
   shape({ set: is("tier"), tier: oneOf("file_freely", "file_with_caution", "not_without_counsel", "undetermined") }),
-  shape({ set: is("laws"), laws: listOf(shape({ level: text, citation: wording, norm: orNull(text) })) }),
+  shape({
+    set: is("laws"),
+    laws: listOf(either(shape({ law: text }), shape({ level: text, citation: wording, norm: orNull(text) }))),
+  }),
   both(shape({ set: is("claims_breach"), claims: flag, ground: orNull(ground) }), claiming("claims", "ground")),
   shape({ set: is("confidential"), confidential: flag }),
   shape({ set: is("reply_owed"), owed: flag }),

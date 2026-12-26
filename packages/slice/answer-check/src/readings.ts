@@ -83,7 +83,17 @@ const SETTLED = /^(?:concluded|settled|accepted|adopted|confirmed|verified|estab
 type Fields = { readonly [key: string]: JsonValue };
 const standsAs = (its: Fields, like: (how: string) => boolean): boolean =>
   Object.entries(its).some(([field, how]) => STANDING.test(field) && typeof how === "string" && like(how));
-const isVoid = (its: Fields): boolean => standsAs(its, (how) => VOID.test(how));
+/** Fields by whose name what a thing says was taken back, where they hold anything: `reversed`, `wasVoided`. */
+const UNDONE =
+  /(?:^|_)(?:reversed|voided|undone|cancell?ed|rescinded|revoked|repealed|withdrawn|retracted|refunded|waived|annulled|overturned|vacated|nullified|superseded|invalidated)(?:_|$)/u;
+const isUndoing = (field: string, how: JsonValue): boolean =>
+  how !== null &&
+  how !== false &&
+  how !== "" &&
+  !(Array.isArray(how) && how.length === 0) &&
+  UNDONE.test(field.replace(/([a-z0-9])([A-Z])/gu, "$1_$2").toLowerCase());
+const isUndone = (its: Fields): boolean => Object.entries(its).some(([field, how]) => isUndoing(field, how));
+const isVoid = (its: Fields): boolean => standsAs(its, (how) => VOID.test(how)) || isUndone(its);
 const isUnsettled = (its: Fields): boolean =>
   isVoid(its) ||
   standsAs(its, (how) => UNSETTLED.test(how)) ||
@@ -191,7 +201,11 @@ function sourcesOf(thing: JsonValue): { readonly sources: readonly Source[]; rea
     const of = formed(text);
     for (const one of eachSentence(of, { by: "record", supposed, states: concluded })) sources.push(one);
   }
-  const cells = cellsOf(thing, (field, its) => isVoid(its) || SUPPOSING.test(field));
+  // That it was taken back is told by the very field that says so.
+  const cells = cellsOf(
+    thing,
+    (field, its) => (isVoid(its) && !isUndoing(field, its[field] ?? null)) || SUPPOSING.test(field),
+  );
   return { sources, cells };
 }
 

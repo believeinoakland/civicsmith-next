@@ -408,6 +408,15 @@ export const ITEMS = {
       worked_out_from: "Worked out from the record as it stands now, by what the project's conclusion rests on.",
     },
   },
+  action_basis_moved: {
+    name: "What an action rests on has changed",
+    says: {
+      basis_undetermined:
+        "An action rests on a determination that reads undetermined now. Look at it before anything more is sent.",
+      basis_superseded: "An action rests on a determination, and a later one has taken its place since.",
+      breach_not_found: "An action says that a rule was broken, and a determination it rests on no longer finds that.",
+    },
+  },
   determination_undetermined: {
     name: "A determination to look at again",
     says: {
@@ -543,6 +552,8 @@ export const ITEMS = {
       disclosure_owed: "Something the case would have had to disclose waits to be listed.",
       contradiction_found:
         "The record holds something that contradicts a finding of edition {edition}, and neither the case nor its docket says so.",
+      contradiction_unsure:
+        "The record holds something that contradicts a finding of edition {edition}. The case states a contradiction of that finding, and it can't be told whether it is this one.",
       late_disclosure: "Edition {edition} would have to disclose something it doesn't. The docket has to say so.",
       listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
       not_looked_for:

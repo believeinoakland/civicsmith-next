@@ -34,6 +34,7 @@ import {
   refuse,
   spelled,
   TEXT_MAX,
+  told,
   wordingOf,
   wordingOrNull,
 } from "./values.ts";
@@ -48,13 +49,13 @@ function standing(state: State, seen: C.ActionHeld): Standing {
   if (!whole.ok) throw new TypeError("action: an action that a member sees is not there");
   return { seen, whole: whole.value };
 }
-/** What an action has in one of its lists that the member may not see. */
-function unseen<P extends "copied" | "partners" | "rests" | "seeks">(at: Standing, part: P): C.ActionHeld[P] {
-  const shown = new Set((at.seen[part] as readonly unknown[]).map(spelled));
-  return (at.whole[part] as readonly unknown[]).filter((one) => !shown.has(spelled(one))) as unknown as C.ActionHeld[P];
+/** What an action has in one of its lists that the member may not see; `keyOf` tells what one names, whatever part of
+ *  what is said of it is withheld from the member. */
+function unseen<T>(at: Standing, listIn: (held: C.ActionHeld) => readonly T[], keyOf: (one: T) => string) {
+  const shown = new Set(listIn(at.seen).map(keyOf));
+  return listIn(at.whole).filter((one) => !shown.has(keyOf(one)));
 }
-const isWording = (one: C.Written): one is C.Written & C.Wording => one.words !== null;
-const wordingIn = ({ words, drafted }: C.Written & C.Wording): C.Wording => ({ words, drafted });
+const basisKey = (one: C.BasisShown): string => spelled(keptBasis(one));
 /** The things given, with those kept beside them that they don't name already. */
 const beside = <T>(given: readonly T[], kept: readonly T[], keyOf: (one: T) => string): readonly T[] => {
   const named = new Set(given.map(keyOf));
@@ -173,14 +174,26 @@ function changed(
       const copied = copiedOf(state, ctx, change.copied, MAX.copied);
       if (!copied.ok) return copied;
       const refused = whole.to.is === "office" ? copiesAddressee(state, whole.to, copied.value) : null;
-      return refused ?? accept({ copied: beside(copied.value, unseen(at, "copied"), (one) => one) });
+      return (
+        refused ??
+        accept({
+          copied: beside(
+            copied.value,
+            unseen(at, (held) => held.copied, String),
+            String,
+          ),
+        })
+      );
     }
     case "partners": {
       const partners = partnersOf(state, ctx, change.partners, MAX.partners);
       if (!partners.ok) return partners;
-      const kept = unseen(at, "partners").flatMap(({ role, of }) =>
-        isWording(role) ? [{ role: wordingIn(role), of }] : [],
-      );
+      // A role left as it stands is kept though its words were removed for good.
+      const kept = unseen(
+        at,
+        (held) => held.partners,
+        ({ of }) => of,
+      ).map(({ of }) => ({ role: null, of }));
       return accept({ partners: beside(partners.value, kept, ({ of }) => of) });
     }
     // canon:63yjks — No member is named spokesperson
@@ -200,14 +213,23 @@ function changed(
       const isRequest = kindNow(state.handle, whole.kind)?.own === "records_request";
       if (change.seeks.length > 0 && !isRequest) return refuse("not_for_this_kind", atField("seeks"));
       const seeks = seeksOf(state, ctx, change.seeks, flows);
-      return seeks.ok ? accept({ seeks: beside(seeks.value, unseen(at, "seeks"), spelled) }) : seeks;
+      return seeks.ok
+        ? accept({
+            seeks: beside(
+              seeks.value,
+              unseen(at, (held) => held.seeks, spelled),
+              spelled,
+            ),
+          })
+        : seeks;
     }
     // canon:mpqwbt — An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history
     case "rests": {
       const { refused, shown } = restsOf(state, ctx, change.rests, MAX.rests);
       const [first] = refused;
       if (first !== undefined) return { ok: false, ...first };
-      const rests = beside(shown, unseen(at, "rests"), ({ on }) => spelled(keptBasis({ on, as: "rests_on" })));
+      const hidden = unseen(at, (held) => held.rests, basisKey);
+      const rests = beside(shown, hidden, ({ on }) => basisKey({ on, as: "rests_on" }));
       return unclaimable(at, { rests }) ?? accept({ rests: rests.map(keptBasis) });
     }
   }
@@ -256,23 +278,33 @@ type ReasonedRefused =
   | C.LevelUnknown
   | NormUnknown
   | C.LawCited
+  | C.ActionMoved
   | C.BreachUngrounded
   | C.BreachNeedsOffice
   | C.DayMalformed
   | C.TooMany;
 /** The whole list of laws, as it is to stand. A law of the same level and citation as one on the list is that law, under
- *  its key, by which dates cite it; one left out goes, unless a date cites it or nobody can tell. */
+ *  its key, by which dates cite it, and so is one named by its key; one left out goes, unless a date cites it or nobody
+ *  can tell. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 function lawsOf(
   state: State,
   ctx: CallContext,
   { seen, whole }: Standing,
-  asked: readonly C.LawAsked[],
-): Judged<C.TextMalformed | C.LevelUnknown | NormUnknown | C.LawCited | C.TooMany> {
+  asked: readonly (C.LawAsked | C.LawKept)[],
+): Judged<C.TextMalformed | C.LevelUnknown | NormUnknown | C.LawCited | C.TooMany | C.ActionMoved> {
   const laws: ActionSays["laws"][number][] = [];
   const over = asked.length > MAX.laws ? listRefused("laws", asked.map(spelled), MAX.laws) : null;
   if (over !== null) return over;
-  for (const { level, citation: given, norm } of asked) {
+  for (const one of asked) {
+    if ("law" in one) {
+      const stands = whole.laws.find(({ law }) => law === one.law);
+      if (stands === undefined)
+        return refuse("action_moved", { items: idsOf(whole.action), facts: [told("state", whole.state)] });
+      laws.push({ law: stands.law, level: stands.level, citation: null, norm: stands.norm });
+      continue;
+    }
+    const { level, citation: given, norm } = one;
     if (!isLevel(level)) return refuse("level_unknown", atField("level"));
     const citation = wordingOf(given, "citation", TEXT_MAX.name);
     if (!citation.ok) return citation;
@@ -284,13 +316,13 @@ function lawsOf(
     const isHidden = stands !== undefined && shown?.norm === null && stands.norm !== null;
     laws.push({
       ...{ law: stands?.law ?? null, level },
-      citation: stands !== undefined && isWording(stands.citation) ? wordingIn(stands.citation) : citation.value,
+      citation: stands === undefined ? citation.value : null,
       norm: (norm === null && isHidden ? stands.norm : norm) as C.LawShown["norm"],
     });
   }
   const twice = listRefused(
     "laws",
-    laws.map(({ level, citation }) => spelled([level, citation.words])),
+    laws.map(({ law, level, citation }) => law ?? spelled([level, citation?.words ?? null])),
     MAX.laws,
   );
   if (twice !== null) return twice;
