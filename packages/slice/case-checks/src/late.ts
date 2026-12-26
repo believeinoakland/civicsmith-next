@@ -54,8 +54,8 @@ export const lateDisclosuresOf =
         if (!read.ok) return null;
         const { status } = read.value.calculation;
         if (status !== "stale" && status !== "differs") continue;
-        const last = read.value.workbook?.recompute;
-        const since = status === "stale" ? marked?.get(calculation) : last?.outcome === "differs" ? last.at : undefined;
+        // One recomputed since without an answer reads as before, so that it differed is told as of the last of them.
+        const since = status === "stale" ? marked?.get(calculation) : read.value.workbook?.recompute?.at;
         // Until the pass that marks one stale, nothing says since when.
         if (since === undefined) return null;
         found.push(late("calculation_differs", { calculation }, since));

@@ -65,6 +65,7 @@ type Resting = Pick<
   | "conflicts"
   | "acknowledged"
   | "calculations"
+  | "derived"
   | "norms"
   | "sets"
   | "rows"
@@ -102,6 +103,7 @@ export class Making {
     conflicts: [],
     acknowledged: [],
     calculations: [],
+    derived: [],
     norms: [],
     sets: [],
     rows: [],
