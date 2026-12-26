@@ -735,18 +735,45 @@ export const en: {
     phone_words: [
       {
         pattern: {
-          re: R`(?:telephones?|(?:cell)?phones?|tel|ph|mobile|cell|cellular|landline|fax|whatsapp)(?:\s+(?:phone|no|nos|number|numbers)\b)?(?:\.?\s+(?:is|was|at|on)\b)?`,
+          // Not the pH of water or soil, "pH 6.55-8.55".
+          re: R`(?:telephones?|(?:cell)?phones?|tel|ph(?!\.?[\s:=]*\d{1,2}\.\d{1,2}(?!\d|\.\d))|mobile|cell|cellular|landline|fax|whatsapp)(?:(?:\.\s*|\s+)(?:account|phone|no|nos|number|numbers)\b)?(?:\.?\s+(?:is|was|at|on)\b)?`,
         },
       },
-      { pattern: { re: R`(?:call|text|dial)(?:\s+(?:him|her|them|me|us)\b)?` } },
-      { pattern: { re: R`(?:call|text|reach|contact)(?:ed|ing)?(?:\s{1,3}[^\s\d]{1,20}){0,4}\s{1,3}(?:at|on)` } },
+      {
+        pattern: {
+          re: R`(?:contact|daytime|emergency|evening|home|office|work)\s+(?:no|nos|number|numbers)(?:\s+(?:is|was)\b)?`,
+        },
+      },
+      {
+        pattern: { re: R`(?:call|text|dial|phone|whatsapp)(?:l?ed|ing|s)?(?:\s+(?:him|her|them|me|us|back|from)\b)?` },
+      },
+      // One more word, as a name, where digits enough for a number follow it: "call Maria 612 345 678".
+      {
+        pattern: {
+          re: R`(?:call|text|dial|phone|whatsapp)(?:l?ed|ing|s)?\s+(?!(?:account|bill|case|docket|file|item|matter|no|number|ordinance|parcel|resolution|section)s?\b|(?:and|for|in|of|or|the|to)\b)[^\s\d(]{1,20}(?=\s+\(?\d(?:[\s().-]{0,2}\d){6})`,
+        },
+      },
+      {
+        pattern: {
+          re: R`(?:call|text|reach|contact|phone|whatsapp)(?:l?ed|ing)?(?:\s{1,3}[^\s\d]{1,20}){0,4}\s{1,3}(?:at|on|from)`,
+        },
+      },
+      // The letter of a signature or a card, "M: 612 345 678".
+      { pattern: { re: R`[cfhmptw](?=\s?:[\s(]*\d(?:[\s().\/-]{0,3}\d){6})` } },
     ],
     reference_words: [
       {
         pattern: {
-          re: R`(?:docket|invoice|ordinance|resolution|(?:account|acct|case|check|claim|contract|docket|file|id|invoice|license|loan|order|ordinance|permit|receipt|resolution|routing)\s+(?:id|no|nos|num|number|numbers))`,
+          re: R`(?:accounts?|acct|(?<!\bin\s+)cases?|dockets?|ein|fein|invoices?|isbn|issn|licen[cs]es?|loans?|ordinances?|permits?|receipts?|resolutions?|routing|ssn|tin)`,
         },
       },
+      {
+        pattern: {
+          re: R`(?:account|acct|case|check|claim|contract|docket|file|id|invoice|licen[cs]e|loan|order|ordinance|permit|receipt|resolution|routing|social\s+security)\s+(?:id|no|nos|num|number|numbers)`,
+        },
+      },
+      { pattern: { re: R`(?:check|claim|contract|file|id|order)(?=\s*#)` } },
+      { pattern: { re: R`nos?(?=\.)` } },
     ],
     ...enPhrases,
   },

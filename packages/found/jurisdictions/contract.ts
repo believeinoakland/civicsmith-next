@@ -758,30 +758,37 @@ export type ContactFinder = {
  * A number is found in four ways, and in doubt it is one: by the "+" and code of its country; as a North American one,
  * of seven digits or ten; by a word; and by the way other countries group theirs.
  *
- * By a word: where one of the language's words for a telephone (`phone_words`) stands right before digits, with nothing
- * but blanks, a note in parentheses and signs such as ":" between, or right after them in parentheses, as in
- * "91 123 45 67 (mobile)", any 5 to 15 digits are a number, whatever their shape, run together or in groups that blanks,
- * dashes, points, slashes or parentheses part. So are those of 7 digits or more that follow in one list on that line.
- * Where a parcel's word is the nearer before them, they are the parcel's. None is a whole date ("call 12/26/2026"), a
- * time, or an amount with commas. The number ends at a point that ends a sentence, at a line's end where nine
- * digits or more stand run together, and before a date, a time, a street or a North American number of ten digits.
+ * By a word: where one of the language's words for a telephone (`phone_words`) stands right before digits, with only
+ * blanks, a note in parentheses and signs such as ":" between, or in parentheses right after them, as in "91 123 45 67
+ * (his mobile)", any 5 to 15 digits are a number, whatever their shape, run together or parted by blanks, dashes,
+ * points, slashes or parentheses; and so is each of 7 digits or more that follows in one list on that line, or after
+ * "/", a blank or a line's end. Where such unlike numbers have only blanks between, where one ends is a guess. Where a
+ * parcel's word is the nearer before them, they are the parcel's. None is a whole date or a range of dates, a time, or
+ * an amount with commas. A number ends at a sentence's point, at a line's end after nine digits run together, and
+ * before a date, a time, a street or a North American number.
  *
- * By its shape alone: 9 to 12 digits, and what a dash or a point joins to them, that begin with 0, run together or
- * in groups of two or more, as "06 12 34 56 78", "020 7946 0958", "(0)20 7946 0958", "0171/1234567" and "0 532 123
- * 45 67"; "00", a country's code and the rest, 11 to 17 digits in all; and with no 0 before them, where no other
- * digits stand beside them, "91 123 45 67", "612 34 56 78", "532 123 45 67" (an 8 or a 7 before it or not), "138
- * 1234 5678", "55 1234 5678" but where one of the fours may be a year, and a code of two digits in parentheses with
- * seven to nine more. What blanks part from one that begins with 0 is of it too, up to 12 digits in all, but for one
- * digit alone, and but after digits run together or five twos. Of those that begin with 0, these are none: what
- * begins with a date; two times or two days of a month, as "09.30 10.15"; a postal code with four digits more, or
- * with a number after it, which is found alone; what goes on past 17 digits by dashes or points; three, four and
- * three digits, or two, parted by one sign or by blanks throughout, the shape of a parcel's number; "000"; what goes
- * on in hexadecimal digits; and what stands right after a sign of an amount, "#", "§", capitals and a dash, or a
- * word for a number of another kind (`reference_words`).
+ * By its shape alone: 9 to 12 digits that begin with 0, run together, or in groups of two or more, as "06 12 34 56 78",
+ * "020 7946 0958", "(0)20 7946 0958", "0171/1234567" and "0 532 123 45 67", with what a dash or a point joins to them;
+ * "00" or "011", a country's code and the rest, 11 digits or more and 15 at most after the "00" or "011"; and with no 0
+ * before them, where no other digits stand beside them, "91 123 45 67", "612 34 56 78", "532 123 45 67" (an 8 or a 7
+ * before it or not), "138 1234 5678", "55 1234 5678" but where a four may be a year, and a code of two digits in
+ * parentheses with 7 to 10 digits run together or as in "(11) 91234-5678", "(11) 9 1234-5678", "(91) 98765 43210",
+ * "(91) 123 45 67" and "(84) 912-345-678". What blanks part from one that begins with 0 is of it too, up to 14 digits
+ * in all, but for one digit alone, and but after digits run together or five twos. Of those that begin with 0, these
+ * are none: what begins with a date or a range of dates or months; two times or two days of a month, as "09.30 10.15";
+ * a postal code with four digits more, or with a number after it, which is found alone; what goes on past those digits
+ * by dashes or points; 3-4-3 or 3-4-2 digits parted by one sign or by blanks throughout, a parcel's shape; "000"; what
+ * goes on in hexadecimal digits; and what stands right after a sign of an amount, "#", "§", capitals and a dash, or a
+ * word for a parcel's number or one of another kind (`reference_words`), with those written alike that follow it in a
+ * list.
  *
  * So these are not found with neither a word nor a country's code: with no 0 before them "612 345 678", "12 34 56 78",
- * "9123 4567" and "98765 43210", which a table's figures, two years or two postal codes may be, any run together that
- * is no North American number, and any of eight digits or fewer that isn't grouped 3-4; and those named above as none.
+ * "9123 4567", "98765 43210", "(84) 912 345 678" and "(33) 6 12 34 56 78", which figures, years or postal codes may be;
+ * "55-1234-5678" and "11 91234-5678"; the second of "(11) 91234-5678 / 91234-5679"; any other run together that is no
+ * North American number; any of eight digits or fewer that isn't grouped 3-4; a 0 that a blank parts from the rest, but
+ * as above ("0 30 / 12 34 56 78", "(0 30) 12 34 56 78"); groups parted by another sign, "06·12·34·56·78"; digits right
+ * after a letter, "M0612345678"; and those named above as none. Nor is a word one that stands after the digits with no
+ * parentheses, a letter with no colon ("M 612 345 678"), or one with more between than the language's words allow.
  *
  * Ten digits with no 0 before them, no country code and no word that can't be a North American number are none,
  * where nothing more is joined to them: those run together or with the area code in parentheses whose area code
