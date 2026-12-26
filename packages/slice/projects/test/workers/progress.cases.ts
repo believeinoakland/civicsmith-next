@@ -69,6 +69,9 @@ export const Cases = casesObject({
     const [need] = half.needs;
     assert.ok(need?.needs === "flow");
     assert.deepEqual([need.matched, need.meeting, need.short, need.undetermined, need.share], [2, 1, 1, 0, 50]);
+    // The scheduler reads the relation too, as it works out the gaps that order the work.
+    await w.settle();
+    assert.equal(C.openGapReader(projectsOf(w))(a as never, null), true);
     const read = await instances(w);
     assert.deepEqual(
       read.map((one) => [one.of, one.state, one.lacks.map(({ stage }) => stage)]),
