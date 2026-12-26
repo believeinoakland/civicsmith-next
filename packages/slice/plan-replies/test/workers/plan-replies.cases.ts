@@ -480,10 +480,8 @@ export const Cases = casesObject({
       await w.refused("ann", expungeOptionProposal, { ...confidential, proposals: [adopted] }),
       "nothing_there",
     );
-    assert.equal(
-      await w.refused("ann", expungeOptionProposal, { ...confidential, reason: "https://news.example/a said so" }),
-      "text_malformed",
-    );
+    for (const reason of ["https://news.example/a said so", "It names\u0000a person."])
+      assert.equal(await w.refused("ann", expungeOptionProposal, { ...confidential, reason }), "text_malformed");
     const demand = { ground: "lawful_demand", demandKind: "nobody_lists_it", demand: "No. 4" } as const;
     assert.equal(await w.refused("ann", expungeOptionProposal, { ...asked, ground: demand }), "demand_kind_unlisted");
     // A hold over one of the two plans keeps what is of both.

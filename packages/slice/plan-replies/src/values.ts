@@ -100,10 +100,12 @@ const isProposal = fields({
 export const readsAsProposal = (value: unknown): value is OptionProposal => isProposal(value);
 
 /** A text as it was written, its line breaks too, the space around it dropped; `null` for one that is blank or too
- *  long. It is kept in a row, never in a document's head, and half of a surrogate pair was refused as it came in. */
+ *  long, or holds a control character but a tab and the ends of its lines, as `slice/plans` takes a text. Half of a
+ *  surrogate pair was refused as it came in. */
 export function wordsOf(value: string, most: number): string | null {
   const words = value.trim();
-  return /[^\s\p{Cc}\p{Cf}]/u.test(words) && [...words].length <= most ? words : null;
+  const stands = /[^\s\p{Cc}\p{Cf}]/u.test(words) && !/[^\P{Cc}\t\n\r]/u.test(words);
+  return stands && [...words].length <= most ? words : null;
 }
 /** What a refused text tells of itself: its length and the bound where it is too long, and else which one it is. */
 export const refuseText = (field: string, value: string, most: number) => {
