@@ -64,3 +64,4 @@
 - six-determinations READY (0f972954c), lands after stances (closes np71q4whx,njqy49t7d,nep6pe2ba,ndts44z8h,na7x9y2ym,nm3wfs70r,nypm2pjmx,nq9f05t57,nh8xqa8bv,n307xd1gf) and after bn-2; n69amy59s (norms, inForce) belongs to bn-2 too: CHECK that it is met. small-p20-8 (bn-3: n5xgwc82b, from claude/w13-case-evidence, lands with it) STARTED.
 - six-run-web READY (a5b189c75), lands after stances; closes nqhsfn0j5,npxnvcscy. wave14-2 (action-keeping) STARTED EARLY from claude/six-success-records.
 - st-1 READY (d2d841fed). small-p20-9 (st-2, from claude/st-1: askStanceWords by a purged document) STARTED. So stances lands with claude/st-2 (has st-1 in it). ntfsvcyv1 is bn-1's. Whoever lands w12-project-journal and w12-projects reads owed/st-1.md.
+- 846 (gd-1) auto-merges, closes nt5r6xn71 (and nbz7kvd21,nfedkhy7s,n9em5y4f9 if met). 30 findings on slice/answer-check mended, the mends read by the lander alone.

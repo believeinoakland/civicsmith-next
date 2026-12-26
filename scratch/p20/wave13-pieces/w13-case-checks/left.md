@@ -1,6 +1,6 @@
 # w13-case-checks: after part 2. "Composing it" is whole but for what waits on others (below)
 
-Branch claude/w13-case-checks, pushed. In it: claude/w13-case-evidence, origin/claude/w10-docket-signing, origin/main at 845 (merged at the start of this part; `packages/slice/docket/src/conflicts.ts` stays deleted). claude/w10-docket-family is not merged in: the last writer or the lander does. Tests of this package, all passing: told (5), composing, documents, legs (4 each), beneath (2). Type-checks and biome clean. contract.ts is untouched in this part: 88,795 bytes.
+Branch claude/w13-case-checks, pushed. In it: claude/w13-case-evidence, origin/claude/w10-docket-signing, origin/main at 845 (merged at the start of this part; `packages/slice/docket/src/conflicts.ts` stays deleted). claude/w10-docket-family is not merged in: the last writer or the lander does. Tests of this package, all passing: told (6), composing, documents, legs (4 each), beneath (2). Type-checks and biome clean. contract.ts is untouched in this part: 88,795 bytes.
 
 ## Built in this part
 - src/conflicts.ts: every conflict to disclose, once a finding it bears on; `sideKey` (one spelling for a side: a conclusion without its digest, an amount by its id, a rule `[norm, portion]`, the portion `null` for a leg on the whole norm) and the pins' `sides`. To match a change of `contradictionsChangedAfter` (part 4) use `sideKey` of its `a` and `b`; a whole norm matches any portion; `readFrom` (new on main) names the documents an amount was read from.
@@ -31,7 +31,7 @@ Branch claude/w13-case-checks, pushed. In it: claude/w13-case-evidence, origin/c
 - `making.part` turns a throw into "unread": to find why, log in its catch for a moment. A thing changed at the very instant a case is composed reads as moved: `w.pass(SECOND)` first.
 - The machine is shared and short of memory: "The service was stopped" from esbuild is that. $S/bg.sh <file>... waits for memory and runs test files (all five take over two minutes: run it in the background); $S/i.sh, t.sh, ib.sh <package> <item>... look items up, and answer nothing at all where one item doesn't exist.
 - `finding(w, rests, { about }, claim)`, `drafted(w, questions, documents, { role, covers, marked })`; `conflict(w, a, b)` of tools/world: two claims make a duty, which is disclosed; two passages make a lead, which is not. A question asked in MINE is what "bo" may not see.
-- `w.here.projects.get(TIPS).ownMatter = true` makes a member's own matter.
+- `w.here.projects.get(TIPS).ownMatter = true` makes a member's own matter. `slotsOf(w)` has the two slots, the project's stake and whom it concerns (for a tie to be disclosed); `drafted(..., { of: case })` a draft of a next edition over `published(w, ...)` of tools/world.
 
 ## Contract changes (page: "Must act")
 None in this part. Before: CaseFault `entry`; CaseChecksStart `docketSigning`, `provenance`, `text`; OutwardActsReader `{ action, act }`; slice/case-evidence `CaseReach.contributions[].attests`, `ConfirmedHere.earlier`. H1 reads `git diff 5e59ae48f -- packages/slice/case-evidence`.
