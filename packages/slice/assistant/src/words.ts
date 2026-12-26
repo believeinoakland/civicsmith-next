@@ -1,0 +1,77 @@
+// Where the words of a run are: one table, by the answer they led to, which this file alone writes and reads (rule: what
+// is held of a run's words). Whatever removes them does so here.
+// canon:7z23py — Transcripts are internal notes, never in the record
+import { sql, type Transaction } from "@civicsmith/kernel-store";
+import type { RunResult } from "@civicsmith/slice-answer-check";
+import type { AskedFor } from "@civicsmith/slice-run-kinds";
+import type { Run } from "./runs.ts";
+import { runIn, type State } from "./state.ts";
+import { WORDS } from "./tables.ts";
+import { asText, type Json, readBack, written } from "./values.ts";
+
+/** What the words of each kind are. `asked` is the whole of what was asked, a request's own among it; `used` what a use
+ *  of a tool was asked and answered, by its id; `answered` a step's answer as its AI gave it, by the step's id; `sent` a
+ *  proposal as it goes out, by its id; `address` where a sign-in is asked for. A standing question's own words are
+ *  `asked`, under answer 0. */
+export type Words = {
+  readonly asked: { readonly asked: AskedFor | null; readonly given: Json };
+  readonly understood: string;
+  readonly used: { readonly takes: Json; readonly answer: Json; readonly own: Json };
+  readonly answered: Json;
+  readonly sent: Json;
+  readonly address: string;
+  readonly result: RunResult;
+};
+export type WordsKind = keyof Words;
+
+/** Keeps words, in place of any of that kind and id. */
+export function putWords<K extends WordsKind>(
+  tx: Transaction,
+  run: Pick<Run, "n" | "project">,
+  answer: number,
+  kind: K,
+  value: Words[K],
+  id = "",
+) {
+  runIn(
+    tx,
+    sql`INSERT INTO ${WORDS} (n, answer, kind, id, project, value) VALUES (${run.n}, ${answer}, ${kind}, ${id}, ${run.project}, ${written(value)}) ON CONFLICT (n, answer, kind, id) DO UPDATE SET value = excluded.value`,
+  );
+}
+/** Words of one kind and id, or `null` once they are gone, or were never there. */
+export function wordsOf<K extends WordsKind>(
+  state: State,
+  run: Pick<Run, "n">,
+  answer: number,
+  kind: K,
+  id = "",
+): Words[K] | null {
+  const [row] = state.rows(
+    sql`SELECT value FROM ${WORDS} WHERE n = ${run.n} AND answer = ${answer} AND kind = ${kind} AND id = ${id}`,
+  );
+  return row === undefined ? null : readBack<Words[K]>(row.value);
+}
+/** All the words of one kind of an answer, each with its id. */
+export const allWordsOf = <K extends WordsKind>(
+  state: State,
+  run: Pick<Run, "n">,
+  answer: number,
+  kind: K,
+): readonly { readonly id: string; readonly value: Words[K] }[] =>
+  state
+    .rows(
+      sql`SELECT id, value FROM ${WORDS} WHERE n = ${run.n} AND answer = ${answer} AND kind = ${kind} ORDER BY rowid`,
+    )
+    .map((row) => ({ id: asText(row.id), value: readBack<Words[K]>(row.value) }));
+/** Removes words that a run no longer needs, or of one kind alone. */
+export const dropWords = (
+  tx: Transaction,
+  run: Pick<Run, "n">,
+  answer: number,
+  kind: WordsKind | null = null,
+  id: string | null = null,
+): void =>
+  void runIn(
+    tx,
+    sql`DELETE FROM ${WORDS} WHERE n = ${run.n} AND answer = ${answer} AND (${kind} IS NULL OR kind = ${kind}) AND (${id} IS NULL OR id = ${id})`,
+  );

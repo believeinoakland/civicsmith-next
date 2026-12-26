@@ -13,6 +13,9 @@
       "path": "../../found/ai-gate"
     },
     {
+      "path": "../../found/jurisdictions"
+    },
+    {
       "path": "../../intake/acquisition"
     },
     {
@@ -28,16 +31,16 @@
       "path": "../../intake/gathering"
     },
     {
-      "path": "../../intake/sources"
+      "path": "../../intake/member-sign-ins"
+    },
+    {
+      "path": "../../intake/withholding"
     },
     {
       "path": "../../kernel/authority"
     },
     {
       "path": "../../kernel/credentials"
-    },
-    {
-      "path": "../../kernel/dimension"
     },
     {
       "path": "../../kernel/grammar"
@@ -61,43 +64,7 @@
       "path": "../../kernel/work"
     },
     {
-      "path": "../../slice/ai-accounts"
-    },
-    {
-      "path": "../../slice/basis"
-    },
-    {
-      "path": "../../slice/bias"
-    },
-    {
-      "path": "../../slice/guides"
-    },
-    {
-      "path": "../../slice/inquiry"
-    },
-    {
-      "path": "../../slice/looks"
-    },
-    {
-      "path": "../../slice/plan-replies"
-    },
-    {
-      "path": "../../slice/projects"
-    },
-    {
-      "path": "../../slice/standing"
-    },
-    {
-      "path": "../../slice/steps"
-    },
-    {
-      "path": "../../slice/understanding"
-    },
-    {
-      "path": "../../slice/web-search"
-    },
-    {
-      "path": "../../substrate/entities"
+      "path": "../ai-accounts"
     },
     {
       "path": "../ai-catalog"
@@ -106,10 +73,55 @@
       "path": "../ai-use"
     },
     {
+      "path": "../answer-check"
+    },
+    {
+      "path": "../basis"
+    },
+    {
+      "path": "../bias"
+    },
+    {
       "path": "../contradiction-acts"
     },
     {
+      "path": "../guides"
+    },
+    {
+      "path": "../inquiry"
+    },
+    {
+      "path": "../litigation-holds"
+    },
+    {
+      "path": "../looks"
+    },
+    {
+      "path": "../plan-replies"
+    },
+    {
+      "path": "../project-stances"
+    },
+    {
+      "path": "../projects"
+    },
+    {
       "path": "../renditions"
+    },
+    {
+      "path": "../run-kinds"
+    },
+    {
+      "path": "../run-web"
+    },
+    {
+      "path": "../standing"
+    },
+    {
+      "path": "../steps"
+    },
+    {
+      "path": "../understanding"
     }
   ]
 }
