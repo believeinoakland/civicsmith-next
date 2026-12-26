@@ -73,6 +73,9 @@ export const BINDING_UNTOLD: Readonly<Record<BindingUndetermined, string>> = {
   adoption_undetermined: "whether it was adopted isn't settled",
   in_force_undetermined: "whether this was in force isn't settled",
 };
+/** Of what binds the body, if not on the day the case is prepared. */
+export const BINDING_ANOTHER_DAY =
+  "it isn't in force for it on that day, but may have been on the day of what was done";
 /** Where no one body can be told as the one measured. */
 export const BODY_UNTOLD = {
   body: "the body measured against it",

@@ -27,6 +27,7 @@ import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { asCarried } from "./quoted.ts";
 import {
+  BINDING_ANOTHER_DAY,
   BINDING_NOW,
   BINDING_UNTOLD,
   BODY_UNTOLD,
@@ -174,9 +175,13 @@ function bindingStated(making: Making, norm: Of<"standard">["norm"], { question,
   const date = dayOf(making);
   const read = bindingUnder(making, norm, body.id, date);
   if (read === null) return null;
-  const { answer, restsOn } = read;
+  const { restsOn } = read;
+  // It is cited of an act whose day isn't told, so what binds the body on another day is no benchmark.
+  const isUnsure = read.answer === "benchmark" && restsOn.some(isAnotherDays);
+  const answer = isUnsure ? "undetermined" : read.answer;
+  const because = [...(isUnsure ? [BINDING_ANOTHER_DAY] : []), becauseOf(making, read)].join("; ");
   for (const basis of restsOn) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);
-  return { answer, body: body.label, because: `as of ${date}, ${becauseOf(making, read)}` };
+  return { answer, body: body.label, because: `as of ${date}, ${because}` };
 }
 /** Whether a norm binds a body, by whichever of its ids says the most: an office that was corrected is still bound by what
  *  stands under the ids it had, which `binds` doesn't know. Each body that the norm turns on is kept with the one read
@@ -198,8 +203,15 @@ function bindingUnder(making: Making, norm: Of<"standard">["norm"], body: Entity
   const answers = read.flatMap((one) => (one.ok ? [one.value] : []));
   if (answers.length < read.length) return null;
   const said = (answer: Binding["answer"]) => answers.find((one) => one.answer === answer);
-  return said("binds") ?? said("undetermined") ?? said("benchmark") ?? null;
+  const other = answers.find(({ restsOn }) => restsOn.some(isAnotherDays));
+  return said("binds") ?? said("undetermined") ?? other ?? said("benchmark") ?? null;
 }
+/** Whether something in the record puts a norm in force for the body, if not on the day asked about: as of a policy it
+ *  issued that has ended since. `mayBind` of `app/plane` goes by the same. */
+const isAnotherDays = (basis: BindingBasis): boolean =>
+  "incorporatedBy" in basis
+    ? basis.incorporatedBy.restsOn?.some(isAnotherDays) === true
+    : !("benchmark" in basis || "kindDefault" in basis);
 const BODIES: ReadonlySet<string> = new Set(["institution", "office", "body"]);
 function becauseOf(making: Making, binding: Binding): string {
   const rests = binding.restsOn.map((basis) => basisWords(making, basis));

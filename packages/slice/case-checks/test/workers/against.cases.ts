@@ -23,6 +23,7 @@ import { composerOf } from "../../src/composer.ts";
 import { namedWithoutBasis } from "../../src/persons.ts";
 import type { State } from "../../src/state.ts";
 import {
+  CODE,
   calculated,
   column,
   composed,
@@ -31,7 +32,6 @@ import {
   judged,
   kept,
   normIn,
-  normOf,
   pause,
   sheet,
   standard,
@@ -61,8 +61,14 @@ const office = async (w: World, label: string) =>
 async function findingOn(w: World) {
   const port = await office(w, "Port Office");
   const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
-  // A policy may bind the office that issued it, and is a benchmark for every other.
-  const { document: code, norm } = await normOf(w, { kind: "policy", issuer: { entity: port } });
+  // A policy that has ended bound the office that issued it, and is a benchmark for every other.
+  const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
+  const day = (on: string) => ({
+    ...{ stated: true, date: { value: on, precision: "day", zone: "America/Halifax" } },
+    cites: { document: code, extent: paragraph(0) },
+  });
+  const period = { start: day("2020-01-01"), end: day("2021-01-01") };
+  const norm = await normIn(w, code, { kind: "policy", issuer: { entity: port }, period });
   const passage = { document: code, extent: paragraph(1) };
   await w.done("ann", holdPortion, { norm, path: "1.01.2", passage, requires: [] } as never);
   const rule = { target: { kind: "standard", norm, portion: "1.01.2" } } as never;
