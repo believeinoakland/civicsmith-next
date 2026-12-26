@@ -425,9 +425,16 @@ export const limitToProjects: Op<
  *  what cites a fact that goes with one (`kernel/passages`' `restingOutside`, for which every project is given); or
  *  `null` when that can't be told. An edge of the record to the document itself needs no saying here. It is asked in
  *  the transaction that limits them, before they are limited, and awaits nothing; a throw reads as `null`. It judges no
- *  sight: this package names to the member only what they see. */
+ *  sight: this package names to the member only what they see.
+ *
+ *  A reader whose package can tell that something of its own rests on a document no more only once it has written so
+ *  carries `look`, which writes it. It is asked as the reader is, with no transaction open, where nothing but what
+ *  rests on the documents stood in the way of a limiting, and what rests on them is then judged once more. It answers
+ *  nothing and awaits nothing, and after a throw the refusal stands. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export type RestingReader = RestsOnDocuments;
+export type RestingReader = RestsOnDocuments & {
+  readonly look?: (...asked: Parameters<RestsOnDocuments>) => void;
+};
 
 /** The package's reader of what rests on a document is already registered. */
 export type RestingReaderRegistered = "resting_reader_registered";
