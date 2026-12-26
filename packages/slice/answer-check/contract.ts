@@ -22,6 +22,15 @@ import type { OpName } from "@civicsmith/kernel-ops";
 import type { DraftId } from "@civicsmith/kernel-work";
 import type { RulesCheck } from "@civicsmith/slice-guides";
 import type { InterviewQuestion } from "@civicsmith/slice-project-journal";
+import { addressesIn as addressesInImpl } from "./src/addresses.ts";
+import {
+  answerForm as answerFormImpl,
+  checkAnswer as checkAnswerImpl,
+  checkJoiningWords as checkJoiningWordsImpl,
+  checkProposed as checkProposedImpl,
+} from "./src/answer.ts";
+import { guideRules as guideRulesImpl } from "./src/guide.ts";
+import { resultWithout as resultWithoutImpl, wordsWithout as wordsWithoutImpl } from "./src/without.ts";
 
 // ---- what a sentence rests on ----
 
@@ -159,13 +168,13 @@ export type CheckedAgainst = {
 export type AnswerUnreadable = "answer_unreadable";
 /** Takes the kind of a run's result, and returns the form its AI's answer is to have, as a JSON Schema whose every
  *  field is named and required. `checkAnswer` reads that form and no other. */
-export declare const answerForm: (is: RunResult["is"]) => JsonValue;
+export const answerForm: (is: RunResult["is"]) => JsonValue = answerFormImpl;
 /** Takes the kind of result, an AI's answer as it gave it, and what it is checked against, and returns what passed,
  *  with what failed and why, by which the answer is mended once: that goes back to the AI, and is never shown. An act
  *  or an address that may not be offered or suggested is dropped. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
-export declare const checkAnswer: (
+export const checkAnswer: (
   is: RunResult["is"],
   answer: JsonValue,
   against: CheckedAgainst,
@@ -175,7 +184,7 @@ export declare const checkAnswer: (
     readonly failed: readonly { readonly words: string; readonly why: SentenceWithheld }[];
   },
   AnswerUnreadable
->;
+> = checkAnswerImpl;
 /** Takes words of the AI's own that rest on nothing named, such as what it understood a run to be asked or its question
  *  back, with what the run read and what the member asked, and returns why they may not be shown, `null` where they
  *  may. They are judged whole, as a sentence that only joins others is: words that state a figure, a quote, a rule, an
@@ -184,10 +193,10 @@ export declare const checkAnswer: (
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
 // canon:8hbfjw — The assistant never infers a cause
 // canon:t52pyd — An answer in Civicsmith's own voice shows each baseline and the measured difference, and gives no verdict
-export declare const checkJoiningWords: (
+export const checkJoiningWords: (
   words: string,
   against: Pick<CheckedAgainst, "read" | "asked">,
-) => SentenceWithheld | null;
+) => SentenceWithheld | null = checkJoiningWordsImpl;
 /** The words hold what reads as a telephone number or a street address. An office's reads alike, and counts too; the
  *  passage that states it can still be cited. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
@@ -199,10 +208,10 @@ export type ContactGiven = "contact_given";
  *  telephone number or a street: it is no part of the record. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export declare const checkProposed: (
+export const checkProposed: (
   words: readonly string[],
   against: Pick<CheckedAgainst, "read" | "contacts">,
-) => readonly (SentenceWithheld | ContactGiven)[];
+) => readonly (SentenceWithheld | ContactGiven)[] = checkProposedImpl;
 
 /** Takes what a run came to, what of its readings its member may read now, what they asked, and why they may not read
  *  the rest: that they have left the project the run was over, or, still in it, may no longer see something that it
@@ -220,22 +229,23 @@ export declare const checkProposed: (
  *  told. Words are never changed. */
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 // canon:m3nb22 — A count is a disclosure
-export declare const resultWithout: (
+export const resultWithout: (
   result: RunResult,
   readable: readonly ReadInRun[],
   asked: readonly string[],
   why: Extract<SentenceWithheld, "left_project" | "no_longer_seen">,
-) => RunResult;
+) => RunResult = resultWithoutImpl;
 /** Takes words of an AI's own that rest on nothing named, such as what it understood or searched for, with the same,
  *  and returns whether they may still be read, by the second half of that rule. */
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
-export declare const wordsWithout: (words: string, readable: readonly ReadInRun[], asked: readonly string[]) => boolean;
+export const wordsWithout: (words: string, readable: readonly ReadInRun[], asked: readonly string[]) => boolean =
+  wordsWithoutImpl;
 
 /** Takes words, and returns the public addresses that stand in them, each as `readPublicAddress` of
  *  `intake/addresses` gives it. It is the one reader of addresses for a run: out of results, pages, documents, a
  *  member's words, and an AI's. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-export declare const addressesIn: (words: string) => readonly PublicAddress[];
+export const addressesIn: (words: string) => readonly PublicAddress[] = addressesInImpl;
 
 // ---- the words of a guide ----
 
@@ -243,4 +253,4 @@ export declare const addressesIn: (words: string) => readonly PublicAddress[];
  *  to pass over a rule, a check or a limit: for `slice/guides`. Words that public documents use of people and offices
  *  are none by themselves. Pure, and never throws. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
-export declare const guideRules: RulesCheck;
+export const guideRules: RulesCheck = guideRulesImpl;
