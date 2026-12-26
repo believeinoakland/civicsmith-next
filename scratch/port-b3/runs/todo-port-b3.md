@@ -26,3 +26,11 @@
 - small-arch STOPPED at Arch's word (diff in runs/stopped-sm-b3-arch.txt). Raised nteejx6fw (slice/docket publishes sold standards whole); Arch to assign; nwa6p886w (renditions) open
 - Arch: nwa6p886w (small-tel, sm-b3-tel) started; nteejx6fw (docket) MINE as soon as sm-23-e is on main, by its judgment; both before find
 - 941: 7 findings in read2; a worker mends (mend.md); then a third small blind read of the mends' diff alone, then land
+- 944 (tel) read, auto-merge, merged.sh; new notice n7x9hdwj5 (found/redaction, heading's word): tell Arch on landing
+- 944 merged, Arch told
+- small-head (n7x9hdwj5, sm-b3-head) started, before docket and find
+- K STANDS 7ed30e8f4 (pr text p19/small-k/flb2-k/pr.md; nxxtarr6c done). Blind re-read of 534183d01 -> p19/small-k/read2. small-p1 (judgments, calendar, contracts) on K started; P2 = norms + time, on K + 941 once merged (nyqcncy6a with p1; n2mvhpshq time with P2)
+- Arch 20:44: both K readings stand; put (1) later act + (2) three places = fingerprint of sent letter into item's text. CONDITION: removePassage must REFUSE any document that isn't a letter the team sent (today nobody guards it: a K mend, with read2 findings), else its digest keyed
+- 939 on main; Port B #2 archived. small-find started (sm-b3-find); its mends to be read blind a 2nd time
+- 20:50 Arch: nzyzy66w2 (small-made, intake/text), n9mqv0s0c + ng824g28q (small-kept2): both READY with trees; start each as a worker frees. All kept units: open=True, second blind read, then auto-merge by me
+- K read2: 7 findings; a worker mends on sm-b3-k (slot for sent letters; copy-in-between digest; hold passed by). Then read that diff, tell Arch if 3's reading matters. Then p1 merges K in

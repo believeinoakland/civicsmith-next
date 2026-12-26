@@ -11,7 +11,7 @@ Tables: `read` (place in the feed), `gave_way` (document, until, again_at, groun
 | 4 | old, marked | no hold in the way (or an open ground) | one for each `elsewhere`, each under its own hold; then `remove`, `under` less `stays`, the mark last | stands, of a copy |
 | 5 | old, marked | a hold stops the confidential ground | those not stopped go; `again_at` a day on | old, waits |
 | 6 | old, waits | a day later, the hold ended | as 4 | stands, of a copy |
-| 7 | old, waits | a second giving way on an open ground | as 2 then 4 with the later `until`: reaches what 5 left | first mark finds nothing the next day and goes |
+| 7 | old, waits | a second giving way on an open ground | as 2 then 4 with the later `until`: reaches what 5 left, and takes the earlier marks along | stands, of the second copy |
 | 8 | stands, of a copy | gives way again | as 1 | old, not marked, later `until` |
 | 9 | any | document expunged | as today; `gave_way` rows of the document go with the last | document gone |
 | 10 | old, not marked | the document is purged | the cascade stays, `replaced` stays, the tombstones stay; hold asked of the whole store | as 4 |
