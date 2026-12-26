@@ -18,8 +18,14 @@ import type { State } from "./state.ts";
 import { isAfter, must } from "./values.ts";
 
 /** A conflict that an edition doesn't disclose, and since when; `isSure` is `false` where an earlier edition couldn't be
- *  read, so that it may have begun before. */
-export type Undisclosed = { readonly candidate: CandidateId; readonly since: Instant; readonly isSure: boolean };
+ *  read, so that it may have begun before. `over` has the publishings since which it stood all the while: from one of
+ *  these it was told where an edition before that couldn't be read then. */
+export type Undisclosed = {
+  readonly candidate: CandidateId;
+  readonly since: Instant;
+  readonly isSure: boolean;
+  readonly over: readonly Instant[];
+};
 
 /** Every conflict that one edition doesn't disclose of a finding, or `null` where a part of them couldn't be read: one
  *  answered beside that part may be disclosed all the same. */
@@ -57,7 +63,9 @@ export async function undisclosedIn(
 ): Promise<readonly Undisclosed[] | null> {
   const found = await undisclosedBy(state, edition, finding);
   if (found === null) return null;
-  const all = new Map([...found].map(([candidate, since]) => [candidate, { candidate, since, isSure: true }]));
+  const all = new Map<CandidateId, Undisclosed>(
+    [...found].map(([candidate, since]) => [candidate, { candidate, since, isSure: true, over: [] }]),
+  );
   let carried = [...all.values()];
   let later = edition;
   for (const earlier of before) {
@@ -68,7 +76,7 @@ export async function undisclosedIn(
     carried = carried.flatMap((one) => {
       const since = its?.get(one.candidate);
       if (its !== null && (since === undefined || isAfter(since, publishedAt))) return [];
-      const known = { ...one, since: since ?? one.since, isSure: its !== null };
+      const known = since === undefined ? { ...one, isSure: false } : { ...one, since, over: [...one.over, one.since] };
       all.set(one.candidate, known);
       return known.isSure ? [known] : [];
     });

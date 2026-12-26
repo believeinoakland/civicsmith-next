@@ -8,10 +8,14 @@ import { purge } from "@civicsmith/kernel-store";
 import { readCandidate } from "@civicsmith/slice-contradiction";
 import { flagCandidate, reopenCandidate, sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
 import { type ListingAsked, placeEntry, prepareEntry } from "@civicsmith/slice-docket-signing";
+import { publishedEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { publish, published } from "@civicsmith/world-docket/cases";
 import { sign } from "@civicsmith/world-published/publishers";
 import { expungeFromReevaluations } from "../../contract.ts";
+import { causeId } from "../../src/causes.ts";
+import { thingOfConflict } from "../../src/conflicts.ts";
+import { must } from "../../src/values.ts";
 import { bytesOf, type CallerName, value } from "./callers.ts";
 import {
   asked,
@@ -154,7 +158,23 @@ export const Cases = casesObject({
     await looksAgain(w, question, "The next edition will say so.");
     await looksAgain(w, question, "I can't tell from here.", "bo");
     await later();
-    for (const who of ["ann", "bo"] as const) assert.deepEqual(await beside(w, question, who), [], who);
+    const stayClosed = async () => {
+      for (const who of ["ann", "bo"] as const) assert.deepEqual(await beside(w, question, who), [], who);
+    };
+    await stayClosed();
+    // Nor is it told anew where it was closed as told from the later publishing, the edition before being unreadable
+    // then: the rows are made what that would have kept.
+    const { publishedAt } = must(
+      publishedEdition(w.gives.publication, { case: of, edition: second }),
+      "the second edition",
+    );
+    const [table] = holding(state, its.cause).filter((name) => name.endsWith("__closed"));
+    for (const code of ["conflict_found", "conflict_found_unseen"] as const) {
+      const cause = causeId(question, code, thingOfConflict(its.candidate, its.edition), publishedAt);
+      const set = `UPDATE "${table}" SET cause = ? WHERE question = ? AND code = ? RETURNING cause`;
+      assert.equal([...state.storage.sql.exec(set, cause, question, code)].length, 1);
+    }
+    await stayClosed();
   },
 
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member

@@ -566,24 +566,27 @@ async function conflicted(
     if (theirs?.hasMore === true) unread.push({ of: "edition", edition, about });
     // Whether one that was closed has begun again can't be said where an earlier edition couldn't be read.
     let isInDoubt = false;
-    const add = (one: HeldCause, isSure: boolean) => {
-      if (isSure || closings.has(one.cause) || closings.of(one.code, one.thing).times === 0) causes.push(one);
-      else isInDoubt = true;
-    };
-    for (const { candidate, since, isSure } of found ?? []) {
+    for (const { candidate, since, isSure, over } of found ?? []) {
       const thing = thingOfConflict(candidate, edition);
+      const isClosed = (code: C.CauseCode) =>
+        [since, ...over].some((from) => closings.has(causeId(question, code, thing, from)));
+      const add = (one: HeldCause) => {
+        if (isClosed(one.code)) return;
+        if (isSure || closings.of(one.code, thing).times === 0) causes.push(one);
+        else isInDoubt = true;
+      };
       if (isSystem(ctx) || (await seesBoth(state, ctx, candidate))) {
         const says = { edition, candidate };
         const cause = held(question, "conflict_found", { thing, move: since, since, says, about });
-        add(cause, isSure);
-        if (!closings.has(causeId(question, "conflict_found_unseen", thing, since))) unseen.push(cause);
+        add(cause);
+        if (!isClosed("conflict_found_unseen")) unseen.push(cause);
         continue;
       }
       const theirProject = isTheirs ? project : theirs?.projects.get(candidate);
       if (theirProject === undefined) continue;
       // When it began says something of the other side.
       const says = { edition, project: theirProject };
-      add(held(question, "conflict_found_unseen", { thing, move: since, since: null, says, about }), isSure);
+      add(held(question, "conflict_found_unseen", { thing, move: since, since: null, says, about }));
     }
     if (isInDoubt) unread.push({ of: "edition", edition, about });
   }
