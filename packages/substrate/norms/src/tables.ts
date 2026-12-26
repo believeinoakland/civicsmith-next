@@ -173,8 +173,7 @@ export const WITHDRAWAL = table(
 );
 
 /** What was done to norms and to the facts beside them, in order: the subject's id, what it is (`NULL` for a norm), the
- *  norms a fact names, what was done and when; and, where the fact names an event, by which documents that was seen then
- *  (`SeenBy`), since an event whose documents are gone tells it no more. */
+ *  norms a fact names, what was done and when; and, of what went with documents expunged, their ids. */
 export const CHANGE = table(
   "change",
   "exported",
@@ -187,10 +186,7 @@ export const CHANGE = table(
     ]),
     {
       step: 2,
-      statements: (t) => [
-        sql`ALTER TABLE ${t} ADD COLUMN seen_by TEXT`,
-        sql`CREATE INDEX ${t}_by_subject ON ${t} (subject)`,
-      ],
+      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN expunged TEXT`],
     },
   ],
 );

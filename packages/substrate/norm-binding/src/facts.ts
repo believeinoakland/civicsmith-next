@@ -44,7 +44,7 @@ import { type FactKind, factKind, tell } from "./feed.ts";
 import { accept, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
 import { textRefused, toldPart } from "./refusals.ts";
-import { type SeenBy, type Sees, seenBy } from "./seen-once.ts";
+import type { Sees } from "./seen-once.ts";
 import {
   calendarDate,
   canonical,
@@ -75,11 +75,10 @@ function newFact(
   kind: FactKind,
   norms: readonly string[],
   at: Instant,
-  events: SeenBy = {},
 ): C.BindingFactId {
   const id = allocateId(tx, BINDING_FACT_ID, state.year(), null);
   if (!id.ok) throw new TypeError(`norm-binding: a fact's id was not allocated (${id.code})`);
-  tell(tx, at, { fact: id.value, is: kind, norms, did: "recorded", seenBy: events });
+  tell(tx, at, { fact: id.value, is: kind, norms, did: "recorded" });
   return id.value;
 }
 
@@ -211,14 +210,7 @@ function adoptionJudged(
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
         const at = state.now();
-        const id = newFact(
-          state,
-          tx,
-          "adoption",
-          actNorm === null ? [norm] : [norm, actNorm],
-          at,
-          seenBy(state, ctx, [...eventIn(canonical(heldAct)), ...eventIn(canonical(start))]),
-        );
+        const id = newFact(state, tx, "adoption", actNorm === null ? [norm] : [norm, actNorm], at);
         appendRow(tx, ADOPTION, {
           id,
           norm,
@@ -401,21 +393,19 @@ type Named = {
   readonly events: readonly string[];
 };
 
-/** The event that a part of a fact names, or none. */
-const eventIn = (value: unknown): readonly string[] => {
-  const read = json<{ readonly event?: string }>(value);
-  return read.event === undefined ? [] : [read.event];
-};
-
 /** What a fact's row names, the norm it is of first. */
 function namedBy(kind: FactKind, row: Row): Named {
+  const event = (value: unknown): readonly string[] => {
+    const read = json<{ readonly event?: string }>(value);
+    return read.event === undefined ? [] : [read.event];
+  };
   const norm = text(row.norm);
   switch (kind) {
     case "adoption":
       return {
         norms: row.act_norm === null ? [norm] : [norm, text(row.act_norm)],
         passages: [json(row.cites)],
-        events: [...eventIn(row.act), ...eventIn(row.start)],
+        events: [...event(row.act), ...event(row.start)],
       };
     case "imposition":
       return { norms: [norm, text(row.by_norm)], passages: [json(row.cites)], events: [] };
@@ -486,8 +476,7 @@ export async function withdrawBindingRun(
     if (runIn(tx, sql`SELECT fact FROM ${WITHDRAWAL} WHERE fact = ${fact}`).length > 0) return refuse("fact_withdrawn");
     const withdrawn = { by: ctx.caller, at: state.now(), reason };
     appendRow(tx, WITHDRAWAL, { fact, ...withdrawn });
-    const { norms, events } = namedBy(kind, row);
-    tell(tx, withdrawn.at, { fact, is: kind, norms, did: "withdrawn", seenBy: seenBy(state, ctx, events) });
+    tell(tx, withdrawn.at, { fact, is: kind, norms: namedBy(kind, row).norms, did: "withdrawn" });
     return accept({ fact: fact as C.BindingFactId, withdrawn });
   });
 }

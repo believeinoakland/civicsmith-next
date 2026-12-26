@@ -144,7 +144,8 @@ export function makeDetermination(
   made: {
     readonly texts: Texts;
     readonly rests: RestsPinned;
-    readonly stood: readonly Pinned[];
+    /** What is pinned with it, by all that it names. */
+    readonly stood: (names: ReadonlySet<string>) => readonly Pinned[];
     readonly inPlaceOf: DeterminationKept | null;
   },
 ): C.DeterminationId {
@@ -166,7 +167,7 @@ export function makeDetermination(
       sql`INSERT INTO ${JUDGED} (determination, place, norm, portion, outcome, rows, questions) VALUES (${determination}, ${place}, ${norm}, ${portion}, ${outcome}, ${written(rows)}, ${written(questions)})`,
     );
   keepRests(tx, act, determination, made.rests);
-  keepStood(tx, act, determination, made.stood);
+  keepStood(tx, act, determination, made.stood(new Set(says.names.map(([thing]) => thing))));
   const { ofEarlier } = EFFECTS[did];
   if (inPlaceOf !== null && ofEarlier !== null) {
     runIn(tx, sql`DELETE FROM ${NOTED} WHERE determination = ${inPlaceOf.determination}`);

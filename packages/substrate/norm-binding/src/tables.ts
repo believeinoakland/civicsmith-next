@@ -102,21 +102,17 @@ export const PLACE_UNDETERMINED = table(
 );
 
 /** What was done to adoptions, impositions and benchmark declarations, in order: the fact's id, what it is, the norms it
- *  names, the one it is of first, what was done and when; and, where the fact names an event, by which documents that
- *  was seen then (`SeenBy`), since an event whose documents are gone tells it no more. */
+ *  names, the one it is of first, what was done and when. */
 export const CHANGE = table(
   "change",
   "exported",
   "append-only",
   ["position"],
-  [
-    ...created((t) => [
-      sql`CREATE TABLE ${t} (position INTEGER NOT NULL, subject TEXT NOT NULL, fact_kind TEXT NOT NULL, norms TEXT NOT NULL, did TEXT NOT NULL, at TEXT NOT NULL)`,
-      sql`CREATE UNIQUE INDEX ${t}_by_position ON ${t} (position)`,
-      sql`CREATE INDEX ${t}_by_subject ON ${t} (subject)`,
-    ]),
-    { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN seen_by TEXT`] },
-  ],
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER NOT NULL, subject TEXT NOT NULL, fact_kind TEXT NOT NULL, norms TEXT NOT NULL, did TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_position ON ${t} (position)`,
+    sql`CREATE INDEX ${t}_by_subject ON ${t} (subject)`,
+  ]),
 );
 
 /** The table that holds each kind of fact. */

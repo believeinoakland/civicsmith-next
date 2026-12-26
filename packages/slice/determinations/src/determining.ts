@@ -15,7 +15,7 @@ import { actingIn, determinationSeen, type Eyes, wholeEyes } from "./eyes.ts";
 import { takeEditions } from "./feed.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow, judgeFinding, pinAnew } from "./findings.ts";
-import { settleFlag } from "./flags.ts";
+import { leftUnderFlag, settleFlag } from "./flags.ts";
 import type { FindingJudged } from "./forms.ts";
 import {
   eachOnce,
@@ -101,10 +101,14 @@ function recorded(
   pieces: Pieces,
   inPlaceOf: DeterminationKept | null,
 ): C.DeterminationId {
+  const { state } = eyes;
+  const whole = wholeEyes(state, eyes.project);
   // What the one before it left to be told to others is told of this one too.
-  const left = inPlaceOf === null ? [] : leftByLook(eyes, wholeEyes(eyes.state, eyes.project), inPlaceOf, stated.norms);
-  const stood = [...stoodNow(eyes.state, tx, stated, rests), ...left, ...pieces.pinsOf(piecesOfOwn(stated))];
-  return makeDetermination(eyes.state, tx, eyes, stated, { texts, rests, stood, inPlaceOf });
+  const left = inPlaceOf === null ? [] : leftByLook(eyes, whole, inPlaceOf, stated.norms);
+  const pinned = [...stoodNow(state, tx, stated, rests), ...left, ...pieces.pinsOf(piecesOfOwn(stated))];
+  const stood = (names: ReadonlySet<string>) =>
+    inPlaceOf === null ? pinned : [...pinned, ...leftUnderFlag(eyes, whole, inPlaceOf.determination, names)];
+  return makeDetermination(state, tx, eyes, stated, { texts, rests, stood, inPlaceOf });
 }
 
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm

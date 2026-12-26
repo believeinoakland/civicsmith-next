@@ -5,7 +5,6 @@ import { RECORD_PACKAGE, readBundle } from "@civicsmith/kernel-record";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
-import { attest, chooseGoverning, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, MINE, SCHEDULER, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
@@ -35,6 +34,7 @@ import {
   norm,
   placed,
   says,
+  secretly,
   seenBy,
   stating,
 } from "./support.ts";
@@ -345,34 +345,16 @@ export const Cases = casesObject({
     assert.deepEqual(await held(w, plain, "bo"), before);
 
     // So with a day that a paper kept from them told: the norm reads by the other day to them all along.
-    const { document: paper } = await bring(w, "The lease was signed on 5 June 2024.");
-    const stated = { document: paper, extent: paragraph(0) };
-    const signed = await w.done("ann", holdEventFound, {
-      kind: "award",
-      status: "scheduled",
-      passage: stated,
-      date: { passage: stated, kind: "meeting", value: day("2024-06-05"), method: "read" },
-      directness: "direct",
-      where: null,
-      concerns: [],
-      within: null,
-    } as never);
-    const testimony = { basis: "I was there.", date: day("2024-06-03") };
-    const { attestations } = await w.done("ann", attest, { event: signed.id, attestation: { testimony } } as never);
-    const [papers] = signed.attestations;
-    const spoken = attestations.find(({ id }) => id !== papers?.id);
-    const govern = (one: typeof papers) =>
-      w.done("ann", chooseGoverning, { event: signed.id, attestation: one?.id ?? "", reason: "The clerk knows." });
-    await govern(papers);
-    await limit(w, paper, [DUES]);
+    const signed = await secretly(w, "2024-06-05", "2024-06-03");
     // The norm binds the office from the day between the two.
     const later = await norm(w, "LP 402");
     await adopts(w, later, office, { date: "2024-06-04" });
-    const onDay = await determined(w, { ...of, event: signed.id, norms: [{ ...later, outcome: "compliant" }] });
+    const onThat = { ...of, event: signed.event, norms: [{ ...later, outcome: "compliant" as const }] };
+    const onDay = await determined(w, onThat);
     const bound = async (who: Who) => (await held(w, onDay, who)).norms[0]?.binds?.answer;
     const was = await held(w, onDay, "bo");
     assert.deepEqual([await bound("ann"), await bound("bo"), was.withheld], ["binds", "benchmark", false]);
-    await govern(spoken);
+    await signed.govern("said");
     assert.equal(await bound("ann"), "benchmark");
     assert.deepEqual(await held(w, onDay, "bo"), was);
     // The day moved for whoever read the paper, and never for him.
@@ -387,6 +369,14 @@ export const Cases = casesObject({
       assert.equal((await looked(w, onDay, null, who)).ok, true);
       assert.deepEqual([await stirred("ann"), await stirred("bo")], [left, []]);
     }
+    // Nor does he settle it by putting another in its place, which is then what she looks at.
+    await signed.govern("paper");
+    const anew = await determined(w, { ...onThat, inPlaceOf: onDay }, "bo");
+    const ofNew = async () => [(await seenBy(w, anew)).stirred, (await seenBy(w, anew, "bo")).stirred];
+    assert.deepEqual(await ofNew(), [["event_moved"], []]);
+    await w.pass(SECOND);
+    assert.equal((await looked(w, anew)).ok, true);
+    assert.deepEqual(await ofNew(), [[], []]);
 
     // Whom it binds is one answer of the whole and of a portion that is held no more.
     const { document } = await bring(w, "The harbour code, in its second part.");

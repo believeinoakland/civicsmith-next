@@ -19,7 +19,7 @@ import {
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { type FactKind, namedBy } from "./facts.ts";
-import { lastSeenBy, tell } from "./feed.ts";
+import { tell } from "./feed.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { canonical, isObject, json, text } from "./shapes.ts";
 import { NormsState, placeOf, runIn } from "./state.ts";
@@ -190,22 +190,22 @@ const GOING: readonly { readonly kind: FactKind; readonly citing: (asked: string
       sql`SELECT * FROM ${KNOWN} WHERE json_type(source, '$.extent') IS NOT NULL AND json_extract(source, '$.document') IN (SELECT value FROM json_each(${asked})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
   },
 ];
-/** The norms whose period, copy or basis rests on one of the documents. */
+/** The norms whose period, copy or basis rests on some of the documents, with those. */
 const boundBy = (asked: string): Statement =>
-  sql`SELECT DISTINCT r.id FROM ${NORM} r, json_tree(json_array(json(r.copy), json(r.period), json(r.basis))) t WHERE t.type = 'object' AND json_type(t.value, '$.extent') IS NOT NULL AND json_extract(t.value, '$.document') IN (SELECT value FROM json_each(${asked})) ORDER BY r.id`;
+  sql`SELECT r.id, json_group_array(DISTINCT json_extract(t.value, '$.document')) AS documents FROM ${NORM} r, json_tree(json_array(json(r.copy), json(r.period), json(r.basis))) t WHERE t.type = 'object' AND json_type(t.value, '$.extent') IS NOT NULL AND json_extract(t.value, '$.document') IN (SELECT value FROM json_each(${asked})) GROUP BY r.id ORDER BY r.id`;
 
-/** Tells the feed of each such fact, as withdrawn, and of each such norm, as expunged. By what the events of a fact were
- *  seen is copied from what was last told of it, since the same document may have attested them. */
+/** Tells the feed of each such fact, as withdrawn, and of each such norm, as expunged, with the documents it went by. */
 // canon:tnxf4b — The removal of cited material is never silent
 function tellGone(state: NormsState, tx: Transaction, documents: readonly string[]): void {
   const asked = canonicalJson(documents);
   for (const { kind, citing } of GOING)
     for (const row of runIn(tx, citing(asked))) {
-      const fact = text(row.id);
-      const { norms } = namedBy(kind, row);
-      tell(tx, state.now(), { fact, is: kind, norms, did: "withdrawn", seenBy: lastSeenBy(tx, fact) });
+      const { norms, passages } = namedBy(kind, row);
+      const expunged = passages.map(({ document }) => document);
+      tell(tx, state.now(), { fact: text(row.id), is: kind, norms, did: "withdrawn", expunged });
     }
-  for (const { id } of runIn(tx, boundBy(asked))) tell(tx, state.now(), { norm: text(id), did: "expunged" });
+  for (const { id, documents } of runIn(tx, boundBy(asked)))
+    tell(tx, state.now(), { norm: text(id), did: "expunged", expunged: json(documents) });
 }
 
 /** The row without what it says of the document; the paths are those of its detail's parts that rest on it. */

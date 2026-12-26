@@ -10,9 +10,10 @@ import { eventMovesSeen } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { clearFlag } from "./acts.ts";
 import type { Eyes } from "./eyes.ts";
-import { keepStood } from "./kept.ts";
+import { keepStood, type Pinned } from "./kept.ts";
 import { idOf, type State } from "./state.ts";
 import { STOOD } from "./tables.ts";
+import { readAs } from "./values.ts";
 
 /** One event under a flag. Its name is another's never, since no two of one source and cause come under a flag at one
  *  instant but as one. */
@@ -26,20 +27,32 @@ type FlagEvent = {
 const OF_TIME: ReadonlySet<CascadeEvent["cause"]> = new Set(["date_moved", "participant_corrected"] as const);
 export const isOfTime = ({ cause }: Pick<FlagEvent, "cause">): boolean => OF_TIME.has(cause);
 
-/** What stands under the flag on a bundle, but for what a look settled. */
+const nameOf = ({ source, cause, at }: Omit<FlagEvent, "name">): string => canonicalJson([source, cause, at]);
+function eventIn(name: string): FlagEvent {
+  const [source, cause, at] = readAs<[FlagEvent["source"], FlagEvent["cause"], Instant]>(name);
+  return { source, cause, at, name };
+}
+
+/** What stands under the flag on a bundle, or stood under the flag of the determination it took the place of, but for
+ *  what a look settled. */
 // canon:cqpe2q — A cascade flags every direct dependent
 export function flagEvents(state: State, bundle: string): readonly FlagEvent[] {
   const { record, whole } = state.given;
   const read = flagOn(record, whole(), idOf(bundle));
-  if (!read.ok || read.value === null) return [];
-  const { event, setAt, later } = read.value;
-  const settled = new Set(
-    state.rows(sql`SELECT name FROM ${STOOD} WHERE about = ${bundle} AND what = 'settled'`).map(({ name }) => name),
-  );
-  const events = [{ event, at: setAt }, ...later].map(({ event: { source, cause }, at }) => ({
-    ...{ source, cause, at },
-    name: canonicalJson([source, cause, at]),
-  }));
+  const flag = read.ok ? read.value : null;
+  const kept = (what: "settled" | "flagged") =>
+    state
+      .rows(sql`SELECT DISTINCT name FROM ${STOOD} WHERE about = ${bundle} AND what = ${what} ORDER BY name`)
+      .map(({ name }) => String(name));
+  const settled = new Set(kept("settled"));
+  const under = flag === null ? [] : [{ event: flag.event, at: flag.setAt }, ...flag.later];
+  const events = [
+    ...kept("flagged").map(eventIn),
+    ...under.map(({ event: { source, cause }, at }) => ({
+      ...{ source, cause, at },
+      name: nameOf({ source, cause, at }),
+    })),
+  ];
   return events.filter(({ name }, n) => !settled.has(name) && events.findIndex((one) => one.name === name) === n);
 }
 /** Those of them that a call may be told of: a moved day or a corrected participant, as time answers; an act on a
@@ -58,6 +71,16 @@ export function flagsTold(eyes: Eyes, bundle: string): readonly FlagEvent[] {
   });
 }
 
+/** What a determination takes over that is made in the place of another: each thing under the flag on that one which its
+ *  member was not told of, and somebody else may be, where it is about the act's own event or something that the new one
+ *  names too. */
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+export function leftUnderFlag(eyes: Eyes, whole: Eyes, bundle: string, names: ReadonlySet<string>): readonly Pinned[] {
+  const told = new Set(flagsTold(eyes, bundle).map(({ name }) => name));
+  return flagsTold(whole, bundle)
+    .filter((one) => !told.has(one.name) && (isOfTime(one) || names.has(one.source)))
+    .map(({ name }) => ({ what: "flagged", name, pin: "" }));
+}
 /** Settles by a look what the member was told of under the flag on a bundle. The flag goes once nothing is left under it
  *  that somebody else may be told of. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
@@ -70,13 +93,15 @@ export function settleFlag(
 ): void {
   const told = flagsTold(eyes, bundle);
   const names = new Set(told.map(({ name }) => name));
-  if (flagsTold(whole, bundle).every(({ name }) => names.has(name))) return clearFlag(eyes, tx, bundle, look);
+  const isAll = flagsTold(whole, bundle).every(({ name }) => names.has(name));
+  // What it took over from another stands under no flag of its own, and so is settled by name whatever goes.
   keepStood(
     tx,
     look,
     bundle,
     told.map(({ name }) => ({ what: "settled", name, pin: "" })),
   );
+  if (isAll) clearFlag(eyes, tx, bundle, look);
 }
 /** The note the record keeps where nobody is left who could look. */
 const SPENT = "Nobody can be told any more of what moved, so nobody can look at it.";

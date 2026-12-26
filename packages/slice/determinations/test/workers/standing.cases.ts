@@ -1,17 +1,26 @@
 // How a determination stands as what it rests on moves and is put back; what a norm said on the day of its act; and how
 // it is read by who may see all of it, some of it and nothing of it.
 import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
 import { declareBenchmark, recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
-import { declareNorm, holdPortion, recordKnownThrough, withdrawFact } from "@civicsmith/substrate-norms";
+import {
+  declareNorm,
+  holdPortion,
+  NORMS_PACKAGE,
+  normsFollowExpunged,
+  recordKnownThrough,
+  withdrawFact,
+} from "@civicsmith/substrate-norms";
 import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
 import { recordImplements, recordOverride } from "@civicsmith/substrate-policies";
-import { holdEventFound, mergeEvents } from "@civicsmith/substrate-time";
+import { attest, holdEventFound, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { normsOf } from "@civicsmith/world/substrate-policies";
 import {
   breachStands,
   type DeterminationHeld,
@@ -29,15 +38,18 @@ import { State } from "../../src/state.ts";
 import { seenHolds, seenOf } from "../../src/stirred.ts";
 import {
   adopts,
+  begins,
   day,
   determined,
   entity,
   event,
+  eventOn,
   finding,
   imposes,
   looked,
   norm,
   placed,
+  secretly,
   seenBy,
   stated,
   stating,
@@ -562,6 +574,137 @@ export const Cases = casesObject({
       const states = { event: act, office, findings: [asked], norms: norms.toReversed(), inPlaceOf: id };
       assert.deepEqual(await marked(await determined(w, states, "bo")), [first, none]);
     },
+
+  // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a change stays told to whoever it was told to, though what led from it to the norm was undone and another looked":
+    async (state, env) => {
+      const w = world(state, env);
+      const { office, act, found } = await begun(w);
+      const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+      const its = await norm(w, "LP 202");
+      const met = await secretly(w, "2020-06-05", "2020-06-03");
+      const withdraw = await adopts(w, its, office, { event: met.event });
+      const states = { event: act, office, findings: [asked], norms: [{ ...its, outcome: "compliant" as const }] };
+      const [late, early] = [await determined(w, states), await determined(w, states)];
+      const marked = async (id: string) => [
+        (await seenBy(w, id)).norms[0]?.changed,
+        (await seenBy(w, id, "bo")).norms[0]?.changed,
+      ];
+      const look = async (id: string, who: Who) => {
+        await w.pass(SECOND);
+        assert.equal((await looked(w, id, null, who)).ok, true);
+      };
+      await w.pass(SECOND);
+      await met.govern("said");
+      assert.deepEqual(await marked(early), [true, false]);
+      // He looks at one before the adoption goes too, and at both after.
+      await look(early, "bo");
+      assert.deepEqual(await marked(early), [true, false]);
+      await withdraw();
+      for (const id of [late, early]) {
+        assert.deepEqual(await marked(id), [true, true]);
+        await look(id, "bo");
+        assert.deepEqual(await marked(id), [true, false]);
+        await look(id, "ann");
+        assert.deepEqual(await marked(id), [false, false]);
+      }
+    },
+
+  // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+  // canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
+  "that another version of a norm begins on another day is a change of the norm": async (state, env) => {
+    const w = world(state, env);
+    const { office, act, found } = await begun(w);
+    const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+    const its = await norm(w, "HSO 7/21");
+    const start = await event(w, day("2024-01-01"));
+    await begins(w, "HSO 7/21", start, (await bring(w, "HSO 7/21 ends in 2030.")).document);
+    const norms = [{ ...its, outcome: "compliant" }] as const;
+    const id = await determined(w, { event: act, office, findings: [asked], norms });
+    const read = async () => {
+      const [one] = (await seenBy(w, id)).norms;
+      return [one?.inForce?.answer, one?.changed];
+    };
+    assert.deepEqual(await read(), ["undetermined", false]);
+    await placed(w, start, day("2025-01-01"));
+    assert.deepEqual(await read(), ["in_force", true]);
+  },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  "what goes with a document is marked beside the norm, and one removal is one change of it": async (state, env) => {
+    const w = world(state, env);
+    value(normsFollowExpunged(normsOf(w), w.holds(NORMS_PACKAGE).scheduler));
+    const { office, act, found } = await begun(w);
+    const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+    const goes = async (document: string) => {
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+      await w.settle();
+    };
+    const paper = async (words: string) => (await bring(w, words)).document as string;
+    // The day of the board's meeting, by which it adopted one; what an adoption of another cites; and both ends of a third.
+    const [met, cited, both] = [
+      await paper("The board met."),
+      await paper("LP 303."),
+      await paper("From 2020 to 2030."),
+    ];
+    const [byEvent, byPaper] = [await norm(w, "LP 202"), await norm(w, "LP 303")];
+    await adopts(w, byEvent, office, { event: (await eventOn(w, met, "2020-06-05")).id });
+    const held = await eventOn(w, cited, "2020-06-05");
+    await w.done("ann", attest, {
+      event: held.id,
+      attestation: { testimony: { basis: "I was there.", date: day("2020-06-05") } },
+    } as never);
+    await w.done("ann", recordAdoption, {
+      ...{ norm: byPaper.norm, body: office, act: { event: held.id }, detail: null, reason: "The board adopted it." },
+      ...{ cites: { document: cited, extent: paragraph(0) }, from: { date: "2020-07-01" } },
+    } as never);
+    const bounded = await begins(w, "LP 404", (await eventOn(w, both, "2020-06-05")).id, both);
+    for (const [one, document, was, now] of [
+      [byEvent, met, ["in_force", "binds"], ["in_force", "benchmark"]],
+      [byPaper, cited, ["in_force", "binds"], ["in_force", "benchmark"]],
+      [bounded, both, ["in_force", "benchmark"], ["undetermined", "benchmark"]],
+    ] as const) {
+      const norms = [{ ...one, outcome: "compliant" }] as const;
+      const id = await determined(w, { event: act, office, findings: [asked], norms });
+      const read = async () => {
+        const {
+          norms: [shown],
+          standing,
+        } = await seenBy(w, id);
+        return [shown?.inForce?.answer, shown?.binds?.answer, shown?.changed, standing.is];
+      };
+      await w.pass(SECOND);
+      assert.deepEqual(await read(), [...was, false, "live"]);
+      await goes(document);
+      assert.deepEqual(await read(), [...now, true, "live"]);
+    }
+
+    // So with days until which a version was known in force: what was said of others than the act's counts for nothing.
+    const open = await norm(w, "LP 505", ["2000-01-01", null]);
+    await adopts(w, open, office);
+    const checked = async (through: string, document: string) =>
+      (
+        await w.done("ann", recordKnownThrough, {
+          ...{ norm: open.norm, through, reason: "Read that day." },
+          source: { document, extent: paragraph(0) },
+        } as never)
+      ).id;
+    const first = await checked("2025-01-01", await paper("In force in 2025."));
+    const old = await paper("In force in 2010, and in 2011.");
+    for (const through of ["2010-01-01", "2011-01-01"]) await checked(through, old);
+    const id = await determined(w, {
+      ...{ event: act, office, findings: [asked], norms: [{ ...open, outcome: "noncompliant" }] },
+    });
+    await w.pass(SECOND);
+    await checked("2025-01-02", await paper("In force on 2 January 2025."));
+    await w.done("ann", withdrawFact, { fact: first, reason: "It was read wrong." });
+    await goes(old);
+    assert.equal(await stands(w, id), "live");
+  },
 
   // canon:343836 — A write over a stale base is never silently applied
   "the stamp of how one read holds until something under it moves": async (state, env) => {

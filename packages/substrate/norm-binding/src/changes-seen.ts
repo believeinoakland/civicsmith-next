@@ -3,7 +3,7 @@ import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { factSeen } from "./facts.ts";
 import { seenOnce } from "./seen-once.ts";
-import { json, text } from "./shapes.ts";
+import { text } from "./shapes.ts";
 import { BindingState } from "./state.ts";
 import { CHANGE } from "./tables.ts";
 
@@ -11,10 +11,10 @@ import { CHANGE } from "./tables.ts";
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
 export const bindingChangesSeen: typeof C.bindingChangesSeen = (bindings, ctx, changes) => {
   const state = BindingState.of(bindings).serve();
+  const sees = seenOnce(state, ctx);
   return changes.map((position) => {
-    const [told] = state.rows(sql`SELECT subject, seen_by FROM ${CHANGE} WHERE position = ${position}`);
+    const [told] = state.rows(sql`SELECT subject FROM ${CHANGE} WHERE position = ${position}`);
     if (told === undefined) return "withheld";
-    const sees = seenOnce(state, ctx, told.seen_by === null ? {} : json(told.seen_by));
     return factSeen(state, ctx, text(told.subject), sees) === null ? "withheld" : "seen";
   });
 };

@@ -3,18 +3,17 @@
 // where the package that made it lets that call hear of it. No two readings are compared, so nothing hidden can hide a
 // change, or show one. What a member who looked could not be told of is left over by name, and stays told to whoever
 // may hear it.
-import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type BindingPosition, bindingChangesSeen } from "@civicsmith/substrate-norm-binding";
-import { type NormId, type NormsPosition, normChangesSeen, normOf } from "@civicsmith/substrate-norms";
+import { type BindingPosition, bindingChangesSeen, bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
+import { type NormId, type NormsPosition, normChangesSeen } from "@civicsmith/substrate-norms";
 import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventMovesSeen } from "@civicsmith/substrate-time";
 import type { Eyes } from "./eyes.ts";
-import { forceOf, type Own } from "./forces.ts";
 import type { NormChanges } from "./forms.ts";
+import { type Ground, type Grounds, groundsOf, openTo } from "./grounds.ts";
 import { type DeterminationKept, type NormKept, type Pinned, stoodOf } from "./kept.ts";
-import { DECLARED, type Entry, type Feed, known, type Since, since } from "./moves.ts";
-import { actDaySeen, boundBy } from "./norms.ts";
+import { type Entry, EVER, type Feed, known, type Mark, type Since, since } from "./moves.ts";
 import { eventNow, isOffice, normKey, sameNorm } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -24,7 +23,7 @@ import { readAs } from "./values.ts";
  *  as another is told by no feed, so its place is which reading it was. */
 type Change = Entry & { readonly feed: ChangeFeed };
 const FEEDS = ["norms", "incorporations", "bindings", "benchmarks", "dates"] as const satisfies readonly Feed[];
-type ChangeFeed = (typeof FEEDS)[number] | "offices";
+type ChangeFeed = (typeof FEEDS)[number] | "offices" | "gone";
 
 const changeName = ({ place }: NormKept, { feed, thing, position, at }: Change): string =>
   canonicalJson([place, feed, thing, position, at]);
@@ -35,61 +34,40 @@ function changeIn(name: string): Change {
   return { feed, thing, position, at };
 }
 
-/** What it turns on whether a norm applies, for one call, by the things the feeds name; `has` whether a change is of one
- *  of them. */
-type TurnsOn = { readonly find: (feeds: Sinces) => readonly Change[]; readonly has: (change: Change) => boolean };
 type Sinces = Readonly<Record<(typeof FEEDS)[number], Since>>;
+const sincesOf = (state: State, mark: Mark | typeof EVER): Sinces =>
+  Object.fromEntries(FEEDS.map((feed) => [feed, since(state, feed, mark)])) as Sinces;
 
-/** The key by which a norm's versions are known, as the call reads it, or `null`. */
-function instrumentOf(state: State, ctx: CallContext, norm: string): string | null {
-  const read = normOf(state.given.norms, ctx, norm as NormId);
-  return read.ok && "key" in read.value.instrument ? canonicalJson(read.value.instrument.key) : null;
-}
-/** What leads to the norm is read in the call's own context, so that a law that reaches it by something hidden is spoken
- *  of to nobody who doesn't see that. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function turnsOn(state: State, ctx: CallContext, kept: DeterminationKept, norm: NormKept): TurnsOn {
-  const day = actDaySeen(state, ctx, kept.event) ?? "undated";
-  const force = forceOf(state, norm.norm, norm.portion, day, ctx);
-  const { by, owns } = boundBy(state, norm, kept, day, ctx);
-  const each: readonly Own[] = [force, ...force.overrides, ...owns];
-  const leads = new Set<string>([norm.norm, ...by.map((lead) => lead.norm)]);
-  const instruments = new Set(each.map((one) => instrumentOf(state, ctx, one.norm)).filter((one) => one !== null));
-  const things = new Set(
-    each.flatMap((one) => [normKey(one.norm, null), normKey(one.norm, one.path), known(one.norm)]),
-  );
-  // That the act itself moved is told of its event, and not as a change of the rule.
-  const act = eventNow(state, kept.event);
-  const events = new Set(
-    [
-      ...each.flatMap((one) => [...one.events, ...one.later.flatMap((later) => later.events)]),
-      ...force.overrides.flatMap(({ ends }) => ends.flatMap((end) => end.events)),
-      ...by.flatMap((lead) => lead.events),
-    ].filter((one) => eventNow(state, one) !== act),
-  );
+/** What a ground of a norm is changed by. An adoption or an imposition that went with a document is `gone` until the feed
+ *  tells of it. */
+type Turning = { readonly find: (feeds: Sinces) => readonly Change[]; readonly has: (change: Change) => boolean };
+function turning(state: State, kept: DeterminationKept, grounds: readonly Ground[]): Turning {
   const isOurs = isOffice(state, kept.office);
-  const isVersion = (thing: string): boolean => {
-    if (!thing.startsWith(DECLARED)) return false;
-    const key = instrumentOf(state, ctx, thing.slice(DECLARED.length));
-    return key !== null && instruments.has(key);
-  };
+  const act = eventNow(state, kept.event);
+  const all = (part: "things" | "known" | "events") => new Set(grounds.flatMap((one) => one[part]));
+  const [things, knowing] = [all("things"), all("known")];
+  // That the act itself moved is told of its event, and not as a change of the rule.
+  const events = new Set([...all("events")].filter((one) => eventNow(state, one) !== act));
+  const leads = new Set(grounds.map(({ lead }) => lead));
+  const facts = new Set(grounds.flatMap((one) => one.facts));
   const isLead = (thing: string): boolean => {
     const [lead = "", body = ""] = thing.split(" ");
     return leads.has(lead) && isOurs(body);
   };
   const has: Readonly<Record<ChangeFeed, (thing: string) => boolean>> = {
-    norms: (thing) => things.has(thing) || isVersion(thing),
+    norms: (thing) => things.has(thing) || [...knowing].some((one) => thing.startsWith(`${known(one)} `)),
     incorporations: (thing) => leads.has(thing),
     bindings: isLead,
     benchmarks: isLead,
     dates: (thing) => events.has(thing),
     offices: () => true,
+    gone: (thing) => facts.has(thing),
   };
   return {
     has: ({ feed, thing }) => has[feed](thing),
     find: (feeds) => {
       const found: Readonly<Record<(typeof FEEDS)[number], readonly Entry[]>> = {
-        norms: [...feeds.norms.entries(things), ...feeds.norms.declared().filter(({ thing }) => isVersion(thing))],
+        norms: [...feeds.norms.entries(things), ...[...knowing].flatMap((one) => feeds.norms.within(known(one)))],
         incorporations: feeds.incorporations.entries(leads),
         bindings: feeds.bindings.entries(leads, isOurs),
         benchmarks: feeds.benchmarks.entries(leads, isOurs),
@@ -97,6 +75,40 @@ function turnsOn(state: State, ctx: CallContext, kept: DeterminationKept, norm: 
       };
       return FEEDS.flatMap((feed) => found[feed].map((one) => ({ ...one, feed })));
     },
+  };
+}
+/** The adoptions and impositions that a look pinned and no read gives any more, though the feed tells nothing of them:
+ *  the documents they rest on are gone. Each stands at the place at which it was recorded. */
+// canon:tnxf4b — The removal of cited material is never silent
+function goneOf(state: State, kept: DeterminationKept, pinned: Grounds, ever: () => Sinces): readonly Change[] {
+  const { bindings, whole } = state.given;
+  const isOurs = isOffice(state, kept.office);
+  const standing = new Set(
+    [...new Set(pinned.grounds.map(({ lead }) => lead))].flatMap((lead) => {
+      const read = bindingTurnsOn(bindings, whole(), lead as NormId, isOurs);
+      return read.ok ? read.value.flatMap(({ facts }) => facts) : [];
+    }),
+  ) as ReadonlySet<string>;
+  return [...new Set(pinned.grounds.flatMap(({ facts }) => facts))].flatMap((fact) => {
+    const [recorded, ...since] = standing.has(fact) ? [] : ever().bindings.entries(new Set([fact]));
+    return recorded === undefined || since.length > 0 ? [] : [{ ...recorded, feed: "gone" as const }];
+  });
+}
+/** Whether a call may hear of each fact that leads to a norm: as it may of its recording, which tells no more. */
+function hearing(state: State, ctx: CallContext, ever: () => Sinces): (fact: string) => boolean {
+  const known = new Map<string, boolean>();
+  return (fact) => {
+    const before = known.get(fact);
+    if (before !== undefined) return before;
+    const recorded = (["bindings", "norms", "incorporations"] as const).flatMap((feed) =>
+      ever()
+        [feed].entries(new Set([fact]))
+        .slice(0, 1)
+        .map((one) => ({ ...one, feed })),
+    );
+    const hears = heard(state, ctx, recorded.slice(0, 1)).length > 0;
+    known.set(fact, hears);
+    return hears;
   };
 }
 
@@ -109,7 +121,7 @@ function heard(state: State, ctx: CallContext, changes: readonly Change[]): read
   const among = (feeds: readonly ChangeFeed[]) => changes.filter(({ feed }) => feeds.includes(feed));
   const [ofNorms, ofBindings, dates] = [
     among(["norms", "incorporations"]),
-    among(["bindings", "benchmarks"]),
+    among(["bindings", "benchmarks", "gone"]),
     among(["dates"]),
   ];
   const seen = <T>(asked: readonly T[], told: readonly ("seen" | "withheld")[]): readonly T[] =>
@@ -149,43 +161,89 @@ function heard(state: State, ctx: CallContext, changes: readonly Change[]): read
   ];
 }
 
-/** Of each norm by its place, the names of the changes since the last look that bear on it for these eyes, and that they
- *  may hear of; those that an earlier look left over among them. Most of the time nothing was changed anywhere, and then
- *  nothing further is asked. */
+/** Something that was changed of a norm, and all by which it bears on that. */
+type Bears = { readonly change: Change; readonly by: Grounds };
+
+/** Of each norm by its place, the changes since the last look that bear on it for these eyes, and that they may hear of;
+ *  those that an earlier look left over among them. A thing bears on a norm by what leads from it now, or did as the look
+ *  pinned it. Most of the time nothing was changed anywhere, and then nothing further is asked than whether the pinned
+ *  adoptions and impositions still stand. */
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
-export const normChanges: NormChanges = (eyes, kept) => {
+function bearing(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<number, readonly Bears[]> {
   const { state, ctx } = eyes;
   const pins = stoodOf(state, kept.determination)?.pins ?? [];
-  const told = new Map<number, readonly string[]>();
+  const told = new Map<number, readonly Bears[]>();
   const stood = kept.norms.flatMap((norm) => {
     const pin = pinOf(pins, "norm", normKey(norm.norm, norm.portion));
     return pin === null ? [] : [{ norm, pin: pinIn<NormPin>(pin) }];
   });
   const [first] = stood;
   if (first === undefined) return told;
-  const feeds = Object.fromEntries(FEEDS.map((feed) => [feed, since(state, feed, first.pin.mark)])) as Sinces;
+  const feeds = sincesOf(state, first.pin.mark);
+  let all: Sinces | null = null;
+  const ever = (): Sinces => {
+    all ??= sincesOf(state, EVER);
+    return all;
+  };
   const isStill = FEEDS.every((feed) => !feeds[feed].any);
   const offices = officesReadFor(state.given.organisations, kept.office);
+  const hears = hearing(state, ctx, ever);
+  const sees = (norm: string): boolean => eyes.sees(norm);
   for (const { norm, pin } of stood) {
     if (!eyes.sees(norm.norm)) continue;
     const left = pins
       .filter(({ what, name }) => what === "left" && placeIn(name) === norm.place)
-      .map(({ name }) => changeIn(name));
+      .map((one) => ({ change: changeIn(one.name), was: JSON.parse(one.pin) as Grounds }));
     const read = offices
       .slice(pin.offices)
       .map((office, n): Change => ({ feed: "offices", thing: office, position: pin.offices + n, at: "" }));
-    if (isStill && left.length === 0 && read.length === 0) continue;
-    const bearing = turnsOn(state, ctx, kept, norm);
-    const changes = [...left.filter(bearing.has), ...bearing.find(feeds), ...read];
-    const names = new Set(heard(state, ctx, changes).map((one) => changeName(norm, one)));
-    if (names.size > 0) told.set(norm.place, [...names].sort());
+    const gone = goneOf(state, kept, pin.grounds, ever);
+    if (isStill && left.length === 0 && read.length === 0 && gone.length === 0) continue;
+    const now = groundsOf(state, ctx, norm, kept.office);
+    const by = joined(now, { ...pin.grounds, grounds: openTo(pin.grounds, norm.norm, hears, sees) });
+    const turns = turning(state, kept, by.grounds);
+    const found = [...turns.find(feeds), ...read, ...gone.filter(turns.has)].map((change) => ({ change, by }));
+    const again = left.flatMap(({ change, was }) => {
+      const more = joined(by, { ...was, grounds: openTo(was, norm.norm, hears, sees) });
+      return turning(state, kept, more.grounds).has(change) ? [{ change, by: more }] : [];
+    });
+    const may = new Set(
+      heard(
+        state,
+        ctx,
+        [...again, ...found].map(({ change }) => change),
+      ),
+    );
+    const bears = new Map(
+      [...again, ...found].filter(({ change }) => may.has(change)).map((one) => [changeName(norm, one.change), one]),
+    );
+    if (bears.size > 0)
+      told.set(
+        norm.place,
+        [...bears].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, one]) => one),
+      );
   }
   return told;
+}
+const joined = (one: Grounds, other: Grounds): Grounds => {
+  const each = <T>(all: readonly T[]): readonly T[] => [
+    ...new Map(all.map((its) => [canonicalJson(its as JsonValue), its])).values(),
+  ];
+  return { grounds: each([...one.grounds, ...other.grounds]), steps: each([...one.steps, ...other.steps]) };
 };
 
+export const normChanges: NormChanges = (eyes, kept) =>
+  new Map(
+    [...bearing(eyes, kept)].flatMap(([at, bears]) => {
+      const norm = kept.norms.find(({ place }) => place === at);
+      return norm === undefined ? [] : [[at, bears.map(({ change }) => changeName(norm, change))] as const];
+    }),
+  );
+
 /** What a look, or a determination made in the place of another, leaves to be told: each change that bears on a norm by
- *  the whole record's sight and that these eyes are not told of, by name, on the same norm among `norms`. One that nobody
- *  can hear of any more is not among them. */
+ *  the whole record's sight and that these eyes are not told of, by name, on the same norm among `norms`; with that by
+ *  which it bears, since a later look finds no more of what led to it and was withdrawn. One that nobody can hear of any
+ *  more is not among them. */
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
 export function leftByLook(
   eyes: Eyes,
@@ -193,13 +251,17 @@ export function leftByLook(
   kept: DeterminationKept,
   norms: readonly NormKept[] = kept.norms,
 ): readonly Pinned[] {
+  const { state } = eyes;
   const shown = new Set([...normChanges(eyes, kept).values()].flat());
-  return [...normChanges(whole, kept)].flatMap(([at, names]) => {
+  return [...bearing(whole, kept)].flatMap(([at, bears]) => {
     const was = kept.norms.find(({ place }) => place === at);
     const now = was === undefined ? undefined : norms.find((one) => sameNorm(one, was));
-    if (now === undefined) return [];
-    return names
-      .filter((name) => !shown.has(name))
-      .map((name) => ({ what: "left" as const, name: changeName(now, changeIn(name)), pin: "" }));
+    if (was === undefined || now === undefined) return [];
+    return bears
+      .filter(({ change }) => !shown.has(changeName(was, change)))
+      .map(({ change, by: { grounds, steps } }) => {
+        const by = { grounds: grounds.filter((one) => turning(state, kept, [one]).has(change)), steps };
+        return { what: "left" as const, name: changeName(now, change), pin: canonicalJson(by) };
+      });
   });
 }

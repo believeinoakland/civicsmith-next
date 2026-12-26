@@ -29,7 +29,7 @@ Whom a norm binds, and what is proposed of norms. **Facts** (`src/facts.ts`), ea
 
 **Norms are read by their contract alone.** A norm that a caller names is asked by `normOf`, since a document's id is a bundle the call may see too; one that a row names, by the record's sight. `readNorm` is norms' own reads with whom the norm binds.
 
-**What changed** (`src/feed.ts`): `newFact` and `withdrawBindingRun` tell the feed in their own transaction, and `bindingsChangedAfter` reads it, by ids alone and with no sight, the body from the fact's own row. The same table finds a fact's kind by its id. `bindingChangesSeen` (`src/changes-seen.ts`) says who may be told of each change, by the rule a fact is seen by, what is gone being judged as it was (`src/seen-once.ts`): so the feed keeps, of each event a fact names, by which documents it was seen then.
+**What changed** (`src/feed.ts`): `newFact` and `withdrawBindingRun` tell the feed in their own transaction, and `bindingsChangedAfter` reads it, by ids alone and with no sight, the body from the fact's own row. The same table finds a fact's kind by its id. `bindingChangesSeen` (`src/changes-seen.ts`) says who may be told of each change, by the rule a fact is seen by, what is gone being judged as it was (`src/seen-once.ts`), an event by the documents that `eventAttestedOnce` of time names.
 
 **Limiting a document afterward** (`src/resting.ts`): `bindingResting` tells `intake/withholding` which norms rest on it by a standing fact here. A kind of fact added is read by `namedBy`, from which this, the sight and the feed all take what it names.
 

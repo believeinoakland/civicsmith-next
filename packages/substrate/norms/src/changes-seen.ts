@@ -3,7 +3,7 @@ import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { factSeen } from "./facts.ts";
 import { seenOnce } from "./seen-once.ts";
-import { json, text } from "./shapes.ts";
+import { text } from "./shapes.ts";
 import { NormsState } from "./state.ts";
 import { CHANGE, NORM } from "./tables.ts";
 
@@ -11,14 +11,12 @@ import { CHANGE, NORM } from "./tables.ts";
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
 export const normChangesSeen: typeof C.normChangesSeen = (norms, ctx, changes) => {
   const state = NormsState.of(norms).serve();
+  const sees = seenOnce(state, ctx);
   const isSeen = (position: C.NormsPosition): boolean => {
     const [told] = state.rows(sql`SELECT * FROM ${CHANGE} WHERE position = ${position}`);
     if (told === undefined) return false;
     const subject = text(told.subject);
-    if (told.fact_kind !== null)
-      return (
-        factSeen(state, ctx, subject, seenOnce(state, ctx, told.seen_by === null ? {} : json(told.seen_by))) !== null
-      );
+    if (told.fact_kind !== null) return factSeen(state, ctx, subject, sees) !== null;
     if (state.normRow(ctx, subject) === null) return false;
     if (told.did !== "superseded") return true;
     // What superseded it is part of the change, and may be hidden where the older norm is not.

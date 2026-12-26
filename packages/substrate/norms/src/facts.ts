@@ -22,6 +22,7 @@ import { answered, forceDetailSeen, holdNames, namedEvents, namedPassages, names
 import {
   factIndex,
   heldText,
+  inText,
   kindOf,
   portionPassage,
   portionPassages,
@@ -34,7 +35,7 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { detailRefused, textRefused, toldPart } from "./refusals.ts";
 import { lastRetrievalDay } from "./retrieval.ts";
-import { type SeenBy, type Sees, seenBy } from "./seen-once.ts";
+import type { Sees } from "./seen-once.ts";
 import { calendarDate, canonical, json, memberReason, passage, passages, REASON_MAX, text, within } from "./shapes.ts";
 import { isMember, type Layer, type NormsState } from "./state.ts";
 import { FACT, FORCE, KNOWN, OVERRIDE, PORTION, RELATION, WITHDRAWAL } from "./tables.ts";
@@ -49,13 +50,12 @@ export function newFact(
   kind: FactKind,
   norms: readonly [string, ...string[]],
   at: Instant,
-  events: SeenBy = {},
 ): C.FactId {
   const id = allocateId(tx, FACT_ID, state.year(), null);
   if (!id.ok) throw new TypeError(`norms: a fact's id was not allocated (${id.code})`);
   const indexed = append(tx, FACT, { id: id.value, kind, norm: norms[0] });
   if (!indexed.ok) throw new TypeError(`norms: a fact was not indexed (${indexed.code})`);
-  tell(tx, at, { fact: id.value, is: kind, norms, did: "recorded", seenBy: events });
+  tell(tx, at, { fact: id.value, is: kind, norms, did: "recorded" });
   return id.value;
 }
 
@@ -416,7 +416,7 @@ type Named = {
 };
 
 /** The event that a bound of a fact names, or none. */
-export const eventIn = (value: unknown): readonly string[] => {
+const eventIn = (value: unknown): readonly string[] => {
   const read = value === null ? null : json<{ event?: string }>(value);
   return typeof read?.event === "string" ? [read.event] : [];
 };
@@ -466,10 +466,12 @@ export function* standingFacts(
 
 /** The fact's row and kind, where the core holds it and the call may see every norm it names, the document each of its
  *  passages lies in, a restriction included, and every event it names; a portion or a force, only where the norm's
- *  text is one the call is told of (`textKnown`); `null` otherwise. `sees` tells how a document and an event are seen:
+ *  text is one the call is told of (`textKnown`), and so a known-through record whose source lies in that text; `null`
+ *  otherwise. `sees` tells how a document and an event are seen:
  *  as they stand, or as once (`seenOnce`). */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function factSeen(
   state: NormsState,
   ctx: CallContext,
@@ -484,9 +486,11 @@ export function factSeen(
   if (!named.norms.every((norm) => state.normRow(ctx, norm) !== null)) return null;
   if (!named.passages.every((one) => sees.document(one.document))) return null;
   if (!named.events.every(sees.event)) return null;
-  if (index.kind === "portion" || index.kind === "force") {
+  if (index.kind === "portion" || index.kind === "force" || index.kind === "known_through") {
     const norm = state.normRow(ctx, row.norm);
-    if (norm === null || !textKnown(state, ctx, norm)) return null;
+    if (norm === null) return null;
+    const isOfText = index.kind !== "known_through" || inText(norm, json<CitedPassage>(row.source));
+    if (isOfText && !textKnown(state, ctx, norm)) return null;
   }
   return { kind: index.kind, row };
 }
@@ -516,8 +520,7 @@ export async function withdrawFactRun(
       return refuse("fact_withdrawn");
     const withdrawn = { by: ctx.caller, at: state.now(), reason };
     appendRow(tx, WITHDRAWAL, { fact, ...withdrawn });
-    const { norms, events } = namedBy(kind, row);
-    tell(tx, withdrawn.at, { fact, is: kind, norms, did: "withdrawn", seenBy: seenBy(state, ctx, events) });
+    tell(tx, withdrawn.at, { fact, is: kind, norms: namedBy(kind, row).norms, did: "withdrawn" });
     return accept({ fact: fact as C.FactId, withdrawn });
   });
 }

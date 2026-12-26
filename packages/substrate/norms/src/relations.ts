@@ -39,7 +39,6 @@ import {
 } from "./norms.ts";
 import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
 import { textRefused, toldPart } from "./refusals.ts";
-import { seenBy } from "./seen-once.ts";
 import {
   calendarDate,
   canonical,
@@ -383,14 +382,7 @@ function relationJudged<K extends string>(
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
         const at = state.now();
-        const id = newFact(
-          state,
-          tx,
-          "relation",
-          [fromEnd.norm, toEnd.norm],
-          at,
-          seenBy(state, ctx, effective !== null && "event" in effective ? [effective.event] : []),
-        );
+        const id = newFact(state, tx, "relation", [fromEnd.norm, toEnd.norm], at);
         appendRow(tx, RELATION, {
           id,
           kind: relation.kind,
@@ -568,14 +560,7 @@ function overrideJudged(
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
         const at = state.now();
-        const id = newFact(
-          state,
-          tx,
-          "override",
-          [override.by.norm, override.target.norm],
-          at,
-          seenBy(state, ctx, "event" in until ? [until.event] : []),
-        );
+        const id = newFact(state, tx, "override", [override.by.norm, override.target.norm], at);
         appendRow(tx, OVERRIDE, {
           id,
           by_norm: override.by.norm,

@@ -34,6 +34,7 @@ import {
 } from "./event-reads.ts";
 import {
   attestationIdSeen,
+  attestedOnce,
   dateGiven,
   daysPutOffFrom,
   eventDateHeldRun,
@@ -104,6 +105,9 @@ export const eventPutOffFrom = (
 
 export const eventDateHeld = (time: Time, id: unknown): Event["when"] =>
   eventDateHeldRun(TimeState.of(time).serve(), id);
+
+export const eventAttestedOnce = (time: Time, id: Id<string>): readonly (readonly DocumentId[])[] =>
+  attestedOnce(TimeState.of(time).serve(), id) as readonly (readonly DocumentId[])[];
 
 export function datedFactOf(time: Time, ctx: CallContext, id: DatedFactId): DatedFact | null {
   return datedFactOfRun(TimeState.of(time).serve(), ctx, id);

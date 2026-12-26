@@ -4,7 +4,6 @@
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import type { SeenBy } from "./seen-once.ts";
 import { canonical, json, text } from "./shapes.ts";
 import { appendRow, BindingState, runIn } from "./state.ts";
 import { CHANGE, TABLE_OF } from "./tables.ts";
@@ -23,8 +22,6 @@ export function tell(
     readonly is: FactKind;
     readonly norms: readonly string[];
     readonly did: C.BindingChanged["did"];
-    /** By what the events it names were seen. */
-    readonly seenBy: SeenBy;
   },
 ): void {
   const [last] = runIn(tx, sql`SELECT MAX(position) AS position FROM ${CHANGE}`);
@@ -35,7 +32,6 @@ export function tell(
     norms: canonical([...new Set(done.norms)]),
     did: done.did,
     at,
-    seen_by: Object.keys(done.seenBy).length === 0 ? null : canonical(done.seenBy),
   });
 }
 

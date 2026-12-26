@@ -776,8 +776,7 @@ export const bindingsChangedAfter: (
 ) => { readonly changes: readonly BindingChanged[]; readonly next: BindingPosition | null } = bindingsChangedAfterImpl;
 
 /** Who may be told of changes, each by its position (`ChangesSeen`): whoever sees every norm, passage and event the fact
- *  names. An event is seen as it stands, or by a document through which the member who made the change saw it then,
- *  though that is gone. */
+ *  names. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
 export const bindingChangesSeen: ChangesSeen<NormBindings, BindingPosition> = bindingChangesSeenImpl;

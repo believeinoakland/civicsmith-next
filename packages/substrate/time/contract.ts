@@ -99,6 +99,7 @@ import {
   attestationSeen as attestationSeenImpl,
   datedFactOf as datedFactOfImpl,
   EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
+  eventAttestedOnce as eventAttestedOnceImpl,
   eventDateHeld as eventDateHeldImpl,
   eventDocuments as eventDocumentsImpl,
   eventGrade as eventGradeImpl,
@@ -1271,6 +1272,14 @@ export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Ev
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = eventDateHeldImpl;
+
+/** Takes the handle and an event's id, and answers, of each attestation it holds, the documents it rests on, none for
+ *  one that rests on none; those deleted, expunged or purged since among them. For a package that tells of a change after
+ *  the event's documents are gone, and judges by the record who could see each as it went. Internal: it applies no
+ *  sight, and names no document to anybody. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
+  eventAttestedOnceImpl;
 
 /** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see

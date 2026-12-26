@@ -246,18 +246,22 @@ export function boundBy(
   { norm }: { readonly norm: NormId },
   { office }: { readonly office: string },
   day: ActDay,
-  ctx: CallContext = state.given.whole(),
 ): Bound {
-  const turns = bindingTurnsOn(state.given.bindings, ctx, norm, isOffice(state, office));
+  const { bindings, whole } = state.given;
+  const turns = bindingTurnsOn(bindings, whole(), norm, isOffice(state, office));
   const by = turns.ok ? turns.value : [{ norm, facts: [], laws: [], events: [] }];
   const each = new Set(by.flatMap((lead) => [lead.norm, ...lead.laws]));
-  return { by, owns: [...each].map((one) => ownOf(state, one, null, day, ctx)) };
+  return { by, owns: [...each].map((one) => ownOf(state, one, null, day)) };
 }
 /** The standing relations by which others incorporate a norm. */
-function incorporationsOf(state: State, norm: NormId): readonly Relation[] {
-  const { norms, whole } = state.given;
+export function incorporationsOf(
+  state: State,
+  norm: NormId,
+  ctx: CallContext = state.given.whole(),
+): readonly Relation[] {
+  const { norms } = state.given;
   const { incorporates } = roleKinds(norms);
-  const relations = relationsAt(norms, whole(), norm, "referential");
+  const relations = relationsAt(norms, ctx, norm, "referential");
   return relations.ok ? relations.value.filter(({ kind, to }) => kind === incorporates && to.norm === norm) : [];
 }
 /** Whether something that stood at a look, and that nothing moved since, bound the office by itself all the while, on

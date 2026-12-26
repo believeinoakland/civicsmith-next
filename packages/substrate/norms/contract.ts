@@ -1540,10 +1540,15 @@ export type NormsPosition = Branded<number, "NormsPosition">;
 /** What was done, and when. To a norm: declared; superseded, told of the older norm in the turn that declares its
  *  successor; released to the team; or expunged, once a document that its period, copy or basis rests on is. To a fact
  *  beside norms: recorded, or withdrawn, as a relation, an override or a known-through record is told too once the
- *  document it cites is expunged, with what it is and every norm it names, the one it is about first. Of an override and a relation, withdrawn or not, `on` is the norm and the
- *  portion it acts on, a relation's `to`; and of a relation, `set` and `kind` are as `Relation` gives them, by which
- *  whoever is told knows whether it bears on when that norm is in force, or on whom it binds. */
-export type NormChanged = { readonly position: NormsPosition; readonly at: Instant } & (
+ *  document it cites is expunged, with what it is and every norm it names, the one it is about first. `expunged` holds
+ *  the documents of what an expunging did, else nothing. Of an override and a relation, withdrawn or not, `on` is the
+ *  norm and portion it acts on, a relation's `to`; and of a relation, `set` and `kind` are as `Relation` gives them:
+ *  whether it bears on when that norm is in force, or on whom it binds. */
+export type NormChanged = {
+  readonly position: NormsPosition;
+  readonly at: Instant;
+  readonly expunged: readonly Id<string>[];
+} & (
   | { readonly norm: NormId; readonly did: "declared" | "superseded" | "released" | "expunged" }
   | ({
       readonly fact: FactId;
@@ -1579,8 +1584,8 @@ export const normsChangedAfter: (
 ) => { readonly changes: readonly NormChanged[]; readonly next: NormsPosition | null } = normsChangedAfterImpl;
 
 /** Who may be told of changes, each by its position (`ChangesSeen`): of a norm's, whoever sees the norm, and its
- *  successor where it was superseded; of a fact's, whoever sees every norm, passage and event the fact names. An event
- *  is seen as it stands, or by a document through which the member who made the change saw it then, though that is gone. */
+ *  successor where it was superseded; of a fact's, whoever sees every norm, passage and event the fact names, and, of
+ *  one that lies in a text kept inside the team, that text. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
 export const normChangesSeen: ChangesSeen<Norms, NormsPosition> = normChangesSeenImpl;

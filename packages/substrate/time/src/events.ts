@@ -1154,6 +1154,16 @@ export function eventView(
   };
 }
 
+/** Of each attestation an event holds, the documents it rests on, as it was held (`documentsOnce`). */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function attestedOnce(state: TimeState, id: unknown): readonly (readonly string[])[] {
+  const event = standing(state, id);
+  if (event === null) return [];
+  return state
+    .rows(sql`SELECT id FROM ${ATTESTATION} WHERE event = ${event} ORDER BY seq`)
+    .map((row) => documentsOnce(state, text(row.id)));
+}
+
 /** The when an event gives to what is dated by it: none while it is put off, nor once canceled. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const dateGiven = ({ putOff, status, when }: Pick<Event, "putOff" | "status" | "when">): Event["when"] =>

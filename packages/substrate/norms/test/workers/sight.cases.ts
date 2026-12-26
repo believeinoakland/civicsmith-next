@@ -36,6 +36,7 @@ import {
   act,
   actor,
   attestedEvent,
+  attestedToo,
   captured,
   declaration,
   expunged,
@@ -316,6 +317,13 @@ export const Cases = casesObject({
       const checked = { norm: room.id, through: "2026-06-10", reason: "Read that day." };
       await wrote(w, recordKnownThrough, { ...checked, source: whole(doc) });
       const elsewhere = await wrote(w, recordKnownThrough, { ...checked, source: whole(captured(w)) });
+      const lately = normsChangedAfter(w.norms, null, 500).changes.slice(-2);
+      const told = (ctx: CallContext) =>
+        normChangesSeen(
+          w.norms,
+          ctx,
+          lately.map(({ position }) => position),
+        );
       for (const ctx of [w.ctx.assistant, w.ctx.sessionless]) {
         const read = await readOf(w, room.id, ctx);
         assert.deepEqual([read.norm.held, read.portions, read.forces], [{ state: "text", text: [] }, [], []]);
@@ -328,7 +336,9 @@ export const Cases = casesObject({
           "portion_unknown",
         );
         assert.ok(!factHeld(w, force.id, ctx));
+        assert.deepEqual(told(ctx), ["withheld", "seen"]);
       }
+      assert.deepEqual(told(w.ctx.ann), ["seen", "seen"]);
       const member = await readOf(w, room.id);
       assert.deepEqual([member.portions.length, member.forces.length, member.knownThrough.length], [1, 1, 2]);
     },
@@ -578,9 +588,16 @@ export const Cases = casesObject({
         );
       const open = await related(amending.id, gone, { event: event.id });
       const hidden = await related(policy.id, hiddenDoc, { date: "2026-02-01" });
+      // Ann reads the day of a third by a paper that bo doesn't see. One that both see states the event later, and both go.
+      const [secret, later, printed] = [captured(w, { restrictedTo: [PROJECT_A] }), captured(w), captured(w)];
+      const words = { state: "text", text: [whole(printed)] };
+      const third = await norm(w, { kind: "policy", citation: "Harbour notice 11", held: words });
+      const met = await attestedEvent(w, secret);
+      const dark = await related(third.id, printed, { event: met.id });
+      await attestedToo(w, met.id, later);
       const known = { norm: law.id, through: "2026-01-01", source: whole(gone), reason: "Read that day." };
       const record = await wrote(w, recordKnownThrough, known);
-      await expunged(w, gone, { ground: "unlawful_to_hold" });
+      for (const document of [gone, secret, later]) await expunged(w, document, { ground: "unlawful_to_hold" });
       await w.fireOnce();
       const { changes, next } = normsChangedAfter(w.norms, from, 500);
       const subjectOf = (one: (typeof changes)[number]) => ("fact" in one ? one.fact : one.norm);
@@ -589,6 +606,8 @@ export const Cases = casesObject({
         [
           [open.id, "recorded"],
           [hidden.id, "recorded"],
+          [third.id, "declared"],
+          [dark.id, "recorded"],
           [record.id, "recorded"],
           [open.id, "withdrawn"],
           [record.id, "withdrawn"],
@@ -600,8 +619,8 @@ export const Cases = casesObject({
           ctx,
           changes.map(({ position }) => position),
         );
-      assert.deepEqual(told(w.ctx.ann), ["seen", "seen", "seen", "seen", "seen"]);
-      assert.deepEqual(told(w.ctx.bo), ["seen", "withheld", "seen", "seen", "seen"]);
+      assert.deepEqual(told(w.ctx.ann), Array(7).fill("seen"));
+      assert.deepEqual(told(w.ctx.bo), ["seen", "withheld", "seen", "seen", "seen", "seen", "seen"]);
       w.clock.advance(86_400_000);
       await w.fireOnce();
       assert.deepEqual(normsChangedAfter(w.norms, next, 500).changes, []);
