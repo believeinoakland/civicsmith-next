@@ -5,7 +5,14 @@ import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
-import { attest, chooseGoverning, holdEventFound, readEvent } from "@civicsmith/substrate-time";
+import {
+  addParticipant,
+  attest,
+  chooseGoverning,
+  correctParticipant,
+  holdEventFound,
+  readEvent,
+} from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, MINE, SCHEDULER, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
@@ -301,97 +308,120 @@ export const Cases = casesObject({
     assert.deepEqual([await shown("bo", plain), await shown("bo", since)], [before, then]);
 
     // So with a day that a paper kept from them told: they read the other all along, and nothing moved for them.
-    const { document: paper } = await bring(w, "The lease was signed on 5 June 2024.");
-    const stated = { document: paper, extent: paragraph(0) };
-    const date = { passage: stated, kind: "meeting", value: day("2024-06-05"), method: "read" };
-    const { id: signed, attestations: first } = await w.done("ann", holdEventFound, {
-      kind: "award",
-      status: "scheduled",
-      passage: stated,
-      date,
-      directness: "direct",
-      where: null,
-      concerns: [],
-      within: null,
-    } as never);
-    const testimony = { basis: "I was there.", date: day("2024-06-03") };
-    const { attestations } = await w.done("ann", attest, { event: signed, attestation: { testimony } } as never);
-    const [papers] = first;
-    const [spoken] = attestations.filter(({ id }) => id !== papers?.id);
-    const govern = (one: typeof papers) =>
-      w.done("ann", chooseGoverning, { event: signed, attestation: one?.id ?? "", reason: "The clerk knows." });
-    await govern(papers);
-    await limit(w, paper, [DUES]);
-    // The norm binds the office from the day between the two.
-    const later = await norm(w, "LP 402");
-    await adopts(w, later, office, "2024-06-04");
-    const onDay = await determined(w, { ...of, event: signed, norms: [{ ...later, outcome: "compliant" }] });
-    const stirs = async (who: Who) => (await seenBy(w, onDay, who)).stirred;
-    const was = await shown("bo", onDay);
-    await govern(spoken);
-    assert.deepEqual(await stirs("ann"), ["norm_reads_otherwise", "event_moved", "flagged"]);
-    assert.deepEqual(await shown("bo", onDay), was);
-    // Nor once it is as it was: only who could read the day between is told that something was flagged.
-    await w.settle();
-    await govern(papers);
-    assert.deepEqual([await stirs("ann"), await stirs("bo")], [["flagged"], []]);
-    // Nor does one who sees two other statements of the day, though the third was purged since. Where the day between is
-    // one they could read, they are told it, though another is stated since that they may not see. Of a day that was gone
-    // before it was taken in, nobody is told.
-    const recalled = { testimony: { basis: "The clerk told me.", date: day("2024-06-02") } };
+    const stated = async (words: string, on: string) => {
+      const { document } = await bring(w, words);
+      const passage = { document, extent: paragraph(0) };
+      const date = { passage, kind: "meeting", value: day(on), method: "read" };
+      const rest = { directness: "direct", where: null, concerns: [], within: null };
+      const read = await w.done("ann", holdEventFound, {
+        kind: "award",
+        status: "scheduled",
+        passage,
+        date,
+        ...rest,
+      } as never);
+      const [first] = read.attestations;
+      assert.ok(first !== undefined && "datedFact" in first.by);
+      return { document, event: read.id, attestation: first.id, datedFact: first.by.datedFact };
+    };
+    const paper = await stated("The lease was signed on 5 June 2024.", "2024-06-05");
+    const signed = paper.event;
     const added = async (attestation: unknown) => {
       const known = (await w.done("ann", readEvent, { event: signed })).attestations.map(({ id }) => id);
       const now = await w.done("ann", attest, { event: signed, attestation } as never);
-      return now.attestations.find(({ id }) => !known.includes(id));
+      return now.attestations.find(({ id }) => !known.includes(id))?.id ?? "";
     };
-    const told = await added(recalled);
-    await govern(spoken);
-    const back = async (by: typeof papers, isTaken: boolean) => {
-      const id = await determined(w, { ...of, event: signed, norms: [{ ...later, outcome: "compliant" }] });
-      await govern(by);
-      if (isTaken) await w.settle();
-      await govern(spoken);
-      return async () => {
-        const reads = [await seenBy(w, id), await seenBy(w, id, "bo")];
-        return reads.map(({ stirred, withheld }) => [stirred, withheld]);
-      };
-    };
-    const [flagged, none] = [
-      [["flagged"], false],
-      [[], false],
-    ];
-    const folded = await back(told, false);
-    assert.deepEqual(await folded(), [none, none]);
-    const byWord = await back(told, true);
-    assert.deepEqual(await byWord(), [flagged, flagged]);
-    const { document: letter } = await bring(w, "The lease was signed on 7 June 2024.");
-    const said7 = { document: letter, extent: paragraph(0) };
-    const other = await w.done("ann", holdEventFound, {
-      kind: "award",
-      status: "scheduled",
-      passage: said7,
-      date: { passage: said7, kind: "meeting", value: day("2024-06-07"), method: "read" },
-      directness: "direct",
-      where: null,
-      concerns: [],
-      within: null,
-    } as never);
-    const by = other.attestations[0]?.by as { readonly datedFact?: string } | undefined;
-    await limit(w, letter, [DUES]);
-    await added({ datedFact: by?.datedFact, passage: null });
-    assert.deepEqual(await byWord(), [flagged, flagged]);
-    const byPaper = await back(papers, true);
-    await w.settle();
-    assert.deepEqual(await byPaper(), [flagged, none]);
+    const word = (on: string) => added({ testimony: { basis: "I was there.", date: day(on) } });
+    const govern = (attestation: string) =>
+      w.done("ann", chooseGoverning, { event: signed, attestation, reason: "The clerk knows." });
+    const third = await word("2024-06-03");
+    await govern(paper.attestation);
+    await limit(w, paper.document, [DUES]);
+    // The norm binds the office from the day between the two.
+    const later = await norm(w, "LP 402");
+    const release = await adopts(w, later, office, "2024-06-04");
+    const onDay = () => determined(w, { ...of, event: signed, norms: [{ ...later, outcome: "compliant" }] });
+    const stirs = async (id: string) => [(await shown("ann", id)).stirred, (await shown("bo", id)).stirred];
+    const one = await onDay();
+    const was = await shown("bo", one);
+    await govern(third);
+    assert.deepEqual((await stirs(one))[0], ["norm_reads_otherwise", "event_moved"]);
+    assert.deepEqual(await shown("bo", one), was);
+    // What moved and came back reads as it did, and nothing is told of it to anybody.
+    const seen = await onDay();
+    await govern(paper.attestation);
+    await govern(third);
+    assert.deepEqual(await stirs(seen), [[], []]);
+    await govern(paper.attestation);
+    assert.deepEqual(await stirs(one), [[], []]);
+    // A day of their own that moved is told to them, though the hidden one stands all along.
+    const sooner = await word("2024-06-02");
+    await govern(sooner);
+    await govern(paper.attestation);
+    assert.deepEqual(await stirs(one), [[], ["event_moved"]]);
+
+    // Who read the same day by another statement of it read what stood: they hear that it moved, and of the norm.
+    const fifth = await word("2024-06-05");
+    await govern(fifth);
+    await govern(paper.attestation);
+    const read5 = await onDay();
+    await release();
+    assert.deepEqual(await stirs(read5), [["norm_reads_otherwise"], ["norm_reads_otherwise"]]);
+    await govern(third);
+    const moved3 = ["norm_reads_otherwise", "event_moved"];
+    assert.deepEqual(await stirs(read5), [moved3, moved3]);
+    await adopts(w, later, office, "2024-06-04");
+    await govern(paper.attestation);
+    // Bo reads the 3rd now, and sees one limited paper of the two. So a day that neither that paper nor the team's
+    // reading gave is one that moved for them; of one that the paper gave it isn't known, and nothing is told.
+    const letter = await stated("The lease was signed on 7 June 2024.", "2024-06-07");
+    await limit(w, letter.document, [TIPS]);
+    const seventh = await added({ datedFact: letter.datedFact, passage: null });
+    const read7 = await onDay();
+    assert.deepEqual(await stirs(read7), [[], []]);
+    await govern(sooner);
+    assert.deepEqual(await stirs(read7), [moved3, ["event_moved"]]);
+    await govern(seventh);
+    assert.deepEqual(await stirs(read7), [["event_moved"], []]);
+    await govern(fifth);
+    await govern(paper.attestation);
+    assert.deepEqual(await stirs(read7), [[], ["event_moved"]]);
+
+    // Who took part is told likewise: a person put in another's place, and back; one that only a hidden paper names; and
+    // one that an open statement names too since.
+    const [mayor, clerk] = [await entity(w, "person", "Una Hale"), await entity(w, "person", "Ivo Marr")];
+    const took = (who: string, attestation: string) =>
+      w.done("ann", addParticipant, { event: signed, entity: who, role: "signatory", attestation, vote: null });
+    const correct = (participant: string, to: string) =>
+      w.done("ann", correctParticipant, { participant, entity: to, reason: "It was read wrong." });
+    const signer = await took(mayor, third);
+    const partly = await onDay();
+    const { participant: instead } = await correct(signer.id, clerk);
+    assert.deepEqual(await stirs(partly), [["event_moved"], ["event_moved"]]);
+    await correct(instead.id, mayor);
+    assert.deepEqual(await stirs(partly), [[], []]);
+    await took(clerk, paper.attestation);
+    assert.deepEqual(await stirs(partly), [["event_moved"], []]);
+    const named = await onDay();
+    await took(clerk, fifth);
+    assert.deepEqual(await stirs(named), [[], ["event_moved"]]);
+
+    // A paper that is purged moved nothing for who couldn't see it.
+    const last = await onDay();
     const unlawful = { ground: "unlawful_to_hold" } as const;
-    await w.done("ann", expungeDocument, { document: paper, ground: unlawful, reason: "It names a child." });
-    assert.deepEqual(
-      [await byPaper(), await byWord()],
-      [
-        [flagged, none],
-        [flagged, flagged],
-      ],
-    );
+    await w.done("ann", expungeDocument, { document: paper.document, ground: unlawful, reason: "It names a child." });
+    assert.deepEqual((await stirs(last))[1], []);
+    // Of a look that kept nothing of who could read the event, nothing is told, and it is read all the same.
+    await govern(third);
+    assert.deepEqual((await stirs(last))[1], ["event_moved"]);
+    const { sql } = state.storage;
+    const [table] = [
+      ...sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%determinations%stood'"),
+    ];
+    assert.ok(table !== undefined);
+    const older = `"${table.name}" SET pin = json_remove(pin, '$.team', '$.whenBy', '$.beside', '$.tookBy')`;
+    sql.exec(`UPDATE ${older} WHERE what = 'event'`);
+    assert.deepEqual(await stirs(last), [[], []]);
 
     // Whom it binds is one answer of the whole and of a portion that is held no more.
     const { document } = await bring(w, "The harbour code, in its second part.");
@@ -476,7 +506,7 @@ export const Cases = casesObject({
     await adopts(w, its, office);
     await placed(w, act, day("2024-06-04"));
     const before = await seenBy(w, id, "bo");
-    assert.deepEqual([before.standing.is, before.stirred.includes("flagged")], ["undetermined", true]);
+    assert.deepEqual([before.standing.is, before.stirred.includes("event_moved")], ["undetermined", true]);
     await w.pass(SECOND);
     const other = await finding(w, "Was the tenant told?");
     const anew = { from: "published", ...(await other.publish()), finding: other.question } as const;

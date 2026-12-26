@@ -157,13 +157,14 @@ function partStirred(showing: Showing, part: ConsequenceKept): C.ConsequenceShow
   const { state } = eyes;
   if (replacedBy(state, part.consequence) !== null) return [];
   const { followsBy } = part;
+  const event = determinationKept(state, part.determination)?.event ?? "";
   return [
     ...(isReopened(eyes, part) && followsBy !== null && showing.thing(followsBy.question) !== null
       ? (["finding_reopened"] as const)
       : []),
     ...(piecesShown(showing, part.consequence) ? (["piece_moved"] as const) : []),
     ...(figuresMoved(eyes, part.consequence) ? (["figure_moved"] as const) : []),
-    ...(flagShown(showing, part.consequence) ? (["flagged"] as const) : []),
+    ...(flagShown(showing, part.consequence, event) ? (["flagged"] as const) : []),
   ];
 }
 

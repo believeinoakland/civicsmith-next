@@ -774,8 +774,8 @@ export type Unsettled =
  *  act's date reads otherwise; the event was placed at another date, or its participants changed; a piece stands no
  *  longer in the newest copy; a figure of it, or of its harm, moved (`figureNow`); or the record flagged something that
  *  either cites. It is told only where the call sees the thing that moved. Of one that the record names and
- *  the call may not see, `withheld` says that it may have; of any other, nothing. That the event moved and came back is
- *  told, as `flagged`, to who could read a day between, if it was taken in while it stood. */
+ *  the call may not see, `withheld` says that it may have; of any other, nothing. The event is told by how it reads to the call
+ *  against how it read at the last look, if known; never as `flagged`, so a move undone since isn't told. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export type Stirred =
   | "finding_reopened"

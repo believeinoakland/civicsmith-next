@@ -13,7 +13,7 @@ import { figureNow, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import type { SeenHolds, SeenOf, StirredShown } from "./forms.ts";
 import { type ConsequenceKept, copiesKnown, type DeterminationKept, latestLook, restsAt, stoodOf } from "./kept.ts";
-import { daysTaken, since } from "./moves.ts";
+import { since } from "./moves.ts";
 import { actDay, idsIn, normTold } from "./norms.ts";
 import { eventNow, findingKey, normKey } from "./spelling.ts";
 import {
@@ -35,16 +35,13 @@ const same = (one: unknown, other: unknown): boolean => json(one) === json(other
 
 // ---- one thing at a time, as a call is told it ----
 
-/** Whether the record's flag on a bundle is told: where the call sees something that set it, but for the act's own event
- *  where it saw nothing of that move (`isUnseen`). */
+/** Whether the record's flag on a bundle is told: where the call sees something that set it, but for the act's own
+ *  event, of which `event_moved` tells what there is to tell. */
 // canon:cqpe2q — A cascade flags every direct dependent
-export function flagShown(
-  showing: Showing,
-  bundle: string,
-  isUnseen: (source: string) => boolean = () => false,
-): boolean {
-  return flagEvents(showing.eyes.state, bundle).some(({ source }) => showing.eyes.sees(source) && !isUnseen(source));
-}
+export const flagShown = ({ eyes }: Showing, bundle: string, event: string): boolean =>
+  flagEvents(eyes.state, bundle).some(
+    ({ source }) => eyes.sees(source) && eventNow(eyes.state, source) !== eventNow(eyes.state, event),
+  );
 function flagEvents(state: State, bundle: string): readonly { readonly source: string; readonly at: string }[] {
   const { record, whole } = state.given;
   const read = flagOn(record, whole(), idOf(bundle));
@@ -145,7 +142,7 @@ export const stirredShown: StirredShown = async (showing, kept) => {
   const seesEvent = showing.eyes.sees(eventNow(state, kept.event));
   const pinned = pinOf(pins, "event", kept.event);
   const eventThen = pinned === null ? null : pinIn<EventPin>(pinned);
-  const readThen = eventThen !== null && readDay(state, ctx, eventThen);
+  const readThen = eventThen !== null && readDay(state, ctx, kept.event, eventThen);
   for (const norm of kept.norms) {
     const stood = pinOf(pins, "norm", normKey(norm.norm, norm.portion));
     if (stood === null) continue;
@@ -157,18 +154,13 @@ export const stirredShown: StirredShown = async (showing, kept) => {
       else if (readThen && now.isSo[which] && seesNamed(showing.eyes, then?.[which])) told.add("norm_reads_otherwise");
     }
   }
-  // One look pins the event and every norm, so what is marked with a norm is the event's mark too.
-  const pinnedNorm = pins.find(({ what }) => what === "norm");
-  const taken = pinnedNorm === undefined ? [] : daysTaken(state, kept.event, pinIn<NormPin>(pinnedNorm.pin).mark);
-  const moved = eventThen === null ? null : eventMovedSeen(state, ctx, kept.event, eventThen, taken);
   if (!seesEvent) showing.leaveOut();
-  else if (moved === "moved") told.add("event_moved");
-  const isUnseen = (source: string) => moved === null && eventNow(state, source) === eventNow(state, kept.event);
+  else if (eventThen !== null && eventMovedSeen(state, ctx, kept.event, eventThen)) told.add("event_moved");
   const harm = harmReadUnder(state, kept).map(({ consequence }) => consequence as string);
   if (piecesShown(showing, kept.determination)) told.add("piece_moved");
   for (const about of [kept.determination, ...harm]) {
     if (figuresMoved(showing.eyes, about)) told.add("figure_moved");
-    if (flagShown(showing, about, isUnseen)) told.add("flagged");
+    if (flagShown(showing, about, kept.event)) told.add("flagged");
   }
   return ORDER.filter((one) => told.has(one));
 };
