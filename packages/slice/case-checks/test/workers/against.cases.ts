@@ -23,7 +23,6 @@ import { composerOf } from "../../src/composer.ts";
 import { namedWithoutBasis } from "../../src/persons.ts";
 import type { State } from "../../src/state.ts";
 import {
-  CODE,
   calculated,
   column,
   composed,
@@ -32,6 +31,7 @@ import {
   judged,
   kept,
   normIn,
+  normOf,
   pause,
   sheet,
   standard,
@@ -61,13 +61,8 @@ const office = async (w: World, label: string) =>
 async function findingOn(w: World) {
   const port = await office(w, "Port Office");
   const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
-  // A policy binds the office that issued it, and nobody else.
-  const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
-  const date = { value: "2020-01-01", precision: "day", zone: "America/Halifax" };
-  const start = { stated: true, date, cites: { document: code, extent: paragraph(0) } };
-  const norm = await normIn(w, code, {
-    ...{ kind: "policy", issuer: { entity: port }, period: { start, end: { stated: false } } },
-  });
+  // A policy may bind the office that issued it, and is a benchmark for every other.
+  const { document: code, norm } = await normOf(w, { kind: "policy", issuer: { entity: port } });
   const passage = { document: code, extent: paragraph(1) };
   await w.done("ann", holdPortion, { norm, path: "1.01.2", passage, requires: [] } as never);
   const rule = { target: { kind: "standard", norm, portion: "1.01.2" } } as never;
@@ -127,7 +122,7 @@ export const Cases = casesObject({
         of.evidence.facts.chain?.[0]?.legs
           .flatMap((leg) => ("standard" in leg ? [leg.standard.binding] : []))
           .map(({ body, answer }) => [body, answer]);
-      assert.deepEqual(measured(first), [["Port Office", "binds"]], "the question is about nobody");
+      assert.deepEqual(measured(first), [["Port Office", "undetermined"]], "the question is about nobody");
       assert.ok(!faults.some(({ check }) => check === "office_finding_unsupported" || check === "finding_moved"));
 
       const stance = await answered(w, question, {
@@ -154,8 +149,8 @@ export const Cases = casesObject({
       assert.deepEqual(C.whatMoved(checksOf(w), was, null).findings, [question]);
       const corrected = await made();
       assert.equal(corrected.evidence.facts.chain?.[0]?.againstOffice?.office, "Harbor Office");
-      // What stands under the id it had binds it still.
-      assert.deepEqual(measured(corrected), [["Harbor Office", "binds"]]);
+      // What stands under the id it had bears on it still: by the new one alone the policy would be a benchmark.
+      assert.deepEqual(measured(corrected), [["Harbor Office", "undetermined"]]);
       assert.deepEqual(
         (await judged(w, corrected)).concerns.map(({ entity }) => entity),
         [right],
