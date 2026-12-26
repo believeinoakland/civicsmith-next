@@ -61,3 +61,7 @@
 - nr5373ct1 raised (reevaluation CauseId), Arch told to assign
 - 946 mends done ca4bcf1ff; read3 runs; then merge main, land (closes none)
 - p1b WAITS on K's next commit (a71bbc056; left.md has steps + a script for ReadThen's new shape readIn/seenBy). When K's mender returns: small-p1b again from build with SAY (merge K; take limit for contract's party: 3d7khy), then it gets its blind check
+- 941 read4: no leak, 5 small; worker mends + merges 952 + shortens norms (lines in read4/norms-lines.md -> send Arch); then I read its source diff and LAND, no 5th blind read
+- 946 read3: 3 leaks +1; mender 3 runs (simpler rule: joined now by pairsToCompare's function, raising not told); then I read diff myself + land
+- 950 read by me, auto-merge, merged.sh 950 n9mqv0s0c,ng824g28q
+- K 38c67db42 read3 mends done; read4 runs; OPEN in K: recordArrival skips oweAttestations for letter whose file gave way/its copy fetched signed in: sign-in place not kept -> mend with read4's. small-p1b restarted. B#4 told K usable
