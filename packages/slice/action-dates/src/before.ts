@@ -1,7 +1,8 @@
 // What starting an action would do, told before anything is written.
 import type { When } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { judgeStated } from "@civicsmith/slice-action";
+import { judgeAddressee, judgeStated } from "@civicsmith/slice-action";
+import type { EntityId } from "@civicsmith/substrate-entities";
 import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { Eyes } from "./eyes.ts";
@@ -35,11 +36,14 @@ export async function beforeStartingRun(
   const judged = judgeStated(state.given.actions, ctx, states);
   if (!judged.ok) return judged;
   const { refusedFor, kind, rests, discloses, openWithOffice } = judged.value;
+  // An addressee that is refused is nobody's office, for the dates as for the kind.
+  const isOffice = states.to.is === "office" && judgeAddressee(state.given.actions, ctx, states.to).ok;
+  const to = { office: isOffice ? (states.to.office as EntityId) : null, follows: states.follows?.action ?? null };
   const whole = await disclosed(state, ctx, discloses);
   return accept({
     refusedFor: refusedFor.map(({ code }) => code),
     kind,
-    dates: kind === null ? [] : (ruleDates(eyes, states.kind, states.to, starts) as C.ClockProposed[]),
+    dates: kind === null ? [] : (ruleDates(eyes, states.kind, to, starts) as C.ClockProposed[]),
     rests,
     discloses: whole.discloses,
     openWithOffice,

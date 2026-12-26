@@ -1,7 +1,7 @@
 // The dates a place's rules give for a kind of action, proposed and never stated by the machine.
 import type { When } from "@civicsmith/found-civil-time";
 import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
-import { type Addressee, type EntryShown, forOffice, kindForOffice, kindNow } from "@civicsmith/slice-action";
+import { type EntryShown, kindForOffice, kindNow, ruleForOffice } from "@civicsmith/slice-action";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { EventId } from "@civicsmith/substrate-time";
@@ -66,38 +66,34 @@ const nameOf = ({ rule, office, anchor }: Pick<RuleBasis, "rule" | "office"> & {
   `rule.${sha256(canonicalJson(asJson({ rule, office, anchor })))}`;
 
 const OWED: Readonly<Record<string, C.OwedBy>> = { body: "them", group: "us" };
-/** Each date that the active profiles' rules give for a kind of action to an addressee, counted from each start that
+type SpokenTo = Parameters<typeof ruleForOffice>[3];
+/** Each date that the active profiles' rules give for a kind of action to whom it speaks to, counted from each start that
  *  `from` answers for the rule, undetermined where that is `null`; two that are one in all are one. None is given of a
- *  rule for other bodies than the addressee's, and no day of one of which that can't be told. */
+ *  rule for other bodies than the one it is judged by; one of which that can't be told says so, and beside it what the
+ *  date is if it is. */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 // canon:8mwfn6 — State a deadline with its legal basis
-export function ruleDates(
-  eyes: Eyes,
-  kind: string,
-  to: Pick<Extract<Addressee, { readonly is: "office" }>, "is" | "office"> | { readonly is: string },
-  from: StartsOf,
-): readonly C.ClockProposed[] {
+export function ruleDates(eyes: Eyes, kind: string, to: SpokenTo, from: StartsOf): readonly C.ClockProposed[] {
   const { actions, profiles } = eyes.state.given;
   const { view } = profiles();
-  const spokenTo = "office" in to ? to.office : null;
-  const venue = kindForOffice(actions, kind, spokenTo)?.venue ?? null;
+  const venue = kindForOffice(actions, eyes.ctx, kind, to)?.venue ?? null;
   const dates = listOf(view, "deadlines").flatMap((one) => {
     if (one.applies_to !== kind) return [];
-    const whose = forOffice(actions, kind, spokenTo, one.bodies);
-    if (whose === "not_theirs") return [];
     const [rule, starts] = [String(one.rule), String(one.starts)];
+    const whose = ruleForOffice(actions, eyes.ctx, kind, to, rule);
+    if (whose === "not_theirs") return [];
     const owedBy = OWED[String(one.owed_by)] ?? "undetermined";
     // What the team owes is counted where it files, by that venue's hours where it is the office's; what a body owes, by its own calendar.
-    const office = owedBy === "us" && venue !== null && "name" in venue ? { venue: kind } : spokenTo;
+    const office = owedBy === "us" && venue !== null && "name" in venue ? { venue: kind } : to.office;
     const says = typeof one.label === "string" ? one.label : rule.replaceAll("_", " ");
     return from(view, one).map((start) => {
       const basis = { basis: "rule", rule, anchor: start, office } as Omit<RuleBasis, "anchor"> & {
         anchor: Start | null;
       };
-      const counted = (): DueDate =>
-        start === null ? startWanted(starts) : dueOf(eyes.state, eyes.ctx, basis as RuleBasis);
-      const due = whose === "theirs" ? (counted() as AsJson<DueDate>) : ({ undetermined: true, code: whose } as const);
+      const counted = start === null ? startWanted(starts) : dueOf(eyes.state, eyes.ctx, basis as RuleBasis);
+      const ifTheirs = counted as AsJson<DueDate>;
+      const due = whose === "theirs" ? ifTheirs : ({ undetermined: true, code: whose, ifTheirs } as const);
       return {
         proposed: nameOf(basis),
         states: { says, basis: basis as Proposed, owedBy },
@@ -108,12 +104,17 @@ export function ruleDates(
   return [...new Map(dates.map((one) => [one.proposed, one])).values()];
 }
 
-/** Whether a member stated a rule's date already, whatever became of it, but for one whose letter was taken back. */
-const isStated = (eyes: Eyes, dates: readonly HeldClock[], { proposed }: C.ClockProposed): boolean =>
+/** What a rule's date is counted from, at whichever office or venue. */
+const countOf = ({ rule, anchor }: Pick<RuleBasis, "rule"> & { readonly anchor: unknown }): string =>
+  canonicalJson(asJson({ rule, anchor }));
+/** Whether a member stated a rule's date already, whatever became of it, but for one whose letter was taken back. Whose
+ *  hours it was counted by doesn't matter: that moves once a profile names the office. */
+const isStated = (eyes: Eyes, dates: readonly HeldClock[], { proposed, states: { basis } }: C.ClockProposed): boolean =>
   dates.some(
     (date) =>
       !takenBack(eyes, date) &&
-      (date.takesUp === proposed || ("rule" in date.basis && nameOf(date.basis) === proposed)),
+      (date.takesUp === proposed ||
+        ("rule" in date.basis && "rule" in basis && countOf(date.basis) === countOf(basis))),
   );
 /** The dates that rules give for an action, and that nobody has stated or waived. */
 export function datesProposed(eyes: Eyes, id: string): readonly C.ClockProposed[] | null {
@@ -121,7 +122,8 @@ export function datesProposed(eyes: Eyes, id: string): readonly C.ClockProposed[
   if (action === null) return null;
   const dates = clocksOf(eyes.state, id);
   const isRecords = kindNow(eyes.state.given.actions, action.kind)?.own === "records_request";
-  return ruleDates(eyes, action.kind, action.to, startsIn(eyes.entries(id), isRecords)).filter(
+  const to = { office: action.to.is === "office" ? action.to.office : null, follows: action.follows?.action ?? null };
+  return ruleDates(eyes, action.kind, to, startsIn(eyes.entries(id), isRecords)).filter(
     (one) => !isStated(eyes, dates, one),
   );
 }

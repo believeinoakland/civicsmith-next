@@ -195,7 +195,7 @@ export const Cases = casesObject({
       ["foia_appeal_response", second],
     ]);
     // What counts from an act of the body's is on no letter, whenever that was received.
-    const council = await entity(w, "office", "City Council", "ann");
+    const council = await entity(w, "office", "Oakland City Council", "ann");
     const demand = await opened(w, council, { kind: "brown_act_demand" });
     await sent(w, demand, second.value, { receipt: receivedOn(second.value) });
     assert.deepEqual(await counted(demand), [["brown_act_cure", second]]);
@@ -212,16 +212,16 @@ export const Cases = casesObject({
     const proposed = async (name: string) => {
       const asked = states(await entity(w, "office", name, "ann"));
       const { dates } = await w.done("ann", beforeStarting, { states: asked, countedFrom: { starts: "received", at } });
-      return dates.map((one) => [
-        (one.states.basis as { rule: string }).rule,
-        "due" in one.due ? "due" : "code" in one.due && one.due.code,
+      return dates.map(({ due, states: { basis } }) => [
+        (basis as { rule: string }).rule,
+        "ifTheirs" in due ? [due.code, "due" in due.ifTheirs] : "due" in due,
       ]);
     };
     const [state_, city] = ["records_response", "immediate_disclosure"];
-    assert.deepEqual(await proposed("State Controller"), [[state_, "due"]]);
+    assert.deepEqual(await proposed("California State Controller's Office"), [[state_, true]]);
     assert.deepEqual(await proposed("Harbour Master"), [
-      [state_, "due"],
-      [city, "office_level_unknown"],
+      [state_, true],
+      [city, ["office_level_unknown", true]],
     ]);
   },
 

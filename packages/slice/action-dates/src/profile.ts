@@ -1,11 +1,8 @@
-// What is read of the place's profile here: how late a rule's time may start; and what a case's record of actions takes from
-// it, and that it moved. A profile changes with a release, of
+// What a case's record of actions takes from the place's profile, and that it moved. A profile changes with a release, of
 // which nothing is told here, so what it says is noted, and each change counted, by the consumer: it is asked at every
 // start of the program (canon `sdgnch`), and so before anything a release says can be told.
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import { actionsChangedAfter } from "@civicsmith/slice-action";
-import type { ClockBasis } from "../contract.ts";
-import { byKey } from "./basis.ts";
 import { keep, type State, zoneOf } from "./state.ts";
 import { accept, asJson, isObject, jsonOf } from "./values.ts";
 
@@ -29,20 +26,13 @@ export const labelOf = (state: State, kind: string): string | null => {
   return typeof label === "string" ? label : null;
 };
 
-/** What the place's profile says of how much later than the receipt the time of a basis' rule may start, or `null`: by
- *  how many days (`days`, `count`), `when`, and its citation. */
-// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
-export function startDelayOf(state: State, basis: ClockBasis): Readonly<Record<string, unknown>> | null {
-  const { deadlines } = state.given.profiles().view;
-  if (!byKey(basis) || !Array.isArray(deadlines)) return null;
-  const delay = deadlines.filter(isObject).find((one) => one.rule === basis.rule)?.start_delay;
-  return isObject(delay) ? delay : null;
-}
-
 const saidNow = (state: State): Said =>
   Object.fromEntries([
     [ZONE, zoneOf(state)],
-    ...kindsOf(state).map((one) => [String(one.kind), canonicalJson(asJson([one.label ?? null, one.tier ?? null]))]),
+    ...kindsOf(state).map((one) => [
+      String(one.kind),
+      canonicalJson(asJson([one.label ?? null, one.tier ?? null, one.shape ?? null])),
+    ]),
   ]);
 function noted(state: State): Noted | null {
   const held = state.kept("profile");

@@ -523,16 +523,21 @@ export const clocks: Op<
 
 /** What a date is counted from by a rule of a profile, named by its key. */
 type RuleByKey = Extract<ClockBasis, { readonly rule: string }>;
-/** That whether a rule's date is for the office spoken to can't be told, with why: no profile says of what level its body
- *  is and the rule is for some bodies alone, or whose body the rule is for isn't told (`forOffice` of `slice/action`).
- *  No day is given. */
+/** That whether a rule's date is for the body that the action is judged by can't be told, with why (`ruleForOffice` of
+ *  `slice/action`); and beside it what the date is if it is (`ifTheirs`), or the start it wants, so that a member learns
+ *  how long the law would leave. It is never shown as that body's date. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export type DueUntold = { readonly undetermined: true; readonly code: ForOfficeUntold };
+// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
+export type DueUntold = {
+  readonly undetermined: true;
+  readonly code: ForOfficeUntold;
+  readonly ifTheirs: AsJson<DueDate>;
+};
 
 /** A date worked out from a profile's rule for an action's kind, kept apart until a member states it: what would be
  *  stated, and the date as it is now, or that it can't be told to be the office's (`DueUntold`), when a member who knows
  *  that it is may state it. Where the rule counts from a start that nobody recorded, `anchor` is `null`, and `due` is
- *  undetermined and names the start it wants; stated so, it is `basis_malformed`. */
+ *  undetermined and names the start it wants (that of `ifTheirs`, where it is untold); stated so, it is `basis_malformed`. */
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
 // canon:ppmm1n — A profile's deadline is counted in calendar or business days, saying whether a member confirmed the holiday calendar
