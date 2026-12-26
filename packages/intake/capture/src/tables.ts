@@ -151,6 +151,15 @@ export const ABOVE = table("above", (t) => [
   sql`CREATE INDEX ${t}_by_above ON ${t} (above)`,
 ]);
 
+/** The projects whose confidential material a document was captured from, by the document it was cut, copied or served
+ *  from, as that one's focus stood then: that one may have been opened by then, or be removed later. Written once, as the
+ *  document is filed, and left as it is removed, since a litigation hold is asked of it then too. Its own limits are the
+ *  record's. */
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+export const MATERIAL = table("material", (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, project TEXT NOT NULL, PRIMARY KEY (document, project))`,
+]);
+
 /** The two feeds, each with a document once, at its last change. */
 export const CHANGED = table("changed", (t) => [
   sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, position INTEGER NOT NULL UNIQUE)`,
@@ -177,6 +186,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   COURSE,
   HOLDING,
   ABOVE,
+  MATERIAL,
   CHANGED,
   DUE,
   LAST,

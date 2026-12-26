@@ -376,7 +376,12 @@ test("words that rest on nothing named state nothing by speaking to the member o
   // Who did a thing is asked only where it was done.
   for (const text of ["Which clerk took the money?", "Who else took money?", "Who has paid the mayor?"])
     assert.equal(of(text), "rests_on_nothing", text);
-  for (const text of ["Who approved the lease with Acme?", "Who paid the vendor?", "Which office approved it?"])
+  for (const text of [
+    "Who approved the lease with Acme?",
+    "Who paid the vendor?",
+    "Which office approved it?",
+    "Which office did you speak to?",
+  ])
     assert.equal(of(text), null, text);
   assert.equal(of("Here is what the documents say of the lease."), null);
   assert.equal(of("Do you want to see the lease?"), null);
@@ -480,6 +485,21 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["Jane Brown is the city clerk.", "The city clerk is Jane Brown."],
     ["The library is open on Mondays and Tuesdays.", "The library is open on Mondays."],
     ["The delay was caused by heavy rain, not by the vendor.", "The delay was caused by heavy rain."],
+    ["The delay was caused by heavy rain, not by the vendor.", "The delay was not caused by the vendor."],
+    ["Heavy rain, not the vendor, caused the delay.", "The vendor did not cause the delay."],
+    [
+      "The delay was caused by heavy rain on March 3, 2019, not by the vendor.",
+      "The delay was not caused by the vendor.",
+    ],
+    ["The delay was not caused by the vendor or the city.", "The delay was not caused by the vendor."],
+    ["It was not the vendor but heavy rain that caused the delay.", "The vendor did not cause the delay."],
+    ["The cause of the delay was heavy rain, not the vendor.", "The delay was not caused by the vendor."],
+    ["After the mayor left, the clerk signed the lease.", "The mayor left."],
+    ["After the bids were opened, the contract was awarded to Acme.", "The bids were opened."],
+    ["The vendor was written to on March 3, 2019.", "The vendor was written to."],
+    ["The clerk quickly read the lease he asked for.", "The clerk read the lease he asked for."],
+    ["The city paid for the roof.", "The roof was paid for."],
+    ["The clerk signed the lease with the", "The clerk signed the lease with the"],
     ["Smith said that the city sold the park.", "According to Smith, the city sold the park."],
     ["The audit found that the city sold the park.", "The city sold the park."],
     ["Smith replaced Jones.", "Smith replaced Jones."],
@@ -620,6 +640,7 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["The clerk signed the lease.", "The clerk and others signed the lease."],
     ["The clerk signed the lease.", "The clerks signed the lease."],
     ["The city paid Acme.", "The city paid for Acme."],
+    ["Acme was paid for by the city.", "Acme was paid."],
     ...["retired mayor", "outgoing mayor", "mayor of Berkeley"].map((who): [string, string] => [
       `The ${who} signed the lease.`,
       "The mayor signed the lease.",
@@ -639,6 +660,44 @@ test("words are taken out of a sentence only where what is left out turns nothin
       "The city signs the lease.",
     ]),
     ["On rainy days, the city closes the park.", "The city closes the park."],
+    // A cause is denied only by a source that denies it, and of all that it denies it of.
+    ["The delay was caused by heavy rain.", "The delay was not caused by the vendor."],
+    ["The delay was caused by heavy rain, not by the vendor alone.", "The delay was not caused by the vendor."],
+    ["The auditor doubted that the delay was caused by the vendor.", "The delay was not caused by the vendor."],
+    ["The delay was not caused by the vendor or the city acting together.", "The delay was not caused by the vendor."],
+    ["The delay was not caused by the vendor or the city alone.", "The delay was not caused by the vendor."],
+    ["Heavy rain caused the delay, not the closure.", "The closure did not cause the delay."],
+    // Whoever's word the first part is, the rest may be theirs too; and what is left out may bound what is told.
+    ["The vendor swore the roof leaked and the city sold the park.", "The city sold the park."],
+    [
+      "The vendor swore the roof leaked and the delay was caused by heavy rain, not by the vendor.",
+      "The delay was not caused by the vendor.",
+    ],
+    ["The clerk took the money and the mayor left in the play.", "The clerk took the money."],
+    ["The vendor was paid, and the money was sent back.", "The vendor was paid."],
+    ["The mayor signed the lease and the signature was forged.", "The mayor signed the lease."],
+    ["The report requires that the vendor pay the city $5,000.", "The vendor pays the city $5,000."],
+    ["In Smith's account, the mayor fired the clerk who took the money.", "The clerk took the money."],
+    ["Smith was the clerk who took the money.", "Smith was the clerk."],
+    ["The city did not sue the vendor who hid the invoice.", "The city did not sue the vendor."],
+    ["The city called the vendor who hid the invoice a hero.", "The city called the vendor."],
+    ["Smith, the story goes, took the money.", "Smith took the money."],
+    // What opens a sentence is told by itself only where it was so.
+    ["After the clerk took the money, the mayor left in Smith's account.", "The clerk took the money."],
+    ["After the mayor signed the lease, the council met and set aside the lease.", "The mayor signed the lease."],
+    [
+      "After the vendor swore the roof leaked and the clerk took the money, the mayor left.",
+      "The clerk took the money.",
+    ],
+    ["Once the mayor left, the clerk signed the lease.", "The mayor left."],
+    ["After the mayor was asked to leave, the clerk signed the lease.", "The mayor left."],
+    ["After the mayor left, supposedly, the clerk signed the lease.", "The mayor left."],
+    ["After the mayor signed the lease, the court voided it.", "The mayor signed the lease."],
+    // A sentence or a quote that breaks off may stand for what was left out.
+    ["The clerk signed the lease.", "The clerk signed the lease with the."],
+    ["The clerk signed the lease.", "The clerk signed the lease at."],
+    ["The clerk signed the lease, and the mayor left.", "The clerk signed the lease with the, and the mayor left."],
+    ["The clerk signed the lease with the city.", '"The clerk signed the lease with the"'],
     ["The library is being closed.", "The library is closed."],
     ["The library is being closed.", "The library was closed."],
     ["The bid was $5,000 lower than the estimate.", "The bid was $5,000."],

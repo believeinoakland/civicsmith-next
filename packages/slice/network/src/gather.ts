@@ -1,6 +1,6 @@
 // What a week's lines are: read from the changes of that week and the versions they wrote, then given to projects by
 // the focus of each team-wide record.
-import { compareInstants, type Id } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import {
   type Change,
   focusOf,
@@ -141,6 +141,13 @@ function gatherChanges(kernel: Kernel, feed: ChangeFeed, week: SealWeek, open: b
         if (one.change === "deleted")
           change(tx, sql`UPDATE ${GATHERED} SET gone = 1 WHERE week = ${week} AND source = ${one.bundle}`);
       }
+      // An earlier week that still waits finds this in the feed no more: `limitedSince` reads on from the position kept.
+      for (const one of changes)
+        if (one.change === "restricted")
+          change(
+            tx,
+            sql`DELETE FROM ${GATHERED} WHERE source = ${one.bundle} AND projects IS NULL AND week < ${weekOf(one.at)}`,
+          );
       if (next !== null) keepPosition(tx, feed.name, next);
     });
     budget.left -= happened.length;
@@ -148,25 +155,67 @@ function gatherChanges(kernel: Kernel, feed: ChangeFeed, week: SealWeek, open: b
   }
 }
 
-/** Whether a team-wide record was written again since the week ended, so that its focus now may be another than it
- *  was then. */
-function writtenSince(kernel: Kernel, place: string, source: Id<string>, gone: boolean, week: SealWeek): boolean {
+/** When a record of a team-wide scope was last limited to projects by a change not gathered yet, `null` where by none. */
+export type LimitedSince = (place: string, source: Id<string>) => Instant | null;
+
+/** Reads each feed once, on from where its gathering stands as it is first asked of, and answers by that for the run. */
+// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+export function limitedSince(kernel: Kernel): LimitedSince {
+  const read = new Map<string, ReadonlyMap<string, Instant>>();
+  const readOn = (place: string): ReadonlyMap<string, Instant> => {
+    const limited = new Map<string, Instant>();
+    let position = positionOf(kernel, place) as ProjectorPosition | null;
+    for (;;) {
+      const { happened, next } = projectedChanges(kernel.start.projector, feedNamed(place).place, position, PAGE);
+      for (const one of happened)
+        if (one.happened === "changed" && one.change.change === "restricted")
+          limited.set(one.change.bundle, one.change.at);
+      if (happened.length < PAGE) return limited;
+      position = next;
+    }
+  };
+  return (place, source) => {
+    const limited = read.get(place) ?? readOn(place);
+    read.set(place, limited);
+    return limited.get(source) ?? null;
+  };
+}
+
+/** Whether a team-wide record was written again, or limited to projects, since the week ended, so that its focus now
+ *  may be another than it was then. Limiting writes no version. */
+function writtenSince(
+  kernel: Kernel,
+  limited: LimitedSince,
+  place: string,
+  source: Id<string>,
+  gone: boolean,
+  week: SealWeek,
+): boolean {
   if (gone) return false;
   const live = projectedBundle(kernel.start.projector, feedNamed(place).place, source);
-  return !live.ok || compareInstants(live.value.promotedAt, weekSpan(week).until) >= 0;
+  if (!live.ok) return true;
+  const { until } = weekSpan(week);
+  if (compareInstants(live.value.promotedAt, until) >= 0) return true;
+  const at = limited(place, source);
+  return at !== null && compareInstants(at, until) >= 0;
 }
 
 /** Asks the focus of each team-wide record of the week that has not said it, keeps what is answered, and returns
  *  whether an owner could not say now. What belongs to no project held is dropped, and no line of a project names it. */
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
-export function askFocus(kernel: Kernel, week: SealWeek, projects: ReadonlySet<Id<string>>): boolean {
+export function askFocus(
+  kernel: Kernel,
+  week: SealWeek,
+  projects: ReadonlySet<Id<string>>,
+  limited: LimitedSince,
+): boolean {
   let unsaid = false;
   const said: { readonly source: Id<string>; readonly projects: readonly Id<string>[] }[] = [];
   for (const row of kernel.rows(
     sql`SELECT source, place, max(gone) AS gone FROM ${GATHERED} WHERE week = ${week} AND projects IS NULL GROUP BY source, place ORDER BY source`,
   )) {
     const source = text(row, "source") as Id<string>;
-    if (writtenSince(kernel, text(row, "place"), source, whole(row, "gone") === 1, week)) {
+    if (writtenSince(kernel, limited, text(row, "place"), source, whole(row, "gone") === 1, week)) {
       said.push({ source, projects: [] });
       continue;
     }
