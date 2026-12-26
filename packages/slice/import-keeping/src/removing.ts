@@ -133,12 +133,13 @@ export function dropSaid(state: HeldState, tx: Transaction, imported: ImportId, 
   const said = row === null ? [] : saidKeys(json(row.identity), json(row.stake));
   if (row === null || said.length === 0) return false;
   gone(tx, act, SAYS, { imported });
-  keepUnsaid(tx, imported, row, unsaid(act));
   for (const words of said)
     runIn(
       tx,
       sql`INSERT OR IGNORE INTO ${UNSAID} (imported, words, by_actor, at, ground) VALUES (${imported}, ${words}, ${act.by}, ${act.at}, ${act.ground.ground})`,
     );
+  // Last, since it tells of it.
+  keepUnsaid(state, tx, imported, row, unsaid(act), act.by);
   return true;
 }
 
