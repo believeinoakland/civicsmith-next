@@ -6,7 +6,7 @@ import { questionOf } from "@civicsmith/slice-inquiry";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, DUES, MINE, SCHEDULER, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { aiIn, DUES, keptOf, MINE, SCHEDULER, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
@@ -45,6 +45,43 @@ const held = async (w: World, id: string, who: Who = "ann") =>
 const codeOf = (answer: { readonly ok: boolean; readonly code?: string }) => (answer.ok ? "accepted" : answer.code);
 
 export const Cases = casesObject({
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a note leaves what a search reads as soon as what its row names is limited, or kept by no change to a norm": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { of } = await begun(w);
+    const [one, other] = [await norm(w, "LP 405"), await norm(w, "LP 406")];
+    const outcome = "compliant" as const;
+    const { norms, ...stated } = await stating(w, {
+      ...of,
+      norms: [
+        { ...one, outcome },
+        { ...other, outcome },
+      ],
+    });
+    const words = ["On the first.", "On the second."];
+    const noted = norms.map((its, n) => ({
+      ...its,
+      rows: its.rows.map((row) => ({ ...row, note: says(words[n] ?? "") })),
+    }));
+    const { determination } = await w.done("ann", determine, { project: TIPS, ...stated, norms: noted });
+    await w.settle();
+    const searched = async () => {
+      const { body } = value(readBundle(w.reader, await w.as("ann"), determination));
+      return words.map((said) => body.includes(said));
+    };
+    assert.deepEqual(await searched(), [true, true]);
+    await limit(w, one.document, [TIPS]);
+    await w.settle();
+    assert.deepEqual(await searched(), [false, true]);
+    // A file came in by which both are kept, as an archive would by which one proves to be a part of a kept text.
+    keptOf(w).texts = () => () => () => true;
+    await bring(w, "The harbour codes, bound in one.");
+    assert.deepEqual(await searched(), [false, false]);
+  },
+
   // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
   // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
   "a determination keeps an outcome for each norm, its cause, and the questions it opens in its project": async (

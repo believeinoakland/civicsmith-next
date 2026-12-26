@@ -12,7 +12,8 @@ import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { originsMark } from "@civicsmith/slice-question-reading";
 import { standingMark } from "@civicsmith/substrate-analysis";
-import { tiesMark } from "@civicsmith/substrate-organisations";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import { officeReadAs, tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { FORESEEN_VOIDS } from "./checked.ts";
 import { counselIn, type Found, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
@@ -444,6 +445,14 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     const now = looking.ask(() => derivedMark(state, target), null);
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
+  }
+  // An office corrected since, or whose correction was taken back, is another than the case names.
+  for (const { named, read } of pins.offices) {
+    const now = looking.ask(() => officeReadAs(given.organisations, named as EntityId), null);
+    if (now === null || now === read) continue;
+    const against = pins.findings.filter(({ office }) => office === read);
+    if (against.length === 0) looking.move("finding_moved", "finding_moved");
+    for (const { question } of against) looking.moveOf("finding_moved", "finding_moved", question);
   }
   const texts = looking.ask(() => textsMark(state, pins), null);
   if (!markStands(looking, after, "texts", pins.texts, texts)) looking.move("standard_misstated", "standard_changed");

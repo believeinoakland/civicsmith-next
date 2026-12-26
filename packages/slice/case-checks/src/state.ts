@@ -51,7 +51,7 @@ const ITSELF = must(parseActor("case-checks"), "the package's own name as an act
 
 export type How = { readonly shown: AsShown; readonly stood: Sha256Hex };
 /** How a thing stood, as an acknowledgment keeps it: under a word of its own, drawn for it, which a team's copy brings
- *  with the row. By it an acknowledgment that came with a copy stands while its thing does, though no secret came. */
+ *  beside the row, for administrators alone. By it an acknowledgment that came with a copy stands while its thing does, though no secret came. */
 export const keptUnder = (salt: string, { stood }: Pick<How, "stood">): Sha256Hex => sha256(`${salt}\n${stood}`);
 
 export class State {
