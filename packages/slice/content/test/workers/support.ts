@@ -107,6 +107,8 @@ import {
 import { bindWorkPackage, createWork, registerRoute } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import { keptTexts, NORMS_PACKAGE, type Norms, openNorms } from "@civicsmith/substrate-norms";
+import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standards";
 import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
 import { startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
@@ -117,6 +119,7 @@ import {
   startAcquisitionFamily,
 } from "@civicsmith/world-acquisition";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
+import { startNormsFamily } from "@civicsmith/world-norms";
 import {
   CONTENT_PACKAGE,
   type ContentStart,
@@ -174,6 +177,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
     ENTITIES_PACKAGE.name,
     TIES_PACKAGE.name,
     TIME_PACKAGE.name,
+    NORMS_PACKAGE.name,
     LOOKS_PACKAGE.name,
   ],
 };
@@ -272,6 +276,8 @@ export type Options = {
   readonly unread?: true;
   /** The packages that keep the ids of observations, which none is where this is left out. */
   readonly forgetters?: ContentStart["forgetters"];
+  /** Whether norms are there, by standards alone. */
+  readonly standards?: true;
 };
 export type World = Awaited<ReturnType<typeof world>>;
 
@@ -431,7 +437,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       clock,
     }),
   );
-  value(
+  const time = value(
     startTime({
       store: bound(TIME_PACKAGE),
       ops: holdOf(TIME_PACKAGE),
@@ -444,6 +450,25 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       clock,
     }),
   );
+
+  let norms: Norms | null = null;
+  if (options.standards === true) {
+    const family = startNormsFamily({
+      storeOf: bound,
+      opsOf: holdOf,
+      dimensionOf,
+      recordOf: (of, bundles) => value(bindRecordPackage(record, scopes.meaning, of, bundles)),
+      workOf: (of, kinds) => value(bindWorkPackage(work, of.name, kinds)),
+      provenance,
+      entities,
+      time,
+      jurisdiction: jurisdiction as never,
+      clock,
+    });
+    norms = family.norms;
+    value(startStandards(holdOf(STANDARDS_PACKAGE), norms, family.bindings));
+    value(openNorms(norms));
+  }
 
   const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
   /** What each address answers now, as the team's browser is given it. */
@@ -614,6 +639,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     view: () => view,
     contribute,
     position,
+    kept: () => (norms === null ? () => null : keptTexts(norms)),
     clock,
     randomness,
   });

@@ -1592,6 +1592,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/time": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
+    // What a package may tell a call of; the member is told of the move, or of nothing.
+    between_packages: ["ChangesSeen"],
     names: ["TimeField", "TimePart", "TimeRecordType"],
   },
   "tool/case-checker": {

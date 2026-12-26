@@ -293,7 +293,7 @@ export function contentWhere(
     if (met === null) return refuse("cited_unreadable");
     for (const [n, { piece, holder }] of seen.entries()) {
       if (met[n] !== true) continue;
-      const around = words === null ? null : typedAround(state, piece, holder, words);
+      const around = words === null ? null : typedAround(viewer, piece, holder, words);
       if (words !== null && around === null) continue;
       if (items.length === most) return accept({ items, next: last });
       items.push({ piece: shownPiece(viewer, piece, holder), around });
@@ -303,11 +303,13 @@ export function contentWhere(
   return accept({ items, next: null });
 }
 
-/** The words of a typing around what was searched for in it, `null` where it does not match or its document is out of
- *  use. */
-function typedAround(state: ContentState, piece: Piece, holder: Holder, words: Words) {
-  if (holder.is === "document" && holder.heldFrom !== null) return null;
-  const typed = wordsKept(state, piece.document, piece.address);
+/** The words of a typing around what was searched for in it, `null` where it does not match, its document is out of use
+ *  or its words are kept from the call. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function typedAround(viewer: Viewer, piece: Piece, holder: Holder, words: Words) {
+  if (holder.is === "document" && (holder.heldFrom !== null || viewer.keptIn(piece.document)?.(piece.place) === true))
+    return null;
+  const typed = wordsKept(viewer.state, piece.document, piece.address);
   return wordsMatch(words, [typed]) ? aroundMatch(typed, words) : null;
 }
 

@@ -22,7 +22,15 @@ import {
   startInterpretation,
   type ViewReader,
 } from "@civicsmith/intake-interpretation";
-import { startText, TEXT_PACKAGE, TEXT_READINGS, type TextKeeping, textRebuild } from "@civicsmith/intake-text";
+import {
+  type KeptTexts,
+  registerKeptTexts,
+  startText,
+  TEXT_PACKAGE,
+  TEXT_READINGS,
+  type TextKeeping,
+  textRebuild,
+} from "@civicsmith/intake-text";
 import type { ContributeReader, PositionReader } from "@civicsmith/kernel-authority";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { PackageOps } from "@civicsmith/kernel-ops";
@@ -71,6 +79,8 @@ export type AcquisitionFamilyGiven = {
   readonly view: ViewReader;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
+  /** Which texts are kept inside the team (`keptTexts` of `substrate/norms`); none in a world that leaves it out. */
+  readonly kept?: KeptTexts;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -102,6 +112,7 @@ export function startAcquisitionFamily(given: AcquisitionFamilyGiven): Acquisiti
   const { text, landing } = made(
     startText({ ...beneath, ...holds(TEXT.of), record: recordOf(TEXT.of, TEXT.bundles), ocr: ocr !== null }),
   );
+  registerKeptTexts(text, given.kept ?? (() => () => null));
   const { interpreting, kinds } = made(
     startInterpretation({
       ...beneath,
