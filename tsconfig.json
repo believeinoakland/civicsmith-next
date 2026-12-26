@@ -401,7 +401,7 @@
       "path": "packages/slice/understanding/test"
     },
     {
-      "path": "packages/slice/docket"
+      "path": "packages/slice/docket/test"
     },
     {
       "path": "packages/slice/docket-inbox/test"

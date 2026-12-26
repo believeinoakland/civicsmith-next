@@ -29,13 +29,26 @@ Rules a change must keep:
 
 ## How it is built
 
-No code is written yet: `src/later.ts` stands for every item but those that `src/declare.ts` and `src/readings.ts` bind, and throws when one is called. `src/tables.ts` declares no table. Each item written is bound in the place of its `later`, and the file goes with the last.
+Each fact has one holder: the table at the head of `src/tables.ts` names it, for every part. The contract's three tables are each data in one file:
+
+- **How a response came:** `src/arrivals.ts`. `ROWS` is the rule. Two reads tell of arrivals: `intake/sources` of what a person gave, or may have; `intake/capture` of what no person gave, on the way over what the document was cut or copied from.
+- **Whether its sender withdrew it:** `src/withdrawal.ts`. `FOLLOWS` is the rule. It is asked at each reading and never kept.
+- **How a filing stands:** `src/stands.ts`. `STANDS` is the rule; `standing` of `src/held.ts` reads it, from the newest act that moved the filing and the placing under way. Nothing writes a state.
+
+The rest:
+
+- `src/held.ts`: a filing as it is held, and the one place that says whether a call sees it (`seesFiling`) and is told its words (`wordsTold`, by the document they were said on). Whatever reads a filing goes by these.
+- What an expunging takes stands in the table `words` alone, and what stays in `stated`: `parted` divides what is stated, and `statedTo` puts it together.
+- `src/judge.ts`: every refusal for the form of what is stated or rested on. Filing, restating and an outline share it; `statedRefused` takes what a filing states already, which isn't judged again.
+- `src/filing.ts`: `foreseeFiling` waits, for what was taken out of a copy; `fileFor` judges all again and writes. Every act on a filing is written by `writeAct`, and what one states by `writeStated`.
+
+`src/later.ts` stands for every item not written yet, and throws when one is called. Each is bound in the place of its `later`, and the file goes with the last.
 
 ## Dependencies
 
 - `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/authority`, `kernel/grammar`, `kernel/work`: its tables, ops, who saw what was removed, who the caller is, the shared shapes and the mark of a machine's draft. `kernel/provenance`: whether a reason begins with a web address.
 - `intake/sources`, `intake/capture`, `intake/inbox`: by which arrival a response came and whether it was withdrawn. `intake/withholding`, `intake/attestations`, `intake/file-safety`: what was taken out of a copy, an archive copy, and whether a document is in use.
 - `slice/renditions`: the copy in which a document travels. `slice/public-docket`, `slice/publication`: the published case, its entries and what was deleted as unlawful to hold.
-- `found/civil-time`: the team's day.
+- `found/civil-time`, `found/jurisdictions`: the team's day, in the zone its profiles govern.
 
 No third-party dependency.
