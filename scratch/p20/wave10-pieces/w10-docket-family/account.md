@@ -1,4 +1,4 @@
-# claude/w10-docket-family: finished by its three writers; not opened as a pull request, waits for the blind check and the folds
+# claude/w10-docket-family: finished by its three writers; not opened as a pull request, waits for the blind check and the folds (head 35b4c5073, pushed)
 
 **Read by no blind checker yet:** all of this branch beside the pieces (parts 1 to 3), 433559aa9 (the mend of signing's 20 findings), 87aaec713, and what writer 3 changed in slice/docket-signing's code: `settleCopy`, `fromCopy`, `isKeptOf` and `follow` in src/placing.ts, the export class of `under_way` in src/tables.ts, and one sentence of its contract.
 
@@ -13,7 +13,10 @@
 **A flaw that case 4 found, mended here:** of a team's copy taken between a placing's two commits the entry was public and nothing told of its placing, so the response stood as owed though listed, and an owner could list it twice. Now what is signed and not done travels, for administrators only. Put back, it is followed where the public docket has the entry, and dropped where it has not.
 
 **What was run**
-RUNS
+- After the last merge of main: `pnpm typecheck` whole, and `pnpm check` of slice/docket, docket-inbox, docket-signing, app/plane, edge/words, ui/published, slice/network, slice/review-copies, slice/import-keeping, slice/import-arrivals: all pass. Biome passes on what changed.
+- slice/publication, slice/case-document, slice/case-checks (no test file) and intake/withholding passed before that merge, and ui/entry and ui/subjects in part 2; none was run again. What else rests on these is ci's.
+- An earlier run, and one after it, failed in cases that differed each time, all by "storage operation exceeded timeout" while about ten other jobs loaded the machine (load 25 to 36 on four processors). Each such package has passed whole since.
+- The key lists of the other 22 packages changed are what the canon says; slice/docket-signing has none until the first fold.
 
 **Contract changes, with users** (the page's "Must act"; one line asks for something)
 - slice/docket-signing `DOCKET_SIGNING_PACKAGE`: the sentence on what travels. app/plane, nothing to do.

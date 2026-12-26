@@ -19,7 +19,7 @@ Branch claude/six-success-records, pushed; worktree /home/user/six-success-recor
 **Decisions of part 1:** on the page, under "Where nothing says it".
 
 **Tests.** Five files: successes, outcomes, removing, for-cases, moved.
-CHECKS
+`pnpm check` passed for slice/success-records with edge/words, and for app/plane with slice/restore (the last from the cache, its inputs being the same); biome is clean and the key lists are right. app/plane and edge/words ran before one last commit, which changed a citation's words alone; slice/success-records ran again after it.
 
 **Not shown by any test:**
 - a determination on another team's (accepted) finding, as a case is given it: the world of tests brings none in. That path (`workOf` in src/stating.ts) is type-checked alone.
