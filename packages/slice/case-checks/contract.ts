@@ -39,6 +39,7 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { ReceivedLetter } from "@civicsmith/intake-capture";
 import type { AsData, FileSafety, HoldRelease } from "@civicsmith/intake-file-safety";
 import type { Shown, Sources } from "@civicsmith/intake-sources";
+import type { TextKeeping } from "@civicsmith/intake-text";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
@@ -218,6 +219,7 @@ export type CaseChecksStart = {
   readonly renditions: Renditions;
   readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
+  readonly text: TextKeeping;
   readonly sources: Sources;
   readonly provenance: Provenance;
   readonly entities: Entities;

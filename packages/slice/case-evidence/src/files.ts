@@ -45,7 +45,7 @@ async function original(state: State, ctx: CallContext, id: Id<string>, digest: 
 /** How a join read the identifiers of a space, as the table a case carries: as each is written, and the one form it
  *  stands for, empty for none. */
 const readingsTable = (readings: readonly { readonly written: string; readonly normal: string | null }[]) => ({
-  fields: ["written", "normal"].map((name) => ({ name, type: "text" })),
+  fields: ["written", "normal"].map((name) => ({ name, type: "string" })),
   rows: readings.map(({ written, normal }) => ({ written, normal: normal ?? "" })),
 });
 

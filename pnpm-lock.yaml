@@ -4354,6 +4354,9 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
@@ -4369,6 +4372,9 @@ importers:
       '@civicsmith/intake-sources':
         specifier: workspace:*
         version: link:../../intake/sources
+      '@civicsmith/intake-text':
+        specifier: workspace:*
+        version: link:../../intake/text
       '@civicsmith/intake-withholding':
         specifier: workspace:*
         version: link:../../intake/withholding
@@ -4493,9 +4499,6 @@ importers:
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
-      '@civicsmith/found-jurisdictions':
-        specifier: workspace:*
-        version: link:../../found/jurisdictions
       '@civicsmith/found-redaction':
         specifier: workspace:*
         version: link:../../found/redaction
@@ -4523,9 +4526,6 @@ importers:
       '@civicsmith/intake-member-sign-ins':
         specifier: workspace:*
         version: link:../../intake/member-sign-ins
-      '@civicsmith/intake-text':
-        specifier: workspace:*
-        version: link:../../intake/text
       '@civicsmith/kernel-credentials':
         specifier: workspace:*
         version: link:../../kernel/credentials

@@ -50,6 +50,7 @@ export async function materialsStated(making: Making): Promise<readonly CopyMate
 async function materialStated(making: Making, one: Stated, isRelied: boolean): Promise<CopyMaterial | null> {
   const travels = await travelsStated(making, one, isRelied);
   if (travels === null) return null;
+  making.travelling.set(one.material, travels);
   // Of one that travels as its fingerprint, or by its passages, no file of its own goes along.
   const isCarried = travels.as !== "fingerprint" && travels.as !== "passages_only";
   making.files.push(...one.files.filter(({ is }) => isCarried || is === "attestation"));

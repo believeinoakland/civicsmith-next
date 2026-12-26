@@ -53,7 +53,7 @@ import { stancesOf } from "@civicsmith/world-stances";
 import { docketOf, importingOf } from "@civicsmith/world-stances/reevaluating";
 import * as C from "../../contract.ts";
 
-const evidenceOf = starter("slice-case-evidence", (w) => {
+export const evidenceOf = starter("slice-case-evidence", (w) => {
   const own = w.holds(CASE_EVIDENCE_PACKAGE);
   const { authority } = w;
   return value(
@@ -227,6 +227,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
       renditions: renditionsOf(w),
       withholding: withholdingOf(w),
       safety: safetyOf(w),
+      text: textKeepingOf(w),
       sources: sourcesOf(w),
       provenance: provenanceOf(w),
       entities: entitiesOf(w),

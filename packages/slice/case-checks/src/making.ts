@@ -72,6 +72,10 @@ export class Making {
   };
   /** The files the case would carry, each put here with the part that states it. */
   readonly files: FileBehind[] = [];
+  /** The method notes the case would publish, each with who wrote it. */
+  readonly notes: C.CaseComposed["notes"][number][] = [];
+  /** How each document or observation travels, put here as it is stated; one that isn't here waits for something. */
+  readonly travelling = new Map<string, Travels>();
   /** The places the parts give what a sentence may cite, by what the draft calls it (`citeKey`). */
   readonly places = new Map<string, Cite>();
   /** The pieces that legs cite of each document, by their address in the record, each with its place there. */

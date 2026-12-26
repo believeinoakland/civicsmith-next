@@ -2,6 +2,7 @@
 // member does before a case has a text; and that case composed.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-case-evidence";
+import type { ToCover } from "@civicsmith/slice-renditions";
 import { draftFor } from "@civicsmith/slice-review-copies";
 import { at, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
@@ -33,7 +34,7 @@ export async function finding(
   return question;
 }
 /** A draft over these findings, each supporting unless said to be relied on, whose publisher says to be credited by the team, with its documents looked through:
- *  what is found of a person in one is said to be nobody's, or, with `covers`, is covered. */
+ *  what is found of a person in one is said to be nobody's, or, with `covers`, is covered, with the places `marked` besides. */
 export async function drafted(
   w: World,
   questions: readonly string[],
@@ -41,8 +42,14 @@ export async function drafted(
   {
     role = "supporting",
     covers = false,
+    marked = [],
     who = "ann",
-  }: { readonly role?: "relied_on" | "supporting"; readonly covers?: boolean; readonly who?: Who } = {},
+  }: {
+    readonly role?: "relied_on" | "supporting";
+    readonly covers?: boolean;
+    readonly marked?: readonly ToCover[];
+    readonly who?: Who;
+  } = {},
 ): Promise<string> {
   const draft = await draftOn(
     w,
@@ -55,7 +62,7 @@ export async function drafted(
     await pause();
     const { shown, found } = await w.done(who, homeDetails, { ...on, document });
     const notPersonal = covers ? [] : found.map(({ key }) => key);
-    await w.done(who, checkHomeDetails, { ...on, document, shown, notPersonal, marked: [] });
+    await w.done(who, checkHomeDetails, { ...on, document, shown, notPersonal, marked });
   }
   const credit = { level: "team" } as const;
   await w.done(who, chooseCredit, { on: { ...on, for: "publishing" }, credit, reason: "It is the team's." });

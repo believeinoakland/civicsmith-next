@@ -275,7 +275,7 @@ export const Cases = casesObject({
       const held = calculationForCase(analysisOf(w), await w.as("ann"), calculation);
       const { readings } = (held.ok && held.value.settings.spaces[0]) || assert.fail("no space was read");
       const table = {
-        fields: ["written", "normal"].map((name) => ({ name, type: "text" })),
+        fields: ["written", "normal"].map((name) => ({ name, type: "string" })),
         rows: readings.map((one) => ({ written: one.written, normal: one.normal ?? "" })),
       };
       const digest = sha256(writeCalculationInput(table as never));

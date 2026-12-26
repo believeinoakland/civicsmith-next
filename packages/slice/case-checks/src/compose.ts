@@ -19,13 +19,14 @@ import { stancesTaken } from "@civicsmith/slice-project-stances";
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import { tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
+import { calculationsStated } from "./calculations.ts";
 import { chainStated } from "./chain.ts";
 import { headsOf } from "./feeds.ts";
 import { Making } from "./making.ts";
 import { materialsStated } from "./materials.ts";
 import { thinkingStated, tiesStated } from "./opened.ts";
 import { type Pins, pinned } from "./pins.ts";
-import { calculationsStated, contradictionsStated, searchedStated, timelineStated } from "./record.ts";
+import { contradictionsStated, searchedStated, timelineStated } from "./record.ts";
 import { type SlotsRead, slotsStated } from "./slots.ts";
 import { isSession, State } from "./state.ts";
 import { barStated, lensStated, peopleStated, previousStated, stakesStated, teamStated } from "./team.ts";
@@ -186,7 +187,7 @@ async function composedOnce(
     wants: making.wants,
     withheld,
     files: making.files,
-    notes: [],
+    notes: making.notes,
     pins: pinned(pins),
     evidencePins,
   };
@@ -266,5 +267,6 @@ function withoutMaterial(made: C.CaseComposed): C.CaseComposed {
       { want: "readable", part: "materials", told: "readers" },
     ],
     files: [],
+    notes: [],
   };
 }

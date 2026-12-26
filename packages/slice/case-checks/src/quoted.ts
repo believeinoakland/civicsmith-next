@@ -1,0 +1,24 @@
+// The words of a passage as the case may quote them.
+import { canonicalJson } from "@civicsmith/kernel-grammar";
+import type { CitedPassage } from "@civicsmith/slice-case-facts";
+import { checkPassage, writeExtractedText } from "@civicsmith/slice-case-judging";
+import { coveredText } from "@civicsmith/slice-renditions";
+import type { Making, Stated } from "./making.ts";
+import { asJson } from "./values.ts";
+
+/** A passage in the words that travel. Of a copy in which something is covered they are the copy's: the record's own
+ *  where they stand there still, else those of the part cited, with what is covered marked. Of a part that the copy's
+ *  text leaves out nothing may be quoted, since what is covered may stand in it. */
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+export function asCarried(making: Making, { material, travels }: Stated, passage: CitedPassage): CitedPassage | null {
+  if (travels.as !== "covered_copy") return passage;
+  const text = coveredText(making.state.given.renditions, making.ctx, material, travels.copy.digest);
+  if (!text.ok) return null;
+  const { units } = text.value;
+  const stands = (one: CitedPassage) => checkPassage(one, writeExtractedText(units)).ok;
+  if (stands(passage)) return passage;
+  const place = canonicalJson(asJson(passage.extent));
+  const unit = units.find(({ extent }) => canonicalJson(asJson(extent)) === place);
+  const covered = unit === undefined ? null : { ...passage, quoted: unit.text };
+  return covered !== null && stands(covered) ? covered : null;
+}

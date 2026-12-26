@@ -15,6 +15,13 @@ export const CASE_CHECKS_PACKAGE: PackageDeclaration<ProjectScope> = Object.free
   tables: TABLES,
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze(
-    ["intake-review", "kernel-ops", "kernel-store", "slice-content", "substrate-organisations"].map(nameOf),
+    [
+      "intake-review",
+      "kernel-ops",
+      "kernel-store",
+      "slice-content",
+      "substrate-organisations",
+      "substrate-standards",
+    ].map(nameOf),
   ),
 }) as PackageDeclaration<ProjectScope>;
