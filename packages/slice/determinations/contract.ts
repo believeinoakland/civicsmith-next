@@ -251,9 +251,8 @@ export type ConsequenceId = Id<"HARM">;
 export const DETERMINATIONS_TYPES: readonly BundleType[] = TYPES;
 
 /** What of these a search of the team's texts may find (`registerTeamText`): a determination's cause and notes, and
- *  whom a consequence reached in words. A person a document names is found through the document. A note on a row that
- *  names a document in which a text kept inside the team lies (`keptFrom` of `intake/text`) is found by nobody, since a
- *  search reads what is written for no caller: the determination's page shows it to a member. */
+ *  whom a consequence reached in words. A person a document names is found through the document. A note kept from a
+ *  caller that is no member (`Row`) is found by nobody, since a search asks for no caller: a member reads it on the page. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 export const DETERMINATIONS_TEAM_TEXTS: readonly TeamText[] = TEAM_TEXTS;
@@ -882,11 +881,12 @@ export type ComparisonProposal = {
   readonly norms: readonly Pick<NormAsked, "norm" | "portion" | "rows">[];
   readonly unanswered: readonly string[];
 };
-/** The same as it is read, each row as a determination's reads (`Row`). */
+/** The same as it is read, each row as a determination's reads (`Row`); `withheld` says that a note is withheld. */
 export type ComparisonShown = Omit<ComparisonProposal, "norms"> & {
   readonly norms: readonly (Pick<NormAsked, "norm" | "portion"> & {
     readonly rows: readonly (Omit<RowAsked, "reading"> & Pick<Row, "reading">)[];
   })[];
+  readonly withheld: boolean;
 };
 /** What a comparison is asked for. */
 type ComparisonAsked = {

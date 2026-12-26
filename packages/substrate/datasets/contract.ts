@@ -54,7 +54,8 @@
 // Rule: what is kept inside the team. A table's cells and headings are its file's words. Where any place it was declared
 // from lies in a text kept inside the team, or touches one, no word of it goes to a caller but a member, signed in or
 // away, and the scheduler's own call: `keptFrom` of `intake/text`, which this package is given at its start, says which.
-// So it is where the passage whose words say how settled its data is, which are told with the table, lies in such a text.
+// The words by which another document says how settled its data is are judged by their own passage: where that is kept so,
+// the standing is told, and the words and the passage are `null`.
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { FieldType, FigureStanding, PeriodOver } from "@civicsmith/found-calc";
@@ -306,9 +307,10 @@ export const tableSources: (datasets: Datasets) => TableSourcesReader = tableSou
 /** Takes the handle, and answers the source `substrate/organisations`' `registerRosterSource` is filled with, under the
  *  name `datasets`: for an organisation, its units and a date, each table with roster roles whose vintage is valid on
  *  the date and that the call may see, with its rows for those units as written and the person a member matched each
- *  to; a table with rows for those units whose vintage is undetermined on the date, or whose words are kept
- *  from the call (rule: what is kept inside the team), is not read, and is answered without entries, with `notRead`
- *  saying why. No row is copied into lines. */
+ *  to; a table with rows for those units whose vintage is undetermined on the date is not read, and is answered without
+ *  entries, with `notRead` saying why. So is each table with roster roles whose words are kept from the call, whatever
+ *  units and date are asked for, since whether it names them is of its words (rule: what is kept inside the team). No row
+ *  is copied into lines. */
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export const rosterSource: (datasets: Datasets) => RosterSource = rosterSourceImpl;
@@ -480,7 +482,9 @@ export type StandingWhy = "not_stated" | "by_row";
 
 /** How settled its source says a table's data is, as a whole: the standing, the source's words and the passage that
  *  says it, with a bound that could not be checked (`unchecked`), and who read it so; or undetermined, with why, never
- *  `final`, and who said that it is, `null` where nobody did. (Rule: what is said of a table's data.) */
+ *  `final`, and who said that it is, `null` where nobody did. The words and the passage are `null`, and `membersOnly`
+ *  says so, where they are kept from the call (rule: what is kept inside the team). (Rule: what is said of a table's
+ *  data.) */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
 export type TableStanding =
@@ -490,6 +494,13 @@ export type TableStanding =
       readonly passage: CitedPassage;
       readonly said: Said;
     } & Unchecked)
+  | {
+      readonly standing: Exclude<FigureStanding, "undetermined">;
+      readonly words: null;
+      readonly passage: null;
+      readonly said: Said;
+      readonly membersOnly: true;
+    }
   | { readonly standing: "undetermined"; readonly why: StandingWhy; readonly said: Said | null };
 
 /** The unit of the period that each row of a table is of; a fiscal year with whose it is. */
@@ -1101,7 +1112,8 @@ export type TableWhole = {
   readonly membersOnly?: true;
 };
 
-/** Takes the handle, the call's context and a table's key, and answers the table as `readTable` does a member, whole; or
+/** Takes the handle, the call's context and a table's key, and answers the table whole, as `readTable` answers it but refused
+ *  to no call for its words being kept (`TableWhole`); or
  *  refuses. */
 export const tableWhole: (datasets: Datasets, ctx: CallContext, table: TableKey) => Outcome<TableWhole, TableUnknown> =
   tableWholeImpl;

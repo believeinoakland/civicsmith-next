@@ -4,7 +4,7 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import type { RosterAnswer, RosterEntry, RosterSource } from "@civicsmith/substrate-organisations";
+import type { RosterAnswer, RosterEntry, RosterNotReadCode, RosterSource } from "@civicsmith/substrate-organisations";
 import type { Column, Datasets, HypothesisTest, SlotClosed, TableKey, Vintage } from "../contract.ts";
 import { isTableKept, rosterMatches, rowsOf, tableRow, tableSeen } from "./datasets.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -23,7 +23,9 @@ export function registerHypothesisTest(datasets: Datasets, test: HypothesisTest)
  *  is valid on the day asked and that the call may see, with its rows naming the organisation or one of its units, as
  *  written, and the person each resolved to through its identifier space or its crosswalk, one the call may not see
  *  telling it nothing. A table with rows for them whose vintage does not settle the day, or that was declared with
- *  none, or whose words are kept from the call, is not read, and is answered with why, without entries; no row is copied into lines. */
+ *  none, is not read, and is answered with why, without entries; and so is any whose words are kept from the call,
+ *  whatever was asked: said only where it has rows for them, or is of that day, it would tell whom it names, and when.
+ *  No row is copied into lines. */
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export function rosterSource(datasets: Datasets): RosterSource {
@@ -40,6 +42,13 @@ export function rosterSource(datasets: Datasets): RosterSource {
       const organisation = at("roster_organisation");
       const key = text(row.key);
       if (organisation < 0 || read.has(key) || !tableSeen(state, ctx, row)) continue;
+      const passOver = (why: RosterNotReadCode) =>
+        notRead.set(key, { table: key as TableKey, entries: [], more: false, level: "content", notRead: why });
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      if (isTableKept(state, ctx, key)) {
+        passOver("members_only");
+        continue;
+      }
       const told = (column: Column | undefined) =>
         !(column?.resolves && "crosswalk" in column.resolves) ||
         tableRow(state, ctx, column.resolves.crosswalk) !== null;
@@ -57,16 +66,8 @@ export function rosterSource(datasets: Datasets): RosterSource {
         .map((one, seq) => ({ ...one, resolved: matches.get(seq) ?? {} }))
         .filter((one) => bodies.has(one.resolved.roster_organisation ?? ""));
       if (rows.length === 0) continue;
-      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-      const isKept = isTableKept(state, ctx, key);
-      if (isKept || valid !== "in") {
-        notRead.set(key, {
-          table: key as TableKey,
-          entries: [],
-          more: false,
-          level: "content",
-          notRead: isKept ? "members_only" : "vintage_undetermined",
-        });
+      if (valid !== "in") {
+        passOver("vintage_undetermined");
         continue;
       }
       read.add(key);

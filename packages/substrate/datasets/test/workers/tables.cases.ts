@@ -587,13 +587,23 @@ export const Cases = casesObject({
         assert.equal(value(tableWhole(w.datasets, ctx, held.key)).membersOnly, ctx === assistant ? true : undefined);
       assert.equal((await looked(w, readTable, { table: held.key, ...list })).rows.items.length, 3);
 
-      // So are the words by which another document says how settled the table is.
+      // The words by which another document says how settled the table is are kept by themselves, and the table is given.
       const letter = captured(w);
       const standing = { standing: "final", words: "So it says", passage: page(letter) };
       const said = { standing, resolution: null, sourceDate: null };
       await wrote(w, stateTableData, { table: free.key, capture: free.capture, focus: null, said });
       w.fakes.keptIn.set(letter, () => true);
-      refusedWith(await act(w, readTable, { table: free.key, ...list }, assistant), "not_a_session");
+      const settled = async (ctx: typeof ann) => {
+        const { table: read, rows } = await looked(w, readTable, { table: free.key, ...list }, ctx);
+        const { said: by, ...told } = read.standing;
+        assert.deepEqual([rows.items.length, by?.by], [3, "ann"]);
+        return told;
+      };
+      const wordless = { standing: "final", words: null, passage: null, membersOnly: true };
+      assert.deepEqual([await settled(assistant), await settled(ann)], [wordless, standing]);
+      const whole = value(tableWhole(w.datasets, assistant, free.key));
+      assert.deepEqual([whole.membersOnly, whole.table.standing.standing, whole.rows().length], [undefined, "final", 3]);
+      assert.deepEqual(await listed(assistant), [[free.key, hidden.key], true]);
     },
 
   // canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default

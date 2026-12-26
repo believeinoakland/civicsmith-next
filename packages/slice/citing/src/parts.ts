@@ -88,13 +88,15 @@ export async function partsRun(state: State, ctx: CallContext, args: ArgsOf<type
   const add = (place: Extent, told: () => Omit<C.NarrowerPart, "place" | "useLimit"> | null): boolean => {
     const key = canonicalExtent(place);
     if (parts.has(key) || extentRelation(piece.place, place) !== "narrower") return true;
+    // One that is left out is no more of them: counted as one, it would tell that something stands there.
+    const part = told();
+    if (part === null) return true;
     if (parts.size === PARTS_MAX) {
       isMore = true;
       return false;
     }
-    const part = told();
     // The limit is on what stands in the document, so it is the same for each of its parts.
-    if (part !== null) parts.set(key, { ...part, place: place as AsData<Extent>, useLimit: piece.useLimit });
+    parts.set(key, { ...part, place: place as AsData<Extent>, useLimit: piece.useLimit });
     return true;
   };
   const addMarked = (by: "member" | "assistant") => {

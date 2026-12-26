@@ -199,8 +199,11 @@ export async function cellsRun(state: State, ctx: CallContext, { document, part,
   const isKept = keptFrom(state.given.text, ctx)(document);
   const asked = read.value.filter(({ row }) => fromRow === null || row >= fromRow);
   const given = isKept === null ? asked : asked.filter((cell) => !isKept(placeIn(place.value as GridPlace, cell)));
-  const membersOnly = given.length === asked.length ? {} : { membersOnly: true as const };
-  if (given.length === 0 && asked.length > 0) return refuse("not_a_session");
+  // It is said of the place asked for, whatever stands in it: said only where a cell was left out, it would tell which of
+  // those kept hold anything.
+  const isTouched = isKept?.(place.value) === true || given.length < asked.length;
+  const membersOnly = isTouched ? { membersOnly: true as const } : {};
+  if (given.length === 0 && isTouched) return refuse("not_a_session");
   const rows = grouped(given, ({ row }) => row);
   const cells: C.CellShown[] = [];
   for (const [row, here] of rows) {

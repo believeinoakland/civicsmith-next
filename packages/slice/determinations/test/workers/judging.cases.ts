@@ -295,6 +295,15 @@ export const Cases = casesObject({
     );
     assert.deepEqual(await onPage("ann"), ["On the code.", "On the policy."]);
     assert.deepEqual([await onPage(assistant), (await held(w, notes, assistant)).withheld], [[undefined], true]);
+    // A comparison that names the policy is given to the assistant without the note, and says so.
+    await w.done("ann", proposeComparison, comparing(noted.slice(1)));
+    const lastCompared = async (who: Who) => {
+      const open = await w.done(who, openComparisons, { request: null, after: null, limit: 9 });
+      const { norms, withheld } = open.at(-1)?.proposal ?? assert.fail("no comparison is open");
+      return [norms.flatMap(({ rows }) => rows.map(({ note }) => note)), withheld];
+    };
+    assert.deepEqual(await lastCompared("ann"), [["On the policy."], false]);
+    assert.deepEqual(await lastCompared(assistant), [[null], true]);
 
     // What is hidden for any other reason is as none: that it came or went changes nothing that the norm reads as, nor
     // whether anything of it is said to be withheld.

@@ -808,7 +808,8 @@ export type CellShown = {
  *  captured file each time and never stored, and no row is taken for a header. Of a sheet or a delimited file larger than
  *  `limit.table.bytes` none can be read, nor of a delimited file of more cells than `limit.table.cells`, whatever range is
  *  asked for (`cells_unreadable`, and `over-limit` for the part), though its text is read whole. A cell is judged by its
- *  own place (rule: what is kept inside the team). Admitted to a member's session and to the assistant. */
+ *  own place (rule: what is kept inside the team), and `membersOnly` said wherever the part asked for touches a text kept
+ *  so, empty cells of it too. Admitted to a member's session and to the assistant. */
 // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
 // canon:b29evm — In a CSV, row 1 is row 1, and a header is a reading, never assumed
 // canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's

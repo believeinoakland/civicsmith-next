@@ -73,7 +73,6 @@ import {
   saidAsDeclared,
   saidCited,
   saidGiven,
-  standingPassage,
   toldByCells,
 } from "./said.ts";
 import {
@@ -459,18 +458,13 @@ function placeOf(row: Row): Extent {
   const { sheet, range } = extent;
   return { kind: "sheet-range", ref: range ?? sheet, sheet, range: range ?? "A1:XFD1048576" };
 }
-/** Whether the words of a table are kept from a call: by any place it was declared from, since each holds the same; or by
- *  any passage whose words say how settled its data is, which are told with it. */
+/** Whether the words of a table are kept from a call: by any place it was declared from, since each holds the same. The
+ *  words by which another document says how settled its data is are that document's, and kept by themselves (`dataOf`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function isTableKept(state: DatasetsState, ctx: CallContext, key: string): boolean {
   const keptIn = state.keptFrom(ctx);
-  const isKept = (document: string, place: Extent) => keptIn(document)?.(place) === true;
-  const isStandingKept = (declaration: number): boolean => {
-    const passage = standingPassage(state, ctx, declaration);
-    return passage !== null && isKept(passage.document, passage.extent as unknown as Extent);
-  };
   return declarationsOf(state, key).some(
-    (row) => (row.document !== null && isKept(text(row.document), placeOf(row))) || isStandingKept(Number(row.seq)),
+    (row) => row.document !== null && keptIn(text(row.document))?.(placeOf(row)) === true,
   );
 }
 

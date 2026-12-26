@@ -15,7 +15,7 @@ import {
   parseEdtf,
 } from "@civicsmith/found-civil-time";
 import { contactFinder } from "@civicsmith/found-jurisdictions";
-import { readExtent } from "@civicsmith/found-passages";
+import { type Extent, readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -336,12 +336,6 @@ export const standsBy = (state: DatasetsState, declaration: number): readonly (s
     .map(({ said }) => json<StandingHeld | null>(said)?.passage.document ?? null)
     .toReversed();
 
-/** The passage whose words say how settled a declaration's data is, as the call is told it; `null` where none do. */
-export function standingPassage(state: DatasetsState, ctx: CallContext, declaration: number): CitedPassage | null {
-  const said = toldTo(state, ctx, declaration).get("standing")?.said ?? null;
-  return said === null ? null : (said as unknown as StandingHeld).passage;
-}
-
 /** The date a member gave the source of a declaration, or `null`: seen by whoever sees the declaration. */
 export function givenDate(state: DatasetsState, declaration: number): SourceDate["date"] | null {
   const last = lastOf(heldOn(state, declaration), () => false).get("source_date");
@@ -350,6 +344,15 @@ export function givenDate(state: DatasetsState, declaration: number): SourceDate
 
 const saidBy = (held: Held | undefined): Said | null =>
   held === undefined ? null : { by: held.by as Said["by"], at: held.at as Instant };
+
+/** How settled a source says data is, as the call is told it: its words, and where they stand, only where they are not
+ *  kept from the call. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function standingTold(state: DatasetsState, ctx: CallContext, held: StandingHeld, said: Said): TableStanding {
+  const { document, extent } = held.passage;
+  if (state.keptFrom(ctx)(document)?.(extent as unknown as Extent) !== true) return { ...held, said };
+  return { standing: held.standing, words: null, passage: null, said, membersOnly: true };
+}
 
 /** What a declaration's data is told by: a member's word, and where they said none, what the table's cells tell. So a
  *  member can set right what was misread there, as a year that is a fiscal one. */
@@ -367,7 +370,7 @@ export function dataOf(
   const stands: TableStanding =
     standing === undefined || standing.said === null
       ? { standing: "undetermined", why: isByRow ? "by_row" : "not_stated", said: saidBy(standing) }
-      : { ...(standing.said as unknown as StandingHeld), said: saidBy(standing) as Said };
+      : standingTold(state, ctx, standing.said as unknown as StandingHeld, saidBy(standing) as Said);
   const cells = told.get("cells")?.said as unknown as CellsTold | undefined;
   const resolution = told.get("resolution");
   const date = told.get("source_date");

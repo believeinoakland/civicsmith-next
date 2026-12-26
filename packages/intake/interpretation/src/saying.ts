@@ -224,7 +224,8 @@ export function namingRun(
   const [rarest = "", ...others] = finds;
   const items: C.DocumentNaming[] = [];
   const keptIn = keptAt(state, ctx);
-  /** The first that may be told, of those that hold every word; `kept` where there are such, each kept from the call. */
+  /** The first that may be told, of those that hold every word; `kept` where there are such, each kept from the call, and
+   *  where there is none in a document some of whose words are, since a name of it may be among those. */
   const told = (at: Place, numbers: readonly number[]): C.DocumentNaming | "kept" | null => {
     const isKept = keptIn(at.document);
     const isThingKept = isKept === null ? null : thingsKept(state, ctx, at.document, isKept);
@@ -232,7 +233,7 @@ export function namingRun(
       const one = namingOf(state, ctx, at, n, isKept, isThingKept);
       if (one !== "kept") return one;
     }
-    return numbers.length === 0 ? null : "kept";
+    return numbers.length === 0 && isKept === null ? null : "kept";
   };
   let passed = 0;
   for (const at of rowsAfter(state, rarest, placeOf(from.value))) {

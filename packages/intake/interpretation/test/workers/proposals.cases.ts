@@ -437,8 +437,8 @@ export const Cases = casesObject({
       await w.read(sheet, "delimited", rows);
       const part = { kind: "sheet-range", ref: "A1:B2", sheet: "csv", range: "A1:B2" };
       await w.done("ann", openPart, { document: sheet, part });
-      const cells = async (who: Who) => {
-        const { cells: given, membersOnly } = await w.done(who, cellsIn, { document: sheet, part, fromRow: null });
+      const cells = async (who: Who, fromRow: number | null = null) => {
+        const { cells: given, membersOnly } = await w.done(who, cellsIn, { document: sheet, part, fromRow });
         return [given.map(({ text }) => text), membersOnly];
       };
       w.keptIn.set(sheet, (place) => place.kind !== "sheet-cell" || place.cell === "B2");
@@ -446,6 +446,9 @@ export const Cases = casesObject({
       assert.deepEqual(await cells("ann"), [["Fund", "Amount", "General", "100"], undefined]);
       w.keptIn.set(sheet, () => true);
       assert.deepEqual(told(await w.ask("assistant", cellsIn, { document: sheet, part, fromRow: null })), KEPT);
+      // Whether any cell of it holds something, or how far it goes, isn't told either.
+      assert.deepEqual(told(await w.ask("assistant", cellsIn, { document: sheet, part, fromRow: 3 })), KEPT);
+      assert.deepEqual(await cells("ann", 3), [[], undefined]);
 
       const at = "https://www.oaklandca.gov/agenda";
       const captured = async (text: string) => {
