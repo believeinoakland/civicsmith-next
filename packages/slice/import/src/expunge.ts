@@ -193,14 +193,23 @@ function wholeEdition(clearing: Clearing, edition: Edition, writtenOn: C.Written
   clearing.beneath(removeEdition(state.given.writing, tx, id, on, by, hold));
   if (clearing.refused === null) tell(state, tx, ofEdition(edition), "expunged", null);
 }
-/** The documents filed from an edition, or of one it states from any, that the team holds still. */
-function stillFiled(state: ImportState, edition: Edition, material: Sha256Hex | null): readonly InformationId[] {
-  const documents = filedFrom(state.given.held, edition.id, material);
+/** Of documents that were filed, those that the team holds still. */
+function heldStill(state: ImportState, documents: readonly InformationId[]): readonly InformationId[] {
   const still: InformationId[] = [];
   for (let at = 0; at < documents.length; at += 200)
     for (const facts of documentFacts(state.given.capturing, documents.slice(at, at + 200)))
       if (facts !== null && facts.limitedTo === null) still.push(facts.document);
   return still;
+}
+/** What the history keeps of an expunging. `filed` are the documents filed from an edition that went, which nothing
+ *  else tells once it is gone. */
+type SaidGone = { readonly what: string; readonly ground: string; readonly filed?: readonly InformationId[] };
+/** The documents filed from the editions of a number that went, that the team holds still. */
+function leftFiled(state: ImportState, { imported, edition }: Named): readonly InformationId[] {
+  const rows = state.rows(
+    sql`SELECT said FROM ${DONE} WHERE imported = ${imported} AND number = ${edition} AND did = 'expunged' ORDER BY n`,
+  );
+  return heldStill(state, [...new Set(rows.flatMap(({ said }) => json<SaidGone>(said).filed ?? []))]);
 }
 
 // ---- the copies of other packages ----
@@ -220,14 +229,32 @@ function copiedAt(state: ImportState, at: Named, { at: place }: C.ExpungedPlace)
     edition === at.edition ? [{ imported, edition: id }] : [],
   );
 }
-/** Why a hold keeps what is held here from going, before any copy of it does. */
+/** Whether what is named, which others may have copied, is held here still, or why a hold keeps it, before any copy of
+ *  it goes. Of what is gone nothing here is left for a hold to keep, so none keeps it from being finished. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-async function heldBack(state: ImportState, { ground }: ExpungeGround): Answer<true, HoldInPlace | HoldUnknown> {
-  if (ground !== "confidential") return accept(true);
-  const stands = await askHold(state.given.store, { form: "whole" }, (hold) => hold.stands);
-  return stands === false ? accept(true) : refuse(stands === null ? "hold_unknown" : "hold_in_place");
+async function heldNow(
+  state: ImportState,
+  ctx: CallContext,
+  { imported, edition }: Found,
+  ground: ExpungeGround,
+): Answer<"held" | "gone", HoldInPlace | HoldUnknown> {
+  return askHold(state.given.store, { form: "whole" }, (hold): Judged<"held" | "gone", HoldInPlace | HoldUnknown> => {
+    if (edition === null) {
+      // Nothing tells whether words of a publisher are held but their removing, tried on a ground that no hold stops
+      // and undone.
+      const tried = state.transact(ctx, (tx) =>
+        refuse(
+          forgetSaid(state.given.writing, tx, imported.imported, { ground: "unlawful_to_hold" }, ctx.caller, hold) ??
+            "held",
+        ),
+      );
+      if (tried.code === "nothing_said") return accept("gone");
+    }
+    if (ground.ground !== "confidential" || hold.stands === false) return accept("held");
+    return refuse(hold.stands === null ? "hold_unknown" : "hold_in_place");
+  });
 }
-/** Has every package that copied it empty its copies, or answers the first refusal. */
+/** Has every package that copied it empty its copies, or answers the first refusal, by which the whole stops. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 async function emptyCopies(
   state: ImportState,
@@ -243,6 +270,28 @@ async function emptyCopies(
     }
   return accept(true);
 }
+/** Has every package empty its copies of what is gone here, and answers what each left. Stopping would keep nothing, so
+ *  all are asked, though one refuses or throws. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:8ghvb1 — Undetermined is a first-class answer
+async function copiesLeft(
+  state: ImportState,
+  ctx: CallContext,
+  copied: readonly Copied[],
+  ground: ExpungeGround,
+  reason: string,
+): Promise<readonly C.CopiesLeft[]> {
+  const left: C.CopiesLeft[] = [];
+  for (const [name, empty] of state.copied)
+    for (const of of copied)
+      try {
+        const emptied = await empty(ctx, of, ground, reason);
+        if (!emptied.ok) left.push({ package: name, why: emptied.code, items: emptied.items ?? [] });
+      } catch {
+        left.push({ package: name, why: null, items: [] });
+      }
+  return left;
+}
 
 // ---- the acts ----
 
@@ -256,32 +305,34 @@ function givenWith(
   return refused === null ? reasonKept(args.reason) : refuse(refused);
 }
 
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-export async function expungeRun(
-  state: ImportState,
-  ctx: CallContext,
-  args: {
-    readonly at: { readonly imported: string; readonly edition: number | null };
-    readonly what: C.ExpungedPlace;
-    readonly ground: ExpungeGround;
-    readonly reason: string;
-  },
-): Answer<
-  { readonly expunged: C.ExpungedPlace["at"]; readonly stillFiled: readonly InformationId[] },
+type Asked = {
+  readonly at: Named;
+  readonly what: C.ExpungedPlace;
+  readonly ground: ExpungeGround;
+  readonly reason: string;
+};
+type Expunged = {
+  readonly expunged: C.ExpungedPlace["at"];
+  readonly stillFiled: readonly InformationId[];
+  readonly copiesLeft: readonly C.CopiesLeft[];
+};
+type Refusal =
   | "not_a_session"
   | "capability_missing"
   | C.EditionRefused
   | C.NothingThere
   | DemandKindUnlisted
   | Held
-  | C.TextMalformed
-> {
-  type Done = Awaited<ReturnType<typeof expungeRun>>;
-  const { at, what } = args;
+  | C.TextMalformed;
+type Judge = () => Judged<Found & { readonly reason: string }, Refusal>;
+
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export async function expungeRun(state: ImportState, ctx: CallContext, args: Asked): Answer<Expunged, Refusal> {
+  const { at, what, ground } = args;
   const flagged = what.at === "flag" && isSession(ctx) ? flagRow(state, what.flag) : null;
   const isCiting = flagged !== null && (await new Eyes(state, ctx).citing(String(flagged.edition)));
-  const judge = () => {
+  const judge: Judge = () => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
     const found = foundAt(state, ctx, at, what, isCiting);
@@ -289,19 +340,48 @@ export async function expungeRun(
     const given = givenWith(state, ctx, args);
     return given.ok ? accept({ ...found.value, reason: given.value }) : given;
   };
-  const first = judge();
-  const copied = first.ok || first.code === "edition_expunged" ? copiedAt(state, at, what) : [];
-  if (copied.length > 0) {
+  if (what.at !== "edition" && what.at !== "publisher_says") return removed(state, ctx, args, judge);
+  const goneCode = what.at === "edition" ? "edition_expunged" : "nothing_there";
+  // What is held may go, or come in again under another id, while the packages empty their copies: it is then judged
+  // anew, so that nothing goes here that they were not asked of.
+  for (;;) {
+    const first = judge();
+    if (!first.ok && first.code !== "edition_expunged") return first;
     const given = givenWith(state, ctx, args);
     if (!given.ok) return given;
-    const free = await heldBack(state, args.ground);
-    if (!free.ok) return free;
-    const emptied = await emptyCopies(state, ctx, copied, args.ground, given.value);
+    const copied = copiedAt(state, at, what);
+    const now = first.ok ? await heldNow(state, ctx, first.value, ground) : accept("gone" as const);
+    if (!now.ok) return now;
+    if (now.value === "gone") {
+      const left = await copiesLeft(state, ctx, copied, ground, given.value);
+      const stillFiled = leftFiled(state, at);
+      if (left.length + stillFiled.length === 0) return refuse(goneCode);
+      return accept({ expunged: what.at, stillFiled, copiesLeft: left });
+    }
+    const emptied = await emptyCopies(state, ctx, copied, ground, given.value);
     if (!emptied.ok) return emptied;
+    const judgeAsked: Judge = () => {
+      const again = judge();
+      if (!again.ok) return again;
+      const id = again.value.edition?.id ?? null;
+      return copied.some(({ edition }) => edition === id) ? again : refuse(goneCode);
+    };
+    const done = await removed(state, ctx, args, judgeAsked);
+    if (!done.ok && done.code === goneCode) continue;
+    if (!done.ok) return done;
+    // Once more, for a copy made since the first asking.
+    return accept({ ...done.value, copiesLeft: await copiesLeft(state, ctx, copied, ground, given.value) });
   }
-  if (!first.ok) return first;
+}
+/** Removes what is named, judged again, in one transaction, and has what went of its files follow. */
+async function removed(
+  state: ImportState,
+  ctx: CallContext,
+  { what, ground }: Asked,
+  judge: Judge,
+): Answer<Expunged, Refusal> {
   const done = await askHold(state.given.store, { form: "whole" }, (hold) =>
-    state.transact(ctx, (tx): Done => {
+    state.transact(ctx, (tx): Judged<Expunged, Refusal> => {
       const again = judge();
       if (!again.ok) return again;
       const { imported, edition, flag = null, remove, reason } = again.value;
@@ -309,8 +389,9 @@ export async function expungeRun(
       const filed =
         edition === null || (what.at !== "edition" && !isDocument)
           ? []
-          : stillFiled(state, edition, isDocument ? (what.material as Sha256Hex) : null);
-      const clearing = new Clearing(state, tx, ctx.caller, args.ground, hold);
+          : heldStill(state, filedFrom(state.given.held, edition.id, isDocument ? (what.material as Sha256Hex) : null));
+      const answer: Expunged = { expunged: what.at, stillFiled: filed, copiesLeft: [] };
+      const clearing = new Clearing(state, tx, ctx.caller, ground, hold);
       const before = Number(state.row(sql`SELECT max(n) AS last FROM ${DONE}`)?.last ?? 0);
       remove(clearing);
       if (clearing.refused !== null) return refuse(clearing.refused);
@@ -326,19 +407,20 @@ export async function expungeRun(
           moved(tx, edition.id);
           if (since.length === 0) clearing.underHold(ofEdition(edition));
         } else runIn(tx, sql`UPDATE ${DONE} SET act = ${act} WHERE n > ${before} AND edition = ${edition?.id ?? null}`);
-        return accept({ expunged: what.at, stillFiled: filed });
+        return accept(answer);
       }
       const of = edition === null ? { imported: imported.imported, edition: null, number: null } : ofEdition(edition);
-      const said = { what: what.at, ground: args.ground.ground };
+      const said: SaidGone = {
+        what: what.at,
+        ground: ground.ground,
+        ...(what.at === "edition" && filed.length > 0 ? { filed } : {}),
+      };
       keepDone(tx, of, { did: "expunged", by: ctx.caller, at: clearing.at, said, act, flag });
       if (what.at === "acceptance" && edition !== null) moved(tx, edition.id);
       clearing.underHold(of);
-      return accept({ expunged: what.at, stillFiled: filed });
+      return accept(answer);
     }),
   );
-  if (!done.ok) return done;
-  await armImportsHeld(state.given.writing);
-  const emptied = await emptyCopies(state, ctx, copied, args.ground, first.value.reason);
-  // What is gone can't be asked again which documents it left, so they are told here.
-  return emptied.ok ? done : { ...emptied, items: [...(emptied.items ?? []), ...done.value.stillFiled] };
+  if (done.ok) await armImportsHeld(state.given.writing);
+  return done;
 }

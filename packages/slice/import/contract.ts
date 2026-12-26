@@ -312,19 +312,30 @@ export type PublisherWordsCopied = (
 ) => Promise<Outcome<true, HoldInPlace | HoldUnknown, OffendingItems>>;
 /** Takes the handle, a package's name and what empties its copies, and registers it; there is one for each package.
  *  `expungeImported` asks each before it removes an edition whole or what a publisher says of itself, once it has judged
- *  that this may go, and once more after, for a copy made between the two. One that refuses before stops the whole with
- *  its code, and nothing is removed here; one that refuses after has its code answered, what was named being gone, and
- *  after the items it names stand the documents still filed, which the act would have answered. The same act given again
- *  goes on from wherever it stopped: of what is gone already it asks each again, and then answers that it is gone. Of
- *  an edition brought in again after it went, each is asked by the id of every one of its number, those gone too. A
- *  package registered judges by `workNamed`, in the transaction that makes a copy, that what it copies is still held: a
- *  copy made after the last asking would never be emptied. */
+ *  that this may go: the first that refuses stops the whole with its code, and nothing is removed here. It asks each
+ *  once more after, for a copy made between the two, and then all of them, though one refuses or throws, and answers
+ *  what each left (`CopiesLeft`). The same act given again goes on from wherever it stopped, and of what is gone here
+ *  already it asks each again, whatever hold stands on what is held here. Of an edition brought in again after it went,
+ *  each is asked by the id of every one of its number, those gone too. A package registered judges by `workNamed`, in
+ *  the transaction that makes a copy, that what it copies is still held: a copy made after the last asking would never
+ *  be emptied. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export const registerPublisherWordsCopied: (
   importing: Importing,
   name: string,
   empty: PublisherWordsCopied,
 ) => Outcome<true, ImportSlotFilled> = registerPublisherWordsCopiedImpl;
+
+/** Copies of what is gone here that a package did not empty: the package, by the name it registered under; why, a hold
+ *  that keeps them or could not be asked, or `null` where the package failed and what it left isn't known; and the items
+ *  it named. The same act given again asks it once more. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type CopiesLeft = {
+  readonly package: string;
+  readonly why: HoldInPlace | HoldUnknown | null;
+  readonly items: readonly Id<string>[];
+};
 
 // ---- shared by the ops ----
 
@@ -856,8 +867,10 @@ export type NothingThere = "nothing_there";
  *  those that remain are answered, for the member to expunge. Editions beside it stay, and the case's watch. Under a
  *  litigation hold the confidential ground waits and the other three go on. Copies of an edition's words, or of what its
  *  publisher says of itself, that another package made go too, first, and one that a hold keeps stops the whole
- *  (`registerPublisherWordsCopied`). No published edition of this team's changes. Rung: terminal; it can never be
- *  undone. */
+ *  (`registerPublisherWordsCopied`): a refusal says that nothing was removed here by this act. Once it is removed the
+ *  act is answered as done, with the copies left (`copiesLeft`), none for any other place. Given again of an edition or
+ *  of a publisher's words gone already, it answers alike what is left still, or refuses, once nothing is, as what is
+ *  gone. No published edition of this team's changes. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -872,7 +885,11 @@ export const expungeImported: Op<
     readonly ground: ExpungeGround;
     readonly reason: string;
   },
-  { readonly expunged: ExpungedPlace["at"]; readonly stillFiled: readonly InformationId[] },
+  {
+    readonly expunged: ExpungedPlace["at"];
+    readonly stillFiled: readonly InformationId[];
+    readonly copiesLeft: readonly CopiesLeft[];
+  },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
