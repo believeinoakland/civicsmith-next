@@ -338,8 +338,10 @@ export const STANDARDS: LayerRegistration = {
   kinds: [
     kind("standard", {
       unbound: "benchmark",
-      textKeptInTeam: (detail) =>
-        detail !== null && typeof detail === "object" && (detail as { access?: unknown }).access === "reading_room",
+      textKeptInTeam: (detail) => {
+        const { access } = (detail ?? {}) as { readonly access?: unknown };
+        return access === null ? null : access === "reading_room";
+      },
     }),
   ],
   roles: [{ role: "incorporates", from: null, to: ["standard"] }],

@@ -81,10 +81,11 @@ test("a standard's detail is refused with the code naming its fault", () => {
 });
 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-test("a standard's text is kept inside the team when its access is reading room or paywalled", () => {
+// canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
+test("a standard's text is kept inside the team when its access is reading room or paywalled, and nobody knows where it isn't recorded", () => {
   assert.deepEqual(
     ["free", "reading_room", "paywalled", null].map((access) => keptInTeam({ ...good, access })),
-    [false, true, true, false],
+    [false, true, true, null],
   );
   assert.equal(keptInTeam(null), false);
 });

@@ -56,7 +56,7 @@ export const keptUnder = (salt: string, { stood }: Pick<How, "stood">): Sha256He
 
 export class State {
   readonly given: C.CaseChecksStart;
-  /** What `slice/action-dates` and `slice/determinations` give, `null` until each does. */
+  /** What `slice/action-dates` and `slice/success-records` give, `null` until each does. */
   outwardActs: C.OutwardActsForCases | null = null;
   determinations: C.DeterminationsForCases | null = null;
   constructor(given: C.CaseChecksStart) {

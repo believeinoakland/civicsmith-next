@@ -718,6 +718,12 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       if ("standard" in leg)
         for (const material of leg.standard.heldIn)
           held.set(material, (held.get(material) ?? new Set()).add(leg.standard.access));
+    // What a duty rests on may be another standard in the same document, whose access no leg states.
+    const besides = new Set<Material["sha256"]>(
+      legs.flatMap(({ leg }) =>
+        "occurrence" in leg ? leg.occurrence.heldIn : "connection" in leg ? leg.connection.heldIn : [],
+      ),
+    );
     const words = (leg: CaseLeg): readonly (string | null)[] | null =>
       "passages" in leg ? leg.passages.map(({ quoted }) => quoted) : "standard" in leg ? [leg.standard.text] : null;
     return [
@@ -738,7 +744,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...doc.materials
         .filter(({ is, sha256: one, travels }) =>
           travels.as === "passages_only"
-            ? is === "observation" || held.get(one)?.has(travels.access) === false
+            ? is === "observation" || (!besides.has(one) && held.get(one)?.has(travels.access) === false)
             : travels.as === "covered_copy"
               ? is === "observation"
               : (is === "document" || is === "observation") && travels.as.endsWith("_copy"),

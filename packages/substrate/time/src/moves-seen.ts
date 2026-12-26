@@ -12,10 +12,10 @@ import { json } from "./shapes.ts";
 import { NO_SIGHT, runIn, TimeState } from "./state.ts";
 import { MOVED_FOR } from "./tables.ts";
 
-/** Whom a cascade is told to. `by` holds, for each reader it was on something for, the documents they read that by: told
- *  to whoever sees all of one of these, who may be that reader, whatever else they see by now. `basis` is what a date
- *  rested on, where that is not everybody: told as well to whoever it moved for by what they see now, as though they had
- *  seen that then. */
+/** Whom a cascade is told to. `by` holds, for each reader it was on something for, the documents they read that by, but
+ *  for one who read all that another did: told to whoever sees all of one of these, who may be that reader, whatever else
+ *  they see by now. `basis` is what a date rested on, where that is not everybody: told as well to whoever it moved for
+ *  by what they see now, as though they had seen that then. */
 export type Readers = { readonly by: readonly (readonly string[])[]; readonly basis: Basis | null };
 
 export const NOBODY: Readers = { by: [], basis: null };

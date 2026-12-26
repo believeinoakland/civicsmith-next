@@ -151,8 +151,8 @@ import {
   holderOf as holderOfImpl,
   lineKinds as lineKindsImpl,
   lineReader as lineReaderImpl,
-  officeActsMark as officeActsMarkImpl,
   officeReadAs as officeReadAsImpl,
+  officesReadFor as officesReadForImpl,
   overlapKinds as overlapKindsImpl,
   partiesForOf as partiesForImpl,
   partyReader as partyReaderImpl,
@@ -294,12 +294,14 @@ export type RosterEntry = {
  *  opaque here. */
 export type TableKey = Sha256Hex;
 
-/** Why a source did not read a roster table it holds for the units: its vintage does not settle whether it is valid
- *  on the date. */
-export type RosterNotReadCode = "vintage_undetermined";
+/** Why a source did not read a roster table: it holds it for the units, and its vintage does not settle whether it is valid
+ *  on the date; or it lies in a text that only members may read, and the call is no member's: this is said of every such
+ *  table, whether or not it names the units on the date, which would be to tell what it says. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type RosterNotReadCode = "vintage_undetermined" | "members_only";
 
 /** One roster's answer: the table it is read from (by its key), its entries, whether more were held, and the level
- *  searched; or, for a table the source holds for the units and did not read, `notRead` with why, and no entries. */
+ *  searched; or, for a table the source did not read, `notRead` with why, and no entries. */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export type RosterAnswer = {
   readonly table: TableKey;
@@ -310,7 +312,7 @@ export type RosterAnswer = {
 };
 
 /** A source of rosters: takes the call's context and what is asked, and answers each roster it holds for the units,
- *  or refuses with its owner's code. */
+ *  and each it may not say that of (`RosterNotReadCode`), or refuses with its owner's code. */
 export type RosterSource = (ctx: CallContext, ask: RosterAsk) => Outcome<readonly RosterAnswer[], ForeignCode>;
 
 /** Another source holds that name, or the name is not lower-case words joined by underscores. */
@@ -937,15 +939,14 @@ export const correctOffice: Op<
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officeReadAs: (organisations: Organisations, office: EntityId) => EntityId = officeReadAsImpl;
 
-/** Takes the handle and an office, and answers at once a mark of the acts by which `officeReadAs` reads it, opaque:
- *  another once an act was kept on it or on an office its corrections lead to, and the same while none was; one that
- *  leaves an office as it was is not kept. It is never again one it was before, so an office corrected and confirmed
- *  again between two looks is told too. For an id with no act it is a mark like any other, and in a team's copy put
- *  back it is the same. By it a package above that rests on how an office is read knows that this may have changed.
- *  Internal: it applies no sight, and is told to nobody. */
-// canon:4v8k5m — A held check is void as soon as anything it covered changes
+/** Takes the handle and an office, and answers at once every office that was read in its place, in order: itself first,
+ *  and last the one `officeReadAs` gives now. There is an entry only where an act made it read as another: confirming
+ *  one that wasn't corrected adds none, correcting one and confirming it again adds two, and correcting the one it leads
+ *  to adds one. So the list only grows, and in a team's copy put back it is the same: a package above that keeps how
+ *  long it was knows how often that changed since. Internal: it applies no sight, and is told to nobody. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
-export const officeActsMark: (organisations: Organisations, office: EntityId) => string = officeActsMarkImpl;
+export const officesReadFor: (organisations: Organisations, office: EntityId) => readonly EntityId[] =
+  officesReadForImpl;
 
 // ---- reads of lines and structure ----
 

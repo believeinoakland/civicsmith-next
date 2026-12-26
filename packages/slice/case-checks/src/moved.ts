@@ -16,6 +16,7 @@ import { tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { FORESEEN_VOIDS } from "./checked.ts";
 import { counselIn, type Found, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
+import { derivedMark } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
@@ -347,6 +348,10 @@ function slotsMoved(looking: Looking, state: State, { pins, draft }: Looked, fro
     case: pins.case as Id<"CASE"> | null,
     findings: pins.findings.flatMap(({ question, role }) => (role === null ? [] : [question as QuestionId])),
   };
+  const words = [
+    ...pins.causes.map((determination) => ({ determination: determination as Id<string> })),
+    ...pins.carried.map((carried) => ({ carried })),
+  ];
   const told = (was: string | null, moved: (after: string | null) => C.SlotMoved, onMove: () => void) => {
     const one = slotMoved(() => moved(was));
     if (one === null || was === null) looking.untold = true;
@@ -364,7 +369,7 @@ function slotsMoved(looking: Looking, state: State, { pins, draft }: Looked, fro
     ),
     determinations: told(
       from.determinations,
-      (was) => state.determinations?.movedAfter(project, asked, was) ?? null,
+      (was) => state.determinations?.movedAfter(project, { ...asked, words }, was) ?? null,
       () => looking.move("determination_misstated", "determination_changed"),
     ),
   };
@@ -428,6 +433,11 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     const now = looking.ask(() => standingMark(given.analysis, calculation as Id<"CALC">), null);
     if (!markStands(looking, after, `calculation ${calculation}`, mark, now))
       looking.move("calculation_misstated", "calculation_changed", { calculation: calculation as Id<"CALC"> });
+  }
+  for (const { question, leg, target, mark } of pins.derived) {
+    const now = looking.ask(() => derivedMark(state, target), null);
+    if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
+      looking.moveOf("finding_moved", "finding_moved", question);
   }
   const ties = looking.ask(() => tiesMark(given.organisations, project), null);
   if (ties !== null && ties !== pins.ties) looking.move("tie_undisclosed", "check_fails");

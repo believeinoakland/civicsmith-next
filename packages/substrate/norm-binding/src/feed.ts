@@ -1,12 +1,12 @@
 // The feed of what was done to adoptions, impositions and benchmark declarations: a row told in the transaction of each
 // act, at a position of its own, and read back in order. It tells ids alone and applies no sight; a fact's kind is read
-// from it by the fact's id, and how the fact stands never is.
+// from it by the fact's id, its body from the row that keeps it, and how the fact stands from neither.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { canonical, json, text } from "./shapes.ts";
 import { appendRow, BindingState, runIn } from "./state.ts";
-import { CHANGE } from "./tables.ts";
+import { CHANGE, TABLE_OF } from "./tables.ts";
 
 /** What a fact held here is. */
 export type FactKind = C.BindingChanged["is"];
@@ -41,6 +41,13 @@ export function factKind(state: BindingState, id: string): FactKind | null {
   return told === undefined ? null : (text(told.fact_kind) as FactKind);
 }
 
+/** The body a fact is about, by the row that is kept, a withdrawn one's too. */
+function bodyOf(state: BindingState, is: FactKind, fact: string): C.BindingChanged["body"] {
+  const [row] = state.rows(sql`SELECT body FROM ${TABLE_OF[is]} WHERE id = ${fact}`);
+  if (row === undefined) throw new TypeError("norm-binding: a fact was told of that is kept nowhere");
+  return text(row.body) as C.BindingChanged["body"];
+}
+
 /** The most changes one read answers. */
 const CHANGES_MAX = 500;
 
@@ -54,15 +61,17 @@ export function bindingsChangedAfter(
   if (!(most >= 1)) return { changes: [], next: after };
   const changes = state
     .rows(sql`SELECT * FROM ${CHANGE} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${most}`)
-    .map(
-      (row): C.BindingChanged => ({
+    .map((row): C.BindingChanged => {
+      const [fact, is] = [text(row.subject) as C.BindingFactId, text(row.fact_kind) as FactKind];
+      return {
         position: Number(row.position) as C.BindingPosition,
         at: text(row.at) as C.BindingChanged["at"],
-        fact: text(row.subject) as C.BindingFactId,
-        is: text(row.fact_kind) as FactKind,
+        fact,
+        is,
         norms: json(row.norms),
+        body: bodyOf(state, is, fact),
         did: text(row.did) as C.BindingChanged["did"],
-      }),
-    );
+      };
+    });
   return { changes, next: changes.at(-1)?.position ?? after };
 }

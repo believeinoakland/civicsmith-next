@@ -82,7 +82,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
-import type { Axis, Bar, FrozenStrength } from "@civicsmith/slice-basis";
+import type { Axis, Bar, FrozenStrength, LegTarget } from "@civicsmith/slice-basis";
 import type { Bias, DebtStands } from "@civicsmith/slice-bias";
 import type {
   CaseDetermination,
@@ -387,6 +387,14 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  `unmade` says that the check could not be made and found nothing: then it has no place, and whether the case would pass
  *  it is undetermined; and `not_publishable` has no `why`.
  *
+ *  A person is named by any name the record holds of them, in every place where the team's own words stand, what it says
+ *  of a document among them, compared as the record compares names: without case, spacing and punctuation, but with its
+ *  accents, so "Jose" isn't found where the record holds "José" alone. It counts where it is written as the record writes
+ *  it: each word that begins there with a capital does in the case too, or, of a name kept all in capitals, the last. In
+ *  a script that has capitals, words with none among them never count, though the record writes the name so. One of two
+ *  to twelve words that doesn't count is told in a notice (`name_in_small_letters`), and one word in small letters, which
+ *  may be any word, in none. A name that may mean several people is borne out where the case has a basis for one.
+ *
  *  In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis
  *  (`person_without_basis`). */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
@@ -512,10 +520,13 @@ export type Wanted =
    *  in the draft. Another owner who may see it can prepare the case. */
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   | { readonly want: "in_your_sight"; readonly entry: EntryKey }
-  /** Nobody has said what would overturn a finding of the case, nor accepted that nothing was named. */
+  /** The record doesn't hold what would overturn a finding of the case, nor that anyone accepted that nothing was named:
+   *  nobody said either, or what was said was removed for good. */
   | { readonly want: "falsifier_stated"; readonly finding: QuestionId }
-  /** What a leg quotes can't be shown beside what is covered in its document: it cites a whole paragraph, or another
-   *  passage. */
+  /** A leg can't stand in the case as it cites its thing: what it quotes can't be shown beside what is covered in its
+   *  document, and it cites a whole paragraph, or another passage; or it rests on a connection or an occurrence that the
+   *  record derives no more, or a connection that it doesn't derive as of the day the leg names, and cites it as it stands
+   *  now, or does without. */
   | { readonly want: "cited_again"; readonly finding: QuestionId; readonly leg: number }
   /** A calculation can't be stated until a member acts: nobody has had its workbook recomputed, or its file couldn't be
    *  read then; the workbook can't travel whole; no cell of it gives a result; or it comes to something else now, and
@@ -618,8 +629,8 @@ export type MovedCause =
  *    `acknowledged` (what owners acknowledged here).
  *  - `pinned`: by the act, the copy or the mark its owner gives of how a thing stands, compared with the one the case
  *    was composed from, so that one undone is seen too: a photo's marks and a document's copy, a calculation with its
- *    checks, whether what it was given still reads the same, a tie disclosed to the project, and which legs share an
- *    origin.
+ *    checks, whether what it was given still reads the same, a tie disclosed to the project, which legs share an
+ *    origin, and a connection or an occurrence that a leg rests on.
  *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
  *    change: a stake, the counsel mark, a withdrawal that waits, what the published record would refuse
  *    (`foreseeEdition` of `slice/publication`), whether the words of a comment it carries or a reader's name were
@@ -681,7 +692,7 @@ type EachOnce<T extends CheckTable> = {
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const CHECKED: EachOnce<{
   readonly counsel_matter: CheckedLine<[], ["counsel_matter"], ["now"]>;
-  readonly finding_moved: CheckedLine<[], ["finding_moved", "bar_changed"], ["stances", "questions"]>;
+  readonly finding_moved: CheckedLine<[], ["finding_moved", "bar_changed"], ["stances", "questions", "pinned"]>;
   readonly contradiction_undisclosed: CheckedLine<
     ["conflict_acknowledged"],
     ["conflict_moved"],
@@ -875,6 +886,11 @@ export type CaseNotice =
   /** A row of a register holds what may be a person's name. */
   // canon:0pq0q9 — The check covers every place a case names someone
   | { readonly notice: "names_in_a_row"; readonly document: Id<string>; readonly names: readonly string[] }
+  /** Two to twelve words that may be the name of a person the record knows, and don't count as naming them (`CaseFault`),
+   *  as "may grant" of May Grant, or any in small letters alone; where first. The case names them nowhere else, and gives
+   *  no basis for them; whether it means them is the owner's to judge. */
+  // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+  | ({ readonly notice: "name_in_small_letters"; readonly name: string } & FaultPlace)
   /** Something was left out of the case because it would tell the hour (`leaveOutOfCase` of `slice/case-evidence`). */
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   | { readonly notice: "left_out"; readonly document: Id<string>; readonly what: LeavesOut }
@@ -910,7 +926,8 @@ export type CaseNotice =
       readonly acknowledged: Acknowledged;
     }
   /** Conflicts were looked for in what the case's own findings rest on, one level deep (`conflictsToDisclose` of
-   *  `slice/contradiction`), and not in what these findings beneath them rest on. */
+   *  `slice/contradiction`), and not in what these findings beneath them rest on. One that the owner may not see isn't
+   *  among them. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   | { readonly notice: "conflicts_not_looked_for"; readonly findings: readonly QuestionId[] }
   /** One side of a conflict that bore on a finding was found wrong, and it is the finding's own. */
@@ -1231,7 +1248,7 @@ export const caseWasPublished: (
   pins: CasePins,
 ) => void = caseWasPublishedImpl;
 
-/** Takes the handle and a project, tells `slice/determinations` of every outcome of a published edition it hasn't been
+/** Takes the handle and a project, tells `slice/success-records` of every outcome of a published edition it hasn't been
  *  told of (`published` of `DeterminationsForCases`), and returns whether none is left. `slice/case-preparation` calls
  *  it right after the commit that closed the case, and its consumer again until none is left. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -1315,7 +1332,7 @@ export const acknowledgedAfter: (
 
 // ---- the slots higher packages fill ----
 
-// `slice/action-dates` fills the first of these and `slice/determinations` the second. Until each has, no case is
+// `slice/action-dates` fills the first of these and `slice/success-records` the second. Until each has, no case is
 // prepared: the parts it would give can't be read, and are wanted as such.
 
 /** What `slice/action-dates` says of a project's outward acts for its case: each act the case's record of actions is to
@@ -1388,6 +1405,7 @@ export type StatedInCase = {
   readonly credit: (member: Actor) => Credit;
   readonly moment: (at: Instant) => CaseMoment;
 };
+type DeterminedNamed = { readonly determination: Id<string> } | { readonly carried: string };
 /** What the package that keeps determinations gives a case.
  *  - `read` takes the call's context, a project, the case being made, `null` for one with no edition yet, its findings
  *    and how the case states things, and answers in the case document's own form: every determination of the project
@@ -1401,15 +1419,19 @@ export type StatedInCase = {
  *    and it stays carried until an edition states it. It answers `null` where it cannot be read, and says in `unseen`
  *    whether it left out any that the call may not see, which is wanted of the owner as any part out of their sight is.
  *    It is a promise, since what it states of another team's finding is one.
- *  - `sees` answers at once whether a call, or, for `null`, a reader outside the team, may be told of each
- *    determination, or outcome by the act that carried it, with all that it rests on.
+ *  - `sees` answers at once whether a call may be told of each determination, or outcome by the act that carried it,
+ *    with all that it rests on; and `restsOn`, what that is, whoever may see it: each document, and anything else as a
+ *    leg names it, and `removed` where words of it, or of what it rests on, were removed for good; `null` where not all
+ *    can be told. By that the composer judges whether a reader outside may be, who is told of nothing whose words were
+ *    removed, since a sentence may repeat them; a copy that states it without them stands.
  *  - `published` takes a project, outcomes it gave as stated and the edition that states them, after which they wait
- *    for none. It is called once the closing of the case is committed, since `slice/determinations` lives in another
+ *    for none. It is called once the closing of the case is committed, since `slice/success-records` lives in another
  *    scope, and again until it returned. A second call changes nothing.
  *  - `movedAfter` tells, after a position of its own, whether anything `read` would give of a case has changed, though
  *    it was changed back, and the position to ask from next; `null` where that can't be told, when no case is told as
  *    held. One that waits (`waiting`) isn't told, nor an outcome that does, since a case that states nothing of it is
- *    not changed by it; it is told once it waits no more. It goes by its own record alone and never asks how a prepared
+ *    not changed by it; it is told once it waits no more. `words` names each determination the case states with its
+ *    cause, and each outcome it states, none while it is being composed: `expunged` is of those words. It goes by its own record alone and never asks how a prepared
  *    case stands: two held cases would else ask each other without end. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
@@ -1435,21 +1457,32 @@ export type DeterminationsForCases = {
     readonly drafted: readonly MachineDraft[];
     readonly unseen: boolean;
   } | null>;
-  readonly sees: (
-    ctx: CallContext | null,
+  readonly sees: (ctx: CallContext, project: Id<string>, named: readonly DeterminedNamed[]) => readonly boolean[];
+  readonly restsOn: (
     project: Id<string>,
-    named: readonly ({ readonly determination: Id<string> } | { readonly carried: string })[],
-  ) => readonly boolean[];
+    named: readonly DeterminedNamed[],
+  ) => readonly (
+    | readonly (
+        | { readonly document: Id<string> }
+        | { readonly removed: true }
+        | Exclude<LegTarget, { kind: "content" }>
+      )[]
+    | null
+  )[];
   readonly published: (project: Id<string>, carried: readonly string[], as: EditionRef) => void;
   readonly movedAfter: (
     project: Id<string>,
-    of: { readonly case: Id<"CASE"> | null; readonly findings: readonly QuestionId[] },
+    of: {
+      readonly case: Id<"CASE"> | null;
+      readonly findings: readonly QuestionId[];
+      readonly words: readonly DeterminedNamed[];
+    },
     after: string | null,
   ) => SlotMoved;
 };
 /** What determinations give is already registered. */
 export type DeterminationsRegistered = "determinations_registered";
-/** Takes the handle and what `slice/determinations` gives, and registers it; there is one. Until it is, what the team
+/** Takes the handle and what `slice/success-records` gives, and registers it; there is one. Until it is, what the team
  *  determined cannot be read, so no case is prepared: one that left a determination out in silence might not be
  *  whole. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently

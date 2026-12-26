@@ -140,6 +140,10 @@ export function testClock(start = Date.UTC(2026, 11, 21, 17, 30, 0, 250)): TestC
 export const DAY = 86_400_000;
 const T = "TEST";
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
+/** Another project, by its number under 100, which nobody here is in. */
+export const otherProject = (number: number): Id<string> =>
+  `PRJ-2026-01${String(number).padStart(2, "0")}` as Id<string>;
+const isProject = (id: string): boolean => id === PROJECT_A || id.startsWith("PRJ-2026-01");
 
 /** A made-up town: its zone, a weekend, a counterparty with hours, two holiday entries, a deadline counted in calendar
  *  days and one in business days, and a body's recurrence. */
@@ -327,7 +331,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
-  value(registerProjectReader(record, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  value(registerProjectReader(record, (project) => (isProject(project) ? { owners: [actor("ada")] } : null)));
   const outOfUse = new Set<string>();
   const passages: World["passages"] = new Map();
   value(
@@ -520,9 +524,13 @@ export function documentText(type: string, references: readonly JsonValue[]): st
   );
 }
 
-/** A captured document held in the corpus with its captured bytes, restricted to project A where asked, citing the ids
- *  given; answers its id. */
-export function document(w: World, restricted = false, cites: readonly string[] = []): string {
+/** A captured document held in the corpus with its captured bytes, restricted to project A where asked, or to the projects
+ *  named, citing the ids given; answers its id. */
+export function document(
+  w: World,
+  restricted: boolean | readonly Id<string>[] = false,
+  cites: readonly string[] = [],
+): string {
   let made: string | null = null;
   value(
     transact(
@@ -534,7 +542,7 @@ export function document(w: World, restricted = false, cites: readonly string[] 
             create: "document" as ObjectTypeName,
             year: 2026,
             slug: null,
-            ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
+            ...(restricted ? { restrictedTo: restricted === true ? [PROJECT_A] : restricted } : {}),
           },
           writer: { writer: "authored" },
           files: [

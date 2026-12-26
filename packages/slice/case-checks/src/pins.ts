@@ -2,6 +2,7 @@
 // feed's position, the act or the mark by which it stood, or how it stood; and never what it says. It holds no words,
 // no name and no source. Only this package reads it.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { LegTarget } from "@civicsmith/slice-basis";
 import type * as C from "../contract.ts";
 import type { Heads } from "./feeds.ts";
 import { asJson, isObject } from "./values.ts";
@@ -71,6 +72,14 @@ export type Pins = {
     readonly mark: string | null;
     readonly stale: boolean;
   }[];
+  /** Each connection and each occurrence that a leg names, with the mark by which it stood (`derivedMark`), `null` where
+   *  that couldn't be told. */
+  readonly derived: readonly {
+    readonly question: string;
+    readonly leg: number;
+    readonly target: Extract<LegTarget, { readonly kind: "derived_connection" | "occurrence" }>;
+    readonly mark: Sha256Hex | null;
+  }[];
   /** Each standard it states, and each that makes one of them bind. */
   readonly norms: readonly string[];
   /** The bias sets it states, in force or not. */
@@ -103,6 +112,8 @@ export type Pins = {
   readonly grants: readonly string[];
   readonly acts: readonly string[];
   readonly determinations: readonly string[];
+  /** Those of them it states with their cause, whose words may be removed. */
+  readonly causes: readonly string[];
   readonly carried: readonly string[];
   /** What the case leaves out, which its owners alone are told (`CaseNotice`): how many events of its timeline; the
    *  determinations that read undetermined, the outcomes that hold no more, and what waits for a publication, each only

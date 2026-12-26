@@ -21,6 +21,8 @@ export type SlotsRead = Readonly<
   /** The acts and the determinations stated, and the outcomes carried, by their ids. */
   readonly acts: readonly string[];
   readonly stated: readonly string[];
+  /** The determinations stated with their cause. */
+  readonly causes: readonly string[];
   readonly carried: readonly string[];
   /** What the second slot left out: what reads undetermined, what holds no more, and what waits. It gives only what
    *  the call may see, and none of it keeps the case from being stated, so it is wanted of nobody: the owner who
@@ -62,6 +64,10 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
     outcomes: read?.outcomes ?? null,
     acts: acts?.acts.map(({ action }) => action) ?? [],
     stated: read?.determinations.map(({ determination }) => determination) ?? [],
+    causes:
+      read?.determinations.flatMap(({ determination, cause }) =>
+        cause === "not_established" ? [] : [determination],
+      ) ?? [],
     carried: read?.carried ?? [],
     leftOut: { undetermined: read?.undetermined ?? [], ended: read?.ended ?? [], waiting: read?.waiting ?? [] },
   };

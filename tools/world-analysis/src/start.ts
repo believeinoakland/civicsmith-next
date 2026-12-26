@@ -98,6 +98,8 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
       position,
       fence,
       captures,
+      // No text of these worlds is kept inside the team.
+      keptFrom: () => () => null,
       clock,
     }),
   );

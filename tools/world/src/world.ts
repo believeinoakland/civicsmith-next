@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { keepTime, START, timeless } from "@civicsmith/clock";
 import { combine, get } from "@civicsmith/found-jurisdictions";
+import type { KeptTexts } from "@civicsmith/intake-text";
 import type * as Authority from "@civicsmith/kernel-authority";
 import type { Id, Instant, JsonValue, Outcome, TeamSlug } from "@civicsmith/kernel-grammar";
 import {
@@ -225,6 +226,9 @@ export function starter<T>(name: string, make: (w: World) => T): (w: World) => T
     return value;
   };
 }
+
+/** Which texts are kept inside the team: none, until norms are started and say so. */
+export const keptOf = starter("the kept texts", (): { texts: KeptTexts } => ({ texts: () => null }));
 
 function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
   const clock = keepTime(START);

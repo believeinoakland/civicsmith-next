@@ -1768,6 +1768,18 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **901** [The order of work follows a project's amounts and connections by their feeds](rulings/901.md). 26 December, a session, under Bob's delegation
 - **902** [The duties adopted from a contract's clauses stay too, once the team's copy of it is expunged](rulings/902.md). 26 December, Bob
 - **903** [Whom a moved day is told to is kept with the move](rulings/903.md). 26 December, a session, under Bob's delegation
+- **904** [Whether a conclusion is a finding against an office is asked as it is written](rulings/904.md). 26 December, Bob
+- **905** [A removed document's passage goes from the team's own copy of a letter already sent too](rulings/905.md). 26 December, Bob
+- **906** [The words of a standard kept inside the team are withheld by where they stand, by one rule](rulings/906.md). 26 December, a session, under Bob's delegation
+- **907** [A request for records goes by the law of the body that is asked](rulings/907.md). 26 December, a session, under Bob's delegation
+- **908** [A document that only a void case rests on can be limited at once](rulings/908.md). 26 December, a session, under Bob's delegation
+- **909** [Digits beside any word that can mean a telephone are a number, whatever else the word means](rulings/909.md). 26 December, a session, under Bob's delegation
+- **910** [What a case is given of the team's determinations, and how a held case learns that one reads otherwise](rulings/910.md). 26 December, a session, under Bob's delegation
+- **911** [A place in a paid standard that was named by mistake stays closed to the assistant where the correction was missed](rulings/911.md). 26 December, Bob
+- **912** [The build cache is given up only for failures, not for late answers](rulings/912.md). 26 December, a session, under Bob's delegation
+- **913** [A records request's deadline is counted by the rules of the body asked, and gives two days where its start isn't known](rulings/913.md). 26 December, a session, under Bob's delegation
+- **914** [Every read that quotes a document asks `keptFrom` by where its words stand](rulings/914.md). 26 December, a session, under Bob's delegation
+- **915** [Whether an event's day moved is judged for each reader there can be, not for each set of limits](rulings/915.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

@@ -7257,6 +7257,8 @@ export const SCREEN_WORDS = {
   "screen.standard.copy-needed": { en: "Say what copy you have. If you can't tell, choose Undetermined." },
   "screen.standard.copy-says": { en: "What the copy says of itself:" },
   "screen.standard.copy-untold": { en: "because it can't be told what copy of it your team has" },
+  "screen.standard.corrected-by": { en: "Corrected by" },
+  "screen.standard.corrects": { en: "Corrects" },
   "screen.standard.criteria": { en: "Does the provision say by what they decide?" },
   "screen.standard.criteria-cited": { en: "Yes, in the words quoted" },
   "screen.standard.criteria-needed": { en: "Say whether the provision says by what they decide." },
@@ -7287,6 +7289,8 @@ export const SCREEN_WORDS = {
     en: "because its source states no end, and nobody has recorded a day it was still in force",
   },
   "screen.standard.event-undated": { en: "because the day of the event that sets its dates isn't known" },
+  "screen.standard.followed-by": { en: "Followed by" },
+  "screen.standard.follows": { en: "Follows" },
   "screen.standard.form": { en: "What kind of decision is it?" },
   "screen.standard.form-needed": { en: "Say whether it is a decision, an order or a ruling." },
   "screen.standard.from": { en: "in force from" },
@@ -7421,6 +7425,16 @@ export const SCREEN_WORDS = {
   "screen.standard.versions-unread": { en: "Whether there are other versions could not be read just now." },
   "screen.standard.versions-untold": {
     en: "Which other entries are versions of it can't be told from how it is cited.",
+  },
+  "screen.standard.which": { en: "What is this entry?" },
+  "screen.standard.which-correction": {
+    en: "A correction: the earlier entry was mistaken. The place it named is opened to the assistant, unless this entry or another keeps it with your members.",
+  },
+  "screen.standard.which-later": {
+    en: "A later edition, or a newer copy. The earlier text stays with your members.",
+  },
+  "screen.standard.which-needed": {
+    en: "Say whether this entry corrects the earlier one, or is a later edition or a newer copy.",
   },
   "screen.standard.whom": { en: "Whom it binds, and until when" },
   "screen.standard.whom-none": { en: "Nothing recorded here says whom it binds." },

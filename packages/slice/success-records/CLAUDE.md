@@ -1,6 +1,6 @@
 # `slice/success-records`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/six-determinations-contracts.md`, with `fg-determinations-papers.md` and `six-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/determinations.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/six-determinations-contracts.md`, with `fg-determinations-papers.md` and `six-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/determinations.md`.
 
 ## Keys this package implements
 
@@ -31,6 +31,22 @@ Six rules a change must keep.
 
 Export classes: every success record and every outcome carried, with what became of it, is exported, marked with its project; the feeds' positions, never.
 
+## How it is built
+
+What goes through states, and which one place answers each fact, stand in two tables in the head of `src/state.ts`; the states of an outcome carried stand once as data, in `OUTCOME_MOVES` there.
+
+- **Two contexts, never mixed:** the call's, for what is shown; `whole`, for what is so and is shown to nobody. `Showing` (`src/eyes.ts`) alone says what a call may be told of, and remembers that something is withheld.
+- **An act judges once, in its transaction.** Before it, only what must be waited for is taken: pieces through `cite` (`piecesTaken`), and what questions rest on (`ownActsOf`). What was gathered is judged again at once (`showsOtherwise`), which reads anew each question's answer, each piece and whose acts they are; an answer that changed meanwhile reads as untold, never as shown.
+- **What a question rests on** is its supporting legs, but for a hunch and one on a thing that shows nothing now; through every question under it, and through the question of a published finding, each by the project's own answer where it has one. A calculation shows what the documents behind its inputs show (`gradeFactsOf`), and is untold where those are not all of them and all of those told are the team's own.
+- **A success's document is written from the tables,** never the other way (`src/bundles.ts`), so its words stand there and in `words`, and nowhere else. Whoever takes a text out of `words` calls `renewBundle` and expunges every earlier version. The check `success_from_its_acts` holds the document to the tables.
+- **A row goes with the bundle whose act wrote it,** in a purge and before a hold: what is said of a success with the success, an outcome carried with its project.
+- **Places in the feeds are made of the clock** (`placeAfter`), so they go on past the last one given in a copy put back, where the feeds are not.
+
+- **What a case is given** is answered at once (`Answering`, `src/for-cases.ts`): it says what it lacks, which is then waited for, and is answered anew. Left out of the case is what reads undetermined or holds no more, by its id; what waits for a held case; and what the call may not see whole, or reads otherwise than the whole record does, as `unseen` alone. What can't be told makes the whole answer `null`.
+- **The case's own words for a code** stand in `src/said.ts`. No words of a document are said, whether the case carries it or not: this package is told neither which passages a finding relies on nor what a copy covers. It is said that what shows a thing shows it, and where the case doesn't carry that. A cause is stated only where the case carries something that shows it.
+- **What a reader outside may be told** isn't judged here: `restsOn` answers what each determination and outcome rests on (`src/rests.ts`), what says when each norm was in force among it, and that words were removed for good; `slice/case-checks` judges that as it judges any other cite. Whether a call may be told of one is `isReadWhole` (`src/stating.ts`), by which what a case is given is judged too.
+- **What moved** (`src/moved.ts`) is told by a mark of how everything stands now, with `DeterminationMark` of each determination a case may state, and by four feeds: the one here, and those of determinations, questions and the project's stances. Its head has the table. Which words a case states it says itself (`words`), so an expunging of them is told however what they are of stands by then. What can't be told is `null`, never a mark: a mark that changed voids a held case for good. Nothing there may ask what could ask how a prepared case stands.
+
 ## Dependencies
 
-`slice/determinations`; `slice/case-checks`, `find`, `public-docket` (types); `slice/content`, `inquiry`, `project-stances`, `publication`, `question-reading`; `substrate/entities`, `norm-binding`, `norms`, `time`; `found/civil-time`, `intake/file-safety`, `kernel/work` (types); `kernel/authority`, `grammar`, `ops`, `record`, `store`. No third-party dependency.
+`slice/determinations`; `slice/case-checks`, `case-document`, `find`, `public-docket` (types); `slice/content`, `import`, `inquiry`, `project-stances`, `publication`, `question-reading`; `substrate/analysis`, `entities`, `norm-binding`, `norms`, `time`; `found/civil-time`, `intake/file-safety`, `kernel/work` (types); `kernel/authority`, `grammar`, `ops`, `provenance` (what begins with a web address), `record`, `store`. No third-party dependency.

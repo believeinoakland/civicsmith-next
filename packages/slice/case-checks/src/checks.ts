@@ -86,6 +86,24 @@ const bindingOf = (leg: Leg): unknown => {
   const because = "because" in binding ? String(binding.because).replace(/^as of \d{4}-\d\d-\d\d, /, "") : null;
   return { ...leg.standard, binding: { ...binding, because } };
 };
+/** What a leg states of a thing the record derives. How the member who asserted it is named is another check's. */
+const derivedIn = (leg: Leg): unknown => {
+  if ("occurrence" in leg) return leg.occurrence;
+  return "connection" in leg ? { ...leg.connection, asserted: leg.connection.asserted.says } : null;
+};
+/** Each leg on a thing the record derives that stands by another mark now, where what the case states of it reads the
+ *  same: that voids the case as well, and is told once. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+function derivedMoved(judging: Judging, kept: Pins): readonly Found[] {
+  const keyOf = (one: Pins["derived"][number]) => JSON.stringify([findingKey(one.question), one.leg]);
+  const told = new Set(legsDiffering(judging, derivedIn).map(({ finding, leg }) => JSON.stringify([finding, leg])));
+  const marks = new Map(judging.now.pins.derived.map((one) => [keyOf(one), one.mark]));
+  return kept.derived.flatMap((one) => {
+    const [was, is] = [one.mark, marks.get(keyOf(one)) ?? null];
+    const isSame = was === null || is === null || was === is || told.has(keyOf(one));
+    return isSame ? [] : [{ finding: findingKey(one.question), leg: one.leg }];
+  });
+}
 const wordsOf = (sentences: CaseDocument["account"]): string => sentences.map(({ text }) => text.trim()).join("\n");
 const publicAlready = (state: State, question: string): boolean =>
   editionsOfFinding(state.given.publication, question as Id<"INQ">, null, null, 1).items.length > 0;
@@ -193,7 +211,8 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
       const isWorth = role !== null && strength !== undefined && !same(strength, worth.get(key));
       return isOther || isWorth ? [{ finding: key }] : [];
     });
-    return [...unconcluded, ...moved, ...(differs(judging, "bar") ? [{}] : [])];
+    const legs = [...legsDiffering(judging, derivedIn), ...derivedMoved(judging, kept)];
+    return [...unconcluded, ...moved, ...legs, ...(differs(judging, "bar") ? [{}] : [])];
   },
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   contradiction_undisclosed: ({ now, kept }) => {
@@ -283,7 +302,20 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     const isSame = kept.ties === tiesMark(state.given.organisations, project);
     return isSame && (!isOwn || kept.declared === now.pins.declared) ? [] : [{}];
   },
-  standard_misstated: (judging) => legsDiffering(judging, bindingOf),
+  // What a duty rests on may be a standard that no leg names, and then how its document travels is all that is said of it.
+  standard_misstated: (judging) => {
+    const { document, now, kept } = judging;
+    const legs = legsDiffering(judging, bindingOf);
+    // A leg that can't be stated now says nothing of the standards behind it.
+    if (kept === null || now.undrawn.has("chain") || now.undrawn.has("materials")) return legs;
+    const passages = ({ travels }: CaseDocument["materials"][number]) =>
+      travels.as === "passages_only" ? travels : null;
+    const travelling = document.materials.flatMap((one) => {
+      const other = now.document.materials.find((read) => read.document === one.document);
+      return other === undefined || same(passages(one), passages(other)) ? [] : [{ material: one.sha256 }];
+    });
+    return [...legs, ...travelling];
+  },
   stake_misstated: (judging) => (differs(judging, "stakes") ? [{}] : []),
   extract_misstated: ({ document, now, kept }) => {
     if (kept === null || now.undrawn.has("materials")) return [];

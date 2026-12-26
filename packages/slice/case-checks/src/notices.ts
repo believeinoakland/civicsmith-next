@@ -5,7 +5,7 @@ import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { type CaseDay, dayOf, type Travels } from "@civicsmith/slice-case-facts";
 import { recordsNamed } from "@civicsmith/slice-case-judging";
 import { MARKED_MAX, tensionsOn } from "@civicsmith/slice-contradiction";
-import type { QuestionId } from "@civicsmith/slice-inquiry";
+import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { weeksToOpen } from "@civicsmith/slice-network";
 import { type LookAgain, stanceOf } from "@civicsmith/slice-project-stances";
 import { editionAsSigned, removedFrom, whereStands } from "@civicsmith/slice-publication";
@@ -13,7 +13,9 @@ import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
 import type { Composition } from "./compose.ts";
 import type { Stated } from "./making.ts";
+import { smallNames } from "./persons.ts";
 import { acknowledgedAct } from "./standing.ts";
+import { NOWHERE } from "./texts.ts";
 import { orElse } from "./values.ts";
 
 type Of<N extends C.CaseNotice["notice"]> = Extract<C.CaseNotice, { readonly notice: N }>;
@@ -41,13 +43,18 @@ const stated = ({ now: { making } }: Noticing): readonly Stated[] =>
 const unnamed = (noticing: Noticing): readonly Stated[] => stated(noticing).filter(({ source }) => source.withheld);
 const putForward = ({ now }: Noticing) => now.pins.findings.filter(({ role }) => role !== null);
 const asQuestion = (question: string) => question as QuestionId;
+/** The findings of a case, those beneath its own included, that the call may see: of any other an owner is told no more
+ *  than that something is out of their sight. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+const seenOf = ({ now: { making, pins } }: Noticing) =>
+  pins.findings.filter(({ question }) => questionOf(making.state.given.inquiries, making.ctx, question).ok);
 
 /** What of a case with an unnamed source only a reader can judge, each once. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 function onlyAReader(noticing: Noticing): readonly C.OnlyAReader[] {
   const materials = unnamed(noticing);
   if (materials.length === 0) return [];
-  const { document, now } = noticing;
+  const { document } = noticing;
   const quoted = new Set(
     document.chain.flatMap(({ legs }) =>
       legs.flatMap((leg) => ("passages" in leg ? leg.passages.map(({ capture }) => capture) : [])),
@@ -71,7 +78,7 @@ function onlyAReader(noticing: Noticing): readonly C.OnlyAReader[] {
     ...of,
     ...document.timeline.theyDid.map((_, item) => ({ in: "timeline", item }) as const),
     ...document.determinations.map((_, item) => ({ in: "determination", item }) as const),
-    ...now.pins.findings.map(({ question }) => ({ in: "claim", finding: asQuestion(question) }) as const),
+    ...seenOf(noticing).map(({ question }) => ({ in: "claim", finding: asQuestion(question) }) as const),
     { in: "case_title" },
     ...(document.searched.looks.length > 0 ? [{ in: "searches" } as const] : []),
   ];
@@ -201,6 +208,9 @@ const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) =>
     [...making.rowNames].flatMap(([document, names]) =>
       names.length === 0 ? [] : [{ document: document as Id<string>, names }],
     ),
+  // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+  name_in_small_letters: ({ document, now: { making } }) =>
+    smallNames(making.state, making.ctx, document).map(({ name, at }) => ({ ...NOWHERE, ...at, name })),
   left_out: (noticing) =>
     stated(noticing).flatMap(({ material, leftOut }) => leftOut.map((what) => ({ document: material, what }))),
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
@@ -233,8 +243,8 @@ const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) =>
       ];
     }),
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
-  conflicts_not_looked_for: ({ now: { pins } }) => {
-    const findings = pins.findings.flatMap(({ question, role }) => (role === null ? [asQuestion(question)] : []));
+  conflicts_not_looked_for: (noticing) => {
+    const findings = seenOf(noticing).flatMap(({ question, role }) => (role === null ? [asQuestion(question)] : []));
     return findings.length === 0 ? [] : [{ findings }];
   },
   own_side_found_wrong: foundWrong,
@@ -313,8 +323,11 @@ const NOTICE_OF: Readonly<Partial<Record<C.CaseNotice["notice"], EvidencePart>>>
   outcome_left_out: "outcomes",
   method_note: "calculations",
   calculation_inputs_moved: "calculations",
+  name_in_small_letters: "people",
   bar_not_set: "bar",
   timeline_left_out: "timeline",
+  machine_drafted: "chain",
+  opens_weeks: "team",
   credited_to_the_team: "people",
 };
 /** Everything an owner is shown of a case, in the order of the contract, and of which parts something they should be
