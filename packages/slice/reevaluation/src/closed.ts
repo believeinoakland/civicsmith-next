@@ -1,0 +1,222 @@
+// The causes members closed: what is kept of each as it is closed, whether one is closed, and which a call may be told
+// of. It alone reads and writes `closed`, `closed_thing`, `answered` and `reevaluation`.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { bundleHeld, heldAndVisible } from "@civicsmith/kernel-record";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { LegTarget } from "@civicsmith/slice-basis";
+import { type CandidateAct, type CandidateId, candidateHistory } from "@civicsmith/slice-contradiction";
+import { readFiling } from "@civicsmith/slice-docket";
+import type { Written } from "@civicsmith/slice-understanding";
+import type * as C from "../contract.ts";
+import type { Closings, EventKey } from "./events.ts";
+import { openFlags } from "./flags.ts";
+import { type HeldCause, idsOf, isTold, type LegHeld, shown } from "./found.ts";
+import { runIn, type State } from "./state.ts";
+import { ANSWERED, CLOSED, CLOSED_THING, NOTE, REEVALUATION } from "./tables.ts";
+import { latestOf, readBack, written } from "./values.ts";
+
+const CLOSED_SHOWN = 200;
+
+/** Every id by which a cause would be found once what it was reached through is purged or expunged. */
+const idsIn = ({ legs, code, says, thing }: HeldCause): readonly string[] => {
+  const own = code === "found_wrong" || code === "found_wrong_unseen" || code === "contested" ? [thing] : [];
+  const event = code === "record_flagged" ? [(says.event as { source: string }).source] : [];
+  return [...new Set([...own, ...event, ...legs.flatMap(({ target }) => idsOf(target))])];
+};
+/** Keeps that an act closed these causes and answered these events, in the transaction of the act. What another member
+ *  wrote is never kept with a cause: it is read where it stands. */
+// canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
+export function keepClosed(
+  state: State,
+  tx: Transaction,
+  act: string,
+  question: string,
+  causes: readonly HeldCause[],
+  events: readonly EventKey[],
+): void {
+  for (const one of causes) {
+    const held = { ...one, says: one.code === "found_wrong" ? { ...one.says, reason: null } : one.says };
+    runIn(
+      tx,
+      sql`INSERT INTO ${CLOSED} (question, cause, act, code, thing, since, held) VALUES (${question}, ${one.cause}, ${act}, ${one.code}, ${one.thing}, ${one.since}, ${written(held)})`,
+    );
+    const documents = new Set(one.legs.flatMap(({ target }) => (target.kind === "content" ? [target.document] : [])));
+    for (const id of idsIn(one)) {
+      const stood = documents.has(id as Id<string>) && bundleHeld(state.given.record, id as Id<string>);
+      runIn(
+        tx,
+        sql`INSERT INTO ${CLOSED_THING} (id, act, question, stood) VALUES (${id}, ${act}, ${question}, ${stood ? 1 : 0}) ON CONFLICT DO NOTHING`,
+      );
+    }
+  }
+  for (const event of events)
+    runIn(
+      tx,
+      sql`INSERT INTO ${ANSWERED} (question, event, act) VALUES (${question}, ${event}, ${act}) ON CONFLICT DO NOTHING`,
+    );
+}
+
+type Row = { readonly cause: C.CauseId; readonly code: C.CauseCode; readonly thing: string; readonly at: Instant };
+export type AllClosings = Closings & {
+  /** How often, and when last, a cause of a code on a thing was closed. */
+  readonly of: (code: C.CauseCode, thing: string) => { readonly times: number; readonly last: Instant | null };
+  /** When a member last recorded a re-evaluation of the question. */
+  readonly lastAct: Instant | null;
+};
+/** What was closed on a question, as the causes that stand are told from it. */
+export function closingsOf(state: State, question: string): AllClosings {
+  const rows = state.rows(
+    sql`SELECT c.cause, c.code, c.thing, r.at FROM ${CLOSED} c JOIN ${REEVALUATION} r ON r.act = c.act WHERE c.question = ${question}`,
+  ) as unknown as readonly Row[];
+  const ids = new Set(rows.map(({ cause }) => cause));
+  const answered = state.rows(sql`SELECT event FROM ${ANSWERED} WHERE question = ${question}`);
+  const of = (code: C.CauseCode, thing: string) => {
+    const its = rows.filter((one) => one.code === code && one.thing === thing);
+    return { times: its.length, last: latestOf(its.map(({ at }) => at)) };
+  };
+  return {
+    has: (cause) => ids.has(cause),
+    answered: new Set(answered.map(({ event }) => String(event))),
+    flaggedBefore: (thing) => of("record_flagged", thing).times,
+    of,
+    lastAct: latestOf(rows.map(({ at }) => at)),
+  };
+}
+
+/** Whether the call may see what a leg named, where no account of the question holds that leg any longer. */
+const seesAll = (state: State, ctx: CallContext, target: LegTarget): boolean =>
+  (target.kind === "derived_connection" ? [target.from, target.to] : idsOf(target)).every((id) => sees(state, ctx, id));
+const sees = (state: State, ctx: CallContext, id: string): boolean =>
+  heldAndVisible(state.given.record, ctx, id as Id<string>).ok;
+
+/** A closed cause as the call may be told of it now, or `null`: by the same rules as if it stood. */
+// canon:m3nb22 — A count is a disclosure
+async function toldNow(
+  state: State,
+  ctx: CallContext,
+  one: HeldCause,
+  now: ReadonlyMap<string, boolean>,
+): Promise<C.Cause | null> {
+  const legs = one.legs.map((leg): LegHeld => {
+    const seen = now.get(written(leg.target)) ?? seesAll(state, ctx, leg.target);
+    return { ...leg, seen };
+  });
+  const again = { ...one, legs, told: true };
+  if (!isTold(again)) return null;
+  const { says } = one;
+  switch (one.code) {
+    case "source_moved":
+    case "annotated":
+    case "date_moved":
+    case "participant_corrected":
+      return legs.some(({ seen, target }) => seen && idsOf(target).includes(one.thing)) || sees(state, ctx, one.thing)
+        ? shown(again)
+        : null;
+    case "record_flagged":
+      return sees(state, ctx, (says.event as { source: string }).source) ? shown(again) : null;
+    case "found_wrong": {
+      const words = await wordsOfWrong(state, ctx, says.candidate as CandidateId, one.since);
+      return words === null ? null : shown({ ...again, says: { ...says, reason: words.reason } });
+    }
+    case "found_wrong_unseen":
+    case "conflict_found_unseen":
+      return ctx.class === "interface" && ctx.session !== null && takesPart(state, ctx, String(says.project))
+        ? shown(again)
+        : null;
+    case "conflict_found":
+      return sees(state, ctx, String(says.candidate)) ? shown(again) : null;
+    case "contested": {
+      const filing = await call(state.given.ops, ctx, readFiling, { filing: String(says.filing) });
+      return filing.ok ? shown(again) : null;
+    }
+    case "flagged": {
+      for (const { target, seen } of legs) {
+        if (!seen || target.kind !== "imported_finding") continue;
+        const flags = await openFlags(state, ctx, target, { cleared: true });
+        if (flags?.some(({ flag }) => flag === one.thing)) return shown(again);
+      }
+      return null;
+    }
+    default:
+      return shown(again);
+  }
+}
+const takesPart = (state: State, ctx: CallContext, project: string): boolean => {
+  const position = state.given.position(ctx, project as Id<string>);
+  return position === "joined" || position === "owner";
+};
+const FOUND_WRONG: readonly CandidateAct["did"][] = ["one_said_wrong", "resolved_by_question"];
+/** Why a side was found wrong, read where it is kept; `null` where the call may not see the conflict. */
+async function wordsOfWrong(state: State, ctx: CallContext, candidate: CandidateId, at: Instant | null) {
+  const from = async (after: string | null): Promise<{ readonly reason: string | null } | null> => {
+    const page = await call(state.given.ops, ctx, candidateHistory, { candidate, after, limit: CLOSED_SHOWN });
+    if (!page.ok) return null;
+    const { items, next } = page.value;
+    const act = items.find(({ did, at: when }) => FOUND_WRONG.includes(did) && when === at);
+    if (act !== undefined) return { reason: act.words };
+    return next === null ? { reason: null } : from(next);
+  };
+  return from(null);
+}
+
+export type ActHeld = {
+  readonly act: string;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly note: Written;
+  readonly causes: readonly C.Cause[];
+};
+/** One act as the call reads it: with every cause it closed, or `null` where the call may not be told of one of them, since
+ *  the note may speak of them all. Words that may repeat a document which is gone since are answered to nobody. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export async function actRead(
+  state: State,
+  ctx: CallContext,
+  act: string,
+  now: ReadonlyMap<string, boolean>,
+): Promise<ActHeld | null> {
+  const [row] = state.rows(
+    sql`SELECT r.by_actor, r.at, r.drafted, n.words FROM ${REEVALUATION} r LEFT JOIN ${NOTE} n ON n.act = r.act WHERE r.act = ${act}`,
+  );
+  if (row === undefined) return null;
+  const causes: C.Cause[] = [];
+  for (const { held } of state.rows(sql`SELECT held FROM ${CLOSED} WHERE act = ${act} ORDER BY cause`)) {
+    const told = await toldNow(state, ctx, readBack<HeldCause>(held), now);
+    if (told === null) return null;
+    causes.push(told);
+  }
+  const stood = state.rows(sql`SELECT id FROM ${CLOSED_THING} WHERE act = ${act} AND stood = 1`);
+  const gone = stood.some(({ id }) => !bundleHeld(state.given.record, String(id) as Id<string>));
+  const words = row.words === null || gone ? null : String(row.words);
+  const drafted = row.drafted === null ? null : readBack<Written["drafted"]>(row.drafted);
+  return {
+    act,
+    by: row.by_actor as Actor,
+    at: row.at as Instant,
+    note: { act: act as Written["act"], words, drafted },
+    causes,
+  };
+}
+/** Whether the call sees what each leg of a question names, by the target, for `actRead`. */
+export const seenNow = (legs: readonly LegHeld[]): ReadonlyMap<string, boolean> =>
+  new Map(legs.map(({ target, seen }) => [written(target), seen]));
+
+/** The causes closed on a question that the call may be told of, newest first, at most 200. */
+export async function closedShown(
+  state: State,
+  ctx: CallContext,
+  question: string,
+  legs: readonly LegHeld[],
+): Promise<readonly C.CauseClosed[]> {
+  const now = seenNow(legs);
+  const all: C.CauseClosed[] = [];
+  const acts = state.rows(sql`SELECT act FROM ${REEVALUATION} WHERE question = ${question} ORDER BY n DESC`);
+  for (const { act } of acts) {
+    const read = await actRead(state, ctx, String(act), now);
+    if (read === null) continue;
+    all.push(...read.causes.map((cause) => ({ cause, by: read.by, at: read.at, note: read.note })));
+    if (all.length >= CLOSED_SHOWN) break;
+  }
+  return all.slice(0, CLOSED_SHOWN);
+}

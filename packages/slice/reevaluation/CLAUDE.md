@@ -1,6 +1,6 @@
 # `slice/reevaluation`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w11-understanding-contracts.md`, and why it is a package of its own in `docs/engineering/slices/splits/understanding.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w11-understanding-contracts.md`, and why it is a package of its own in `docs/engineering/slices/splits/understanding.md`.
 
 ## Keys this package implements
 
@@ -31,6 +31,14 @@ Five rules a change must keep.
 
 Export classes: re-evaluations, the causes they closed, when each cause was first met and each fall of a strength are exported; which questions rest on what, when each was last looked at, the feeds and the consumer's positions, never.
 
+## How it is built
+
+The head of `src/state.ts` has the tables of what goes through states, and which one place answers each fact; the head of `src/tables.ts` what each table holds. `lookAt` (`src/reading.ts`) works out every cause of a question from everything, whoever asks; `isTold` (`src/found.ts`) says whether the call may be told of one, and `toldOf` (`src/reads.ts`) applies it, once. What tells of each cause, and whether a strength may fall by it, is one table, `CAUSES` (`src/causes.ts`); a code read by nothing yet is marked there.
+
+- `conflict_found` and `conflict_found_unseen` are read by nothing yet: they wait for `undisclosedOf` of `slice/docket-signing`. They go into `lookAt` as `weakened` does, by edition, and into `toldNow` (`src/closed.ts`), which knows them.
+- A legal hold, a purge and a copy put back: every row of a question has it as its bundle column. What a copy finds again by itself never leaves.
+- The scheduler's look can't read a flag on another team's edition, which import tells members alone, and is told of every contesting filing, since it applies no sight.
+
 ## Dependencies
 
-`slice/understanding` (types: what a text, a page and its bounds are), `slice/inquiry` (questions, what work serves), `slice/question-reading` (legs and what became of them, the record's flag), `slice/contradiction` (conflicts and their marks), `slice/docket` (what contests an edition), `slice/publication` and `slice/public-docket` (the team's editions), `slice/import` (other teams' editions), `slice/content` (observations taken back), `slice/steps` (who is told of finds), `slice/basis` (types); `intake/withholding` (what a removed document takes with it), `intake/file-safety` (a type); `substrate/norms`, `obligations`, `analysis` (what moved in them); `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`. No third-party dependency.
+`slice/understanding` (types: what a text, a page and its bounds are), `slice/inquiry` (questions, what work serves), `slice/question-reading` (legs and what became of them, the record's flag), `slice/contradiction` (conflicts and their marks), `slice/docket` (what contests an edition), `slice/publication` and `slice/public-docket` (the team's editions), `slice/import` (other teams' editions), `slice/content` (observations taken back), `slice/steps` (who is told of finds), `slice/basis` (the method that grades), `slice/case-document` (the levels at which an edition credits people); `intake/withholding` (what a removed document takes with it), `intake/file-safety` (a type); `substrate/norms`, `obligations`, `analysis` (what moved in them); `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`. No third-party dependency.
