@@ -4,9 +4,9 @@
 // would; the scheduler and the work kernel; `kernel/instance` started, whose reader of the team's fiscal year money is
 // given; a test jurisdiction; and fakes of the exact slot types money declares.
 import assert from "node:assert/strict";
-import type { Extent } from "@civicsmith/found-passages";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import {
   bindDimensionPackage,
   createDimensions,

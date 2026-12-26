@@ -13,10 +13,10 @@ import { cellShown } from "./cells.ts";
 import { type FileRow, fileAt, nameFile, sourceOf, tellFile, worldOf } from "./files.ts";
 import type { CellOf } from "./filter.ts";
 import { type History, historyOf, type Run, type World } from "./history.ts";
+import { rowsKept } from "./kept.ts";
 import { alikeIn, type Ready, type RowRow, readied, rootOf, rowOf, spoke, worldFor } from "./moving.ts";
 import { numberAt, numberOrNull, positionAt, State } from "./state.ts";
 import { DATA, DESCRIBED, FOUND, KEPT_FILE, KEPT_NONE, MEANT, ROW, TEXT } from "./tables.ts";
-import { rowsKept } from "./kept.ts";
 import { cellsOf, closedFor, type KeptRow, keptAt, type TextRow, textsAt } from "./texts.ts";
 import { accept, jsonOf, limitOf, refuse, there, utf8 } from "./values.ts";
 
@@ -81,7 +81,16 @@ export async function shelfFor(
       says.map((say) => (isGone(say.text) ? { ...say, text: instead(say.text) } : say)),
     );
   }
-  return { state, ctx, ready, files: new Map(), kept, described: new Map(), worlds: new Map(), isKept: rowsKept(state, ctx).row };
+  return {
+    state,
+    ctx,
+    ready,
+    files: new Map(),
+    kept,
+    described: new Map(),
+    worlds: new Map(),
+    isKept: rowsKept(state, ctx).row,
+  };
 }
 type OfRow = { readonly register: C.RegisterId; readonly part: string; readonly covers: C.FileCovers };
 const dataOf = (state: State, data: number): OfRow => {
@@ -131,7 +140,10 @@ export function versionOf(shelf: Shelf, run: Run, cells: readonly CellOf[] | nul
     from: nameFile(fileIn(shelf, run.from)),
     order: run.order,
     at: text.at as Instant,
-    cells: closed === null && !isKept ? kept.columns.map((column, at) => cellShown(column, there(cells?.[at], "a cell"))) : [],
+    cells:
+      closed === null && !isKept
+        ? kept.columns.map((column, at) => cellShown(column, there(cells?.[at], "a cell")))
+        : [],
     heldFrom: closed as C.RowVersion["heldFrom"],
     ...(isKept ? { membersOnly: true as const } : {}),
   };

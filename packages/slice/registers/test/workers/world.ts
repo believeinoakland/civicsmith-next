@@ -42,7 +42,17 @@ import {
 } from "@civicsmith/slice-register-list";
 import { linksTo, registerTextReader } from "@civicsmith/substrate-ties";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { at, world as begin, bytesOf, keptOf as keptTextsOf, packageName, SCHEDULER, starter, value, type World } from "@civicsmith/world";
+import {
+  at,
+  world as begin,
+  bytesOf,
+  keptOf as keptTextsOf,
+  packageName,
+  SCHEDULER,
+  starter,
+  value,
+  type World,
+} from "@civicsmith/world";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { signInsOf } from "@civicsmith/world/intake-member-sign-ins";

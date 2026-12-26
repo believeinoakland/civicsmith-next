@@ -10,7 +10,11 @@ import type { AnalysisState } from "./state.ts";
 /** Whether an input is a table whose rows are kept from the call. One it doesn't see is answered as none by whoever
  *  binds it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export function isRowsKept(state: AnalysisState, ctx: CallContext, ref: InputRef | { readonly table: string }): boolean {
+export function isRowsKept(
+  state: AnalysisState,
+  ctx: CallContext,
+  ref: InputRef | { readonly table: string },
+): boolean {
   if (!("table" in ref)) return false;
   const whole = tableWhole(state.datasets, ctx, ref.table as Parameters<typeof tableWhole>[2]);
   return whole.ok && whole.value.membersOnly === true;

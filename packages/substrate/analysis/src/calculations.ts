@@ -358,7 +358,9 @@ export async function readRun(
   const args = parseCalculation(given);
   if (!args.ok) return args;
   const row = calculationRow(state, ctx, args.value.calculation);
-  return row === null ? refuse("calculation_unknown") : accept(calculationTold(state, ctx, calculationOf(state, ctx, row)));
+  return row === null
+    ? refuse("calculation_unknown")
+    : accept(calculationTold(state, ctx, calculationOf(state, ctx, row)));
 }
 
 /** Answers a page of the calculations naming a project as focus, or an input, that the call may see whole, in the

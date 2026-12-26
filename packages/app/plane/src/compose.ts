@@ -594,9 +594,9 @@ import {
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
   registerHypothesisTest as moneyHypotheses,
-  registerKeptReader as registerKeptInMoney,
   moneyLane,
   registerBindingResolver,
+  registerKeptReader as registerKeptInMoney,
   registerLineReader,
   startMoney,
 } from "@civicsmith/substrate-money";

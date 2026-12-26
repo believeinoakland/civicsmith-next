@@ -93,7 +93,14 @@ export const Cases = casesObject({
       w.keptPlaces.set(strong, (place) => place.kind === "pdf-page" && place.page !== 1);
       assert.deepEqual(await toldTo(w.ctx.assistant), ["C12345", "Pat Lee", false]);
       // Once a later reading gives it no longer, nothing tells where it stands.
-      value(await act(w, markReferencesStale, { document: strong, references: [ref(strong, "C12345", 1)] }, w.ctx.scheduler));
+      value(
+        await act(
+          w,
+          markReferencesStale,
+          { document: strong, references: [ref(strong, "C12345", 1)] },
+          w.ctx.scheduler,
+        ),
+      );
       assert.deepEqual(await toldTo(w.ctx.assistant), [null, "Pat Lee", true]);
     },
 

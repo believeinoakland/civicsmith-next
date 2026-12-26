@@ -311,7 +311,10 @@ export const Cases = casesObject({
     // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
     for (const { listing } of await entries("listed")) w.here.kept.add(listing);
     const shut = await w.done("ai", portalEntries, { follow: one, which: "listed", after: null, limit: 9 });
-    assert.deepEqual([shut.items.map(({ words, later }) => words ?? later), shut.membersOnly], [[null, null, null, null], true]);
+    assert.deepEqual(
+      [shut.items.map(({ words, later }) => words ?? later), shut.membersOnly],
+      [[null, null, null, null], true],
+    );
     assert.ok((await told("listed")).includes(`c.pdf Travel ${day(0)}`));
 
     // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound

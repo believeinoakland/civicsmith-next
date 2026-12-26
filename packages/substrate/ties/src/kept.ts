@@ -33,6 +33,8 @@ export function toldTo(state: TiesState, ctx: CallContext): (connection: Connect
       from: from !== null && isKept(from.passage.document, from, through) ? null : from,
       to: to !== null && isKept(to.passage.document, to, through) ? null : to,
     };
-    return given.from === from && given.to === to ? connection : { ...connection, references: given, membersOnly: true };
+    return given.from === from && given.to === to
+      ? connection
+      : { ...connection, references: given, membersOnly: true };
   };
 }

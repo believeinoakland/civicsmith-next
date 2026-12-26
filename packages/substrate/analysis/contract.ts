@@ -92,7 +92,6 @@ import type {
 import type {
   ArgumentsMalformed,
   CaptureReader,
-  KeptReader,
   CaptureUnknown,
   Column,
   Datasets,
@@ -103,6 +102,7 @@ import type {
   HypothesesUnreadable,
   HypothesisCited,
   HypothesisTest,
+  KeptReader,
   NotAMember,
   PortRefused,
   SchemaRefused,

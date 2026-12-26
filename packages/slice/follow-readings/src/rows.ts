@@ -289,7 +289,9 @@ export async function compareRun(state: State, ctx: CallContext, asked: CompareA
     ] as const;
     if (isKept) {
       const page = await differ(state, ...versions, null);
-      return page === "position_malformed" || !("counts" in page) ? page : { items: [], next: null, counts: page.counts };
+      return page === "position_malformed" || !("counts" in page)
+        ? page
+        : { items: [], next: null, counts: page.counts };
     }
     // What a register says of its proceeding comes first, before any of its rows.
     const about = from.value === null ? proceedingChanged(...versions) : null;

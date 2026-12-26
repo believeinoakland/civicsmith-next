@@ -333,7 +333,10 @@ export const Cases = casesObject({
     w.fakes.kept.set(w.fakes.captures.get(t.capture ?? "")?.document ?? "", () => true);
     const told = await looked(w, readWorkbook, { calculation: id }, w.ctx.assistant);
     assert.deepEqual([told.comparisons[0]?.differ, told.comparisons[0]?.differing, told.membersOnly], [1, [], true]);
-    assert.deepEqual([told.lint, (await looked(w, readWorkbook, { calculation: id })).comparisons], [book.lint, book.comparisons]);
+    assert.deepEqual(
+      [told.lint, (await looked(w, readWorkbook, { calculation: id })).comparisons],
+      [book.lint, book.comparisons],
+    );
     assert.deepEqual(
       book.grade.inputs.map((one) => [one.name, one.why]),
       [

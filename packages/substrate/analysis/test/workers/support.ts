@@ -5,10 +5,10 @@
 // started over them, its capture reader and spreadsheet worker fakes the cases change, its slots filled; and the test
 // jurisdiction Port Ellery.
 import assert from "node:assert/strict";
-import type { Extent } from "@civicsmith/found-passages";
 import { crc32 } from "node:zlib";
 import { type WriteTable, writeSpreadsheet } from "@civicsmith/found-formats";
 import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import type { Position } from "@civicsmith/kernel-authority";
 import {
   bindDimensionPackage,

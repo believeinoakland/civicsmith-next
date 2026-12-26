@@ -160,7 +160,10 @@ export const Cases = casesObject({
     w.fakes.kept.set(w.fakes.captures.get(t.capture ?? "")?.document ?? "", () => true);
     w.fakes.kept.set(cites.document, () => true);
     const told = await reads(assistant);
-    assert.deepEqual([valueOf(told), told.membersOnly, told.recipe, told.results.trace], [valueOf(whole), true, null, []]);
+    assert.deepEqual(
+      [valueOf(told), told.membersOnly, told.recipe, told.results.trace],
+      [valueOf(whole), true, null, []],
+    );
     const [counted] = told.results.figures ?? [];
     assert.deepEqual([counted?.count, counted?.listed], [whole.results.figures?.[0]?.count, []]);
     assert.deepEqual(told.inputs[1]?.ref, { ...cited.ref, says: null });

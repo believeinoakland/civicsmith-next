@@ -107,7 +107,8 @@ export const MODEL_USES = {
     args: paged({ sweep: text("The sweep's id.") }),
   },
   sweep_passed_over: {
-    purpose: "Read the links that matched in one run of a sweep and were passed over, each with why. Where the words of a document held are null, only members may read them.",
+    purpose:
+      "Read the links that matched in one run of a sweep and were passed over, each with why. Where the words of a document held are null, only members may read them.",
     args: paged({
       sweep: text("The sweep's id."),
       run: whole("The run's number.", { least: 1, most: 1_000_000 }),

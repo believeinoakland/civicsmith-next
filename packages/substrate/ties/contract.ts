@@ -99,8 +99,8 @@ import {
   derivationsMade as derivationsMadeImpl,
   linksTo as linksToImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
-  registerOverlapKinds as registerOverlapKindsImpl,
   registerKeptReader as registerKeptReaderImpl,
+  registerOverlapKinds as registerOverlapKindsImpl,
   registerTextReader as registerTextReaderImpl,
   stepSourcesOf as stepSourcesOfImpl,
 } from "./src/handle.ts";

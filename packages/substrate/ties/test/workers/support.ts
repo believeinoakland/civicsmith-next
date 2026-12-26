@@ -3,9 +3,9 @@
 // the ops kernel, the dimensions' registry, the scheduler and the work kernel; entities and traverse started; and ties
 // started over them, its slots filled with fakes of their exact types.
 import assert from "node:assert/strict";
-import type { Extent } from "@civicsmith/found-passages";
 import { type Jurisdiction } from "@civicsmith/found-id-spaces";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import {
   bindDimensionPackage,
   createDimensions,
