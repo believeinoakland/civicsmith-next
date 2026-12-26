@@ -2,21 +2,16 @@
 
 The package's code whole, with `slice/network`, its words and its start in `app/plane`. This page holds what its writers met, needed and decided.
 
-## Owed by others
-
-- `slice/case-checks`, flaw on `composeCase`: the cites of a draft's sentences are dropped, since `citeKey` goes by the order in which a cite's fields stand and drafts give them back in another. Until it is mended no draft can be prepared, and every case of this package's tests fails but the refusals.
-- `slice/case-checks`, flaw on `CaseFault`: a check that could not be made is told like one that found something with no place of its own. Until it says which, `settlePrepared` takes a fault with no place at all, of a check for which `whatMoved` tells no cause, as one that could not be made: the case stays undetermined where it may be void.
-- `slice/case-checks`, flaw on `CaseMoved`: that something the case quotes was expunged isn't told, and of a comment it carries nothing is. `clearText` goes by `evidenceMovedAfter` meanwhile, which tells of documents, observations and the words `slice/case-evidence` keeps: under a litigation hold a text stays that quotes a question's words, an acknowledgment's reason or a comment's expunged since.
-
 ## Met
 
 - `slice/case-preparation`: `n6h98r47s` (a case whose ground moved in a way nobody worked out reads `undetermined`, by `stateOf` and `settlePrepared`) and `n1ns85q53` (`registerPreparationHolds`, `clearText`). `nfthv3npe`: `4v8k5m` as it reads now is what `whatMoved` tells. `ncq1cdkmv`: what signing takes is given to whoever prepared the case, in their own session, and nothing is promised for a time when they are away. `nd8qpwt1t`: what prompted a hold isn't kept here, and `preparedCaseSeen` lets a case not yet published be held. `n87qzr6va`: each table has its class and its reading, and none is a source's. `n5gadgtdt`: `expungeFromPreparation` asks for the password.
+- `slice/case-preparation`: what `slice/case-checks` tells since its flaws `n2w78vzyw` and `n9fr7r48z` were mended. A check not made (`CaseFault.unmade`) leaves a case `undetermined` and voids nothing. Under a litigation hold a text goes where `CaseMoved.expunged` says that something it quotes was removed, a comment's words or a reader's name included.
+- `slice/determinations`: `app/plane` gives it the held cases (`heldCasesOf` of `src/prepared.ts`), in place of one that answered none.
 - `slice/network`: the row of [`w13-case-preparation-contracts.md`](w13-case-preparation-contracts.md), "Owed by others": `NetworkStart.worked.preparations`.
 
 ## Owes
 
-- `app/plane`, once `slice/case-checks` is started there: `startCasePreparation` takes its handle as `checking`, which stands declared nowhere until then. `src/prepared.ts` has what the root makes of prepared cases: `heldCasesOf` (`HeldCases` of `slice/determinations`, to be given in place of the one that answers none), `NO_OUTWARD_ACTS` and `NO_DETERMINATIONS`, for each slot of `slice/case-checks` whose package has no code.
-- `edge/words`: `VoidCause` leads to a vocabulary `case-checks` for the causes of `MovedCause`, which comes with that package's words. The tests of `edge/words` were not run with these words, since they name `slice/docket-signing`, which isn't among its dependencies until the docket's family is on `main`.
+- `slice/action-dates` and `slice/success-records`: the slots of `slice/case-checks` stand filled in `app/plane` with one that has nothing and that nothing moves, until each has code. Until then no prepared case rests on an act or a determination.
 - `slice/litigation-holds`: `registerPreparationHolds`, `preparationHoldReleased`, `preparationsExpungedUnderHold` and `preparedCaseSeen`. Until the first is called a hold is taken to stand, and no text is cleared.
 
 ## Decided

@@ -14,7 +14,7 @@ import type * as C from "../contract.ts";
 import { type Checked, checked, editionOf, ownerOn, replacedBy } from "./checking.ts";
 import { PREPARATION_ID } from "./declare.ts";
 import { writeVoid } from "./ending.ts";
-import { type Ended, type FindingHeld, type Held, lastOf, type Pinned, stateOf, wordsOf } from "./held.ts";
+import { type Ended, type FindingHeld, lastOf, type Pinned, stateOf, wordsOf } from "./held.ts";
 import { shownAgain } from "./shown.ts";
 import { nextAct, putPieces, runIn, type State } from "./state.ts";
 import { CASE_TEXT, DEALT, DRAWN_CASE, DRAWN_PREPARATION, PINNED, PREPARED, WITHHELD } from "./tables.ts";

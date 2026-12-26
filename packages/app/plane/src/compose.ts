@@ -2048,7 +2048,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
-  // Until the packages that give a case the team's outward acts and its determinations are here, there are none of either.
+  // Until the packages that give a case the team's outward acts and its determinations are here, it has none of either.
   const unmoved = () => ({ moved: false, next: "0" });
   const unseen = (_ctx: unknown, _project: unknown, named: readonly unknown[]) => named.map(() => false);
   kept(
