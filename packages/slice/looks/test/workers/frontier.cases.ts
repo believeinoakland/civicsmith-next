@@ -273,7 +273,7 @@ export const Cases = casesObject({
   "the words of a text kept inside the team, and whom they name, are told to members alone, and no guess shows": async (
     s,
   ) => {
-    const w = await world(s);
+    const w = await world(s, { keptSaid: false });
     value(registerEntityReader(w.looks, () => true));
     show(w, "run RUN-1", "run1");
     const [paid, open] = [capture(w, "a paid standard").document, capture(w, "minutes").document];

@@ -117,7 +117,7 @@ export function importAs(
   state: State,
   ctx: CallContext,
   held: Standing,
-  keptIn = keptOfCall(state, ctx),
+  keptIn: Kept = keptOfCall(state, ctx),
 ): C.RegisterImport {
   const last = lastRunOf(state, "reading", held.import);
   if (last === null) throw new TypeError("register imports: an import was never read");

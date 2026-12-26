@@ -90,6 +90,7 @@ import {
   type LookRefused,
   type Looks,
   registerAuthority,
+  registerKeptReader,
   startLooks,
 } from "../../contract.ts";
 
@@ -254,6 +255,8 @@ export async function world(
   options: {
     readonly holds?: HoldCheck;
     readonly readers?: boolean;
+    /** Whether something says which documents have a text kept inside the team: none has, unless told not to say. */
+    readonly keptSaid?: boolean;
     readonly startedAt?: number;
     /** Purges the whole store this long before looks is started. */
     readonly purgedBefore?: number;
@@ -326,6 +329,7 @@ export async function world(
     randomness,
   });
   const looks = value(started);
+  if (options.keptSaid !== false) value(registerKeptReader(looks, () => () => false));
   const acts = new Map<string, Set<string>>();
   if (options.readers !== false)
     for (const kind of ACT_AUTHORITY_KINDS)
