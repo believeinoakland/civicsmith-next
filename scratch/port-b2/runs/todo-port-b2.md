@@ -15,3 +15,7 @@
 - small-n (ntwvbw1v6) started 17:40
 - 899 merged. 900: Arch agrees that "mob." always counts.
 - LAST on the list (Arch 17:29): nrsw9aafg (slice/projects): amounts and connections by feeds that exist; events' days and relations: only if the contract promises the same day, else the notice says so and closes for them. No script yet; model it on mk-f.py.
+- 17:4x design v2 sent to Arch (4 questions; runs/HANDOVER-design-nn1h913mj*.md). On its yes: unit Y1 = substrate/time alone (eventMovesSeen, ChangesSeen), Y2 = norms, norm-binding, organisations(comment), determinations, success-records after K,S,V,j,success-records. small-y.json is OUT OF DATE: rewrite from the page.
+- 17:33 Arch: yes to all. Y1 = small-y1 started 17:50; notice on norms normsChangedAfter raised (mine, second unit).
+- 900 pushed at 357b831a1, auto-merge on, merged.sh runs
+- 902 (N) auto-merge on, merged.sh runs. Next with a free place: nrsw9aafg.
