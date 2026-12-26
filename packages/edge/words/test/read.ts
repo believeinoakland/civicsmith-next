@@ -479,6 +479,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   fact_withdrawn: ["substrate/money", "substrate/norms"],
   focus_refused: ["substrate/datasets", "substrate/obligations"],
   gate_malformed: ["substrate/interest-checks", "substrate/money-sums", "substrate/patterns"],
+  hold_released: ["intake/file-safety", "slice/litigation-holds"],
   hypotheses_unreadable: [
     "substrate/datasets",
     "substrate/money",

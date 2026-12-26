@@ -7,8 +7,8 @@
 // | how a legal threat stands, to one call | the head of the contract, "how a legal threat stands" | the deeds of the holds it prompted that the call may see, and those that said none is needed |
 // | pressure recorded here | of a kind; none; of a kind again | the last deed `recorded` or `marked` on it |
 //
-// A removal under a hold is read, told and done (rule: how a removal under a hold is told): the feed's position and the
-// rows of `removed` land together, and the item is the member's from then on.
+// A removal under a hold is read once (rule: how a removal under a hold is told): the feed's position and the rows of
+// `removed` land together, and it is told from then on. What is expunged reads `null` and changes no state.
 
 /** What a deed is. The first three are a hold's; the next three, of pressure recorded here; the last, of a legal threat
  *  wherever it came. */

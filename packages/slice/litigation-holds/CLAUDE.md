@@ -41,16 +41,23 @@ The rules a change must keep are in the head of the contract, by name: what a ho
 | How a legal threat stands to a call                                                                              | `threatReads` (`src/threats.ts`), over the table `THREAT` (`src/states.ts`)                                         |
 | What a call reads of an act's words, of a document and of where pressure came, and whether anything was withheld | `Eyes` (`src/sight.ts`), one for the things of one project and one call                                             |
 | What still has to go after a release                                                                             | the table `clearing` (`src/clearing.ts`)                                                                            |
+| Which filings bear a mark                                                                                        | `filingsMarked` (`src/marked.ts`): the table as far as the docket's feed was read, and the rest of the feed         |
+| Which pressure stands, for the list and the To-do                                                                | `pressureStanding`, `isUnsaid` (`src/pressure.ts`); as it is listed, `listedAs`                                     |
+| Whose holds a removal elsewhere is owed to                                                                       | `reaching` at the instant of the act, asked once as the feed is read, and kept in `reached` (`src/removed.ts`)      |
 
 **What goes through states** is at the head of `src/states.ts`. No state is kept: each is folded over the rows of `deed`, in the order recorded.
 
-**The tables** (`src/tables.ts`). What members did is only added to: `hold`, `pressure`, `deed`, `wrote`, `under_hold`; and `words`, from which alone an expunging takes rows. `filing_marked` is worked out from the docket's feed. `clearing`, `removed`, `reached` and `kept` never leave the team. Each row that travels goes with one `thing`, the hold, the pressure recorded here, or the reply or filing of which none was said to be needed: an expunging asks after a hold by that id, and `kernel/store` holds the answer to the rows that carry it.
+**The tables** (`src/tables.ts`). What members did is only added to: `hold`, `pressure`, `deed`, `wrote`, `expunged`; and `words`, from which alone an expunging takes rows. `filing_marked` is worked out from the docket's feed. `clearing`, `removed`, `reached` and `kept` never leave the team. Each row that travels goes with one `thing`, the hold, the pressure recorded here, or the reply or filing of which none was said to be needed: an expunging asks after a hold by that id, and `kernel/store` holds the answer to the rows that carry it.
 
 **The checks other packages register** (`src/held-asked.ts`) wait for nothing, since `askHold` asks once more where anything was written meanwhile and then gives up. A holder beneath that fails, or refuses, leaves the thing `untold`; only where the holds themselves can't be read is the answer `null`.
 
 **A release** is a commit of its own, with a row in `clearing`: the versions of drafts and the texts of cases are in other scopes, which no commit joins. They go right after, by the same act, and by `action-holds` where a stop came between.
 
-`src/awaited.ts` stands in for what has only its contract yet: `ACTION_TEXT_MAX` of `slice/action`, and the two items of `slice/case-preparation`.
+**The consumer** (`src/consumer.ts`) is a list of pieces of work, each with when it wants doing and a bounded batch: what a release left, the docket's feed, and every feed of removals, each of which gets its batch at every turn.
+
+**An expunging** (`src/expunging.ts`) judges all it was given, then takes each thing in a commit of its own, asked of the store by that thing's id. Its reason stands in `expunged`, which nothing cuts, and those rows are this package's own feed.
+
+`src/awaited.ts` stands in for the two items of `slice/case-preparation` that aren't on this branch yet.
 
 ## Dependencies
 

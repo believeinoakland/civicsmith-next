@@ -3,9 +3,15 @@
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
-import type { DayMalformed, DocumentUnknown, HeldAsAsked, TextMalformed, Wording } from "@civicsmith/slice-action";
+import {
+  ACTION_TEXT_MAX,
+  type DayMalformed,
+  type DocumentUnknown,
+  type HeldAsAsked,
+  type TextMalformed,
+  type Wording,
+} from "@civicsmith/slice-action";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
-import { ACTION_TEXT_MAX } from "./awaited.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 

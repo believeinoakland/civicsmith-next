@@ -53,6 +53,7 @@ import type * as ImportArrivals from "@civicsmith/slice-import-arrivals";
 import type * as ImportKeeping from "@civicsmith/slice-import-keeping";
 import type * as ImportLens from "@civicsmith/slice-import-lens";
 import type * as Inquiry from "@civicsmith/slice-inquiry";
+import type * as LitigationHolds from "@civicsmith/slice-litigation-holds";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
@@ -157,6 +158,7 @@ type OfOps =
   | RefusedBy<typeof ImportKeeping>
   | RefusedBy<typeof ImportLens>
   | RefusedBy<typeof Inquiry>
+  | RefusedBy<typeof LitigationHolds>
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
   | RefusedBy<typeof Operations>
@@ -1052,6 +1054,10 @@ export const REFUSALS = {
   day_not_of_law: [
     "Your team doesn't hold what is named here as a law or an order.",
     "Name a law or an order, or say that the day comes from a commitment, a report or a contract.",
+  ],
+  no_hold_to_decline: [
+    "This isn't marked as a legal threat, or a litigation hold already stands for it.",
+    "Open it to see how it is marked. If a hold that stands isn't needed, release it.",
   ],
   hold_not_found: ["There is no such hold on anything you can see.", "Go back to the list of holds."],
   pressure_unknown: ["There is no such pressure recorded that you can see.", "Go back to the list."],
@@ -3508,6 +3514,9 @@ export const OWNERS_REFUSALS = {
       "Write something, shorten it, put it on a single line, or say why before you give the address.",
     ],
   },
+  "litigation-holds": {
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   import: {
     not_accepted: ["A finding named here is not accepted, or no longer.", "Reload the page to see which are."],
     nothing_there: ["There is nothing at that place that you can see.", "Reload the page to see what is there."],
@@ -3737,6 +3746,7 @@ export const OWNERS_REFUSALS = {
   interpretation: OwnRefusals<typeof Interpretation>;
   judgments: OwnRefusals<typeof Judgments>;
   law: OwnRefusals<typeof Law>;
+  "litigation-holds": OwnRefusals<typeof LitigationHolds>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
   "money-sums": OwnRefusals<typeof MoneySums>;

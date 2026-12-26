@@ -262,6 +262,9 @@
       "path": "../../slice/inquiry"
     },
     {
+      "path": "../../slice/litigation-holds"
+    },
+    {
       "path": "../../slice/looks"
     },
     {
