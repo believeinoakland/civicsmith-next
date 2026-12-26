@@ -14,3 +14,6 @@ Part 1's, still so: rows set aside are pieces by RowKnown; a turn reads 8 MiB; a
 - A second import of what stands, while its reading is under way, leaves what was confirmed as it was, and says so by `covers`.
 - The kept files' bound counts what is set aside, which is larger than the file, so files are somewhat smaller than they might be.
 Questions for Bob: none.
+
+## The first fixer (H1-1 to H1-17)
+What it changed is in the commit after 5bfbd5e10; the unit's page lists the contract's changes. Tests: test/workers/sources.cases.ts. A file is asked whether it is unchanged only where it still is the `last` of its data, so a project's import that found all as it was reads its file whole again each time.
