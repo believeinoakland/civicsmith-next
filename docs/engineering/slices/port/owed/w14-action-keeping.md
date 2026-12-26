@@ -8,6 +8,8 @@
 - `app/plane`, of `w14-action-contracts.md`, "from the keeper": `ownActsReader`, `requestsPursued`, `actionTimeline`, `requestsSent`, `ownSendingCheck`, `actionsResting`, `ACTION_TEAM_TEXTS`; its package, readings and rebuild. And `noneExistsReader`, given to `registerNoneExists` of `slice/projects`.
 - `slice/action-keeping`: `nt86ycmd0`, on `ActionWrite`: something arises from any entry that stands, a silence or a sending too. A sending is taken with the reply it answers, and shown with it (`1j8n2m`). Closed by this pull request.
 - `slice/action-keeping`: its share of [`flb2-foia.md`](flb2-foia.md), "Must act". A kind that a profile gives the shape of a records request, as `federal_records_request`, goes by the rules of one (`own`) and seeks evidence, so that a request to a federal agency has its stages, may name what it seeks, answers a need of a project that no such record exists, and is told as a request.
+- `slice/action-keeping`: `nvq01m806`, on `Profile` of `found/jurisdictions`: `kindNow` answers `own: "records_request"`, and `evidenceSeeking` with it, for a kind whose `shape` is `records_request`, as the line above has it. Closed by this pull request.
+- `slice/action-keeping`: `nt33ek19d`, on `ActionDeed`: `marked` gives the note of the mark of pressure that an act made, with the recording or since, so that the note of a reply's first mark can still be read; and `wrote` says which words it is. Closed by this pull request.
 
 ## Contract changed
 
@@ -26,7 +28,7 @@
 
 - `slice/action`, with its code: the words of what this package's refusals tell as a fact: `state`, an `ActionState`, which has words under `slice/action`; and `why` of `no_reply_owed`, `nobody_said` or `none_owed`, which has none yet. And the types listed for `slice/action-keeping` in `test/unmet-types.ts` of `edge/words`, "between_packages", are met once its ops answer them.
 - `slice/network`: `worked` has no place for actions, so `actionsChangedAfter` isn't given to it: each change there is a member's act (`byMember`).
-- `slice/case-preparation`, with its code: takes the place of `preparedOf` in `tools/world-actions`, under that name.
+- `slice/case-preparation`, whose code is on `main` since: takes the place of `preparedOf` in `tools/world-actions`, under that name, once a test needs what it does.
 - `tools/world-actions`: the drafts, by `tools/world-drafts`, which `claude/w13-case-checks` makes. A second starter of them here would be another's work twice. `oneOfEach` makes what an action rests on, and `succeeded` a success, for the tests that need one.
 - `slice/action-dates`, with its code: a history told together with `deedsOf` goes by the instant; of one instant it keeps the order `deedsOf` gives for the acts here, and sets them beside its own by the ids, which begin with the package's name.
 - `slice/litigation-holds`: a source of `registerRemovedUnderHold` from `actionsExpungedUnderHold`, in `app/plane`.
