@@ -30,12 +30,13 @@ const table = (
  *  they were signed, which `placed` goes on with. `asked`, `text` and `signature` hold words, and are `null` once it
  *  stopped; `same` is a digest under the package's own secret of what was to be placed, by which a later placing of the
  *  same is known, and `signed_again` is that one once it is public. `try_at` is when `docket-placing` takes one up that
- *  goes on, `null` once it stopped. `answers` is, as JSON, what the entry answers of what was owed, one
+ *  goes on, `null` once it stopped. `brings` is the document whose copy it
+ *  carries. `answers` is, as JSON, what the entry answers of what was owed, one
  *  object for each row of `answered` it will have. */
 export const UNDER_WAY = table(
   "under_way",
   (t) => [
-    sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, n INTEGER NOT NULL UNIQUE, case_id TEXT NOT NULL, project TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, asked TEXT, text TEXT, signature TEXT, answers TEXT NOT NULL, draft TEXT, edited INTEGER, printed TEXT, by_actor TEXT NOT NULL, session TEXT NOT NULL, signed_at TEXT NOT NULL, state TEXT NOT NULL, why TEXT, ended_at TEXT, same TEXT NOT NULL, signed_again TEXT, try_at TEXT)`,
+    sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, n INTEGER NOT NULL UNIQUE, case_id TEXT NOT NULL, project TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, asked TEXT, text TEXT, signature TEXT, answers TEXT NOT NULL, draft TEXT, edited INTEGER, printed TEXT, by_actor TEXT NOT NULL, session TEXT NOT NULL, signed_at TEXT NOT NULL, state TEXT NOT NULL, why TEXT, ended_at TEXT, same TEXT NOT NULL, signed_again TEXT, try_at TEXT, brings TEXT)`,
     sql`CREATE INDEX ${t}_by_case ON ${t} (case_id, state)`,
     sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
   ],
@@ -130,19 +131,23 @@ export const UNDER_HOLD = table(
 
 // ---- what changed since, and what owners were told ----
 
-/** Each change of a conflict that a finding of a published edition would have to disclose, oldest first: from `at` it
- *  stood, or it stood no longer. It names a conflict that a reader may not see, so it leaves with nobody; in a copy put
- *  back whether one stood earlier can't be told, and it is then owed. */
+/** Each change of a conflict in the record, by its place in the feed it was read from: the digests of both its sides'
+ *  names; how it stood when the change was read, `stands` where it was to be disclosed, `resolved`, or `not`; when it
+ *  changed, and when that was read. It names a conflict that a reader may not see, so it leaves with nobody; in a copy
+ *  put back whether one stood earlier may not be told, and it is then owed. */
 export const CONFLICTS = table(
   "conflicts",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, case_id TEXT NOT NULL, edition INTEGER NOT NULL, finding TEXT NOT NULL, candidate TEXT NOT NULL, stood INTEGER NOT NULL, at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_finding ON ${t} (case_id, edition, finding, candidate, n)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, candidate TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, stood TEXT NOT NULL, at TEXT NOT NULL, read_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_candidate ON ${t} (candidate, n)`,
+    sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
+    sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
   ],
   { key: ["n"], exportClass: "never" },
 );
-/** That the owners were told of a passage an edition quotes and a newer copy of its document: `passage` is its content
- *  address. How it stands there is worked out at each reading and kept nowhere. */
+/** That the owners were told of a passage an edition quotes and a newer copy of its document, or, where `newer` is empty,
+ *  that nobody can tell which there are: `passage` is a digest of the document's id and the passage's published
+ *  address, and `edition` the one that quoted it then. How it stands there is worked out at each reading and kept nowhere. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 // canon:vvqztt — Whether a cited passage survives into a newer capture is computed, never stored
 export const TOLD_CITED = table(
@@ -151,6 +156,22 @@ export const TOLD_CITED = table(
     sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, passage TEXT NOT NULL, newer TEXT NOT NULL, document TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (case_id, edition, passage, newer))`,
   ],
   { mode: "append-only", key: ["case_id", "edition", "passage", "newer"], exportClass: "exported" },
+);
+/** A passage and a newer copy that wasn't read yet as they were looked at: since when, and when it is tried again. */
+export const TO_TELL = table(
+  "to_tell",
+  (t) => [
+    sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, passage TEXT NOT NULL, newer TEXT NOT NULL, since TEXT NOT NULL, try_at TEXT NOT NULL, PRIMARY KEY (case_id, passage, newer))`,
+  ],
+  { key: ["case_id", "passage", "newer"], exportClass: "never" },
+);
+/** The document whose copy each public entry carries, which the entry's own text says by no id. */
+export const BROUGHT = table(
+  "brought",
+  (t) => [
+    sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, document TEXT NOT NULL, PRIMARY KEY (case_id, entry))`,
+  ],
+  { mode: "append-only", key: ["case_id", "entry"], exportClass: "exported", bundleColumn: "document" },
 );
 /** That a published place still carries what was removed on a ground other than confidence: `removal` names the removal,
  *  by its place in the feed it was read from, or by the case and the entry that deleted it here; `place` is the path in
@@ -199,6 +220,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   UNDER_HOLD,
   CONFLICTS,
   TOLD_CITED,
+  TO_TELL,
+  BROUGHT,
   TOLD_PUBLISHED,
   TOLD_HELD,
   KEPT,

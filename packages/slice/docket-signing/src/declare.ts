@@ -118,12 +118,31 @@ const attested = <A, T extends JsonValue, K extends string>(
     }),
     `the op ${name}`,
   );
+/** What an owner says of numbers in a copy put back, for their own session. */
+const reasoned = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+): Op<A, T, K, AuthoredNature> =>
+  must(
+    declareOp<A, "one", T, K, AuthoredNature>({
+      ...base,
+      name,
+      classes: ["interface"],
+      nature: "authored",
+      weight: { rung: "reasoned", neverUndone: false, effectOutside: false },
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+    }),
+    `the op ${name}`,
+  );
 /** The check of what an owner signed of the kinds given. */
 export const signedOf = (...places: readonly C.EntryAsked["place"][]): Readonly<Record<string, Check>> => ({
   asked: askedOf(...places),
   text,
   signature: text,
 });
+type Asked<O> = O extends Op<infer A, infer _T, infer _K, infer _N> ? A : never;
+/** The last edition, or entry, an owner knows of: its number and its text's digest. */
+const numbered = orNull(shaped({ number: ordinal, sha256: text }));
 const LISTED = EVERY_PLACE.filter((place) => place !== "withdrawal" && place !== "deletion");
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
@@ -134,9 +153,24 @@ export const PARSE = {
   placings: parser<{ readonly case: string; readonly after: string | null; readonly limit: number }>(
     shaped({ case: text, after: orNull(text), limit: (value) => Number.isFinite(value) }),
   ),
+  docketOwes: parser<{ readonly case: string | null; readonly after: string | null; readonly limit: number }>(
+    shaped({ case: orNull(text), after: orNull(text), limit: (value) => Number.isFinite(value) }),
+  ),
+  citationsMoved: parser<{ readonly case: string; readonly after: string | null; readonly limit: number }>(
+    shaped({ case: text, after: orNull(text), limit: (value) => Number.isFinite(value) }),
+  ),
+  beforeDeletion: parser<C.DeletionAsked>(askedOf("deletion")),
+  settleCaseNumbers: parser<Asked<typeof C.settleCaseNumbers>>(
+    shaped({ case: text, project: text, edition: numbered, entry: numbered, why: text }),
+  ),
 };
 
 export const prepareEntry: typeof C.prepareEntry = look("prepare_entry", PARSE.prepareEntry);
 export const placeEntry: typeof C.placeEntry = attested("place_entry", PARSE.placeEntry, false);
 export const withdrawEditions: typeof C.withdrawEditions = attested("withdraw_editions", PARSE.withdrawEditions, true);
 export const placings: typeof C.placings = look("placings", PARSE.placings);
+export const docketOwes: typeof C.docketOwes = look("docket_owes", PARSE.docketOwes);
+export const citationsMoved: typeof C.citationsMoved = look("citations_moved", PARSE.citationsMoved);
+// The items lead to these two, so they are declared with them.
+export const beforeDeletion: typeof C.beforeDeletion = look("before_deletion", PARSE.beforeDeletion);
+export const settleCaseNumbers: typeof C.settleCaseNumbers = reasoned("settle_case_numbers", PARSE.settleCaseNumbers);

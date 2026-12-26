@@ -5,8 +5,12 @@ import { NS_DOCKET } from "@civicsmith/found-signatures";
 import { archiveEntries, beginUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { approveRedaction, redactDocument } from "@civicsmith/intake-withholding";
 import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { itemReader, readItemsAfter } from "@civicsmith/kernel-notice";
 import type { Op, RefusalFact } from "@civicsmith/kernel-ops";
+import { citeLeg, moveVersion, writeVersion } from "@civicsmith/slice-citing";
+import { flagCandidate } from "@civicsmith/slice-contradiction";
 import { fileToDocket } from "@civicsmith/slice-docket";
+import { openQuestion } from "@civicsmith/slice-inquiry";
 import {
   appendDocketEntry,
   clearEntry,
@@ -16,6 +20,7 @@ import {
   readyEntry,
   verifyDocketEntry,
 } from "@civicsmith/slice-public-docket";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { actor, bytesOf, type CallerName, value } from "@civicsmith/world-docket";
 import { nextEntry, type Publishing, placeEntry as placeOn, sign } from "@civicsmith/world-published/publishers";
 import {
@@ -119,6 +124,61 @@ export async function stoppedAt<A extends EntryAsked, T extends JsonValue, K ext
   assert.equal((await unplaced(w, op, signed)).code, "stopped");
   w.here.stopsAt = null;
 }
+/** What this package tells a member, each by its code, what it is about and whom it is addressed to. */
+export async function told(w: World, by: CallerName) {
+  const answered = value(
+    await readItemsAfter(itemReader(w.catalog), await w.as(by), "docket_signing", null, 50, NEVER),
+  );
+  if (!answered.answered) return assert.fail(`the items failed: ${JSON.stringify(answered.failure)}`);
+  return answered.items;
+}
+const NEVER = new Promise<never>(() => undefined);
+export const codesTold = async (w: World, by: CallerName) => (await told(w, by)).map((one) => one.summary.code);
+
+/** A question the team holds a claim on, resting on a paper of its own, asked in a project where one is given. */
+export async function stated(w: World, claim: string, project: Id<string> | null = null) {
+  const opened = { project, about: [], requirement: null, acknowledged: [], drafted: null };
+  const { question } = await w.done("ann", openQuestion, { question: `Is it so that ${claim}?`, ...opened });
+  await w.done("ann", citeLeg, {
+    question,
+    rests: { document: await w.read(`The clerk wrote: ${claim}.\n`), place: null },
+    role: "supports",
+    stated: { capture: null, connection: null },
+    hunch: false,
+    note: null,
+    drafted: null,
+    limited: false,
+  });
+  const { basis, seen } = await w.done("ann", readQuestion, { question });
+  await w.done("ann", writeVersion, {
+    question,
+    seen,
+    derivedFrom: null,
+    name: "first",
+    description: "the account as it stands",
+    claim,
+    legs: basis.legs.map((one) => one.leg),
+    grounds: [],
+    regroupedWhy: null,
+    drafted: null,
+  });
+  await w.done("ann", moveVersion, { question, version: "first", to: "accepted", reason: "It is how it stands." });
+  return { question, version: "first" };
+}
+/** Has ann say that a finding's claim and another of the team's can't both be so. */
+export async function inConflict(
+  w: World,
+  finding: Id<string> | string,
+  other: string,
+  project: Id<string> | null = null,
+) {
+  const b = { claim: await stated(w, other, project) };
+  const a = { claim: { question: finding, version: "first" } };
+  const { candidate } = await w.done("ann", flagCandidate, { a, b, reason: "Both can't be so." });
+  await w.settle();
+  return { candidate, other: b };
+}
+
 /** How each placing of a case's docket stands as a member sees it, newest first. */
 export const standing = async (w: World, of: string, by: CallerName = "ann") =>
   (await w.done(by, placings, { case: of, after: null, limit: 50 })).items.map((one) => {

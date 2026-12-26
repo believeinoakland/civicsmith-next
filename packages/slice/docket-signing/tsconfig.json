@@ -80,6 +80,12 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../case-facts"
     }
   ]
 }

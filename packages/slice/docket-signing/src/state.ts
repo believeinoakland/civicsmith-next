@@ -30,8 +30,10 @@
 // | when what a deletion took was destroyed | `slice/publication` |
 // | whether a deletion's refusal is lifted, and how a case's numbers stand | the public docket; `let_in` and `numbers` are who said it and when |
 // | why an owner said so | `reasons`, or, once that was expunged, that it was, `expunged` and its tombstone |
-// | since when a conflict has stood | `conflicts` |
-// | how a cited passage stands in a newer copy | nowhere: it is worked out at each reading |
+// | how a conflict stood, and since when | `conflicts`, and the feed of `slice/contradiction` past what was read of it |
+// | whether an edition discloses a conflict, and what the docket owes | nowhere: it is worked out at each reading |
+// | of which document the copy is that an entry carries | `brought` |
+// | how a cited passage stands in a newer copy, and whether a place still carries what was removed | nowhere: it is worked out at each reading |
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -112,6 +114,8 @@ export class State {
    *  place one entry at once. It is of this instance alone: once that is stopped so is the work, and nothing here says
    *  otherwise. */
   readonly underHand = new Map<C.PlacingId, Promise<unknown>>();
+  /** What tells of late disclosures, `null` until the package that has them registers it. */
+  lateDisclosures: C.LateDisclosures | null = null;
   constructor(given: C.DocketSigningStart) {
     this.given = given;
   }
@@ -155,6 +159,9 @@ export const keep = (tx: Transaction, name: string, value: string | number): voi
     tx,
     sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
   );
+
+export const forget = (tx: Transaction, name: string): void =>
+  void runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${name}`);
 
 /** Has the alarm set for what this package's consumers want now. */
 export const armed = async (state: State): Promise<void> => void (await arm(state.given.scheduler));

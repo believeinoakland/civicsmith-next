@@ -1,13 +1,18 @@
 // Starting: every op provided, and the handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerPlacings } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
+import { citationsMovedRun, citedConsumer } from "./citations.ts";
 import * as D from "./declare.ts";
+import { itemProducer } from "./items.ts";
+import { docketOwesRun } from "./owed.ts";
 import { placeAtOnce, placeSigned, placingConsumer, stopsPlacing } from "./placing.ts";
 import { placingsRun } from "./placings.ts";
 import { prepareRun } from "./prepare.ts";
+import { lateConsumer } from "./removed.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -20,6 +25,9 @@ export const startDocketSigning: typeof C.startDocketSigning = (start) => {
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["slice-docket", () => registerPlacings(start.docket, stopsPlacing(state))],
     ["kernel-scheduler", () => registerConsumer(start.scheduler, placingConsumer(state))],
+    ["kernel-scheduler", () => registerConsumer(start.scheduler, citedConsumer(state))],
+    ["kernel-scheduler", () => registerConsumer(start.scheduler, lateConsumer(state))],
+    ["kernel-notice", () => registerItemProducer(start.items, itemProducer(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -46,6 +54,8 @@ export const startDocketSigning: typeof C.startDocketSigning = (start) => {
     provide(D.placeEntry, D.PARSE.placeEntry, placeSigned),
     provide(D.withdrawEditions, D.PARSE.withdrawEditions, placeAtOnce),
     provide(D.placings, D.PARSE.placings, placingsRun),
+    provide(D.docketOwes, D.PARSE.docketOwes, docketOwesRun),
+    provide(D.citationsMoved, D.PARSE.citationsMoved, citationsMovedRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.DocketSigning);

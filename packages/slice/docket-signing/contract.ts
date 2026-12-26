@@ -137,14 +137,24 @@ import type { FilePlace, Publication } from "@civicsmith/slice-publication";
 import type { Renditions } from "@civicsmith/slice-renditions";
 import type { TimelineSource } from "@civicsmith/substrate-time";
 import {
+  beforeDeletion as beforeDeletionImpl,
+  citationsMoved as citationsMovedImpl,
   DOCKET_SIGNING_PACKAGE as DOCKET_SIGNING_PACKAGEImpl,
+  docketOwes as docketOwesImpl,
   PLACING_ID as PLACING_IDImpl,
   placeEntry as placeEntryImpl,
   placings as placingsImpl,
   prepareEntry as prepareEntryImpl,
+  settleCaseNumbers as settleCaseNumbersImpl,
   withdrawEditions as withdrawEditionsImpl,
 } from "./src/declare.ts";
+import { DOCKET_SIGNING_ITEMS as DOCKET_SIGNING_ITEMSImpl } from "./src/items.ts";
+import { publishedLane as publishedLaneImpl } from "./src/lane.ts";
 import { later } from "./src/later.ts";
+import {
+  registerLateDisclosures as registerLateDisclosuresImpl,
+  undisclosedOf as undisclosedOfImpl,
+} from "./src/owed.ts";
 import { DOCKET_SIGNING_READINGS as DOCKET_SIGNING_READINGSImpl } from "./src/readings.ts";
 import { startDocketSigning as startDocketSigningImpl } from "./src/start.ts";
 
@@ -279,7 +289,7 @@ export type LateDisclosuresRegistered = "late_disclosures_registered";
 export const registerLateDisclosures: (
   signing: DocketSigning,
   reader: LateDisclosures,
-) => Outcome<true, LateDisclosuresRegistered> = later("registerLateDisclosures");
+) => Outcome<true, LateDisclosuresRegistered> = registerLateDisclosuresImpl;
 
 /** One thing the first shelf owes, each until it is done:
  *  - `numbers`: a team's copy was put back, and nobody has said whether something later was published on the case:
@@ -346,7 +356,7 @@ export const docketOwes: Op<
   DocketPageOf<Owed> & { readonly untold: readonly ("contradictions" | "other_disclosures")[] },
   ArgumentsMalformed | NotASession | CaseUnknown | NotAnOwner | PositionMalformed,
   "look"
-> = later("docketOwes");
+> = docketOwesImpl;
 
 /** Takes the handle, a published edition, a finding of it and a position or `null`, and returns the conflicts,
  *  unresolved or held irreconcilable, that a signing today would have to disclose of the finding and that neither the
@@ -366,7 +376,7 @@ export const undisclosedOf: (
   readonly conflicts: readonly { readonly candidate: CandidateId; readonly since: Instant }[];
   readonly next: string | null;
   readonly whole: boolean;
-}> = later("undisclosedOf");
+}> = undisclosedOfImpl;
 
 // ---- an entry prepared ----
 
@@ -833,7 +843,7 @@ export const beforeDeletion: Op<
   DeletionTold,
   ArgumentsMalformed | NotASession | NotAnOwner | PrepareRefused,
   "look"
-> = later("beforeDeletion");
+> = beforeDeletionImpl;
 
 /** What `beforeDeletion` told has changed since. It is read again. */
 export type DeletionMoved = "deletion_moved";
@@ -913,7 +923,7 @@ export const settleCaseNumbers: Op<
   { readonly said: NumbersSaid["said"]; readonly stand: AsData<NumbersStand> },
   ArgumentsMalformed | NotASession | NotAnOwner | NumbersUnsure | TextMalformed,
   "authored"
-> = later("settleCaseNumbers");
+> = settleCaseNumbersImpl;
 
 /** Takes a finding with its project, every version of it that the owner knows to have been published and this copy
  *  lacks, by its number and the digest of its signed text, oldest first; and how they know; and settles that finding's
@@ -1004,7 +1014,7 @@ export const citationsMoved: Op<
   },
   ArgumentsMalformed | NotASession | CaseUnknown | NotAnOwner | PositionMalformed,
   "look"
-> = later("citationsMoved");
+> = citationsMovedImpl;
 
 // ---- what members are told ----
 
@@ -1117,7 +1127,7 @@ export const DOCKET_SIGNING_ITEMS: readonly [
   ItemKind<PublishedCitationCode>,
   ItemKind<StillPublishedCode>,
   ItemKind<StillHeldCode>,
-] = later("DOCKET_SIGNING_ITEMS");
+] = DOCKET_SIGNING_ITEMSImpl;
 
 // ---- removing what may not be held ----
 
@@ -1205,4 +1215,4 @@ export const signingExpungedUnderHold: (
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
 // canon:3f6drk — A docket entry never makes anything evidence
-export const publishedLane: (signing: DocketSigning) => TimelineSource = later("publishedLane");
+export const publishedLane: (signing: DocketSigning) => TimelineSource = publishedLaneImpl;

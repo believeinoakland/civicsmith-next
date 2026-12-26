@@ -30,7 +30,6 @@ import {
   DOCKET_FORMAT,
   type DocketEntry,
   docketEntryAt,
-  docketOf,
   type EntryBody,
   type EntryCapture,
   type EntryDay,
@@ -40,7 +39,6 @@ import {
   foreseeEntry,
   nextDocketEntry,
   type PublishedEntry,
-  type PublishedPosition,
   type RefusalDetail,
   type TeamDiffers,
   WITHDRAWN_RESPONSE,
@@ -48,6 +46,7 @@ import {
 } from "@civicsmith/slice-public-docket";
 import { CASE_KIND, editionAsSigned, editionsOf, publishedEdition } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
+import { entriesOf } from "./entries.ts";
 import { pointsToOriginal } from "./originals.ts";
 import { type Answered, answersOwed } from "./owed.ts";
 import { fromUtf8, utf8 } from "./platform.ts";
@@ -240,17 +239,6 @@ function entryNamed(state: State, of: Id<"CASE">, entry: number): Result<Publish
 /** The one edition an entry concerns, or the last of those it does. */
 const editionOf = ({ says }: PublishedEntry): number =>
   typeof says.entry.edition === "number" ? says.entry.edition : says.entry.edition.through;
-
-/** Every entry of a case's docket, oldest first. */
-function* entriesOf(state: State, of: Id<"CASE">): Generator<PublishedEntry> {
-  let after: PublishedPosition | null = null;
-  do {
-    const page: ReturnType<typeof docketOf> = docketOf(state.given.publicDocket, of, after, 200);
-    const { items, next } = must(page, "the docket of a published case");
-    yield* items;
-    after = next;
-  } while (after !== null);
-}
 
 /** Whether a filing may be placed as it stands: it is for an owner to place, or its last entry was taken back, or it is
  *  the placing given that goes on. */

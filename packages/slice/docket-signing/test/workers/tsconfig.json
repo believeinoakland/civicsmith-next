@@ -54,6 +54,33 @@
     },
     {
       "path": "../../../../intake/sources"
+    },
+    {
+      "path": "../../../../slice/citing"
+    },
+    {
+      "path": "../../../../slice/question-reading"
+    },
+    {
+      "path": "../../../../slice/contradiction"
+    },
+    {
+      "path": "../../../../slice/inquiry"
+    },
+    {
+      "path": "../../../../kernel/notice"
+    },
+    {
+      "path": "../../../../slice/case-facts"
+    },
+    {
+      "path": "../../../../slice/case-document"
+    },
+    {
+      "path": "../../../../substrate/time"
+    },
+    {
+      "path": "../../../../substrate/entities"
     }
   ]
 }

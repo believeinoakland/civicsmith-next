@@ -32,16 +32,21 @@ Rules a change must keep:
 - `src/carrying.ts`: the file a placing carries: read, put part by part from the upload kept, and given up. One run puts `PARTS_A_RUN` parts.
 - `src/placings.ts`: what members see of who signed what.
 - `src/originals.ts`: whether an entry's address may show the original of a copy that leaves something out.
-- `src/owed.ts`: what a disclosure is to answer, asked of what is owed.
+- `src/owed.ts`: what a docket owes, by case (`docketOwes`), and what a disclosure is to answer of it (`answersOwed`). `nameOf` names a thing owed, for its order, its position and its item. A filing's part is `filingsOwed` of `slice/docket`.
+- `src/conflicts.ts`: `undisclosedPage` is the one function for the conflicts nothing public discloses, in whichever call's context it is given. `Standings` says how one stood at an earlier instant, from the feed as it was read, and `null` where a later change came before that reading.
+- `src/citations.ts`: the passages an edition quotes, how each stands in a newer copy, worked out each time, and `docket-cited`, which keeps only that the owners were told. It walks every document cited for each batch of files that came in; a copy not read yet waits up to an hour in `to_tell`.
+- `src/removed.ts`: where what was removed still stands, in public (`carryingNow`) and in the record (`holdersNow`), by what a deletion took (`takenBy`, `takenFrom`); and `docket-late`.
+- `src/items.ts`: every item, worked out at each reading, by kind and then by case. `src/lane.ts`: the timeline's published lane. `src/entries.ts`: a docket, and the published cases, read whole.
 - `src/later.ts` stands for every item that isn't written yet, and throws when one is called; the file goes with the last.
-- Tests: `test/workers/world.ts` starts the docket and this package over `tools/world-docket`; `preparing-filings` and `placing-filings` hold what needs the docket's own code. `placing`, `placing-files` and `placing-filings` together walk `PLACING_MOVES` and `FILE_MOVES`; `stoppedAt` of `support.ts` stops the instance in the middle of an act.
+- Tests: `test/workers/world.ts` starts the docket and this package over `tools/world-docket`; `preparing-filings`, `placing-filings` and `owed-filings` hold what needs the docket's own code. `placing`, `placing-files` and `placing-filings` together walk `PLACING_MOVES` and `FILE_MOVES`; `stoppedAt` of `support.ts` stops the instance in the middle of an act.
 
 ## Dependencies
 
 - `kernel/store`, `kernel/ops`, `kernel/scheduler`, `kernel/notice`, `kernel/record`, `kernel/authority`, `kernel/grammar`, `kernel/work`: its tables, ops, consumers, items, the team recorded, who the caller is, the shared shapes and the mark of a machine's draft. `kernel/provenance`: whether a reason begins with a web address.
 - `slice/docket`: what a filing is, and whether something may be published. `slice/public-docket`, `slice/publication`: the public docket, the editions and the files.
 - `slice/contradiction`: what a signing today would have to disclose. `slice/content`, `intake/review`: how a cited passage stands in a newer copy. `slice/renditions`: the copy in which a document travels. `slice/inquiry`: the persons an entry's words may name.
-- `intake/capture`, `intake/captured-files`, `intake/withholding`, `intake/file-safety`: a document held, its bytes, and one expunged.
+- `intake/capture`, `intake/captured-files`, `intake/withholding`, `intake/file-safety`: a document held, its newer copies, its bytes, and one expunged.
+- `found/passages`, `slice/case-facts`: a passage's own address, and a moment as a case states it.
 - `found/signatures`: the statement an owner signs over an entry.
 - `found/jurisdictions`, `found/civil-time`: a number or an address in an entry's words, and the team's day. `substrate/time`: the form of the timeline's lane.
 

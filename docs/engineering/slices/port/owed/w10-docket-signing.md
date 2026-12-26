@@ -1,6 +1,6 @@
 # `w10-docket-signing`: `slice/docket-signing`, written anew from its contract
 
-Four writers build it one after another; this page grows with each. So far: the storage of every part, the tables of what goes through states as data, an entry prepared (`prepareEntry`), and one placed in public (`placeEntry`, `withdrawEditions`, `placings`, the consumer `docket-placing`).
+Four writers build it one after another; this page grows with each. So far: the storage of every part, the tables of what goes through states as data, an entry prepared (`prepareEntry`), one placed in public (`placeEntry`, `withdrawEditions`, `placings`, the consumer `docket-placing`); what the docket owes (`docketOwes`, `registerLateDisclosures`, `undisclosedOf`), when a cited document changes (`citationsMoved`, `docket-cited`), what members are told (`DOCKET_SIGNING_ITEMS`, `docket-late`) and the published lane.
 
 ## Met
 
@@ -12,8 +12,30 @@ From [`w10-docket-contracts.md`](w10-docket-contracts.md) and [`w10-docket-piece
 - `slice/docket-signing`, every refusal tells what it concerns by its facts (rule: what a refusal tells).
 - `slice/docket-signing`, a placing is kept, with who signed it and by which session, before the first part of its file is put and before the public docket has its entry; `docket-placing` finishes what a stopped call left; and its file goes by `dropCarried`, after its upload is abandoned, once no other placing here carries it.
 - `slice/docket-signing`, the same signed entry sent again after its placing stopped is a new signing.
+- `slice/docket-signing`, `docketOwes` and `undisclosedOf` by one function, and `registerLateDisclosures`. Whether an edition discloses a conflict goes by the words of its sides, and a disclosure that states the finding's own side alone counts only where there are as many as conflicts of that side that may have stood at the signing.
+- `slice/docket-signing`, the To-dos on what was removed and still stands, in public and in the record (item 606).
 
 ## Owed by others
+
+For `slice/contradiction`, `njjmwtr9r`: `conflictsToDisclose` refuses the context that sees everything, so `undisclosedOf` answers `whole: false` and no conflict until it takes that. `slice/reevaluation` (wave 11) rests on it; `docketOwes` doesn't.
+
+For `slice/case-checks` (wave 13): a side that a case states of a conflict (`CarriedSide.says`) holds the words of that side exactly as `slice/contradiction` gives them (`SideShown.words`). By them alone it is known afterwards which conflict the edition disclosed; otherwise the docket says that one disclosed is owed.
+
+For `claude/w10-docket-family`, `app/plane`: the start registers `docket-placing`, `docket-cited` and `docket-late`, and one producer of items, `docket_signing`; `publishedLane(signing)` goes to `registerTimelineSource` as `published`; `items` is the hold bound with `DOCKET_SIGNING_ITEMS`. `edge/words`: the codes of `DocketOwesCode`, `PlacingStoppedCode`, `PublishedCitationCode`, `StillPublishedCode`, `StillHeldCode`, `CitedUntold`, and the looks `docket_owes` and `citations_moved`; proposed:
+
+- `numbers_to_compare`: "A copy of this team was put back. Say whether anything later than edition {edition} and entry {entry} was published."
+- `response_owed`, `statement_owed`, `disclosure_owed`: "{from} answered this case. List it on the public docket." / "{from} spoke of this case in public. List it." / "Something the case would have had to disclose was filed. List it."
+- `response_withdrawn`: "Whoever sent this response took it back on {withdrawn}. Say so on the docket", or, where the docket doesn't owe it, "decline it".
+- `edition_owed`: "Edition {newer} is out, and the docket doesn't say what changed."
+- `contradiction_found`: "The record holds something in conflict with a finding of this case, which neither the case nor its docket says."
+- `late_disclosure`: "Edition {edition} would have to disclose something it doesn't", with the words of the code `late`.
+- `listing_chosen`: "A member chose this for the public docket. List it or decline it."
+- `not_looked_for`: "Not all that this case may have to disclose could be looked for."
+- `sign_again`: "Entry {entry} was signed and could not be made public. Prepare and sign it again.", with the words of `why`.
+- `changed`, `not_found`, `undetermined`; `newer_copy`, `newer_copies_unknown`; `by_comparison`: "A passage this case quotes reads otherwise / no longer stands / may no longer stand"; "in a newer copy of its document" / "and nobody can tell which newer copies there are"; "Worked out by comparing the two texts."
+- `unlawful_still_published`, `ordered_still_published`, `demanded_still_published`: "Something removed on {on} as unlawful to hold / by a court's order / on a lawful demand is still public in this case."
+- `unlawful_still_held`: "A file of this document was deleted from what the team published on {on}, as unlawful to hold."
+- `history_unread`, `not_held`, `not_in_use`, `words_not_kept`: "The history of its address can't be read." / "The document isn't held here, or you may not see it." / "The document is out of use." / "The record doesn't have the passage's words."
 
 For `slice/publication`: a file that `dropCarried` was asked to drop while its store didn't answer is said to be going for up to an hour after a later try is accepted, so an owner can't sign an entry that carries it again meanwhile (`n1cpcbc4n`).
 

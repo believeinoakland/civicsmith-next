@@ -1,0 +1,300 @@
+// What was removed as nothing the team may hold, or on a court's order or a lawful demand, and where it stands yet: in
+// public, once the record gave it up or it was deleted from another published place; and in the record, once it was
+// deleted from what is published. The same finds what an owner is told before a deletion.
+import { type CaptureFeedPosition, documentFacts, filesArrived, holdersOf } from "@civicsmith/intake-capture";
+import { heldDocuments } from "@civicsmith/intake-review";
+import { documentsGone } from "@civicsmith/intake-withholding";
+import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+import { append, sql, type Transaction } from "@civicsmith/kernel-store";
+import { docketEntryAt, type EntryRef, type PublishedPosition } from "@civicsmith/slice-public-docket";
+import {
+  caseFileOf,
+  editionAsSigned,
+  type FilePlace,
+  movesAfter,
+  placesCarrying,
+  publishedEdition,
+  whereStands,
+} from "@civicsmith/slice-publication";
+import { CONFLICTS_READ, conflictsToKeep } from "./conflicts.ts";
+import { keep, runIn, type State } from "./state.ts";
+import { BROUGHT, TOLD_HELD, TOLD_PUBLISHED } from "./tables.ts";
+import { accept, must } from "./values.ts";
+
+// ---- where it stands ----
+
+/** Something whose copies are looked for: the documents it is, whether held or not, and its files, by digest. */
+export type Sought = { readonly documents: readonly Id<string>[]; readonly files: readonly Sha256Hex[] };
+/** One place in public that carries a file: a path of an edition, or an entry's captured copy, whose path is empty. */
+export type Carrying = {
+  readonly case: Id<"CASE">;
+  readonly isEntry: boolean;
+  readonly number: number;
+  readonly path: string;
+};
+const keyOf = (one: Carrying): string => `${one.case} ${one.isEntry ? "entry" : "edition"} ${one.number} ${one.path}`;
+
+/** The digest of a document's own bytes, where it is held and has any. */
+const captureOf = (state: State, document: Id<string>): readonly Sha256Hex[] => {
+  const [held] = heldDocuments(state.given.reviewing, state.given.whole(), [document]);
+  return held?.capture == null ? [] : [held.capture];
+};
+/** A document with who is told that it holds something, where it is held: who answers for the record where nobody can name
+ *  its bytes. */
+export function holderOf(state: State, document: Id<string>): ReturnType<typeof holdersOf> {
+  const [facts] = documentFacts(state.given.capturing, [document]);
+  if (facts == null) return [];
+  const own = captureOf(state, document).flatMap((digest) => holdersOf(state.given.capturing, digest));
+  const tell = own.find((one) => one.document === document)?.tell ?? "administrators";
+  return [{ document: facts.document, tell }];
+}
+/** Every document of the record that holds one of these files, or the bytes of one of these documents, with who is told of
+ *  it: an archive one was cut from and a page one is a part of among them. */
+export function holdersNow(state: State, { documents, files }: Sought): ReturnType<typeof holdersOf> {
+  const { capturing } = state.given;
+  const found = new Map<string, ReturnType<typeof holdersOf>[number]>();
+  for (const digest of new Set([...files, ...documents.flatMap((one) => captureOf(state, one))]))
+    for (const one of holdersOf(capturing, digest)) found.set(one.document, one);
+  for (const one of documents) if (!found.has(one)) for (const held of holderOf(state, one)) found.set(one, held);
+  return [...found.values()];
+}
+const placeOf = (at: FilePlace): readonly Carrying[] => {
+  if ("deletedBy" in at) return [];
+  if ("path" in at) return [{ case: at.at.case, isEntry: false, number: at.at.edition, path: at.path }];
+  if ("docket" in at && at.as === "captured_copy")
+    return [{ case: at.docket.case, isEntry: true, number: at.docket.entry, path: "" }];
+  return [];
+};
+/** Every place in public that carries one of these files now, or a copy of one of these documents, or one of these as an
+ *  archive beside something cut from it. */
+export function carryingNow(state: State, { documents, files }: Sought): readonly Carrying[] {
+  const { publication } = state.given;
+  const found = new Map<string, Carrying>();
+  const own = [...files, ...documents.flatMap((one) => captureOf(state, one))];
+  for (const { at } of placesCarrying(publication, [...new Set(own)]))
+    for (const one of at.flatMap(placeOf)) found.set(keyOf(one), one);
+  for (const document of documents) {
+    let after: PublishedPosition | null = null;
+    do {
+      const page: ReturnType<typeof whereStands> = whereStands(publication, document, after, 200);
+      for (const stands of page.items) {
+        if (stands.file === null) continue;
+        const [places] = placesCarrying(publication, [stands.file]);
+        for (const one of (places?.at ?? []).flatMap(placeOf)) {
+          const isHere =
+            "at" in stands
+              ? !one.isEntry && one.case === stands.at.case && one.number === stands.at.edition
+              : one.isEntry && one.case === stands.docket.case && one.number === stands.docket.entry;
+          if (isHere) found.set(keyOf(one), one);
+        }
+      }
+      after = page.next;
+    } while (after !== null);
+  }
+  return [...found.values()];
+}
+/** Whether a place still carries what it was told of for. */
+export function isCarrying(state: State, { case: of, isEntry, number, path }: Carrying): boolean {
+  if (isEntry) {
+    const entry = docketEntryAt(state.given.publicDocket, of, number);
+    return entry.ok && entry.value.copyDeleted === null;
+  }
+  const file = caseFileOf(state.given.publication, { case: of, edition: number });
+  if (!file.ok || !file.value.manifest.files.some((one) => one.path === path)) return false;
+  return !file.value.deleted.some((one) => one.path === path);
+}
+
+/** What a deletion took, as the entry that made it names it: the document or the archive, with the file that was carried
+ *  of it. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+export function takenBy(state: State, { case: of, entry }: EntryRef): Sought {
+  const { says } = must(docketEntryAt(state.given.publicDocket, of, entry), "the entry of a deletion");
+  const { body, edition } = says.entry;
+  if (body.kind === "copy_deletion") {
+    const { says: earlier } = must(docketEntryAt(state.given.publicDocket, of, body.entry), "an entry");
+    const captured = "captured" in earlier.entry.body ? earlier.entry.body.captured : null;
+    const files = captured === null ? [] : [captured.copy?.copy ?? captured.sha256];
+    const [row] = state.rows(sql`SELECT document FROM ${BROUGHT} WHERE case_id = ${of} AND entry = ${body.entry}`);
+    return { documents: row === undefined ? [] : [String(row.document) as Id<string>], files };
+  }
+  if (body.kind !== "document_deletion") return { documents: [], files: [] };
+  return takenFrom(state, of, body.material, typeof edition === "number" ? { from: edition, to: edition } : edition);
+}
+/** What a deletion of a document takes, by the fingerprint or the archive's digest it names, from the editions it
+ *  concerns: one, or all through the last. */
+export function takenFrom(
+  state: State,
+  of: Id<"CASE">,
+  material: Sha256Hex,
+  editions: { readonly from: number; readonly to: number } | { readonly through: number },
+): Sought {
+  const [first, last] = "through" in editions ? [1, editions.through] : [editions.from, editions.to];
+  const documents = new Set<Id<string>>();
+  const files = new Set<Sha256Hex>();
+  for (let edition = first; edition <= last; edition += 1) {
+    const signed = editionAsSigned(state.given.publication, { case: of, edition });
+    if (!signed.ok) continue;
+    for (const { sha256: stated, document, travels } of signed.value.document.materials) {
+      if (stated === material) {
+        documents.add(document);
+        if ("copy" in travels) files.add(travels.copy);
+        else if (travels.as === "whole") files.add(stated);
+      } else if (travels.as === "whole" && travels.container === material) files.add(material);
+    }
+  }
+  return { documents: [...documents], files: [...files] };
+}
+
+// ---- those told who may act on it ----
+
+type Removal = { readonly name: string; readonly ground: string; readonly at: Instant };
+function tellPublished(state: State, tx: Transaction, removal: Removal, places: readonly Carrying[]): void {
+  for (const one of places) {
+    const [told] = runIn(
+      tx,
+      sql`SELECT 1 FROM ${TOLD_PUBLISHED} WHERE removal = ${removal.name} AND case_id = ${one.case} AND is_entry = ${Number(one.isEntry)} AND number = ${one.number} AND place = ${one.path}`,
+    );
+    if (told !== undefined) continue;
+    const edition = { case: one.case, edition: one.isEntry ? 1 : one.number };
+    const { project } = must(publishedEdition(state.given.publication, edition), "an edition of a published case");
+    const row = {
+      removal: removal.name,
+      case_id: one.case,
+      is_entry: Number(one.isEntry),
+      number: one.number,
+      place: one.path,
+      project,
+      ground: removal.ground,
+      at: removal.at,
+    };
+    must(append(tx, TOLD_PUBLISHED, row), "that a place still carries what was removed");
+  }
+}
+const nameOfEntry = ({ case: of, entry }: EntryRef): string => `${of}#${entry}`;
+/** Sees that whoever may act on it is told where what a deletion took still stands: in public, and in the record. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+function tellDeletion(state: State, tx: Transaction, by: EntryRef): void {
+  const taken = takenBy(state, by);
+  const { publishedAt } = must(docketEntryAt(state.given.publicDocket, by.case, by.entry), "the entry of a deletion");
+  const holders = holdersNow(state, taken);
+  const everywhere = { files: taken.files, documents: [...taken.documents, ...holders.map((one) => one.document)] };
+  const removal = { name: nameOfEntry(by), ground: "unlawful_to_hold", at: publishedAt };
+  tellPublished(state, tx, removal, carryingNow(state, everywhere));
+  for (const { document } of holders) {
+    const [told] = runIn(
+      tx,
+      sql`SELECT 1 FROM ${TOLD_HELD} WHERE case_id = ${by.case} AND entry = ${by.entry} AND document = ${document}`,
+    );
+    if (told === undefined)
+      must(
+        append(tx, TOLD_HELD, { case_id: by.case, entry: by.entry, document, at: publishedAt }),
+        "that a document still holds what was deleted",
+      );
+  }
+}
+
+// ---- the consumer ----
+
+/** How many removals, moves and files a firing takes. */
+const GONE = 10;
+const MOVES = 20;
+const FILES = 200;
+const GONE_TO = "late_gone";
+const MOVED_TO = "late_moves";
+const FILES_TO = "late_files";
+const DELETIONS = "late_deletions";
+const feedAt = (state: State, name: string): CaptureFeedPosition | null => {
+  const held = state.kept(name);
+  return held === null ? null : (Number(held) as unknown as CaptureFeedPosition);
+};
+const placeAt = (state: State): PublishedPosition | null => state.kept(MOVED_TO) as unknown as PublishedPosition | null;
+/** Every deletion here that was told of, by whose entries it is known which files the record may learn of later. */
+const deletionsKnown = (state: State): readonly EntryRef[] => JSON.parse(state.kept(DELETIONS) ?? "[]");
+
+/** The next documents the record gave up, on a ground other than confidence, and where each stands in public. */
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+function goneSince(state: State): boolean {
+  const { gone, next } = documentsGone(state.given.withholding, feedAt(state, GONE_TO), GONE);
+  const last = next ?? gone.at(-1)?.position;
+  if (last === undefined || gone.length === 0) return false;
+  state.transact(null, (tx) => {
+    for (const { position, ground, at, publishedIn, stillHeld } of gone) {
+      // Of a confidence nothing is said: what was published is public.
+      if (ground.ground === "confidential") continue;
+      const places = new Map<string, Carrying>();
+      for (const one of publishedIn ?? []) {
+        const place =
+          "path" in one
+            ? { case: one.case, isEntry: false, number: one.edition, path: one.path }
+            : { case: one.case, isEntry: true, number: one.entry, path: "" };
+        places.set(keyOf(place), place);
+      }
+      for (const one of carryingNow(state, { documents: stillHeld ?? [], files: [] })) places.set(keyOf(one), one);
+      tellPublished(state, tx, { name: `gone-${position}`, ground: ground.ground, at }, [...places.values()]);
+    }
+    return accept(keep(tx, GONE_TO, last));
+  });
+  return true;
+}
+/** The next moves of the published record, for the deletions among them. */
+function deletedSince(state: State): boolean {
+  const { items, next } = movesAfter(state.given.publication, placeAt(state), MOVES);
+  if (items.length === 0 || next === null) return false;
+  state.transact(null, (tx) => {
+    for (const move of items) {
+      if (move.happened !== "entry_placed") continue;
+      if (move.kind !== "document_deletion" && move.kind !== "copy_deletion") continue;
+      const by = { case: move.case, entry: move.entry };
+      tellDeletion(state, tx, by);
+      const known = deletionsKnown(state).filter((one) => nameOfEntry(one) !== nameOfEntry(by));
+      keep(tx, DELETIONS, JSON.stringify([...known, by]));
+    }
+    return accept(keep(tx, MOVED_TO, next));
+  });
+  return true;
+}
+/** The next files taken in: the record may learn by one that an archive, or a document, holds what was deleted here. */
+function learnedSince(state: State): boolean {
+  const { files, next } = filesArrived(state.given.capturing, feedAt(state, FILES_TO), FILES);
+  const last = next ?? files.at(-1)?.position;
+  if (last === undefined || files.length === 0) return false;
+  const came = new Set<string>(files.map((one) => one.capture));
+  const met = deletionsKnown(state).filter((by) => {
+    const { documents, files: taken } = takenBy(state, by);
+    return [...taken, ...documents.flatMap((one) => captureOf(state, one))].some((one) => came.has(one));
+  });
+  state.transact(null, (tx) => {
+    for (const by of met) tellDeletion(state, tx, by);
+    return accept(keep(tx, FILES_TO, last));
+  });
+  return true;
+}
+/** Keeps the next changes of the conflicts in the record. */
+function conflictsSince(state: State): boolean {
+  const next = conflictsToKeep(state);
+  if (next === null) return false;
+  state.transact(null, (tx) => accept(keep(tx, CONFLICTS_READ, next.keepIn(tx))));
+  return true;
+}
+
+const isBehind = (state: State): boolean =>
+  conflictsToKeep(state) !== null ||
+  documentsGone(state.given.withholding, feedAt(state, GONE_TO), 1).gone.length > 0 ||
+  movesAfter(state.given.publication, placeAt(state), 1).items.length > 0 ||
+  filesArrived(state.given.capturing, feedAt(state, FILES_TO), 1).files.length > 0;
+
+/** `docket-late`: keeps what changed of each conflict in the record, and sees that whoever may act on it is told where
+ *  what was removed still stands. */
+export const lateConsumer = (state: State): ConsumerSpec => ({
+  name: "docket-late",
+  // After the packages whose feeds this one reads.
+  phase: must(parsePhase(6), "the phase"),
+  wake: (now) => (isBehind(state) ? now : null),
+  due: (now) => (isBehind(state) ? now : null),
+  holdsItself: false,
+  run: async () => {
+    const steps = [conflictsSince, goneSince, deletedSince, learnedSince].map((step) => step(state));
+    return { endedRows: steps.includes(true) };
+  },
+});

@@ -56,7 +56,7 @@ import {
   runIn,
   type State,
 } from "./state.ts";
-import { ANSWERED, CARRIED, PLACED, SESSIONS, UNDER_WAY } from "./tables.ts";
+import { ANSWERED, BROUGHT, CARRIED, PLACED, SESSIONS, UNDER_WAY } from "./tables.ts";
 import { accept, fact, must, refuse, refuseWith } from "./values.ts";
 
 type Code = Refusal["code"];
@@ -162,7 +162,7 @@ function keepPlacing(state: State, ctx: CallContext, signed: Signed, composed: C
     );
     runIn(
       tx,
-      sql`INSERT INTO ${UNDER_WAY} (placing, n, case_id, project, entry, place, filing, asked, text, signature, answers, draft, edited, printed, by_actor, session, signed_at, state, same, try_at) VALUES (${placing}, ${Number(most?.n ?? 0) + 1}, ${entry.case}, ${project}, ${entry.entry}, ${asked.place}, ${filing?.filing ?? null}, ${JSON.stringify(asked)}, ${signed.text}, ${signed.signature}, ${JSON.stringify(answeredBy(composed.answers))}, ${drafted?.draft ?? null}, ${edited}, ${printed}, ${ctx.caller}, ${String(ctx.session)}, ${state.instant()}, ${step("none", "kept")}, ${same}, ${inAWhile(state)})`,
+      sql`INSERT INTO ${UNDER_WAY} (placing, n, case_id, project, entry, place, filing, asked, text, signature, answers, draft, edited, printed, by_actor, session, signed_at, state, same, try_at, brings) VALUES (${placing}, ${Number(most?.n ?? 0) + 1}, ${entry.case}, ${project}, ${entry.entry}, ${asked.place}, ${filing?.filing ?? null}, ${JSON.stringify(asked)}, ${signed.text}, ${signed.signature}, ${JSON.stringify(answeredBy(composed.answers))}, ${drafted?.draft ?? null}, ${edited}, ${printed}, ${ctx.caller}, ${String(ctx.session)}, ${state.instant()}, ${step("none", "kept")}, ${same}, ${inAWhile(state)}, ${composed.carries === null ? null : composed.brings})`,
     );
     if (composed.carries !== null) willCarry(tx, placing, composed.carries);
     if (filing !== null) {
@@ -239,6 +239,8 @@ function follow(state: State, held: Held, entry: PublishedEntry): Instant {
     const own = { n, project: held.project, place, filing, draft, edited, printed, by_actor: held.by, signed_at };
     must(append(tx, PLACED, { ...by, ...own, placed_at: entry.publishedAt } as Row), "who signed an entry");
     must(append(tx, SESSIONS, { placing, session: String(row.session) }), "the session of an entry");
+    if (row.brings !== null)
+      must(append(tx, BROUGHT, { case_id: held.case, entry: held.entry, document: String(row.brings) }), "a document");
     for (const one of JSON.parse(String(row.answers)) as ReturnType<typeof answeredBy>)
       must(append(tx, ANSWERED, { ...by, ...one }), "what an entry answers");
     runIn(
