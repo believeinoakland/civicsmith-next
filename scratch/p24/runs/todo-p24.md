@@ -23,3 +23,11 @@
 - 22:18 Arch: b1 goes before 946: LANDING. Tell Arch when on main (ghfdbc, xmn9ry).
 - 22:25 957 = b1; d3a9263d6 (last commit) being READ, auto-merge OFF; then merged.sh 957 with its nine ids.
 - 22:33 957: 82a757f6d. After b3: office_finding_unsupported (slice/case-judging) matches an office by LABEL: ask b3 result whether that is a fault.
+- 22:37 BOB: run as many jobs as cores (4). STARTED beside the assistant and b3: filings' first half (all but 935; done-first-half.md), case-signing brought up to main, the scripts of ui/question and ui/projects (screens-build.py; item 493 lets screens go beside the rest). START both screens as places free up.
+- When 935 lands: small-p24-h's SAY must say what done-first-half.md has done.
+- 22:41 Arch: escalation timeouts of ci = Port B #3 mends in its own PR first (957 waits for it). QUEUE, ours: nzzpjxnw5 (slice/determinations), n81szma51 (slice/case-evidence, a comment): one worker. Arch #17 takes over soon.
+- 22:46 Screens READY: Workflow on screens-projects.js first, then screens-question.js (part 4 merges sm-23-b1 if 957 not on main), as places free up (six jobs run now). Then ui/ai, ui/home. "Working on" notices are NOT a gap: item 82, after the beta.
+- 22:48 957 at 77423fd88, merged.sh again. STARTED screens-projects.
+- 22:50 ARCH #17 = session_018BhcegGZWFg4AjDEzV1QfH (Arch #16 has stopped); next item 943. Order: escalation timeouts mend, 957, 946, 941.
+- 22:55 case-signing up to main at a1c7fd417 (being READ, with sm-24-c = nwkk4nxer of case-preparation). Lands after b3 and Port B #4 case-checks mend, by left.md.
+- 22:58 957 (b1) MERGED.
