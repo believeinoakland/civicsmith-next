@@ -10,7 +10,7 @@ import { type AsJson, entityOf } from "@civicsmith/substrate-entities";
 import { type CitationRefused, hypothesisNamed } from "@civicsmith/substrate-money";
 import type { CheckParameter, Detector, DetectorId, Population } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { citesSeen, documentsInUse, readCites } from "./citations.ts";
+import { citesSeen, documentsInUse, type HeldCites, readCites } from "./citations.ts";
 import {
   MONEY_KINDS,
   oneOf,
@@ -62,6 +62,9 @@ export function switchedOn(state: SumsState, detector: string, project: string):
   return row === undefined || Number(row.switched_on) === 1;
 }
 
+/** A parameter as a version's row holds it. */
+export type HeldParameter = Omit<CheckParameter, "cites"> & { readonly cites: HeldCites };
+
 /** A detector's version as the call sees it: whoever may not see the document that a parameter cites isn't told of it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 const detectorView = (state: SumsState, ctx: CallContext, row: Row): Detector => ({
@@ -70,10 +73,7 @@ const detectorView = (state: SumsState, ctx: CallContext, row: Row): Detector =>
   label: text(row.label),
   population: json<Population>(row.population),
   condition: json<AsJson<Recipe>>(row.condition),
-  parameters: json<CheckParameter[]>(row.parameters).map((one) => ({
-    ...one,
-    cites: citesSeen(state.record, ctx, one.cites),
-  })),
+  parameters: json<HeldParameter[]>(row.parameters).map((one) => ({ ...one, cites: citesSeen(state, ctx, one.cites) })),
   denominator: text(row.denominator),
   derivation: text(row.derivation),
   shipped: Number(row.shipped) === 1,
@@ -190,7 +190,7 @@ export async function defineDetectorRun(
   const population = readPopulation(args.value.population);
   if (population === null) return refuse("population_refused");
   const at = state.now();
-  const parameters: CheckParameter[] = [];
+  const parameters: HeldParameter[] = [];
   for (const one of args.value.parameters) {
     if (!isObject(one) || !keysAre(one, ["name", "value", "cites"])) return refuse("arguments_malformed");
     if (typeof one.name !== "string" || !/^[a-z][a-z0-9_]{0,63}$/.test(one.name) || TABLE_INPUTS.has(one.name))
@@ -228,7 +228,7 @@ export async function defineDetectorRun(
   const detector = held === null ? idFor(state, label) : (text(held.detector) as DetectorId);
   const version = held === null ? 1 : Number(held.version) + 1;
   const stated = parameters.map((p) => ({ ...p, check: detector }));
-  const cites = parameters.flatMap((p) => (p.cites !== null && "passage" in p.cites ? [p.cites.passage.document] : []));
+  const cites = parameters.flatMap((p) => ("passage" in p.cites ? [p.cites.passage.document] : []));
   const done = inTransaction(state, ctx, (tx) => {
     const used = documentsInUse(state.record, ctx, cites);
     if (!used.ok) return used;

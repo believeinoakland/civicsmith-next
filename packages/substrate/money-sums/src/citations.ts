@@ -4,13 +4,17 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
-import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import { heldAndVisible, purgedBundle, type RecordHold } from "@civicsmith/kernel-record";
+import { sql } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { CitationRefused, DocumentNotInUse, PassageUnknown } from "@civicsmith/substrate-money";
+import { type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type { CheckParameter } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, keysAre, memberText, passage as passageOf } from "./shapes.ts";
+import type { SumsState } from "./state.ts";
+import { EXPUNGED } from "./tables.ts";
 import { field, tells } from "./told.ts";
 
 /** Takes a passage an act cites, and answers it as it is held, marked where the record cannot tell whether it lies
@@ -61,12 +65,33 @@ export function documentsInUse(
   return accept(true);
 }
 
-/** What a parameter cites as the call sees it: nothing where it may not see the document. */
+/** What a parameter cites as its row holds it: a passage, or the member's own word; or, once the document is expunged,
+ *  that document's id and whom it was limited to, by which it is told only to who could see it that the source is gone. */
+export type HeldCites =
+  Citing | { readonly expunged: { readonly document: Id<string>; readonly limitedTo: LimitedTo } };
+type Citing = { readonly passage: HeldPassage } | { readonly memberWord: string };
+
+/** What stands for a passage of a document that is expunged. Whom a purged one was limited to can't be told, so that it is
+ *  gone is then told to none but who sees every project. */
+export const goneOf = ({ record, time }: SumsState, document: Id<string>): HeldCites => ({
+  expunged: { document, limitedTo: purgedBundle(record, document) ? [[]] : limitedTo(time, document) },
+});
+
+/** What a parameter cites as the call sees it: nothing where it may not see the document, or could not. That the source is
+ *  gone is told from when the document is marked, whatever keeps the passage here a while. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const citesSeen = (record: RecordHold, ctx: CallContext, cites: CheckParameter["cites"]) =>
-  cites === null || "memberWord" in cites || heldAndVisible(record, ctx, cites.passage.document as Id<string>).ok
-    ? cites
-    : null;
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function citesSeen(state: SumsState, ctx: CallContext, cites: HeldCites): CheckParameter["cites"] {
+  if ("memberWord" in cites) return cites;
+  if ("passage" in cites) {
+    const document = cites.passage.document as Id<string>;
+    if (heldAndVisible(state.record, ctx, document).ok) return cites;
+    const isMarked = state.rows(sql`SELECT document FROM ${EXPUNGED.gone} WHERE document = ${document}`).length > 0;
+    return isMarked ? citesSeen(state, ctx, goneOf(state, document)) : null;
+  }
+  const { document, limitedTo: to } = cites.expunged;
+  return seenOrGone(state.time, ctx, document, to) ? { sourceGone: true } : null;
+}
 
 /** What a parameter cites, from outside: a passage, judged as `citePassage` does, or the member's own word,
  *  which is the reason of the act, and so doesn't begin with a web address: nothing can cut it
@@ -77,13 +102,7 @@ export async function readCites(
   record: RecordHold,
   ctx: CallContext,
   value: unknown,
-): Promise<
-  Outcome<
-    NonNullable<CheckParameter["cites"]>,
-    "arguments_malformed" | "text_malformed" | CitationRefused,
-    OffendingItems
-  >
-> {
+): Promise<Outcome<Citing, "arguments_malformed" | "text_malformed" | CitationRefused, OffendingItems>> {
   if (isObject(value) && keysAre(value, ["passage"])) {
     const given = passageOf(value.passage);
     if (given === null) return refuse("arguments_malformed");
