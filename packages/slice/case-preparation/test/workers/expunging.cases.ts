@@ -1,10 +1,11 @@
 // What is removed for good, under a litigation hold and without; and what becomes of prepared cases in a copy put back.
 import assert from "node:assert/strict";
 import { readCaseDocument } from "@civicsmith/slice-case-document";
+import { commentOnDraft, expungeFromDraft } from "@civicsmith/slice-review-copies";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, SECOND, TIPS, value } from "@civicsmith/world";
 import * as C from "../../contract.ts";
-import { draftReady, filesOf, finding, type Id, pause, prepare, publish, readBack, ready } from "./support.ts";
+import { draftReady, filesOf, finding, type Id, pause, prepare, publish, readBack, ready, write } from "./support.ts";
 import { preparationOf, world } from "./world.ts";
 
 const project = TIPS as Id<string>;
@@ -65,6 +66,29 @@ export const Cases = casesObject({
       assert.equal(C.preparationsWorkedAfter(preparationOf(w), project, null, 10).worked.length, 6);
       assert.deepEqual((await readBack(w, first)).state, { is: "void", why: ["ended"], findings: [] });
     },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:6v3f9w — Nothing named in a litigation hold is purged
+  "a text kept under a litigation hold goes once words it quotes were removed though the hold stood": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { draft } = await ready(w);
+    const on = { project: TIPS, draft };
+    const { comment } = await w.done("bo", commentOnDraft, { ...on, on: null, text: "Ask Vera Holt." });
+    await write(w, draft, { comments: [comment] });
+    const { preparation } = await prepare(w, draft);
+    const keeps = () => w.keeps(PACKAGE, "Vera Holt").length > 0;
+    w.here.hold = TIPS;
+    await w.done("ann", C.endHold, { project: TIPS, preparation, reason: "It has to be." });
+    await w.pass(2 * DAY);
+    assert.equal(keeps(), true);
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeFromDraft, { ...on, places: [{ at: "comment", comment }], ground, reason: "It must." });
+    await w.pass(2 * DAY);
+    assert.equal(keeps(), false);
+  },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   // canon:8ghvb1 — Undetermined is a first-class answer
