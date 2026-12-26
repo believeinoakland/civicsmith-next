@@ -20,7 +20,7 @@ The contract is [`slice-contradiction.ts`](../../splits/contracts/slice-contradi
 Mended after the blind check, each a flaw that `main` has too:
 
 - Asking to resolve a conflict that only a hidden project's run had judged opens it, and is now told in `contradictionsChangedAfter`. Until it is asked about, `CandidateShown.asking` names the caller's projects that may ask.
-- An amount in a table's row is in the document that its table's binding names (`bindings`, below): it goes with that document when it is expunged, is held only while that is in use, and is limited as it is. On `main` it was in none, so what was said of it stayed for good. The same table may be declared from two documents: the amount goes with the one the whole record was told of as the conflict was raised.
+- An amount in a table's row is in the document that its table's binding names (`bindings`, below): it goes with that document when it is expunged, is held only while that is in use, and is limited as it is. On `main` it was in none, so what was said of it stayed for good. The same table may be declared from two documents: see "A known fault".
 - A passage longer than one answer of `slice/content` holds says `readInPart`, and so does a judgment on it.
 - What showed a difference and was expunged under a hold is told in `contradictionsExpungedUnderHold`, by the candidate it showed it of.
 - A rule's quoted words are kept with their digest, and are `null` once other words stand at their place.
@@ -30,6 +30,11 @@ Mended after the blind check, each a flaw that `main` has too:
 - When a project's own words are expunged, its members are told by whom, when and why (`WordsExpunged`), and why can be expunged in its turn, by the same name. The other projects see only that a response was.
 - A passage in which both sides of a conflict lie has a mark that is the same of both once.
 - `restingReader` counts asking to resolve among what members did.
+
+## A known fault
+
+- **A table declared from two documents.** A side keeps the one document that the whole record's binding named as the conflict was raised (`SIDE.document`). Where that one goes out of use, or the caller sees only the other, the side is shown as of the other; if that other is then expunged, what was said of the conflict stays, though it may repeat it, against `startContradiction` ("A document or an observation expunged"). `main` finds neither. Seen in the code, not run. *Mend:* keep every document that the table was declared from beside a side, and take one that is declared later too. Nothing that `slice/contradiction` is given tells them: `bindingResolver` names one declaration, so `substrate/datasets` would have to.
+- Of the same: expunging the first removes the conflict though the other declaration still stands. That is what the contract says of an amount read from it, and no fault.
 
 ## Changed in the paper
 
@@ -53,7 +58,7 @@ At the landing, in `app/plane`, `edge/words`, `tools/world`, `tools/world-contra
 
 ## Must act
 
-- `slice/contradiction` `startContradiction`, `ContradictionStart` -> `app/plane`, `tools/world-contradiction`: take the hold beside the handle and give it to `slice/contradiction-acts` alone; `safety` and `bindings` come, the last being the `bindingResolver` of `substrate/datasets` that `substrate/money` is given too, `work` and `opener` go; `UNSEEN_ITEMS` in place of the five kinds. In the same landing.
+- `slice/contradiction` `startContradiction`, `ContradictionStart` -> `app/plane`: with `tools/world-contradiction`, which is no package of the canon, take the hold beside the handle and give it to `slice/contradiction-acts` alone; `safety` and `bindings` come, the last being the `bindingResolver` of `substrate/datasets` that `substrate/money` is given too, `work` and `opener` go; `UNSEEN_ITEMS` in place of the five kinds. In the same landing.
 - `slice/contradiction` `SideShown`, `Respect`, `RespectFact`, `Resolution`, `RecommendationShown`, `CandidateShown` -> `ui/document`, `edge/words`: `standing`, no `superseded`, `takingOpens`, `firstActOpens`. In the same landing, but for the warnings, which are `ui/document`'s next job.
 - `slice/contradiction` `ConflictAsking`, `ConflictResponse`, `WordsExpunged` -> `ui/document`: show that a project's words were expunged, by whom and why, to its members. At its next job: until then the words are missing with no reason given, as on `main`.
 - `slice/contradiction`, every item that went up -> none: `slice/contradiction-acts` has it, and its users take it from there already.
