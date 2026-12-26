@@ -140,6 +140,9 @@ export const Cases = casesObject({
     });
     // Set aside before anybody started it, it is still nobody's.
     await w.done("ann", setStepAside, { step: other.step.step, reason: null });
-    assert.equal(await w.refused("ann", createAction, states(office, { forStep: other.step.step })), "step_not_started");
+    assert.equal(
+      await w.refused("ann", createAction, states(office, { forStep: other.step.step })),
+      "step_not_started",
+    );
   },
 });
