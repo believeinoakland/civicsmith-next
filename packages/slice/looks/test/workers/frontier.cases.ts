@@ -19,12 +19,16 @@ import {
   type NotRead,
   type RepairReader,
   readFrontier,
+  readLook,
   recordLead,
   recordLeadLook,
+  registerEntityReader,
   registerFrontierSource,
+  registerKeptReader,
   registerRepairReader,
   type SubjectSeen,
   shareLead,
+  subjectsLooked,
   TALLY_MAX,
 } from "../../contract.ts";
 import {
@@ -263,6 +267,78 @@ export const Cases = casesObject({
         [true, false, true, false, true],
       );
     },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:m3nb22 — A count is a disclosure
+  "the words of a text kept inside the team, and whom they name, are told to members alone, and no guess shows": async (
+    s,
+  ) => {
+    const w = await world(s, { keptSaid: false });
+    value(registerEntityReader(w.looks, () => true));
+    show(w, "run RUN-1", "run1");
+    const [paid, open] = [capture(w, "a paid standard").document, capture(w, "minutes").document];
+    const level = "meaning" as const;
+    const named = (document: string, reference = "Jane Roe") =>
+      ({ kind: "reference", reference, document: id(document) }) as const;
+    const drawn = (document: string, subject: LookSubject, given: Partial<LookGiven> = {}) => {
+      w.clock.advance(MINUTE);
+      return logged(
+        w,
+        absent(w, { level, authority: { kind: "derivation", from: [id(document)] }, subject, ...given }),
+      );
+    };
+    const entity = id("ENT-2026-0001");
+    const found = { state: "present", result: { kind: "record", id: entity } } as const;
+    const looks = [
+      drawn(open, named(open), found),
+      drawn(paid, named(paid), found),
+      drawn(paid, { kind: "entity", entity }),
+    ] as const;
+    value(registerFrontierSource(w.looks, level, "mention", source([{ subject: named(paid, "John Doe") }])));
+    const all = async (who: CallerName) => {
+      const page = value(await read(w, who, { level }));
+      return [lookedOf(page).map(({ latest: { id, subject, result } }) => [id, subject, result]), page.tally];
+    };
+    const untold = { ...named(paid), reference: null, membersOnly: true };
+    const closed = (document: string) => ({ ...untold, document });
+    const none = { partial: 0, looked_absent: 0, looked_indeterminate: 0, bounded: false };
+    // While nobody says which documents have such a text, each may.
+    assert.deepEqual(await all("run1"), [
+      [
+        [looks[1], untold, null],
+        [looks[0], closed(open), null],
+      ],
+      { ...none, present: 2 },
+    ]);
+    value(registerKeptReader(w.looks, () => (document) => document === paid));
+    const told = [
+      [looks[1], untold, null],
+      [looks[0], named(open), found.result],
+    ];
+    assert.deepEqual(await all("run1"), [told, { ...none, present: 2 }]);
+    // A run that looks for a name it guessed learns nothing by how the reference stands, nor by any count or page.
+    for (const guess of ["Jane Roe", "John Doe", "Nobody Known"]) {
+      w.clock.advance(MINUTE);
+      const own = absent(w, { level, authority: { kind: "run", act: id("RUN-1") }, subject: named(paid, guess) });
+      const look = logged(w, own, "run1");
+      assert.deepEqual(value(readLook(w.looks, w.ctx.run1, look)).subject, untold);
+      const [asked] = subjectsLooked(w.looks, w.ctx.run1, level, [
+        { subject: named(paid, guess), entered: instant(OPENED + DAY), trace: "none" },
+      ]);
+      assert.deepEqual([asked?.looked, asked?.looked === false && asked.membersOnly], [false, true]);
+    }
+    assert.deepEqual(await all("run1"), [told, { ...none, present: 2 }]);
+    const waiting = async (who: CallerName) =>
+      notLookedOf(value(await read(w, who, { level, part: "not_looked" }))).map(({ subject }) => subject);
+    assert.deepEqual(await waiting("run1"), [untold]);
+    // A member is told all of it, and that a run looked for the name since.
+    show(w, "run RUN-1", "ann");
+    const [entries] = await all("ann");
+    assert.deepEqual(new Set((entries as unknown[][]).map(([, subject]) => JSON.stringify(subject))).size, 5);
+    assert.deepEqual((entries as unknown[][]).at(-1), [looks[0], named(open), found.result]);
+    const { subject, result } = value(readLook(w.looks, w.ctx.ann, looks[1]));
+    assert.deepEqual([subject, result, await waiting("ann")], [named(paid), found.result, []]);
+  },
 
   // canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead
   // canon:2jc2b0 — A hunch stays visible in whatever builds a plan, and never lends a plan a grade

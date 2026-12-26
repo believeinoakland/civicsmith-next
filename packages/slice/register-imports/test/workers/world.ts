@@ -46,6 +46,7 @@ import {
   REGISTERS_BUNDLES,
   type RegisterRead,
   type RegisterStated,
+  type RegisterWord,
   registerRead,
   startRegisterList,
 } from "@civicsmith/slice-register-list";
@@ -71,7 +72,17 @@ import {
 } from "@civicsmith/slice-registers";
 import { linksTo, registerTextReader } from "@civicsmith/substrate-ties";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { at, world as begin, bytesOf, packageName, SCHEDULER, starter, value, type World } from "@civicsmith/world";
+import {
+  at,
+  world as begin,
+  bytesOf,
+  keptOf,
+  packageName,
+  SCHEDULER,
+  starter,
+  value,
+  type World,
+} from "@civicsmith/world";
 import { credentialsOf } from "@civicsmith/world/kernel-credentials";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { looksOf } from "@civicsmith/world/slice-looks";
@@ -285,6 +296,7 @@ const contents = starter("content", (w) => {
     pdf: null,
     ocr: null,
     build: "build-1",
+    kept: () => keptOf(w).texts(),
     view: () => w.jurisdiction().view,
     contribute: w.authority.contribute,
     position: w.authority.position,
@@ -382,7 +394,7 @@ const lists = starter("the list of registers", (w) => {
   const profiles = {
     registers: [] as readonly ListedRegister[],
     limits: [] as readonly ListedLimit[],
-    words: [],
+    words: [] as readonly RegisterWord[],
     isPlaceless: false,
   };
   const { capturing, reviewing } = capture(w);
@@ -529,6 +541,7 @@ const started = starter("slice-registers", (w) => {
       capturing,
       reviewing,
       withholding,
+      text: contents(w).text,
       safety: safe(w).safety,
       provenance: provenanceOf(w),
       looks: looksOf(w),
