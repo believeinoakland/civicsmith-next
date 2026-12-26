@@ -127,3 +127,5 @@ FINISHED claude/w10-docket-pieces 70424b77d (it has claude/w10-orders-beneath 33
 - 817 MERGED: contradiction whole.
 - 820 (import-lens) MERGED, notices closed; 827 (import-arrivals) auto-merges: slice/import 58,382 bytes. With it six-2d and, once the docket's pieces are written, wave10-6 have their import.
 - 827 MERGED: import whole.
+
+FINISHED claude/w9-register-imports 25ce2153d (with claude/w9-registers and claude/w9-register-list in it). wave9-pieces-5-registers-family goes on from it: SAY="$(cat say-registers-family.txt)", which holds the one known fault (an answer with headings and no row), the commits that its blind checker reads, and the notices; it replaces what point 4 of "Refresh" says of its SAY. Its base in the .json is claude/w9-register-imports: make the local branch first.

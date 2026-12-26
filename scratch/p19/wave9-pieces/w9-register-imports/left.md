@@ -17,3 +17,11 @@ Questions for Bob: none.
 
 ## The first fixer (H1-1 to H1-17)
 What it changed is in the commit after 5bfbd5e10; the unit's page lists the contract's changes. Tests: test/workers/sources.cases.ts. A file is asked whether it is unchanged only where it still is the `last` of its data, so a project's import that found all as it was reads its file whole again each time.
+
+## The second fixer (H1-18 to H2-A2)
+Whole; nothing is left. What it changed is in the last commit; new src/since.ts (what a turn found, by whichever reading) with the tables turn and turn_row. app/plane must give startRegisterImports `hidden` (authority's hiddenReader).
+
+## Landing (step a), 26 December 2026
+Finished and pushed at 25ce2153d. description.md beside this is this piece's part of the pull request's description. Next: claude/w9-registers-family.
+Known fault to mend there first: `openRegisterFile` of slice/register-list (src/reading.ts, `rows.length === 0`) refuses an answer for one number that has the right headings and no row as `not_that_register`, so this package cuts the reading `headings_changed` (src/reading.ts, `arrives`). Tell the two apart, take such an answer as one without rows, and test it in both.
+ndjebgje8 is mended (9aafe3641) and in this branch.
