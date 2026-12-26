@@ -1,0 +1,1 @@
+PR 939 open at 2bf7d1343, ready; nothing left but the merge (workflow) and closing the six notices in its description. If ci fails: likely a test world that must fill registerKeptReader of money or ties. 935 (draft) will conflict in slice/sweeps contract and sweeping.cases; whoever merges second takes the other in.

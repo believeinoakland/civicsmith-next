@@ -49,3 +49,4 @@
 - small-r5 WAITS for 913; then START: python3 land.py small-r5 flb2-r5 land (left.md there). Refresh: Bob has the prompt for #3 (19:12); I finish 913,r5,e5,h5,kept only.
 - r5 = PR 925; h5 = PR 924
 - 926 (e5) read by me, auto-merge on, merged.sh 926 ntcysax42. Then only small-kept is left.
+- 939 (small-kept): auto-merge OFF, blind reader at work on its mends (p19/small-kept/read2); then mend, merge main (931 slice/action), auto-merge, merged.sh 939 nh2xfqeqs,n4v6swqf7,nbnvd8dr9,n07h8sw8j,ny5j1sk55,nec5t75vb; tell Arch + #3; STOP
