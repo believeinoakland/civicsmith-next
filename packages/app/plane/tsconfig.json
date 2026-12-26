@@ -221,6 +221,9 @@
       "path": "../../slice/operations"
     },
     {
+      "path": "../../slice/project-stances"
+    },
+    {
       "path": "../../slice/public-docket"
     },
     {
@@ -234,6 +237,9 @@
     },
     {
       "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/reevaluation"
     },
     {
       "path": "../../slice/register-imports"

@@ -175,6 +175,9 @@
       "path": "../../slice/action"
     },
     {
+      "path": "../../slice/action-dates"
+    },
+    {
       "path": "../../slice/ai-accounts"
     },
     {
@@ -262,6 +265,9 @@
       "path": "../../slice/operations"
     },
     {
+      "path": "../../slice/project-stances"
+    },
+    {
       "path": "../../slice/public-docket"
     },
     {
@@ -278,6 +284,9 @@
     },
     {
       "path": "../../slice/register-imports"
+    },
+    {
+      "path": "../../slice/reevaluation"
     },
     {
       "path": "../../slice/registers"

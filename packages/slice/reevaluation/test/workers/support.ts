@@ -1,11 +1,18 @@
 // What the cases do beside the world's own helpers: a question asked and rested on something, and what its reading says.
 import assert from "node:assert/strict";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { itemReader, readItemsAfter } from "@civicsmith/kernel-notice";
 import { citeLeg, concludeQuestion, moveVersion, writeVersion } from "@civicsmith/slice-citing";
 import { openQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
-import { type Cause, reevaluationOf } from "../../contract.ts";
-import type { CallerName } from "./callers.ts";
+import {
+  type Cause,
+  type ReevaluationPosition,
+  recordReevaluation,
+  reevaluationChangedAfter,
+  reevaluationOf,
+} from "../../contract.ts";
+import { type CallerName, value } from "./callers.ts";
 import type { World } from "./world.ts";
 
 /** Asks a question of the team's. */
@@ -82,3 +89,32 @@ export function one<K extends Cause["why"]>(causes: readonly Cause[], why: K): C
   assert.equal(found.length, 1, `one cause ${why} among ${JSON.stringify(causes)}`);
   return found[0] as Cause & { readonly why: K };
 }
+/** A member looks again at everything they are told of a question, and notes what they found. */
+export async function looksAgain(w: World, question: string, words: string, who: CallerName = "ann") {
+  const { causes } = await told(w, question, who);
+  const note = { words, drafted: null };
+  return w.done(who, recordReevaluation, { question, causes: causes.map(({ cause }) => cause), note });
+}
+/** What a member's queue holds of this package, by its kind, its question, what it says and how many causes it names. */
+export async function items(w: World, who: CallerName) {
+  const never = new Promise(() => {});
+  const read = value(await readItemsAfter(itemReader(w.catalog), await w.as(who), "reevaluations", null, 50, never));
+  assert.ok(read.answered, JSON.stringify(read));
+  assert.equal(read.next, null);
+  return read.items.map((item) => ({
+    kind: item.kind.name as string,
+    question: item.subject.id,
+    says: item.summary.code,
+    causes: item.instances.length,
+  }));
+}
+/** What the feed for the packages above has told since a position. */
+export const fed = (w: World, after: ReevaluationPosition | null = null) =>
+  reevaluationChangedAfter(w.reevaluating, after, 200);
+/** Every table of the object that holds some words, this package's own. */
+export const holding = (state: DurableObjectState, words: string): readonly string[] =>
+  [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%reevaluation%'")]
+    .map(({ name }) => String(name))
+    .filter((name) =>
+      [...state.storage.sql.exec(`SELECT * FROM "${name}"`)].some((row) => JSON.stringify(row).includes(words)),
+    );

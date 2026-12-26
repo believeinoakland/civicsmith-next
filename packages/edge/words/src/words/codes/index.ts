@@ -98,6 +98,7 @@ import { recordDeclared } from "./kernel-record-declared.ts";
 import { store, storeUnmet } from "./kernel-store.ts";
 import { work } from "./kernel-work.ts";
 import { action } from "./slice-action.ts";
+import { actionDates } from "./slice-action-dates.ts";
 import {
   aiAccounts,
   aiAccountsAccountLimitPer,
@@ -161,13 +162,16 @@ import {
   imported,
   importedAcceptance,
   importedAcceptanceGiven,
-  importedBringing,
-  importedBringingFailure,
-  importedBringingWaits,
-  importedDocketWatchWhy,
   importedExpungedPlaceAt,
   importedImportActDid,
 } from "./slice-import.ts";
+import {
+  importArrivals,
+  importArrivalsBringing,
+  importArrivalsBringingFailure,
+  importArrivalsBringingWaits,
+  importArrivalsDocketWatchWhy,
+} from "./slice-import-arrivals.ts";
 import {
   importKeeping,
   importKeepingBringInto,
@@ -181,11 +185,13 @@ import { inquiry } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
+import { projectStances, projectStancesStanceEntryDid, projectStancesUnmet } from "./slice-project-stances.ts";
 import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
 import { publicationEditionRefusal } from "./slice-publication.ts";
 import { questionKeeping } from "./slice-question-keeping.ts";
 import { questionReading, questionReadingQuestionActDid } from "./slice-question-reading.ts";
+import { reevaluation } from "./slice-reevaluation.ts";
 import {
   registers,
   registersAlertNotRunning,
@@ -325,6 +331,7 @@ export const VOCABULARIES = {
   store,
   work,
   action,
+  "action-dates": actionDates,
   "ai-catalog": aiCatalog,
   "ai-catalog.check-answer.met": aiCatalogCheckAnswerMet,
   "ai-catalog.not-offered.by": aiCatalogNotOfferedBy,
@@ -353,6 +360,9 @@ export const VOCABULARIES = {
   content,
   contradiction,
   "contradiction-acts": contradictionActs,
+  reevaluation,
+  "project-stances": projectStances,
+  "project-stances.stance-entry.did": projectStancesStanceEntryDid,
   "contradiction.weight": contradictionWeight,
   "contradiction.judgment-label": contradictionJudgmentLabel,
   "contradiction.respect-fact.what": contradictionRespectFactWhat,
@@ -381,6 +391,11 @@ export const VOCABULARIES = {
   guides,
   "guides.shared-for": guidesSharedFor,
   "guides.guide-act.did": guidesGuideActDid,
+  "import-arrivals": importArrivals,
+  "import-arrivals.bringing": importArrivalsBringing,
+  "import-arrivals.bringing-waits.why": importArrivalsBringingWaits,
+  "import-arrivals.bringing-failure": importArrivalsBringingFailure,
+  "import-arrivals.docket-watch.why": importArrivalsDocketWatchWhy,
   "import-keeping": importKeeping,
   "import-keeping.finding-mark": importKeepingFindingMark,
   "import-keeping.edition-unplaced": importKeepingUnplaced,
@@ -389,13 +404,9 @@ export const VOCABULARIES = {
   "import-keeping.imported-material.held": importKeepingMaterialHeld,
   "import-lens": importLens,
   import: imported,
-  "import.bringing": importedBringing,
-  "import.bringing-waits.why": importedBringingWaits,
-  "import.bringing-failure": importedBringingFailure,
   "import.acceptance.stands": importedAcceptance,
   "import.acceptance-given": importedAcceptanceGiven,
   "import.import-act.did": importedImportActDid,
-  "import.docket-watch.why": importedDocketWatchWhy,
   "import.expunged-place.at": importedExpungedPlaceAt,
   inquiry,
   "question-keeping": questionKeeping,
@@ -490,6 +501,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "slice/filings": filingsUnmet,
   "slice/find": findUnmet,
   "slice/looks": looksUnmet,
+  "slice/project-stances": projectStancesUnmet,
   "slice/public-read": publicReadUnmet,
   "slice/public-docket": publicDocketUnmet,
   "slice/review-copies": reviewCopiesUnmet,

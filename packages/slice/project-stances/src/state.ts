@@ -19,6 +19,7 @@
 //   how the project reads a question                       `readingUnder` (`strength.ts`), over `Reader.chain`
 //   what is to be looked at again, and a cause's name      `lookAgainAt` (`look-again.ts`)
 //   how a drawing stands, and its number                   `drawingNow` (`drawings.ts`)
+//   where a cause may stand                                the table NEEDS_LOOK (`needs-look.ts`), never whether one does
 //
 // What goes through states:
 //
@@ -111,3 +112,6 @@ export const keep = (tx: Transaction, project: Id<string>, name: string, value: 
     tx,
     sql`INSERT INTO ${KEPT} (project, name, value) VALUES (${project}, ${name}, ${String(value)}) ON CONFLICT (project, name) DO UPDATE SET value = excluded.value`,
   );
+/** Forgets a small thing kept of a project. */
+export const forget = (tx: Transaction, project: Id<string>, name: string): void =>
+  void runIn(tx, sql`DELETE FROM ${KEPT} WHERE project = ${project} AND name = ${name}`);

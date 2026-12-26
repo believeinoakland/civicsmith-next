@@ -7,6 +7,7 @@ import { citingOf, inquiriesOf, questionReadingOf } from "@civicsmith/world/slic
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import {
   type OpenedReader,
+  PROJECT_STANCES_ITEMS,
   PROJECT_STANCES_PACKAGE,
   PROJECT_STANCES_TYPES,
   registerLife,
@@ -31,7 +32,7 @@ const started = starter("slice-project-stances", (w) => {
       ops: own.ops,
       record: own.record(PROJECT_STANCES_TYPES),
       scheduler: own.scheduler,
-      items: own.items([]),
+      items: own.items(PROJECT_STANCES_ITEMS),
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),
       citing: citingOf(w),

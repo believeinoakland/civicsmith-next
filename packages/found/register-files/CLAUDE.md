@@ -54,5 +54,5 @@ Nothing is kept. Each fact has one place that answers it:
 
 - `@civicsmith/found-formats`: a sheet's cells, and a workbook's first sheet.
 - `@civicsmith/found-formats-container`: the type of a fingerprint, and the CRC-32 over a place's text.
-- `@civicsmith/found-jurisdictions`: `contactFinder`, `localityReader`, `languageWords`, and the view.
+- `@civicsmith/found-jurisdictions`: `contactFinder`, `contactCutter` and the marks it leaves, `localityReader`, `languageWords`, and the view.
 - `@civicsmith/found-runtime-limits`: a spreadsheet's limit.

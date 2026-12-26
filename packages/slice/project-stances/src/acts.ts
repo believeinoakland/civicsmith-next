@@ -14,6 +14,7 @@ import { type ActBody, type FalsifierWritten, stanceOn, type VersionNamed, type 
 import { clearFlag } from "./flags.ts";
 import { actingIn, eyesOf } from "./gate.ts";
 import { isAllShown, isFlagSettled, lookAgainAt, namesOf, shownStill } from "./look-again.ts";
+import { ask } from "./needs-look.ts";
 import { Reader } from "./reader.ts";
 import { listed } from "./shown.ts";
 import { isSamePlace, isSameVersion, refusedFrom, type STANCE, type Stance } from "./stance-table.ts";
@@ -53,6 +54,9 @@ function judge<A extends Exclude<keyof typeof STANCE, "drawOn">>(state: State, c
   return refused === null ? accept({ reader, question, stance }) : refuse(refused);
 }
 
+/** The acts after which the consumer looks at a stance anew: those that take a version, under which something may have
+ *  moved before, and the one that closes what had. */
+export const MAY_NEED_LOOK: ReadonlySet<ActBody["did"]> = new Set(["stood_on", "concluded", "looked_again"]);
 /** Writes an act on a stance in its own transaction, the gate and the last act being asked again there, and clears the
  *  record's flag on it where the act answers that. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
@@ -72,6 +76,8 @@ function write(
     if ((now?.last.act ?? null) !== (stance?.last.act ?? null)) return moved(now);
     const on = { kind: "stance", bundle: stance?.bundle ?? null, question: question.id } as const;
     const written = writeAct(state, tx, ctx, project, on, body, to === undefined ? {} : { to });
+    if (MAY_NEED_LOOK.has(body.did))
+      ask(tx, project, { bundle: written.promoted.bundle as C.StanceId, question: question.id }, written.act.at);
     if (clearsFlag) clearFlag(state.record(project), tx, ctx, written);
     return accept(true);
   });

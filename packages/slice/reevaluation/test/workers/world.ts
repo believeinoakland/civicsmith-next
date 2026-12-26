@@ -8,7 +8,8 @@ import {
   RESPONSE_WORK,
   startDocket,
 } from "@civicsmith/slice-docket";
-import { IMPORT_ITEMS, IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
+import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
+import { IMPORT_ARRIVALS_PACKAGE, IMPORT_ITEMS, startImportArrivals } from "@civicsmith/slice-import-arrivals";
 import { IMPORT_KEEPING_PACKAGE, importsResting, startImportKeeping } from "@civicsmith/slice-import-keeping";
 import {
   STEP_WORK,
@@ -18,14 +19,14 @@ import {
   restingReader as stepsResting,
 } from "@civicsmith/slice-steps";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { REEVALUATION_PACKAGE, startReevaluation } from "../../contract.ts";
+import { REEVALUATION_ITEMS, REEVALUATION_PACKAGE, startReevaluation } from "../../contract.ts";
 import { aboveOf, startBeneath } from "./beneath.ts";
 import { value } from "./callers.ts";
 import { using } from "./using.ts";
 
 export { actor, at, DUES, id, MINE, TIPS, value } from "./callers.ts";
 
-const PIECES = [DOCKET_PACKAGE, IMPORT_KEEPING_PACKAGE, IMPORT_PACKAGE, STEPS_PACKAGE];
+const PIECES = [DOCKET_PACKAGE, IMPORT_KEEPING_PACKAGE, IMPORT_PACKAGE, IMPORT_ARRIVALS_PACKAGE, STEPS_PACKAGE];
 
 export async function world(state: DurableObjectState, env: CasesEnv) {
   const beneath = await startBeneath(state, env, {
@@ -52,14 +53,23 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       record: recordOf(IMPORT_KEEPING_PACKAGE),
     }),
   );
-  const importing = value(
+  const { importing, within } = value(
     startImport({
       ...both,
       ...holds(IMPORT_PACKAGE),
       record: recordOf(IMPORT_PACKAGE),
-      items: itemsOf(IMPORT_PACKAGE, IMPORT_ITEMS),
       held,
       writing,
+    }),
+  );
+  value(
+    startImportArrivals({
+      ...both,
+      ...holds(IMPORT_ARRIVALS_PACKAGE),
+      items: itemsOf(IMPORT_ARRIVALS_PACKAGE, IMPORT_ITEMS),
+      held,
+      writing,
+      within,
     }),
   );
   value(registerRestingReader(withholding, IMPORT_KEEPING_PACKAGE.name, importsResting(held)));
@@ -79,7 +89,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       ...both,
       ...own,
       record: recordOf(REEVALUATION_PACKAGE),
-      items: itemsOf(REEVALUATION_PACKAGE, []) as never,
+      items: itemsOf(REEVALUATION_PACKAGE, REEVALUATION_ITEMS),
       published: gives.publicDocket,
       docket,
       importing,

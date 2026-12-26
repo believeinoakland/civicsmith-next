@@ -22,6 +22,7 @@
       "tools/world-published/**",
       "tools/world-questions/**",
       "tools/world-sources/**",
+      "tools/world-stances/**",
       "tools/world-standing-acts/**"
     ]
   },

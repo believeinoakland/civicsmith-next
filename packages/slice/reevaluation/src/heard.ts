@@ -17,7 +17,7 @@ const numbered = (state: State, feed: Feed): never => {
   return (held === null ? null : Number(held)) as never;
 };
 /** Everything a feed has told since the consumer last read it. */
-function since<T>(
+export function since<T>(
   state: State,
   feed: Feed,
   page: (after: never) => { readonly items: readonly T[]; readonly next: unknown },
@@ -67,11 +67,19 @@ export function contestsOf(state: State, of: string, edition: number): readonly 
 }
 
 /** Folds one thing import told into what is held. */
-export function hearImport(tx: Transaction, { edition, at }: ImportChange): void {
+export function hearImport(tx: Transaction, { edition, at, happened }: ImportChange): void {
+  const raised = happened === "flagged" ? 1 : 0;
+  const open = happened === "flag_cleared" ? -1 : raised;
   runIn(
     tx,
-    sql`INSERT INTO ${EDITION} (edition, imported, number) VALUES (${edition}, ${at.imported}, ${at.edition}) ON CONFLICT (edition) DO NOTHING`,
+    sql`INSERT INTO ${EDITION} (edition, imported, number, flags, raised) VALUES (${edition}, ${at.imported}, ${at.edition}, ${raised}, ${raised}) ON CONFLICT (edition) DO UPDATE SET flags = max(flags + ${open}, 0), raised = raised + ${raised}`,
   );
+}
+/** The flags on an imported edition, for the consumer, which import lets read none: how many are open, and how many ever
+ *  were. No call is told either. */
+export function flagsOn(state: State, edition: string): { readonly open: number; readonly raised: number } {
+  const [row] = state.rows(sql`SELECT flags, raised FROM ${EDITION} WHERE edition = ${edition}`);
+  return { open: Number(row?.flags ?? 0), raised: Number(row?.raised ?? 0) };
 }
 /** The case and number of an imported edition a leg names, `null` where import has told of nothing done to it. */
 export function editionNamed(state: State, edition: string): ImportChange["at"] | null {

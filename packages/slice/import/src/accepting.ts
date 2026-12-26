@@ -7,9 +7,18 @@ import type { CreditLevel } from "@civicsmith/slice-basis";
 import { type FindingInHand, IMPORT_PAGE_MAX } from "@civicsmith/slice-import-keeping";
 import type * as C from "../contract.ts";
 import { isAccepted, lastAccepted, standingAccepted, unstatedOf } from "./acceptances.ts";
-import { isChecking } from "./bringings.ts";
 import { Eyes, flagsNow } from "./flags.ts";
-import { type Edition, editionAsked, editionOf, findingsHeld, gapsHeld, lastMove, raisedSince, refOf } from "./held.ts";
+import {
+  type Edition,
+  editionAsked,
+  editionOf,
+  findingsHeld,
+  gapsHeld,
+  isChecking,
+  lastMove,
+  raisedSince,
+  refOf,
+} from "./held.ts";
 import { drawn } from "./ids.ts";
 import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
 import { actRefused, type ImportState, runIn } from "./state.ts";

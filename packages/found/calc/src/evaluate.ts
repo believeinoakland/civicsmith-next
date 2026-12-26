@@ -10,6 +10,7 @@ import {
   span as spanTimes,
   bounds as timeBounds,
 } from "@civicsmith/found-civil-time";
+import { hasLeftOut } from "@civicsmith/found-jurisdictions";
 import type {
   Bindings,
   Combining,
@@ -128,7 +129,7 @@ type AxisName = (typeof sumRule)[number][0];
 /** An axis whose column a grouping dropped, and why its rows aren't surely alike on it. */
 interface Dropped {
   readonly code: EvaluationRefusalCode;
-  readonly how: "differ" | "blank" | "loose";
+  readonly how: "differ" | "cell_empty" | "cell_mistyped" | "loose";
 }
 type Field = TableField & {
   readonly [MARKS]?: Marks;
@@ -143,7 +144,13 @@ function declared(f: Field): TableField {
   return rest;
 }
 
-const empty = (v: unknown) => v === undefined || v === null || (typeof v === "string" && v.trim() === "");
+/** Why a cell can hold no value, whatever its field's type, or `null` where it may be read: it is empty, or a telephone
+ *  number or a street address was left out of it. */
+function valueless(v: unknown): "cell_empty" | "cell_mistyped" | null {
+  if (v === undefined || v === null) return "cell_empty";
+  if (typeof v !== "string") return null;
+  return v.trim() === "" ? "cell_empty" : hasLeftOut(v) ? "cell_mistyped" : null;
+}
 
 // A figure as data: only its own fields, so what a cell or a parse carried besides (`ok`, `asRead`) is not kept.
 function cleanFigure(f: { readonly [k: string]: unknown }): Figure {
@@ -187,7 +194,8 @@ function dateTime(s: string, zone: string): DateTime {
 /** A cell read as its field's type, or undetermined; never coerced. A literal of a recipe is read in the grammar's
  *  own convention, never the field's locale. */
 function readCell(field: Field, raw: unknown, literal = false): Cell {
-  if (empty(raw)) return undetermined("cell_empty");
+  const why = valueless(raw);
+  if (why !== null) return undetermined(why);
   switch (field.type) {
     case "string":
       return typeof raw === "string" ? { v: raw } : undetermined("cell_mistyped");
@@ -428,12 +436,14 @@ interface Total {
 }
 
 /** An axis a sum's rows must agree on: the code a sum that mixes it is refused with, how a row's cell of it is read,
- *  what two cells that agree have alike, and whether a cell says too little for two alike to be surely the same. */
+ *  why a cell can't be told to agree with any other, what two cells that agree have alike, and whether a cell says too
+ *  little for two alike to be surely the same. */
 interface Axis {
   /** The column it is read from, or `null` for one whose column was dropped. */
   readonly column: string | null;
   readonly code: EvaluationRefusalCode;
   readonly read: (row: Row) => unknown;
+  readonly untold: (v: unknown) => "cell_empty" | "cell_mistyped" | null;
   readonly alike: (v: unknown) => string;
   readonly isLoose?: (v: unknown) => boolean;
 }
@@ -447,11 +457,11 @@ function axesOf(t: Table, f: Field, { method, spend }: Options, over: boolean): 
   if (method === "bio-calc/1")
     return sumRule
       .filter(([name]) => t.fields.some((x) => x.name === name))
-      .map(([name, code]) => ({ column: name, code, read: t.reader(name), alike: String }));
+      .map(([name, code]) => ({ column: name, code, read: t.reader(name), untold: valueless, alike: String }));
   const axes = sumRule.flatMap(([name, code]): readonly Axis[] => {
     const field = over && name === "period" ? undefined : axisField(t, f, name);
     if (field === undefined) return [];
-    const one = { column: field.name, code, read: t.reader(field.name) };
+    const one = { column: field.name, code, read: t.reader(field.name), untold: valueless };
     if (name !== "period") return [{ ...one, alike: String }];
     const periodOf = periodReader(field, spend);
     const alike = (v: unknown): string => {
@@ -467,8 +477,9 @@ function axesOf(t: Table, f: Field, { method, spend }: Options, over: boolean): 
   });
   const dropped = (f[DROPPED] ?? []).map(({ code, how }): Axis => {
     let row = 0;
-    const read = () => (how === "blank" ? null : how === "differ" ? row++ : how);
-    return { column: null, code, read, alike: String, isLoose: () => how === "loose" };
+    const read = () => (how === "differ" ? row++ : how);
+    const untold = () => (how === "cell_empty" || how === "cell_mistyped" ? how : null);
+    return { column: null, code, read, untold, alike: String, isLoose: () => how === "loose" };
   });
   return [...axes, ...dropped];
 }
@@ -484,7 +495,7 @@ function droppedAxes(
 ): readonly Dropped[] {
   const axes = axesOf(t, f, opts, false)
     .filter(({ column }) => column === null || !kept.has(column))
-    .map((axis) => ({ ...axis, seen: new Set<string>(), blank: false, loose: 0 }));
+    .map((axis) => ({ ...axis, seen: new Set<string>(), whys: new Set<"cell_empty" | "cell_mistyped">(), loose: 0 }));
   if (axes.length === 0) return [];
   let i = -1;
   for (const row of t.scan()) {
@@ -492,18 +503,19 @@ function droppedAxes(
     if ((gid[i] as number) < 0) continue;
     for (const axis of axes) {
       const v = axis.read(row);
-      if (empty(v)) axis.blank = true;
+      const why = axis.untold(v);
+      if (why !== null) axis.whys.add(why);
       else {
         if (axis.seen.size < 2) axis.seen.add(axis.alike(v));
         if (axis.isLoose?.(v)) axis.loose += 1;
       }
     }
   }
-  return axes.flatMap(({ code, seen, blank, loose }): readonly Dropped[] =>
+  return axes.flatMap(({ code, seen, whys, loose }): readonly Dropped[] =>
     seen.size > 1
       ? [{ code, how: "differ" }]
-      : blank
-        ? [{ code, how: "blank" }]
+      : whys.size > 0
+        ? [{ code, how: whys.has("cell_empty") ? "cell_empty" : "cell_mistyped" }]
         : loose > 1
           ? [{ code, how: "loose" }]
           : [],
@@ -530,7 +542,7 @@ function totals(
   const rules = axesOf(t, f, opts, over).map((axis) => ({
     ...axis,
     seen: [] as string[][],
-    blank: [] as number[][],
+    aside: [] as SetAside[][],
     loose: [] as number[][],
   }));
   if (rules.length) {
@@ -540,7 +552,8 @@ function totals(
       if (g >= 0)
         for (const r of rules) {
           const v = r.read(row);
-          if (empty(v)) (r.blank[g] ??= []).push(i);
+          const why = r.untold(v);
+          if (why !== null) (r.aside[g] ??= []).push({ row: i, why });
           else {
             const seen = (r.seen[g] ??= []);
             if (seen.length < 2) {
@@ -556,18 +569,18 @@ function totals(
   const out: (Total | { stop: EvaluationRefusalCode } | undefined)[] = Array.from({ length: groups }, () => undefined);
   for (let g = 0; g < groups; g++) {
     for (const r of rules) {
-      const blank = r.blank[g] ?? [];
+      const aside = r.aside[g] ?? [];
       if ((r.seen[g] ?? []).length > 1) {
         out[g] = { stop: r.code };
         break;
       }
       // Rows written alike of which it can't be told whether they are of one period are not added.
       const loose = r.loose[g] ?? [];
-      if (blank.length || loose.length > 1) {
+      if (aside.length || loose.length > 1) {
         out[g] = {
           u: undetermined("total_undetermined"),
           rows: [
-            ...blank.map((row) => ({ row, why: "cell_empty" as const })),
+            ...aside,
             ...(loose.length > 1 ? loose : []).map((row) => ({ row, why: "time_undetermined" as const })),
           ].sort((a, b) => a.row - b.row),
         };
@@ -1295,7 +1308,7 @@ const RUN: Ops = {
       for (const row of cw.scan()) {
         const a0 = readL(row);
         const b0 = readR(row);
-        if (empty(a0) || empty(b0)) continue;
+        if (valueless(a0) !== null || valueless(b0) !== null) continue;
         const a = String(a0);
         const list = pairs.get(a) ?? [];
         list.push(String(b0));
@@ -1304,7 +1317,8 @@ const RUN: Ops = {
       keyOf = (v, side) => (side === "right" ? [v] : (pairs.get(v) ?? "crosswalk_unmatched"));
     }
     const keyCell = (v: unknown, side: "left" | "right"): readonly string[] | UndeterminedCode => {
-      if (empty(v)) return "cell_empty";
+      const why = valueless(v);
+      if (why !== null) return why;
       if (typeof v === "string") return keyOf(v, side);
       if (typeof v === "number" || typeof v === "boolean") return keyOf(String(v), side);
       return "cell_mistyped";

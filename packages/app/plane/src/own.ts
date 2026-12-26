@@ -74,6 +74,7 @@ import {
 import { FOLLOWING_PACKAGE, FOLLOWING_READINGS, type Following, followingRebuild } from "@civicsmith/slice-following";
 import { GUIDES_PACKAGE, GUIDES_READINGS, type Guides, guidesRebuild } from "@civicsmith/slice-guides";
 import { IMPORT_PACKAGE, IMPORT_READINGS } from "@civicsmith/slice-import";
+import { IMPORT_ARRIVALS_PACKAGE, IMPORT_ARRIVALS_READINGS } from "@civicsmith/slice-import-arrivals";
 import { IMPORT_KEEPING_PACKAGE, IMPORT_KEEPING_READINGS } from "@civicsmith/slice-import-keeping";
 import { IMPORT_LENS_PACKAGE, IMPORT_LENS_READINGS } from "@civicsmith/slice-import-lens";
 import { INQUIRY_PACKAGE, INQUIRY_READINGS, type Inquiries, inquiryRebuild } from "@civicsmith/slice-inquiry";
@@ -85,6 +86,12 @@ import {
   type Operating,
   operationsRebuild,
 } from "@civicsmith/slice-operations";
+import {
+  PROJECT_STANCES_PACKAGE,
+  PROJECT_STANCES_READINGS,
+  type ProjectStances,
+  projectStancesRebuild,
+} from "@civicsmith/slice-project-stances";
 import {
   PUBLIC_DOCKET_PACKAGE,
   PUBLIC_DOCKET_READINGS,
@@ -115,6 +122,12 @@ import {
   type QuestionReading,
   questionReadingRebuild,
 } from "@civicsmith/slice-question-reading";
+import {
+  REEVALUATION_PACKAGE,
+  REEVALUATION_READINGS,
+  type Reevaluating,
+  reevaluationRebuild,
+} from "@civicsmith/slice-reevaluation";
 import { REGISTERS_PACKAGE, REGISTERS_READINGS, type Registers, registersRebuild } from "@civicsmith/slice-registers";
 import { RENDITIONS_PACKAGE, RENDITIONS_READINGS } from "@civicsmith/slice-renditions";
 import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
@@ -239,8 +252,11 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   IMPORT_KEEPING_PACKAGE,
   IMPORT_PACKAGE,
   IMPORT_LENS_PACKAGE,
+  IMPORT_ARRIVALS_PACKAGE,
   DOCKET_PACKAGE,
   DOCKET_INBOX_PACKAGE,
+  REEVALUATION_PACKAGE,
+  PROJECT_STANCES_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   GUIDES_PACKAGE,
@@ -321,8 +337,11 @@ export const READINGS: readonly OwnerReadings[] = [
   IMPORT_KEEPING_READINGS,
   IMPORT_READINGS,
   IMPORT_LENS_READINGS,
+  IMPORT_ARRIVALS_READINGS,
   DOCKET_READINGS,
   DOCKET_INBOX_READINGS,
+  REEVALUATION_READINGS,
+  PROJECT_STANCES_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   GUIDES_READINGS,
@@ -421,6 +440,8 @@ export const rebuildsOf = (made: {
   readonly watches: Watches;
   readonly registers: Registers;
   readonly finding: Finding;
+  readonly reevaluating: Reevaluating;
+  readonly stances: ProjectStances;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -452,6 +473,8 @@ export const rebuildsOf = (made: {
   watchesRebuild(made.watches),
   registersRebuild(made.registers),
   findRebuild(made.finding),
+  reevaluationRebuild(made.reevaluating),
+  projectStancesRebuild(made.stances),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

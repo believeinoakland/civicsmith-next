@@ -1,7 +1,9 @@
 // Starting: what is registered with other packages, every op provided, and the handle and the hold made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerEdgeKind, registerFileReferences } from "@civicsmith/kernel-record";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { drawingsWillBeTold } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import {
@@ -14,8 +16,10 @@ import {
   withdrawConclusionRun,
 } from "./acts.ts";
 import { declareBarRun, projectBarRun } from "./bar.ts";
+import { consumersOf } from "./consumers.ts";
 import * as D from "./declare.ts";
 import { BAR, filesName, STANCE_TYPE } from "./documents.ts";
+import { producer } from "./items.ts";
 import { readStanceRun, stancesRun, whereEvidenceStandsRun } from "./reads.ts";
 import { Joining, State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -39,6 +43,10 @@ export const startProjectStances: typeof C.startProjectStances = (start) => {
     ],
     ["kernel/record", () => registerFileReferences(start.record, BAR, filesName)],
     ["kernel/record", () => registerFileReferences(start.record, STANCE_TYPE, filesName)],
+    ...consumersOf(state).map(
+      (consumer) => ["kernel/scheduler", () => registerConsumer(start.scheduler, consumer)] as const,
+    ),
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();

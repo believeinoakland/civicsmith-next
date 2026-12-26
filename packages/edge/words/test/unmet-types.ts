@@ -1239,8 +1239,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/import": {
     starting: ["ImportSlotFilled"],
+    between_packages: ["ActAbove", "ImportChange"],
+  },
+  "slice/import-arrivals": {
     names: ["ImportConsumer"],
-    between_packages: ["ImportChange"],
   },
   "slice/import-lens": {
     starting: ["ProjectsRegistered"],
@@ -1369,14 +1371,33 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     names: ["PublishedList"],
   },
+  "slice/project-stances": {
+    starting: ["DefaultBarReader", "RegistrationRefused", "SlotFilled"],
+    names: ["ProjectStancesConsumer"],
+    // The last four become a member's own refusals, or a flag's own words, with the ops of `slice/projects`.
+    between_packages: [
+      "LifeReader",
+      "OpenedTo",
+      "ProjectChanged",
+      "ProjectGate",
+      "ThingSeen",
+      "CauseWithheld",
+      "NotFlaggedHere",
+      "ThingUnknown",
+    ],
+  },
   "slice/question-keeping": {
     starting: ["RegistrationRefused"],
     between_packages: ["HeldAct", "HeldFlagEvent", "HeldQuestion", "QuestionChanged", "TargetLimit"],
   },
   "slice/question-reading": {
     starting: ["AcceptedFindingsRegistered", "RegistrationRefused", "SuggestedVersionsRegistered"],
-    // `FlagMoved` becomes a member's own refusal where a package above settles the flag by an act.
+    // `FlagMoved` is told to nobody: a member's closing stands (`slice/reevaluation`), and the flag with it.
     between_packages: ["FlagMoved", "LegToJudge"],
+  },
+  "slice/reevaluation": {
+    starting: ["RegistrationRefused"],
+    between_packages: ["ReevaluationChanged"],
   },
   "slice/registers": {
     starting: ["RegistrationRefused"],

@@ -4,6 +4,10 @@
 // canon:1w356k — Tone by moment
 
 import type { ItemKindWords } from "../bind.ts";
+import { reevaluation } from "./codes/slice-reevaluation.ts";
+
+/** Why something is to be looked at again, said in an item as it is where the finding is read. */
+const { not_said: _, ...AGAIN } = reevaluation.words;
 
 export const ITEMS = {
   credit_asked: {
@@ -366,6 +370,32 @@ export const ITEMS = {
       read_again: "Its document was read again. Take the new reading, or keep the one cited.",
       text_cleared: "Its document's text can't be read any more, so there is nothing to compare the passage with.",
       by_comparison: "Found by comparing the passage with the newer text.",
+    },
+  },
+  finding_moved: {
+    name: "Something to look at again",
+    says: {
+      ...AGAIN,
+      nobody_looked:
+        "What this rests on changed more than {days} days ago, and nobody has said that they looked again.",
+    },
+  },
+  published_moved: {
+    name: "A published finding to look at again",
+    says: {
+      ...AGAIN,
+      nobody_looked:
+        "What this published finding rests on changed more than {days} days ago, and nobody has said that they looked again.",
+    },
+  },
+  stance_moved: {
+    name: "A conclusion of the project's to look at again",
+    says: {
+      finding_moved: "Something under the project's conclusion has changed: {question}",
+      version_moved: "The version the project concluded on is accepted no longer, or was removed: {question}",
+      question_moved: "The team set aside or divided a question the project concluded on: {question}",
+      flagged: "Something has changed about a question the project concluded on: {question}",
+      worked_out_from: "Worked out from the record as it stands now, by what the project's conclusion rests on.",
     },
   },
   wait_due: {
