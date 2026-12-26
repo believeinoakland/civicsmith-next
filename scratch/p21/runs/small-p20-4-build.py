@@ -1,0 +1,50 @@
+# small-p20-4 (Port #20, 26 December 2026, 03:35 UTC): three units that each mend flaws, a script a chain
+import json,re
+S='/tmp/claude-0/s/053059964164/scratchpad'
+one=json.load(open(f'{S}/p18/runs/small-p19-1.json'))['chains'][0][0]; base=json.load(open(f'{S}/p18/runs/small-p19-2.json'))
+src=open(f'{S}/p18/runs/small-p19-1-build.py').read(); last=open(f'{S}/p18/runs/small-p20-1-build.py').read()
+exec(re.search(r'^def notes\(.*?(?=^def land)',src,re.S|re.M).group(0)); exec(re.search(r'^def unit\(.*?(?=^ps1=)',src,re.S|re.M).group(0))
+exec(re.search(r'^def land\(.*?(?=^START=)',last,re.S|re.M).group(0))
+START='origin/main as it is (836 is the newest pull request in it as this was written). Nothing is waited for.'
+PAST='Notices on packages that this branch doesn\'t change stay with their own jobs. '
+DES='(Technical, decided by the session, items 208 and 243.) Before any code, write the design in a few lines to design.md in your scratch folder, read against the whole contract (BUILDERS.md, rule 11), and look for the like of the flaw in the same package (rule 10). '
+units={}
+units['tensions']=unit('ct-1','slice/contradiction','slice/(contradiction|question-reading)`',workers=True,base='origin/main',
+ name='what a published case owes and what a finding rests on are told of every conflict',mode='two flaws mended in a finished package',
+ title='Conflicts to disclose are told in the system\'s own call, and a finding is told of a tension on any part of what it cites',
+ read='the notices `njjmwtr9r` and `nwkk2zgnv` whole (`canon notices slice/contradiction`); of slice/contradiction `conflictsToDisclose`, `readCandidate`, `tensionsOn`, `Side`, `contestedReader`, `contradictionsChangedAfter` with their code; of slice/question-reading `read_version` and `basesHeld`; how the users call them: `git show origin/claude/w10-docket-signing:packages/slice/docket-signing/src/` (undisclosedOf, docketOwes) and `git show origin/claude/w11-reevaluation:packages/slice/reevaluation/src/reading.ts` and feeds.ts',
+ notes=notes('`njjmwtr9r` and `nwkk2zgnv` are this unit\'s.',START),
+ task=DES+'''Mend both notices as each says under "What to do".
+(a) `njjmwtr9r`: `conflictsToDisclose` answers in the system's own context, by a read of the version that takes any context; in a member's call nothing changes, and no member is ever answered by the wider read. `docketOwes` of claude/w10-docket-signing is said to be wrong for some owners by the same cause: see whether it is, and mend it here if the cause is here.
+(b) `nwkk2zgnv`: `tensionsOn` takes what a leg names as well: a norm with no portion, and a passage with the amounts read from it; the bound of 20 marks and `more` stay; `contradictionsChangedAfter` says for an amount the document it was read from. Sight as before: what the call may not see is told as now.
+(c) The contract stands at some 90,800 bytes: it stays under 93,500, by shorter comments where needed and no promise lost.
+(d) Tests: one or two cases for each, by what only they show. The users on main (slice/docket's start, app/plane, ui/document) are looked at; slice/docket-signing and slice/reevaluation are on branches of their own and take the new items when they land: say on your page docs/engineering/slices/port/owed/ct-1.md what each drops or calls then, exactly.
+"Must act" by package. At most three packages change.''',
+ probes='the system\'s own call and a member\'s over the same version: a conflict both of whose sides the member sees, one with a hidden side, one ended; whether any member can reach the wider read; a leg on a whole law with a clause in tension, found wrong, repealed; a passage with two amounts of which one is in tension; an amount in a document limited to a hidden project; more than 20 marks; the feed\'s position in a copy put back',
+ land=land('This pull request closes `njjmwtr9r` and `nwkk2zgnv`, and no other.',PAST))
+units['flag']=unit('qk-1','slice/question-keeping','slice/question-keeping`',workers=True,base='origin/main',
+ name='no member is told that something moved which they may not see',mode='a leak of sight mended in a finished package',
+ title='An act on evidence limited to a project flags nothing for a member who may not see it',
+ read='the notice `nhz76abt1` whole (`canon notices slice/question-keeping`); the entries `m3nb22`, `s801ga`, `aqdamk`, `1z5vwa` and those `QuestionChanged` cites; of slice/question-keeping `QuestionChanged`, the table of what each act sets off, `flagOf` and `settleFlag` with their code; of kernel/record the cascade and the flag; `LookAgain` of slice/project-stances; and the causes of slice/reevaluation (packages/slice/reevaluation/contract.ts, the table before `CauseId`)',
+ notes=notes('`nhz76abt1` is this unit\'s.',START),
+ task=DES+'''Mend `nhz76abt1`. Two promises have to hold together: a member who may not see a limited leg learns nothing of an act on it, not that something moved, nor when; and whoever may see it is still told that what rests on the question moved.
+The notice recommends that such an act sets off no cascade over the question, and that slice/reevaluation's causes, worked out for each reader, tell those who may see. Judge first whether those causes do cover every such act (a limited leg cited, withdrawn, cleared, its document restricted, released or deleted), and for a project's conclusion as for a question resting on another. If they do, build that. If not, prefer a flag that says of itself what it was for, and is answered only to a call that may see that, over a flag that everybody loses. Keep the smaller change of the contract, and say in design.md why. A leg that everybody sees changes nothing, and one that is released later is told then.
+Look for the like: every act of the table, statements and accounts among them, and the history's "when".
+claude/w10-docket-signing (the docket's family) changes slice/question-keeping too: `git diff origin/main...origin/claude/w10-docket-signing -- packages/slice/question-keeping` shows what; keep clear of those lines where you can, and whoever merges second merges the other in. Your page docs/engineering/slices/port/owed/qk-1.md says what slice/reevaluation and slice/project-stances (both on branches) must do or drop, exactly. Tests: a case for each of the two promises. "Must act" by package.''',
+ probes='two members, one who sees the hidden project and one who doesn\'t, over a question of the team\'s with a limited leg cited, withdrawn, cleared, restricted, released, deleted; the flag, its instant, the list and the count of what is flagged, the feed, the item, a project\'s conclusion on the question, a question that rests on it, and one two steps up; a leg first limited and then released; one act with a limited leg and an open one; a flag that was up already; whether the one who may see is told each time',
+ land=land('This pull request closes `nhz76abt1`, and no other.',PAST))
+units['numbers']=unit('ph-1','found/jurisdictions','(found/jurisdictions|substrate/datasets)`',workers=True,base='origin/main',
+ name='a telephone number joined to more digits is found again, and a workbook\'s sheet names are searched',mode='flaws mended in two finished packages and the template',
+ title='A telephone number with a footnote\'s figure or a range after it is found again, and a sheet\'s name holds none',
+ read='the newest open flaw notices of found/jurisdictions (`contactFinder`) and substrate/datasets (`TableSource`), whole; `vkn739`; packages/found/jurisdictions/src/contacts.ts and the test of `contactFinder`; docs/engineering/slices/port/owed/lo-1.md and lo-2.md; for (c) /tmp/claude-0/s/053059964164/scratchpad/p18/wave10-pieces/w10-docket-inbox/left.md (its point A2) and tools/template\'s consumer, kernel/scheduler\'s contract and `gcrkad`',
+ notes=notes('the two flaws on `contactFinder` and `TableSource` are this unit\'s.',START),
+ task=DES+'''(a) `contactFinder`: seven digits are left as no telephone number only where the whole run is a parcel's: groups of 3-4-3, 3-4-2 or 3-4-3-2 digits, all parted by one and the same sign, and what 830 left for ten digits that no North American number can be. "555-0100.12" (a footnote's figure), "555-0100-0107" (a range) and the like are found, with the whole of what may be a number. "024-0481-012", "024-0481-12" and "024-0481-012-00" stay. In doubt it is a number: a mark too many can be undone by the member's word, a number published can't.
+(b) substrate/datasets: the name of the sheet a table is read from is searched as a column's heading is; what is kept and shown has none, and the sheet is still found in the captured file by its own name (by its place, or whatever the design finds plainest). Look for the like in substrate/analysis' workbooks.
+(c) tools/template's consumer: its alarm fires again and again while a legal hold stands. Mend the example as the contract of kernel/scheduler and `gcrkad` have it, and look by grep whether a package on main copied the fault: mend it there if it is a few lines, otherwise raise a flaw notice on it.
+(d) Cases in the tests that are there. Of the other users of `contactFinder`, run only those whose cases hold such a run of digits (grep). "Must act" by package.''',
+ probes='numbers and parcels in running text, in brackets, at the end of a sentence, in lists, with each kind of dash, on two lines, with an extension, followed by a footnote\'s figure or a page range; a parcel with mixed signs; ranges written short ("555-0100/07", "555-0100-07"); two sheets whose names differ only by what is left out; a table read again from its sheet; a consumer with one held row among many',
+ land=land('This pull request closes the two flaw notices named in the notes, by their ids, and no other.',PAST))
+for k,u in units.items():
+  u['check']='blind'
+  d=dict(base,scratch=f'{S}/p19/small-p20-4',chains=[[u]],plan='flaws found on main (rulings 531 and 533: a flaw is mended at once, and nothing is installed while a flaw notice is open).')
+  json.dump(d,open(f'{S}/p18/runs/small-p20-4-{k}.json','w'),ensure_ascii=False,indent=1); print(k,u['short'],u['branch'],u['dir'],u.get('npm'))

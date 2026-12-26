@@ -1,0 +1,31 @@
+{
+ "plan": "flaws found on main (rulings 531 and 533: a flaw is mended at once, and nothing is installed while a flaw notice is open).",
+ "scratch": "/tmp/claude-0/s/053059964164/scratchpad/p19/small-p20-4",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_01RAN5ejo7mHJp7qf4ztwgAs (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_01RAN5ejo7mHJp7qf4ztwgAs",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "ct-1",
+    "wt": "/home/user/ct-1",
+    "branch": "claude/ct-1",
+    "dir": "packages/slice/contradiction",
+    "npm": "@civicsmith/slice-contradiction",
+    "owed": "slice/(contradiction|question-reading)`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "what a published case owes and what a finding rests on are told of every conflict",
+    "mode": "two flaws mended in a finished package",
+    "title": "Conflicts to disclose are told in the system's own call, and a finding is told of a tension on any part of what it cites",
+    "read": "the notices `njjmwtr9r` and `nwkk2zgnv` whole (`canon notices slice/contradiction`); of slice/contradiction `conflictsToDisclose`, `readCandidate`, `tensionsOn`, `Side`, `contestedReader`, `contradictionsChangedAfter` with their code; of slice/question-reading `read_version` and `basesHeld`; how the users call them: `git show origin/claude/w10-docket-signing:packages/slice/docket-signing/src/` (undisclosedOf, docketOwes) and `git show origin/claude/w11-reevaluation:packages/slice/reevaluation/src/reading.ts` and feeds.ts",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `njjmwtr9r` and `nwkk2zgnv` are this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main as it is (836 is the newest pull request in it as this was written). Nothing is waited for. ",
+    "task": "(Technical, decided by the session, items 208 and 243.) Before any code, write the design in a few lines to design.md in your scratch folder, read against the whole contract (BUILDERS.md, rule 11), and look for the like of the flaw in the same package (rule 10). Mend both notices as each says under \"What to do\".\n(a) `njjmwtr9r`: `conflictsToDisclose` answers in the system's own context, by a read of the version that takes any context; in a member's call nothing changes, and no member is ever answered by the wider read. `docketOwes` of claude/w10-docket-signing is said to be wrong for some owners by the same cause: see whether it is, and mend it here if the cause is here.\n(b) `nwkk2zgnv`: `tensionsOn` takes what a leg names as well: a norm with no portion, and a passage with the amounts read from it; the bound of 20 marks and `more` stay; `contradictionsChangedAfter` says for an amount the document it was read from. Sight as before: what the call may not see is told as now.\n(c) The contract stands at some 90,800 bytes: it stays under 93,500, by shorter comments where needed and no promise lost.\n(d) Tests: one or two cases for each, by what only they show. The users on main (slice/docket's start, app/plane, ui/document) are looked at; slice/docket-signing and slice/reevaluation are on branches of their own and take the new items when they land: say on your page docs/engineering/slices/port/owed/ct-1.md what each drops or calls then, exactly.\n\"Must act\" by package. At most three packages change.",
+    "probes": "the system's own call and a member's over the same version: a conflict both of whose sides the member sees, one with a hidden side, one ended; whether any member can reach the wider read; a leg on a whole law with a clause in tension, found wrong, repealed; a passage with two amounts of which one is in tension; an amount in a document limited to a hidden project; more than 20 marks; the feed's position in a copy put back",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `njjmwtr9r` and `nwkk2zgnv`, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date. "
+   }
+  ]
+ ]
+}

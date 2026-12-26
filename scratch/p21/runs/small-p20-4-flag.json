@@ -1,0 +1,31 @@
+{
+ "plan": "flaws found on main (rulings 531 and 533: a flaw is mended at once, and nothing is installed while a flaw notice is open).",
+ "scratch": "/tmp/claude-0/s/053059964164/scratchpad/p19/small-p20-4",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_01RAN5ejo7mHJp7qf4ztwgAs (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_01RAN5ejo7mHJp7qf4ztwgAs",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "qk-1",
+    "wt": "/home/user/qk-1",
+    "branch": "claude/qk-1",
+    "dir": "packages/slice/question-keeping",
+    "npm": "@civicsmith/slice-question-keeping",
+    "owed": "slice/question-keeping`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "no member is told that something moved which they may not see",
+    "mode": "a leak of sight mended in a finished package",
+    "title": "An act on evidence limited to a project flags nothing for a member who may not see it",
+    "read": "the notice `nhz76abt1` whole (`canon notices slice/question-keeping`); the entries `m3nb22`, `s801ga`, `aqdamk`, `1z5vwa` and those `QuestionChanged` cites; of slice/question-keeping `QuestionChanged`, the table of what each act sets off, `flagOf` and `settleFlag` with their code; of kernel/record the cascade and the flag; `LookAgain` of slice/project-stances; and the causes of slice/reevaluation (packages/slice/reevaluation/contract.ts, the table before `CauseId`)",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `nhz76abt1` is this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main as it is (836 is the newest pull request in it as this was written). Nothing is waited for. ",
+    "task": "(Technical, decided by the session, items 208 and 243.) Before any code, write the design in a few lines to design.md in your scratch folder, read against the whole contract (BUILDERS.md, rule 11), and look for the like of the flaw in the same package (rule 10). Mend `nhz76abt1`. Two promises have to hold together: a member who may not see a limited leg learns nothing of an act on it, not that something moved, nor when; and whoever may see it is still told that what rests on the question moved.\nThe notice recommends that such an act sets off no cascade over the question, and that slice/reevaluation's causes, worked out for each reader, tell those who may see. Judge first whether those causes do cover every such act (a limited leg cited, withdrawn, cleared, its document restricted, released or deleted), and for a project's conclusion as for a question resting on another. If they do, build that. If not, prefer a flag that says of itself what it was for, and is answered only to a call that may see that, over a flag that everybody loses. Keep the smaller change of the contract, and say in design.md why. A leg that everybody sees changes nothing, and one that is released later is told then.\nLook for the like: every act of the table, statements and accounts among them, and the history's \"when\".\nclaude/w10-docket-signing (the docket's family) changes slice/question-keeping too: `git diff origin/main...origin/claude/w10-docket-signing -- packages/slice/question-keeping` shows what; keep clear of those lines where you can, and whoever merges second merges the other in. Your page docs/engineering/slices/port/owed/qk-1.md says what slice/reevaluation and slice/project-stances (both on branches) must do or drop, exactly. Tests: a case for each of the two promises. \"Must act\" by package.",
+    "probes": "two members, one who sees the hidden project and one who doesn't, over a question of the team's with a limited leg cited, withdrawn, cleared, restricted, released, deleted; the flag, its instant, the list and the count of what is flagged, the feed, the item, a project's conclusion on the question, a question that rests on it, and one two steps up; a leg first limited and then released; one act with a limited leg and an open one; a flag that was up already; whether the one who may see is told each time",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `nhz76abt1`, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date. "
+   }
+  ]
+ ]
+}

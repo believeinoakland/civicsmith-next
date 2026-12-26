@@ -1,0 +1,14 @@
+# small-p20-9 (Port #20, 26 December 2026): askStanceWords finds a member's words by the id of a purged document
+src=open('/tmp/claude-0/s/053059964164/scratchpad/p18/runs/small-p20-4-build.py').read()
+exec(src[:src.index('units={}')])
+u=unit('st-2','slice/project-stances','slice/(project-stances|question-keeping|question-reading)`',workers=True,base='claude/st-1',
+ name='a member\'s words on a flag are found by the document that was purged',mode='a fault mended in a finished package that is not on main yet, with a reader beneath it',
+ title='What a member wrote on looking at a flag is found when the document it was about is purged',
+ read='docs/engineering/slices/port/owed/st-1.md whole, the fault it tells of `askStanceWords` and the mend it proposes; /tmp/claude-0/s/053059964164/scratchpad/p19/small-p20-5/st-1/left.md; the entry `arfayn`; `WordsNamed` and `askStanceWords` of slice/project-stances; `movesSeen`, what each act was on, and the flag in slice/question-keeping and slice/question-reading',
+ notes=notes('no notice stands for this fault: it is on a branch alone.','claude/st-1 (d2d841fed), which has claude/w12-project-stances and claude/w11-reevaluation in it; neither is on main. Main is merged in once, first.'),
+ task=DES+'''Mend it as st-1.md proposes: a small new reader in slice/question-keeping that tells what the acts under a flag were on, passed on by slice/question-reading, and `askStanceWords` finds by it the words that a member wrote on looking at a flag whose document is purged. The reader applies the sight its contract says, and tells no member what is withheld from them. claude/w10-docket-family and claude/bn-1 change slice/question-keeping and slice/inquiry beside this: keep clear of their lines where you can. The contract of slice/question-reading stands at some 80,000 bytes: keep the addition short. One or two cases in the tests that are there. Your page docs/engineering/slices/port/owed/st-2.md, "Must act" by package. At most four packages.''',
+ probes='words written on a flag of one document and of several, one of them purged, then the other; a document expunged and one restricted; the same words asked for by another id; who is asked and in what sight; a flag settled long ago; a copy put back; a project closed since',
+ land='No pull request: push claude/st-2, and return "WAITS TO LAND: claude/w11-reevaluation; claude/w12-project-stances lands with this branch in it". Take the fault out of the known faults of /tmp/claude-0/s/053059964164/scratchpad/p18/wave12-pieces/w12-project-stances/pr.md, and put this unit\'s part in.')
+u['check']='blind'
+d=dict(base,scratch=f'{S}/p19/small-p20-9',chains=[[u]],plan='a fault found before a landing (rulings 481 and 525).')
+json.dump(d,open(f'{S}/p18/runs/small-p20-9.json','w'),ensure_ascii=False,indent=1)
