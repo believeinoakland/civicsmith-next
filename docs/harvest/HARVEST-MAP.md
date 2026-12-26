@@ -1738,6 +1738,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **871** [Only a document that is unlawful to hold is destroyed in what is published, and the kernel itself refuses any other ground](rulings/871.md). 26 December, a session, under Bob's delegation
 - **872** [What is told of a part of a sentence, of a denied cause and of one that breaks off](rulings/872.md). 26 December, a session, under Bob's delegation
 - **873** [The shared cache's patience is real time, and what it wasn't given is offered once more at the end](rulings/873.md). 26 December, a session, under Bob's delegation
+- **874** [After a copy is put back, no act lets an owner say which docket entry a response is](rulings/874.md). 26 December, Bob
 
 ### Leaning, not yet firm
 
