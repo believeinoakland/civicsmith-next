@@ -124,6 +124,13 @@ export const entriesStating: typeof Contract.entriesStating = (docket, document,
     }));
 };
 
+export const documentBroughtBy: typeof Contract.documentBroughtBy = (docket, { case: of, entry }) => {
+  const row = Kernel.of(docket).one(
+    sql`SELECT captured_document FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${entry}`,
+  );
+  return row === null ? null : (textOrNull(row, "captured_document") as Id<string> | null);
+};
+
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const casesBringing: typeof Contract.casesBringing = (docket, documents) => {
   const kernel = Kernel.of(docket);
