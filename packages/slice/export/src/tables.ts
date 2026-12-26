@@ -133,7 +133,8 @@ export const READ_TO = table("read_to", WORKING, [], (t) => [
 
 /** How far each part (a table in a scope, or a scope's markers) has been taken: its class and key as they were, how
  *  many pages, whether to the last, and whether something was removed, or left, since. `moved` says that rows of it
- *  moved while it was read, so that it is to be taken again; and `again`, how often that was asked. */
+ *  moved while it was read, so that it is to be taken again; and `again`, how often that was asked. `rewrote` is how often
+ *  a table taken whole was begun again since it was written in, and `rewriting`, that it is under way. */
 export const PARTS = table(
   "part",
   WORKING,
@@ -149,12 +150,19 @@ export const PARTS = table(
         sql`ALTER TABLE ${t} ADD COLUMN again INTEGER NOT NULL DEFAULT 0`,
       ],
     },
+    {
+      step: 3,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN rewrote INTEGER NOT NULL DEFAULT 0`,
+        sql`ALTER TABLE ${t} ADD COLUMN rewriting INTEGER NOT NULL DEFAULT 0`,
+      ],
+    },
   ],
 );
 
 /** Each page taken: the position the page after it is read from (`null` for the last), and what its entry says; and the
  *  store's counts of the table's moves at each reading of the page that found it the same, as JSON, `NULL` where it has
- *  none. */
+ *  none; and `writes`, its count of what was written in the table, at the last reading, `NULL` where it has none. */
 export const PAGES = table(
   "page",
   WORKING,
@@ -166,6 +174,10 @@ export const PAGES = table(
     {
       step: 2,
       statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN moves TEXT`],
+    },
+    {
+      step: 3,
+      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN writes INTEGER`],
     },
   ],
 );
