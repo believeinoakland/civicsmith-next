@@ -142,7 +142,6 @@ export const reviewCopiesOf = starter("slice-review-copies", (w) => {
       inbox: inboxOf(w),
       sources: sourcesOf(w),
       inquiries: inquiriesOf(w),
-      docket: publicDocketOf(w),
       publication: publicationOf(w),
       publicRead: publicReadOf(w),
       contribute: w.authority.contribute,
