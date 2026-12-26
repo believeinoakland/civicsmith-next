@@ -4,7 +4,7 @@ Stands on [`flb2-k.md`](flb2-k.md) and lands with it.
 
 ## Met
 
-- `substrate/judgments`, `substrate/calendar`: what each read out of a letter's old file is hidden from the moment the file gives way, and removed by the act it followed; what is read in the copy stays (`files: true`). `gaveWay` is told by `judgmentsExpungedUnderHold` and `calendarExpungedUnderHold`.
+- `substrate/judgments`, `substrate/calendar`: what each read out of a letter's old file is hidden from the moment the file gives way, and removed by the act it followed; what is read in the copy stays (`files: true`); but for an event's day in `substrate/calendar`, which waits for `substrate/time` (below). `gaveWay` is told by `judgmentsExpungedUnderHold` and `calendarExpungedUnderHold`.
 - `substrate/contracts`: the same is hidden from that moment. It isn't removed yet (below, "Owes").
 - All three: an act that waits for a passage to be judged compares the version it was judged by with the live one as it writes, and judges again where that moved.
 - `substrate/calendar`: `nyqcncy6a` (`9nx9n3`). The package did so already: `dueDateRun` (`src/due.ts`) gives the answer of `found/civil-time`'s `due` whole, with both days, the earlier first, and the office's practice beside them; and a stage is overdue only past the last day (`latestOf` in `src/progressions.ts`, and `overdueOn` for the body's side there and in `src/observed.ts`). `dueDate`'s comment, which told it of an office of no known level alone, is mended, and the entry is cited.
