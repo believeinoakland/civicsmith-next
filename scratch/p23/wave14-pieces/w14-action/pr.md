@@ -14,7 +14,7 @@ BEFORE IT IS OPENED: take out this head (three lines); give `ci`'s and the last 
 - `app/plane` starts it; `edge/words` has its words.
 - Judges what a records request seeks in its own transaction, by `progressionOf` of `substrate/calendar`, so `changeIn` takes a change of `seeks` as `changeAction` does. `fl22-a.md` loses its point on this package.
 
-- Offers a kind of action for the office spoken to (`flb2-foia.md`, "Must act"): the venue and the records laws that are for its body, those of another body's left out, and where that can't be told, why. A request to a federal agency has its own law's stages.
+- Offers a kind of action for the office spoken to (`flb2-foia.md`, "Must act"): the venue and the records laws that are for its body, those of another body's left out, and where that can't be told, why. A request to a federal agency has its own law's stages; a petition goes by the request it follows, not by the court.
 
 ## How it was checked
 

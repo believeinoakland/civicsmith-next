@@ -16,7 +16,7 @@ BEFORE IT IS OPENED: take out this head (three lines); take out what has landed 
 - `slice/network`: a week in which a member only recorded a letter, or stated or settled a date of an action, is counted (`mdtadz`). `app/plane` gives it both feeds; a line names its place in the feed and no action.
 - `app/plane` starts it and hands on its readers; `edge/words` has its words; `ui/find` can mark an action.
 
-- Proposes a rule's date only for the bodies it is for (`flb2-foia.md`, "Must act"): none where the rule is for others, and where that can't be told, that it can't, with no day.
+- Proposes a rule's date only for the bodies it is for (`flb2-foia.md`, "Must act"): none where the rule is for others, and where that can't be told, that it can't, with what the date is if it is.
 
 ## How it was checked
 

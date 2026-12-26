@@ -1,5 +1,11 @@
 # claude/w14-action-dates: whole, waits to land (pushed at 16dfb332e; no pull request open)
 
+## 26 December 2026, the findings of foia/read.md: pushed at 3a8506edc
+- Picked, as before: e97284205 (57c7f542a, without its page, unmet-types.ts and tools/world-actions) and adb181915 (e967d73aa). D1 to D5 are mended in 3a8506edc.
+- NOT READ BY ANY CHECKER: 3a8506edc.
+- Passed on it: typecheck; `pnpm check` of slice/action-dates, slice/action, edge/words; biome; package-keys. slice/action-keeping's picked code was checked on its own branch.
+- The mend of nf5xgbknc IS on main (914, docs/engineering/slices/port/owed/flb2-d.md), so it holds nothing any more. After main is merged in, run `pnpm check` of this package: `foia_response` then has two days, and `uncertain` of src/file.ts reads `trace.startDelay`. Where the merge meets the three packages picked from, take claude/w14-action's side.
+
 ## 26 December 2026, after 912: pushed at f2c1e07f2
 - 904 is here as a copy: c2a5f15e8 holds packages/found/jurisdictions as main has it at 912. Main isn't merged: it conflicts in 9 files (app/plane compose.ts and own.ts; slice/network, 5; slice/success-records src/for-cases.ts; tools/world-drafts src/drafts.ts). The later merge meets the same content of found/jurisdictions.
 - Neither claude/w14-action nor claude/w14-action-keeping is merged. The one commit of each that this part can't be written without is picked: 9965fe766 (5c130d5e8) and 1e21eb581 (ddcb6831b), since a rule's bodies are judged by `forOffice` and a federal appeal by `kindNow`. The later merge meets the same content; the page of w14-action-keeping was left out of the pick.

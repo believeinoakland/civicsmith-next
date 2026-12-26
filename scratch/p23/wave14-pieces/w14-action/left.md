@@ -1,5 +1,10 @@
 # slice/action: whole and ready, waits to land after claude/w14-action-keeping (branch claude/w14-action, pushed at 3e6c3576)
 
+## 26 December 2026, the findings of foia/read.md: pushed at e967d73aa
+- claude/w14-action-keeping at 57c7f542a is merged in (5e89e31ce, main at 915 with it; one conflict, edge/words test/unmet-types.ts); e967d73aa offers a petition by the request it follows.
+- NOT READ BY ANY CHECKER: 5e89e31ce (that conflict, and a line of edge/words test/read.ts), e967d73aa.
+- Passed on it: typecheck; `pnpm check` of slice/action, edge/words, app/plane; biome; package-keys.
+
 ## 26 December 2026, after 912: pushed at 7e2ee3f21
 - claude/w14-action-keeping at 88765c3f7 is merged in, and by it main at 912: 9debeb0f0 (one conflict, edge/words test/unmet-types.ts), 7e2ee3f21 (its page alone).
 - ddcb6831b: this package's share of flb2-foia: `KindOffered` in what `actionKinds` and `judgeStated` answer.
@@ -42,3 +47,5 @@ claude/six-success-records settles first)
    88 stood in all when read, most on packages far beneath.
 6. The dry run says the merge raises: to slice/action-dates `armActions`, `ActionStart`, `ReasonedChange`; to slice/litigation-holds
    `ActionStart`. All are meant ("Must act" on the page).
+
+(Coordinator, 26 December 2026, 19:20 UTC, and this governs over all above:) the branch stands at e967d73aa. All is read: ddcb6831b and 3e6c3576 by a blind reader (sound), 5e89e31ce and e967d73aa by the coordinator (sound). It lands right after action-keeping (923): merge main once, check what both sides changed, notices --below, the pull request.

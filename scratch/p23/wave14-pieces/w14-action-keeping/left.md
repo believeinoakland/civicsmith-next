@@ -46,3 +46,6 @@ They conflict with this branch in slice/determinations alone, where success-reco
 (Coordinator, 26 December 2026, 17:33 UTC:) d912ed4d is a236c9b0 of claude/w14-litigation-holds, picked: it meets nt33ek19d, which this pull request now closes with n5w9a03y0 and nt86ycmd0. Its checks passed. e7f822ac was read by the coordinator and is sound. Nothing is left to be read by another before the merge.
 
 (Coordinator, 26 December 2026, 19:10 UTC, and this governs over all above:) the branch stands at 57c7f542a, with main at 18266739b merged in and success-records (912) and 904 with it. Everything is read: 5c130d5e8 by a blind reader, whose K1 to K4 are mended in 57c7f542a, which the coordinator has read and finds sound. nt33ek19d is met by d912ed4d. Closes n5w9a03y0, nt86ycmd0, nt33ek19d. Left: merge main once, check what both sides changed, notices --below, the pull request.
+
+## Landed as far as the pull request: 923, head dc1017a0a (governs over all above)
+main merged in to 913. Closes n5w9a03y0, nt86ycmd0, nt33ek19d, nvq01m806. Only `ci` and the merge are left.
