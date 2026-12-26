@@ -19,7 +19,7 @@ import type { OfficeFinder, OfficeFound, OfficeWords } from "@civicsmith/slice-c
 import { type Contents, contentNamed } from "@civicsmith/slice-content";
 import { type CitedPassage, type Entities, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, MONEY_PACKAGE, type Money, type MoneyFact } from "@civicsmith/substrate-money";
-import { binds, type NormBindings, whomItBinds } from "@civicsmith/substrate-norm-binding";
+import { bindingTurnsOn, binds, type NormBindings, whomItBinds } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, type Norm, type Norms, normOf, portionOf, portionsOf } from "@civicsmith/substrate-norms";
 import {
   heldUses,
@@ -256,18 +256,29 @@ class Look {
     );
   }
 
-  /** Whether what a leg rests on is a rule that binds an office today or may, or a duty that it owes. */
+  /** Whether what a leg rests on is a rule that binds an office today or may, or a duty that it owes. An office that was
+   *  corrected is still bound by what stands under its other ids. */
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
   mayBind(target: LegTarget, named: EntityId): boolean {
     const { organisations, bindings, obligations } = this.reads;
     const body = officeReadAs(organisations, named);
+    const isIts = (one: EntityId): boolean => officeReadAs(organisations, one) === body;
     if (target.kind === "standard") {
-      const read = binds(bindings, this.ctx, { norm: target.norm, body, date: this.today() });
-      return read.ok && read.value.answer !== "benchmark";
+      const ids = new Set([body]);
+      const turns = bindingTurnsOn(bindings, this.ctx, target.norm, (one) => isIts(one) && ids.add(one).has(one));
+      for (const { norm } of turns.ok ? turns.value : []) {
+        const held = normOf(this.reads.norms, this.ctx, norm);
+        if (held.ok && "entity" in held.value.issuer && isIts(held.value.issuer.entity))
+          ids.add(held.value.issuer.entity);
+      }
+      return [...ids].some((id) => {
+        const read = binds(bindings, this.ctx, { norm: target.norm, body: id, date: this.today() });
+        return read.ok && read.value.answer !== "benchmark";
+      });
     }
     if (target.kind !== "occurrence") return false;
     const duty = obligationOf(obligations, this.ctx, target.obligation, this.today());
-    return duty.ok && owing([duty.value]).some((one) => one !== null && officeReadAs(organisations, one) === body);
+    return duty.ok && owing([duty.value]).some((one) => one !== null && isIts(one));
   }
 
   /** The offices under a rule: those it was adopted by or imposed on, those that owe what rests on it or committed to it
