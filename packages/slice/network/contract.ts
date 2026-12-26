@@ -289,10 +289,10 @@ export const sealsBehind: Op<
  *  own session by an authored write, to a record kept in the project's own scope, or to a team-wide one that
  *  belongs to the project, as `kernel/record`'s `focusOf` answers: one that belongs to several counts for each. So does
  *  what a member did by their own act on a step taken in the project, one deleted since included, on a draft of one
- *  of its cases, on preparing one for publishing, on a hypothesis held in it, on something noticed, on an aspiration or
- *  a goal in it, or on a cure of a breach determined in it, which are no records of the feed (`NetworkStart.worked`).
- *  Work on a shared question counts through the project's own records of it. An assistant's, a scheduled and a
- *  mechanical write never count, nor does reading or searching, nor work on the
+ *  of its cases, on preparing one for publishing, on a hypothesis held in it, on something noticed, on an aspiration
+ *  or a goal in it, or on a cure of a breach determined in it, which are no records of the feed
+ *  (`NetworkStart.worked`). Work on a shared question counts through the project's own records of it. An
+ *  assistant's, a scheduled and a mechanical write never count, nor does reading or searching, nor work on the
  *  project's own record, such as a new name or member; no line names the project. A project closed since is sealed
  *  like any other.
  *

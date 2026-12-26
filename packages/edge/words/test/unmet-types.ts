@@ -1242,7 +1242,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/docket": {
     starting: ["FilingExpungedRegistered", "PlacingsRegistered"],
-    between_packages: ["DocketMoved", "EntryDid", "FilingToMake", "ToPublish"],
+    between_packages: ["DocketMoved", "EntryDid", "FilingFits", "FilingToMake", "ToPublish"],
   },
   "slice/docket-inbox": {
     starting: ["RegistrationRefused"],

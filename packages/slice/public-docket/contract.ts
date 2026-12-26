@@ -59,6 +59,7 @@ import {
   casesBringing as casesBringingImpl,
   docketEntryAt as docketEntryAtImpl,
   docketOf as docketOfImpl,
+  documentBroughtBy as documentBroughtByImpl,
   endOfGrant as endOfGrantImpl,
   entriesCarrying as entriesCarryingImpl,
   entriesStating as entriesStatingImpl,
@@ -1031,6 +1032,11 @@ export const entriesStating: (
   limit: number,
 ) => readonly { readonly docket: EntryRef; readonly material: Sha256Hex; readonly file: Sha256Hex | null }[] =
   entriesStatingImpl;
+
+/** Takes the handle and an entry, and returns the document it brings, whether that went from it or from the record
+ *  since, or `null` for one that brings none or isn't there. It is kept with the entry, so a team's copy put back that
+ *  has the entry tells it. Internal, as `entriesStating` is. */
+export const documentBroughtBy: (docket: PublicDocket, at: EntryRef) => Id<string> | null = documentBroughtByImpl;
 
 /** Takes the handle, documents, and digests of files that hold what they do, and returns what is the same by the rule
  *  that judges a deletion: every document published of the same bytes, those given among them; and every

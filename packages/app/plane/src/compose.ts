@@ -245,12 +245,7 @@ import {
   registerWorkProducts,
   startBias,
 } from "@civicsmith/slice-bias";
-import {
-  CASE_CHECKS_PACKAGE,
-  registerDeterminations,
-  registerOutwardActs,
-  startCaseChecks,
-} from "@civicsmith/slice-case-checks";
+import { CASE_CHECKS_PACKAGE, registerOutwardActs, startCaseChecks } from "@civicsmith/slice-case-checks";
 import {
   CASE_DRAFTS_PACKAGE,
   type CaseDrafts,
@@ -2171,7 +2166,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
-  // Until the package that gives a case the team's outward acts is here, it has none.
+  // This build has no `slice/action-dates`, so no act is recorded of which a case could be silent.
+  // canon:8ghvb1 — Undetermined is a first-class answer
   const unmoved = () => ({ moved: false, next: "0" });
   const unseen = (_ctx: unknown, _project: unknown, named: readonly unknown[]) => named.map(() => false);
   kept(

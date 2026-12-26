@@ -5,12 +5,13 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { readCaseDocument } from "@civicsmith/slice-case-document";
 import { bytesOf } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
-import { type Held, isOpen, keptOf, stateOf } from "./held.ts";
+import { type Held, isOpen, keptOf } from "./held.ts";
 import { againstOf, judgedNow, settled, weigh } from "./settling.ts";
 import { reached, shownOf } from "./shown.ts";
 import { pieces, State } from "./state.ts";
 import { WITHHELD } from "./tables.ts";
 import { accept, fromJson, refuse, text } from "./values.ts";
+import { toldOf } from "./voiding.ts";
 
 const UNTOLD: C.HeldState = { is: "undetermined" };
 
@@ -67,7 +68,7 @@ export const recheck: typeof C.recheck = async (preparing, ctx, prepared) => {
   const door = () => doorOf(state, ctx, prepared, "preparer");
   const first = door();
   if (!first.ok) return first;
-  const { stands: stood } = stateOf(state, first.value);
+  const { stands: stood } = toldOf(state, first.value);
   if (!isOpen(stood)) return refuse("not_held", { state: stood });
   const weighed = await weigh(state, ctx, first.value, door);
   if (!weighed.ok) return weighed;
@@ -88,7 +89,7 @@ export const lastLook: typeof C.lastLook = (preparing, ctx, prepared) => {
   const door = doorOf(state, ctx, prepared, "preparer");
   if (!door.ok) return door;
   const held = door.value;
-  const { stands } = stateOf(state, held);
+  const { stands } = toldOf(state, held);
   const kept = keptOf(held);
   if (!isOpen(stands) || kept === null) return refuse("not_held", { state: stands });
   const { faults, moved } = judgedNow(state, ctx, kept, held.mark);
@@ -107,7 +108,7 @@ export const readOwedFile: typeof C.readOwedFile = async (preparing, ctx, prepar
   const standing = () => {
     const door = doorOf(state, ctx, prepared, "preparer");
     if (!door.ok) return door;
-    return stateOf(state, door.value).stands.is === "held" ? door : refuse("not_held");
+    return toldOf(state, door.value).stands.is === "held" ? door : refuse("not_held");
   };
   const door = standing();
   if (!door.ok) return door;
