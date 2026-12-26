@@ -18,13 +18,13 @@ import {
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
 import { createEntity, type EntityId, type Page } from "@civicsmith/substrate-entities";
-import type { Candidate, CitationRefused, ContactInText, LineId, OrganisationsProposal } from "../contract.ts";
+import type { CitationRefused, ContactInText, LineId, OrganisationsProposal } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
-import { CAPACITIES, kindOf, LINE_KINDS, LINE_ROLES, oneOf } from "./declare.ts";
+import { CAPACITIES, kindOf, LINE_KINDS, LINE_ROLES, MATCH_FIELDS, oneOf } from "./declare.ts";
 import { basisInUse, citedBy, entityAt, holdLine, judgeLine, type LineCode, refusalOf } from "./lines.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
-import { isObject, json, keysAre, LIST_MAX, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
+import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { complete, putAside, release, type Taking, takeUp } from "./uptake.ts";
@@ -50,20 +50,17 @@ function isGrade(value: unknown): boolean {
   return keysAre(value, ["scale", "letter"]) && (LETTERS[value.scale] ?? []).includes(value.letter);
 }
 
-/** Whether a value from outside explains a match field by field, and by nothing else. */
+/** Whether a value from outside names the fields that a match rests on, each once, and nothing else: what a field says was
+ *  read out of documents that the proposal doesn't name, so it is never kept here. */
 // canon:96be7r — A possible match is explained field by field, never with a probability
-const isCandidate = (value: unknown): value is Candidate =>
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+const isMatch = (value: unknown): value is Extract<OrganisationsProposal, { match: unknown }>["match"]["candidate"] =>
   isObject(value) &&
   keysAre(value, ["person", "fields", "earns"]) &&
   isGrade(value.earns) &&
   Array.isArray(value.fields) &&
-  value.fields.length <= LIST_MAX &&
-  value.fields.every(
-    (one) =>
-      isObject(one) &&
-      keysAre(one, ["field", "here", "there"]) &&
-      Object.values(one).every((said) => typeof said === "string"),
-  );
+  new Set(value.fields).size === value.fields.length &&
+  value.fields.every((one) => typeof one === "string" && oneOf(MATCH_FIELDS, one));
 
 /** Whether what a proposed line says is of the closed lists; one that its kind needs and that is not said is left to the
  *  member who takes it up. */
@@ -76,7 +73,7 @@ const isInLists = ({ kind, role, capacity }: Extract<OrganisationsProposal, { li
 
 /** A proposal from outside or as held, judged by what the call may see alone, so one held is still read once a document
  *  it cites is out of use: a person named at a passage the call may see; a line between entities the call
- *  reads, from such a passage; or a match between two records, as candidates explain it. */
+ *  reads, from such a passage; or a match between two records, by the fields it rests on. */
 function judged(
   state: OrgState,
   ctx: CallContext,
@@ -105,7 +102,7 @@ function judged(
   }
   if (isObject(value.match)) {
     const p = value.match;
-    if (!keysAre(p, ["a", "candidate"]) || !isCandidate(p.candidate)) return refuse("arguments_malformed");
+    if (!keysAre(p, ["a", "candidate"]) || !isMatch(p.candidate)) return refuse("arguments_malformed");
     if (entityAt(state, ctx, p.a) === null) return refuse("entity_refused", aboutField("a"));
     if (entityAt(state, ctx, p.candidate.person) === null) return refuse("entity_refused", aboutField("person"));
     return accept(value as unknown as OrganisationsProposal);
@@ -149,6 +146,8 @@ const UNSEEN: readonly string[] = ["entity_refused", "passage_unknown"];
  *  neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function seen(state: OrgState, ctx: CallContext, held: OrganisationsProposal): boolean {
+  // A decided one that cited a document since expunged holds nothing of what it proposed.
+  if (Object.keys(held).length === 0) return false;
   const read = judged(state, ctx, held);
   return read.ok || !UNSEEN.includes(read.code);
 }

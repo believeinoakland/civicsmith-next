@@ -1,6 +1,7 @@
 // Resolution: the recognizer that resolves a reading's references to entities and states how, a member's testimony at
 // D, a report that a resolution is wrong, and resolutions read back with the latest report on each.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
+import type { NotASession } from "@civicsmith/kernel-authority";
 import type { Grade, GradeRank } from "@civicsmith/kernel-dimension";
 import { canonicalJson, compareInstants, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
@@ -22,6 +23,7 @@ import type {
   Entities,
   EntityId,
   EntityUnknown,
+  LeftOut,
   Reference,
   ReferencesOver,
   Resolution,
@@ -35,6 +37,7 @@ import type {
 import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseReport, parseResolve, parseTestify } from "./declare.ts";
 import { heldSpaces, identifierHolders } from "./identifiers.ts";
+import { keptIn } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { entityIdOf, heldEntity, holdNamed } from "./registry.ts";
 import { documentId, fold, memberReason, reference, referenceKey } from "./shapes.ts";
@@ -156,7 +159,7 @@ function keepReference(
 /** Adds an entity to the feed of changed resolutions, at a position the clock gives, or one past the last given,
  *  a purge since or not, where the clock has not moved past it, so that none counts the changes before it. */
 // canon:dcw5xt — An id carries no count and is never issued again
-function changed(state: EntitiesState, tx: Transaction, entity: EntityId): void {
+export function changed(state: EntitiesState, tx: Transaction, entity: EntityId): void {
   const [last] = runIn(
     tx,
     sql`SELECT max(coalesce((SELECT position FROM ${LAST_POSITION}), 0), coalesce((SELECT max(position) FROM ${CHANGE}), 0)) AS position`,
@@ -488,16 +491,21 @@ export async function reportRun(
   });
 }
 
-/** Every resolution and unresolved reference held for a document the call may see. */
+/** Every resolution and unresolved reference held for a document the call may see, without those kept from the call. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export async function resolutionsForRun(
   state: EntitiesState,
   ctx: CallContext,
   raw: string,
-): Answer<readonly (Resolution | Unresolved)[], ArgumentsMalformed | DocumentUnknown> {
+): Answer<readonly ((Resolution | Unresolved) & LeftOut)[], ArgumentsMalformed | DocumentUnknown | NotASession> {
   const document = documentId(raw);
   if (document === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, document)) return refuse("document_unknown");
-  return accept(heldFor((statement) => state.rows(statement), document, null));
+  const held = heldFor((statement) => state.rows(statement), document, null);
+  const isKept = keptIn(state, ctx)(document);
+  const given = isKept === null ? held : held.filter((one) => !isKept(one));
+  if (given.length === held.length) return accept(held);
+  return given.length === 0 ? refuse("not_a_session") : accept(given.map((one) => ({ ...one, membersOnly: true })));
 }
 
 export function referencesIn(

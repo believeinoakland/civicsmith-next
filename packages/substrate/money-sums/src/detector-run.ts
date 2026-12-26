@@ -9,10 +9,11 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { factsListed, type MoneyFact, type MoneyFactId, moneyMoved, setsIncluding } from "@civicsmith/substrate-money";
-import type { CheckParameter, Noticed, Population } from "../contract.ts";
+import type { Noticed, Population } from "../contract.ts";
 import { NOTHING_CHOSEN } from "./chosen.ts";
+import { isSourceGone } from "./citations.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { currentVersions } from "./detectors.ts";
+import { currentVersions, type HeldParameter } from "./detectors.ts";
 import { accept, must } from "./outcome.ts";
 import { Reading, type Stated } from "./reading.ts";
 import { asJson, json, text } from "./shapes.ts";
@@ -215,8 +216,17 @@ type Result = {
   readonly rests: readonly MoneyFactId[];
 };
 
+/** A version's parameters by name, or `null` where the document that one was read from is expunged, so that the version
+ *  states no threshold. */
+// canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+function statedIn(state: SumsState, version: Row): Readonly<Record<string, Figure>> | null {
+  const parameters = json<readonly HeldParameter[]>(version.parameters);
+  if (parameters.some(({ cites }) => isSourceGone(state, cites))) return null;
+  return Object.fromEntries(parameters.map(({ name, value }) => [name, value as Figure]));
+}
+
 /** A subject's result under a version: noticed where the comparison answers "higher" and its ratio or share has a
- *  denominator that is a figure other than zero; undetermined, with why, where what it reads can't be taken together, one
+ *  denominator that is a figure other than zero; undetermined, with why, where the version states no threshold, what it reads can't be taken together, one
  *  of its facts may be one payment with a fact of the subject that another group of it holds, or `found/calc` refuses the
  *  evaluation or cannot settle it; `null` where the condition raises nothing, or none of the subject's facts counts.
  *  `taken` is what it reads, taken together: the population's facts, where the condition reads them, else the subject's
@@ -226,6 +236,7 @@ type Result = {
 // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
 function evaluateSubject(
   version: Row,
+  stated: Readonly<Record<string, Figure>> | null,
   { subject, key: grouped, figures, unsaid }: Subject,
   reading: Reading,
   taken: Taken,
@@ -263,9 +274,8 @@ function evaluateSubject(
   if (refused !== null && refused !== "nothing_counts") return undetermined(refused);
   if (counted.length === 0) return null;
   if (across.length > 0) return undetermined("one_or_two_unsaid");
-  const bindings: Record<string, TableInput | Figure> = { facts: tableOf(counted), population };
-  for (const parameter of json<CheckParameter[]>(version.parameters))
-    bindings[parameter.name] = parameter.value as Figure;
+  if (stated === null) return undetermined("no_threshold_stated");
+  const bindings: Record<string, TableInput | Figure> = { facts: tableOf(counted), population, ...stated };
   const evaluated = evaluate(recipe, bindings, {});
   if (!evaluated.ok) return undetermined(evaluated.code);
   if (typeof evaluated.result === "object" && "undetermined" in evaluated.result)
@@ -382,6 +392,7 @@ async function runVersion(
     if (isOverAll) shared.set(subject.among, read);
     return read;
   };
+  const stated = statedIn(state, version);
   const results = new Map<string, Result>();
   let stopped: string | null = null;
   const subjects = subjectsOf(state, ctx, population, reading, figures);
@@ -389,7 +400,7 @@ async function runVersion(
   for (const subject of subjects) {
     if (subject.key <= after) continue;
     const { taken, table } = readBy(subject);
-    const result = evaluateSubject(version, subject, reading, taken, table);
+    const result = evaluateSubject(version, stated, subject, reading, taken, table);
     // Two groups that wait for one another's facts are one evaluation that can't be made.
     if (result !== null && !results.has(result.key)) results.set(result.key, result);
     if (!(await budget.isSpentBy(taken.read.length + SUBJECT_FACTS))) continue;

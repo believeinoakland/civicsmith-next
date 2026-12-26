@@ -132,8 +132,9 @@ export function obligationRestsRead(
   const held = seenHeld(state, ctx, id);
   if (held === null) return refuse("obligation_unknown");
   const on = held.versions.flatMap(({ fields }) => {
-    const seen = seenBy(state, () => ctx, fields);
-    return [...seen.held, ...seen.facts];
+    const seen = seenBy(state, () => ctx, fields, held.gone);
+    // What went with a text it was adopted from hides the obligation only from whom that text was limited to be kept from.
+    return [...seen.held, ...seen.facts].filter((one) => one === null || held.gone.get(one)?.limitedTo.length !== 0);
   });
   return accept({
     // Whoever sees the obligation finds its clause, so none here is `null`.

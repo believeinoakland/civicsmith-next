@@ -4,10 +4,12 @@ import { parseSha256 } from "@civicsmith/kernel-grammar";
 import { type OwnerReadings, type Row, type RowNames, SAYS_NOTHING, type TableReading } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";
 import {
+  BEHIND,
   CALC_EVIDENCE,
   CALC_INPUT,
   CALCULATION,
   COMPUTED_ROW,
+  EXPUNGED,
   HELD_JSON,
   PROPOSAL,
   RECOMPUTE,
@@ -18,10 +20,10 @@ import {
   WORKBOOK_NOTE,
 } from "./tables.ts";
 
-/** What a row says that names a captured file by this digest, or nothing for `null`; `null` for what is no digest. */
+/** What a row says that names a captured file by this digest, or nothing for `null` or a digest gone with its document; `null` for what is no digest. */
 function naming(digest: unknown): RowNames | null {
   const said: RowNames = { names: [], texts: [], wholes: [], history: [], standsAt: [] };
-  if (digest === null) return said;
+  if (digest === null || digest === "") return said;
   const read = parseSha256(digest);
   return read.ok ? { ...said, names: [{ held: "file", files: "captured", sha256: read.value, size: null }] } : null;
 }
@@ -39,6 +41,7 @@ export const ANALYSIS_READINGS: OwnerReadings = Object.freeze({
     [CALCULATION.name]: capturing(({ workbook }) => workbook),
     [COMPUTED_ROW.name]: SAYS_NOTHING,
     [CALC_INPUT.name]: SAYS_NOTHING,
+    [BEHIND.name]: SAYS_NOTHING,
     [CALC_EVIDENCE.name]: SAYS_NOTHING,
     [STALED.name]: SAYS_NOTHING,
     [STALENESS_CURSOR.name]: SAYS_NOTHING,
@@ -48,6 +51,7 @@ export const ANALYSIS_READINGS: OwnerReadings = Object.freeze({
     [WORKBOOK_NOTE.name]: SAYS_NOTHING,
     [PROPOSAL.name]: capturing(({ capture }) => capture),
     [HELD_JSON.name]: SAYS_NOTHING,
+    [EXPUNGED.gone.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

@@ -1,11 +1,16 @@
 // Obligations' tables in the meaning scope, under no project. Every row is team data a whole-store purge clears. An
 // obligation's row holds the pointers its reads use (its current version, who adopted it, its withdrawal); its fields
 // are its versions', never rewritten. Matches, recorded changes of state and links of uses are appended, never changed,
-// so a later act corrects an earlier one beside it. No due date and no "in force" is stored anywhere.
+// so a later act corrects an earlier one beside it. No due date and no "in force" is stored anywhere. What was read out of
+// a document since expunged is in none of them (`src/expunged.ts`).
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+
+/** A step that adds columns. */
+const adding = (step: number, statements: Migration["statements"]): Migration => ({ step, statements });
 
 const table = (
   name: string,
@@ -21,7 +26,9 @@ const table = (
 
 /** Every obligation: its id; its current version; the columns its reads look it up by (modality, obligor, obligee,
  *  enforcer, the matter and the norm it commits its obligor to, kept to the current version); who adopted it, when and the clause they named; the
- *  proposal it was adopted from, with who proposed it, whether the machine did and why; and its withdrawal. */
+ *  proposal it was adopted from, with who proposed it, whether the machine did and why; its withdrawal; the documents
+ *  its versions rest on without naming them (`behind`, as `Behind` of `behind.ts` in JSON); and whether the feed told that
+ *  nobody is answered it any more (`gone`). */
 // canon:bkq93g — There is one obligation object, and no second home for the same idea exists anywhere
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const OBLIGATION = table(
@@ -36,12 +43,18 @@ export const OBLIGATION = table(
     sql`CREATE INDEX ${t}_by_enforcer ON ${t} (enforcer, id)`,
     sql`CREATE INDEX ${t}_by_matter ON ${t} (matter, id)`,
     sql`CREATE INDEX ${t}_by_commits_to ON ${t} (commits_to, id)`,
-  ]),
+  ]).concat(
+    adding(2, (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`,
+      sql`ALTER TABLE ${t} ADD COLUMN gone INTEGER NOT NULL DEFAULT 0`,
+    ]),
+  ),
 );
 
 /** Every version of every obligation, kept whole: its fields (as JSON), the passages it cites that the record could not
  *  place when each was first cited (as JSON), the reason for a revision, who made it and when. Version 1 is its
- *  adoption. */
+ *  adoption. The fields of one that rests on an expunged document are that document's id alone, and nobody sees it;
+ *  but where that is the text it was adopted from, they stay, each passage there naming the document whole. */
 export const VERSION = table(
   "version",
   "exported",
@@ -71,7 +84,8 @@ export const MATCH = table(
 /** Every recorded change of an occurrence's state, appended by the consumer alone and never rewritten: the obligation
  *  and occurrence, the state, the instant derived as of, when it was recorded, its cause, the occurrence's trigger, the
  *  derivation and what the state rests on beyond the obligation (the governing match's event or money facts, the
- *  measured evidence that counted; each as JSON), and the system actor that recorded it. Its order of writing is the feeds' order. */
+ *  measured evidence that counted; each as JSON), the documents its days were read from (as JSON), and the system actor
+ *  that recorded it. Its order of writing is the feeds' order. */
 // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
@@ -84,7 +98,7 @@ export const TRANSITION = table(
     sql`CREATE TABLE ${t} (obligation TEXT NOT NULL, occurrence TEXT NOT NULL, state TEXT NOT NULL, as_of TEXT NOT NULL, recorded_at TEXT NOT NULL, cause TEXT NOT NULL, trigger TEXT NOT NULL, derivation TEXT NOT NULL, rests TEXT NOT NULL, author TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_occurrence ON ${t} (obligation, occurrence)`,
     sql`CREATE INDEX ${t}_by_state ON ${t} (state)`,
-  ]),
+  ]).concat(adding(2, (t) => [sql`ALTER TABLE ${t} ADD COLUMN documents TEXT`])),
 );
 
 /** Every member's act linking an event to a power or unlinking it, numbered per power in the order made; the latest
@@ -104,7 +118,8 @@ export const USE_LINK = table(
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
  *  aside: the request it answers (`null` for none), the proposal (as JSON), the passages it cites or was read from that
  *  the record could not place (as JSON), who proposed it, whether the machine did, and when; and how it was taken up,
- *  by whom, when and the obligation it made, or who set it aside, when and why. */
+ *  by whom, when and the obligation it made, or who set it aside, when and why. Once a document that a decided one cites is
+ *  expunged, `proposal` holds the document it was read from alone. `behind` is as an obligation's. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
@@ -113,7 +128,7 @@ export const PROPOSAL = table(
   [],
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, undetermined TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
-  ]),
+  ]).concat(adding(2, (t) => [sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`])),
 );
 
 /** Where the transitions' consumer stands: the obligation its pass last finished (`NULL` between passes); the one it has
@@ -159,6 +174,9 @@ export const CHANGED = table(
   ]),
 );
 
+/** How obligations follows the documents that are expunged. */
+export const EXPUNGED = declareExpungedTables();
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   OBLIGATION,
   VERSION,
@@ -169,4 +187,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RUN,
   EVENTS_UNREAD,
   CHANGED,
+  EXPUNGED.read,
+  EXPUNGED.gone,
 ]);

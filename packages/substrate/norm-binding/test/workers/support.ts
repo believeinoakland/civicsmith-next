@@ -51,6 +51,8 @@ import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
   type Promoted,
   promote,
@@ -64,14 +66,18 @@ import {
 import {
   bindSchedulerPackage,
   createScheduler,
+  fire,
   SCHEDULER_PACKAGE,
+  type Scheduler,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
   type Attribution,
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -122,6 +128,7 @@ import {
   type Time,
 } from "@civicsmith/substrate-time";
 import {
+  bindingsFollowExpunged,
   NORM_BINDING_PACKAGE,
   NORMS_WORK_KIND,
   type NormBindingStart,
@@ -210,6 +217,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("bo"), session: null },
+  scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
 const SIGHTS: Readonly<Record<string, Sight>> = {
@@ -385,6 +393,9 @@ export type World = {
   readonly clock: TestClock;
   readonly norms: Norms;
   readonly bindings: NormBindings;
+  readonly scheduler: Scheduler;
+  /** Whether a litigation hold stands, whatever is asked of. */
+  readonly holds: { stands: boolean };
   readonly layers: Layers;
   readonly time: Time;
   readonly entities: Entities;
@@ -435,7 +446,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const ids = { fill: options.draws ?? randomness.fill };
   const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, ids));
-  value(registerHoldCheck(store, async () => false));
+  const holds = { stands: false };
+  value(registerHoldCheck(store, async () => holds.stands));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
@@ -479,7 +491,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       value:
         caller.actsFor !== null && SIGHTS[caller.actsFor] !== undefined
           ? (SIGHTS[caller.actsFor] as Sight)
-          : { projects: [], skeleton: [], administers: false },
+          : { projects: "all" as const, skeleton: [], administers: false },
     })),
   );
   const dimensions = createDimensions();
@@ -556,6 +568,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
   };
   const bindings = value(startNormBinding(start));
+  value(bindingsFollowExpunged(bindings, value(bindSchedulerPackage(scheduler, NORM_BINDING_PACKAGE))));
   options.before?.(bindings);
   const layers: Layers = {
     law: value(registerLayer(norms, LAW)),
@@ -586,6 +599,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
     norms,
     bindings,
+    scheduler,
+    holds,
     layers,
     time,
     entities,
@@ -654,6 +669,23 @@ function documentText(
       visuals: [],
     } as Parameters<typeof writeDocument>[0],
     "",
+  );
+}
+
+/** Fires the scheduler once, as its alarm would. */
+export const fireOnce = (w: World) => fire(w.scheduler);
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expunged(w: World, bundle: Id<string>, ground: ExpungeGround): Promise<void> {
+  const { hold: docs, store } = w.intake;
+  const base = value(readBundle(docs, w.ctx.ann, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, attribution(), (tx) => {
+        value(deleteBundle(docs, tx, w.ctx.ann, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(docs, tx, w.ctx.ann, { bundle, versions: "every", ground, hold });
+      }),
+    ),
   );
 }
 

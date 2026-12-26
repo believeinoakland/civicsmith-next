@@ -1,26 +1,26 @@
 # The discussion session: handoff
 
-As of 26 December 2026, 20:25 UTC, `main` with pull requests 933, 934, 936, 937 and 938, and its `ci` passes. Written by **Arch #16** (`session_018BhceetqmC1yjDNhG3iEyb`). One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md). **How the port stands, its branches, its order and what lands after what stand in [`HANDOFF.md`](HANDOFF.md),** and aren't repeated here.
+As of 26 December 2026, 21:35 UTC, `main` with pull requests 939, 940 and 942 to 945. Written by **Arch #16** (`session_018BhceetqmC1yjDNhG3iEyb`). One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md). **How the port stands, its branches, its order and what lands after what stand in [`HANDOFF.md`](HANDOFF.md),** and aren't repeated here.
 
 ## The sessions
 
-- **Port #23** (`session_018BhceezHvZxr4SZu7TpQ5m`) finishes three things and starts nothing new:
-  - pull request 940 (`claude/sm-22-m`: unit M, with J, L and X in it), by item [925](rulings/925.md): the key of an expunged table gives way to a stand-in, the same in every package;
-  - `claude/sm-23-e` (a sold standard's text stays out of a case; the second part of `nnp66pceb`, with `n43xr942b`), by item 925: the digests that `substrate/norms` keeps are keyed by a secret of the team's copy, and the item's three conditions hold;
-  - the mends of `slice/plans` (`claude/six-plans`), which must ask `linksSeen` of `slice/watches` ([`flb2-links.md`](../engineering/slices/port/owed/flb2-links.md), item [928](rulings/928.md)).
-- **Port #24 then takes over, started by Bob.** Its handoff is on `main` ([`HANDOFF.md`](HANDOFF.md), pull request 936). Newer than that page: pull request 935 and `claude/sm-23-g` are Port B #3's whole.
-- **Before `slice/case-signing` lands,** since it publishes what can't be taken back: `claude/sm-23-e`; unit B, the finding against an office (the first part of `nnp66pceb`), by [its page](../engineering/slices/port/owed/904-against-an-office.md) and item [904](rulings/904.md); and `n45k6r0ge` (`slice/renditions`).
-- **What each piece of the chain must do for what has landed since:** `slice/plan-replies`, in `port/owed/flb2-foia.md`; `slice/filings`, in `w14-action-keeping.md`; `slice/escalation`, in `flb2-h5.md` and `w14-action-dates.md` (each under "Must act"). `slice/filings` lands only with items [899](rulings/899.md) and [905](rulings/905.md) in it, contract and code, and with `n4fh9ga3g` (`slice/action`: the entry of a sending names the copy without the passage), which waits for 935.
-- **Port B #2** (`session_018BhcedE2NdB7SmU4kW4U9S`) has only the last kept texts left, on `claude/sm-b2-kept`: `nh2xfqeqs`, `n4v6swqf7`, `nbnvd8dr9`, `n07h8sw8j`, `ny5j1sk55`, `nec5t75vb`. It takes nothing new.
-- **Port B #3** (`session_018BhcecCfEwXP3qA4Usms1a`) has:
-  1. 935 whole (`claude/sm-23-g`, with `nesz30c95`), with `nyvvgkc2t` (`kernel/passages`) and `nzqt6b68z` (`kernel/provenance`) as units K and P. The design is approved by Arch: `scratch/port-b3/units/design/kernel-gave-way.md` on `claude/port-b3-scratch`. They land as one, only after Bob has answered `qqwqxsgwr`, and `slice/filings` after them;
-  2. pull request 941, the second unit of `nn1h913mj` (what a member is told has moved under a determination), being read blind once more;
-  3. `n45k6r0ge`, on `claude/sm-b3-arch`;
-  4. then `slice/find`, `slice/contradiction` and `slice/contradiction-acts`, which tell the assistant whether a document names an entity without asking `keptFrom`: by item [914](rulings/914.md). The first two have almost no room in their contracts;
-  5. last `nnnrew9xp`: the closed days of the County, the state and the districts (item [927](rulings/927.md)).
+- **Port #24** (`session_018Bhceeg9HARq83ZfbPA3E9`) has the main chain, in this order, which is newer than [`HANDOFF.md`](HANDOFF.md):
+  1. `slice/escalation` and `slice/plan-replies`;
+  2. unit B of `nnp66pceb`, the finding against an office, by [its page](../engineering/slices/port/owed/904-against-an-office.md) and item [904](rulings/904.md);
+  3. `slice/case-signing`, after `claude/sm-23-e`, since it publishes what can't be taken back;
+  4. `slice/filings`, after pull request 935; then `slice/counsel-packets`; then `slice/plans`.
+- **Port #23** (`session_018BhceezHvZxr4SZu7TpQ5m`) has only `claude/sm-23-e` left (a sold standard's text stays out of a case; the second part of `nnp66pceb`, with `n43xr942b` and `n45k6r0ge`), by items [925](rulings/925.md) and [936](rulings/936.md). **When it lands, tell Port B #4,** whose `nteejx6fw` waits for it.
+- **Port B #4** (`session_018BhcedpBCJyzLgpHHJ36Bo`) has the small repairs:
+  1. `nzyzy66w2` (`claude/sm-b4-made`);
+  2. the four notices on headings, `ny9y1cxte`, `nqh5zx0ct`, `n45qf3qcc` and `nq7gh8sab` (`claude/sm-b4-heads`);
+  3. `nteejx6fw` (`slice/docket`), once `claude/sm-23-e` is on `main`, with item [937](rulings/937.md);
+  4. pull request 935 whole, with units K and P, by items [930](rulings/930.md) and [931](rulings/931.md): free to land when it stands;
+  5. then `nzxggwxxq` (`kernel/provenance`); then the unit on what was read from expunged documents (`nedtcxjvg`); last `nnnrew9xp`, the closed days of the County, the state and the districts (item [927](rulings/927.md)).
+- **Port B #3** (`session_018BhcecCfEwXP3qA4Usms1a`) finishes pull requests 941 and 946, unit K, the first half of unit P, and `n9mqv0s0c` with `ng824g28q`, and takes nothing new. **Port B #1 and #2 have stopped.**
+- **What each piece of the chain must do for what has landed since:** `slice/plan-replies`, in `port/owed/flb2-foia.md`; `slice/filings`, in `w14-action-keeping.md`; `slice/escalation`, in `flb2-h5.md` and `w14-action-dates.md` (each under "Must act"); `slice/plans` must ask `linksSeen` of `slice/watches` ([`flb2-links.md`](../engineering/slices/port/owed/flb2-links.md), item [928](rulings/928.md)). `slice/filings` lands only with items [899](rulings/899.md) and [905](rulings/905.md) in it, contract and code, and with `n4fh9ga3g` (`slice/action`: the entry of a sending names the copy without the passage).
 - **The build cache:** in the five code runs that held pull request 917 and had finished when it was looked at on 26 December, none gave the cache up (item [912](rulings/912.md)). Five runs is a small sample.
 - **The order of merges is Arch's.** Bob typed on 26 December: "You make the decisions about what to merge first". The order given: what is ready goes, and one that failed `ci` holds nobody up; of two that are ready, first the main chain, then a repair that something waits for, then one that exposes something, then the rest; a change of the kernel when no piece of the chain is ready.
-- **Arch alone watches the port and Port B, and the two don't write to each other.** It assigns Port B's repairs: notices on nobody's list go there where they touch no package that Port #23 has open. Bob, typed the same day: "Arch will be the sole session watching both".
+- **Arch alone watches the port and Port B, and the two don't write to each other.** It assigns Port B's repairs: notices on nobody's list go there where they touch no package that the main chain has open. Bob, typed the same day: "Arch will be the sole session watching both".
 
 ## What isn't in the repository
 
@@ -31,13 +31,13 @@ As of 26 December 2026, 20:25 UTC, `main` with pull requests 933, 934, 936, 937 
 ## To do first
 
 1. `npm ci` in `tools/canon`, and see that the canon answers.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. All of his up to 19:19:12 UTC on 26 December are recorded, and folded where the canon had to change. `q8bgcn5hw`, `q0vwmc08p`, `q3d2dba66`, `q6r65kz10` and `qxpa8yp9k` (436, 491, 874, 875, 911) are only not marked applied; `qp61ywgwg` (920) is folded as `9nx9n3`; for 874, 875 and 911 nothing had to be folded. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 930.** You give the numbers out. Pull requests 933, 934, 937 and 938 are items [926](rulings/926.md) to [929](rulings/929.md). Item and pull request numbers run close together, and some are equal: say which you mean.
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. All of his up to 21:20:50 UTC on 26 December are recorded, and folded where the canon had to change. `q8bgcn5hw`, `q0vwmc08p`, `q3d2dba66`, `q6r65kz10` and `qxpa8yp9k` (436, 491, 874, 875, 911) are only not marked applied; `qp61ywgwg` (920) is folded as `9nx9n3`; for 874, 875 and 911 nothing had to be folded. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
+3. **Next free item: 938.** You give the numbers out. Pull requests 939, 940, 944 and 945 are items [932](rulings/932.md) to [935](rulings/935.md), so item 935 isn't pull request 935. Item and pull request numbers run close together, and some are equal: say which you mean.
 4. Fold for the port when it asks.
 
 ## Where the port stands
 
-Every contract is on `main`, in its package or on paper, and folded. Read on `main` after pull request 938. **Waves 1 to 14 are complete.**
+Every contract is on `main`, in its package or on paper, and folded. Read on `main` after pull request 940. **Waves 1 to 14 are complete.**
 
 | Wave | Code on `main` | No code on `main` yet |
 |---|---|---|
@@ -52,7 +52,7 @@ Eight packages of the 183 are left without code: those seven of `slice/`, and th
 
 ## Folds
 
-**Waiting for their code:** `qx9bnd` (item [925](rulings/925.md)), with 940 and `claude/sm-23-e`; `te0cnm` (items [892](rulings/892.md) and [902](rulings/902.md)), with 940; `0c0fxw`, `xr88q9` and `ej45e4` (items [899](rulings/899.md) and [905](rulings/905.md)), with `slice/filings`; `ghfdbc`, `nh6ewp` and `xmn9ry` (item [904](rulings/904.md)), with unit B. **One is retired when code lands:** `pwvwan` with `slice/escalation`. `thntxt` goes with `slice/assistant`. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`.
+**Waiting for their code:** `qx9bnd` and `5871np` (items [925](rulings/925.md) and [936](rulings/936.md)), in part built, with `claude/sm-23-e` and, for `qx9bnd`, pull request 935; `86xy7f` (item [937](rulings/937.md)), with `nteejx6fw`; `0c0fxw`, `xr88q9` and `ej45e4` (items [899](rulings/899.md), [905](rulings/905.md) and [930](rulings/930.md)), with pull request 935 and `slice/filings`; `ghfdbc`, `nh6ewp` and `xmn9ry` (item [904](rulings/904.md)), with unit B. **One is retired when code lands:** `pwvwan` with `slice/escalation`. `thntxt` goes with `slice/assistant`. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`.
 
 **To make one:** the port says when a family wants it, and one worker makes it from the family's page under `port/owed/`, before the first piece lands. Read each entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` for each package whose list it makes out of date; name the change in its item; `canon applied <question> <change> --as architect`. The models are `fold-529-*`.
 
@@ -62,7 +62,7 @@ Eight packages of the 183 are left without code: those seven of `slice/`, and th
 
 ## With Bob
 
-**One question is open in the viewer,** as of 26 December, 20:25 UTC: `qqwqxsgwr`, on `xr88q9`, whether the team may keep a letter it sent that a member brings in again after a passage was removed from its own copy. The question recommends option 1 (not kept); Arch advised him option 2, kept as a new document after a warning. 935 waits for his answer. The last he answered is `qp61ywgwg` (item [920](rulings/920.md)), "As recommended."
+**No question is open in the viewer,** as of 26 December, 21:35 UTC. The last he answered are `qqwqxsgwr`, `qgf7cw0kv` and `qwaed3bzs` (items [930](rulings/930.md), [936](rulings/936.md) and [937](rulings/937.md)), each "As recommended."
 
 - **No cut waits for his eye.** *Not drawn:* `intake/capture`, `slice/find`, `slice/contradiction` and the paper of `slice/determinations` have no room for an addition, nor has `intake/interpretation`. Each drawing goes to him first (528).
 - **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
