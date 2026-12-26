@@ -33,7 +33,8 @@ const created = (statements: Migration["statements"]): readonly Migration[] => [
 
 /** Every facet a proceeding has held, one row per version, never changed: the proceeding's entity, the version (1 when
  *  registered, one more at each correction), its forum, number, kind and description (the number and the description
- *  empty once the document of that version's caption was expunged, or its file gave way), its caption (a passage as JSON,
+ *  empty once the document of that version's caption was expunged, or its file gave way, and `restated` then naming, as
+ *  JSON, those of the two in which it said what the version before says), its caption (a passage as JSON,
  *  or `null`) and whether that passage's place could not be told (0 for one
  *  recorded before step 2, when it was not asked), the reason it was corrected (`null` when registered),
  *  who recorded it and when. The highest version is the facet; the first version's place is the order proceedings were
@@ -56,6 +57,7 @@ export const FACET = must(
         statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN caption_undetermined TEXT`],
       },
       { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN place INTEGER`] },
+      { step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN restated TEXT`] },
     ),
   }),
   "the table proceeding_facet",

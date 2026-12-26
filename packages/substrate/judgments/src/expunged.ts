@@ -1,11 +1,12 @@
 // What judgments does once a document is expunged, or stays while its file gives way, by the consumer that
 // `kernel/passages` makes (`whenExpunged`): the caption's passage goes from every version of a proceeding's facet that cites the document, and with it the number and
-// the description, which a member read there. A caption in a document nobody sees is answered as none already; the other
-// two are shown until then, and nothing rests on them; read in a file that gave way, all three are hidden from the
-// moment it did (`src/proceedings.ts`), and a version made since is of the copy and stays; whoever may see that document
+// the description, which a member read there. In a document that a call may not see, all three are answered as none
+// already, and nothing rests on them; read in a file that gave way, they are hidden from everybody from the moment it
+// did (`src/proceedings.ts`). A number or a description that the version before says too, from a source that stays, is
+// noted as such (`restated`), so that whoever may see that source reads it on. A version made since is of the copy and stays; whoever may see that document
 // is told that something read there went, from that moment and once it is removed alike. What a judgment read from the document stands in the core, which
 // takes it out.
-import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar";
 import {
   type DocumentWent,
   despiteHold,
@@ -20,6 +21,7 @@ import { append, expunge, type Row, sql, type Transaction } from "@civicsmith/ke
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { EXPUNGED, FACET, PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { restatedIn, versionsUpTo } from "./given.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { captionNoted, captionRead } from "./proceedings.ts";
 import { JudgmentsState, placeOf, runIn } from "./state.ts";
@@ -48,12 +50,17 @@ function takeCaptions(state: JudgmentsState, tx: Transaction, went: ExpungedDocu
   for (const held of runIn(tx, captionedBy([document])).filter((row) => goesWith(went, row))) {
     const { write_order: _, document: _of, ...row } = held;
     const { proceeding, version } = held;
+    const same = restatedIn(runIn(tx, versionsUpTo(proceeding as Id<string>, Number(version))));
+    const restated = same.length === 0 ? null : canonicalJson(same);
     if (went.went === "file") {
       const caption = JSON.parse(String(held.caption)) as CitedPassage;
       keepRemovedNote(tx, state.keepsNotes(), captionNoted(held), [captionRead(held, caption)]);
     }
     must(expunge(tx, FACET, { proceeding, version } as Row, ground, by, hold), "an expunging of a facet's version");
-    must(append(tx, FACET, { ...row, ...GONE, place: placeOf(held) }), "a facet's version without its caption");
+    must(
+      append(tx, FACET, { ...row, ...GONE, restated, place: placeOf(held) }),
+      "a facet's version without its caption",
+    );
   }
 }
 

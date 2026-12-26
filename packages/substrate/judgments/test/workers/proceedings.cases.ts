@@ -252,14 +252,17 @@ export const Cases = casesObject({
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "a caption is answered only to a call that may see its document": async (s) => {
+  "a caption, and the number and description read there, are answered only to a call that may see its document": async (
+    s,
+  ) => {
     const w = await world(s);
     const forum = await entity(w, "institution", "Marlow County Court");
     const held = await entity(w, "proceeding", "Harbour Trust v. Port Ellery");
     const caption = page(captured(w, true), 0);
     await wrote(w, registerProceeding, facetArgs(held, forum, { caption }));
     assert.deepEqual(value(proceedingOf(w.judgments, w.ctx.ann, held)).caption, caption);
-    assert.equal(value(proceedingOf(w.judgments, w.ctx.bo, held)).caption, null);
+    const { number, description, label, caption: unseen } = value(proceedingOf(w.judgments, w.ctx.bo, held));
+    assert.deepEqual([number, description, label, unseen], ["", "", "Marlow County Court", null]);
     const read = await looked<unknown, ProceedingRead, string>(
       w,
       readProceeding,
@@ -470,7 +473,9 @@ export const Cases = casesObject({
       await expunged(w, unlawful);
       const { proceeding: held, forum } = await proceeding(w);
       const caption = page(letter, 6);
-      const read = { number: "Sealed 7", description: "The harbour pilot's sealed suit", caption };
+      // The description is what a member had stated with no caption; the number is the letter's.
+      const { description } = value(proceedingOf(w.judgments, w.ctx.ann, held));
+      const read = { number: "Sealed 7", description, caption };
       await wrote(w, correctProceeding, facetArgs(held, forum, read));
       const facet = (ctx = w.ctx.ann) => {
         const { number, description, label, caption, removed } = value(proceedingOf(w.judgments, ctx, held));
@@ -481,18 +486,18 @@ export const Cases = casesObject({
         const [table] = s.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%proceeding_facet'");
         return [...s.storage.sql.exec(`SELECT number FROM "${table?.name}" ORDER BY version`)].map((one) => one.number);
       };
-      const shown = [read.number, read.description, `Marlow County Court, Sealed 7, ${read.description}`, caption, []];
-      assert.deepEqual([facet(), resting()], [shown, [held]]);
+      const shown = [read.number, description, `Marlow County Court, Sealed 7, ${description}`, caption, []];
+      const untold = ["", description, `Marlow County Court, ${description}`, null, []];
+      assert.deepEqual([facet(), facet(w.ctx.bo), resting()], [shown, untold, [held]]);
 
       // It gives way while a hold stands in the team: hidden before anything is removed, and as long as that waits.
       w.holds.add(other);
       w.clock.advance(1000);
       await givesWay(w, letter, confidence);
       const day = new Date(w.clock.now()).toISOString().slice(0, 10);
-      const hidden = [["", "", "Marlow County Court", null, [[letter, day]]], []];
-      const untold = ["", "", "Marlow County Court", null, []];
+      const hidden = [[...untold.slice(0, 4), [[letter, day]]], []];
       assert.deepEqual([facet(), resting()], hidden);
-      assert.deepEqual(facet(w.ctx.bo), untold, "who may not see the letter isn't told that anything went");
+      assert.deepEqual(facet(w.ctx.bo), untold, "nothing changes for who may not see the letter");
       await w.fireOnce();
       assert.deepEqual([facet(), resting(), kept()], [...hidden, ["MC-2026-114", "Sealed 7"]]);
 
@@ -523,7 +528,7 @@ export const Cases = casesObject({
       await givesWay(w, letter, unlawful);
       await w.fireOnce();
       const later = new Date(w.clock.now()).toISOString().slice(0, 10);
-      const gone = ["", "", "Marlow County Court", null, [[letter, later]]];
+      const gone = [...untold.slice(0, 4), [[letter, later]]];
       assert.deepEqual([facet(), facet(w.ctx.bo), kept()], [gone, untold, ["MC-2026-114", "", ""]]);
       assert.deepEqual(
         judgmentsExpungedUnderHold(w.judgments, null, 10).expunged.map(({ over, ground, by, hold }) => [

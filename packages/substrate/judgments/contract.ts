@@ -7,7 +7,7 @@
 // whose parties are organisations' lines. Its reads answer whether a decision still stands on a date, and whether a
 // court citation is verified. An agency's rules of general application are law or standards, an Attorney General's
 // opinion is a persuasive reading, and an audit or a grand jury's report is evidence: none is a judgment. Its
-// facet is team-wide, in the meaning scope; everything else it writes is the core's.
+// facet is the whole team's, in the meaning scope, but for what was read where its caption lies; everything else it writes is the core's.
 
 import type { CourtCitation } from "@civicsmith/found-court-citations";
 import type { PortionPath } from "@civicsmith/found-passages";
@@ -271,11 +271,16 @@ export const judgmentDetail: (
  *  passage, or `null`; that passage again where its place in its document could not be told when it was recorded, as
  *  the core states it (`PlaceUndetermined`; empty where no caption is answered); its label, composed on each read from the forum's
  *  current label (organisations'), the number and the description, and never stored; and who recorded it and when. The
- *  number and the description are empty, and left out of the label, once the document its caption was in is expunged,
- *  or, with the caption `null`, from when the file they were read in gave way while that document stays, until a member
- *  corrects the facet. In that second case `removed` tells whoever may see that document that something read there went,
- *  and the day, and nobody else (`removedNotes` of `kernel/passages`); it is empty otherwise. A caption may also be added
- *  as the entity's alias. */
+ *  number and the description count as read where the caption lies. To a caller who may not see that document all three
+ *  are answered as if there were none: the caption `null`, the number and the description empty and left out of the
+ *  label, with nothing said of it. So they are to everybody once that document is expunged, or from when the file they
+ *  were read in gave way while it stays, until a member corrects the facet. A number or a description recorded with no
+ *  caption is everybody's; and one that the facet already gave, in the same words, before it was recorded with this
+ *  caption stays, throughout, for whoever may see where it was read then. Where a file gave way, `removed` tells
+ *  whoever may see that document that something read there went, and the day, and nobody else (`removedNotes` of
+ *  `kernel/passages`); it is empty otherwise. A caption may also be added as the entity's alias. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:xmv4gf — Proceeding
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
@@ -342,7 +347,8 @@ export const registerProceeding: Op<
 > = registerProceedingImpl;
 
 /** Takes a proceeding with a facet, the same fields and a reason, and records the corrected facet, as the caller's
- *  act; every earlier facet is kept with who recorded it, when and why it changed. */
+ *  act; every earlier facet is kept with who recorded it, when and why it changed. What the caller isn't given of the
+ *  facet is replaced like the rest, by what they state. */
 export const correctProceeding: Op<
   {
     readonly proceeding: string;
@@ -715,7 +721,8 @@ export const judgmentsIn: Op<
 
 /** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited to
  *  some projects, by no edge of the record: each proceeding whose caption, as its facet now stands, is in one of them. A
- *  facet is everybody's, so it is seen still once the document is not, without the caption that shows it. A judgment is a
+ *  facet is everybody's, so it is seen still once the document is not, without the caption that shows it, or the number and the description
+ *  read there. A judgment is a
  *  norm, whose own reader tells of it and of all recorded of it. It applies no sight. The composition root gives the
  *  reader to `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

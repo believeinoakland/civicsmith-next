@@ -1,6 +1,6 @@
 // The proceeding's facet, judgments' one table: registered and corrected by a member's act, every version kept, and
-// read with its label composed afresh, its caption withheld from a call that may not see it, its parties read from
-// organisations' lines and the judgments made in it read from the core.
+// read with its label composed afresh, its caption, and the number and description read there, withheld from a call that
+// may not see where they were read, its parties read from organisations' lines and the judgments made in it read from the core.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type NotePlace, type ReadThen, removedNotes } from "@civicsmith/kernel-passages";
@@ -28,6 +28,7 @@ import {
   parseRegisterProceeding,
   REASON_MAX,
 } from "./declare.ts";
+import { readThere } from "./given.ts";
 import { accept, refuse, whyOf } from "./outcome.ts";
 import { judgmentsWhere } from "./scan.ts";
 import { calendarDate, isObject, memberReason, memberText, passage } from "./shapes.ts";
@@ -68,10 +69,11 @@ export const captionRead = (row: Row, { document }: CitedPassage): ReadThen => (
   at: text(row.made_at) as Instant,
 });
 
-/** A facet's row as the call reads it: its caption withheld where the call may not see its document, and its label
- *  composed from the forum's label now, the number and the description, never stored. Where the caption was read in a
- *  file that its document no longer has, neither it nor the number and the description read with it are given, and
- *  whoever may see that document is told so until a member writes them again. */
+/** A facet's row as the call reads it: its caption withheld where the call may not see its document, and with it the
+ *  number and the description, unless they stand in a source it may see (`readThere`); and its label composed from the
+ *  forum's label now, the number and the description, never stored. Where the caption was read in a file that its
+ *  document no longer has, the three are given to nobody, and whoever may see that document is told so until a member
+ *  writes them again. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
@@ -80,8 +82,7 @@ function facetFrom(state: JudgmentsState, ctx: CallContext, row: Row): C.Proceed
   const isGone = held !== null && !state.stands(held, text(row.made_at) as Instant);
   const caption = held !== null && !isGone && state.sees(ctx, held.document) ? held : null;
   const forum = entityOf(state.given.entities, ctx, row.forum);
-  const number = isGone ? "" : text(row.number);
-  const description = isGone ? "" : text(row.description);
+  const { number, description } = readThere(state, ctx, row);
   const label = [...(forum.ok ? [forum.value.label] : []), number, description].filter(Boolean).join(", ");
   return {
     proceeding: text(row.proceeding) as EntityId,
