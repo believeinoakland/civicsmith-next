@@ -35,7 +35,6 @@ const DEPENDENCIES = [
   "slice-case-document",
   "slice-case-drafts",
   "slice-inquiry",
-  "slice-public-docket",
   "slice-public-read",
   "slice-publication",
 ];

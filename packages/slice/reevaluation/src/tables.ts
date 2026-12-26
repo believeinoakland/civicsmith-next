@@ -8,21 +8,27 @@
 //   closed_thing  what a closed cause was reached through, by id, so that something purged or expunged finds its notes;
 //                 `stood` is 1 where the record held it as a thing that can be purged as the note was written, 2 where
 //                 that was a document or an account, whose words a note may repeat, and else 0
-//   answered      an event under the record's flag that an act answered
+//   answered      an event under the record's flag that an act answered, and the cause that told of it
 //   met           when the consumer first met a cause
 //   fall          how many times a strength fell, and at what letter it was last seen
 //   rests         which question rests on what, and in which published cases it is a finding; made from what the
 //                 packages beneath answer, and made again wherever one of them moves
-//   looked        when a question was last looked at whole, and whether anything stood on it then; since when it waits
-//                 to be looked at again, and how often it was asked to, so that a look never answers for a later move
+//   named         every thing that a question looked at rested on or was about, so that its purge changes this scope
+//   looked        when a question was last looked at whole; since when it waits to be looked at again, what work on it
+//                 serves, for the order of that, and how often it was asked to, so that a look never answers for a later
+//                 move; when a member last changed its basis or its conclusion, as the questions' feed has told;
+//                 and whether the record's flag stood on it
+//   listed        where a question on which something may stand lies in the lists: the instant of each move met there as
+//                 it was last looked at, whoever may be told of it
+//   nobodys       the events under a question's flag that nobody may be told of any more, as it was last looked at
 //   contesting    the filings that contest an edition, as the docket's feed has told
 //   edition       which case and number an imported edition's own id stands for, how many flags are open on it, and how
-//                 many ever were, as import's feed has told
+//                 many ever were, and when the last was raised, as import's feed has told
 //   told          both feeds of this package's own changes
 //   removal       that a member had notes expunged, and why; only ever added to
 //   under_hold    what was expunged while a hold stood
 //   leaving       a document or an account expunged whose notes are still to go, and when that was last tried
-//   kept          how far each feed was read, and the secret positions are sealed under
+//   kept          how far each feed was read, how many purges had come by then, and the secret positions are sealed under
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
@@ -82,7 +88,7 @@ export const CLOSED_THING = table(
 export const ANSWERED = table(
   "answered",
   (t) => [
-    sql`CREATE TABLE ${t} (question TEXT NOT NULL, event TEXT NOT NULL, act TEXT NOT NULL, PRIMARY KEY (question, event))`,
+    sql`CREATE TABLE ${t} (question TEXT NOT NULL, event TEXT NOT NULL, act TEXT NOT NULL, cause TEXT NOT NULL, PRIMARY KEY (question, event))`,
   ],
   OF_A_QUESTION,
 );
@@ -108,12 +114,29 @@ export const RESTS = table(
   ],
   { ...OF_A_QUESTION, ...STAYS },
 );
+export const NAMED = table("named", (t) => [sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY)`], {
+  bundleColumn: "id",
+  ...STAYS,
+});
 export const LOOKED = table(
   "looked",
   (t) => [
-    sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, at TEXT, owed TEXT, asked INTEGER NOT NULL DEFAULT 0, stands INTEGER NOT NULL DEFAULT 0, held_back INTEGER NOT NULL DEFAULT 0)`,
+    sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, at TEXT, owed TEXT, asked INTEGER NOT NULL DEFAULT 0, held_back INTEGER NOT NULL DEFAULT 0, flagged INTEGER NOT NULL DEFAULT 0, serves INTEGER NOT NULL DEFAULT 2, acted TEXT)`,
     sql`CREATE INDEX ${t}_in_turn ON ${t} (at)`,
   ],
+  { ...OF_A_QUESTION, ...STAYS },
+);
+export const LISTED = table(
+  "listed",
+  (t) => [
+    sql`CREATE TABLE ${t} (question TEXT NOT NULL, newest INTEGER NOT NULL, PRIMARY KEY (question, newest))`,
+    sql`CREATE INDEX ${t}_in_order ON ${t} (newest DESC, question)`,
+  ],
+  { ...OF_A_QUESTION, ...STAYS },
+);
+export const NOBODYS = table(
+  "nobodys",
+  (t) => [sql`CREATE TABLE ${t} (question TEXT NOT NULL, event TEXT NOT NULL, PRIMARY KEY (question, event))`],
   { ...OF_A_QUESTION, ...STAYS },
 );
 export const CONTESTING = table(
@@ -127,7 +150,7 @@ export const CONTESTING = table(
 export const EDITION = table(
   "edition",
   (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT PRIMARY KEY, imported TEXT NOT NULL, number INTEGER NOT NULL, flags INTEGER NOT NULL DEFAULT 0, raised INTEGER NOT NULL DEFAULT 0)`,
+    sql`CREATE TABLE ${t} (edition TEXT PRIMARY KEY, imported TEXT NOT NULL, number INTEGER NOT NULL, flags INTEGER NOT NULL DEFAULT 0, raised INTEGER NOT NULL DEFAULT 0, flagged TEXT)`,
     sql`CREATE INDEX ${t}_by_case ON ${t} (imported)`,
   ],
   STAYS,
@@ -169,7 +192,10 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   MET,
   FALL,
   RESTS,
+  NAMED,
   LOOKED,
+  LISTED,
+  NOBODYS,
   CONTESTING,
   EDITION,
   TOLD,

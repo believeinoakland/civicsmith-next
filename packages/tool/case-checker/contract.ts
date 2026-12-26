@@ -577,8 +577,8 @@ export type Unconfirmed =
 
 /** A leg, or a determination, that rests on another published edition: which leg and what it rests on, or which
  *  determination and which of the things it `rests` on, each by its place from zero; and what the case states of that
- *  edition. The checker stops there and says nothing of it, not even whether its team has since deleted it. Whoever wants to confirm it checks that edition's own case
- *  file, whose `manifest` digest and finding's strength must be these. */
+ *  edition. The checker stops there and says nothing of it. Whoever wants to confirm it checks that edition's own
+ *  case file, whose `manifest` digest and finding's strength must be these. */
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
 // canon:zx7qjw — A determination rests on published, held or accepted findings
 export type RestsOnEdition = { readonly edition: CitedEdition } & (
@@ -650,15 +650,12 @@ export type CalculationCheck = {
  *  here is of the altered text given, not of the one listed, and `differs` says so.
  *
  *  It is plain data, and holds nothing the case file does not. It gives no verdict on the case and no strength for it.
- *  It cannot say that this is the latest edition, or that the case has not been withdrawn, or the edition deleted for
- *  cause from the team's own copy: the team's docket says. An edition since deleted is checked as it was before, by
- *  whoever holds its case file, and its key stays on the team's public page, so its deletion never makes it look
- *  forged. A document may also have been destroyed alone, with the edition kept: a case file got from the team after
- *  that lacks its file, which is then missing (`file_missing`), and the docket says so. */
+ *  It cannot say that this is the latest edition, or that the case has not been withdrawn: the team's docket says. A
+ *  document may have been destroyed alone, with the edition kept: a case file got from the team after that lacks its
+ *  file, which is then missing (`file_missing`), and the docket says so. */
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 // canon:5ph26k — A case has no strength of its own
 // canon:renb8p — Recreating is not endorsing
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type CaseCheck = {
   readonly checker: CheckerVersions;
@@ -1002,20 +999,19 @@ export type ProgramStatus = 0 | 1 | 2;
  *
  *  `--document` supplies a missing file, and may be given again; `--keys` names a file of the team's published keys, in
  *  the form `readPublishedKeys` reads, and `--keys-after` says that they were taken after the edition was published
- *  (`KeysTaken`); `--lens` also weighs the case with bias removed, or under the reader's own
- *  lens as JSON; `--seal` names an opened seal to check beside the case, and may be given again. Where a file it is
- *  named cannot be read, or the keys, a seal or the lens are refused, a lens that does not fit
- *  the case included, it says which and why and ends with 2, having checked nothing.
+ *  (`KeysTaken`); `--lens` also weighs the case with bias removed, or under the reader's own lens as JSON; `--seal`
+ *  names an opened seal to check beside the case, and may be given again. Where a file it is named cannot be read, or
+ *  the keys, a seal or the lens are refused, a lens that does not fit the case included, it says which and why and ends
+ *  with 2, having checked nothing.
  *
  *  It prints each finding's result first, then each calculation's, then what differs, what is missing and where to find
  *  it, what the check does not show, whether each signature holds and how its key stands to the team's, the editions it
- *  rests on, and always that recreating is not endorsing, whether the
- *  keys were compared with the team's, and that the docket says whether the case still stands, or was withdrawn or
- *  deleted. Under a lens it always
- *  prints the limit. For each seal it prints that it agrees or what does not, then each line it opens, and after
- *  the last seal, always, every one of `SealLimits`. `--json` prints the answers themselves instead, as canonical JSON on
- *  one line: `check`, `parts`, `unused`, `reweighing` and `seals`, or `refused`. A case's own text is printed
- *  with every character that is not seen shown by its number and never sent to the terminal, in JSON by its escape.
+ *  rests on, and always that recreating is not endorsing, whether the keys were compared with the team's, and that the
+ *  docket says whether the case still stands or was withdrawn. Under a lens it always prints the limit. For each seal it
+ *  prints that it agrees or what does not, then each line it opens, and after the last seal, always, every one of
+ *  `SealLimits`. `--json` prints the answers themselves instead, as canonical JSON on one line: `check`, `parts`,
+ *  `unused`, `reweighing` and `seals`, or `refused`. A case's own text is printed with every character that is not seen
+ *  shown by its number and never sent to the terminal, in JSON by its escape.
  *
  *  This is the whole of the program but its entry, which the edge builds: with it and the words bundled, it is one file
  *  that needs nothing installed beside its runtime. Never throws. */

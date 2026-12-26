@@ -1,16 +1,14 @@
-// What the docket asks of the published editions, answered by the one slot it has (`EditionsAsked`); and the consumer by
-// which the docket learns what the record found out after an order.
+// What the docket asks of the published editions, answered by the one slot it has (`EditionsAsked`).
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
-import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { fileSize, sql } from "@civicsmith/kernel-store";
-import { type CaseHeld, type EditionsAsked, type EntryMove, withholdArchives } from "@civicsmith/slice-public-docket";
+import type { CaseHeld, EditionsAsked, EntryMove } from "@civicsmith/slice-public-docket";
 import { owe } from "./deletion.ts";
 import { beingDestroyed, removalsOf } from "./dropping.ts";
 import { type Kernel, text } from "./kernel.ts";
 import { tell } from "./moves.ts";
-import { accept, must, refuse } from "./outcome.ts";
-import { carrying, documentFiles, documentsStated, reached } from "./reach.ts";
+import { accept, refuse } from "./outcome.ts";
 import { documentAt } from "./standing.ts";
+import { carrying, documentFiles, documentsStated } from "./stated.ts";
 import { EDITIONS } from "./tables.ts";
 
 /** A published case, or `null` for one with no edition. */
@@ -36,19 +34,11 @@ function withProject(kernel: Kernel, move: EntryMove) {
   return { ...move, project: held.project };
 }
 
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export const editionsAsked = (kernel: Kernel): EditionsAsked => ({
   caseHeld: (of) => caseHeld(kernel, of),
-  whatChanged: (at) => {
-    const document = documentAt(kernel, at);
-    return document === null
-      ? null
-      : { says: document.statements.what_changed.map((one) => one.text), format: document.format };
-  },
+  whatChanged: (at) => documentAt(kernel, at)?.statements.what_changed.map((one) => one.text) ?? null,
   documentsStated: (by) => documentsStated(kernel, by),
   documentFiles: (at, material) => documentFiles(kernel, at, material),
-  reached: (part) => reached(kernel, part),
   carrying: (files) => carrying(kernel, files),
   askFile: async (file) => {
     const [removals = 0] = removalsOf(kernel, [file]);
@@ -64,19 +54,4 @@ export const editionsAsked = (kernel: Kernel): EditionsAsked => ({
     if (deletion !== null) owe(kernel, its, deletion);
     for (const move of moves) tell(kernel, its, withProject(kernel, move));
   },
-});
-
-/** Before what is destroyed or written, since readers are shown an archive until it is withheld. */
-const PHASE = 50;
-
-/** Has the docket withhold the archives learned of since an order. It asks for no alarm: whatever teaches the record of
- *  an archive leaves work of its own, and so a firing. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export const lateArchives = (kernel: Kernel): ConsumerSpec => ({
-  name: "late-archives",
-  phase: must(parsePhase(PHASE), "the consumer's phase"),
-  wake: () => null,
-  due: () => "every_firing",
-  run: async () => ({ endedRows: withholdArchives(kernel.start.docket) }),
-  holdsItself: false,
 });

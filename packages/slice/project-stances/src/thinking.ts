@@ -15,6 +15,14 @@ import { State } from "./state.ts";
 const NOT_TOLD: C.LookAgain = { causes: [], unread: [], withheld: true, stamp: "" as C.LookStamp };
 
 type Placed = { readonly n: number; readonly item: C.ThinkingOpened };
+/** By what an act is kept from the public: a statement applied to a leg also where what the leg names is limited. */
+function keptBy(reader: Reader, act: Stance["acts"][number]): "source" | "limited_material" | null {
+  const by = reader.keeps(act);
+  if (by === "source") return by;
+  const names = act.did === "applied" ? act.names : [];
+  const isOpen = (name: Id<string>): boolean => openToAll(reader.state as unknown as C.ProjectStances, name);
+  return by === null && names.every(isOpen) ? null : "limited_material";
+}
 /** One stance: that something is withheld, once for all of it, where its question is; else the stance, and each act on
  *  it or that it is withheld. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
@@ -29,7 +37,8 @@ function openedOf(reader: Reader, stance: Stance): readonly Placed[] {
   return [
     { n: first, item: listedWith(reader, stance, question, NOT_TOLD) },
     ...entries.flatMap((act) => {
-      const item = eyes.tells(act.act) ? ({ withheld: "source" } as const) : entryShown(reader, stance, act);
+      const withheld = keptBy(reader, act);
+      const item = withheld === null ? entryShown(reader, stance, act) : { withheld };
       return item === null ? [] : [{ n: 2 * act.n + 1, item }];
     }),
   ];

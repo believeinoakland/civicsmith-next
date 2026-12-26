@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { deleteEdition, newCase, publish, seal } from "./editions.ts";
+import { deleteDocument, newCase, publish } from "./editions.ts";
 import { actor, id, leftOut, MINE, MINUTE, says, TIPS, value, type World, world } from "./support.ts";
 
 const PAPER = id("INFO-2026-aaaaaaaaaaaaaaaa");
@@ -247,17 +247,14 @@ export const Cases = casesObject({
     const [draft, first] = [await w.start({ case: of }), await w.start()];
     const before = async (one: string) => (await w.shown(one)).before;
     assert.equal(await before(draft), null);
-    await seal(w, of, [{ part: "field", edition: 1, at: "title" }]);
+    await deleteDocument(w, of, PAPER);
     const taken = await before(draft);
-    assert.ok(taken !== null && "by" in taken);
-    assert.deepEqual([taken.by.map(({ is }) => is), taken.conclusions, taken.next], [["ordered"], "unchanged", null]);
+    assert.ok(taken !== null);
+    assert.deepEqual(
+      [taken.by.map(({ is, reason }) => [is, reason]), taken.conclusions, taken.next],
+      [[["document_deleted", "Nobody may hold it."]], "unchanged", null],
+    );
     assert.equal(await before(first), null);
-    const { case: gone } = await published(w, undefined, "The dues");
-    const after = await w.start({ case: gone });
-    await deleteEdition(w, gone);
-    const whole = await before(after);
-    assert.ok(whole !== null && "deleted" in whole);
-    assert.deepEqual([whole.deleted.ground, whole.deleted.reason], ["court_order", "A judge ordered it deleted."]);
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

@@ -1,14 +1,14 @@
 // The sentences by which another may be borne out, each with who says it and how; found by the words in them, so that of
 // a document of any length only the few that could say a thing are read closely.
 
+import { type Cell, type ReadCell, readCells } from "./cells.ts";
 import { plainly, wordsOf } from "./form.ts";
 import type { WordLists } from "./lists/index.ts";
 import { type Parsed, parsed } from "./parsed.ts";
 
 export type Source = {
-  /** Who says it: a document; a thing the record holds; a label in one, which says no sentence and is read with the
-   *  names of the fields it stands among; or the member. */
-  readonly by: "document" | "record" | "label" | "member";
+  /** Who says it: a document; a thing the record holds; or the member. */
+  readonly by: "document" | "record" | "member";
   /** The record holds it as asked or supposed. */
   readonly supposed: boolean;
   /** It may state a cause: a source does, or a finding that is concluded. */
@@ -20,13 +20,13 @@ export type Source = {
 
 export class Sources {
   readonly all: readonly Source[];
-  readonly #names: string;
-  #named: ReadonlySet<string> | null = null;
+  readonly #cells: readonly Cell[];
+  #read: readonly ReadCell[] | null = null;
   readonly #parsed = new Map<Source, Parsed>();
   /** Where each word stands, by its stem: the numbers of the sentences, each higher than the one before. */
   #places: ReadonlyMap<string, readonly number[]> | null = null;
 
-  constructor(all: readonly Source[], names = "") {
+  constructor(all: readonly Source[], cells: readonly Cell[] = []) {
     // What a source says twice it says no more truly.
     const once = new Map<string, Source>();
     for (const one of all) {
@@ -34,13 +34,13 @@ export class Sources {
       if (!once.has(key)) once.set(key, one);
     }
     this.all = [...once.values()];
-    this.#names = names;
+    this.#cells = cells;
   }
 
-  /** The names of the fields that its things have, by their stems. */
-  named(lists: WordLists): ReadonlySet<string> {
-    this.#named ??= new Set(wordsOf(plainly(this.#names)).map(({ word }) => lists.grammar.stem(word)));
-    return this.#named;
+  /** The fields that its things have. */
+  cells(lists: WordLists): readonly ReadCell[] {
+    this.#read ??= readCells(this.#cells, lists);
+    return this.#read;
   }
 
   /** Takes stems, and returns the sentences that hold every one of them. */
@@ -48,9 +48,12 @@ export class Sources {
     if (stems.length === 0) return this.all;
     if (this.#places === null) {
       const places = new Map<string, number[]>();
+      // A word of a long text comes again and again.
+      const stems = new Map<string, string>();
       for (const [n, source] of this.all.entries()) {
         for (const { word } of wordsOf(plainly(source.text))) {
-          const stem = lists.grammar.stem(word);
+          const stem = stems.get(word) ?? lists.grammar.stem(word);
+          stems.set(word, stem);
           const at = places.get(stem);
           if (at === undefined) places.set(stem, [n]);
           else if (at.at(-1) !== n) at.push(n);

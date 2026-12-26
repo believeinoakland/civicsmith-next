@@ -11,7 +11,7 @@ import type * as Credentials from "@civicsmith/kernel-credentials";
 import type * as Instance from "@civicsmith/kernel-instance";
 import type * as Members from "@civicsmith/kernel-members";
 import type * as Ops from "@civicsmith/kernel-ops";
-import type * as Docket from "@civicsmith/slice-docket";
+import type * as DocketInbox from "@civicsmith/slice-docket-inbox";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
 import type * as ReviewCopies from "@civicsmith/slice-review-copies";
@@ -22,7 +22,7 @@ import type { Codes, OwnRefusals, RefusalPair, RefusedBy } from "../../bind.ts";
 type Asked = {
   readonly "review-copies": Pick<typeof ReviewCopies, "openReviewCopy" | "sendReading">;
   readonly credentials: Pick<typeof Credentials, "recover" | "resetPassword" | "signIn" | "signOut">;
-  readonly docket: Pick<typeof Docket, "docketDoor" | "sendToDocket">;
+  readonly "docket-inbox": Pick<typeof DocketInbox, "docketDoor" | "sendToDocket">;
   readonly instance: Pick<typeof Instance, "courtNotice" | "teamLanguages" | "teamZone" | "toldOfCourt">;
   readonly members: Pick<
     typeof Members,
@@ -58,7 +58,6 @@ type AtTheDoor = Codes<
   | PublicRead.LogoUnset
   | PublicRead.KeysNotCopied
   | PublicRead.OriginUnknown
-  | Publication.FileWithheld
   | Publication.FileDeleted
   | Publication.FileLost
 >;
@@ -241,10 +240,23 @@ export const OUTSIDE_REFUSALS = {
     "The address of this Civicsmith is not known yet.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
-  file_withheld: ["A court order withholds this file.", "The docket says which."],
   file_deleted: ["This file was published and has since been deleted.", "The docket says why."],
   file_lost: ["This file was published, and can't be found any more.", "Tell the team that published it."],
 } satisfies Readonly<Record<{ [Owner in keyof Asked]: RefusedBy<Asked[Owner]> }[keyof Asked] | AtTheDoor, RefusalPair>>;
+
+/** What the packages of a case's docket refuse with where it means something else than elsewhere. */
+export const DOCKET_ENTRY_UNKNOWN = [
+  "The case's docket has no such entry, or it is of another kind.",
+  "Open the docket to see its entries.",
+] as const satisfies RefusalPair;
+export const DOCKET_DAY_MALFORMED = [
+  "That is not a day in the calendar, is later than today, or comes before the edition was published.",
+  "Check the date.",
+] as const satisfies RefusalPair;
+export const DOCKET_FILED_ALREADY = [
+  "The same document is already filed on this edition as the same thing and from the same.",
+  "Open what is filed, and change what it says there.",
+] as const satisfies RefusalPair;
 
 /** The codes by which an owner of these ops means something else than the others do: each owner is named, so that a code
  *  not listed here is known to mean what it does elsewhere. */
@@ -261,22 +273,12 @@ export const OUTSIDE_OWNERS_REFUSALS = {
       "Choose a shorter period within the last 90 days.",
     ],
   },
-  docket: {
-    day_malformed: [
-      "That is not a day in the calendar, is later than today, or comes before the edition was published.",
-      "Check the date.",
-    ],
-    entry_unknown: [
-      "The case's docket has no such entry, or it is of another kind.",
-      "Open the docket to see its entries.",
-    ],
-    filed_already: [
-      "This document is already filed on this edition.",
-      "Open what is filed, and change what it says there.",
-    ],
+  "docket-inbox": {
+    day_malformed: DOCKET_DAY_MALFORMED,
+    filed_already: DOCKET_FILED_ALREADY,
     text_malformed: [
-      "The text is empty, longer than fits, or holds a phone number or a street address.",
-      "Write something, shorten it, or leave the number or the address out. Nothing is ever cut off for you.",
+      "The text is empty, longer than fits, has more lines than it may, or is a reason that begins with a web address.",
+      "Write something, or shorten it. Nothing is ever cut off for you.",
     ],
   },
   instance: {},
@@ -286,12 +288,12 @@ export const OUTSIDE_OWNERS_REFUSALS = {
       "Reload the page to see what is still there.",
     ],
   },
-  "public-read": {},
+  "public-read": { entry_unknown: DOCKET_ENTRY_UNKNOWN },
   sources: {},
 } as const satisfies {
   readonly "review-copies": OwnRefusals<typeof ReviewCopies>;
   readonly credentials: OwnRefusals<typeof Credentials>;
-  readonly docket: OwnRefusals<typeof Docket>;
+  readonly "docket-inbox": OwnRefusals<typeof DocketInbox>;
   readonly instance: OwnRefusals<typeof Instance>;
   readonly members: OwnRefusals<typeof Members>;
   readonly "public-read": OwnRefusals<typeof PublicRead>;
@@ -353,7 +355,17 @@ export const REFUSED_WORDS = {
   "refusal.fact.respect": "How they may differ",
   "refusal.fact.words": "Words asked for",
   "refusal.fact.act": "Act",
+  "refusal.fact.bar": "What keeps it back",
+  "refusal.fact.case": "Case",
+  "refusal.fact.edition": "Edition",
+  "refusal.fact.entry": "Entry of the docket",
+  "refusal.fact.finding": "Finding",
   "refusal.fact.proposal": "Proposal",
+  "refusal.fact.register": "Register",
+  "refusal.fact.name": "Name",
+  "refusal.fact.reads": "It reads as",
+  "refusal.fact.status": "The site's answer, by its number",
+  "refusal.fact.at": "When",
   "refusal.fact.progression": "Progression",
   "refusal.fact.entity": "Person, body or place",
   // The fields of a place in a document, by which a refusal says what a passage lies outside.
@@ -375,4 +387,5 @@ export const REFUSED_WORDS = {
   "refusal.fact.source": "Where it was read",
   "refusal.fact.chosen": "Chosen",
   "refusal.fact.more": "More such figures, not named here",
+  "refusal.fact.cause": "What moved, by its own id",
 } as const;

@@ -1,11 +1,11 @@
-// The docket's state, which its handle is: what the composition root gave it, the inbox's holds, and the one slot, filled
-// at startup. It holds nothing read from storage, so nothing outlives a request.
-import { contactFinder } from "@civicsmith/found-jurisdictions";
-import type { InboxHold } from "@civicsmith/intake-inbox";
-import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+// The state, which the handle is: what the composition root gave, and the slots filled at startup. It holds nothing read
+// from storage, so nothing outlives a request.
+import { type Jurisdiction, localDay } from "@civicsmith/found-civil-time";
+import { governingZone } from "@civicsmith/found-jurisdictions";
+import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
-  type Actor,
+  append,
   joinTransaction,
   parseActor,
   type Row,
@@ -17,137 +17,106 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { Docket, DocketStart, LateDisclosures } from "../contract.ts";
-import { DOCKET_TEXT_MAX } from "./limits.ts";
-import { PRODUCED_BY } from "./names.ts";
-import { must } from "./outcome.ts";
-import { REACHED } from "./tables.ts";
-import { lineOf, wordsOf } from "./values.ts";
+import type * as C from "../contract.ts";
+import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { KEPT } from "./tables.ts";
+import { accept, must, refuse } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
-const ITSELF = must(parseActor("slice-docket"), "the docket's own name as an actor");
+const ITSELF = must(parseActor(PACKAGE_NAME), "the package's own name as an actor");
 
-export class DocketState {
-  readonly given: DocketStart;
-  /** What the package that checks a case before it is signed offers; `null` until it does. */
-  late: LateDisclosures | null = null;
-  /** The holds on the two kinds of inbox item, of who claims standing and of anyone else. */
-  #inbox: { readonly claimed: InboxHold; readonly unclaimed: InboxHold } | null = null;
-
-  constructor(given: DocketStart) {
+export class State {
+  readonly given: C.DocketStart;
+  stop: C.StopsPlacing | null = null;
+  expunged: C.FilingExpunged | null = null;
+  constructor(given: C.DocketStart) {
     this.given = given;
   }
-
-  static of(value: Docket | DocketState): DocketState {
-    if (!(value instanceof DocketState)) throw new TypeError("docket: the handle was not made by startDocket");
-    return value;
+  static of(handle: C.Docket | State): State {
+    if (!(handle instanceof State)) throw new TypeError("docket: the handle was not made by startDocket");
+    return handle;
   }
 
-  get inbox(): { readonly claimed: InboxHold; readonly unclaimed: InboxHold } {
-    if (this.#inbox === null) throw new TypeError("docket: its kinds of inbox item are not bound");
-    return this.#inbox;
-  }
-  set inbox(holds: { readonly claimed: InboxHold; readonly unclaimed: InboxHold }) {
-    this.#inbox = holds;
-  }
-
-  /** The present, in milliseconds since the epoch. */
-  now(): number {
-    return this.given.clock.now();
-  }
   instant(): Instant {
-    return instantAt(this.now(), "millisecond");
+    return instantAt(this.given.clock.now(), "millisecond");
   }
-
-  /** Rows a read statement answers; a statement the store refuses is a defect here. */
+  /** Rows a read answers; a statement the store refuses is a defect here. */
   rows(statement: Statement): readonly Row[] {
-    return rowsOf(read(this.given.store, statement));
+    return must(read(this.given.store, statement), "a statement");
   }
-  row(statement: Statement): Row | null {
-    return this.rows(statement)[0] ?? null;
-  }
-
   /** Runs the work as one transaction, attributed to the caller; a refusal it returns undoes it. */
-  transact<R extends Outcome<unknown, string, object>>(actor: Actor | null, work: (tx: Transaction) => R): R {
-    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: actor ?? ITSELF }, work) as R;
+  transact<R extends Outcome<unknown, string, object>>(ctx: CallContext | null, work: (tx: Transaction) => R): R {
+    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as R;
   }
-  /** Runs work that refuses nothing as one transaction. */
-  write<T>(actor: Actor | null, work: (tx: Transaction) => T): T {
-    return must(
-      this.transact(actor, (tx): Outcome<T, never> => ({ ok: true, value: work(tx) })),
-      "a transaction",
-    );
+  /** The transaction of a package above, as this one writes in it. */
+  join(tx: Transaction): Transaction {
+    return joinTransaction(tx, this.given.store);
   }
-  join(open: Transaction): Transaction {
-    return joinTransaction(open, this.given.store);
+  private kept(name: string): string | null {
+    const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);
+    return row === undefined ? null : String(row.value);
+  }
+  /** The secret that positions and how a filing stood are sealed under. It is drawn as the docket starts, so that no
+   *  read made in another's transaction has to open one. */
+  secret(): string {
+    const held = this.kept("secret");
+    if (held !== null) return held;
+    const bytes = new Uint8Array(32);
+    this.given.randomness.fill(bytes);
+    const made = sha256(bytes);
+    this.transact(null, (tx) => {
+      runIn(tx, sql`INSERT INTO ${KEPT} (name, value) VALUES (${"secret"}, ${made})`);
+      return accept(true);
+    });
+    return made;
   }
 
-  /** How far a feed was read; `null` at its start. */
-  reached(name: string): string | null {
-    const row = this.row(sql`SELECT value FROM ${REACHED} WHERE name = ${name}`);
-    return row === null ? null : String(row.value);
+  /** The zone the team's days are counted in. */
+  zone(): string {
+    const { view }: Jurisdiction = this.given.jurisdiction();
+    return governingZone(view.profiles, null) ?? "UTC";
   }
-
-  /** A text a member or a sender gave, as it is kept, or `null` for one that is malformed or tells a telephone number or
-   *  a street address. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-  words(value: string, bound: keyof typeof DOCKET_TEXT_MAX): string | null {
-    const most = DOCKET_TEXT_MAX[bound];
-    const text = bound === "name" || bound === "origin" ? lineOf(value, most) : wordsOf(value, most);
-    // An address on the web is no street, whatever its path says.
-    if (text === null || (bound === "origin" && /^https?:\/\/\S+$/.test(text))) return text;
-    return contactFinder(this.given.jurisdiction().view).in(text).length === 0 ? text : null;
+  /** The local day of an instant where the team is. */
+  dayOf(instant: Instant): string {
+    const day = localDay(instantAt(Date.parse(instant), "second"), this.zone());
+    if (typeof day !== "string") throw new TypeError(`docket: ${instant} falls on no day (${day.refused})`);
+    return day;
   }
 }
 
-export function setReached(tx: Transaction, name: string, value: number | string): void {
-  runIn(
-    tx,
-    sql`INSERT INTO ${REACHED} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
-  );
-}
+/** Runs a statement in a transaction. */
+export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
+/** Adds a row to a table that is only added to. */
+export const add = (tx: Transaction, table: TableDeclaration, row: Row): void =>
+  void must(append(tx, table, row), `a row of ${table.name}`);
 
-/** The next position of one of this package's feeds. It follows the clock and passes the last given, so that no two
- *  positions tell how many changes lie between them. */
-// canon:m3nb22 — A count is a disclosure
-export function nextPosition(state: DocketState, tx: Transaction, feed: TableDeclaration): number {
-  const [last] = runIn(tx, sql`SELECT max(position) AS last FROM ${feed}`);
-  return Math.max(Number(last?.last ?? 0) + 1, state.now());
-}
-
-/** Rows a statement run in a transaction answers; a statement the store refuses is a defect here. */
-export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => rowsOf(run(tx, statement));
-
-function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?: string }>): readonly Row[] {
-  if (!outcome.ok) throw new TypeError(`docket: a statement was refused (${outcome.code} ${outcome.engineCode ?? ""})`);
-  return outcome.value;
-}
-
-/** Whether the call is a member acting in their own signed-in session. */
-export const isSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null && !ctx.away;
-
-/** Why a call may not make a member's authored act. */
-// canon:y34vs4 — Only an authenticated member's act writes record state
-export function actRefused(state: DocketState, ctx: CallContext): "not_a_session" | "capability_missing" | null {
-  if (!isSession(ctx)) return "not_a_session";
+/** Why a call may not make a member's act: ops admit the class, and the package judges the session and the capability. */
+export function actRefused(state: State, ctx: CallContext): "not_a_session" | "capability_missing" | null {
+  if (!inSession(ctx)) return "not_a_session";
   return state.given.contribute(ctx) ? null : "capability_missing";
 }
+/** Whether the caller owns a case's project. An administrator is no owner. */
+export const owns = (state: State, ctx: CallContext, project: Id<string>): boolean =>
+  state.given.owners(project)?.owners.includes(ctx.caller) === true;
+export const inSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null && !ctx.away;
 
-/** Whether a member owns a project now, being active in the team. */
-// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
-export const owns = (state: DocketState, member: Actor, project: string): boolean =>
-  state.given.owners(project as never)?.active.includes(member) === true;
+// ---- positions of a page ----
 
-/** Why a call may not do what is an owner's alone. An administrator does nothing here in an owner's place. */
-export function ownerRefused(
-  state: DocketState,
-  ctx: CallContext,
-  project: string,
-): "not_a_session" | "not_an_owner" | null {
-  if (!isSession(ctx)) return "not_a_session";
-  return owns(state, ctx.caller, project) ? null : "not_an_owner";
+/** An opaque position: the place of the last thing answered, sealed, so that it tells no count of what was passed over. */
+const crossed = (secret: string, mark: string, n: number): number =>
+  Number(BigInt(n) ^ BigInt(`0x${sha256(`${secret}\n${mark}`).slice(0, 12)}`));
+export function positionAt(state: State, list: string, n: number): string {
+  const mark = sha256(`${state.secret()}\nposition\n${list}\n${n}`).slice(0, 16);
+  return `${mark}${crossed(state.secret(), mark, n).toString(16).padStart(12, "0")}`;
 }
-
-/** Whether the call sees a project's own thinking. */
-export const seesProject = (ctx: CallContext, project: string): boolean =>
-  ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
+export function placeAt(
+  state: State,
+  list: string,
+  position: string | null,
+  start: number,
+): Outcome<number, C.PositionMalformed> {
+  if (position === null) return accept(start);
+  if (!/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");
+  const n = crossed(state.secret(), position.slice(0, 16), Number.parseInt(position.slice(16), 16));
+  return positionAt(state, list, n) === position ? accept(n) : refuse("position_malformed");
+}

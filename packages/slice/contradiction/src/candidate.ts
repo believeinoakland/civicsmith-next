@@ -254,7 +254,8 @@ export const actRead = (row: Row): Act => ({
   undone: row.undone !== null,
 });
 
-const actsOn = (state: ContradictionState, candidate: string): readonly Act[] =>
+/** Every act on a candidate, the newest first, whoever may see it. */
+export const actsOn = (state: ContradictionState, candidate: string): readonly Act[] =>
   state.rows(sql`SELECT * FROM ${ACT} WHERE candidate = ${candidate} ORDER BY n DESC`).map(actRead);
 const isThroughSeen = (eyes: Eyes, { question }: Act): boolean => question === null || eyes.thing(question);
 /** Whether an act took a respect from a recommendation. */

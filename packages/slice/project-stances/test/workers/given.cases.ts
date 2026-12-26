@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import { expungeFromQuestion } from "@civicsmith/slice-citing";
-import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, MINE, SECOND, TIPS, value } from "@civicsmith/world";
 import { opened } from "@civicsmith/world/slice-inquiry";
@@ -25,7 +23,7 @@ import {
   thinkingOf,
   withdrawConclusion,
 } from "../../contract.ts";
-import { CLAIM, concludedOn, concluding, last, on, question } from "./support.ts";
+import { CLAIM, concludedOn, concluding, expungeVersion, last, on, question } from "./support.ts";
 import { aboveOf, joiningOf, stancesOf, world } from "./world.ts";
 
 const reason = "Mrs Vole said so.";
@@ -100,11 +98,15 @@ export const Cases = casesObject({
     await w.done("ann", drawOn, on(secret));
     const { stance } = await w.done("ann", drawOn, on(left.question));
     await w.done("ann", setStance, { ...on(left.question), to: "left", reason, was: stance.act });
-    const { seen } = await w.done("ann", readQuestion, { question: over.question });
-    await w.done("ann", expungeFromQuestion, {
-      ...{ question: over.question, seen, places: [{ at: "version", version: "first" }], reason: "It names her." },
-      ground: { ground: "confidential" },
-    } as never);
+    for (const [text, to] of [
+      ["Who paid the dredger?", "deferred"],
+      ["Who named the dredger?", "dismissed"],
+    ] as const) {
+      const { question: aside } = await question(w, text);
+      const { stance: drawn } = await w.done("ann", drawOn, on(aside));
+      await w.done("ann", setStance, { ...on(aside), to, reason, was: drawn.act });
+    }
+    await expungeVersion(w, over.question);
 
     // Bo, who owns another project, may not see one of the questions.
     w.here.projects.get(DUES)?.owners.add("bo");

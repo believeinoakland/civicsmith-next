@@ -1,17 +1,19 @@
 // What a call may see of steps and of what stands on them. One is made for each call, and remembers what it asked of
 // other packages, since a page names the same few things again and again.
 import { heldAt } from "@civicsmith/intake-review";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { type Look, type LookId, readLead, readLook } from "@civicsmith/slice-looks";
-import { entitySeen } from "@civicsmith/substrate-entities";
+import { ENTITY_ID, entitySeen } from "@civicsmith/substrate-entities";
 import type { Product } from "../contract.ts";
 import { type StepsState, seesProject } from "./state.ts";
 import { type Step, servedBy, stepHeld } from "./step.ts";
 import { FOUND } from "./tables.ts";
+
+const isEntity = (id: string): boolean => parseId(ENTITY_ID, id).ok;
 
 export class Eyes {
   readonly state: StepsState;
@@ -29,8 +31,10 @@ export class Eyes {
     this.ctx = ctx;
   }
 
-  /** Whether the record holds a thing, a question among them, that the call may see. */
+  /** Whether the record holds a thing, a question among them, that the call may see. An entity is none, though the record
+   *  answers one to every call: `entity` judges it. */
   thing(id: string): boolean {
+    if (isEntity(id)) return false;
     return remembered(this.#things, id, () => heldAndVisible(this.state.given.record, this.ctx, id as Id<string>).ok);
   }
 
@@ -40,9 +44,11 @@ export class Eyes {
     return remembered(this.#entities, id, () => entitySeen(this.state.given.entities, this.ctx, id));
   }
 
-  /** Whether an id names anything a look may have found by it that the call may see: an entity too. */
+  /** Whether an id names anything a look or a step may have found by it that the call may be told was found. An entity
+   *  is judged by the registry alone, since a find tells that somebody looked into it. */
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
   record(id: string): boolean {
-    return this.thing(id) || this.entity(id);
+    return isEntity(id) ? this.entity(id) : this.thing(id);
   }
 
   /** Whether the call may see a step, by where it was taken alone. */
@@ -124,7 +130,7 @@ export class Eyes {
   /** Whether the call may see something a step brought. A piece is seen with its document. */
   async product(product: Product): Promise<boolean> {
     if ("lead" in product) return this.lead(product.lead);
-    return this.thing("record" in product ? product.record : product.piece.document);
+    return "record" in product ? this.record(product.record) : this.thing(product.piece.document);
   }
 
   /** Whether the call may see a capture, by any document it is held as. */

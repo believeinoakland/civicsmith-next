@@ -1,10 +1,12 @@
 // What members noted is held once, and goes for good: by an act, with a document it may repeat, and with something
 // purged; and what a copy put back does without the rest.
 import assert from "node:assert/strict";
-import { DAY } from "@civicsmith/clock";
+import { DAY, MINUTE } from "@civicsmith/clock";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { purge } from "@civicsmith/kernel-store";
+import { withdrawLeg } from "@civicsmith/slice-citing";
 import { setQuestionAside } from "@civicsmith/slice-inquiry";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   expungeFromReevaluations,
@@ -84,6 +86,26 @@ export const Cases = casesObject({
     await w.settle();
     assert.deepEqual([holding(state, "Marlow"), underHold(w)], [[], []]);
     assert.deepEqual((await told(w, question)).codes, ["gone"]);
+  },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "a note on what is gone can be read and removed after the leg on it was withdrawn": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read("The Board approved the lease.\n");
+    const question = await asked(w, "Was it approved?");
+    await rest(w, question, onDocument(document), { letter: "D" });
+    await w.done("ann", expungeDocument, { document, ground: UNLAWFUL, reason: WHY });
+    await w.settle();
+    await looksAgain(w, question, "The clerk Marlow told me so.");
+    w.clock.advance(MINUTE);
+    const [leg] = (await w.done("ann", readQuestion, { question })).basis.legs;
+    await w.done("ann", withdrawLeg, { question, leg: leg?.leg ?? "", reason: "It is gone." });
+    await w.settle();
+    const [note] = await wordsOn(w, question);
+    assert.equal(note?.words, "The clerk Marlow told me so.");
+    const asks = { what: { acts: [note.act] }, ground: UNLAWFUL, reason: WHY };
+    assert.deepEqual(await w.done("ann", expungeFromReevaluations, asks), { expunged: true });
+    assert.deepEqual(holding(state, "Marlow"), []);
   },
 
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member

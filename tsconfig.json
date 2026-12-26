@@ -383,10 +383,16 @@
       "path": "packages/slice/watches"
     },
     {
-      "path": "packages/slice/registers/test"
+      "path": "packages/slice/registers"
     },
     {
       "path": "packages/slice/register-imports"
+    },
+    {
+      "path": "packages/slice/register-imports/test"
+    },
+    {
+      "path": "packages/slice/register-imports/test/workers"
     },
     {
       "path": "packages/slice/inquiry"
@@ -423,6 +429,12 @@
     },
     {
       "path": "packages/slice/docket/test"
+    },
+    {
+      "path": "packages/slice/docket-inbox/test"
+    },
+    {
+      "path": "packages/slice/docket-signing/test"
     },
     {
       "path": "packages/slice/projects/test"
@@ -537,6 +549,15 @@
     },
     {
       "path": "packages/slice/question-keeping/test/workers"
+    },
+    {
+      "path": "packages/slice/register-list"
+    },
+    {
+      "path": "packages/slice/register-list/test"
+    },
+    {
+      "path": "packages/slice/register-list/test/workers"
     }
   ]
 }

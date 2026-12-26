@@ -2,8 +2,8 @@
 // discloses, the bias it was made under, and everything else its signed text states.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CaseMoment } from "@civicsmith/slice-case-facts";
-import type { Withholding } from "@civicsmith/slice-public-docket";
+import type { SaidAndShown, ShownBy } from "@civicsmith/slice-case-document";
+import type { CaseMoment, RiskTier, TimelineItem } from "@civicsmith/slice-case-facts";
 import {
   article,
   called,
@@ -28,8 +28,8 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { account, type Cited, citeCalled, documentCalled, findingCalled } from "./cites.ts";
-import { any, each, type Facts, isWithheld, type Partly, seen, told, withheldBy } from "./facts.ts";
-import { coded, credited, joined, layer, line, named, plain, quoted, sentences, when, worldTime } from "./parts.ts";
+import type { Facts } from "./facts.ts";
+import { caseWhen, credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
 
 /** The parts of a case these draw, each `null` where a draft doesn't have it yet. */
 export type Some = { readonly [K in keyof Facts]?: Facts[K] | null };
@@ -40,129 +40,105 @@ const part = <K extends keyof Facts>(
   draw: (value: NonNullable<Facts[K]>) => ViewPart,
 ): ViewPart => (facts[name] == null ? null : draw(facts[name] as NonNullable<Facts[K]>));
 
-type Item = { readonly when: unknown; readonly what: unknown; readonly source: unknown };
+type Event = { readonly item: TimelineItem; readonly at: number; readonly ours: boolean };
 /** What they did and what the team did, in one order and never mixed; what has no date is listed apart. */
 // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
 export const timelineOf = (facts: Some & Cited): ViewPart =>
-  part(facts, "timeline", (held) =>
-    isWithheld(held)
-      ? section("screen.published.timeline", withheldBy(held.by))
-      : (() => {
-          const from = (items: typeof held.theyDid, ours: boolean) =>
-            each(items, (item, at) => ({ item: item as unknown as Item, at, ours }) as never) as unknown as readonly (
-              | { readonly item: Item; readonly at: number; readonly ours: boolean }
-              | View
-            )[];
-          const all = [...from(held.theyDid, false), ...from(held.weDid, true)];
-          const events = all.flatMap((one) => ("item" in one ? [one] : []));
-          const lost = all.flatMap((one) => ("item" in one ? [] : [one]));
-          const at = ({ item }: (typeof events)[number]): string => {
-            const time = told(item.when as Partly<{ value: string }> | null);
-            return time === null || isWithheld(time) ? "" : ((told(time.value) as string | null) ?? "");
-          };
-          /** Whether an order withholds when it was, which is no lack of a date. */
-          const withheldWhen = ({ item }: (typeof events)[number]) => {
-            if (isWithheld(item.when)) return item.when;
-            const value = (item.when as { readonly value?: unknown } | null)?.value;
-            return isWithheld(value) ? value : null;
-          };
-          const lane = ({ ours }: (typeof events)[number]): View =>
-            strong(said(codeWord("case-document", ours ? "we_did" : "they_did")));
-          const says = ({ item }: (typeof events)[number]): ViewPart => together(quoted(item.what as string));
-          const source = ({ item }: (typeof events)[number]): ViewPart =>
-            seen(item.source as Partly<{ material: string } | "team_record">, (from) =>
-              typeof from === "string"
-                ? said(codeWord("case-facts", "team_record"))
-                : documentCalled(facts, told(from.material) as string | null),
-            );
-          const dated = events
-            .filter((one) => at(one) !== "")
-            .sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0));
-          const undated = events.filter((one) => at(one) === "" && withheldWhen(one) === null);
-          const dateWithheld = events.flatMap((one) => {
-            const by = withheldWhen(one);
-            return by === null ? [] : [line(withheldBy(by.by), lane(one), says(one), source(one))];
-          });
-          if (all.length === 0) return null;
-          return section(
-            "screen.published.timeline",
-            together(
-              dated.length === 0
-                ? null
-                : lanes({
-                    theirs: codeWord("case-document", "they_did"),
-                    ours: codeWord("case-document", "we_did"),
-                    events: dated.map((one) => ({
-                      key: `${one.ours ? "we" : "they"}-${one.at}`,
-                      when: worldTime(one.item.when as never),
-                      what: says(one),
-                      says: source(one),
-                      ours: one.ours,
-                    })),
-                  }),
-              undated.length === 0
-                ? null
-                : together(
-                    layout("small", said("screen.published.timeline-undated")),
-                    list(undated.map((one) => line(lane(one), says(one), source(one)))),
+  part(facts, "timeline", ({ theyDid, weDid }) => {
+    const all: readonly Event[] = [
+      ...theyDid.map((item, at) => ({ item, at, ours: false })),
+      ...weDid.map((item, at) => ({ item, at, ours: true })),
+    ];
+    if (all.length === 0) return null;
+    const source = ({ item: { source: from } }: Event): View =>
+      from === "team_record" ? said(codeWord("case-facts", "team_record")) : documentCalled(facts, from.material);
+    const dated = all
+      .flatMap((one) => (one.item.when === null ? [] : [{ ...one, when: one.item.when }]))
+      .sort(({ when: a }, { when: b }) => (a.value < b.value ? -1 : a.value > b.value ? 1 : 0));
+    const undated = all.filter(({ item }) => item.when === null);
+    return section(
+      "screen.published.timeline",
+      together(
+        dated.length === 0
+          ? null
+          : lanes({
+              theirs: codeWord("case-document", "they_did"),
+              ours: codeWord("case-document", "we_did"),
+              events: dated.map((one) => ({
+                key: `${one.ours ? "we" : "they"}-${one.at}`,
+                when: worldTime(one.when),
+                what: written(one.item.what),
+                says: source(one),
+                ours: one.ours,
+              })),
+            }),
+        undated.length === 0
+          ? null
+          : together(
+              layout("small", said("screen.published.timeline-undated")),
+              list(
+                undated.map((one) =>
+                  line(
+                    strong(said(codeWord("case-document", one.ours ? "we_did" : "they_did"))),
+                    written(one.item.what),
+                    source(one),
                   ),
-              dateWithheld.length === 0 ? null : list(dateWithheld),
-              ...lost,
+                ),
+              ),
             ),
-          );
-        })(),
-  );
+      ),
+    );
+  });
 
 /** Whom the case names, and why each of them matters to it. */
 export const peopleOf = (facts: Some & Cited): ViewPart =>
   part(facts, "people", (people) =>
-    any(people)
-      ? article({
+    people.length === 0
+      ? null
+      : article({
           key: "people",
           over: codeWord("case-document", "people"),
           body: list(
-            each(people, ({ name, basis, cites }) =>
+            people.map(({ name, basis, cites }) =>
               sentences(
-                strong(plain(name)),
-                seen(basis, (why) => said(codeWord("case-document", why as "act"))),
-                any(cites)
-                  ? together(
+                strong(called(name)),
+                said(codeWord("case-document", basis)),
+                cites.length === 0
+                  ? null
+                  : together(
                       called("("),
                       joined(
-                        each(cites, (cite) => together(citeCalled(facts, cite as never))),
+                        cites.map((cite) => citeCalled(facts, cite)),
                         "; ",
                       ),
                       called(")"),
-                    )
-                  : null,
+                    ),
               ),
             ),
           ),
-        })
-      : null,
+        }),
   );
 
 /** What the case leaves out, who wrote that, and who else read it. */
 // canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
 // canon:jwzyms — The document states the acknowledgments of the statement, or that only its author acknowledged it
-export const leftOutOf = (facts: Facts): View =>
-  section(
+export const leftOutOf = (facts: Facts): View => {
+  const { statementWriter: writer } = facts;
+  return section(
     "screen.published.left-out",
     together(
-      seen(facts.statements, ({ left_out: stated }) => paragraph(account(facts, stated as never))),
+      paragraph(account(facts, facts.statements.left_out)),
       exclusionsOf(facts.exclusions),
       layout(
         "small",
-        seen(facts.statementWriter, (writer) =>
-          "undetermined" in writer
-            ? undetermined(said("screen.published.writer-untold"))
-            : named(
-                "screen.published.written-by",
-                credited(writer.by),
-                called(" · "),
-                said(codeWord("case-document", writer.from)),
-              ),
-        ),
+        "undetermined" in writer
+          ? undetermined(said("screen.published.writer-untold"))
+          : named(
+              "screen.published.written-by",
+              credited(writer.by),
+              called(" · "),
+              said(codeWord("case-document", writer.from)),
+            ),
         called(" · "),
         named("screen.published.published-by", credited(facts.publisher)),
       ),
@@ -170,50 +146,37 @@ export const leftOutOf = (facts: Facts): View =>
     ),
     { means: "screen.published.left-out-means" },
   );
+};
 export const exclusionsOf = (exclusions: Facts["exclusions"]): ViewPart =>
-  any(exclusions)
-    ? list(each(exclusions, ({ what, why }) => together(strong(plain(what)), called(": "), quoted(why))))
-    : null;
+  exclusions.length === 0
+    ? null
+    : list(exclusions.map(({ what, why }) => together(strong(called(what)), called(": "), written(why))));
 
 /** Three states: who read it, that nobody but its author did, and that the document can't say. The publisher's own
  *  reading stands in no list and is counted, and so are those the record can't tell of. */
-const readers = (held: Facts["acknowledgments"]): ViewPart =>
-  seen(held, ({ read, leftOut }) => {
-    const listed = any(read);
-    const others = seen(leftOut, ({ publisher, undetermined: unknown }) =>
-      together(
-        seen(publisher, (n) =>
-          n === 0 || (!listed && told(unknown) === 0)
-            ? null
-            : layout("note", said("screen.published.readers-publisher")),
-        ),
-        seen(unknown, (n) =>
-          n !== 0
-            ? undetermined(said(listed ? "screen.published.readers-more-untold" : "screen.published.readers-untold"))
-            : listed || isWithheld(publisher)
-              ? null
-              : layout(
-                  "note",
-                  said(publisher === 0 ? "screen.published.readers-none" : "screen.published.readers-publisher-alone"),
-                ),
-        ),
-      ),
-    );
-    if (!listed) return others;
-    return together(
-      layout(
-        "sheet",
-        ...each(read, ({ by, at }) =>
-          row({
-            mark: withIcon("accepted"),
-            words: seen(by, (who) => ("recipient" in who ? plain(who.recipient) : credited(who))),
-            beneath: when(at),
-          }),
-        ),
-      ),
-      others,
-    );
-  });
+function readers({ read, leftOut: { publisher, undetermined: unknown } }: Facts["acknowledgments"]): View {
+  const listed = read.length > 0;
+  return together(
+    listed
+      ? layout(
+          "sheet",
+          ...read.map(({ by, at }) => row({ mark: withIcon("accepted"), words: calledBy(by), beneath: when(at) })),
+        )
+      : null,
+    publisher === 0 || (!listed && unknown === 0) ? null : layout("note", said("screen.published.readers-publisher")),
+    unknown !== 0
+      ? undetermined(said(listed ? "screen.published.readers-more-untold" : "screen.published.readers-untold"))
+      : listed
+        ? null
+        : layout(
+            "note",
+            said(publisher === 0 ? "screen.published.readers-none" : "screen.published.readers-publisher-alone"),
+          ),
+  );
+}
+/** A member as they chose to be credited, or a reader outside the team by the name on their invitation. */
+const calledBy = (who: Facts["acknowledgments"]["read"][number]["by"]): View =>
+  "recipient" in who ? called(who.recipient) : credited(who);
 
 /** The contradictions the case discloses, each with both its sides, or with the one it can show. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
@@ -222,56 +185,50 @@ export const contradictionsOf = (facts: Some & Cited): ViewPart =>
   part(facts, "contradictions", (all) =>
     section(
       "screen.published.contradictions",
-      any(all)
-        ? together(
+      all.length === 0
+        ? layout("note", said("screen.published.contradictions-none"))
+        : together(
             layout("note", said("screen.published.contradictions-say")),
-            ...each(all, (held) => {
-              const side = (one: unknown): ViewPart =>
-                seen(one as Partly<{ says: string; at: never } | { notCarried: true }>, (it) =>
-                  "says" in it
-                    ? together(
-                        quoted(it.says),
-                        called(" ("),
-                        seen(it.at, (cite) => citeCalled(facts, cite as never)),
-                        called(")"),
-                      )
-                    : said("screen.published.side-not-carried"),
-                );
-              const [first, second] = told(held.sides) ?? [];
-              const about = joined(
-                each(held.findings, (key) => together(findingCalled(facts, key as string))),
-                ", ",
-              );
-              const hidden = held.standing === "not_shown";
-              return layout(
-                hidden ? "box" : "stack",
-                paragraphLine(
-                  tension(said("screen.published.contradictions-say")),
-                  strong(about),
-                  said(codeWord("case-document", held.standing)),
-                ),
-                isWithheld(held.sides) ? withheldBy(held.sides.by) : null,
-                first === undefined ? null : paragraph(named("screen.published.side-one", side(first))),
-                second === undefined ? null : paragraph(named("screen.published.side-other", side(second))),
-                hidden ? layout("note", said("screen.published.side-hidden")) : null,
-                held.publisherSays === null
-                  ? null
-                  : paragraph(named("screen.published.publisher-says", quoted(held.publisherSays))),
-                held.acknowledged == null
-                  ? null
-                  : layout(
-                      "small",
-                      seen(held.acknowledged, ({ by, at }) =>
-                        named("screen.published.acknowledged-by", credited(by), called(", "), when(at)),
-                      ),
-                    ),
-              );
-            }),
-          )
-        : layout("note", said("screen.published.contradictions-none")),
+            ...all.map((held) => contradictionOf(facts, held)),
+          ),
       { means: "screen.published.contradictions-means" },
     ),
   );
+function contradictionOf(facts: Cited, held: Facts["contradictions"][number]): View {
+  const side = (one: (typeof held.sides)[number] | { readonly notCarried: true }): View =>
+    "says" in one
+      ? together(written(one.says), called(" ("), citeCalled(facts, one.at), called(")"))
+      : said("screen.published.side-not-carried");
+  const [first, second] = held.sides;
+  const hidden = held.standing === "not_shown";
+  // Of a draft nobody may have acknowledged it yet.
+  const acknowledged: typeof held.acknowledged | null | undefined = held.acknowledged;
+  return layout(
+    hidden ? "box" : "stack",
+    paragraphLine(
+      tension(said("screen.published.contradictions-say")),
+      strong(
+        joined(
+          held.findings.map((key) => findingCalled(facts, key)),
+          ", ",
+        ),
+      ),
+      said(codeWord("case-document", held.standing)),
+    ),
+    paragraph(named("screen.published.side-one", side(first))),
+    second === undefined ? null : paragraph(named("screen.published.side-other", side(second))),
+    hidden ? layout("note", said("screen.published.side-hidden")) : null,
+    held.publisherSays === null
+      ? null
+      : paragraph(named("screen.published.publisher-says", written(held.publisherSays))),
+    acknowledged == null
+      ? null
+      : layout(
+          "small",
+          named("screen.published.acknowledged-by", credited(acknowledged.by), called(", "), when(acknowledged.at)),
+        ),
+  );
+}
 
 /** The bias the case was made under: its publisher's own account of it first, then each statement in one line with its
  *  reason, and beneath that the whole of it. */
@@ -279,71 +236,56 @@ export const contradictionsOf = (facts: Some & Cited): ViewPart =>
 // canon:yc0jhz — On screen the lens opens collapsed; in print it is always full
 // canon:sa8jnn — Every statement in force is printed in the signed case with its reasons
 export const lensOf = (facts: Some & Cited, printing: boolean): ViewPart =>
-  part(facts, "lens", (held) =>
+  part(facts, "lens", ({ sets, statements, fingerprint, pinsNotAdopted }) =>
     section(
       "screen.published.lens",
       together(
-        part(facts, "statements", (statements) =>
-          seen(statements, ({ acknowledgment }) => paragraph(account(facts, acknowledgment as never))),
+        part(facts, "statements", ({ acknowledgment }) => paragraph(account(facts, acknowledgment))),
+        sets.length === 0 ? layout("note", said("screen.published.lens-no-set")) : null,
+        sets.length > 0 && statements.length === 0 ? layout("note", said("screen.published.lens-none")) : null,
+        ...statements.map((one) =>
+          layout(
+            "box",
+            paragraphLine(
+              strong(said(codeWord("case-document", one.kind))),
+              sentences(said("screen.published.lens-about"), called(one.subject)),
+              written(one.justification),
+            ),
+            layer(
+              printing,
+              `lens-${one.id}`,
+              "screen.published.lens-whole",
+              paragraph(written(one.text)),
+              one.citations.length === 0 ? null : list(one.citations.map(called)),
+              one.withheld === 0
+                ? null
+                : layout("small", said({ key: "screen.published.lens-withheld", values: { n: one.withheld } })),
+            ),
+          ),
         ),
-        seen(held, ({ sets, statements, fingerprint, pinsNotAdopted }) =>
-          together(
-            !any(sets) ? layout("note", said("screen.published.lens-no-set")) : null,
-            any(sets) && !any(statements) ? layout("note", said("screen.published.lens-none")) : null,
-            ...each(statements, (one) =>
-              layout(
-                "box",
-                paragraphLine(
-                  strong(seen(one.kind, (kind) => said(codeWord("case-document", kind as "scrutiny")))),
-                  sentences(said("screen.published.lens-about"), plain(one.subject)),
-                  quoted(one.justification),
-                ),
-                layer(
-                  printing,
-                  `lens-${String(told(one.id))}`,
-                  "screen.published.lens-whole",
-                  paragraph(quoted(one.text)),
-                  any(one.citations) ? list(each(one.citations, (cite) => together(plain(cite)))) : null,
-                  seen(one.withheld, (count) =>
-                    count === 0
-                      ? null
-                      : layout(
-                          "small",
-                          said({ key: "screen.published.lens-withheld", values: { n: count as number } }),
-                        ),
+        layout("note", said("screen.published.lens-why")),
+        // canon:sp591w — Manifest
+        namesWithValues([
+          [
+            "screen.published.lens-sets",
+            sets.length === 0
+              ? said("screen.published.lens-no-set")
+              : list(
+                  sets.map(({ set, revision, scope }) =>
+                    line(identifier(set), revisionOf(revision), said(codeWord("case-document", scope))),
                   ),
                 ),
-              ),
-            ),
-            layout("note", said("screen.published.lens-why")),
-            // canon:sp591w — Manifest
-            namesWithValues([
-              [
-                "screen.published.lens-sets",
-                any(sets)
-                  ? list(
-                      each(sets, ({ set, revision, scope }) =>
-                        line(
-                          coded(set),
-                          seen(revision, (n) => said({ key: "screen.published.revision", values: { n: n as number } })),
-                          seen(scope, (whose) => said(codeWord("case-document", whose as "team"))),
-                        ),
-                      ),
-                    )
-                  : said("screen.published.lens-no-set"),
-              ],
-              ["screen.published.lens-fingerprint", coded(fingerprint)],
-            ]),
-            ...each(pinsNotAdopted, ({ set, revision, state }) =>
-              layout(
-                "small",
-                line(
-                  said("screen.published.lens-pin"),
-                  coded(set),
-                  seen(revision, (n) => said({ key: "screen.published.revision", values: { n: n as number } })),
-                  said(codeWord("case-document", state as "retired")),
-                ),
-              ),
+          ],
+          ["screen.published.lens-fingerprint", identifier(fingerprint)],
+        ]),
+        ...pinsNotAdopted.map(({ set, revision, state }) =>
+          layout(
+            "small",
+            line(
+              said("screen.published.lens-pin"),
+              identifier(set),
+              revisionOf(revision),
+              said(codeWord("case-document", state)),
             ),
           ),
         ),
@@ -351,370 +293,262 @@ export const lensOf = (facts: Some & Cited, printing: boolean): ViewPart =>
       { means: "screen.published.lens-means" },
     ),
   );
+const revisionOf = (n: number): View => said({ key: "screen.published.revision", values: { n } });
 
 /** The metadata every published work carries. */
 // canon:2cw2bn — Every published work product carries the standard metadata
 // canon:11j3g7 — The risk classification is included in the evidence package's metadata
 // canon:e21jw9 — A case's point of contact is the team's public page, and its status and challenges are the docket's
-export const detailsOf = (facts: Some): View => {
-  const addressed = facts.addressed ?? null;
-  const contact = facts.team ?? null;
-  const stakes = facts.stakes ?? null;
-  const work = facts.relatedWork ?? null;
-  return layout(
+export const detailsOf = (facts: Some): View =>
+  layout(
     "sheet",
     ...(
       [
-        ["screen.published.area", facts.area == null ? null : plain(facts.area)],
+        ["screen.published.area", part(facts, "area", called)],
         [
           "screen.published.addressed",
-          addressed === null
-            ? null
-            : seen(addressed, ({ to, for: purpose }) => together(plain(to), called(": "), quoted(purpose))),
+          part(facts, "addressed", ({ to, for: purpose }) => together(called(to), called(": "), written(purpose))),
         ],
-        ["screen.published.contact", contact === null ? null : seen(contact, ({ address }) => coded(address))],
+        ["screen.published.contact", part(facts, "team", ({ address }) => identifier(address))],
         // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
         [
           codeWord("case-document", "stakes"),
-          stakes === null
-            ? null
-            : seen(stakes, ({ team, matter }) =>
-                list([
-                  named("screen.published.stake-team", signedStake(team)),
-                  named("screen.published.stake-matter", signedStake(matter)),
-                ]),
-              ),
+          part(facts, "stakes", ({ team, matter }) =>
+            list([
+              named("screen.published.stake-team", signedStake(team)),
+              named("screen.published.stake-matter", signedStake(matter)),
+            ]),
+          ),
         ],
+        // Here `null` is said: the project set none.
         [codeWord("review-copies.evidence-part", "bar"), facts.bar === undefined ? null : barOf(facts.bar)],
-        ["screen.published.risk", facts.risk == null ? null : seen(facts.risk, riskOf)],
+        ["screen.published.risk", part(facts, "risk", riskOf)],
         [
           "screen.published.related",
-          work === null
-            ? null
-            : any(work)
-              ? list(each(work, ({ team, title, address }) => line(plain(title), plain(team), coded(address))))
-              : said("screen.published.related-none"),
+          part(facts, "relatedWork", (work) =>
+            work.length === 0
+              ? said("screen.published.related-none")
+              : list(work.map(({ team, title, address }) => line(called(title), called(team), identifier(address)))),
+          ),
         ],
       ] as const
     ).flatMap(([name, value]) =>
       value === null ? [] : [row({ words: strong(said(name)), beneath: together(value) })],
     ),
   );
-};
 
 /** A stake as it stood when the case was signed. */
-const signedStake = (stake: Partly<{ says: string; since: CaseMoment } | null>): ViewPart =>
-  seen(stake, (held) =>
-    held === null
-      ? said("screen.published.stake-none")
-      : sentences(quoted(held.says), said("screen.front.since"), when(held.since)),
-  );
+const signedStake = (stake: { readonly says: string; readonly since: CaseMoment } | null): View =>
+  stake === null
+    ? said("screen.published.stake-none")
+    : sentences(written(stake.says), said("screen.front.since"), when(stake.since));
 /** The project's bar as the case states it: its letter on each side, when it was declared and why. */
 // canon:a9zqec — The case document states an unset axis in words, never as a default and never by omitting it
-const barOf = (bar: Facts["bar"]): ViewPart =>
-  seen(bar, (held) =>
-    held === null
-      ? said("screen.published.bar-none")
-      : together(
-          line(
-            ...(["capture", "connection"] as const).map((axis) =>
-              named(
-                codeWord("basis", axis),
-                seen(held[axis], (letter) =>
-                  letter === null ? said("screen.published.bar-unset") : called(letter as string),
-                ),
-              ),
-            ),
-            sentences(said("screen.front.since"), when(held.declaredAt)),
-          ),
-          called(" · "),
-          quoted(held.reason),
+const barOf = (bar: Facts["bar"]): View =>
+  bar === null
+    ? said("screen.published.bar-none")
+    : together(
+        line(
+          ...(["capture", "connection"] as const).map((axis) => {
+            const letter = bar[axis];
+            return named(
+              codeWord("basis", axis),
+              letter === null ? said("screen.published.bar-unset") : called(letter),
+            );
+          }),
+          sentences(said("screen.front.since"), when(bar.declaredAt)),
         ),
-  );
+        called(" · "),
+        written(bar.reason),
+      );
 
 const paragraphLine = (...all: readonly ViewPart[]): View => paragraph(line(...all));
-const riskOf = (tier: unknown): View =>
-  tier === "undetermined"
-    ? undetermined(said("screen.published.risk-untold"))
-    : said(codeWord("case-facts", tier as "file_freely"));
+const riskOf = (tier: RiskTier): View =>
+  tier === "undetermined" ? undetermined(said("screen.published.risk-untold")) : said(codeWord("case-facts", tier));
 
 const STATEMENTS = ["says", "why_this_subject", "scope", "what_changed"] as const;
 /** What the case says of itself, and the account it gives. */
 export const accountOf = (facts: Some & Cited): View =>
   together(
     ...STATEMENTS.map((kind) =>
-      part(facts, "statements", (statements) => {
-        const stated = told(statements)?.[kind];
-        return stated === undefined || !any(stated)
-          ? null
-          : section(codeWord("case-document", kind), paragraph(account(facts, stated as never)));
-      }),
+      part(facts, "statements", ({ [kind]: stated }) =>
+        stated.length === 0 ? null : section(codeWord("case-document", kind), paragraph(account(facts, stated))),
+      ),
     ),
-    part(facts, "statements", (statements) => (isWithheld(statements) ? withheldBy(statements.by) : null)),
     part(facts, "account", (stated) =>
-      any(stated) ? section(codeWord("case-document", "account"), paragraph(account(facts, stated as never))) : null,
+      stated.length === 0 ? null : section(codeWord("case-document", "account"), paragraph(account(facts, stated))),
     ),
   );
 
-/** Whether a determination says that its act fell short of any norm. */
-const fellShort = (norms: readonly unknown[] | Withholding): boolean =>
-  (told(norms) ?? []).some((norm) => {
-    const held = told(norm) as { readonly outcome?: unknown } | null;
-    return held?.outcome === "noncompliant";
-  });
-
 const LEVELS = ["meaning", "content", "documents", "internet"] as const;
+/** The parts drawn below that are lists. */
+type Listed =
+  "calculations" | "determinations" | "outcomes" | "actions" | "ties" | "thinking" | "comments" | "machineDrafts";
 type Kept = readonly (readonly [name: string, title: Phrase, body: ViewPart])[];
 /** The rest of what a case states, a layer for each part that says anything. */
 export function restOf(facts: Some & Cited, printing: boolean): View {
-  const cited = (cites: unknown): ViewPart =>
-    joined(
-      each(cites as readonly Partly<{ to: "finding"; finding: string } | { notCarried: true }>[], (one) =>
-        together("notCarried" in one ? said("screen.published.not-carried") : citeCalled(facts, one as never)),
+  const shown = ({ says, shownBy }: SaidAndShown): View =>
+    together(
+      written(says),
+      called(" ("),
+      joined(
+        shownBy.map((one: ShownBy) =>
+          "notCarried" in one ? said("screen.published.not-carried") : citeCalled(facts, one),
+        ),
+        "; ",
       ),
-      "; ",
+      called(")"),
     );
-  const shown = (one: unknown): ViewPart =>
-    seen(one as Partly<{ says: string; shownBy: never }>, ({ says, shownBy }) =>
-      together(quoted(says), called(" ("), cited(shownBy), called(")")),
-    );
+  /** The part of that name, where it lists anything. */
+  const several = <K extends Listed>(
+    name: K,
+    draw: (all: Facts[K]) => View,
+  ): readonly [name: string, title: Phrase, body: ViewPart] => [
+    name,
+    name === "machineDrafts" ? "screen.published.machine-drafts" : codeWord("case-document", name),
+    part(facts, name, (all) => (all.length === 0 ? null : draw(all as Facts[K]))),
+  ];
   const all: Kept = [
-    [
-      "calculations",
-      codeWord("case-document", "calculations"),
-      part(facts, "calculations", (held) =>
-        any(held)
-          ? together(
-              ...each(held, (one) =>
-                layout(
-                  "box",
-                  strong(quoted(one.question)),
-                  seen(one.terms, ({ counts, population, definition }) =>
-                    together(
-                      paragraph(named("screen.published.counts", quoted(counts))),
-                      population === null ? null : paragraph(named("screen.published.population", quoted(population))),
-                      definition === null ? null : paragraph(named("screen.published.definition", quoted(definition))),
-                    ),
-                  ),
-                  layout("small", worldTime(one.period)),
-                  paragraph(
-                    seen(one.recomputed, (is) =>
-                      said(codeWord("case-facts.case-calculation.recomputed", is as "agrees")),
-                    ),
-                  ),
-                  one.disclosed === null ? null : paragraph(quoted(one.disclosed)),
-                ),
-              ),
-              layout("note", said("screen.published.calculations-whole")),
-            )
-          : null,
+    several("calculations", (held) =>
+      together(
+        ...held.map(({ question, terms: { counts, population, definition }, period, recomputed, disclosed }) =>
+          layout(
+            "box",
+            strong(written(question)),
+            paragraph(named("screen.published.counts", written(counts))),
+            population === null ? null : paragraph(named("screen.published.population", written(population))),
+            definition === null ? null : paragraph(named("screen.published.definition", written(definition))),
+            layout("small", worldTime(period)),
+            paragraph(said(codeWord("case-facts.case-calculation.recomputed", recomputed))),
+            disclosed === null ? null : paragraph(written(disclosed)),
+          ),
+        ),
+        layout("note", said("screen.published.calculations-whole")),
       ),
-    ],
-    [
-      "determinations",
-      codeWord("case-document", "determinations"),
-      part(facts, "determinations", (held) =>
-        any(held)
-          ? together(
-              ...each(held, ({ act, norms, cause, by, at }) =>
-                layout(
-                  "box",
-                  seen(act, ({ what, office, when: on, actedBy }) =>
-                    paragraphLine(
-                      strong(plain(what)),
-                      plain(office),
-                      on === null ? said("screen.published.no-date") : worldTime(on),
-                      any(actedBy)
-                        ? joined(
-                            each(actedBy, (who) => together(plain(who))),
-                            ", ",
-                          )
-                        : null,
-                    ),
-                  ),
-                  ...each(norms, (norm) =>
-                    together(
-                      paragraph(
-                        line(
-                          plain(norm.title),
-                          plain(norm.citedAs),
-                          norm.portion === null ? null : plain(norm.portion),
-                          strong(seen(norm.outcome, (is) => said(codeWord("case-document", is as "compliant")))),
-                        ),
-                      ),
-                      paragraph(named("screen.published.criteria", shown(norm.asked))),
-                      norm.done === null
-                        ? paragraph(said("screen.published.done-not-shown"))
-                        : paragraph(named("screen.published.condition", shown(norm.done))),
-                    ),
-                  ),
-                  // An act that fell short of nothing states no cause, and nothing is said of one.
-                  cause === "not_established" && !fellShort(norms)
-                    ? null
-                    : paragraph(
-                        named(
-                          "screen.published.cause",
-                          cause === "not_established" ? said("screen.published.cause-not-established") : shown(cause),
-                        ),
-                      ),
-                  layout("small", line(credited(by), when(at))),
+    ),
+    several("determinations", (held) =>
+      together(
+        ...held.map(({ act, norms, cause, by, at }) =>
+          layout(
+            "box",
+            paragraphLine(
+              strong(called(act.what)),
+              called(act.office),
+              act.when === null ? said("screen.published.no-date") : worldTime(act.when),
+              act.actedBy.length === 0 ? null : called(act.actedBy.join(", ")),
+            ),
+            ...norms.map(({ title, citedAs, portion, outcome, asked, done }) =>
+              together(
+                paragraphLine(
+                  called(title),
+                  called(citedAs),
+                  portion === null ? null : called(portion),
+                  strong(said(codeWord("case-document", outcome))),
                 ),
-              ),
-            )
-          : null,
-      ),
-    ],
-    [
-      "outcomes",
-      codeWord("case-document", "outcomes"),
-      part(facts, "outcomes", (held) =>
-        any(held)
-          ? list(
-              each(held, (one) =>
-                line(
-                  when(one.on as never),
-                  said(codeWord("case-document", one.is)),
-                  shown(one),
-                  credited(one.carriedBy),
+                paragraph(named("screen.published.criteria", shown(asked))),
+                paragraph(
+                  done === null
+                    ? said("screen.published.done-not-shown")
+                    : named("screen.published.condition", shown(done)),
                 ),
-              ),
-            )
-          : null,
-      ),
-    ],
-    [
-      "actions",
-      codeWord("case-document", "actions"),
-      part(facts, "actions", (held) =>
-        any(held)
-          ? list(
-              each(held, (one) =>
-                line(
-                  one.when === null ? said("screen.published.no-date") : worldTime(one.when),
-                  said(codeWord("case-facts", one.is)),
-                  quoted(one.what),
-                  "reason" in one && one.reason !== null ? quoted(one.reason) : null,
-                ),
-              ),
-            )
-          : null,
-      ),
-    ],
-    [
-      "searched",
-      codeWord("case-document", "searched"),
-      part(facts, "searched", (held) =>
-        seen(held, ({ levels, looks, at }) =>
-          together(
-            layout("small", when(at)),
-            seen(levels, (answers) =>
-              namesWithValues(
-                LEVELS.map((level) => [
-                  codeWord("case-facts", level),
-                  seen(answers[level], ({ outcome, subjects, looked }) =>
-                    sentences(
-                      seen(outcome, (is) => said(codeWord("case-facts.search-outcome", is as "searched"))),
-                      isWithheld(subjects) || isWithheld(looked)
-                        ? null
-                        : said({
-                            key: "screen.published.looked-of",
-                            values: { looked: looked as number, all: subjects as number },
-                          }),
-                    ),
-                  ),
-                ]),
               ),
             ),
-            any(looks) ? list(each(looks, (one) => line(when(one.at), quoted(one.asked), quoted(one.outcome)))) : null,
+            // An act that fell short of nothing states no cause, and nothing is said of one.
+            cause === "not_established" && !norms.some(({ outcome }) => outcome === "noncompliant")
+              ? null
+              : paragraph(
+                  named(
+                    "screen.published.cause",
+                    cause === "not_established" ? said("screen.published.cause-not-established") : shown(cause),
+                  ),
+                ),
+            layout("small", line(credited(by), when(at))),
           ),
         ),
       ),
-    ],
+    ),
+    several("outcomes", (held) =>
+      list(
+        held.map((one) =>
+          line(caseWhen(one.on), said(codeWord("case-document", one.is)), shown(one), credited(one.carriedBy)),
+        ),
+      ),
+    ),
+    several("actions", (held) =>
+      list(
+        held.map((one) =>
+          line(
+            one.when === null ? said("screen.published.no-date") : worldTime(one.when),
+            said(codeWord("case-facts", one.is)),
+            written(one.what),
+            "reason" in one && one.reason !== null ? written(one.reason) : null,
+          ),
+        ),
+      ),
+    ),
     [
-      "ties",
-      codeWord("case-document", "ties"),
-      part(facts, "ties", (held) =>
-        any(held)
-          ? list(
-              each(held, ({ by, at, ties }) =>
-                line(
-                  credited(by),
-                  any(ties)
-                    ? joined(
-                        each(ties, (tie) => together(quoted(tie))),
-                        "; ",
-                      )
-                    : said("screen.published.ties-none"),
-                  when(at),
+      "searched",
+      codeWord("case-document", "searched"),
+      part(facts, "searched", ({ levels, looks, at }) =>
+        together(
+          layout("small", when(at)),
+          namesWithValues(
+            LEVELS.map((level) => {
+              const { outcome, subjects, looked } = levels[level];
+              return [
+                codeWord("case-facts", level),
+                sentences(
+                  said(codeWord("case-facts.search-outcome", outcome)),
+                  said({ key: "screen.published.looked-of", values: { looked, all: subjects } }),
                 ),
-              ),
-            )
-          : null,
+              ];
+            }),
+          ),
+          looks.length === 0
+            ? null
+            : list(looks.map((one) => line(when(one.at), written(one.asked), written(one.outcome)))),
+        ),
       ),
     ],
-    [
-      "thinking",
-      codeWord("case-document", "thinking"),
-      part(facts, "thinking", (held) =>
-        any(held)
-          ? together(
-              layout("note", said("screen.published.thinking-says")),
-              list(
-                each(held, (one) =>
-                  one.is === "withheld"
-                    ? sentences(
-                        said(codeWord("case-document", "withheld")),
-                        seen(one.for, (why) => said(codeWord("case-document", why as "source"))),
-                      )
-                    : line(
-                        said(codeWord("case-document", one.is)),
-                        quoted(one.text),
-                        "why" in one && one.why !== null ? quoted(one.why) : null,
-                        "by" in one ? credited(one.by) : null,
-                      ),
-                ),
-              ),
-            )
-          : null,
+    several("ties", (held) =>
+      list(
+        held.map(({ by, at, ties }) =>
+          line(
+            credited(by),
+            ties.length === 0 ? said("screen.published.ties-none") : joined(ties.map(written), "; "),
+            when(at),
+          ),
+        ),
       ),
-    ],
-    [
-      "comments",
-      codeWord("case-document", "comments"),
-      part(facts, "comments", (held) =>
-        any(held)
-          ? list(
-              each(held, ({ by, at, text }) =>
-                line(
-                  seen(by, (who) => ("recipient" in who ? plain(who.recipient) : credited(who))),
-                  when(at),
-                  quoted(text),
+    ),
+    several("thinking", (held) =>
+      together(
+        layout("note", said("screen.published.thinking-says")),
+        list(
+          held.map((one) =>
+            one.is === "withheld"
+              ? sentences(said(codeWord("case-document", "withheld")), said(codeWord("case-document", one.for)))
+              : line(
+                  said(codeWord("case-document", one.is)),
+                  written(one.text),
+                  "why" in one && one.why !== null ? written(one.why) : null,
+                  "by" in one ? credited(one.by) : null,
                 ),
-              ),
-            )
-          : null,
+          ),
+        ),
       ),
-    ],
-    [
-      "drafts",
-      "screen.published.machine-drafts",
-      part(facts, "machineDrafts", (held) =>
-        any(held)
-          ? list(
-              each(held, ({ part: which, then }) =>
-                line(
-                  seen(which, (name) =>
-                    typeof name === "string"
-                      ? said(codeWord("case-document", name as "title"))
-                      : findingCalled(facts, told((name as { finding: string }).finding)),
-                  ),
-                  seen(then, (what) => said(codeWord("case-document", what as "revised"))),
-                ),
-              ),
-            )
-          : null,
+    ),
+    several("comments", (held) => list(held.map(({ by, at, text }) => line(calledBy(by), when(at), written(text))))),
+    several("machineDrafts", (held) =>
+      list(
+        held.map(({ part: which, then }) =>
+          line(
+            typeof which === "string" ? said(codeWord("case-document", which)) : findingCalled(facts, which.finding),
+            said(codeWord("case-document", then)),
+          ),
+        ),
       ),
-    ],
+    ),
   ];
   const held = all.filter(([, , body]) => body !== null);
   return held.length === 0
@@ -725,12 +559,10 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
       );
 }
 
-/** Everything a case states, a line for each field under the name its format gives it, what an order withholds said in
- *  its place. It stands where the signed text can't: what no part above draws is then still told. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+/** Everything a draft states, a line for each field under the name its format gives it, so that what no part above draws
+ *  is told as well. */
 export function fieldsOf(facts: object): View {
   const lines = (value: unknown, at: string): readonly View[] => {
-    if (isWithheld(value)) return [together(identifier(at), called(": "), withheldBy(value.by))];
     if (typeof value === "object" && value !== null) {
       const parts = Array.isArray(value)
         ? value.map((one, n) => [`${at}[${n}]`, one] as const)

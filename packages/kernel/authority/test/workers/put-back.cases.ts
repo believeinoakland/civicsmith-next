@@ -1,18 +1,28 @@
 // What authority answers in a team's copy put back: as in the old copy, in the same order.
 import assert from "node:assert/strict";
 import * as kernelStore from "@civicsmith/kernel-store";
-import { bindPackage, declareTable, openStore, parseStoreName, run, sql, transact } from "@civicsmith/kernel-store";
+import {
+  append,
+  bindPackage,
+  declareTable,
+  openStore,
+  parseStoreName,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   AUTHORITY_PACKAGE,
   agreeOwner,
   joinRequests,
+  lastJoinedReader,
   projectHistory,
   requestToJoin,
   roster as rosterOf,
 } from "../../contract.ts";
-import { REQUESTS } from "../../src/tables.ts";
+import { HISTORY, REQUESTS } from "../../src/tables.ts";
 import { actor, value, world } from "./support.ts";
 
 const BY = AUTHORITY_PACKAGE.name;
@@ -70,29 +80,39 @@ export const Cases = casesObject({
     },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  "requests kept before they were numbered keep the order they were made in": async (state) => {
-    const clock = { now: () => Date.UTC(2026, 11, 21, 9, 30) };
-    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
-    const early = value(declareTable({ ...REQUESTS, migrations: REQUESTS.migrations.slice(0, 1) }));
-    const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
-    const before = value(bindPackage(store, { ...AUTHORITY_PACKAGE, tables: [early] }));
-    const at = "2026-12-01T09:30:00.000Z";
-    value(
-      transact(before, { producedBy: { component: BY, version: "test" }, actor: actor("fay") }, (tx) => {
-        for (const id of ["r-9", "r-1", "r-5"])
-          value(
-            run(
-              tx,
-              sql`INSERT INTO ${early} (request, project, member, at, state) VALUES (${id}, 'PROJ-2026-abcdefgh12345678', 'bea', ${at}, 'withdrawn')`,
-            ),
-          );
-        return { ok: true, value: true };
-      }),
-    );
-    const w = world(state);
-    assert.deepEqual(
-      w.rows(sql`SELECT request, seq FROM ${REQUESTS} ORDER BY at, seq`),
-      ["r-9", "r-1", "r-5"].map((request, i) => ({ request, seq: i + 1 })),
-    );
-  },
+  "requests kept before they were numbered keep their order, and of who had left before it was kept nobody is told since when":
+    async (state) => {
+      const clock = { now: () => Date.UTC(2026, 11, 21, 9, 30) };
+      const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+      const early = value(declareTable({ ...REQUESTS, migrations: REQUESTS.migrations.slice(0, 1) }));
+      const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
+      const past = value(declareTable({ ...HISTORY, migrations: HISTORY.migrations.slice(0, 2) }));
+      const before = value(bindPackage(store, { ...AUTHORITY_PACKAGE, tables: [early, past] }));
+      const at = "2026-12-01T09:30:00.000Z";
+      value(
+        transact(before, { producedBy: { component: BY, version: "test" }, actor: actor("fay") }, (tx) => {
+          for (const id of ["r-9", "r-1", "r-5"])
+            value(
+              run(
+                tx,
+                sql`INSERT INTO ${early} (request, project, member, at, state) VALUES (${id}, 'PROJ-2026-abcdefgh12345678', 'bea', ${at}, 'withdrawn')`,
+              ),
+            );
+          const left = {
+            project: "PROJ-2026-abcdefgh12345678",
+            entry: "e-1",
+            kind: "participant_removed",
+            member: "bea",
+          };
+          value(append(tx, past, { ...left, at }));
+          return { ok: true, value: true };
+        }),
+      );
+      const w = world(state);
+      assert.equal(lastJoinedReader(w.root)("PROJ-2026-abcdefgh12345678" as never, actor("bea")), null);
+      assert.deepEqual(
+        w.rows(sql`SELECT request, seq FROM ${REQUESTS} ORDER BY at, seq`),
+        ["r-9", "r-1", "r-5"].map((request, i) => ({ request, seq: i + 1 })),
+      );
+    },
 });

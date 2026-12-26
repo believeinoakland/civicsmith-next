@@ -177,6 +177,12 @@
       "path": "../../packages/slice/docket"
     },
     {
+      "path": "../../packages/slice/docket-signing"
+    },
+    {
+      "path": "../../packages/slice/renditions"
+    },
+    {
       "path": "../../packages/slice/import"
     },
     {
