@@ -4,8 +4,8 @@ import { readBundle } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { value, type World } from "@civicsmith/world";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { ACTION_KEEPING_PACKAGE, type ActionId, type ActionState, type EntryId } from "../../contract.ts";
-import { moved, opened, recorded, said, shown, words, world, wrote } from "./world.ts";
+import { ACTION_KEEPING_PACKAGE, type ActionId, type ActionState, type EntryId, entryOf } from "../../contract.ts";
+import { heldOf, moved, opened, recorded, said, shown, words, world, wrote } from "./world.ts";
 
 /** What a walk does, each step by its name; `sent again` is another day's, `back` takes the last of a kind back. */
 type Step =
@@ -16,6 +16,7 @@ type Step =
   | "silence"
   | "owed"
   | "not owed"
+  | "unsaid"
   | "sending back"
   | "reply back"
   | `to ${Exclude<ActionState, "planned">}`;
@@ -37,6 +38,7 @@ async function walked(w: World, office: string, steps: readonly Step[]): Promise
     else if (step === "silence") await recorded(w, action, "no_response", "2026-07-01");
     else if (step === "owed") value(await said(w, action, "reply_owed", { replyOwed: true }));
     else if (step === "not owed") value(await said(w, action, "reply_owed", { replyOwed: false }));
+    else if (step === "unsaid") value(await said(w, action, "reply_owed", { replyOwed: null }));
     else if (step === "sending back") await back("sent");
     else if (step === "reply back") await back("reply");
     else value(await moved(w, action, step.slice(3) as "active"));
@@ -93,6 +95,10 @@ export const Cases = casesObject({
         ["sent", "to resolved", "sending back"],
         ["active", "resolved", "resolved"],
       ],
+      [
+        ["owed", "sent", "unsaid"],
+        ["planned", "awaiting", "awaiting"],
+      ],
       [["to resolved"], ["resolved"]],
       [["to abandoned"], ["abandoned"]],
       [
@@ -123,5 +129,15 @@ export const Cases = casesObject({
       ["sent again", "sent", "reply"],
     ] as const)
       assert.equal(await last(...steps), "awaiting", steps.join(", "));
+  },
+  // canon:1j8n2m — A records request and its reply are one round trip
+  "a reply of a day answers nothing that was sent the day after": async (state, env) => {
+    const w = world(state, env);
+    const action = await opened(w, await entity(w, "office", "Harbour Master"), { replyOwed: true });
+    const first = await recorded(w, action, "sent", "2026-05-01");
+    await recorded(w, action, "sent", "2026-05-06");
+    const reply = await recorded(w, action, "received", "2026-05-05");
+    assert.equal(value(entryOf(heldOf(w), await w.as("ann"), reply)).answers, first);
+    assert.equal((await shown(w, action)).state, "awaiting");
   },
 });

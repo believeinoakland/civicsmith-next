@@ -1,4 +1,4 @@
-// What a test above does again and again: a project with one of each thing that an action may rest on or name.
+// What a test above does again and again: a project with one of each thing that an action may rest on.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type DeterminationId, determine } from "@civicsmith/slice-determinations";
 import { recordSuccess, type SuccessId } from "@civicsmith/slice-success-records";

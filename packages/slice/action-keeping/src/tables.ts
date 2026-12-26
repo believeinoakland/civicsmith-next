@@ -1,4 +1,4 @@
-// The tables. The first six are what members did, each only added to, but for words, which alone hold what somebody
+// The tables. The first seven are what members did, each only added to, but for words, which alone hold what somebody
 // wrote and alone are removed. The next four are worked out from those, for a reader that answers at once: `derive.ts`
 // is the one place that writes them, and they are made again where a copy is put back. No statement here applies a
 // call's sight, so every read does. Every row names its action, with which a purge clears it.
@@ -79,6 +79,17 @@ export const WORDS = table(
   ],
   { mode: "mutable", key: ["act", "slot", "entry"] },
 );
+/** Which versions of the action's bundle hold a copy of which words, so that an expunging of those takes these versions
+ *  and no other. A version that is gone since is still named here. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const COPIED = table(
+  "copied",
+  (t) => [
+    sql`CREATE TABLE ${t} (version TEXT NOT NULL, act TEXT NOT NULL, slot TEXT NOT NULL, action TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_act ON ${t} (action, act)`,
+  ],
+  { key: ["version", "act", "slot"] },
+);
 /** The acts that expunged words while a hold stood over the action (`in_place`), or could not be asked (`unknown`). Its
  *  place among them is the act's in `feed`. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -109,11 +120,8 @@ export const STANDING = derived("standing", ["action", "deed", "said", "entry"],
 export const NAMED = derived("named", ["action", "said", "entry", "words"], (t) => [
   sql`CREATE TABLE ${t} (thing TEXT NOT NULL, how TEXT NOT NULL, action TEXT NOT NULL, entry TEXT NOT NULL, PRIMARY KEY (thing, how, action, entry)) WITHOUT ROWID`,
   sql`CREATE INDEX ${t}_by_action ON ${t} (action, how)`,
-]);
-/** Each entity an action is addressed to. An office a correction leads elsewhere is found by reading each of these
- *  as it reads now, since nobody tells of a correction. */
-export const ADDRESSED = derived("addressed", ["said"], (t) => [
-  sql`CREATE TABLE ${t} (entity TEXT NOT NULL, action TEXT NOT NULL, PRIMARY KEY (entity, action)) WITHOUT ROWID`,
+  // By which each entity named in one way is found once, however many actions name it.
+  sql`CREATE INDEX ${t}_by_how ON ${t} (how, thing)`,
 ]);
 /** The replies that stand and are marked as pressure now. */
 export const MARKED = derived("marked", ["said", "entry"], (t) => [
@@ -131,9 +139,9 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
   bundleColumn: null,
 });
 
-export const DERIVED: readonly TableDeclaration[] = Object.freeze([STANDING, NAMED, ADDRESSED, MARKED, FEED]);
+export const DERIVED: readonly TableDeclaration[] = Object.freeze([STANDING, NAMED, MARKED, FEED]);
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[ACTION, DEED, SAID, ENTRY, WORDS, UNDER_HOLD],
+  ...[ACTION, DEED, SAID, ENTRY, WORDS, COPIED, UNDER_HOLD],
   ...DERIVED,
   KEPT,
 ]);
