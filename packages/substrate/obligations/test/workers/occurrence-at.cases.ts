@@ -49,10 +49,7 @@ const read = (w: World, obligation: string, occurrence: string, ctx: CallContext
 
 /** The one occurrence a window's read gives of the obligation, read by its key. */
 async function only(w: World, obligation: string): Promise<OccurrenceRead> {
-  const given = await listed(w, obligation);
-  const ask = { obligation, asOf: AS_OF, from: given.from, to: given.to };
-  assert.deepEqual(value(await occurrencesFor(w.obligations, w.ctx.scheduler, ask)), given, "whatever the class");
-  const [one, ...more] = given.occurrences;
+  const [one, ...more] = (await listed(w, obligation)).occurrences;
   assert.ok(one !== undefined && more.length === 0);
   const found = value(await read(w, obligation, one.key));
   assert.deepEqual(found.occurrence, one);
@@ -109,6 +106,9 @@ export const Cases = casesObject({
       assert.deepEqual(await reads(), expected, "and once its changes of state are recorded");
       const [first] = (await listed(w, id)).occurrences;
       value(await read(w, id, first?.key ?? "", w.ctx.scheduler));
+      // The window too is answered a call of any class, as the op answers a member.
+      const ask = { obligation: id, asOf: AS_OF, from: "2026-01-01", to: "2026-03-31" };
+      assert.deepEqual(value(await occurrencesFor(w.obligations, w.ctx.scheduler, ask)), await listed(w, id));
       const other = { kind: "event", eventKind: "vote", entity: clerk };
       await wrote(w, reviseObligation, { obligation: id, changes: { trigger: other }, reason: "It runs from a vote." });
       refusedWith(await read(w, id, first?.key ?? ""), "occurrence_unknown");

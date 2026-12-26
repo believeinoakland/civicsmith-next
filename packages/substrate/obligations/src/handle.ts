@@ -194,7 +194,7 @@ export const occurrenceAt: typeof C.occurrenceAt = (obligations, ctx, ask) =>
   occurrenceAtRun(ObligationsState.of(obligations).serve(), ctx, ask);
 
 export const occurrencesFor: typeof C.occurrencesFor = (obligations, ctx, ask) =>
-  occurrencesRun(ObligationsState.of(obligations).serve(), ctx, ask);
+  occurrencesRun(ObligationsState.of(obligations).serve(), ctx, ask, "concerning");
 
 export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, asOf) =>
   startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);

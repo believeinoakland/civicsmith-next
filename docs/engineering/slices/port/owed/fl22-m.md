@@ -19,6 +19,7 @@ The flaw notices `n3j4w5ps3` (`substrate/datasets`), `n0yvv2abf` (`substrate/ana
 - `substrate/analysis`: what stands behind a calculation, a piece of evidence and a proposal is noted as each is written, documents and tables, since nothing beneath tells it once the document is deleted. *Tradeoff:* one read more as each is written.
 - `substrate/analysis`: a calculation that rests on the document is marked gone for good, so that the same table declared again never shows it. Its question, terms, period, method and note, author and acceptance stay; all it was computed over and came to goes, with what other documents gave to it.
 - `substrate/analysis`: `staleSince` tells it once, as stale by the input that went, though it was stale before, to whoever could see all that stood behind it; where that can't be told whole, to the scheduler's own call alone.
+- `substrate/obligations`: `occurrencesFor` reads events by the read of `substrate/time` that takes a call of any class, as `occurrenceAt` does, since the op beneath refuses the scheduler's.
 - `app/plane`: what picks a member's cures out of the feed of `slice/determinations` stands in a file of its own (`src/cures.ts`), so that a plain test proves it.
 
 ## Owes

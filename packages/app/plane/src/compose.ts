@@ -959,12 +959,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       clock,
     ),
   );
-  kept(registerEntityRows(entities, recordOf(ENTITIES_PACKAGE)));
+  const entitiesRecord = recordOf(ENTITIES_PACKAGE);
+  kept(registerEntityRows(entities, entitiesRecord));
   kept(
     registerEntitiesExpunged(
       entities,
       kept(bindSchedulerPackage(bound.schedulerNow(), ENTITIES_PACKAGE)),
-      recordOf(ENTITIES_PACKAGE),
+      entitiesRecord,
     ),
   );
   kept(registerEntityReader(looks, (ctx, entity) => entitySeen(entities, ctx, entity)));
