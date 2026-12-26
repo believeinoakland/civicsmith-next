@@ -9,173 +9,159 @@
 //   a page's part, an archive's file                          up, and then on up; down, and   none that can be told
 //                                                             then on down
 //   up to a page or an archive, and down to its other files   never: each has its own text
-//   the same, by way of a redacted copy of that page or       down to those that don't stand  none that can be told
-//   archive, or of its original                               in both, one of which it may be
-import {
-  type Arrived,
-  arrivalsOf,
-  arrivalsUntold,
-  cameAgainFrom,
-  copiesOf,
-  holdersOf,
-  madeFrom,
-} from "@civicsmith/intake-capture";
+//   the same, by way of a redacted copy of that page or       down to those that stand in     none that can be told
+//   archive, or of its original, where the file itself        the one and not in the other,
+//   doesn't stand                                             one of which it may be
+//
+// No line is cut short, however long: what stands next to a document is read once, and for as many at once as are met.
+import { tiesOf } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
-import { readBundle } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { State, Writing } from "./state.ts";
 import { GONE_LINE } from "./tables.ts";
 
-/** How one document came of another: as capture says it, or by a way that no arrival tells; or that it had its bytes. */
-type Way = Arrived["came"] | "untold" | "same";
+/** One document's having the bytes of another, its `source`, or having come out of it. */
+type Tie = ReturnType<typeof tiesOf>[number];
 /** What stands next to a document: those of its bytes; those that hold its text otherwise, or whose text it holds; the
- *  pages and archives it came out of; and what came out of it, as a page or an archive. `left`: it was expunged, and what
- *  its line was is written down here. */
-export type Beside = Readonly<Record<"same" | "alike" | "around" | "within", readonly string[]>> & {
-  readonly left: boolean;
+ *  pages and archives it came out of; and what came out of it, as a page or an archive. */
+type Side = "same" | "alike" | "around" | "within";
+type Beside = Readonly<Record<Side, Set<string>>> & {
+  /** Whether it was expunged, and what its line was is written down here. */
+  left: boolean;
 };
-export type Line = (document: string) => Beside;
 
-function grouped<K, T>(items: readonly T[], keyOf: (item: T) => K): ReadonlyMap<K, readonly T[]> {
-  const groups = new Map<K, T[]>();
-  for (const item of items) {
-    const group = groups.get(keyOf(item));
-    if (group === undefined) groups.set(keyOf(item), [item]);
-    else group.push(item);
+/** The documents tied to one another, read as they are met, once for each while this is kept. */
+export class Line {
+  private readonly state: State;
+  private readonly leaving: string | null;
+  private readonly known = new Map<string, Beside>();
+  private readonly kin = new Map<string, ReadonlySet<string>>();
+  private readonly inside = new Map<string, ReadonlySet<string>>();
+  /** With `leaving` it is read as it will be in a team's copy put back once that document, held now, is expunged. */
+  constructor(state: State, leaving: string | null = null) {
+    this.state = state;
+    this.leaving = leaving;
   }
-  return groups;
-}
 
-/** Where a document comes from, each time its bytes came of another. */
-function sourcesOf({ given }: State, id: Id<string>): readonly { readonly other: string; readonly way: Way }[] {
-  const came = arrivalsOf(given.capturing, id);
-  return [
-    ...came.flatMap(({ came: way, from }) => (from === null ? [] : [{ other: from as string, way: way as Way }])),
-    ...arrivalsUntold(given.capturing, id).map((other) => ({ other, way: "untold" as const })),
-  ];
-}
-
-/** Reads what stands next to a document, once for each while it is kept. A page that has a document's file as a part
- *  though no arrival says so is found where a call is given that sees the document. With `leaving` it is read as it will
- *  be in a team's copy put back once that document, held now, is expunged. */
-export function lineOf(state: State, ctx: CallContext | null, leaving: string | null = null): Line {
-  const { capturing, record } = state.given;
-  const known = new Map<string, Beside>();
-  const gone = state
-    .rows(leaving === null ? sql`SELECT gone, other, way FROM ${GONE_LINE}` : sql`SELECT NULL WHERE 0`)
-    .map((row) => ({ gone: String(row.gone), other: String(row.other), way: row.way as Way }));
-  const byGone = grouped(gone, (row) => row.gone);
-  const byOther = grouped(gone, (row) => row.other);
-  const homes = (id: Id<string>): readonly string[] => {
-    const view = ctx === null ? null : readBundle(record, ctx, id);
-    const files = view?.ok ? view.value.files : [];
-    return files.flatMap((file) =>
-      file.held === "large" ? holdersOf(capturing, file.sha256).map((one) => one.document) : [],
-    );
-  };
-  // By a way untold the source is a page or an archive, or an original that gave way and so is held no more. One that is
-  // held no more is taken for an original, from which more is followed; and so is one that a register's part came of.
-  const isAlike = (way: Way, source: string, made: string): boolean =>
-    way === "redacted" ||
-    way === "register_part" ||
-    (way === "untold" && (!state.isHeld(source as Id<string>) || state.isRegisterFile(made as Id<string>)));
-  const read = (document: string): Beside => {
-    const id = document as Id<string>;
-    const isLeaving = document === leaving;
-    const stays = (other: string): boolean => other !== leaving;
-    const [was, of] = [byGone.get(document) ?? [], byOther.get(document) ?? []];
-    const same = [
-      ...(isLeaving ? [] : copiesOf(capturing, id).filter(stays)),
-      ...was.flatMap(({ way, other }) => (way === "same" ? [other] : [])),
-      ...of.flatMap(({ way, gone }) => (way === "same" ? [gone] : [])),
-    ];
-    const from = [...(isLeaving ? [] : sourcesOf(state, id)), ...was.filter(({ way }) => way !== "same")];
-    const made = [
-      ...[...madeFrom(capturing, id), ...cameAgainFrom(capturing, id)].map((one) => ({
-        other: one.document as string,
-        way: one.as as Way,
-      })),
-      ...of.flatMap(({ way, gone }) => (way === "same" ? [] : [{ other: gone, way }])),
-    ].filter(({ other }) => stays(other));
-    const [up, down] = [
-      grouped(from, ({ other, way }) => isAlike(way, other, document)),
-      grouped(made, ({ other, way }) => isAlike(way, document, other)),
-    ];
-    const namesOf = (some: readonly { readonly other: string }[] | undefined) => (some ?? []).map(({ other }) => other);
-    const alike = [...namesOf(up.get(true)), ...namesOf(down.get(true))];
-    const pages = homes(id).filter((home) => home !== document && !same.includes(home) && !alike.includes(home));
-    return {
-      same,
-      alike,
-      around: [...new Set([...namesOf(up.get(false)), ...pages])],
-      within: namesOf(down.get(false)),
-      left: was.length > 0,
+  private read(documents: Iterable<string>): void {
+    const fresh = [...documents].filter((one) => !this.known.has(one));
+    if (fresh.length === 0) return;
+    for (const one of fresh)
+      this.known.set(one, { same: new Set(), alike: new Set(), around: new Set(), within: new Set(), left: false });
+    const put = (document: string, source: string, way: string): void => {
+      const [up, down]: readonly [Side, Side] =
+        way === "same_bytes"
+          ? ["same", "same"]
+          : way === "redacted" || way === "register_part"
+            ? ["alike", "alike"]
+            : ["around", "within"];
+      this.known.get(document)?.[up].add(source);
+      this.known.get(source)?.[down].add(document);
     };
-  };
-  return (document) => {
-    const beside = known.get(document) ?? read(document);
-    known.set(document, beside);
-    return beside;
-  };
-}
-
-/** A document and all that hold its bytes, one expunged that another was written down for among them. */
-export function sameAs(line: Line, document: string): ReadonlySet<string> {
-  const all = new Set([document]);
-  for (const one of all) for (const copy of line(one).same) all.add(copy);
-  return all;
-}
-
-/** The most documents one line is followed through. */
-const LINE_MAX = 500;
-/** Where the following stands: at a document reached by copies alone; within a page or an archive it went down into;
- *  or around the document, at one it went up to, with the file it went up from and whether this is another than that,
- *  by a redacted copy. */
-type At = {
-  readonly document: string;
-  readonly by: "copies" | "within" | { readonly file: string; readonly up: string; readonly other: boolean };
-};
-
-/** The documents that may hold a document's text, or whose text it may hold, at places that can't be told, each once or
- *  more; and `null` at last where the line goes on past what is followed. */
-export function* along(line: Line, document: string): Generator<string | null> {
-  const isIn = (file: string, all: ReadonlySet<string>): boolean =>
-    [...sameAs(line, file)].some((one) => line(one).around.some((around) => all.has(around)));
-  function next({ document: here, by }: At): readonly At[] {
-    const { same, alike, around, within } = line(here);
-    const isAround = typeof by === "object";
-    const copies = same.map((one) => ({ document: one, by }));
-    const others = alike.map((one) => ({
-      document: one,
-      by: isAround ? { ...by, other: !sameAs(line, by.up).has(one) } : by,
-    }));
-    const up =
-      by === "within" ? [] : around.map((one) => ({ document: one, by: { file: here, up: one, other: false } }));
-    // A file that stands in a page or an archive and in its redacted copy too is no other file covered.
-    const isTurned = isAround && by.other && !isIn(by.file, sameAs(line, here));
-    const down = isAround ? within.filter((one) => isTurned && !isIn(one, sameAs(line, by.up))) : within;
-    return [...copies, ...others, ...up, ...down.map((one) => ({ document: one, by: "within" as const }))];
+    const { leaving } = this;
+    // Its own arrivals and its bytes go with a document; what was made of it still names it.
+    for (const { document, source, way } of tiesOf(this.state.given.capturing, fresh as Id<string>[]))
+      if (
+        leaving === null ||
+        (document !== leaving && (source !== leaving || (way !== "same_bytes" && way !== "part")))
+      )
+        put(document, source, way);
+    if (leaving !== null) return;
+    const asked = JSON.stringify(fresh);
+    for (const row of this.state.rows(
+      sql`SELECT gone, other, way FROM ${GONE_LINE} WHERE gone IN (SELECT value FROM json_each(${asked})) UNION SELECT gone, other, way FROM ${GONE_LINE} WHERE other IN (SELECT value FROM json_each(${asked}))`,
+    )) {
+      const [gone, other] = [String(row.gone), String(row.other)];
+      const beside = this.known.get(gone);
+      if (beside !== undefined) beside.left = true;
+      if (gone !== other) put(gone, other, String(row.way));
+    }
   }
-  const met = new Set<string>();
-  const ahead: At[] = [{ document, by: "copies" }];
-  for (const at of ahead) {
-    const { by } = at;
-    const mark = `${at.document} ${typeof by === "object" ? `${by.file} ${by.up} ${by.other}` : by}`;
-    if (met.has(mark)) continue;
-    if (met.size === LINE_MAX) return yield null;
-    met.add(mark);
-    yield at.document;
-    ahead.push(...next(at));
+  private at(document: string): Beside {
+    this.read([document]);
+    return this.known.get(document) as Beside;
+  }
+  /** All that is reached from some documents by these sides alone, themselves first and then the nearest. */
+  private reach(from: Iterable<string>, sides: readonly Side[]): ReadonlySet<string> {
+    const all = new Set(from);
+    let ahead = [...all];
+    while (ahead.length > 0) {
+      this.read(ahead);
+      const before = all.size;
+      for (const one of ahead) for (const side of sides) for (const other of this.at(one)[side]) all.add(other);
+      ahead = [...all].slice(before);
+    }
+    return all;
+  }
+
+  /** Whether a document was expunged, and what its line was is written down here. */
+  isLeft(document: string): boolean {
+    return this.at(document).left;
+  }
+  /** A document and all that hold its bytes, those expunged since among them. */
+  sameAs(document: string): ReadonlySet<string> {
+    return this.reach([document], ["same"]);
+  }
+  /** A document and all that hold its text in another form, or its bytes. */
+  private kinOf(document: string): ReadonlySet<string> {
+    const known = this.kin.get(document);
+    if (known !== undefined) return known;
+    const kin = this.reach([document], ["same", "alike"]);
+    for (const one of kin) this.kin.set(one, kin);
+    return kin;
+  }
+  /** What a page or an archive has in it, at any depth, by every document of those bytes. */
+  private insideOf(document: string): ReadonlySet<string> {
+    const inside = this.inside.get(document) ?? this.reach([document], ["within", "same"]);
+    this.inside.set(document, inside);
+    return inside;
+  }
+
+  /** The documents that may hold a document's text, or whose text it may hold, at places that can't be told; one may be
+   *  given more than once, and so may one of its own bytes. */
+  *along(document: string): Generator<string> {
+    const kin = this.kinOf(document);
+    yield* this.reach(kin, ["around", "same", "alike"]);
+    yield* this.reach(kin, ["within", "same", "alike"]);
+    yield* this.covered(document, kin);
+  }
+  /** Of a page or an archive that has a file in it and stands in a redacted copy too, or is one: what the other has in
+   *  the place of that file, where it hasn't the file itself. Nothing says which, so each that differs may be it. */
+  private *covered(document: string, kin: ReadonlySet<string>): Generator<string> {
+    const files = new Set([document, ...kin]);
+    // The forms of a page or an archive are compared once, by the file nearest to the document.
+    const compared = new Set<string>();
+    for (const file of files) {
+      const around = this.reach([file], ["around", "same"]);
+      for (const one of around) {
+        const forms = this.kinOf(one);
+        if (forms.has(file) || compared.has(one)) continue;
+        for (const form of forms) compared.add(form);
+        const lacking = [...forms].filter((form) => !around.has(form));
+        if (lacking.length === 0) continue;
+        const having = [...forms].filter((form) => around.has(form)).map((form) => this.insideOf(form));
+        for (const form of lacking)
+          for (const other of this.insideOf(form)) {
+            if (forms.has(other) || having.some((files) => files.has(other))) continue;
+            for (const like of this.kinOf(other)) {
+              if (files.has(like) || having.some((files) => files.has(like))) continue;
+              files.add(like);
+              yield like;
+            }
+          }
+      }
+    }
   }
 }
 
 /** Writes down, before a document goes, what of its line only its own arrivals and bytes tell: what it was made from, and
- *  who has its bytes, `had` the documents since expunged among them, and itself always. */
+ *  who has its bytes, `had` the documents among them that were expunged before their line was written; and itself always. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export function leaveLine(w: Writing, same: readonly string[], had: readonly string[]): void {
-  const all = [w.document, ...same, ...had].map((other) => ({ other, way: "same" as const }));
-  for (const { other, way } of [...sourcesOf(w.state, w.document), ...all])
-    w.run(sql`INSERT OR IGNORE INTO ${GONE_LINE} (gone, other, way) VALUES (${w.document}, ${other}, ${way})`);
+export function leaveLine(w: Writing, had: readonly string[]): void {
+  const { document, state } = w;
+  const own = tiesOf(state.given.capturing, [document]).filter((tie) => tie.document === document);
+  const same = [document, ...had].map((source) => ({ source, way: "same_bytes" as Tie["way"] }));
+  for (const { source, way } of [...own, ...same])
+    w.run(sql`INSERT OR IGNORE INTO ${GONE_LINE} (gone, other, way) VALUES (${document}, ${source}, ${way})`);
 }

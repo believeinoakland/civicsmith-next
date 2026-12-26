@@ -1,5 +1,6 @@
 // The text as it is read, unit by unit, line by line, and with what stands beside it.
 import assert from "node:assert/strict";
+import { madeFrom } from "@civicsmith/intake-capture";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -379,6 +380,87 @@ export const Cases = casesObject({
       for (const table of ["gone_line", "kept_copy_of"])
         state.storage.sql.exec(`DELETE FROM corpus__intake_text__${table}`);
       assert.deepEqual(await declared(others, last), ["whole"]);
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a text stays kept along the line of a document that is expunged, by the way each came, however many came of it":
+    async (state, env) => {
+      const { w, project } = await copies(state, env);
+      const page = (n: number) => ({ kind: "pdf-page", ref: `p. ${n + 1}`, page: n }) as const;
+      const declare = (from: Id<string>) => {
+        w.here.kept.clear();
+        w.here.kept.set(from, (place) => place.kind !== "pdf-page" || place.page === 0);
+      };
+      const extents = async (...asked: readonly Id<string>[]) => {
+        const told = keptFrom(w.text, await w.as("assistant"));
+        return asked.map((one) => {
+          const test = told(one);
+          return test === null ? "open" : test(page(1)) ? "whole" : "by place";
+        });
+      };
+
+      // Two that go, one after the other: the second has not the first one's bytes, but was made of them.
+      const limited = await w.brought("words of one kind", "ann", [project]);
+      const original = await w.brought("words of one kind");
+      const sent = await w.brought("words of [removed]", "ann", [project]);
+      const copy = await w.redacted(original, "words of [removed]");
+      declare(limited);
+      await w.expunged(original);
+      await w.expunged(copy);
+      assert.deepEqual(await extents(limited, sent), ["by place", "whole"]);
+
+      // An archive that a project alone saw, which no arrival of what the team held already tells of.
+      const [first, second] = [await w.brought("the first file"), await w.brought("the second file")];
+      const closed = await w.brought(zipOf({ "a.txt": "the first file", "b.txt": "the second file" }), "ann", [
+        project,
+      ]);
+      await w.pass(HOUR);
+      declare(first);
+      assert.deepEqual(await extents(closed, second), ["whole", "open"]);
+      await w.expunged(closed);
+      assert.deepEqual(await extents(first, second), ["by place", "open"]);
+
+      // An archive in an archive: what stands in the redacted copy as it was is no other file covered.
+      const inner = (name: string) => zipOf({ "a.txt": name, "b.txt": "a file as it was" });
+      const outer = await w.brought(zipOf({ "i.zip": inner("a name in a file") }));
+      await w.pass(HOUR);
+      await w.redacted(outer, zipOf({ "i.zip": inner("a [removed] in a file") }));
+      await w.pass(HOUR);
+      const [named, hidden, asItWas] = [
+        await w.brought("a name in a file"),
+        await w.brought("a [removed] in a file"),
+        await w.brought("a file as it was"),
+      ];
+      declare(asItWas);
+      assert.deepEqual(await extents(named, hidden), ["open", "open"]);
+      declare(named);
+      assert.deepEqual(await extents(hidden, asItWas), ["whole", "open"]);
+
+      // A document that a page names as its part, and that came in by itself; its redacted copy, once it is gone.
+      const served = await w.fetched("<!doctype html><title>t</title><p>a page with a part");
+      const part = await w.brought("a part with a name");
+      w.namedAsPart(served, "a part with a name");
+      const covered = await w.redacted(part, "a part with [removed]");
+      declare(served);
+      assert.deepEqual(await extents(part, covered), ["whole", "whole"]);
+      await w.expunged(part);
+      assert.deepEqual(await extents(covered), ["whole"]);
+
+      // As many files as an archive holds, each marked for a team's copy put back, and none closed for their number.
+      const many = Object.fromEntries(Array.from({ length: 510 }, (_, n) => [`${n}.txt`, `file ${n}`]));
+      const whole = await w.brought(zipOf({ "x.txt": "all of them" }));
+      await w.pass(HOUR);
+      const parts = await w.redacted(whole, zipOf(many));
+      for (let n = 0; n < 40 && madeFrom(w.capturing, parts).length < 510; n += 1) await w.pass(HOUR);
+      const files = madeFrom(w.capturing, parts).map(({ document }) => document);
+      assert.equal(files.length, 510);
+      declare(first);
+      assert.deepEqual(new Set(await extents(parts, ...files)), new Set(["open"]));
+      declare(whole);
+      await w.expunged(parts);
+      for (const table of ["gone_line", "kept_copy_of"])
+        state.storage.sql.exec(`DELETE FROM corpus__intake_text__${table}`);
+      assert.deepEqual(new Set(await extents(...files)), new Set(["whole"]));
     },
 
   // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence

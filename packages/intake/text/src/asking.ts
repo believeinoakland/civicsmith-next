@@ -10,7 +10,7 @@ import type * as C from "../contract.ts";
 import { ACQUISITION_PAGE_MAX, ASSISTANT_READS } from "./declare.ts";
 import { outOfUse } from "./gate.ts";
 import { accountOf } from "./held.ts";
-import { along, type Line, lineOf, sameAs } from "./line.ts";
+import { Line } from "./line.ts";
 import { byKey, type Key } from "./missing.ts";
 import { type Body, State } from "./state.ts";
 import { KEPT_COPY, KEPT_COPY_OF } from "./tables.ts";
@@ -63,15 +63,14 @@ export function keptBy(state: State, line: Line): ((document: string) => Kept) |
   const testsOf = (document: string): readonly ((place: Extent) => boolean)[] => {
     const gone = copies.get(document) ?? [];
     if (copies.has(document) && gone.length === 0) return [WHOLE];
-    return [document, ...gone.filter((id) => !line(id).left)].flatMap((id) => read?.(id) ?? []);
+    return [document, ...gone.filter((id) => !line.isLeft(id))].flatMap((id) => read?.(id) ?? []);
   };
   return (document) => {
-    const same = sameAs(line, document);
+    const same = line.sameAs(document);
     const tests = [...same].flatMap(testsOf);
     if (tests.includes(WHOLE)) return WHOLE;
     // No place in one document of a line is told to be the same place in another, unless they have the same bytes.
-    for (const one of along(line, document))
-      if (one === null || (!same.has(one) && testsOf(one).length > 0)) return WHOLE;
+    for (const one of line.along(document)) if (!same.has(one) && testsOf(one).length > 0) return WHOLE;
     return tests.length === 0 ? null : (place) => tests.some((holds) => holds(place));
   };
 }
@@ -85,7 +84,7 @@ export function keptFor(state: State, ctx: CallContext, readBy?: "anyone"): Retu
   let asked: ReturnType<typeof keptBy> | undefined;
   const known = new Map<string, Kept>();
   return (document) => {
-    if (asked === undefined) asked = keptBy(state, lineOf(state, ctx));
+    if (asked === undefined) asked = keptBy(state, new Line(state));
     if (asked === null) return null;
     const before = known.get(document);
     if (before !== undefined) return before;

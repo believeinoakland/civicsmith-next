@@ -1,6 +1,8 @@
 // How a document came, for whoever asks: each arrival as the packages above are told it, what was observed of its
 // fetches, what is noted when its bytes came again, and what stands at an address.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
+import { namingOf } from "@civicsmith/intake-captured-files";
+import { canonicalJson, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress, isSameAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
@@ -57,14 +59,27 @@ export const madeFrom: typeof C.madeFrom = (capturing, document) =>
   >;
 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export const cameAgainFrom: typeof C.cameAgainFrom = (capturing, document) =>
-  State.of(capturing)
+export const tiesOf: typeof C.tiesOf = (capturing, documents) => {
+  const state = State.of(capturing);
+  const asked = canonicalJson(documents);
+  const ties = state.rows(
+    sql`SELECT d.document, o.document AS source, 'same_bytes' AS way FROM ${DOCUMENT} d JOIN ${DOCUMENT} o ON o.capture = d.capture AND o.document <> d.document WHERE d.document IN (SELECT value FROM json_each(${asked}))
+      UNION SELECT document, from_document, came FROM ${ARRIVAL} WHERE from_document IS NOT NULL AND from_document <> document AND document IN (SELECT value FROM json_each(${asked}))
+      UNION SELECT document, from_document, came FROM ${ARRIVAL} WHERE from_document IS NOT NULL AND from_document <> document AND from_document IN (SELECT value FROM json_each(${asked}))
+      UNION SELECT document, above, came FROM ${ABOVE} WHERE came IS NOT NULL AND document IN (SELECT value FROM json_each(${asked}))
+      UNION SELECT document, above, came FROM ${ABOVE} WHERE came IS NOT NULL AND above IN (SELECT value FROM json_each(${asked}))`,
+  );
+  const parts = state
     .rows(
-      sql`SELECT document, came FROM ${ARRIVAL} WHERE from_document = ${document} AND document <> ${document} AND confirmed <> 'first' EXCEPT SELECT document, came FROM ${ARRIVAL} WHERE from_document = ${document} AND confirmed = 'first' UNION ALL SELECT document, 'untold' FROM ${ABOVE} WHERE above = ${document} AND untold = 1`,
+      sql`SELECT document, capture FROM ${DOCUMENT} WHERE capture IS NOT NULL AND document IN (SELECT value FROM json_each(${asked}))`,
     )
-    .map((row) => ({ document: String(row.document), as: String(row.came) })) as unknown as ReturnType<
-    typeof C.cameAgainFrom
-  >;
+    .flatMap(({ document, capture }) =>
+      namingOf(state.given.fileHold, String(capture) as Sha256Hex)
+        .filter((one) => (one.as === "part" || one.as === "entry") && one.document !== document)
+        .map((one) => ({ document, source: one.document, way: "part" })),
+    );
+  return [...ties, ...parts] as unknown as ReturnType<typeof C.tiesOf>;
+};
 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const copiesOf: typeof C.copiesOf = (capturing, document) =>

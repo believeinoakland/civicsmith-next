@@ -7,6 +7,7 @@ import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import type { Extent } from "@civicsmith/found-passages";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { arrivalsOf, captureHold, fileDocument, readyFile } from "@civicsmith/intake-capture";
+import { fileHold, nameFile } from "@civicsmith/intake-captured-files";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -624,6 +625,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       archivedAt: null,
     });
   };
+  /** Has a page name a held document's file as its part, as gathering does for one that no filing brought. */
+  const namedAsPart = (page: Id<string>, words: string): true => {
+    const named = { as: "part", document: page, name: null, mediaType: null, fetched: true } as const;
+    return value(
+      inTx((tx) => {
+        nameFile(fileHold(keeping), tx, sha256(words), named);
+        return { ok: true, value: true };
+      }),
+    );
+  };
   /** Expunges a document through the door, which alone asks for the member's password. */
   async function expunged(document: Id<string>): Promise<void> {
     const removal = { document, ground: { ground: "court_order", order: "24-117" }, reason: "the court ordered it" };
@@ -669,6 +680,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     now,
     text,
     landing,
+    capturing,
     /** Runs the work with what the litigation hold's check answers of a document. */
     holding: <T>(document: Id<string>, work: (hold: HoldAnswer) => T): Promise<T> =>
       askHold(own.store, { form: "bundle", bundle: document }, work),
@@ -685,6 +697,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     partOfRegister,
     fetched,
     partOfPage,
+    namedAsPart,
     expunged,
     alter,
     mend,

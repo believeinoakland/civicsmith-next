@@ -973,18 +973,18 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  for that call alone. What was declared from another document of the same bytes is kept in this one too, though the
  *  call may not see that other: it isn't told which of them it was declared from, nor that there is another.
  *
- *  A document is judged with those it was made from and those made from it, up and down the line (`Arrived.from`,
- *  `arrivalsUntold`, `madeFrom` and `cameAgainFrom` of `intake/capture`). No place in one of these is told to be the
- *  same place in another, so where a text was declared from one, the others are kept whole.
+ *  A document is judged with those it was made from and those made from it, up and down the line however long that is
+ *  (`tiesOf` of `intake/capture`). No place in one of these is told to be the same place in another, so where a text was
+ *  declared from one, the others are kept whole.
  *  - A redacted copy and the kept part of a register's file go by their original, it by them, and so by each other.
  *  - A page's part and an archive's file go by the page or the archive they came out of, and that goes by them. Two of
  *    one page or one archive don't go by each other, since each has a text of its own; but a file of an archive's
  *    redacted copy goes by each file of the original that isn't in the copy as it was, and that by it, as it may be
  *    the same file covered. So it is of a page. Two pages or archives that have one file in common don't go by each
  *    other.
- *  - A line of more than 500 documents is not followed further, and the document is kept whole wherever any text of
- *    the team's is kept.
- *  All this holds once any of them is expunged, the original that gave way to its copy or one between two others.
+ *  - A document whose file a page names as its part, though no arrival of it says so, goes by that page while the page
+ *    is held.
+ *  All else of this holds once any of them is expunged, the original that gave way to its copy or one between two others.
  *
  *  What can't be known: that another file has the same text, which came from no document held, as a second download
  *  with a watermark of its own. It is read like any other until the text is declared from it too.
@@ -1006,8 +1006,7 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  page.
  *
  *  Whoever writes, in a call, what others read later without asking here, as the document that a search reads, asks
- *  with `anyone`: then what is kept from any caller is kept, whoever's the call is, and the call says only whose sight
- *  finds a page that has the document's file as a part, where no arrival says it came so. */
+ *  with `anyone`: then what is kept from any caller is kept, whoever's the call is. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

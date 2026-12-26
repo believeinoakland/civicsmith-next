@@ -179,10 +179,10 @@ import {
   arrivalsOf as arrivalsOfImpl,
   arrivalsUntold as arrivalsUntoldImpl,
   broughtByMember as broughtByMemberImpl,
-  cameAgainFrom as cameAgainFromImpl,
   copiesOf as copiesOfImpl,
   documentsAt as documentsAtImpl,
   madeFrom as madeFromImpl,
+  tiesOf as tiesOfImpl,
   transportOf as transportOfImpl,
 } from "./src/ways.ts";
 
@@ -1460,18 +1460,20 @@ export const madeFrom: (
   readonly as: Extract<Arrived["came"], "with_page" | "unpacked" | "redacted" | "register_part">;
 }[] = madeFromImpl;
 
-/** Takes the handle and a document, expunged since or not, and returns what `madeFrom` leaves out, in no order: every
- *  other document held whose bytes came of it by a later arrival, with how, once for each way; and as `untold` each of
- *  which `arrivalsUntold` names it. One may have come in by itself, so this alone is no ground to remove or limit it.
- *  Internal: it applies no sight. */
+/** Takes the handle and documents, expunged since or not, and returns each `document` held that has the same bytes as
+ *  another, its `source`, or whose bytes came out of it by any arrival or by none that says so (`arrivalsUntold`), once
+ *  for each way, wherever one of the two is asked of. `part`: a page or an archive names the file as its own, which is
+ *  found from the `document` alone. It may have come in by itself, so this is no ground to remove or limit it. Internal:
+ *  it applies no sight. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export const cameAgainFrom: (
+export const tiesOf: (
   capturing: Capturing,
-  document: Id<string>,
+  documents: readonly Id<string>[],
 ) => readonly {
   readonly document: InformationId;
-  readonly as: ReturnType<typeof madeFrom>[number]["as"] | "untold";
-}[] = cameAgainFromImpl;
+  readonly source: InformationId;
+  readonly way: "same_bytes" | "part" | ReturnType<typeof madeFrom>[number]["as"];
+}[] = tiesOfImpl;
 
 /** Takes the handle and a document, and returns the other documents held whose own file is the same bytes, in the order
  *  they came in, whether or not that file is sound or in use, or was ever read; none for a document that is not held,

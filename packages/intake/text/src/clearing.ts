@@ -5,7 +5,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { extentKept, keptBy, keptCopies } from "./asking.ts";
 import { accountOf, BATCH, producersOf, wordsRead } from "./held.ts";
-import { along, leaveLine, lineOf } from "./line.ts";
+import { Line, leaveLine } from "./line.ts";
 import { completeOf } from "./missing.ts";
 import { type Body, LandingHold, State, Writing } from "./state.ts";
 import {
@@ -118,18 +118,18 @@ function handOnKept(w: Writing): void {
   const { state, document } = w;
   const copies = keptCopies(state);
   const had = copies.get(document);
-  const line = lineOf(state, null);
-  const { same } = line(document);
-  const [now, then] = [keptBy(state, line), keptBy(state, lineOf(state, null, document))];
+  const line = new Line(state);
+  const same = [...line.sameAs(document)];
+  const [now, then] = [keptBy(state, line), keptBy(state, new Line(state, document))];
   const extentOf = (kept: typeof now, one: string): number => extentKept(kept?.(one) ?? null);
   // What is kept of another by a line through this document is kept of this one too.
-  const others = extentOf(now, document) === 0 ? same : [...same, ...along(line, document)];
+  const others = extentOf(now, document) === 0 ? same : [...same, ...line.along(document)];
   // Until the slot is filled nothing says which texts are kept, so all are.
   const isKept = state.kept === null || (state.kept()?.(document) ?? null) !== null;
   // Whose text a copy has is untold where it is for the document that goes, and stays so where it was for the copy.
   const isUntold = had?.length === 0;
   for (const one of new Set(others)) {
-    if (one === null || one === document || !state.isHeld(one as Id<string>)) continue;
+    if (one === document || !state.isHeld(one as Id<string>)) continue;
     const isCopy = same.includes(one) && (had !== undefined || isKept);
     if (!isCopy && extentOf(now, one) <= extentOf(then, one)) continue;
     if (copies.get(one)?.length === 0) continue;
@@ -139,7 +139,10 @@ function handOnKept(w: Writing): void {
       for (const id of same.includes(one) ? [...(had ?? []), document] : [document])
         w.run(sql`INSERT OR IGNORE INTO ${KEPT_COPY_OF} (document, gone) VALUES (${one}, ${id})`);
   }
-  leaveLine(w, same, had ?? []);
+  leaveLine(
+    w,
+    (had ?? []).filter((id) => !line.isLeft(id)),
+  );
 }
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

@@ -106,9 +106,8 @@ export const ENDED = table("ended", ["position"], (t) => [
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ]);
 /** The held copies of an expunged document whose text was kept inside the team, and what else was kept by a line that ran
- *  through it alone. Where `KEPT_COPY_OF` names no such
- *  document for one, as in a team's copy put back, nobody can tell what has become of that text, and the copy is kept
- *  whole. */
+ *  through it alone. Where `KEPT_COPY_OF` names no such document for one, as in a team's copy put back, nobody can tell
+ *  what has become of that text, and the copy is kept whole. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const KEPT_COPY = table(
   "kept_copy",
@@ -116,8 +115,8 @@ export const KEPT_COPY = table(
   (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY) WITHOUT ROWID`],
   { exportClass: "administrators_only" },
 );
-/** Which expunged documents (`gone`) each of those copies has the bytes of, or was in the line of. It never travels, since no team's copy says
- *  that the bytes of a document removed as confidential are held elsewhere. */
+/** Which expunged documents (`gone`) each of those copies has the bytes of, or was in the line of. It never travels,
+ *  since no team's copy says that the bytes of a document removed as confidential are held elsewhere. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const KEPT_COPY_OF = table(
   "kept_copy_of",
@@ -127,9 +126,9 @@ export const KEPT_COPY_OF = table(
   ],
   { exportClass: "never" },
 );
-/** What an expunged document (`gone`) was made from, by the way of its arrival or `untold`, and who had the `same` bytes,
- *  by ids alone: by it a line of copies holds where one between goes. It goes with no document, and never travels, for
- *  the reason above. */
+/** What an expunged document (`gone`) came out of, who had its bytes, and which page or archive named its file, each by
+ *  its way as `tiesOf` of `intake/capture` tells it and by ids alone: by it a line of copies holds where one between
+ *  goes. It goes with no document, and never travels, for the reason above. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const GONE_LINE = table(
@@ -137,6 +136,7 @@ export const GONE_LINE = table(
   ["gone", "other", "way"],
   (t) => [
     sql`CREATE TABLE ${t} (gone TEXT NOT NULL, other TEXT NOT NULL, way TEXT NOT NULL, PRIMARY KEY (gone, other, way)) WITHOUT ROWID`,
+    sql`CREATE INDEX ${t}_by_other ON ${t} (other)`,
   ],
   { exportClass: "never", bundleColumn: null },
 );

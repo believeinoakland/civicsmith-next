@@ -45,7 +45,7 @@
 //   whether a call may be given it, or land in it         `outOfUse` (`gate.ts`)
 //   what of it is kept from a call that is no member's    `keptFor` (`asking.ts`)
 //   which copies hold such a text of a document expunged   `keptCopies` (`asking.ts`)
-//   which documents may hold another's text               `lineOf`, `along` (`line.ts`)
+//   which documents may hold another's text               `Line` (`line.ts`)
 //   whether a landing goes on                             `landingOf` (`gate.ts`)
 //   whether a document is a register's file               `State.isRegisterFile`
 //   why no text can be given, sight and use apart         `textKnown` (`cited.ts`)
