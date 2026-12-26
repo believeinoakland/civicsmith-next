@@ -372,4 +372,6 @@ export const REFUSED_WORDS = {
   "refusal.fact.source": "Where it was read",
   "refusal.fact.chosen": "Chosen",
   "refusal.fact.more": "More such figures, not named here",
+  "refusal.fact.cause": "What moved, by its own id",
+  "refusal.fact.act": "What was done, by its own id",
 } as const;

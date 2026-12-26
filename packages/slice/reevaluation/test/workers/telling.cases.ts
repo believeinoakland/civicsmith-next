@@ -1,7 +1,9 @@
 // Who is told that a finding is to be looked at again: in the lists, in each member's queue, and in the feed.
 import assert from "node:assert/strict";
 import { DAY } from "@civicsmith/clock";
-import { setQuestionAside } from "@civicsmith/slice-inquiry";
+import { withdrawLeg } from "@civicsmith/slice-citing";
+import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { published } from "@civicsmith/world-docket/cases";
 import { causesOn, reachedFrom, reevaluations } from "../../contract.ts";
@@ -86,6 +88,48 @@ export const Cases = casesObject({
       fed(w, told.next).changes.map(({ did, by }) => [did, by]),
       [["reevaluated", "ann"]],
     );
+  },
+
+  "the list is told a page at a time, each finding once, the newest move first": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read("It was signed.\n");
+    const finding = async (words: string) => {
+      const beneath = await asked(w, `Is it known: ${words}`);
+      await rest(w, beneath, onDocument(document), { letter: "D" });
+      const question = await asked(w, words);
+      await rest(w, question, onQuestion(beneath));
+      await concluded(w, question, words);
+      return { beneath, question };
+    };
+    const [first, second, weaker] = [await finding("one"), await finding("two"), await finding("three")];
+    await w.settle();
+    const all = async () => {
+      const shown: string[] = [];
+      let after: string | null = null;
+      do {
+        const page: Awaited<ReturnType<typeof listed>> = await listed(w, "ann", { after, limit: 1 } as never);
+        shown.push(...page.questions);
+        after = page.next;
+      } while (after !== null);
+      assert.deepEqual((await listed(w, "ann")).questions, shown);
+      return shown;
+    };
+    for (const { beneath } of [first, second]) {
+      w.clock.advance(DAY / 24);
+      await setAside(w, beneath);
+    }
+    const [leg] = (await w.done("ann", readQuestion, { question: weaker.beneath })).basis.legs;
+    await w.done("ann", withdrawLeg, { question: weaker.beneath, leg: leg?.leg ?? "", reason: "Another lease." });
+    await w.settle();
+    // What has no date comes before all that has one.
+    const order = [weaker.question, second.question, first.question];
+    assert.deepEqual(await all(), order);
+    w.clock.advance(DAY / 24);
+    const again = { question: first.beneath, seen: await seenOf(w, first.beneath), reason: "Found.", acknowledged: [] };
+    await w.done("ann", reopenQuestion, again);
+    await w.settle();
+    const moved = [weaker.question, first.question, second.question];
+    assert.deepEqual(await all(), moved);
   },
 
   // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
