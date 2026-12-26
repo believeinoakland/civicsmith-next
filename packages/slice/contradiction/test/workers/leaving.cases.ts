@@ -31,8 +31,11 @@ const LEAK = "the clerk's own illness";
 const expunge = (candidate: string, words: readonly C.ExpungedWords[], given: object = {}) =>
   ({ candidate, words, ground: UNLAWFUL, reason: "It is of her health.", ...given }) as never;
 const refusal = (answer: { readonly ok: boolean }) => {
-  const { code, facts = [] } = answer as { code?: string; facts?: readonly { name: string; value: unknown }[] };
-  return [code, facts.map(({ name, value: told }) => `${name}: ${told}`)];
+  const { code, facts = [] } = answer as {
+    code?: string;
+    facts?: readonly { name: string; value?: unknown; code?: string }[];
+  };
+  return [code, facts.map((told) => `${told.name}: ${told.code ?? told.value}`)];
 };
 /** Has a member say that two things conflict, and why. */
 const flagged = async (w: World, a: C.SideAsked, b: C.SideAsked, reason: string) =>

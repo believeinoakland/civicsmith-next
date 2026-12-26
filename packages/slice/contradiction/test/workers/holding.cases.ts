@@ -8,8 +8,11 @@ import * as C from "../../contract.ts";
 import { type CallerName, DIFFERS, PARA, TIPS, value, type World, world } from "./support.ts";
 
 const refusal = (outcome: { readonly ok: boolean }) => {
-  const { code, facts = [] } = outcome as { code?: string; facts?: readonly { name: string; value: unknown }[] };
-  return [code, facts.map(({ name, value: told }) => `${name}: ${told}`)];
+  const { code, facts = [] } = outcome as {
+    code?: string;
+    facts?: readonly { name: string; value?: unknown; code?: string }[];
+  };
+  return [code, facts.map((told) => `${told.name}: ${told.code ?? told.value}`)];
 };
 const toActOn = async (w: World, candidate: string, who: CallerName = "ann") =>
   C.candidateToActOn(w.acting, await w.as(who), { candidate });
