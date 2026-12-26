@@ -472,8 +472,9 @@ export type CauseUnknown = "cause_unknown";
  *  its own act. The record's own flag on the question is cleared with it once every event under the flag is a cause
  *  that was closed, those the member may not see among them; while one is not, theirs are closed and the flag stands
  *  for whoever sees that one, as it does where another event came meanwhile. An event withheld from everybody, since
- *  everything it happened to was purged, holds no flag back, and is told to nobody. Any contributing member who sees
- *  the question may. Rung: reasoned. */
+ *  everything it happened to was purged, holds no flag back, and is told to nobody; one that is an act on another
+ *  question, of which only what that act was on was purged, from the next look of `reevaluation-moves`, for which a
+ *  purge wakes it. Any contributing member who sees the question may. Rung: reasoned. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference

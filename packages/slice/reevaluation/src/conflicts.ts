@@ -6,27 +6,30 @@ import { type CallContext, call } from "@civicsmith/kernel-ops";
 import {
   type CandidateId,
   MARKED_MAX,
-  marksOn,
   readCandidate,
-  type SideMarks,
+  type Side,
   type SideRestedOn,
   tensionsOn,
 } from "@civicsmith/slice-contradiction";
 import { undisclosedOf } from "@civicsmith/slice-docket-signing";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
+import { publishedEdition } from "@civicsmith/slice-publication";
 import type { State } from "./state.ts";
+import { isAfter, must } from "./values.ts";
 
-export type Undisclosed = { readonly candidate: CandidateId; readonly since: Instant };
+/** A conflict that an edition doesn't disclose, and since when; `isSure` is `false` where an earlier edition couldn't be
+ *  read, so that it may have begun before. */
+export type Undisclosed = { readonly candidate: CandidateId; readonly since: Instant; readonly isSure: boolean };
 
-/** Every conflict that an edition doesn't disclose of a finding, or `null` where a part of them couldn't be read: one
+/** Every conflict that one edition doesn't disclose of a finding, or `null` where a part of them couldn't be read: one
  *  answered beside that part may be disclosed all the same. */
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-export async function undisclosedIn(
+async function undisclosedBy(
   state: State,
   edition: EditionRef,
   finding: string,
-): Promise<readonly Undisclosed[] | null> {
-  const all: Undisclosed[] = [];
+): Promise<ReadonlyMap<CandidateId, Instant> | null> {
+  const all = new Map<CandidateId, Instant>();
   let after: string | null = null;
   do {
     const page: Awaited<ReturnType<typeof undisclosedOf>> = await undisclosedOf(
@@ -36,10 +39,42 @@ export async function undisclosedIn(
       after,
     );
     if (!page.whole) return null;
-    all.push(...page.conflicts);
+    for (const { candidate, since } of page.conflicts) all.set(candidate, since);
     after = page.next;
   } while (after !== null);
   return all;
+}
+
+/** Every conflict that an edition doesn't disclose of a finding, each since it began, or `null` where a part of them
+ *  couldn't be read. Of an edition it is said to stand since the publishing at the earliest; where the edition before,
+ *  given the newest first, didn't disclose it then either, it began there, and nothing began with the later one. */
+// canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
+export async function undisclosedIn(
+  state: State,
+  edition: EditionRef,
+  before: readonly EditionRef[],
+  finding: string,
+): Promise<readonly Undisclosed[] | null> {
+  const found = await undisclosedBy(state, edition, finding);
+  if (found === null) return null;
+  const all = new Map([...found].map(([candidate, since]) => [candidate, { candidate, since, isSure: true }]));
+  let carried = [...all.values()];
+  let later = edition;
+  for (const earlier of before) {
+    const { publishedAt } = must(publishedEdition(state.given.publication, later), "a published edition");
+    carried = carried.filter(({ since }) => !isAfter(since, publishedAt));
+    if (carried.length === 0) break;
+    const its = await undisclosedBy(state, earlier, finding);
+    carried = carried.flatMap((one) => {
+      const since = its?.get(one.candidate);
+      if (its !== null && (since === undefined || isAfter(since, publishedAt))) return [];
+      const known = { ...one, since: since ?? one.since, isSure: its !== null };
+      all.set(one.candidate, known);
+      return known.isSure ? [known] : [];
+    });
+    later = earlier;
+  }
+  return [...all.values()];
 }
 
 /** What the thing of such a cause is: the conflict, with the case that doesn't disclose it, since two cases may have one
@@ -47,33 +82,38 @@ export async function undisclosedIn(
 export const thingOfConflict = (candidate: string, { case: of }: EditionRef): string => `${candidate}/${of}`;
 export const candidateIn = (thing: string): string => thing.slice(0, thing.indexOf("/"));
 
+/** The id of what a side is, or is in. */
+export const idOfSide = (side: Side): string => {
+  if ("passage" in side) return side.passage.document;
+  if ("rule" in side) return side.rule.norm;
+  if ("amount" in side) return side.amount;
+  return ("claim" in side ? side.claim : side.conclusion).question;
+};
+/** What a conflict is between, by the ids that something purged or expunged is found by. */
+export type Between = { readonly ids: readonly string[]; readonly documents: readonly string[] };
+/** What a conflict is between, or `null` where the call may not see both sides. */
+export async function between(state: State, ctx: CallContext, candidate: string): Promise<Between | null> {
+  const read = await call(state.given.ops, ctx, readCandidate, { candidate });
+  if (!read.ok) return null;
+  const sides = [read.value.a, read.value.b];
+  return {
+    ids: sides.map(({ side }) => idOfSide(side as Side)),
+    documents: sides.flatMap(({ document }) => (document === null ? [] : [document.id])),
+  };
+}
 /** Whether the call may see both sides of a conflict. */
 export const seesBoth = async (state: State, ctx: CallContext, candidate: string): Promise<boolean> =>
-  (await call(state.given.ops, ctx, readCandidate, { candidate })).ok;
+  (await between(state, ctx, candidate)) !== null;
 
-/** What a published finding holds that a conflict may be with: the sides it names, by the versions its edition pins, and
- *  the questions among them, on each of which its project may have a conclusion. */
-export type Holds = {
-  readonly claim: SideRestedOn;
-  readonly legs: readonly SideRestedOn[];
-  readonly questions: readonly string[];
-  readonly project: string;
-};
 const pagesOf = <T>(all: readonly T[]): readonly (readonly T[])[] =>
   Array.from({ length: Math.ceil(all.length / MARKED_MAX) }, (_, i) => all.slice(i * MARKED_MAX, (i + 1) * MARKED_MAX));
 
 /** The conflicts of a published finding of which the call may see one side alone, each with the project of theirs that is
- *  told of it; and whether a side has more marks than are given. What a leg names is said to have more where the legs
- *  are read (`foundWrong`). */
+ *  told of it, by the sides that the finding holds as its edition pins them; and whether its claim has more marks than
+ *  are given. What a leg names is said to have more where the legs are read (`foundWrong`). */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
-export async function unseenOn(state: State, ctx: CallContext, { claim, legs, questions, project }: Holds) {
-  const conclusions = questions.map((question) => ({ conclusion: { question, project } }));
-  const own: SideMarks[] = [...tensionsOn(state.given.contradictions, ctx, [claim])];
-  for (const sides of pagesOf(conclusions)) {
-    const marked = await call(state.given.ops, ctx, marksOn, { sides });
-    if (!marked.ok) throw new TypeError(`reevaluation: the marks of a conclusion were refused (${marked.code})`);
-    own.push(...marked.value);
-  }
+export function unseenOn(state: State, ctx: CallContext, claim: SideRestedOn, legs: readonly SideRestedOn[]) {
+  const own = tensionsOn(state.given.contradictions, ctx, [claim]);
   const all = [...own, ...pagesOf(legs).flatMap((sides) => tensionsOn(state.given.contradictions, ctx, sides))];
   const projects = new Map<string, Id<string>>();
   for (const { marks } of all)

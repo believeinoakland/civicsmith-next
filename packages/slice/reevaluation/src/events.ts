@@ -59,7 +59,7 @@ export type Closings = {
  *  what the event happened to is given none either way; or one that nobody may be told of any more. */
 type MetAs = {
   readonly isFlaggedAlone: (thing: EventKey) => boolean;
-  readonly isSeenByNobody: (key: EventKey) => boolean;
+  readonly isSeenByNobody: (event: FlagEvent, key: EventKey) => boolean;
 };
 
 export type FlagRead = {
@@ -97,7 +97,7 @@ export function flagRead(
 ): FlagRead {
   const causes: HeldCause[] = [];
   const spent = new Set(closed.answering);
-  const isNobodys = (event: FlagEvent): boolean => !event.seen && closed.isSeenByNobody(eventKey(event));
+  const isNobodys = (event: FlagEvent): boolean => !event.seen && closed.isSeenByNobody(event, eventKey(event));
   const recordFlagged = (event: FlagEvent, move: string): HeldCause => {
     const { cause, source, edition } = event;
     const says = { event: { cause, source, edition } };

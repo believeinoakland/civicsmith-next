@@ -4,14 +4,28 @@ import assert from "node:assert/strict";
 import { MINUTE } from "@civicsmith/clock";
 import { NS_DOCKET } from "@civicsmith/found-signatures";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { purge } from "@civicsmith/kernel-store";
 import { readCandidate } from "@civicsmith/slice-contradiction";
 import { flagCandidate, reopenCandidate, sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
 import { type ListingAsked, placeEntry, prepareEntry } from "@civicsmith/slice-docket-signing";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { publish, published } from "@civicsmith/world-docket/cases";
 import { sign } from "@civicsmith/world-published/publishers";
-import { bytesOf, type CallerName } from "./callers.ts";
-import { asked, concluded, items, looksAgain, one, rest, told } from "./support.ts";
+import { expungeFromReevaluations } from "../../contract.ts";
+import { bytesOf, type CallerName, value } from "./callers.ts";
+import {
+  asked,
+  concluded,
+  concludedAnew,
+  fed,
+  holding,
+  items,
+  looksAgain,
+  one,
+  onQuestion,
+  rest,
+  told,
+} from "./support.ts";
 import { MINE, TIPS, type World, world } from "./world.ts";
 
 /** Has ann put a published finding in conflict with what a question of her hidden project says, which bo may not see. */
@@ -90,9 +104,9 @@ export const Cases = casesObject({
   // canon:ar00xf — A tension found after publication leaves the signed edition as it is
   "a conflict that an entry of the docket discloses is told to nobody, while that entry stands": async (state, env) => {
     const w = await world(state, env);
+    // The project that published it doesn't draw on the finding, and is told all the same.
     const { finding, case: of, edition } = await published(w as never);
     const { question } = finding;
-    await w.draw(TIPS, question);
     await inConflict(w, question);
     await w.settle();
     assert.deepEqual(await beside(w, question, "ann"), ["conflict_found"]);
@@ -106,21 +120,65 @@ export const Cases = casesObject({
       answers: { finding: question, candidate: null },
     });
     for (const who of ["ann", "bo"] as const) assert.deepEqual(await beside(w, question, who), [], who);
+    await w.settle();
+    const queued = async () => (await items(w, "bo")).find(({ kind }) => kind === "published_moved")?.causes ?? 0;
+    const [before, changes] = [await queued(), fed(w).changes.length];
+    w.clock.advance(MINUTE);
     await placed(w, { place: "take_back", case: of, entry, reason: "It named the wrong finding." });
+    await w.settle();
     assert.deepEqual(await beside(w, question, "ann"), ["conflict_found"]);
-    assert.deepEqual(await beside(w, question, "bo"), ["conflict_found_unseen"]);
+    const { project } = one((await told(w, question, "bo")).causes, "conflict_found_unseen");
+    assert.equal(project, TIPS);
+    assert.deepEqual([await queued(), fed(w).changes.length], [before + 1, changes + 1]);
   },
 
-  // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-  "of an edition whose version of the finding is held no more, it is said that it couldn't be read, and no conflict is told":
-    async (state, env) => {
-      const w = await world(state, env);
-      const finding = await w.claimed("lease", "The lease was approved without a vote", "The Board approved it.\n");
-      const { question } = finding;
-      const edition = await publish(w as never, { project: TIPS, findings: [{ ...finding, version: "second" }] });
-      await inConflict(w, question);
+  // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
+  "a conflict that was closed stays closed when a later edition doesn't disclose it either": async (state, env) => {
+    const w = await world(state, env);
+    const { finding, case: of } = await published(w as never);
+    const { question } = finding;
+    w.clock.advance(MINUTE);
+    await inConflict(w, question);
+    await w.settle();
+    const later = async () => {
+      w.clock.advance(MINUTE);
+      const { edition } = await publish(w as never, { project: TIPS, findings: [finding] }, of as never);
       await w.settle();
-      const { causes, unread } = await told(w, question);
-      assert.deepEqual([causes, unread], [[], [{ edition }]]);
-    },
+      return edition;
+    };
+    const first = one((await told(w, question)).causes, "conflict_found");
+    // Of the later edition it is the same cause, since the same instant.
+    const second = await later();
+    const its = one((await told(w, question)).causes, "conflict_found");
+    assert.deepEqual([its.cause, its.since, its.edition.edition], [first.cause, first.since, second]);
+    await looksAgain(w, question, "The next edition will say so.");
+    await looksAgain(w, question, "I can't tell from here.", "bo");
+    await later();
+    for (const who of ["ann", "bo"] as const) assert.deepEqual(await beside(w, question, who), [], who);
+  },
+
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "a note on a conflict goes by the id of its other side, once that is purged": async (state, env) => {
+    const w = await world(state, env);
+    const { finding } = await published(w as never);
+    const above = await asked(w, "Was it on time?");
+    // A question is read at the version it was concluded on, whose claim is the side.
+    await concludedAnew(w, finding.question, "first");
+    await rest(w, above, onQuestion(finding.question));
+    const { candidate, other } = await inConflict(w, finding.question);
+    await looksAgain(w, finding.question, "The clerk Marlow told me so.");
+    const { a } = (await w.done("ann", readCandidate, { candidate })) as never as {
+      readonly a: { readonly side: JsonValue };
+    };
+    const wrong = JSON.stringify(a.side).includes(finding.question) ? "a" : "b";
+    await w.done("ann", sayOneIsWrong, { candidate, wrong, reason: "The minutes say otherwise." });
+    assert.deepEqual((await told(w, above)).codes, ["found_wrong"]);
+    await looksAgain(w, above, "The clerk Marlow told me this too.");
+    for (const words of ["told me so", "told me this too"]) assert.equal(holding(state, words).length, 1);
+    value(await purge(w.store, w.named, { form: "bundle", bundle: other as never }));
+    const purged = { what: { purged: other }, ground: { ground: "unlawful_to_hold" }, reason: "It names a source." };
+    await w.done("ann", expungeFromReevaluations, purged as never);
+    assert.deepEqual(holding(state, "Marlow"), []);
+  },
 });

@@ -12,11 +12,11 @@ import { readFiling } from "@civicsmith/slice-docket";
 import { restingOn } from "@civicsmith/slice-question-reading";
 import type { Written } from "@civicsmith/slice-understanding";
 import type * as C from "../contract.ts";
-import { candidateIn, seesBoth } from "./conflicts.ts";
+import { type Between, candidateIn, seesBoth } from "./conflicts.ts";
 import type { Closings, EventKey } from "./events.ts";
 import { openFlags } from "./flags.ts";
 import { type HeldCause, idsOf, isTold, type LegHeld, shown } from "./found.ts";
-import { isOwnSession } from "./sight.ts";
+import { isOwnSession, takesPart } from "./sight.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWERED, CLOSED, CLOSED_THING, NOTE, REEVALUATION } from "./tables.ts";
 import { latestOf, readBack, written } from "./values.ts";
@@ -34,8 +34,9 @@ const OF_AN_EVENT: ReadonlySet<C.CauseCode> = new Set([
 /** What an event happened to, for a cause that tells of one. */
 const sourceOf = ({ code, says, thing }: HeldCause): string | null =>
   code === "record_flagged" ? (says.event as { source: string }).source : OF_AN_EVENT.has(code) ? thing : null;
-/** Every id by which a cause would be found once what it was reached through is purged or expunged. */
-const idsIn = (one: HeldCause): readonly string[] => {
+/** Every id by which a cause would be found once what it was reached through is purged or expunged: of a conflict that was
+ *  told whole, both its sides, either of which withholds it once it is gone. */
+const idsIn = (one: HeldCause, sides: Between | undefined): readonly string[] => {
   const { legs, code, thing } = one;
   const isThing = code === "found_wrong" || code === "found_wrong_unseen" || code === "contested";
   const isOfConflict = code === "conflict_found" || code === "conflict_found_unseen";
@@ -43,6 +44,8 @@ const idsIn = (one: HeldCause): readonly string[] => {
   return [
     ...new Set([
       ...own,
+      ...(sides?.ids ?? []),
+      ...(sides?.documents ?? []),
       ...[sourceOf(one)].filter((id) => id !== null),
       ...legs.flatMap(({ target }) => idsOf(target)),
     ]),
@@ -97,6 +100,7 @@ export function keepClosed(
   question: string,
   causes: readonly HeldCause[],
   events: readonly { readonly key: EventKey; readonly by: C.CauseId }[],
+  between: ReadonlyMap<C.CauseId, Between>,
 ): void {
   for (const one of causes) {
     const held = { ...one, says: one.code === "found_wrong" ? { ...one.says, reason: null } : one.says };
@@ -104,11 +108,13 @@ export function keepClosed(
       tx,
       sql`INSERT INTO ${CLOSED} (question, cause, act, code, thing, since, held) VALUES (${question}, ${one.cause}, ${act}, ${one.code}, ${one.thing}, ${one.since}, ${written(held)})`,
     );
+    const sides = between.get(one.cause);
     const documents = new Set<string | null>([
+      ...(sides?.documents ?? []),
       ...one.legs.flatMap(({ target }) => (target.kind === "content" ? [target.document] : [])),
       sourceOf(one),
     ]);
-    for (const id of idsIn(one)) {
+    for (const id of idsIn(one, sides)) {
       const stood = !stillHeld(state, id) ? 0 : documents.has(id) ? 2 : 1;
       runIn(
         tx,
@@ -233,10 +239,6 @@ async function toldNow(
       return shown(again);
   }
 }
-const takesPart = (state: State, ctx: CallContext, project: string): boolean => {
-  const position = state.given.position(ctx, project as Id<string>);
-  return position === "joined" || position === "owner";
-};
 const FOUND_WRONG: readonly CandidateAct["did"][] = ["one_said_wrong", "resolved_by_question"];
 /** Why a side was found wrong, read where it is kept; `null` where the call may not see the conflict. */
 async function wordsOfWrong(state: State, ctx: CallContext, candidate: CandidateId, at: Instant | null) {

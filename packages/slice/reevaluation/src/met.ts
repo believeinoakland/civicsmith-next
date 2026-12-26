@@ -86,16 +86,18 @@ export function lookedAt(
     readonly asked: number;
     readonly newest: readonly (Instant | null)[];
     readonly heldBack: boolean;
+    /** Whether the record's flag stands on it. */
+    readonly isFlagged: boolean;
     /** The events under its flag that nobody may be told of any more. */
     readonly nobodys: readonly string[];
   },
 ): void {
-  const { at, asked, newest, heldBack, nobodys } = look;
-  const held = heldBack ? 1 : 0;
+  const { at, asked, newest, heldBack, isFlagged, nobodys } = look;
+  const [held, flagged] = [heldBack ? 1 : 0, isFlagged ? 1 : 0];
   const serves = rankOf(state, question);
   runIn(
     tx,
-    sql`INSERT INTO ${LOOKED} (question, at, owed, asked, held_back, serves) VALUES (${question}, ${at}, NULL, ${asked}, ${held}, ${serves}) ON CONFLICT (question) DO UPDATE SET at = excluded.at, owed = CASE WHEN asked = excluded.asked THEN NULL ELSE owed END, held_back = excluded.held_back, serves = excluded.serves`,
+    sql`INSERT INTO ${LOOKED} (question, at, owed, asked, held_back, flagged, serves) VALUES (${question}, ${at}, NULL, ${asked}, ${held}, ${flagged}, ${serves}) ON CONFLICT (question) DO UPDATE SET at = excluded.at, owed = CASE WHEN asked = excluded.asked THEN NULL ELSE owed END, held_back = excluded.held_back, flagged = excluded.flagged, serves = excluded.serves`,
   );
   runIn(tx, sql`DELETE FROM ${LISTED} WHERE question = ${question}`);
   for (const place of new Set(newest.map(placeOf)))
@@ -115,6 +117,10 @@ export function forgetLooked(tx: Transaction, question: string): void {
  *  everything they happened to was purged. No call can tell that by itself from what is only withheld from it. */
 export const seenByNobody = (state: State, question: string): readonly string[] =>
   state.rows(sql`SELECT event FROM ${NOBODYS} WHERE question = ${question}`).map(({ event }) => String(event));
+
+/** The questions on which the record's flag stood as they were last looked at. */
+export const flaggedAtLastLook = (state: State): readonly string[] =>
+  state.rows(sql`SELECT question FROM ${LOOKED} WHERE flagged = 1`).map(({ question }) => String(question));
 
 /** Weighs anew, a part of them at a time, what work on each question that waits serves, since a goal may have been set
  *  since it began to wait. Answers the question it came to, or `null` at the end. */

@@ -4,14 +4,15 @@
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+import { purgesSoFar } from "@civicsmith/kernel-store";
 import { causeId } from "./causes.ts";
 import { editionsOf } from "./editions.ts";
 import { FEED_NAMES, hasTold, hear } from "./feeds.ts";
 import { flagsOn } from "./heard.ts";
 import { nextLeaving, removeLeaving } from "./leaving.ts";
-import { forgetLooked, lookedAt, meet, nextLook, nextUp, timesAsked, weigh } from "./met.ts";
+import { flaggedAtLastLook, forgetLooked, lookedAt, meet, nextLook, nextUp, owe, timesAsked, weigh } from "./met.ts";
 import { type Look, lookAt, Reading } from "./reading.ts";
-import { writeRests } from "./rests.ts";
+import { writeNamed, writeRests } from "./rests.ts";
 import { keep, type State } from "./state.ts";
 import { meetStrength } from "./strengths.ts";
 import { tell } from "./telling.ts";
@@ -39,6 +40,21 @@ function takes(state: State, now: Instant): readonly string[] {
   return nextUp(state, now, CADENCE, LOOKS_A_FIRING);
 }
 
+const PURGES = "purges";
+const purges = (state: State): string => String(purgesSoFar(state.given.store));
+/** After a purge, has every question looked at on which the record's flag stands: an event under it may be nobody's now,
+ *  which only a look that sees everything can tell. Answers whether there was one. */
+function hearPurges(state: State, at: Instant): boolean {
+  const now = purges(state);
+  if (now === state.kept(PURGES)) return false;
+  state.transact(null, (tx) => {
+    owe(state, tx, flaggedAtLastLook(state), at);
+    keep(tx, PURGES, now);
+    return accept(true);
+  });
+  return true;
+}
+
 /** The imported editions a question rests on that carry an open flag, each as one thing met: only a member may read a
  *  flag, so the look itself meets none. */
 const flagsMet = (state: State, question: string, legs: Look["legs"]) =>
@@ -62,8 +78,13 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
       forgetLooked(tx, question);
       return accept(true);
     }
-    const { legs, causes, unread, strengths, heldBack, unseen, flag } = looked.value;
+    const { question: its, legs, causes, unread, strengths, heldBack, unseen, flag } = looked.value;
     writeRests(tx, question, legs, editionsOf(state, question));
+    writeNamed(
+      tx,
+      legs,
+      its.about.map((one) => ("entity" in one ? one.entity : one.document)),
+    );
     for (const one of strengths) meetStrength(state, tx, question, one.strength, one.now, one.then);
     const flagged = flagsMet(state, question, legs);
     if (meet(state, tx, question, [...causes, ...flagged, ...unseen], state.instant()).length > 0)
@@ -77,6 +98,7 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
         ...[...unread, ...unseen].map(() => null),
       ],
       heldBack,
+      isFlagged: flag !== null,
       nobodys: flag?.nobodys ?? [],
     });
     return accept(true);
@@ -88,7 +110,7 @@ export const movesConsumer = (state: State): ConsumerSpec => ({
   // After every package whose feed it reads.
   phase: must(parsePhase(8), "the phase"),
   wake: (now) => {
-    if (FEED_NAMES.some((feed) => hasTold(state, feed))) return now;
+    if (purges(state) !== state.kept(PURGES) || FEED_NAMES.some((feed) => hasTold(state, feed))) return now;
     const wanted = [nextLook(state, now, CADENCE), nextLeaving(state, now, CADENCE)].filter((one) => one !== null);
     return wanted.sort()[0] ?? null;
   },
@@ -96,7 +118,7 @@ export const movesConsumer = (state: State): ConsumerSpec => ({
   due: () => "every_firing",
   holdsItself: false,
   async run(ctx, began) {
-    let ended = false;
+    let ended = hearPurges(state, began);
     for (const feed of FEED_NAMES) ended = hear(state, ctx, feed, TOLD_A_FIRING, began) || ended;
     ended = (await removeLeaving(state, before(began))) || ended;
     for (const question of takes(state, began)) {

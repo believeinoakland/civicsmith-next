@@ -3,6 +3,7 @@
 // not be told of leaves by `isTold`, there and nowhere else.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { purgedBundle } from "@civicsmith/kernel-record";
 import {
   type FrozenStrength,
   freezeStrength,
@@ -36,7 +37,7 @@ import { openFlags } from "./flags.ts";
 import { Gathered, type HeldCause, held, type LegHeld, newestFirst, thingOf } from "./found.ts";
 import { actsSince, contestsOf } from "./heard.ts";
 import { actedAt, heldBackAtLastLook, metSince, seenByNobody } from "./met.ts";
-import { isOwnSession } from "./sight.ts";
+import { isOwnSession, takesPart } from "./sight.ts";
 import type { State } from "./state.ts";
 import { AXES, fallNow, isWeaker, type Letter, strongestOf } from "./strengths.ts";
 import { accept, isAfter, latestOf, refuse } from "./values.ts";
@@ -218,7 +219,7 @@ export class Reading {
     const read = flagRead(id, raised?.events ?? [], [...conditions, ...weaker], legs, {
       ...closings,
       isFlaggedAlone: (thing) => metSince(state, id, "record_flagged", thing) !== null,
-      isSeenByNobody: (key) => nobodys.has(key),
+      isSeenByNobody: ({ source }, key) => nobodys.has(key) || purgedBundle(state.given.record, source as Id<string>),
     });
     const standing = [...conditions, ...read.causes, ...weaker].filter(({ cause }) => !closings.has(cause));
     const lastAct = latestOf([this.#actedOn(id), closings.lastAct]);
@@ -536,43 +537,55 @@ async function conflicted(
   { state, ctx }: Reading,
   question: string,
   { legs, chains, closings }: Moved,
-  editions: readonly FindingPublished[],
+  published: readonly FindingPublished[],
 ) {
   const causes: HeldCause[] = [];
   const unread: HeldUnread[] = [];
   const unseen: HeldCause[] = [];
-  for (const { at, project } of editions) {
+  for (const { at, project } of editionsNow(published)) {
     const edition = { case: at.case, edition: at.edition };
     const about = signedAt(state, at)?.chain.get(question) ?? null;
-    const found = await undisclosedIn(state, edition, question);
+    const before = published
+      .flatMap((one) => (one.at.case === at.case && one.at.edition < at.edition ? [one.at] : []))
+      .sort((one, other) => other.edition - one.edition);
+    const found = await undisclosedIn(state, edition, before, question);
     if (found === null) unread.push({ of: "edition", edition, about });
+    // The project that published it rests on the finding by what it signed, whether or not it draws on it now.
+    const isTheirs = isOwnSession(ctx) && takesPart(state, ctx, project);
     const its = legs.filter(({ version }) => version === about);
     // Asked whether or not anything was found, so that a side with too many marks to tell by says nothing of what was.
     const theirs =
-      about === null || !isOwnSession(ctx)
+      about === null || isTheirs || !isOwnSession(ctx)
         ? null
-        : await unseenOn(state, ctx, {
-            claim: { claim: { question, version: about } } as SideRestedOn,
-            legs: its.flatMap((leg) => sideOf(state, chains, leg) ?? []),
-            questions: [question, ...its.flatMap(({ target }) => (target.kind === "inquiry" ? [target.inquiry] : []))],
-            project,
-          });
+        : unseenOn(
+            state,
+            ctx,
+            { claim: { question, version: about } } as SideRestedOn,
+            its.flatMap((leg) => sideOf(state, chains, leg) ?? []),
+          );
     if (theirs?.hasMore === true) unread.push({ of: "edition", edition, about });
-    for (const { candidate, since } of found ?? []) {
+    // Whether one that was closed has begun again can't be said where an earlier edition couldn't be read.
+    let isInDoubt = false;
+    const add = (one: HeldCause, isSure: boolean) => {
+      if (isSure || closings.has(one.cause) || closings.of(one.code, one.thing).times === 0) causes.push(one);
+      else isInDoubt = true;
+    };
+    for (const { candidate, since, isSure } of found ?? []) {
       const thing = thingOfConflict(candidate, edition);
       if (isSystem(ctx) || (await seesBoth(state, ctx, candidate))) {
         const says = { edition, candidate };
         const cause = held(question, "conflict_found", { thing, move: since, since, says, about });
-        causes.push(cause);
+        add(cause, isSure);
         if (!closings.has(causeId(question, "conflict_found_unseen", thing, since))) unseen.push(cause);
         continue;
       }
-      const theirProject = theirs?.projects.get(candidate);
+      const theirProject = isTheirs ? project : theirs?.projects.get(candidate);
       if (theirProject === undefined) continue;
       // When it began says something of the other side.
       const says = { edition, project: theirProject };
-      causes.push(held(question, "conflict_found_unseen", { thing, move: since, since: null, says, about }));
+      add(held(question, "conflict_found_unseen", { thing, move: since, since: null, says, about }), isSure);
     }
+    if (isInDoubt) unread.push({ of: "edition", edition, about });
   }
   return { causes, unread, unseen };
 }
@@ -616,9 +629,8 @@ export async function lookAt(
   const published = editionsOf(reading.state, id);
   const wrong = foundWrong(reading, id, its);
   const flags = await flagged(reading, id, its);
-  const now = editionsNow(published);
-  const reads = await weakened(reading, id, now);
-  const conflicts = await conflicted(reading, id, its, now);
+  const reads = await weakened(reading, id, editionsNow(published));
+  const conflicts = await conflicted(reading, id, its, published);
   const beside = new Gathered();
   for (const one of [
     ...wrong.causes,

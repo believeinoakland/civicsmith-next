@@ -17,6 +17,7 @@ import { staleSince } from "@civicsmith/substrate-analysis";
 import { normsChangedAfter } from "@civicsmith/substrate-norms";
 import { obligationsChangedAfter } from "@civicsmith/substrate-obligations";
 import { CAUSES, type Feed } from "./causes.ts";
+import { idOfSide } from "./conflicts.ts";
 import { editionsOf, signedAt } from "./editions.ts";
 import { hearDocket, hearImport, isAct, positionOf } from "./heard.ts";
 import { leave } from "./leaving.ts";
@@ -55,12 +56,8 @@ const MOVES: ReadonlySet<string> = new Set([
 ]);
 /** The ids by which a side of a conflict is rested on: a claim's question, and every case it is published in. */
 function idsOfSide(state: State, side: Side): readonly string[] {
-  if ("passage" in side) return [side.passage.document];
-  if ("rule" in side) return [side.rule.norm];
-  // The documents it was read from are told beside it.
-  if ("amount" in side) return [];
-  const { question } = "claim" in side ? side.claim : side.conclusion;
-  return [question, ...editionsOf(state, question).map(({ at }) => at.case)];
+  const id = idOfSide(side);
+  return "claim" in side || "conclusion" in side ? [id, ...editionsOf(state, id).map(({ at }) => at.case)] : [id];
 }
 const goes = (state: State, id: string, { ground, by }: { readonly ground: ExpungeGround; readonly by: Actor }) => ({
   ids: [id],
@@ -99,7 +96,8 @@ const FEEDS: Readonly<Record<Feed, Read>> = {
   editions: (state, after, limit) => {
     const { items, next } = movesAfter(state.given.publication, after, limit);
     return page(items, next, (one) => {
-      if (one.happened === "withdrawn") return { ids: [one.case] };
+      // Whatever its kind: what an entry discloses, and what one taken back no longer does, `undisclosedOf` says.
+      if (one.happened === "withdrawn" || one.happened === "entry_placed") return { ids: [one.case] };
       if (one.happened !== "published") return null;
       const at: EditionRef = { case: one.case, edition: one.edition };
       return { ids: [one.case], itself: [...(signedAt(state, at)?.chain.keys() ?? [])] };

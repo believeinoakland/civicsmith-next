@@ -19,6 +19,12 @@ export function actRefused(state: State, ctx: CallContext): "not_a_session" | "c
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 export const isOwnSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
 
+/** Whether the call is somebody's who takes part in a project. */
+export const takesPart = (state: State, ctx: CallContext, project: string): boolean => {
+  const position = state.given.position(ctx, project as Id<string>);
+  return position === "joined" || position === "owner";
+};
+
 /** Whether the call may read a project's thinking, by which alone it is told what the project concluded. */
 // canon:f0w48t — A non-participant asking about a discoverable project is told only that
 const reads = ({ sight }: CallContext, project: string): boolean =>
