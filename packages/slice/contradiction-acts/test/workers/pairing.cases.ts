@@ -442,7 +442,7 @@ export const Cases = casesObject({
       const [a = "", b = ""] = raised.facts;
       await w.flag({ amount: a }, { amount: b });
       await raised.say(false);
-      assert.deepEqual(await raised.stands(), pair, "a candidate already");
+      assert.deepEqual(await raised.stands(), [1, 0, null], "a candidate already");
     },
 
   // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim

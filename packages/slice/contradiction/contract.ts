@@ -489,9 +489,10 @@ export type Weight = "lead" | "duty" | "plurality";
  *  before it, and `reopened` the latest that stands, bringing back none undone before; what a question concluded, only
  *  that question undoes.
  *
- *  What decides, in this order: the question, while it is open or concluded; the latest act. A question set aside or
- *  divided decides nothing, so a duty waits again. One the call may not see is passed over: to that call the candidate
- *  stands as if nobody had taken it up.
+ *  What decides, in this order: the question, while it is open or concluded, the one it was last taken up as before any
+ *  other; the latest act. A question set aside or divided decides nothing, so a duty waits again. One the call may not
+ *  see is passed over: to that call the candidate stands as if nobody had taken it up. What an earlier question
+ *  concludes meanwhile is kept, and decides once the later one gives way.
  *
  *  Nothing that happens to a side changes any of this, as that it is no longer held as it was compared, but an
  *  expunging or a purge, which removes the candidate: a duty leaves only by a member's act that resolves it. Where the

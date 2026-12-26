@@ -256,9 +256,10 @@ export async function exploreRun(
     if (open !== undefined) return accept({ question: open.id, already: true });
     const position = positionRefused(state, ctx, args.project);
     if (position !== null) return refuse(position);
+    // Above the numbers of both tables, since a purge may leave the row of one without that of the other.
     const [row] = runIn(
       tx,
-      sql`INSERT INTO ${EXPLORED} (question, respect) VALUES (${question}, ${respect}) RETURNING n`,
+      sql`INSERT INTO ${EXPLORED} (n, question, respect) SELECT 1 + max(coalesce((SELECT max(n) FROM ${EXPLORED}), 0), coalesce((SELECT max(n) FROM ${EXPLORED_BY}), 0)), ${question}, ${respect} RETURNING n`,
     );
     const n = Number(row?.n);
     const opened = openFor(given.opener, tx, ctx, {
@@ -472,16 +473,17 @@ export async function questionRun(
 > {
   const one = candidateToActOn(state.given.acting, ctx, { question });
   if (one === null || one.takenUp === null) return refuse("not_a_contradiction");
-  // What a member said last stands beside the question, also while the question decides nothing yet.
-  const said = one.differences.find(({ undone }) => !undone) ?? null;
   const respects = respectsFor(one.a.side, one.b.side).map((respect): C.RespectLookedInto => {
-    const isSaid = said?.respects.some((each) => each.respect === respect) === true;
+    // What a member said stands beside the respect also once it was undone, since the respect was looked into; one that
+    // stands goes before.
+    const named = one.differences.filter((each) => each.respects.some((had) => had.respect === respect));
+    const said = named.find(({ undone }) => !undone) ?? named[0] ?? null;
     return {
       respect,
       recommended: one.recommended.flatMap(({ proposal, respects: named }) =>
         named.filter((each) => each.respect === respect).map(({ reason }) => ({ proposal, reason })),
       ),
-      said: said === null || !isSaid ? null : { shown: said.shown, by: said.by, at: said.at },
+      said: said === null ? null : { shown: said.shown, by: said.by, at: said.at },
       explored: exploredFor(state, ctx, question, respect).map((each) => ({
         question: each.id,
         state: each.state,

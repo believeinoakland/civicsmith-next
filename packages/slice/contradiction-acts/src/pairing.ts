@@ -318,8 +318,8 @@ async function runKey(reads: Reads, key: PairingKey, about: AboutAsked | null): 
   const wants = unstated.date + unstated.kind + unstated.order > 0;
   const none = (): C.KeyReport["none"] => {
     if (formed.length === 0) return wants ? "not_formed" : toldApart > 0 ? "told_apart" : "nothing_to_join";
-    if (isAwaiting) return "awaiting_test";
     if (formed.some(({ candidate }) => candidate !== null)) return null;
+    if (isAwaiting) return "awaiting_test";
     // What was not read may say otherwise.
     // canon:8ghvb1 — Undetermined is a first-class answer
     return formed.some(({ noConflict }) => noConflict === null || noConflict.readInPart)

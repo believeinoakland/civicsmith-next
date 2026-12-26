@@ -1,6 +1,6 @@
 # `w9-contradiction-acts`: `slice/contradiction-acts` with its own code, and the landing of its family
 
-The upper piece of contradiction's family has its own contract and code, over [`slice/contradiction`](w9-contradiction.md): which two assertions are put side by side, how a pair is judged, and every act by which a member decides a conflict. `app/plane` starts both. Both papers are gone from `docs/engineering/slices/splits/contracts/`. Sizes: `slice/contradiction` 90,658 bytes, this one 61,142.
+The upper piece of contradiction's family has its own contract and code, over [`slice/contradiction`](w9-contradiction.md): which two assertions are put side by side, how a pair is judged, and every act by which a member decides a conflict. `app/plane` starts both. Both papers are gone from `docs/engineering/slices/splits/contracts/`. Sizes: `slice/contradiction` 90,808 bytes, this one 61,142.
 
 ## Met
 
@@ -17,6 +17,7 @@ The upper piece of contradiction's family has its own contract and code, over [`
 
 - `ContradictionActsStart.citing`: `armCiting` asks for the handle, after `openFor`, `concludeFor` and `handBack`.
 - `ContradictionStart.tables`, for `tableSources`.
+- `CandidateState` of `slice/contradiction` says which question decides where a conflict was taken up as several: the latest that is open or concluded. What an earlier one concludes meanwhile is kept, and decides once the later is set aside or divided.
 
 ## Owed by others
 
@@ -26,6 +27,7 @@ The upper piece of contradiction's family has its own contract and code, over [`
 
 ## Must act
 
+- `slice/contradiction` `CandidateState` -> none: it says which of several questions decides, as the code did already.
 - `slice/contradiction-acts` `TurnedOut`, `RESPECTS`, `ContradictionActsStart`, `startContradictionActs` -> none: `ui/document`, `edge/words` and `app/plane` are in step here.
 - `slice/contradiction-acts` `concludeCandidate` -> `ui/document`: at its next job, give `acknowledged` and `limited` once the member has said so; both may be left out, and the act refuses where one is needed.
 - `slice/contradiction-acts` * -> none: the items its users took from here are the same, declared here now; `slice/contradiction` declares the others.

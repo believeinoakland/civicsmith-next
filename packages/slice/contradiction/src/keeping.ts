@@ -95,7 +95,11 @@ function concludedRead(
   on: ActedOn,
   { question, turnedOut: turned }: Extract<C.ActToKeep, { readonly did: "resolved_by_question" }>,
 ): Judged<Keeping, C.TextMalformed> {
-  if (on.standing.taken?.question !== question || !on.standing.taken.concluded)
+  // It may be another than the one that decides: a candidate taken up again has several, and each keeps its conclusion.
+  const isOfIt = on.eyes.state.row(
+    sql`SELECT 1 FROM ${TAKEN} WHERE candidate = ${on.one.id} AND question = ${question}`,
+  );
+  if (isOfIt === null || on.eyes.question(question)?.state !== "concluded")
     defect("a candidate was resolved by a question that did not conclude it");
   const did = "resolved_by_question";
   const none: Wrote = { words: null };

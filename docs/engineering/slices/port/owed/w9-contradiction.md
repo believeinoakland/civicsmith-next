@@ -50,7 +50,7 @@ One table's bytes may be declared from several documents, in the record as it is
 
 ## Size
 
-`contract.ts`: 90,658 bytes, past 90,000 since what was mended after the blind check, and under 100,000. Whoever adds a promise to it makes a cut first.
+`contract.ts`: 90,808 bytes, past 90,000 since what was mended after the blind check, and under 100,000. Whoever adds a promise to it makes a cut first.
 
 ## Must act
 

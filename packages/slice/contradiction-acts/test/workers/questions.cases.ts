@@ -190,6 +190,11 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", C.concludeCandidate, { ...args, seen: now.seen }), "conclusion_stands");
 
       await w.done("ann", reopenQuestion, { question, seen: now.seen, reason: "It can be shown.", acknowledged: [] });
+      const undone = await w.done("ann", C.contradictionQuestion, { question });
+      assert.deepEqual(
+        undone.respects.flatMap(({ respect, said }) => (said === null ? [] : [[respect, said.shown, said.by]])),
+        [["time_or_occasion", false, "ann"]],
+      );
       await w.done("ann", C.concludeCandidate, await w.conclude(question, differ([leg]), "ann", "shown"));
       const shown = await w.shown(candidate);
       assert.equal(shown.state, "resolved");
@@ -367,6 +372,46 @@ export const Cases = casesObject({
     const next = await w.done("bo", C.takeUpCandidate, { ...TAKING, candidate });
     assert.equal(next.already, false);
     assert.notEqual(next.question, question);
+  },
+
+  // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
+  "a question reopened after the conflict was taken up again still concludes, and decides once the later one gives way":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { candidate, question } = await takenUp(w);
+      const seen = async (of: string) => (await w.done("ann", readQuestion, { question: of })).seen;
+      const aside = async (of: string) =>
+        w.done("ann", setQuestionAside, { question: of, seen: await seen(of), to: "deferred", reason: "Not now." });
+      await aside(question);
+      const next = await w.takeUp(candidate);
+      const again = { question, seen: await seen(question), reason: "Look again.", acknowledged: [] };
+      await w.done("ann", reopenQuestion, again);
+      const args = await w.conclude(question, { kind: "irreconcilable" });
+      assert.equal((await w.done("ann", C.concludeCandidate, args)).candidate, candidate);
+      const later = await w.shown(candidate);
+      assert.deepEqual([later.state, later.takenUp?.question], ["taken_up", next]);
+      await aside(next);
+      const { state: stands, resolved } = await w.shown(candidate);
+      assert.deepEqual([stands, resolved?.kind, resolved?.question], ["resolved", "irreconcilable", question]);
+    },
+
+  // canon:a19qth — Purge clears declared tables only, and names the store it clears
+  "a respect is explored for one question after another whose exploring was the last was purged": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [first, second] = [await takenUp(w), await takenUp(w, "It paid 10 dollars.", "It paid 20 dollars.")];
+    const explore = (question: string) =>
+      w.done("ann", C.exploreRespect, { ...EXPLORING, question, respect: "scope", words: "Were these two offices?" });
+    await explore(first.question);
+    await w.cleared({ form: "bundle", bundle: first.question as never });
+    const { question: child } = await explore(second.question);
+    const { respects } = await w.done("ann", C.contradictionQuestion, { question: second.question });
+    assert.deepEqual(
+      respects.flatMap(({ explored }) => explored.map((each) => each.question)),
+      [child],
+    );
   },
 
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
