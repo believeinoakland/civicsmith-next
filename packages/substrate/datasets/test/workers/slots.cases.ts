@@ -68,6 +68,11 @@ export const Cases = casesObject({
       },
     ]);
     assert.deepEqual(value(source(w.ctx.ann, ask(day("2025-01-01")))), []);
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    w.fakes.keptIn.set(w.fakes.captures.get(t.capture as string)?.document as string, () => true);
+    assert.deepEqual(value(source(w.ctx.assistant, ask(day("2025-07-01")))), [
+      { table: t.key, entries: [], more: false, level: "content", notRead: "members_only" },
+    ]);
   },
 
   // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so

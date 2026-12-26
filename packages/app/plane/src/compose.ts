@@ -1934,6 +1934,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       stances,
       importing,
       contents,
+      text,
       norms,
       bindings,
       time,

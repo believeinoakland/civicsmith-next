@@ -439,7 +439,9 @@ export type ContentUnread = "no_reader" | "reader_failed" | "words_lacking" | "t
  *  The reader is given the document's own text, and never the words an engine read in a picture beside it: so reading
  *  such a picture changes nothing here, `ofPart` says nothing of one, and what its words name is found by a search and
  *  read at the picture's place. The facts of the document whole, which have no place, are kept wherever any of its text
- *  is (rule: what is kept inside the team). Admitted to a member's session and to the assistant. */
+ *  is; so is each thing found, since its places are where its number stands and not where its reader took all that is
+ *  said of it, but for an item of an agenda, which is kept where any of the text is from the number before it to its own
+ *  (rule: what is kept inside the team). Admitted to a member's session and to the assistant. */
 // canon:wwq7da — Reading
 // canon:2dec2a — A reading is a form content takes, not what content is
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
@@ -461,7 +463,8 @@ export const contentOf: Op<
 
 /** Takes the handle, the call's context, a document, a position (or `null`) and a limit, and returns what `contentOf`
  *  answers, or refuses as it does: for a package that reads on a member's behalf where no op is reached, as while they
- *  are away. It gives what is kept from the call too: whoever answers the call by it asks `keptFrom` of `intake/text`. */
+ *  are away. What is kept from the call is left out as there, and `membersOnly` says so; where that leaves nothing it
+ *  isn't refused, and there are no items (rule: what is kept inside the team). */
 // canon:wwq7da — Reading
 export const contentRead: (
   interpreting: Interpreting,
@@ -474,6 +477,7 @@ export const contentRead: (
     readonly factsMachineRead: boolean;
     readonly why: ContentUnread | null;
     readonly ofPart: boolean;
+    readonly membersOnly?: true;
   },
   DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed
 > = contentReadImpl;
@@ -1034,7 +1038,8 @@ export type NameGrade = "B" | "C";
  *  machine's where the call is the assistant's, whatever it says of itself, and never otherwise. Its chain is the
  *  document's with the machine's step after it, whose cap is never above the document's. It answers what each name
  *  earns, none for the other contents. Of words kept inside the team it takes from a caller that is no member only what
- *  answers a member's request on that document, and else refuses as `not_a_session`, since whether some words stand there
+ *  a member's request asked for (`ReadingWork`): that sort of thing, all of it within the part named, until somebody took
+ *  up an answer to it; and else refuses as `not_a_session`, since whether some words stand there
  *  would tell what does (rule: what is kept inside the team). Admitted to a member's session and to the assistant. */
 // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
@@ -1264,10 +1269,14 @@ export const registerDimensions: (
  *  `several` that differ, one whose standing is told and another of which nothing is said being so; that whoever stated
  *  something of its data found nothing said of it; or that nothing stated of it stands. Of the same data, who found
  *  nothing gives way to who found the words: data that measures the same of the same days, or that is of the same part
- *  and told apart by nothing but what one of the two leaves out. */
+ *  and told apart by nothing but what one of the two leaves out. The words, and where they stand, are `null` where they
+ *  are kept from the call (rule: what is kept inside the team). */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export type StandingTold =
-  | ({ readonly is: Exclude<FigureStanding, "undetermined">; readonly reading: StatedReadingId } & SaidAt)
+  | ({ readonly is: Exclude<FigureStanding, "undetermined">; readonly reading: StatedReadingId } & (
+      | SaidAt
+      | { readonly place: null; readonly quote: null; readonly membersOnly: true }
+    ))
   | "several"
   | "not_stated"
   | "not_read";
@@ -1360,7 +1369,8 @@ export const statesOfDocuments: (
 ) => readonly Outcome<DataOfDocument, DocumentUnknown | DocumentNotInUse>[] = statesOfDocumentsImpl;
 
 /** Takes what `statesOfData` told, and returns the later states among it, each document once for each standing it says and
- *  the words that say so; `null` where it told of nothing measured, which doesn't say that no later state is held. */
+ *  the words that say so, `null` where they are kept from the call; or `null` where it told of nothing measured, which
+ *  doesn't say that no later state is held. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const laterAmong: (told: readonly StatesOfData[]) => LaterHeldTold | null = laterAmongImpl;

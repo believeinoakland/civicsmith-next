@@ -1,11 +1,11 @@
-import { type KindRegistration, openNorms, registerLayer } from "@civicsmith/substrate-norms";
+import { type KindRegistration, keptTexts, openNorms, registerLayer } from "@civicsmith/substrate-norms";
 import { POLICIES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
 import { startNormsFamily } from "@civicsmith/world-norms";
 import { dimensionOf } from "./kernel-dimension.ts";
 import { provenanceOf } from "./kernel-provenance.ts";
 import { entitiesOf } from "./substrate-entities.ts";
 import { timeOf } from "./substrate-time.ts";
-import { packageName, starter, value, type World } from "./world.ts";
+import { keptOf, packageName, starter, value, type World } from "./world.ts";
 
 const kind = (k: KindRegistration["kind"], imposes = false): KindRegistration => ({
   kind: k,
@@ -48,6 +48,7 @@ const started = starter("substrate-policies", (w) => {
     startPolicies(w.holds(POLICIES_PACKAGE).ops, norms, w.jurisdiction, entitiesOf(w), w.authority.sees),
   );
   value(openNorms(norms));
+  keptOf(w).texts = () => keptTexts(norms);
   return { norms, bindings, laws, policies };
 });
 export const normsOf = (w: World) => started(w).norms;

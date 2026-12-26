@@ -31,7 +31,6 @@ import {
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { TeamText } from "@civicsmith/slice-find";
 import { openToAll } from "@civicsmith/slice-project-stances";
-import { keptTexts } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { CONSEQUENCE_ID, DETERMINATION_ID } from "./declare.ts";
 import {
@@ -44,6 +43,7 @@ import {
   restsAt,
   statementsOn,
 } from "./kept.ts";
+import { notesKept } from "./noted.ts";
 import type { FindingNamed } from "./spelling.ts";
 import { idOf, type State } from "./state.ts";
 import { ACT, WORDS } from "./tables.ts";
@@ -175,10 +175,8 @@ export function determinationDocument(
 ): Document {
   const isOpen = (thing: string): boolean => openToAll(state.given.stances, idOf(thing));
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  const isAnyNoted = stated.norms.some(({ rows }) => rows.some(({ noted }) => noted));
-  const keptIn = isAnyNoted ? keptTexts(state.given.norms) : null;
-  const isForAll = (row: RowKept): boolean =>
-    rowNames(row).every((thing) => isOpen(thing) && (keptIn?.(thing) ?? null) === null);
+  const isKept = notesKept(state, state.given.whole(), "anyone");
+  const isForAll = (row: RowKept): boolean => rowNames(row).every(isOpen) && !isKept(row);
   return {
     type: DETERMINATION_TYPE,
     act,

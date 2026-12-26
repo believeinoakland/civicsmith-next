@@ -121,8 +121,9 @@ function seesAll(eyes: Eyes, { proposal, event, office, content }: NamedIn): boo
       ({ norm, rows }) =>
         eyes.sees(norm) &&
         rows.every(
-          ({ requires, did }) =>
+          ({ requires, did, note }) =>
             eyes.sees(requires.document) &&
+            (note === null || !eyes.isNoteKept({ requires, did })) &&
             (did === null || ("piece" in did ? eyes.sees(did.piece.document) : seesCalculation(did.calculation))),
         ),
     )

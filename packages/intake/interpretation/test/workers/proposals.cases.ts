@@ -383,6 +383,15 @@ export const Cases = casesObject({
         assert.deepEqual(told(await w.ask("assistant", proposeReading, { request: null, proposal })), KEPT);
       }
       await w.done("assistant", proposeReading, { request, proposal: sent(document, names(trust)) });
+      w.route.ends = false;
+      for (const other of [
+        { ...asked, part: line(2) },
+        { ...asked, seeks: "cleaned" },
+      ] as const) {
+        const { request: elsewhere } = await w.done("bo", askForReading, other);
+        const proposal = sent(document, names(trust));
+        assert.deepEqual(told(await w.ask("assistant", proposeReading, { request: elsewhere, proposal })), KEPT);
+      }
       const mine = (await answering("assistant", null)).items.length;
       const theirs = await propose(w, document, names(trust), "bo");
       const [now, all] = [await answering("assistant", null), await answering("bo", null)];
@@ -418,8 +427,10 @@ export const Cases = casesObject({
           [["25-0457"], false, true],
         ],
       );
-      w.keptIn.set(document, () => true);
+      // What is said of an item stands on other lines than its number does.
+      w.keptIn.set(document, (place) => place.kind !== "doc-para" || place.para === 2);
       assert.deepEqual(told(await w.ask("assistant", contentOf, list)), KEPT);
+      assert.deepEqual([await naming("ann", "paving"), await naming("assistant", "paving")], [2, 0]);
 
       const rows = "Fund,Amount\nGeneral,100\nRoads,250";
       const sheet = await w.bring(rows);

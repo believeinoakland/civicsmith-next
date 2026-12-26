@@ -42,10 +42,10 @@ function ofSameBytes(state: State, ctx: CallContext, document: string): Readonly
   const holders = files.flatMap((file) => (file.held === "large" ? holdersOf(state.given.capturing, file.sha256) : []));
   return new Set([document, ...holders.map((one) => one.document)]);
 }
-/** What of each document's text is kept from a call, as `keptFrom` says. */
+/** What of each document's text is kept from a call, or from anyone who reads what it writes, as `keptFrom` says. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export function keptFor(state: State, ctx: CallContext): ReturnType<typeof C.keptFrom> {
-  if (isGivenAll(ctx)) return () => null;
+export function keptFor(state: State, ctx: CallContext, readBy?: "anyone"): ReturnType<typeof C.keptFrom> {
+  if (readBy === undefined && isGivenAll(ctx)) return () => null;
   const { kept } = state;
   // Until the slot is filled nothing says which texts are kept, so all are.
   if (kept === null) return () => () => true;
@@ -63,7 +63,7 @@ export function keptFor(state: State, ctx: CallContext): ReturnType<typeof C.kep
     return found;
   };
 }
-export const keptFrom: typeof C.keptFrom = (text, ctx) => keptFor(State.of(text), ctx);
+export const keptFrom: typeof C.keptFrom = (text, ctx, readBy) => keptFor(State.of(text), ctx, readBy);
 
 /** The items of a list that a call is given, where some may lie in a text kept from it, and whether any was left out. */
 export function given<T>(

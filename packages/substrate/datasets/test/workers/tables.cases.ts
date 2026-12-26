@@ -586,6 +586,14 @@ export const Cases = casesObject({
       for (const ctx of [assistant, ann])
         assert.equal(value(tableWhole(w.datasets, ctx, held.key)).membersOnly, ctx === assistant ? true : undefined);
       assert.equal((await looked(w, readTable, { table: held.key, ...list })).rows.items.length, 3);
+
+      // So are the words by which another document says how settled the table is.
+      const letter = captured(w);
+      const standing = { standing: "final", words: "So it says", passage: page(letter) };
+      const said = { standing, resolution: null, sourceDate: null };
+      await wrote(w, stateTableData, { table: free.key, capture: free.capture, focus: null, said });
+      w.fakes.keptIn.set(letter, () => true);
+      refusedWith(await act(w, readTable, { table: free.key, ...list }, assistant), "not_a_session");
     },
 
   // canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default

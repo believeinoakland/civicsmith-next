@@ -54,6 +54,7 @@
 // Rule: what is kept inside the team. A table's cells and headings are its file's words. Where any place it was declared
 // from lies in a text kept inside the team, or touches one, no word of it goes to a caller but a member, signed in or
 // away, and the scheduler's own call: `keptFrom` of `intake/text`, which this package is given at its start, says which.
+// So it is where the passage whose words say how settled its data is, which are told with the table, lies in such a text.
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { FieldType, FigureStanding, PeriodOver } from "@civicsmith/found-calc";
@@ -305,8 +306,9 @@ export const tableSources: (datasets: Datasets) => TableSourcesReader = tableSou
 /** Takes the handle, and answers the source `substrate/organisations`' `registerRosterSource` is filled with, under the
  *  name `datasets`: for an organisation, its units and a date, each table with roster roles whose vintage is valid on
  *  the date and that the call may see, with its rows for those units as written and the person a member matched each
- *  to; a table with rows for those units whose vintage is undetermined on the date is not read, and is answered without
- *  entries, with `notRead` saying why. No row is copied into lines. */
+ *  to; a table with rows for those units whose vintage is undetermined on the date, or whose words are kept
+ *  from the call (rule: what is kept inside the team), is not read, and is answered without entries, with `notRead`
+ *  saying why. No row is copied into lines. */
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export const rosterSource: (datasets: Datasets) => RosterSource = rosterSourceImpl;

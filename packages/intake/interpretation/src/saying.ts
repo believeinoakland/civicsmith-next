@@ -1,13 +1,13 @@
 // What a document says: what its kind's reader found, a page of it at a time, and which documents name something.
 import type { Extent } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
-import { ACQUISITION_PAGE_MAX, ASSISTANT_READS, keptFrom } from "@civicsmith/intake-text";
+import { ACQUISITION_PAGE_MAX, ASSISTANT_READS } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { factsHeld, foundHeld, type Thing, thingsHeld } from "./found.ts";
-import { keptAt } from "./kept.ts";
+import { keptAt, thingsKept } from "./kept.ts";
 import { findsKey, findsWord, numbersIn, wordsOf } from "./names.ts";
 import { placeAfter, positionAt } from "./positions.ts";
 import { State, seesDocument, textStands } from "./state.ts";
@@ -45,14 +45,10 @@ function factsWithin(facts: Facts, most: number): Facts {
 }
 
 type Reading = Parameters<typeof C.contentRead>[2];
-/** What is found of a document, all of it but what a test says is kept. A thing is kept with any of its places, and
- *  where nothing says where it stands; the facts of the whole, which have no place, wherever any of the text is. */
-function contentTold(
-  state: State,
-  ctx: CallContext,
-  { document, after, limit }: Reading,
-  isKept: ReturnType<ReturnType<typeof keptFrom>>,
-) {
+/** What is found of a document, all of it but what is kept from the call: a thing as `thingsKept` says, and the facts of
+ *  the whole, which have no place, wherever any of the text is. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function contentTold(state: State, ctx: CallContext, { document, after, limit }: Reading) {
   const text = textStands(state, ctx, document);
   if (!text.ok) return text;
   // The reader of a kind runs over the whole text, so while a first reading lands there is nothing to tell.
@@ -64,6 +60,8 @@ function contentTold(
   if (!from.ok) return from;
   const isAssistant = ctx.class === "assistant";
   const most = limitOf(limit, isAssistant ? ASSISTANT_READS.items : ACQUISITION_PAGE_MAX);
+  const isPlaceKept = keptAt(state, ctx)(document);
+  const isKept = isPlaceKept === null ? null : thingsKept(state, ctx, document, isPlaceKept);
   const all = factsHeld(state, document);
   const held = isKept === null ? all : {};
   let isLeftOut = isKept !== null && Object.keys(all).length > 0;
@@ -74,7 +72,7 @@ function contentTold(
   let last = from.value === null ? -1 : Number(from.value);
   let isMore = false;
   for (const { n, thing } of thingsHeld(state, document, last + 1)) {
-    if (isKept !== null && (thing.places.length === 0 || thing.places.some(isKept))) {
+    if (isKept?.(thing)) {
       isLeftOut = true;
       continue;
     }
@@ -87,7 +85,6 @@ function contentTold(
     items.push(named);
     last = n;
   }
-  if (isLeftOut && items.length === 0) return refuse("not_a_session");
   return accept({
     type: found.type,
     facts,
@@ -99,15 +96,12 @@ function contentTold(
     ...(isLeftOut ? { membersOnly: true as const } : {}),
   });
 }
-/** All of it, whatever the call: whoever answers the call by it asks what is kept. */
-export const contentRead: typeof C.contentRead = (interpreting, ctx, asked) => {
-  const told = contentTold(State.of(interpreting), ctx, asked, null);
-  if (!told.ok && told.code === "not_a_session") throw new TypeError("interpretation: nothing was to be left out");
-  return told as Exclude<typeof told, { readonly code: "not_a_session" }>;
-};
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export const contentRun = (state: State, ctx: CallContext, asked: Reading) =>
-  contentTold(state, ctx, asked, keptFrom(state.given.text, ctx)(asked.document));
+export const contentRead: typeof C.contentRead = (interpreting, ctx, asked) =>
+  contentTold(State.of(interpreting), ctx, asked);
+export function contentRun(state: State, ctx: CallContext, asked: Reading) {
+  const told = contentTold(state, ctx, asked);
+  return told.ok && told.value.membersOnly && told.value.items.length === 0 ? refuse("not_a_session") : told;
+}
 
 // ---- which documents name something ----
 
@@ -171,6 +165,7 @@ function namingOf(
   at: Place,
   n: number,
   isKept: ReturnType<ReturnType<typeof keptAt>>,
+  isThingKept: ReturnType<typeof thingsKept> | null,
 ): C.DocumentNaming | "kept" | null {
   const document = at.document as C.DocumentNaming["document"];
   const text = textStands(state, ctx, document);
@@ -188,7 +183,7 @@ function namingOf(
   if (!text.ok || foundHeld(state, document) === null) return null;
   for (const { thing } of thingsHeld(state, document, n)) {
     const { kind, key, label, machineRead, places } = thing;
-    if (isKept !== null && (places.length === 0 || places.some(isKept))) return "kept";
+    if (isThingKept?.(thing)) return "kept";
     const [place = null] = places;
     const named = { kind, key, label, machineRead };
     const resolved = isResolved(state, at, thing);
@@ -229,24 +224,25 @@ export function namingRun(
   const [rarest = "", ...others] = finds;
   const items: C.DocumentNaming[] = [];
   const keptIn = keptAt(state, ctx);
-  /** The first that may be told, of those that hold every word. */
-  const told = (at: Place, numbers: readonly number[]): C.DocumentNaming | null => {
+  /** The first that may be told, of those that hold every word; `kept` where there are such, each kept from the call. */
+  const told = (at: Place, numbers: readonly number[]): C.DocumentNaming | "kept" | null => {
     const isKept = keptIn(at.document);
+    const isThingKept = isKept === null ? null : thingsKept(state, ctx, at.document, isKept);
     for (const n of numbers) {
-      const one = namingOf(state, ctx, at, n, isKept);
+      const one = namingOf(state, ctx, at, n, isKept, isThingKept);
       if (one !== "kept") return one;
     }
-    return null;
+    return numbers.length === 0 ? null : "kept";
   };
   let passed = 0;
   for (const at of rowsAfter(state, rarest, placeOf(from.value))) {
     const numbers = holding(state, others, at);
     if (numbers === undefined) continue;
     const one = told(at, numbers);
-    if (one !== null) items.push(one);
-    // What the call may not see is passed over uncounted, so that it never makes a search stop short.
+    if (one !== null && one !== "kept") items.push(one);
+    // What the call may not see, or is kept from it, is passed over uncounted, so that it never makes a search stop short.
     // canon:m3nb22 — A count is a disclosure
-    else if (seesDocument(state, ctx, at.document as Id<string>)) passed += 1;
+    else if (one === null && seesDocument(state, ctx, at.document as Id<string>)) passed += 1;
     if (items.length === most || passed === PASSED_MAX)
       return accept({ items, next: positionAt(state, list, placeText(at)) });
   }

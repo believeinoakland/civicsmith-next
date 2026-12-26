@@ -336,6 +336,12 @@ export const standsBy = (state: DatasetsState, declaration: number): readonly (s
     .map(({ said }) => json<StandingHeld | null>(said)?.passage.document ?? null)
     .toReversed();
 
+/** The passage whose words say how settled a declaration's data is, as the call is told it; `null` where none do. */
+export function standingPassage(state: DatasetsState, ctx: CallContext, declaration: number): CitedPassage | null {
+  const said = toldTo(state, ctx, declaration).get("standing")?.said ?? null;
+  return said === null ? null : (said as unknown as StandingHeld).passage;
+}
+
 /** The date a member gave the source of a declaration, or `null`: seen by whoever sees the declaration. */
 export function givenDate(state: DatasetsState, declaration: number): SourceDate["date"] | null {
   const last = lastOf(heldOn(state, declaration), () => false).get("source_date");

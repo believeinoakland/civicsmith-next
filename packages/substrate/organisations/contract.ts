@@ -295,8 +295,9 @@ export type RosterEntry = {
 export type TableKey = Sha256Hex;
 
 /** Why a source did not read a roster table it holds for the units: its vintage does not settle whether it is valid
- *  on the date. */
-export type RosterNotReadCode = "vintage_undetermined";
+ *  on the date; or it lies in a text that only members may read, and the call is no member's. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type RosterNotReadCode = "vintage_undetermined" | "members_only";
 
 /** One roster's answer: the table it is read from (by its key), its entries, whether more were held, and the level
  *  searched; or, for a table the source holds for the units and did not read, `notRead` with why, and no entries. */

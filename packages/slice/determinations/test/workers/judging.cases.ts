@@ -1,6 +1,6 @@
 // What a member may determine and what is refused; a determination in another's place; and a look at one again.
 import assert from "node:assert/strict";
-import { expungeDocument } from "@civicsmith/intake-withholding";
+import { expungeDocument, openToTeam } from "@civicsmith/intake-withholding";
 import { RECORD_PACKAGE, readBundle } from "@civicsmith/kernel-record";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
@@ -257,6 +257,11 @@ export const Cases = casesObject({
     // What a member noted on a row of a kept text is in the page alone, and in nothing that a search reads; and so is it
     // once a text that was free comes to be kept.
     const free = await norm(w, "LP 402");
+    // Another member, who doesn't see it, brings in the same bytes, which are then held as two documents.
+    await limit(w, free.document, [TIPS]);
+    const { document: twin } = await bring(w, "LP 402: a lease is put to a vote.", {}, "bo");
+    await w.done("ann", openToTeam, { documents: [free.document], reason: "It is public now." } as never);
+    assert.notEqual(twin, free.document);
     const { act: itsAct, norms: rowed } = await stating(w, {
       ...of,
       norms: [
@@ -278,7 +283,8 @@ export const Cases = casesObject({
     assert.deepEqual([await searched(assistant), await onPage(assistant)], [[false, true], ["On the policy."]]);
     await w.settle();
     assert.deepEqual(await searched("ann"), [false, true]);
-    await norm(w, "Harbour Code 3", undefined, null, null, "standard", [free.document]);
+    // The code is declared from the other document of the same bytes.
+    await norm(w, "Harbour Code 3", undefined, null, null, "standard", [twin]);
     await w.settle();
     assert.deepEqual(
       [await searched(assistant), await searched("ann")],
@@ -288,6 +294,7 @@ export const Cases = casesObject({
       ],
     );
     assert.deepEqual(await onPage("ann"), ["On the code.", "On the policy."]);
+    assert.deepEqual([await onPage(assistant), (await held(w, notes, assistant)).withheld], [[undefined], true]);
 
     // Why it is to be looked at again is told where what moved is: that it binds the office no more, or was put back.
     const standing = async (who: Who) => (await held(w, determination, who)).standing;

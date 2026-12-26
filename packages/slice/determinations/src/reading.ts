@@ -108,7 +108,9 @@ function normShown(
   const then = thenShown(showing, kept, one);
   const seen = one.rows.flatMap((row, at) => {
     const read = rowShown(showing, row, then?.binds?.answer ?? null);
-    const note = writtenIn(showing.eyes, kept.act, noteSlot(one.place, at));
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    const isKept = row.noted && showing.eyes.isNoteKept(row);
+    const note = isKept ? showing.leaveOut() : writtenIn(showing.eyes, kept.act, noteSlot(one.place, at));
     return read === null ? [] : [{ row, read: { ...read, note } }];
   });
   return [
