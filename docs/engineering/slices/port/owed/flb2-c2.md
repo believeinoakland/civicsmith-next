@@ -22,4 +22,5 @@ Item [882](../../../../harvest/rulings/882.md), by its design, [`882-correction-
 - `substrate/norms` `KindRegistration` -> none: `textKeptInTeam` may answer `null`, where nobody knows. `substrate/standards`, the one layer that gives such a test, answers it here where the access isn't recorded; the others give none.
 - `substrate/norms` `DeclarationGiven`, `Norm`, `takeUpInNorms` -> none: a field more, and a refusal that `substrate/norm-binding` passes on here.
 - `substrate/norms` `keptTexts` -> none: it answers in the same form, and is worked out at each asking.
+- `substrate/norms` `AdoptionJudged`, `CoreRelationSet`, `DetailValidators`, `InForceReason`, `KnownThrough`, `LayerRegistration`, `NamedDetail`, `namesOfNorms`, `normDocuments`, `NormHeld`, `NormName`, `normsChangedAfter`, `openNorms`, `overridesAt`, `PassageStanding`, `ProvisionForce`, `recordForce`, `Relation`, `relationsOf`, `RelationWrite`, `releaseNorm`, `RestrictionRefused`, `SourceMatch`, `startNorms`, `Target`, `versionInForce` -> none: its comment alone.
 - `substrate/norm-binding` `acceptNormsProposal` -> none: a refusal more, with its words, and `ui/subjects` gives `corrects` here.
