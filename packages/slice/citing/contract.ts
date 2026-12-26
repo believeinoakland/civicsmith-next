@@ -1154,12 +1154,16 @@ export type OfficeFound = {
  *  entity may be the office of a finding: an office, or a body that nobody has said is outside government. `bearsThere`
  *  answers at once whether the record holds, from the passage a leg names, a rule's words, a duty or an act of an office
  *  that the call may see, and `null` where that can't be told; `found`, what is held of a leg's target, asked only of one
- *  that is, or may be, such a leg, and never of a question. */
+ *  that is, or may be, such a leg, and never of a question; and `mayBind`, at once, whether what a leg rests on is a
+ *  rule that binds the office named on the day of the call, or of which that is undetermined, or an occurrence of a duty
+ *  that it owes, itself or by who acts for it: never a benchmark, nor a passage. */
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
 export type OfficeFinder = {
   readonly isOffice: (ctx: CallContext, entity: EntityId) => boolean;
   readonly bearsThere: (ctx: CallContext, target: Extract<LegTarget, { readonly kind: "content" }>) => boolean | null;
   readonly found: (ctx: CallContext, target: LegTarget) => Promise<OfficeFound>;
+  readonly mayBind: (ctx: CallContext, target: LegTarget, office: EntityId) => boolean;
 };
 /** A finder of offices is already registered. */
 export type OfficeFinderRegistered = "office_finder_registered";
@@ -1194,12 +1198,18 @@ export const againstOffice: Op<
 /** What is named as the office is neither an office nor a body that may be a public one (`OfficeFinder.isOffice`); until
  *  there is a finder, an office alone is one. */
 export type NotAnOffice = "not_an_office";
+/** A yes names no leg for what the office had to do, though a leg of the version that the caller sees, which a fact tells,
+ *  is on a rule that binds that office or may, or on a duty it owes (`OfficeFinder.mayBind`): a finding published so would
+ *  say that none is cited. The member names it, or concludes on a version without it. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+export type OfficeDutyUnnamed = "office_duty_unnamed";
 /** Why an answer on an office is not taken: none is given where one is asked for; it isn't of its form, facts telling
  *  the `part` at fault, with the `size` and `bound` of a text too long; a leg named, which a fact tells, is none of the
- *  version's that the caller sees; or the office is none. A member may answer where nothing is asked, and may name an
+ *  version's that the caller sees; the office is none; or a rule or duty that is cited isn't named. A member may answer where nothing is asked, and may name an
  *  office that wasn't found. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-export type OfficeAnswerRefused = OfficeAnswerMissing | OfficeAnswerMalformed | LegUnknown | NotAnOffice;
+export type OfficeAnswerRefused =
+  OfficeAnswerMissing | OfficeAnswerMalformed | LegUnknown | NotAnOffice | OfficeDutyUnnamed;
 /** Takes the handle, the call's context, a question, a version of it and what the member answered, `null` for nothing,
  *  and returns the answer as it is to be kept, with what each leg it names rests on; or refuses. It waits for nothing.
  *  It is for `slice/project-stances`, which keeps the answer with a project's conclusion. */

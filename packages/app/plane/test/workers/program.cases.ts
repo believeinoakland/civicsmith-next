@@ -621,6 +621,21 @@ export const Cases = casesObject({
       const [approved, filed] = ["The Board approved the lease for $240,000.", "Harbor Freight asked for the lease."];
       await matched({ event: voted.id });
       const { offices: owing, legs, whole } = await asked(due, "first");
+      // A yes that names no rule is asked about again where a leg is on a duty that the office owes, or on a law of which
+      // nobody has recorded whether it binds the office.
+      // canon:nh6ewp — The published form of an obligation-against-act finding
+      const unnamed = async (question: string, version: string, office: string) => {
+        const { seen, legs } = await legKeys(question);
+        const against = { against: true, office, duty: [], did: legs.slice(0, 1), cause: null, effect: null };
+        const args = {
+          ...{ question, seen, version, falsifier: { none: true }, drafted: null },
+          againstOffice: { ...against, action: "Put it to a vote." },
+        };
+        const said = await told(await post({ op: "conclude_question", args, password: PASSWORD }, { cookie: fay }));
+        return (said as { readonly code?: string }).code;
+      };
+      assert.equal(await unnamed(due, "first", council), "office_duty_unnamed");
+      assert.equal(await unnamed(its, "second", board), "office_duty_unnamed");
       assert.deepEqual([owing, whole], [[council], true]);
       assert.deepEqual(legs, [[[rule], [approved], [filed, "$250,000", "$240,000"]]]);
       const [repeated, takenBack] = [await states("$240,000", { fact: price }), await states("$1", { passage: at(0) })];
@@ -628,6 +643,22 @@ export const Cases = casesObject({
       await does("withdraw_money_fact", { fact: takenBack, reason: "It was misread." });
       const paid = await asked(due, "second");
       assert.deepEqual([paid.legs, paid.whole], [[[[rule], [approved], [filed, "$250,000", "$240,000"]]], true]);
+
+      // A policy that an office issued under an id since corrected still binds it, by either id.
+      // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+      const former = await office("The Harbor Board");
+      const { id: policy } = await does<{ id: string }>("declare_norm", {
+        ...{ citation: "Board Policy 4", kind: "policy", issuer: { entity: former }, basis: null, supersedes: null },
+        held: { state: "text", text: [at(1)] },
+        copy: { declared: "official", saysOfItself: [], currentThrough: null },
+        period: { start: { stated: false }, end: { stated: false } },
+        ...{ reason: "The Board's own.", inquiry: null, restrictedTo: null, detail: null },
+      });
+      const own = await ask("Did the Board follow its policy?");
+      await cite(own, { target: { kind: "standard", norm: policy, portion: null } });
+      await asked(own, "first");
+      await does("correct_office", { office: former, to: board });
+      for (const id of [former, board]) assert.equal(await unnamed(own, "first", id), "office_duty_unnamed");
     },
 
   // canon:yjtmcf — Watch mark

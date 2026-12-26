@@ -6,7 +6,7 @@ import { type HeldLeg, heldQuestion } from "@civicsmith/slice-question-keeping";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { named, State, seenIn } from "./state.ts";
+import { named, refuseLeg, State, seenIn } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 import { legsOf, versionNamed } from "./versions.ts";
 
@@ -103,7 +103,13 @@ export function answerJudged(state: State, ctx: CallContext, legs: readonly Held
     if (!leg.ok) return refuse(leg.code, { facts: [{ name: "leg", value: key }] as readonly RefusalFact[] });
     restsOn.push(leg.value.target);
   }
-  return isOffice(state, ctx, office) ? accept({ answer, restsOn }) : refuse("not_an_office");
+  if (!isOffice(state, ctx, office)) return refuse("not_an_office");
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  const unnamed =
+    duty.length > 0
+      ? undefined
+      : seenIn(state, ctx, legs).find(({ target }) => state.offices?.mayBind(ctx, target, office) === true);
+  return unnamed === undefined ? accept({ answer, restsOn }) : refuseLeg(state, ctx, "office_duty_unnamed", unnamed);
 }
 /** Whether an entity may be the office of a finding: by the finder, and by its kind alone until there is one. */
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one

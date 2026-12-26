@@ -265,12 +265,14 @@ export const Cases = casesObject({
     assert.equal(await refused(null), "office_answer_missing", "what can't be told is asked all the same");
 
     let did: boolean | null = false;
+    let mayBind = false;
     const act = [{ passage: { document, extent: paragraph(1) }, words: "Harbor Freight sent one invoice." }] as never;
     const found = { offices: [office], rule: [], act, bears: [], whole: true } as never;
     const finder = {
       isOffice: (_: unknown, id: string) => id === office,
       bearsThere: () => did,
       found: async () => found,
+      mayBind: () => mayBind,
     };
     assert.ok(registerOfficeFinder(w.citing, finder).ok);
     assert.equal(registerOfficeFinder(w.citing, finder).ok, false);
@@ -288,6 +290,11 @@ export const Cases = casesObject({
     assert.equal(await refused({ ...yes, office: firm }), "not_an_office");
     assert.equal(await refused({ ...yes, duty: ["none"] }), "leg_unknown, leg none");
     assert.match(await refused({ ...yes, action: "a".repeat(2001) }), /^office_answer_malformed/);
+    // A yes that names no rule is asked about again where a leg is on one that binds the office or may.
+    // canon:nh6ewp — The published form of an obligation-against-act finding
+    mayBind = true;
+    assert.equal(await refused(yes), `office_duty_unnamed, leg ${leg}`);
+    mayBind = false;
     const given = { ...(await concluding(w, question, "One")), againstOffice: yes as never };
 
     // A finding that rests on another question's conclusion is asked as that one's own legs are, and told what they are;
