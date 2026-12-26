@@ -29,6 +29,7 @@ import {
   opens,
   option,
   phase,
+  read,
   reads,
   reviews,
   scenarioRead,
@@ -262,6 +263,12 @@ export const Cases = casesObject({
       assert.equal((await come("bo")).length, 1);
       w.here.projects.get(TIPS)?.joined.delete("bo");
       assert.deepEqual(await come("bo"), []);
+      // Back in the project, they are reminded of nothing that ended as they left it.
+      w.here.projects.get(TIPS)?.joined.add("bo");
+      assert.equal((await come("bo")).length, 1);
+      authorityOf(w).back.set("bo", at(w.clock.now()));
+      assert.deepEqual(await come("bo"), []);
+      assert.equal((await read(w, plan.plan, made.option, "bo")).dates[0]?.reminder, null);
     },
 
   // canon:fvhdxe — When a member leaves a team or a project, the owners are told once which dated items routed to-dos to them
@@ -312,6 +319,12 @@ export const Cases = casesObject({
         milestones,
         ["plan_days_of_one_who_left", "dee", "administrators", "plan"],
       ]);
+      // One who came back and left the team again is told of anew.
+      const key = async () => (await only(w, "plan_member_left", "ann")).at(-1)?.id;
+      authorityOf(w).departed.set("dee", at(w.clock.now()));
+      const before = await key();
+      authorityOf(w).departed.set("dee", at(w.clock.now() + DAY));
+      assert.notEqual(await key(), before);
       assert.deepEqual([await left("bo"), await left("cy")], [[], []]);
       await takes(w, plan.plan, { scenario, phase: "ask" }, "ann");
       await takes(w, free.plan, { reviews: true }, "ann");

@@ -530,7 +530,7 @@ export const ITEMS = {
     name: "What was with somebody who left",
     says: {
       plan_days_of_one_who_left:
-        "{member} was to be told of days set in the plans named here, and takes no part here now. Days still to come: {days}. Take them up, or ask somebody to.",
+        "{member} was to be told of days set in the plans named here, and takes no part here now. Days not dealt with yet: {days}. Take them up, or ask somebody to.",
       milestones_of_one_who_left:
         "{member} had asked to be reminded of milestones named here, and takes no part here now. Milestones: {milestones}. Ask to be reminded yourself if somebody should be.",
     },

@@ -148,6 +148,13 @@ export const Cases = casesObject({
       await deeds.takenBack(w, action, reply);
       assert.deepEqual(await marks(w, plan.plan), [["next_routes", NEXT, denied]]);
       assert.deepEqual((await told(null, 5)).items.length, 1);
+      // A later reply's routes end those of the one before, which marked the plan all the same.
+      const again = await replied(w, action, { decided: DENIED });
+      assert.deepEqual(await marks(w, plan.plan), [["next_routes", NEXT, again]]);
+      assert.deepEqual(
+        (await told(null, 5)).items.flatMap((its) => (its.plan === plan.plan ? [its.reply] : [])),
+        [again, denied],
+      );
     },
 
   // canon:dswz3g — Each recorded response sets off a re-examination of every action with the same or a linked project as its focus

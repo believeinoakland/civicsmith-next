@@ -30,6 +30,7 @@ function phaseShown(door: Door, held: ScenarioHeld, stood: PhaseStood, withheld:
       checkpoint === null
         ? null
         : {
+            afterDays: checkpoint.afterDays,
             condition: writtenAt(rows, eyes, checkpoint.condition),
             day: due,
             with: toldOf(door, checkpointClaim(rows, held, stood)).with,

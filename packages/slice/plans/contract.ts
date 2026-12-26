@@ -112,12 +112,14 @@ import type {
   ContributeReader,
   CounselMatterReader,
   JoinedReader,
+  JoinedSinceReader,
   KindOfWork,
   NotASession,
   PositionCode,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { LastDepartureReader } from "@civicsmith/kernel-members";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
@@ -195,6 +197,7 @@ import type {
   ObligationUnknown,
   OccurrenceState,
   OccurrenceUnknown,
+  OccurrenceUnread,
 } from "@civicsmith/substrate-obligations";
 import type { EventUnknown, Time } from "@civicsmith/substrate-time";
 import {
@@ -331,8 +334,10 @@ export type PlansStart = {
   readonly contribute: ContributeReader;
   readonly counselMatter: CounselMatterReader;
   readonly joined: JoinedReader;
+  readonly joinedSince: JoinedSinceReader;
   readonly owners: ProjectReader;
   readonly activeMember: ActiveMemberReader;
+  readonly lastDeparture: LastDepartureReader;
   readonly short: ShortReader;
   readonly demandKinds: DemandKindReader;
   readonly zone: () => string | null;
@@ -835,9 +840,9 @@ export const decideOptions: Op<
 /** Takes an option's date, and the day the caller asks to be reminded of it, or `null` for none, in place of any
  *  they had; it answers a reminder that came too. A reminder is the member's own request and comes as they asked,
  *  though the option was decided otherwise since or the plan was closed: they take it off here, whatever became of
- *  either. It ends once they see the plan no longer. Once the date stands on the action's clock its reminder is
- *  kept, answered and taken off there, one asked for here before moving with it (`PlansConsumer`). It needs no
- *  capability, and is told to nobody. On the ground of the caller's own settings. */
+ *  either. It ends as they leave the plan's project, though they are back before anybody looked, and is told to nobody
+ *  who doesn't see the plan. Once the date stands on the action's clock its reminder is kept, answered and taken off
+ *  there, one asked for here before moving with it (`PlansConsumer`). It needs no capability, and is told to nobody. On the ground of the caller's own settings. */
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 // canon:xenz0n — One date gives one reminder
 // canon:n6t54g — A reminder is a record of a member's request, never part of the action's document
@@ -984,6 +989,7 @@ export const layOutScenario: Op<
   | MatterUnknown
   | ObligationUnknown
   | OccurrenceUnknown
+  | OccurrenceUnread
   | TooMany,
   "authored"
 > = layOutScenarioImpl;
@@ -1024,8 +1030,8 @@ export const judgeCheckpoint: Op<
 > = judgeCheckpointImpl;
 /** A scenario as it is read: each phase with what its start hangs on, `null` where that is something the call may
  *  not see; whether that holds, `undetermined` where it can't be told or is withheld, worked out at each read; the
- *  day it started; its checkpoint's day and the judgment that counts, or `null`; whether it is set aside, with why;
- *  and whether anything of it is withheld. */
+ *  day it started; its checkpoint, so many days later, with its day and the judgment that counts, or `null`; whether it
+ *  is set aside, with why; and whether anything of it is withheld. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type ScenarioShown = {
   readonly scenario: ScenarioId;
@@ -1038,6 +1044,7 @@ export type ScenarioShown = {
     readonly started: boolean | "undetermined";
     readonly on: string | null;
     readonly checkpoint: {
+      readonly afterDays: number;
       readonly condition: Written;
       readonly day: string | null;
       readonly with: Actor | null;
@@ -1060,8 +1067,9 @@ export type ScenarioShown = {
  *  matters no longer live, or, while it addresses somebody, only suspected ones; it lobbies for a norm since
  *  superseded; a judgment leads nowhere; or a scenario that addresses somebody has no phase answering a hostile
  *  response. `undetermined` says that it can't be told: so read the checks over an option's matters wherever the plan
- *  withholds anything from the call, since one it may not see may read otherwise. One that lobbies for no existing
- *  requirement is refused as it is written, and so is never among these. */
+ *  withholds anything from the call, since one it may not see may read otherwise. Nothing is pointed out of a closed plan, a
+ *  scenario set aside, or an option declined or done; and one that lobbies for no existing requirement is refused as it
+ *  is written. */
 // canon:7px9v2 — Details of the action plan from its draft design: dispositions, one active plan per focus, two kinds of time, branches, flags
 // canon:dj0mga — Every plan is checked for a branch that answers a hostile response
 // canon:ewyefm — The gate is at the outward act, and a plan's premises not yet established are shown as hunch debt
@@ -1439,8 +1447,8 @@ export const plansReached: (
 ) => readonly PlanId[] = plansReachedImpl;
 /** Takes the handle, the call's context, a position (or `null`) and a limit, and returns each reply that marked an
  *  open plan, once for each plan, with when, the newest first: while the reply stands, and the call is given at
- *  least one of its marks (rule: how a mark stands), or would be had it not been settled since. After a position that it
- *  never gave there is nothing. */
+ *  least one of its marks (rule: how a mark stands), or would be had it not been settled, or ended by a later reply,
+ *  since. After a position that it never gave there is nothing. */
 export const repliesThatMarked: (
   plans: Plans,
   ctx: CallContext,
@@ -1472,7 +1480,9 @@ export type AdoptedFrom = {
 };
 /** Takes the handle, an open transaction of the package above, which it joins, the context of a member's own act, a
  *  plan, what the option states and what it was adopted from; and writes it, undecided, as `writeOption` writes a
- *  new one, keeping the proposal's text beside it from then on; or refuses. It waits for nothing. */
+ *  new one, keeping the proposal's text beside it from then on; or refuses. It waits for nothing, so how well its
+ *  matters are borne out is noted by the consumer: whoever adopts arms the scheduler (`arm`) once that has landed, lest
+ *  a change before the next firing go unmarked. */
 // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
 export const adoptInto: (
   plans: Plans,
@@ -1549,7 +1559,7 @@ export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_on
  *  (`remindMeOfOption`). One date is one item: one that has moved to the action's clock (`PlansConsumer`) is
  *  `slice/action-dates`' to tell, and one still to move is not shown where the member has one on that entry.
  *
- *  A Status to a project's owners, once for each member who left it, or the team, and to whom a day of its plans,
+ *  A Status to a project's owners, once each time a member left it, or the team, and to whom a day of its plans,
  *  not ended yet, would still go had they stayed, or who had asked to be reminded of its milestones (`remindersLeft`
  *  of `slice/project-journal`), a project with no plan too. Who left is read in the owner's own call, from
  *  `projectHistory` and `participants` of `kernel/authority` and from who is active. For a plan of no project it

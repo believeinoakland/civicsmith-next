@@ -25,7 +25,7 @@ import {
   remindMeOfOption,
   takeUpItem,
 } from "./declare.ts";
-import { certainDay, dateNow, dateOf } from "./option-dates.ts";
+import { certainDay, dateNow, dateOf, reminderStands } from "./option-dates.ts";
 import { type Door, doorOf, inSession } from "./sight.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
 import { ACT, PLAN, REMINDER } from "./tables.ts";
@@ -145,7 +145,7 @@ function* reminded(state: State, ctx: CallContext, after: number): Generator<Pla
     const door = doorOf(state, ctx, row.plan);
     const option = door?.reads === "sees" ? door.rows.option(String(row.option)) : null;
     const held = door && option && dateOf(door.rows, option, String(row.date));
-    if (door === null || option === null || !held) continue;
+    if (door === null || option === null || !held || !reminderStands(door.rows, row)) continue;
     const { due, clock } = dateNow(door, option, held.date);
     if (clock !== null && clock.reminder !== null) continue;
     const day = String(row.on_day);
@@ -173,12 +173,12 @@ function* reminded(state: State, ctx: CallContext, after: number): Generator<Pla
 
 // ---- a member who left ----
 
-/** Who left a project, or the team, and when, `null` where nothing tells it: one deactivated keeps their part in it. */
+/** Who left a project, or the team, and when, `null` where nothing tells it. */
 type Leaver = { readonly member: Actor; readonly at: Instant | null };
 /** Who left a project, as its owner reads it: one who was removed, or left as an owner, and takes no part in it since;
- *  and one who takes part in it and is no longer of the team. */
+ *  and one who takes part in it, as one deactivated goes on to, and is no longer of the team. */
 async function leftProject(state: State, ctx: CallContext, project: ProjectId): Promise<readonly Leaver[]> {
-  const { ops, joined, activeMember } = state.given;
+  const { ops, joined, activeMember, lastDeparture } = state.given;
   const [history, parts] = await Promise.all([
     call(ops, ctx, projectHistory, { project }),
     call(ops, ctx, participants, { project }),
@@ -191,7 +191,7 @@ async function leftProject(state: State, ctx: CallContext, project: ProjectId): 
   const still = new Set((parts.ok ? parts.value : []).filter((one) => one.joined).map(({ member }) => member));
   for (const member of still)
     if (activeMember(member)) left.delete(member);
-    else left.set(member, null);
+    else left.set(member, lastDeparture(member));
   return [...left].filter(([member]) => !joined(project, member)).map(([member, at]) => ({ member, at }));
 }
 
@@ -252,7 +252,7 @@ function leftItem({ member, at, project, days, milestones }: Leaving): Item<C.Pl
       ...plans.map(({ kind, id }) => ({ op: takeUpItem, on: { kind, id } })),
       ...(milestones.length > 0 && projectRef !== null ? [{ op: remindMeOfMilestone, on: projectRef }] : []),
     ],
-    // Of one who left the team nothing tells an owner when: the code says that they left, and no more.
+    // Where nothing tells when, the code says that they left, and no more.
     raised: at === null ? { at, why: main } : { at },
     deadline: null,
     addressed: project === null ? [{ to: "administrators" }] : [{ to: "owners", project: project.id }],
@@ -263,7 +263,7 @@ function leftItem({ member, at, project, days, milestones }: Leaving): Item<C.Pl
 // canon:fvhdxe — When a member leaves a team or a project, the owners are told once which dated items routed to-dos to them
 async function everyLeaving(state: State, ctx: CallContext): Promise<readonly Leaving[]> {
   if (!inSession(ctx)) return [];
-  const { ops, journal, activeMember } = state.given;
+  const { ops, journal, activeMember, lastDeparture } = state.given;
   const own = await call(ops, ctx, ownProjects, {});
   const owned = (own.ok ? own.value : []).filter(({ position }) => position === "owner");
   const ofProjects = await Promise.all(
@@ -280,7 +280,7 @@ async function everyLeaving(state: State, ctx: CallContext): Promise<readonly Le
   const teams = ctx.sight.administers ? await daysIn(plansOf(state, ctx, null)) : [];
   const gone = [...new Set(teams.flatMap(({ day }) => day.first))].filter((member) => !activeMember(member));
   const ofTeam = gone.map((member) => ({
-    ...{ member, at: null, project: null, milestones: [] },
+    ...{ member, at: lastDeparture(member), project: null, milestones: [] },
     days: teams.filter(({ door, day }) => wouldGoTo(door, day, member)),
   }));
   return [...ofProjects.flat(), ...ofTeam].filter(({ days, milestones }) => days.length + milestones.length > 0);

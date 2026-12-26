@@ -2374,6 +2374,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...{ stances, journal, actions, dates, escalations, filings, inquiries, watches },
       ...{ obligations, norms, time, calendar },
       holds: litigation,
+      lastDeparture: lastDepartureReader(members),
       determinations: determining,
       profiles: jurisdiction,
       short: shortReader({ reading, stances, publication, importing }),

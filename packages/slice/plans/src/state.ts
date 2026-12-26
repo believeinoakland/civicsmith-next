@@ -13,7 +13,7 @@
 // | an item of preparation: wanted, done, dropped, each to any | `PREPARATION_STANDS`, below |
 // | a mark: stands, settled, gone with its reply | `marksStanding` of `sight.ts`; what settles it, `SETTLED_BY` below |
 // | a reply gone through; the daily round | the head of `consumer.ts` |
-// | a reminder: set, answered, moved to the action's clock, ended | the row of `reminder`, by `remindOf`, `moveReminders` and `dropReminder` of `option-dates.ts` |
+// | a reminder: set, answered, moved to the action's clock, ended | the row of `reminder`, by `remindOf`, `moveReminders`, `dropReminder` and `reminderStands` of `option-dates.ts` |
 // | words: written, expunged | `words.ts` |
 //
 // | Fact | The one place that answers it |

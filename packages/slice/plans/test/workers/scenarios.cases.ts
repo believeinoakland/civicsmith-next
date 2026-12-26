@@ -63,7 +63,13 @@ async function chosen(w: World, plan: string, serves: readonly string[], states:
   return made.option;
 }
 /** A duty of an office, set running on a day and due on another. */
-async function duty(w: World, obligor: string, set: string, due: string): Promise<string> {
+async function duty(
+  w: World,
+  obligor: string,
+  set: string,
+  due: string,
+  trigger: unknown = { kind: "date", date: on(set) },
+): Promise<string> {
   const none = { obligee: null, actingFor: null, commitsTo: null, enforcer: null, matter: null, delegation: null };
   const { obligation } = await w.done("ann", declareObligation, {
     clause: "By the tenth.",
@@ -80,9 +86,9 @@ async function duty(w: World, obligor: string, set: string, due: string): Promis
       },
       performance: { act: "answer us", moneyFacts: [], reaches: [] },
       source: { kind: "dependency", why: "The council meets after it." },
-      ...{ trigger: { kind: "date", date: on(set) }, due: { basis: "window", date: on(due) } },
+      ...{ trigger, due: { basis: "window", date: on(due) } },
     },
-  });
+  } as never);
   return obligation;
 }
 
@@ -162,6 +168,7 @@ export const Cases = casesObject({
 
       const set = await w.done("bo", setScenarioAside, aside(plan.plan, scenario, true));
       assert.deepEqual([set.scenario.aside?.by, judged(set.scenario)], ["bo", { ask: [null, null] }]);
+      assert.equal(set.scenario.phases.find(({ key }) => key === "ask")?.checkpoint?.afterDays, 10);
       assert.equal(await refusal("ask", "Again."), "checkpoint_not_due");
       assert.equal(await w.refused("bo", setScenarioAside, aside(plan.plan, scenario, true)), "aside_not_so");
       const back = await w.done("ann", setScenarioAside, aside(plan.plan, scenario, false));
@@ -352,6 +359,9 @@ export const Cases = casesObject({
       ]);
       const key = `OCC-${"0".repeat(32)}`;
       assert.deepEqual(await refusal([{ ...ask, starts: owed(obligation, key) }]), ["occurrence_unknown", "ask", key]);
+      // Of a duty whose source can't be read it can't be said that it is none of its own.
+      const unread = await duty(w, one.office, "2027-01-02", "2027-01-10", { kind: "source", source: "never_filled" });
+      assert.deepEqual(await refusal([{ ...ask, starts: owed(unread, key) }]), ["occurrence_unread", "ask", key]);
       assert.deepEqual(await refusal([{ ...ask, options: [open.option] }]), ["phase_option_not_chosen", "ask"]);
       assert.deepEqual(await refusal([ask], "SCEN-2026-zzzzzzzzzzzzzzzz"), ["scenario_unknown"]);
 

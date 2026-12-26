@@ -8,13 +8,24 @@ import {
   projectHistory,
   projectMarks,
 } from "@civicsmith/kernel-authority";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, provideOp } from "@civicsmith/kernel-ops";
 import type { ActionId } from "@civicsmith/slice-action";
 import { registerPlanReader } from "@civicsmith/slice-watches";
 import { ENTITIES_PACKAGE, registerEntityRows } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { type ArgsOf, actor, world as begin, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
+import {
+  type ArgsOf,
+  actor,
+  at,
+  world as begin,
+  START,
+  starter,
+  TIPS,
+  value,
+  type Who,
+  type World,
+} from "@civicsmith/world";
 import { inquiriesOf } from "@civicsmith/world/slice-inquiry";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
@@ -79,8 +90,11 @@ export const plansOf = starter("slice-plans", (w: World) => {
       contribute: authority.contribute,
       counselMatter: authority.counselMatter,
       joined: authority.joined,
+      joinedSince: (project, member) =>
+        authority.joined(project, member) ? (authorityOf(w).back.get(member) ?? at(START)) : null,
       owners: authority.owners,
       activeMember: authority.activeMember,
+      lastDeparture: (member) => authorityOf(w).departed.get(member) ?? null,
       short: async () => false,
       demandKinds: w.demandKinds,
       zone: () => "America/Los_Angeles",
@@ -94,10 +108,12 @@ export const plansOf = starter("slice-plans", (w: World) => {
 });
 
 /** Authority's own reads of a project, of who took part in it and of the caller. These stand in for them, since the
- *  world starts no authority: a test says who left in `left`. */
+ *  world starts no authority: a test says who left a project in `left`, since when who came back is in theirs in `back`,
+ *  and when a member last left the team in `departed`. */
 export const authorityOf = starter("the reads of authority", (w: World) => {
   const { ops } = w.holds(AUTHORITY_PACKAGE);
   const left = new Map<string, readonly ProjectHistoryEntry[]>();
+  const [back, departed] = [new Map<string, Instant>(), new Map<string, Instant>()];
   const of = (project: string) => w.here.projects.get(project);
   const told = <T>(answer: T) => ({ ok: true as const, value: answer });
   const marks = { counselMatter: false, kinds: ["fixing"] as const, stake: null, history: [] };
@@ -130,7 +146,7 @@ export const authorityOf = starter("the reads of authority", (w: World) => {
       ) as never,
     );
   value(provideOp(ops, ownProjects, projects, null, null));
-  return { left };
+  return { left, back, departed };
 });
 export function world(state: DurableObjectState, env: CasesEnv): World {
   const forgetters = [...STANDING_ACTS_FAMILY_FORGETTERS, ...FOLLOWING_FAMILY_FORGETTERS];

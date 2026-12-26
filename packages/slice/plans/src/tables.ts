@@ -200,13 +200,15 @@ export const PROMISES_MET = table(
   ],
   STAYS,
 );
-/** The day a member asked to be reminded of an option's date. Theirs alone, and no act on the plan. */
+/** The day a member asked to be reminded of an option's date. Theirs alone, and no act on the plan. `joined_since` is
+ *  since when they had then been in the plan's project without a break, `null` for one who takes no part in it and for a
+ *  plan of none. */
 // canon:n6t54g — A reminder is a record of a member's request, never part of the action's document
 export const REMINDER = table(
   "reminder",
   ["option", "date", "member"],
   (t) => [
-    sql`CREATE TABLE ${t} (option TEXT NOT NULL, date TEXT NOT NULL, member TEXT NOT NULL, plan TEXT NOT NULL, on_day TEXT NOT NULL, asked_at TEXT NOT NULL, PRIMARY KEY (option, date, member))`,
+    sql`CREATE TABLE ${t} (option TEXT NOT NULL, date TEXT NOT NULL, member TEXT NOT NULL, plan TEXT NOT NULL, on_day TEXT NOT NULL, joined_since TEXT, PRIMARY KEY (option, date, member))`,
     sql`CREATE INDEX ${t}_by_member ON ${t} (member, on_day)`,
   ],
   STAYS,

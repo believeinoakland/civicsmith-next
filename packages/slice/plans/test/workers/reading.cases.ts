@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { stateClock } from "@civicsmith/slice-action-dates";
 import { endCure } from "@civicsmith/slice-determinations";
 import { placeHold, releaseLitigationHold } from "@civicsmith/slice-litigation-holds";
-import { linkWatch } from "@civicsmith/slice-watches";
+import { linkWatch, unlinkWatch } from "@civicsmith/slice-watches";
 import { declareObligation } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
@@ -182,6 +182,7 @@ export const Cases = casesObject({
     await deeds.takenBack(w, action, letter);
     await deeds.changed(w, pressing, "stop");
     await w.done("ann", releaseLitigationHold, { hold: hold.hold, why: WHY });
+    await w.done("ann", unlinkWatch, { link: link.link });
     await deeds.breathe();
     assert.deepEqual({ ...(await copy(w, plan.plan)), asOf: null }, { ...now, asOf: null });
     assert.deepEqual(wordsOf(await stands(w, plan.plan)), ["stopped", "nothing_yet"]);

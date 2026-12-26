@@ -17,7 +17,7 @@ import {
 import { namedBy } from "./option-dates.ts";
 import { standing, type Waited } from "./phases.ts";
 import { type MarkHeld, type Named, type OptionHeld, phaseNamed } from "./rows.ts";
-import { type Door, doorOf, marksGiven, marksStanding, type Withheld, wholeEyes } from "./sight.ts";
+import { type Door, doorOf, marksStanding, seesMark, type Withheld, wholeEyes } from "./sight.ts";
 import { orderAfter, positionAt, runIn, State } from "./state.ts";
 import { ACT, MARK, PLAN } from "./tables.ts";
 import { isObject, limitOf, PLANS_PAGE_MAX } from "./values.ts";
@@ -162,7 +162,8 @@ export function settleReviewed(tx: Transaction, { rows, eyes }: Door, review: C.
 // ---- which replies marked a plan ----
 
 type Marked = ReturnType<typeof C.repliesThatMarked>["items"][number] & { readonly n: number };
-/** Every reply that marked an open plan, once for each plan, the newest first, as far as the call is given a mark of it. */
+/** Every reply that marked an open plan, once for each plan, the newest first, as far as the call is given a mark
+ *  of it, one settled or ended by a later reply too. */
 function* markedBefore(
   state: State,
   ctx: Parameters<typeof C.repliesThatMarked>[1],
@@ -174,7 +175,8 @@ function* markedBefore(
     );
     for (const { plan, reply, n, at } of rows) {
       const door = doorOf(state, ctx, plan);
-      const given = door !== null && marksGiven(door.rows, door.eyes).some((mark) => mark.reply === reply);
+      const given =
+        door !== null && door.rows.marks.some((mark) => mark.reply === reply && seesMark(door.rows, door.eyes, mark));
       if (given) yield { plan, reply, at, n: Number(n) } as unknown as Marked;
     }
     place = rows.length < PLANS_PAGE_MAX ? null : Number(rows.at(-1)?.n);

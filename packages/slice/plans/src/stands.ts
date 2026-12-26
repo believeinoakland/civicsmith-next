@@ -2,11 +2,11 @@
 // (`standsTold`). What is asked now goes through both at once; a plan that closes keeps what was gathered for whoever
 // closed it, and each reader of that copy is told it by the second alone, so that a word reads the same in both.
 import type { Instant } from "@civicsmith/kernel-grammar";
-import { call } from "@civicsmith/kernel-ops";
+import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
 import { escalationsOf } from "@civicsmith/slice-escalation";
 import { holdsOver, litigationHoldOf } from "@civicsmith/slice-litigation-holds";
-import { planWatches, type WatchLink } from "@civicsmith/slice-watches";
+import { linksSeen, planWatches, type WatchLink } from "@civicsmith/slice-watches";
 import type * as C from "../contract.ts";
 import type { DoneAbout, StandsBy } from "./answers.ts";
 import { doneFor, standsOf } from "./done.ts";
@@ -213,7 +213,7 @@ function standsFor(
 /** What was gathered, as a call may be told it. `plan` gathers what is kept from this call; that the copy lacks what its
  *  gatherer could not see is said with it. */
 // canon:m3nb22 — A count is a disclosure
-export async function standsTold(door: Door, held: StoodHeld, plan: Withheld = new Withheld()): Promise<Shown> {
+export function standsTold(door: Door, held: StoodHeld, plan: Withheld = new Withheld()): Shown {
   const { rows, eyes } = door;
   const { state, ctx } = eyes;
   const withheld = new Withheld(plan);
@@ -242,7 +242,10 @@ export async function standsTold(door: Door, held: StoodHeld, plan: Withheld = n
     if (!isSeen) withheld.note();
     return [{ scenario, phase, day: isSeen ? its.day : null }];
   });
-  const watched = held.watches === null ? null : await watchesOf(door);
+  // One gone from the record is told to nobody, and kept from nobody; one taken back since is told as it stood.
+  const watching = (held.watches ?? []).map(({ link }) => link);
+  const links = (by: CallContext) => new Set(linksSeen(state.given.watches, by, watching));
+  const [there, seen] = [links(state.given.whole()), links(ctx)];
   return {
     asOf: held.asOf,
     matters: matters.map(({ matter, by }) => ({ matter, stands: standsOf(by) })),
@@ -256,12 +259,11 @@ export async function standsTold(door: Door, held: StoodHeld, plan: Withheld = n
     aside: held.aside,
     escalations: [...escalations.values()],
     watches:
-      held.watches === null || watched === null
-        ? null
-        : withheld.among(
-            held.watches,
-            ({ link }) => watched.some((one) => one.link === link) && !eyes.tellsOfSource(link),
-          ),
+      held.watches &&
+      withheld.among(
+        held.watches.filter(({ link }) => there.has(link)),
+        ({ link }) => seen.has(link) && !eyes.tellsOfSource(link),
+      ),
     // Last, since every part above may note it.
     withheld: withheld.is || held.withheld,
   };

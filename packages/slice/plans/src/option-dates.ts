@@ -1,10 +1,10 @@
 // A date an option hangs on: when it is due now, whether it is one on the clock of the option's action, how it is read,
 // and the reminders members ask for of it. A day is worked out at each reading and kept nowhere.
 import { due, parseEdtf, setBy } from "@civicsmith/found-civil-time";
-import { compareInstants, type Outcome } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type ClockHeld, courseOf, takeReminder } from "@civicsmith/slice-action-dates";
 import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
@@ -143,7 +143,7 @@ export function dateShown(door: Door, option: OptionHeld, date: DateHeld, withhe
   const { rows, eyes } = door;
   const { due: now, clock } = dateNow(door, option, date);
   const { whole, basis } = basisShown(door, date, withheld);
-  const reminder = clock?.reminder ?? reminderOf(eyes.state, option.option, date.date, eyes.ctx.caller);
+  const reminder = clock?.reminder ?? reminderOf(rows, option.option, date.date, eyes.ctx.caller);
   return {
     date: date.date,
     says: writtenAt(rows, eyes, date.says),
@@ -156,31 +156,46 @@ export function dateShown(door: Door, option: OptionHeld, date: DateHeld, withhe
 
 // ---- reminders ----
 
+/** Since when a member has been in a plan's project, `null` for one who isn't, and for a plan of none. */
+const joinedSince = ({ state, project }: PlanRows, member: Actor): Instant | null =>
+  project === null ? null : state.given.joinedSince(project, member);
+/** Whether a reminder still stands for its member, in a call of theirs: one asked for by who was in the project ended as
+ *  they left it, though they are back since. */
+export const reminderStands = (rows: PlanRows, row: Row): boolean =>
+  row.joined_since === null || row.joined_since === joinedSince(rows, row.member as Actor);
 /** The day a member asked here to be reminded of a date, or `null`. */
-export function reminderOf(state: State, option: string, date: string, member: Actor): string | null {
-  const [row] = state.rows(
-    sql`SELECT on_day FROM ${REMINDER} WHERE option = ${option} AND date = ${date} AND member = ${member}`,
+function reminderOf(rows: PlanRows, option: string, date: string, member: Actor): string | null {
+  const [row] = rows.state.rows(
+    sql`SELECT member, on_day, joined_since FROM ${REMINDER} WHERE option = ${option} AND date = ${date} AND member = ${member}`,
   );
-  return row === undefined ? null : String(row.on_day);
+  return row === undefined || !reminderStands(rows, row) ? null : String(row.on_day);
 }
 /** Takes off a member's reminder of a date, answered or not. */
 export const dropReminder = (tx: Transaction, option: string, date: string, member: Actor): void =>
   void runIn(tx, sql`DELETE FROM ${REMINDER} WHERE option = ${option} AND date = ${date} AND member = ${member}`);
 
 /** Moves the reminders kept here of a plan's options to the clock of the action each started, where the date stands there
- *  too: each is taken there and dropped here in one commit. One that isn't taken stays. */
+ *  too: each is taken there and dropped here in one commit. One that isn't taken stays, but for one that ended as its
+ *  member left the project, who is back. */
 // canon:xenz0n — One date gives one reminder
 export function moveReminders(tx: Transaction, state: State, plan: string): void {
   const door = wholeDoor(state, plan);
   if (door === null) return;
-  for (const row of state.rows(sql`SELECT option, date, member, on_day FROM ${REMINDER} WHERE plan = ${plan}`)) {
+  for (const row of state.rows(
+    sql`SELECT option, date, member, on_day, joined_since FROM ${REMINDER} WHERE plan = ${plan}`,
+  )) {
+    const member = row.member as Actor;
+    // Of one who isn't there nobody can tell yet whether they left the project, or the team alone.
+    if (joinedSince(door.rows, member) !== null && !reminderStands(door.rows, row)) {
+      dropReminder(tx, String(row.option), String(row.date), member);
+      continue;
+    }
     const option = door.rows.option(String(row.option));
     const date = option?.states.dates.find((one) => one.date === row.date);
     if (option === null || date === undefined) continue;
     const { due: now, clock } = dateNow(door, option, date);
     const day = certainDay(now);
     if (clock === null || day === null) continue;
-    const member = row.member as Actor;
     const asked = { action: clock.action, due: day, member, on: String(row.on_day) };
     if (takeReminder(state.given.dates, tx, asked) !== null) dropReminder(tx, option.option, date.date, member);
   }
@@ -226,7 +241,7 @@ export function remindOf(
   if (!ahead.ok) return ahead;
   runIn(
     tx,
-    sql`INSERT INTO ${REMINDER} (option, date, member, plan, on_day, asked_at) VALUES (${option.option}, ${date}, ${eyes.ctx.caller}, ${rows.plan}, ${on}, ${eyes.state.instant()}) ON CONFLICT (option, date, member) DO UPDATE SET on_day = excluded.on_day, asked_at = excluded.asked_at`,
+    sql`INSERT INTO ${REMINDER} (option, date, member, plan, on_day, joined_since) VALUES (${option.option}, ${date}, ${eyes.ctx.caller}, ${rows.plan}, ${on}, ${joinedSince(rows, eyes.ctx.caller)}) ON CONFLICT (option, date, member) DO UPDATE SET on_day = excluded.on_day, joined_since = excluded.joined_since`,
   );
   return accept(true);
 }

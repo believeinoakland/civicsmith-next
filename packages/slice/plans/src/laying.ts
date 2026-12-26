@@ -48,6 +48,7 @@ type LayRefused =
   | C.MatterUnknown
   | "obligation_unknown"
   | "occurrence_unknown"
+  | "occurrence_unread"
   | "too_many";
 type Judged<T, K extends string = LayRefused> = Outcome<T, K, OffendingItems>;
 
@@ -190,7 +191,7 @@ function judgeStart(
   { rows, eyes }: Door,
   { key, starts }: PhaseJudged,
   before: Before,
-  occurrences: ReadonlySet<string>,
+  occurrences: Prepared["occurrences"],
 ): Judged<C.PhaseStart> {
   const was = before === null ? null : phaseOf(before.held, key);
   const unseen = was !== null && before?.unseen.has(key) === true;
@@ -205,8 +206,9 @@ function judgeStart(
     const { obligation, occurrence } = starts;
     if (!seesDuty(rows, eyes, obligation))
       return refuse("obligation_unknown", { ...naming(obligation), ...telling({ phase: key }) });
-    if (occurrence !== null && !occurrences.has(occurrenceNamed(obligation, occurrence)))
-      return refuse("occurrence_unknown", { ...naming(obligation), ...telling({ phase: key, occurrence }) });
+    const wrong = occurrence === null ? null : occurrences.get(occurrenceNamed(obligation, occurrence));
+    if (occurrence !== null && wrong !== null)
+      return refuse(wrong ?? "occurrence_unknown", { ...naming(obligation), ...telling({ phase: key, occurrence }) });
   }
   return accept(starts);
 }
@@ -225,11 +227,12 @@ function judgeOptions({ rows }: Door, { key, options }: PhaseJudged, before: Bef
 // ---- laid out ----
 
 /** What is waited for before a scenario is laid out: its phases as judged by themselves; what the call was shown of it as
- *  it stood; the occurrences named that are held; and what tells how it stands for the whole record. */
+ *  it stood; the occurrences named, each with why it can't be, or `null`; and what tells how it stands for the whole
+ *  record. */
 type Prepared = {
   readonly phases: readonly PhaseJudged[];
   readonly shown: Waited;
-  readonly occurrences: ReadonlySet<string>;
+  readonly occurrences: ReadonlyMap<string, "occurrence_unknown" | "occurrence_unread" | null>;
   readonly whole: Waited;
 };
 async function prepareLayout(state: State, door: Door, id: string | null, given: readonly unknown[]) {
@@ -245,13 +248,15 @@ async function prepareLayout(state: State, door: Door, id: string | null, given:
     if (was !== undefined && (starts === null || sameStart(starts, was.starts))) return was;
     return { starts: starts ?? ({ on: "start" } as const), from: state.today() };
   });
-  const occurrences = new Set<string>();
+  const occurrences = new Map<string, "occurrence_unknown" | "occurrence_unread" | null>();
   const asOf = state.asOf();
   const named = phases.map(async ({ starts }) => {
     if (starts?.on !== "occurrence" || starts.occurrence === null) return;
     const { obligation, occurrence } = starts;
     const read = await occurrenceAt(state.given.obligations, eyes.ctx, { obligation, occurrence, asOf });
-    if (read.ok) occurrences.add(occurrenceNamed(obligation, occurrence));
+    // What could not all be read can't be said to be none of the duty's.
+    const wrong = read.ok ? null : read.code === "occurrence_unread" ? read.code : "occurrence_unknown";
+    occurrences.set(occurrenceNamed(obligation, occurrence), wrong);
   });
   const whole = wholeDoor(state, rows.plan);
   if (whole === null) throw new TypeError("plans: a plan that the whole record doesn't hold");

@@ -28,15 +28,13 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 
 - `slice/escalation`, `escalationHistory` (its notice is raised, `nv3rc4ezc`): when an escalation came to a stage or a state is told by this op alone, which admits a member's session and the assistant. So the whole record's own reading, by which a phase that waits on a stage is compared after a reply, can't learn it, and nor can a call made for a member who is away: `firstReached` of `src/done.ts` answers `undetermined` there, and such a phase is never marked as opened. *Wanted:* `EscalationListed` tells it, answered at once: `reached`, each stage and state it came to with when, in order; `movesOf` of `src/done.ts` then reads that. (`89dx9s`, `g9q390`)
 
-- `slice/watches`, `planWatches` (its notice is raised, `naj94e2yr`): a link taken back is left out as one withheld is, and nothing tells the two apart. So a link taken back after its plan closed is gone from the copy kept at closing, which then says that something is withheld. *Wanted:* a function that answers which of some links the call may see, taken back or not; `standsTold` of `src/stands.ts` then asks that. (`06k47v`)
-
 - `substrate/obligations`, `occurrencesOf`, `transitionsOf`: they admit a member's session and the assistant alone, so the whole record's own reading can't learn which occurrences a duty has. A phase that waits on the first of them (`occurrence: null`) reads `undetermined` there, and is never marked as opened. *Recommended:* a function that answers `Occurrences` for a call of any class; `readFrom` of `src/phases.ts` then calls it. Its notice is raised (`nkx9tt3h6`), and it is needed before part 5's promise holds for such phases. (`89dx9s`, `3w3fb6`)
 
 ## Owes
 
 - `slice/plan-replies`: fills `registerReplyFollower`, and words what is its own in `edge/words`.
-- Whoever draws the screen of a plan says beside its litigation holds, always, that there may be others (`holdsOver`); no screen of plans exists yet, and `edge/words` holds a screen's sentence only with the screen.
-- `slice/plan-replies`: arms the scheduler once an adoption has landed, so that this is done then.
+- Whoever draws the screen of a plan says beside its litigation holds, always, that there may be others (`holdsOver`): `screen.plan.other-holds` of `edge/words`.
+- `slice/plan-replies`: arms the scheduler once an adoption has landed, so that this is done then, as `adoptInto` says.
 
 ## Decided
 
@@ -68,7 +66,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - While a scenario is set aside no judgment of it counts and no checkpoint has a day, as the rule says, so what a judgment started reads as not started until it is restored.
 - "The first occurrence" of a duty is the one set running first of those recorded by then, so one found out only later, though set running earlier, undoes no start. Where the duty has one that gives no day, or its state isn't recorded yet, a phase that hasn't started reads `undetermined`.
 - An option that isn't of the plan is refused as one not chosen (`phase_option_not_chosen`), since the act has no code of its own for it; and a phase of another shape as `phase_malformed`, with the field.
-- An occurrence that can't be confirmed as the duty's, because what starts them can't be read, is refused as `occurrence_unknown`. *Tradeoff:* the member tries again once it can be read.
+- An occurrence that can't be confirmed as the duty's, because what starts them can't be read, is refused as `occurrence_unread`, by the code of `substrate/obligations`, whose sentence says to try again.
 - A start given back as it was read is judged for nothing, though its matter was taken off since.
 - The checks leave out options declined or done, scenarios set aside and a closed plan: nothing of these can still go wrong as laid out. A date that may fall on either side of the day reads `undetermined`; one for which nothing is owed is none. A last checkpoint with nothing after it is pointed out too, since a judgment there leads nowhere.
 - `date_before_phase` counts from the first day a phase still may start: a checkpoint before it, and the day after a duty falls due where the phase waits for it to be overdue.
@@ -92,7 +90,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - An item about a day is shown to whoever sees the plan in full, and to nobody whom a published case alone let in: it asks for an act, and they may take none.
 - What a checkpoint asks is known by the act that wrote its condition, so that expunging the words tells nobody of the day anew.
 - The items' values: of a day, `day` and `member` (`null` for owners or nobody), and by their ids `scenario`, `phase` and `act` of a checkpoint, `option` and `act` of preparation; of a reminder, `day`, `option`, `date`, `act` and `due`; of who left, `member`, `days` and `milestones`, as counts, what they are standing in the item's instances.
-- Of a member who left the team nothing tells a project's owners when, so the item gives no instant, and its key none: one who comes back and leaves again is told of anew only where they left the project. *Tradeoff:* an owner who had put the first away isn't told again.
+- The item for a member who left the team is keyed by when they last left it (`lastDepartureReader` of `kernel/members`), so one who comes back and leaves again is told of anew, as one who left the project is.
 - `whereItStands` lists every checkpoint still to be judged, one whose day has come too, since leaving it out would tell of nothing outstanding; and of the watches those that still run.
 - The copy kept at closing is told by the same function as the present (`standsTold`), of the same facts. A date's words and the passage it was taken from are not in it; how it was counted is shown only while it still falls the same.
 - Whether anything of a plan is withheld is, for its history and its notes, that of its page, or that an act on it isn't told to the call. What turned on a cure they may not see is never said to be.
@@ -105,6 +103,9 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `tools/world`, `intake-fetch`: a test that starts `slice/follow-readings` leaves out the stand-in for follows, as one that starts sweeps does already.
 - `edge/words`: a closed plan stays closed, so `plan_closed` no longer says to reopen it, for `slice/watches` too.
 - Two dependencies in tests alone come with the real journal and watches: `tools/world-following`, `tools/world-standing-acts`.
+- A reminder is kept with since when its member had then been in the plan's project without a break, as `slice/project-journal` keeps its own: so it ended once they left, though they were back before anybody looked. One of who takes no part there, an administrator, or of a plan of no project, has no such time: it stays, and is told while they see the plan. *Tradeoff:* an administrator who leaves a project whose plan they go on seeing asks again.
+- A watch linked to a plan that closed is told in its copy to whoever could see the link, one taken back since too (`linksSeen` of `slice/watches`); one gone from the record is told to nobody, and no longer said to be withheld.
+- A reply whose routes a later one's took the place of still marked the plan, and is told by `repliesThatMarked`, as one settled by a review is.
 - What an act put in the place of what stood is told with the act (`PlanAct.put`), as the call may see it now: so an earlier title, wording, layout, decision or judgment is read at the act that made it, and no read of versions is added. Whether something of what was put is withheld counts among what the history and the notes say of the plan.
 - A judgment is kept with what its phase had started by, to whoever judged it. By that it is told, or not, to who may not see the cure, whatever is laid out or cured since; and the copy kept at closing holds each checkpoint as it stood, and as it stood without the cure it turned on, since a member who can't see one cure may have linked another.
 - A mark on a phase is settled by a new layout or a setting aside only where the member who does that was given it; for any other it stands until an act of their own. *Tradeoff:* it may name a phase as it was laid out before.
@@ -114,6 +115,9 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 ## Must act
 
 - `slice/plans` `PlanAct`, `PutByAct`, `planHistory` -> none: the act has a new field (`put`), by which the promises that what stood before stays in the history, that an option's earlier wording stays readable and that a scenario's earlier layout does are kept. `slice/plan-replies` reads no history of a plan.
+- `slice/plans` `startPlans`, `PlansStart` -> none: it is given `joinedSince` and `lastDeparture` too, by which a reminder ends as its member leaves the project, and an owner is told each time a member leaves the team. `app/plane` gives both here.
+- `slice/plans` `ScenarioShown`, `layOutScenario` -> none: a checkpoint as it is read gives its days (`afterDays`), so that it can be given back as it was; and an occurrence that can't be told to be the duty's is `occurrence_unread`.
+- `slice/plans` `remindMeOfOption`, `PlanCheck`, `repliesThatMarked`, `PLAN_ITEMS`, `adoptInto` -> none: comments say when a reminder ends, of what nothing is pointed out, that a reply whose routes ended is told, that a leaving is told each time, and that whoever adopts arms the scheduler. `slice/plan-replies`, the one user of the last, has no code yet and is told on this page, under "Owes".
 - `slice/plans` `OfferUnknown` -> none: an offer given back is judged anew less often.
 - `slice/plans` `PLAN_TEAM_TEXTS`, `repliesThatMarked`, `MatterShown` -> none: comments and the head's rules "whose words" and "what is withheld" say what the code does: where a search's words stand and how many, a position never given, and that a determined matter is seen with its norm.
 - `slice/plans` * -> none: what else is bound stands as its contract had it. `slice/plan-replies` and `slice/assistant`, which use it, are contracts alone.

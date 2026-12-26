@@ -107,7 +107,7 @@ export const plans = vocabulary<Met | Told, Readonly<Record<never, never>>, type
 
     date_passed: "A date that this option hangs on has passed.",
     date_before_phase: "A date of this option comes before the phase it is in can start.",
-    matters_not_live: "Everything this option serves was settled or set aside.",
+    matters_not_live: "Nothing this option serves is still to be planned for.",
     outward_on_suspected: "This option speaks to somebody, and what it serves is only suspected.",
     restores_superseded: "The rule this option would restore has been superseded.",
     judgment_leads_nowhere: "Nothing follows one of the answers to this checkpoint.",
