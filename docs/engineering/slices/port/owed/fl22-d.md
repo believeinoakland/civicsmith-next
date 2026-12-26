@@ -5,6 +5,7 @@ No contract item changed.
 ## Met
 
 - `slice/answer-check` `checkAnswer`: the flaw `nv5kt4fz5`, its three points, for every kind that goes by these rules.
+- `slice/answer-check`: "Smith, the story goes, took the money." bore out "Smith took the money.", since any two words between commas were taken for who somebody is. What may stand there is a list of roles now ("the clerk", "Jones's lawyer"), and since when a thing is there is told by a date alone ("built in 1935", and not "completed on paper in 2019").
 
 ## Decided
 

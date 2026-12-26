@@ -127,12 +127,20 @@ function withoutAside(text: string, said: Said): string {
   return blank(text, before.length, all.length, " ");
 }
 const NAMED = new RegExp(`^\\W*(?!(?:The|An?|No|One|If|When|In|On|At|By|For)(?!\\p{L}))${NAME}$`, "u");
-const WHO = new RegExp(`^(?:, | \\()(?:the|an?|its|their|${NAME}'s) [\\p{L}'-]+(?: [\\p{L}'-]+)?(?:,|\\))$`, "u");
+/** What somebody may be said to be. No other word may end such an aside: "Smith, the story goes," and "Smith, the mayor
+ *  joked," say whose word it is, and not who Smith is. */
+const ROLE = one(`
+  mayor clerk treasurer auditor manager attorney lawyer director chair chairman chairwoman secretary vendor contractor owner
+  landlord tenant engineer inspector architect consultant accountant administrator commissioner councilmember supervisor
+  superintendent officer chief captain judge sheriff aide deputy assistant spokesman spokeswoman spokesperson member
+  president founder developer plaintiff defendant brother sister son daughter father mother husband wife partner neighbor`);
+const WHO = new RegExp(`^(?:, | \\()(?:the|an?|its|their|${NAME}'s) (?:[\\p{L}'-]+ )?${ROLE}(?:,|\\))$`, "u");
 const OFFICE =
   /^\W*[Tt]he (?:city |county |town )?(?:mayor|clerk|treasurer|auditor|manager|attorney|director|chair|secretary)$/u;
 const NAMED_ASIDE = new RegExp(`^, ${NAME},$`, "u");
 /** Since when a thing or somebody is there: "the bridge, built in 1935,". */
-const SINCE = /^, (?:built|founded|completed|elected|appointed|hired) (?:in|on) [\p{L}\d ]*\d,$/u;
+const SINCE =
+  /^, (?:built|founded|completed|elected|appointed|hired) (?:in|on) (?:(?:January|February|March|April|May|June|July|August|September|October|November|December) )?\d{1,4},$/u;
 
 type Stretch = { readonly from: number; readonly to: number };
 /** The statements of a sentence, each with the rest of it taken out. */
