@@ -1,11 +1,18 @@
 // What the cases do beside the world's own helpers: a question asked and rested on something, and what its reading says.
 import assert from "node:assert/strict";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { itemReader, readItemsAfter } from "@civicsmith/kernel-notice";
 import { citeLeg, concludeQuestion, moveVersion, writeVersion } from "@civicsmith/slice-citing";
 import { openQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
-import { type Cause, recordReevaluation, reevaluationOf } from "../../contract.ts";
-import type { CallerName } from "./callers.ts";
+import {
+  type Cause,
+  type ReevaluationPosition,
+  recordReevaluation,
+  reevaluationChangedAfter,
+  reevaluationOf,
+} from "../../contract.ts";
+import { type CallerName, value } from "./callers.ts";
 import type { World } from "./world.ts";
 
 /** Asks a question of the team's. */
@@ -88,3 +95,21 @@ export async function looksAgain(w: World, question: string, words: string, who:
   const note = { words, drafted: null };
   return w.done(who, recordReevaluation, { question, causes: causes.map(({ cause }) => cause), note });
 }
+/** What a member's queue holds of this package, by its kind, its question, what it says and how many causes it names. */
+export async function items(w: World, who: CallerName) {
+  const never = new Promise(() => {});
+  const read = value(
+    await readItemsAfter(itemReader(w.catalog), await w.as(who), "reevaluations", null, 50, never),
+  );
+  assert.ok(read.answered, JSON.stringify(read));
+  assert.equal(read.next, null);
+  return read.items.map((item) => ({
+    kind: item.kind.name as string,
+    question: item.subject.id,
+    says: item.summary.code,
+    causes: item.instances.length,
+  }));
+}
+/** What the feed for the packages above has told since a position. */
+export const fed = (w: World, after: ReevaluationPosition | null = null) =>
+  reevaluationChangedAfter(w.reevaluating, after, 200);
