@@ -129,7 +129,11 @@ import {
   projectChangedAfter as projectChangedAfterImpl,
   projectsExpungedUnderHold as projectsExpungedUnderHoldImpl,
 } from "./src/feed.ts";
-import { flagEventsSeen as flagEventsSeenImpl, flagLookSeen as flagLookSeenImpl } from "./src/flag-events.ts";
+import {
+  flagEventsSeen as flagEventsSeenImpl,
+  flagLookPurged as flagLookPurgedImpl,
+  flagLookSeen as flagLookSeenImpl,
+} from "./src/flag-events.ts";
 import { lookAtStanceFlag as lookAtStanceFlagImpl, stanceFlags as stanceFlagsImpl } from "./src/flags.ts";
 import {
   gate as gateImpl,
@@ -1212,6 +1216,19 @@ export const flagLookSeen: (
   bundle: Id<string>,
   settled: readonly string[],
 ) => FlagLookSeen = flagLookSeenImpl;
+/** Takes the handle, a project, a bundle of that project's, the names of what one look at its flag settled and the id of a
+ *  thing, and answers whether the words of that look are withheld from every member since the thing was purged: nobody can
+ *  be told of the look any more, and an event it settled was of that question, or of an act on that thing. Once a
+ *  question itself was purged, its own id alone finds them. It is for a removal alone, by which each package of a
+ *  project's own work finds the words of its looks (`WordsNamed`). */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const flagLookPurged: (
+  stances: ProjectStances,
+  project: Id<string>,
+  bundle: Id<string>,
+  settled: readonly string[],
+  purged: Id<string>,
+) => boolean = flagLookPurgedImpl;
 /** Nothing of that name in the project is flagged. */
 export type NotFlaggedHere = "not_flagged_here";
 /** The flag has a cause withheld from the caller, as `flagsOn` of `slice/projects` said: a member from whom none is

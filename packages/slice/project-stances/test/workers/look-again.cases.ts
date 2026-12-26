@@ -310,6 +310,7 @@ export const Cases = casesObject({
 
   // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
   // canon:92rbqw — A flag older than the policy age is a surfaced finding
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
   "a look at what some may not see is told to the others alone, and a flag that nobody can be told of goes": async (
     state,
     env,
@@ -367,6 +368,18 @@ export const Cases = casesObject({
     await w.purge(later as never);
     await w.pass(DAY);
     assert.deepEqual([await flags("ann"), stands()], [[], false]);
+
+    // Once nobody can be told of her look, its words are found by the document that what she looked at was on, and by it
+    // alone; and until then by no document.
+    const under = async (who: string, purged: string) =>
+      value(await askStanceWords(joining, await w.as(who), TIPS, { purged }, { ground: "confidential" })).held;
+    assert.deepEqual([await under("ann", paper), await under("ann", later)], [[], []]);
+    await w.purge(paper as never);
+    assert.deepEqual((await words("ann")).words.length, 1);
+    assert.deepEqual(
+      [await under("ann", paper), await under("bo", paper), await under("ann", later)],
+      [[act], [act], []],
+    );
   },
 
   // canon:tnxf4b — The removal of cited material is never silent

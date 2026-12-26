@@ -13,6 +13,7 @@ import {
   heldFlag,
   limitWhenMade,
   linesSeen,
+  movesOn,
   movesSeen,
   openHeld,
   QUESTION_KEEPING_PACKAGE,
@@ -224,10 +225,19 @@ export const Cases = casesObject({
       });
       assert.deepEqual(toldOf(w, ann, question, above).flag, ["withheld", "seen"]);
       assert.deepEqual(toldOf(w, bo, question, above).flag, ["seen", "seen"]);
+      // What each was on is named whole, for a removal that no member is told of; and nothing for the question itself.
+      w.clock.advance(1);
+      wrote(w, ann, w.read(ann, question.id), "reworded", { words: "Was there a vote?" });
+      const instants = heldFlag(w.held, above.id).map(({ at }) => at);
+      const [one, two] = [open, limited].map(({ target }) => (target.kind === "content" ? target.document : ""));
+      assert.deepEqual(
+        movesOn(w.held, question.id, instants).map((ids) => ids.toSorted()),
+        [[two, event].toSorted(), [one, two, event].toSorted(), []],
+      );
       w.rows.set(event, null);
       assert.deepEqual(toldOf(w, ann, question, above), {
-        lines: ["asked", "leg_cited", "leg_withdrawn"],
-        flag: ["seen", "seen"],
+        lines: ["asked", "leg_cited", "leg_withdrawn", "reworded"],
+        flag: ["seen", "seen", "seen"],
       });
     },
 

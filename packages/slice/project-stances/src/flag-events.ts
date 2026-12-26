@@ -7,8 +7,9 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type CascadeEvent, type CascadeSetOff, flagOn, type ReevaluationFlag } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { INQUIRY_ID } from "@civicsmith/slice-inquiry";
-import { movesSeen } from "@civicsmith/slice-question-reading";
+import { movesOn, movesSeen } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
+import { thingsSeen } from "./seen.ts";
 import { runIn, State } from "./state.ts";
 import { REPLAYED } from "./tables.ts";
 import { must } from "./values.ts";
@@ -93,20 +94,41 @@ export const flagEventsSeen: typeof C.flagEventsSeen = (stances, ctx, project, f
   return [...found.values()];
 };
 
-// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
-export const flagLookSeen: typeof C.flagLookSeen = (stances, ctx, project, bundle, settled) => {
-  const state = State.of(stances);
-  const acts = new Map<string, { readonly question: Id<string>; readonly setOff: Instant }>();
+type ActOnQuestion = { readonly question: Id<string>; readonly setOff: Instant };
+/** The acts on questions that brought events under the flag of a bundle, by the events' names. */
+function actsReplayed(state: State, project: Id<string>, bundle: Id<string>): ReadonlyMap<string, ActOnQuestion> {
+  const acts = new Map<string, ActOnQuestion>();
   for (const row of state.rows(project, sql`SELECT * FROM ${REPLAYED} WHERE bundle = ${bundle}`)) {
     const event = { source: row.source, cause: row.cause } as CascadeEvent;
     const setOff = String(row.set_off) as Instant;
     if (isActOnQuestion(event))
       acts.set(nameOf({ at: String(row.gained) as Instant, event }, setOff), { question: event.source, setOff });
   }
+  return acts;
+}
+
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export const flagLookSeen: typeof C.flagLookSeen = (stances, ctx, project, bundle, settled) => {
+  const state = State.of(stances);
+  const acts = actsReplayed(state, project, bundle);
   // One that is no act on a question is told to whoever is told of the flag.
   const seen = settled.map((name) => {
     const act = acts.get(name);
     return act === undefined ? "seen" : (actsSeen(state, ctx, act.question, [act.setOff])[0] ?? "nobody");
   });
   return seen.includes("seen") ? "seen" : seen.includes("withheld") ? "withheld" : "nobody";
+};
+
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const flagLookPurged: typeof C.flagLookPurged = (stances, project, bundle, settled, purged) => {
+  const state = State.of(stances);
+  const { reading, whole } = state.given;
+  if (thingsSeen(stances, whole(), [purged])[0] !== "untold") return false;
+  const acts = actsReplayed(state, project, bundle);
+  const isOnIt = settled.some((name) => {
+    const act = acts.get(name);
+    if (act === undefined) return false;
+    return act.question === purged || movesOn(reading, act.question, [act.setOff])[0]?.includes(purged) === true;
+  });
+  return isOnIt && flagLookSeen(stances, whole(), project, bundle, settled) === "nobody";
 };
