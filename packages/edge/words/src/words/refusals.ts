@@ -2011,7 +2011,7 @@ export const REFUSALS = {
   regrouping_unexplained: ["The reasons were grouped before, and you did not say why that should change.", "Say why."],
   requirement_held: ["A question already asks about that requirement.", "Open the one named here."],
   requirement_unknown: ["There is no such rule, or part of one, that you can see.", "Choose it again."],
-  rested_on: ["Other questions rest on this one.", "Change those first. They are named here."],
+  rested_on: ["Something else rests on this question.", "Change what is named here first."],
   rests_on_limited: [
     "This rests on another question the whole team can't see.",
     "Open that one to the team first, or leave it out.",
