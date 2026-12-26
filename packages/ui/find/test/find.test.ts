@@ -687,6 +687,114 @@ test("a register of company officers is listed, and can't be brought in", () => 
   assert.ok(!officers.acts.includes("plan_register_import"));
 });
 
+// canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+// canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+test("a register comes in once a member confirmed what its files cover, and a reason beside a better file is asked and never needed", () => {
+  const YEAR = { covers: "period", period: { unit: "year", start: "2024-01-01", end: "2024-12-31" } };
+  const NONE = { standing: "undetermined", words: null, passage: null, by: null };
+  const says = {
+    covers: { covers: YEAR, from: "name", words: "2024" },
+    dated: { dated: "undetermined" },
+    standing: NONE,
+  };
+  const better = {
+    file: "FILE-1",
+    data: { part: "a", covers: YEAR },
+    dated: { dated: "served", on: AT },
+    standing: NONE,
+    origin: { came: "served", address: null, at: AT, changed: null },
+    document: null,
+  };
+  const plan = {
+    plan: "PLAN-1",
+    register: "fec",
+    parts: null,
+    filter: {},
+    from: { at: "source" },
+    for: "team",
+    files: [{ part: "a", said: says, covers: YEAR, opened: true, better }],
+    ...{ asks: FIGURE, keeps: FIGURE, adds: FIGURE, changes: FIGURE, behind: FIGURE, holds: FIGURE },
+    minutes: 1,
+    inStretches: true,
+    leftOut: [],
+    watched: { watched: false, why: "no_project" },
+    counted: { count: "not_asked" },
+  };
+  const zone = yes({ zone: "America/Los_Angeles" });
+  const args = (covering: object, typed: Readonly<Record<string, string>>, op = "import_register") =>
+    sentBy(held({}, { plan, covering }, { zone }).view, op, { typed: (name: string) => typed[name] ?? "" });
+  const file = "file-PLAN-1-a";
+  assert.deepEqual(args({}, {}), { missing: "screen.registers.what-covers-needed" });
+  assert.deepEqual(args({ [file]: "so" }, {}), {
+    plan: "PLAN-1",
+    confirmed: [{ part: "a", covers: YEAR }],
+    reason: null,
+  });
+  // What a plan was worked out by is what is begun: another period, or a date, is worked out first.
+  const days = { [`${file}-first`]: "2023-01-01", [`${file}-last`]: "2023-12-31" };
+  assert.deepEqual(args({ [file]: "period" }, days), { missing: "screen.registers.plan-again-needed" });
+  assert.deepEqual(
+    args(
+      { [file]: "period" },
+      { ...days, [`${file}-date`]: "2024-02", [`${file}-date-why`]: "Its cover" },
+      "plan_register_import",
+    ),
+    {
+      register: "fec",
+      parts: null,
+      filter: {},
+      from: { at: "source" },
+      for: "team",
+      stated: [
+        {
+          part: "a",
+          covers: { covers: "period", period: { unit: "named", start: "2023-01-01", end: "2023-12-31" } },
+          date: { on: { value: "2024-02", precision: "edtf", zone: "America/Los_Angeles" }, reason: "Its cover" },
+          standing: null,
+        },
+      ],
+      by: "estimate",
+    },
+  );
+  const shown = held({}, { plan }, { zone });
+  for (const key of ["better-held", "better-why-help", "address-untold", "date-it"])
+    assert.ok(shown.says(`screen.registers.${key}`), key);
+  // A reading that ended since its file says another period is begun again once that period is confirmed.
+  const ended = {
+    import: "RIMP-1",
+    register: "fec",
+    parts: null,
+    filter: {},
+    covers: [],
+    for: "team",
+    behind: { member: "ana" },
+    watched: { watched: false, why: "no_project" },
+    until: null,
+    last: {
+      began: AT,
+      ended: AT,
+      doing: "cut",
+      cut: { why: "period_unconfirmed", part: "a", said: says },
+      rows: { added: 0, changed: 0, behind: 0, gone: 0, notFound: 0, held: 0, undetermined: 0, passedOver: 0 },
+      unsaid: [],
+    },
+  };
+  const again = (covering: object) =>
+    sentBy(
+      held({}, { covering }, { zone, imports: yes({ given: { items: [ended], next: null }, each: [] }) }).view,
+      "read_register_import_again",
+      { typed: () => "" },
+    );
+  assert.deepEqual(again({}), { missing: "screen.registers.what-covers-needed" });
+  assert.deepEqual(again({ "file-RIMP-1-a": "so" }), {
+    import: "RIMP-1",
+    from: { at: "source" },
+    stated: [{ part: "a", covers: YEAR, date: null, standing: null }],
+    reason: null,
+  });
+});
+
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 test("a row shows the limit on its use, and that nothing was found is said of the rows held alone", () => {
   const row = {
@@ -714,7 +822,7 @@ test("a row shows the limit on its use, and that nothing was found is said of th
       { found: yes({ given: { items, next: null, searched: [], cannot: [], undetermined: false }, each: [] }) },
     );
   assert.ok(found([row]).says("screen.registers.use-limit"));
-  assert.ok(found([row]).acts.includes("cite_register_row"));
+  assert.ok(found([row]).acts.includes("cite_row"));
   assert.ok(found([]).says("screen.registers.none") && found([]).says("screen.registers.none-says"));
 });
 
