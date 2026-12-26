@@ -15435,6 +15435,12 @@ importers:
       '@civicsmith/slice-case-drafts':
         specifier: workspace:*
         version: link:../../slice/case-drafts
+      '@civicsmith/slice-citing':
+        specifier: workspace:*
+        version: link:../../slice/citing
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../../slice/content
       '@civicsmith/slice-docket-signing':
         specifier: workspace:*
         version: link:../../slice/docket-signing
@@ -15468,12 +15474,21 @@ importers:
       '@civicsmith/slice-understanding':
         specifier: workspace:*
         version: link:../../slice/understanding
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../substrate/calendar
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
+      '@civicsmith/ui-feed':
+        specifier: workspace:*
+        version: link:../feed
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell

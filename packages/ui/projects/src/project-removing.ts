@@ -21,15 +21,21 @@ import {
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, byAndWhen, line, membersToChoose, remarkOf, turning, wordsOf } from "./parts.ts";
-import { isIn, isOwner, type ProjectView, projectOf } from "./project-seen.ts";
+import { isIn, isOwner, type Memory, type ProjectView, projectOf } from "./project-seen.ts";
 
 const GROUNDS = ["unlawful_to_hold", "confidential", "court_order", "lawful_demand"] as const;
+
+/** A screen that keeps which ground was chosen, and for the words of which form. */
+type Grounded = {
+  readonly memory: Pick<Memory, "ground">;
+  readonly remember: (change: Pick<Memory, "ground">) => void;
+};
 
 /** The fields that say why something has to go: `of` tells them from another's here. Two of the grounds have more to
  *  say, so which is chosen is kept in the screen's memory. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-function grounds({ memory: { ground }, remember }: ProjectView, of: string): View {
+export function grounds({ memory: { ground }, remember }: Grounded, of: string): View {
   const stands = ground?.of === of ? ground.is : null;
   const more = (
     name: "order" | "kind" | "demand",
@@ -56,8 +62,8 @@ function grounds({ memory: { ground }, remember }: ProjectView, of: string): Vie
   );
 }
 /** The ground as those fields give it, or what is missing of it. */
-function groundOf(
-  { memory: { ground } }: ProjectView,
+export function groundOf(
+  { memory: { ground } }: Pick<Grounded, "memory">,
   of: string,
   { typed }: Given,
 ): { readonly ground: Arguments<ExpungeGround> } | Missing {

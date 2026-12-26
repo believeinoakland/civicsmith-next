@@ -86,6 +86,15 @@ export const themeNamed = ({ id, name, test }: Answer<"themes">["items"][number]
     card: [called(name), together(said("screen.themes.belongs"), space, written(test)), said("screen.themes.never")],
   });
 
+/** Somebody or something of the registry, by its label among those asked for. */
+export const subjectAmong = (labels: Answer<"labelsOf">, id: string): View => {
+  const label = labels.find((one) => one.id === id)?.label ?? null;
+  const name = label === null ? said("screen.project.somebody") : called(label);
+  return thing({ kind: "entity", id, name, card: [name, said("screen.find.kind-subject")] });
+};
+/** Words as an act takes them, a member's own. */
+export const worded = (words: string) => ({ words, drafted: null });
+
 /** A document among those asked for by their ids, by the name it came with, else its address, else how a source not
  *  captured is described; by what it is where nothing is known of it here. */
 export const documentAmong = (each: readonly Reading<HeldDocument>[], id: string): View => {

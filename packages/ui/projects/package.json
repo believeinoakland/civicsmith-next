@@ -20,6 +20,8 @@
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-case-drafts": "workspace:*",
+    "@civicsmith/slice-citing": "workspace:*",
+    "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-docket-signing": "workspace:*",
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-import-lens": "workspace:*",
@@ -31,8 +33,11 @@
     "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
+    "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-ties": "workspace:*",
+    "@civicsmith/substrate-time": "workspace:*",
+    "@civicsmith/ui-feed": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*"
   },
   "devDependencies": {

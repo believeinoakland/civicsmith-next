@@ -6,10 +6,11 @@ import {
   fold,
   heading,
   layout,
-  type Reading,
+  link,
   refusal,
   type Screen,
   said,
+  screenAddress,
   together,
   type View,
 } from "@civicsmith/ui-shell";
@@ -23,7 +24,16 @@ import { counsel, members, outside, whoCanFind } from "./project-people.ts";
 import { questions } from "./project-questions.ts";
 import { removingTexts } from "./project-removing.ts";
 import { reruns } from "./project-rerun.ts";
-import { asks, isOwner, type Memory, NOTHING, type ProjectView, type Reads } from "./project-seen.ts";
+import {
+  asks,
+  isClosedTo,
+  isOwner,
+  type Memory,
+  NOTHING,
+  type ProjectView,
+  projectOf,
+  type Reads,
+} from "./project-seen.ts";
 import { documents, objective, standing } from "./project-work.ts";
 
 const nameOf = ({ readings: { standing: read } }: ProjectView): View | null =>
@@ -45,11 +55,6 @@ const top = (view: ProjectView): View => {
     says === null ? null : wordsOf(says),
   );
 };
-
-/** Whether the project's own work isn't the reader's to read, since they take no part in it, or see no such project. */
-const NOT_THEIRS = ["not_a_participant", "not_joined", "project_absent"];
-const isClosedTo = (read: Reading<unknown>): read is Extract<Reading<unknown>, { is: "refused" }> =>
-  read.is === "refused" && NOT_THEIRS.includes(read.refusal.code);
 
 const settings = (view: ProjectView): View =>
   fold(
@@ -81,6 +86,13 @@ export const project: Screen<Reads, Memory> = {
       );
     return together(
       top(view),
+      layout(
+        "links",
+        link(
+          screenAddress(AT.dashboard, { subject: projectOf(view.address) }),
+          said("screen.project-dashboard.glance"),
+        ),
+      ),
       begunFrom(view),
       bringing(view),
       standing(view),

@@ -1,4 +1,5 @@
-// Looking for something the team holds by its words, to draw on it or to add it to what the project selected: a line to
+// Looking for something the team holds by its words, to draw on it, to add it to what the project selected, or to say what an
+// objective is about: a line to
 // look by, and what it finds, each with the act that takes it.
 
 import {
@@ -20,11 +21,16 @@ import {
 import { type Answer, OPS } from "./ops.ts";
 
 /** What is being looked for: for what, and by which words. */
-export type Looking = { readonly for: "question" | "selected"; readonly words: string } | null;
+export type Looking = { readonly for: "question" | "selected" | "about" | "flow"; readonly words: string } | null;
 type Found = Answer<"search">;
 type Lane = Found["lanes"][number];
 
-const LANES = { question: ["team"], selected: ["documents", "subjects", "team"] } as const;
+const LANES = {
+  question: ["team"],
+  selected: ["documents", "subjects", "team"],
+  about: ["subjects"],
+  flow: ["calendar"],
+} as const;
 /** How many are asked for: among what the team wrote only its questions are offered, and others may come first. */
 const ASKED = 50;
 
@@ -72,6 +78,14 @@ function offered(found: Found, lane: Lane): readonly Offered[] {
           name: title === null ? said("screen.find.no-title") : called(title),
           kind: "screen.find.kind-question",
         }));
+    case "records":
+      return lane.hits
+        .filter(({ found: { type } }) => String(type) === "progression")
+        .map(({ found: { record, shown } }) => {
+          const name = shown.find(({ part }) => part === "name")?.value;
+          const key = String(record).replace(/^progression:/, "");
+          return { id: key, name: called(typeof name === "string" ? name : key), kind: "screen.objective.a-flow" };
+        });
     default:
       return [];
   }

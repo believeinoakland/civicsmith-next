@@ -8,6 +8,8 @@
 
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
+import { dashboard as dashboardImpl } from "./src/dashboard.ts";
+import { objective as objectiveImpl } from "./src/objective.ts";
 import { project as projectImpl } from "./src/project.ts";
 import { projects as projectsImpl } from "./src/projects.ts";
 import { themes as themesImpl } from "./src/themes.ts";
@@ -35,3 +37,15 @@ export const themes: AnyScreen = defineScreen(themesImpl);
  *  questions, to finding within it and to what is followed for it by addresses that lead back. */
 // canon:e7r034 — Project
 export const project: AnyScreen = defineScreen(projectImpl);
+
+/** One project at a glance, at `/app/project-dashboard/<project>`: what can't wait, the next steps for this member here,
+ *  each the act itself or the way to it, and then how it stands, its story in brief and who works on it. A part with
+ *  nothing in it isn't drawn, and that nothing waits for the member is said. */
+// canon:27nnqt — A project's dashboard
+export const dashboard: AnyScreen = defineScreen(dashboardImpl);
+
+/** One project's objective, at `/app/objective/<project>`: what it is to establish and what the record must hold for
+ *  that, how far each need is and what is short; what was noticed and waits to be decided on; the aspirations of the
+ *  team, the project and the member, with departures and dead ends; and the goals it serves. */
+// canon:8kxkt0 — Objective
+export const objective: AnyScreen = defineScreen(objectiveImpl);

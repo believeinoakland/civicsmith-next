@@ -145,17 +145,17 @@ type Held = Answer<"aspirations">;
 type Aspiration = Held["items"][number];
 
 /** What a member wrote of an aspiration, or that it was removed for good. */
-const kept = ({ words }: Aspiration["statement"]): View => (words === null ? expunged : written(words));
+export const kept = ({ words }: Aspiration["statement"]): View => (words === null ? expunged : written(words));
 
 /** Whose an aspiration is. */
-const WHOSE: Readonly<Record<Aspiration["scope"]["of"], Phrase>> = {
+export const WHOSE: Readonly<Record<Aspiration["scope"]["of"], Phrase>> = {
   team: "screen.project.aspiration-teams",
   project: "screen.project.aspiration-own",
   member: "screen.project.aspiration-yours",
 };
 
 /** Departing from one of the team's, or holding it again, with why. */
-const departing = (project: string, aspiration: string, departs: boolean): View =>
+export const departing = (project: string, aspiration: string, departs: boolean): View =>
   act(OPS.departFromAspiration, {
     key: `${departs ? "depart" : "hold"}-${aspiration}`,
     label: departs ? "screen.project.depart" : "screen.project.hold-again",

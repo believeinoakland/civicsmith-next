@@ -27,7 +27,7 @@ import {
 import { choosing } from "./looking.ts";
 import { gapSaid, needStands, progressSaid } from "./objective-said.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, byAndWhen, documentAmong, joined, sentences, space, turning, wordsOf } from "./parts.ts";
+import { AT, byAndWhen, documentAmong, joined, sentences, space, subjectAmong, turning, wordsOf } from "./parts.ts";
 import { waited } from "./project-dates.ts";
 import {
   caseTitle,
@@ -121,12 +121,12 @@ export const standing = (view: ProjectView): View =>
 // ---- the objective, in short ----
 
 /** Things that are missing, a line each; `labels` name whom or what a flow is about. */
-export function gapRows(view: ProjectView, gaps: readonly Gap[], labels: Answer<"labelsOf">): View {
-  const named = (id: string): View => {
-    const label = labels.find((one) => one.id === id)?.label ?? null;
-    const name = label === null ? said("screen.project.somebody") : called(label);
-    return thing({ kind: "entity", id, name, card: [name, said("screen.find.kind-subject")] });
-  };
+export function gapRows(
+  view: Parameters<typeof questionKnown>[0],
+  gaps: readonly Gap[],
+  labels: Answer<"labelsOf">,
+): View {
+  const named = (id: string): View => subjectAmong(labels, id);
   return layout(
     "sheet",
     ...gaps.map((one) =>

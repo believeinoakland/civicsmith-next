@@ -3,7 +3,7 @@
 import { contradiction, document } from "@civicsmith/ui-document";
 import { ask, explore, find, findIn, registers } from "@civicsmith/ui-find";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
-import { project, projects, themes } from "@civicsmith/ui-projects";
+import { dashboard, objective, project, projects, themes } from "@civicsmith/ui-projects";
 import {
   account,
   bias,
@@ -57,6 +57,8 @@ export const SCREENS: readonly AnyScreen[] = [
   // `ui/projects`
   projects,
   project,
+  dashboard,
+  objective,
   themes,
   // `ui/subjects`
   people,

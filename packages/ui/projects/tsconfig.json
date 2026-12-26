@@ -38,6 +38,12 @@
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/citing"
+    },
+    {
+      "path": "../../slice/content"
+    },
+    {
       "path": "../../slice/docket-signing"
     },
     {
@@ -71,10 +77,19 @@
       "path": "../../slice/understanding"
     },
     {
+      "path": "../../substrate/calendar"
+    },
+    {
       "path": "../../substrate/entities"
     },
     {
       "path": "../../substrate/ties"
+    },
+    {
+      "path": "../../substrate/time"
+    },
+    {
+      "path": "../feed"
     },
     {
       "path": "../shell"

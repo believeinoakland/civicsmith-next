@@ -9,6 +9,8 @@ import * as members from "@civicsmith/kernel-members";
 import * as aspirationsOf from "@civicsmith/slice-aspirations";
 import * as bias from "@civicsmith/slice-bias";
 import * as caseDrafts from "@civicsmith/slice-case-drafts";
+import * as citing from "@civicsmith/slice-citing";
+import * as content from "@civicsmith/slice-content";
 import * as docketSigning from "@civicsmith/slice-docket-signing";
 import * as find from "@civicsmith/slice-find";
 import * as importLens from "@civicsmith/slice-import-lens";
@@ -20,8 +22,11 @@ import * as publicRead from "@civicsmith/slice-public-read";
 import * as reading from "@civicsmith/slice-question-reading";
 import * as stepsOf from "@civicsmith/slice-steps";
 import * as understanding from "@civicsmith/slice-understanding";
+import * as calendar from "@civicsmith/substrate-calendar";
 import * as entities from "@civicsmith/substrate-entities";
 import * as ties from "@civicsmith/substrate-ties";
+import * as time from "@civicsmith/substrate-time";
+import * as feed from "@civicsmith/ui-feed";
 import { misnamed } from "@civicsmith/ui-shell";
 import { OPS } from "../src/ops.ts";
 import { projects } from "../src/projects.ts";
@@ -33,6 +38,11 @@ test("each op is asked for by its own name", () => {
   const ops = {
     ...{ ...review, ...authority, ...instance, ...aspirationsOf, ...bias, ...caseDrafts, ...docketSigning, ...find },
     ...{ ...inquiry, ...journal, ...stancesOf, ...projectsOf, ...reading, ...stepsOf, ...entities, ...ties },
+    ...{ readProgression: calendar.readProgression, timeline: time.timeline, readFeed: feed.readFeed },
+    ...{ adoptNewerCopy: citing.adoptNewerCopy, keepCited: citing.keepCited },
+    ...{ newerCopiesNoticed: citing.newerCopiesNoticed, readContent: content.readContent },
+    ...{ askOfNoticed: understanding.askOfNoticed, decideNoticed: understanding.decideNoticed },
+    ...{ noticedFindings: understanding.noticedFindings },
     ...{ memberFacts: members.memberFacts, membersByHandle: members.membersByHandle, notes: understanding.notes },
     ...{ pairFinding: importLens.pairFinding, readRerun: importLens.readRerun, reruns: importLens.reruns },
     // Two packages have a `declareStake`: the project's is `kernel/authority`'s.

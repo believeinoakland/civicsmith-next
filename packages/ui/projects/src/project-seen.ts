@@ -22,7 +22,7 @@ import { type Naming, wordsNaming } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, pageAt, type Turned } from "./parts.ts";
 
-type Beside<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
+export type Beside<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
 
 export type Reads = {
   readonly standing: Answer<"projectStanding">;
@@ -141,12 +141,12 @@ export const NOTHING: Memory = {
 export type ProjectView = ScreenView<Reads, Memory>;
 
 /** How much one page of a list holds, how much is missing at most that is named here, and the most one read gives. */
-const PAGE = 20;
+export const PAGE = 20;
 export const GAPS = 5;
-const MOST = 200;
+export const MOST = 200;
 
 const isDocument = (id: string): boolean => id.startsWith("INFO-");
-const EVERY_STATE = ["open", "concluded", "deferred", "dismissed", "left"] as const;
+export const EVERY_STATE = ["open", "concluded", "deferred", "dismissed", "left"] as const;
 
 /** What is held of each document among some ids. */
 const heldEach = (ids: readonly string[]): readonly Ask<Answer<"heldDocument">>[] =>
@@ -266,13 +266,21 @@ export const foundIn = ({ readings }: ProjectView): Reading<Answer<"search">> =>
 
 // ---- who the reader is in it ----
 
-export const positionOf = ({ readings: { standing } }: ProjectView) =>
+/** Any screen of one project: where its reader stands in it, and the questions it draws on. */
+type OfProject<Name extends keyof Reads> = { readonly readings: { readonly [K in Name]: Reading<Reads[K]> } };
+
+export const positionOf = ({ readings: { standing } }: OfProject<"standing">) =>
   standing.is === "read" ? standing.value.position : null;
 /** Whether the reader works in the project, by which what has no act of its own to ask is offered. Whether an act on the
  *  project is offered is judged by the program, and nothing here says it again. */
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
-export const isIn = (view: ProjectView): boolean => ["joined", "owner"].includes(positionOf(view) ?? "");
-export const isOwner = (view: ProjectView): boolean => positionOf(view) === "owner";
+export const isIn = (view: OfProject<"standing">): boolean => ["joined", "owner"].includes(positionOf(view) ?? "");
+export const isOwner = (view: OfProject<"standing">): boolean => positionOf(view) === "owner";
+
+/** Whether the project's own work isn't the reader's to read, since they take no part in it, or see no such project. */
+const NOT_THEIRS = ["not_a_participant", "not_joined", "project_absent"];
+export const isClosedTo = (read: Reading<unknown>): read is Extract<Reading<unknown>, { is: "refused" }> =>
+  read.is === "refused" && NOT_THEIRS.includes(read.refusal.code);
 
 // ---- what is named here ----
 
@@ -288,10 +296,15 @@ export const questionNamed = (id: string, words: string | null): View => {
   return thing({ kind: "question", id, name, card: [name, said("screen.project.question-card")] });
 };
 /** A question by its words, where the project draws on it or ever did. */
-export function questionKnown({ readings: { drawn, evidence } }: ProjectView, id: string): View {
+export function questionKnown(
+  {
+    readings: { drawn, evidence },
+  }: OfProject<"drawn"> & { readonly readings: { readonly evidence?: Reading<Reads["evidence"]> } },
+  id: string,
+): View {
   const all = [
     ...(drawn.is === "read" ? drawn.value.items : []),
-    ...(evidence.is === "read" ? evidence.value.items : []),
+    ...(evidence?.is === "read" ? evidence.value.items : []),
   ];
   return questionNamed(id, all.find(({ question }) => question === id)?.words ?? null);
 }
