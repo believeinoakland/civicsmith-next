@@ -248,10 +248,42 @@ export interface Stretch {
   readonly to: number;
 }
 
-/** What a text given to be looked at is: a passage, a page's words or one cell of a table; or a table's row, its cells
- *  parted by tabs, given besides each of its cells for what stands in several of them. Of a row only a stretch that
- *  reaches into a second cell is taken. */
+/** What a text given to be looked at is: a passage, a page's words or one cell of a table, in a word-processing document
+ *  each paragraph of a cell, given with what the table says beside it (`CellBeside`); or a table's row, its cells parted
+ *  by tabs, given after its cells for what stands in several of them. Of a row only a stretch that reaches into a second
+ *  cell is taken. */
 export type LookedAt = "passage" | "row";
+
+/**
+ * What a table says beside one of its cells, for whoever looks at a cell whose words alone don't say what it is. It is
+ * only ever a reason to look more closely, never a sign that something found without it is nothing: a heading may stand
+ * over what it doesn't name. So a column under "Phone" that holds years, amounts or an extension is told with that
+ * heading as any other, and whoever looks judges, or asks a member.
+ *
+ * - `column`: the headings the cell stands under, from the top, each once, its spaces made one. No format marks them, so
+ *   they are told by where words and figures stand: the cells with a letter above it in its column that stand in a row
+ *   with no cell of figures alone, or over the column's first cell of figures alone. So a title above the headings, words
+ *   among the data and the headings of a second table lower on a sheet may be among them. Of headings right above each
+ *   other, as "Contact" over "number", both are given and the two together. For a heading over several columns, an empty
+ *   cell of such a row takes the words at its left, up to 20 columns away, where its column has had no heading in itself;
+ *   but not those alone in the first column, which are a title. Of more than twelve the first six and the last six are given, and none of over 120
+ *   characters. Empty where no row above has words.
+ * - `row`: the first filled cell of its row, where that has a letter and isn't the cell itself; else `null`.
+ * - `before`: its row from the nearest cell before it that has a letter up to it, tabs between; empty where there is none
+ *   within 20 columns.
+ * - `after`: the next filled cell of its row; empty where there is none.
+ *
+ * A table is gone through once, from its top, however long or wide, so a cell is told what stands above it and never
+ * what stands below; one that goes on over pages is one table, and so are the rows of a web page's tables with nothing
+ * between them. A sheet, with all that stands on it, is one table. A web page's cell that is as wide as several columns
+ * counts as one, so the cells after it are told the headings of other columns.
+ */
+export interface CellBeside {
+  readonly column: readonly string[];
+  readonly row: string | null;
+  readonly before: string;
+  readonly after: string;
+}
 
 /** One thing found: the stretch as `look` gave it; its words as the file has them; the part of the file it stands in; and
  *  the places that take it out, all of them together, as `redactFile` takes them. A cell goes whole, and so does a
@@ -279,11 +311,15 @@ export interface PlacesFound<T extends Stretch> {
  * or can't read. A text is never cut in two for its length. What stands in two passages is not found, nor what a program
  * keeps out of a reader's sight, such as a file's own properties: `redactFile` takes out of those what repeats a passage
  * it removes. `look` may be asked of the same words twice. Never rejects.
+ *
+ * With each cell `look` is given what its table says beside it, in the same pass; with any other text `null`. The
+ * tables are those of a delimited file, a workbook, a word-processing document's body and a web page. What a slide, a
+ * page of a PDF or a picture shows as a table is given as its words are read, and which of them are cells is not told.
  */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export const findPlaces: <T extends Stretch>(
   source: Source,
-  look: (text: string, of: LookedAt) => readonly T[],
+  look: (text: string, of: LookedAt, beside: CellBeside | null) => readonly T[],
   options?: Pick<RedactOptions, "declaredType" | "yieldNow">,
 ) => Promise<PlacesFound<T> | RedactRefusal> = findPlacesImpl;

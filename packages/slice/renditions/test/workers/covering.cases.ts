@@ -200,6 +200,27 @@ export const Cases = casesObject({
       assert.match(file, /Phone[^\n]*345,2500[^]*mobile[^]*612 345 678,510,5550143/);
     },
 
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "in a table a column's heading tells a number, whatever its shape, and one found without it is found all the same":
+    async (state, env) => {
+      const w = await world(state, env);
+      const rows = [
+        "Name,Phone 1,Home,cell_phone,Number,Year",
+        "Pat Lee,612 345 141,5550142,612 345 143,612 345 678,2024",
+        "Bo Reed,2025,,ext 7,5550199,(510) 555-0144",
+      ];
+      const document = await w.fetched("ann", "calls.csv", `${rows.join("\n")}\n`, "text/csv");
+      const found = await look(w, document);
+      assert.deepEqual(
+        wordsOf(found),
+        ["612 345 141", "5550142", "612 345 143", "(510) 555-0144"].map((one) => ["phone_number", one]),
+      );
+      const copy = value(await cover(w, document, allOf(found)));
+      const file = new TextDecoder().decode(await bytes(w, document, copy));
+      assert.doesNotMatch(file, /14[1-4]/);
+      assert.match(file, /612 345 678,2024[^]*2025,,ext 7,5550199/);
+    },
+
   "a page's address goes by its letters' places, and what a machine read in a picture is found but has no place":
     async (state, env) => {
       const ocr = fakeOcr();
