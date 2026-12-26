@@ -1,0 +1,19 @@
+{
+ "reason": "Harvest map §6 item 825: pull request #808 built the comparing of what a followed portal lists with what the team holds; one entry said that it isn't built.",
+ "source": "docs/harvest/HARVEST-MAP.md",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "1a76ee",
+   "title": "Not every way of bringing a document in takes a reason yet, and no screen shows what a followed portal lists",
+   "body": "What a sweep finds, or the assistant asks to have captured, is listed and not brought in where the words of its link tell that the team holds the same data in a later or more final state. A member can bring in what a sweep passed over, and can give a reason as they do. Each entry that a followed portal lists is compared in the same way as the list is read, and names the more final document to whoever may see it; a reading brings in the portal's lists alone, and a member brings an entry in, with a reason if they give one. No screen shows a portal's list yet. A member who adds a file or an address isn't asked why beforehand, and one who pulls a file from the inbox or brings in a part of a register can't give a reason yet. Once such a document is in, its page shows whoever may see the more final document that the team holds one, asks for the reason, and marks it as having none until one is given.",
+   "note": "Item 825, pull request #808 (docs/engineering/slices/port/owed/w8-following-family.md, For the canon): that what a followed portal lists isn't compared with what the team holds is no longer true. What is left: no screen shows such a list, and the inbox and the registers take no reason (read on main: PullStated of intake/inbox picks none, and slice/register-imports has no code)."
+  },
+  {
+   "op": "source",
+   "key": "1a76ee",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 825"
+  }
+ ]
+}
