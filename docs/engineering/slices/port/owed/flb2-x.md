@@ -20,6 +20,7 @@ The flaw notice `nmsnp2n9k` (`substrate/entities`), by `5cajqx`, over what [`fl2
 
 - `slice/find`: a search by what a document is about (`concerns` and `#concerned` in `src/facts.ts`) finds and counts documents by `referencesIn` whole, for the assistant too, so it tells which kept text names an entity. It asks `keptFrom` for the words it shows, and not here.
 - `slice/contradiction`: `concernsOf` (`src/facts.ts`), by which candidates are listed about an entity and two sides are compared, reads `referencesIn` whole for the assistant too.
+- `slice/contradiction-acts`: `concernsOf` (`src/reads.ts`), by which `pairsToCompare` and `pairsToJudge` tell the assistant which documents are joined through an entity, reads `referencesIn` whole too.
 - `substrate/ties`: `connectionsOf` and `asserted` give the assistant such references. It has a flaw notice of its own, and needs a slot like this one.
 
 ## Must act
@@ -27,5 +28,5 @@ The flaw notice `nmsnp2n9k` (`substrate/entities`), by `5cajqx`, over what [`fl2
 - `substrate/entities` `registerKeptReader`, `KeptReader`, `LeftOut` -> none: new, and `app/plane` takes the slot up here.
 - `substrate/entities` `resolutionsFor`, `concerns`, `namingDocuments`, and its read for traversal -> none: the screens, which alone ask them, ask as a member in their own session, and are answered as before; the mark and the refusal are for a caller that is none.
 - `substrate/entities` `entitySeen` -> none: a member and the scheduler are answered as before; to the assistant an entity that only kept references name is as one that only hidden documents name, which each user handles already.
-- `substrate/entities` `referencesIn` -> `slice/find`, `slice/contradiction`: ask `keptFrom` where the assistant is answered by whether a document names an entity.
+- `substrate/entities` `referencesIn` -> `slice/find`, `slice/contradiction`, `slice/contradiction-acts`: ask `keptFrom` where the assistant is answered by whether a document names an entity.
 - `substrate/entities` `mentionsOf`, `mentionAt`, `strongestByDocument` -> none: they answer the same. `slice/citing` has its own flaw notice (`nb58f9g8b`) and `substrate/ties` too; every other user takes grades from them, or answers members or the scheduler alone.
