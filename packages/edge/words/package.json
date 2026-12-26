@@ -163,6 +163,7 @@
     "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/slice-action-dates": "workspace:*",
+    "@civicsmith/slice-action-keeping": "workspace:*",
     "@civicsmith/slice-aspirations": "workspace:*",
     "@civicsmith/slice-assistant": "workspace:*",
     "@civicsmith/slice-case-checks": "workspace:*",

@@ -3,7 +3,13 @@
 
 import { isLocale as isLocaleImpl, notYetReread as notYetRereadImpl } from "./src/checks.ts";
 import { combine as combineImpl, governingZone as governingZoneImpl } from "./src/combine.ts";
-import { contactFinder as contactFinderImpl } from "./src/contacts.ts";
+import {
+  ADDRESS_LEFT_OUT as ADDRESS_LEFT_OUT_IMPL,
+  contactCutter as contactCutterImpl,
+  contactFinder as contactFinderImpl,
+  hasLeftOut as hasLeftOutImpl,
+  PHONE_LEFT_OUT as PHONE_LEFT_OUT_IMPL,
+} from "./src/contacts.ts";
 import { get as getImpl, list as listImpl } from "./src/held.ts";
 import { rereadDue as rereadDueImpl } from "./src/horizon.ts";
 import { languageWords as languageWordsImpl } from "./src/languages/words.ts";
@@ -656,7 +662,7 @@ export type AreaRead =
 /** What may be kept of a person's home address: the town, by the view's own name for one it holds, else as written; the postal code, as
  *  much of it as the form of the place says names no house, `null` for either the address does not give; and the
  *  neighborhood and the council district it stands in. It never holds the house number, the unit or the street. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type Locality = {
   readonly town: string | null;
   readonly postalCode: string | null;
@@ -694,7 +700,7 @@ export type Locality = {
  */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const localityReader: (view: View) => (address: AddressGiven) => Locality = localityReaderImpl;
 
 /** A stretch of a text that reads as a telephone number or a street address, from one offset up to another. */
@@ -716,12 +722,44 @@ export type ContactFinder = {
  * Takes a view, and returns what finds telephone numbers and street addresses in a text, so that whoever takes words
  * from a source leaves them behind. It goes by shape and says nothing of whose they are. A street is a house number,
  * one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post office box. A number that is
- * written as a telephone number is taken for one, and a few words that only look like a street are taken for one. An
- * address that is part of an organization's name ("1221 Oak Street LLC") is none, nor is the number of an office or a
- * court ("Division 3 Appellate Court"). Never throws.
+ * written as a telephone number is taken for one, and a few words that only look like a street are taken for one. Ten
+ * digits with no country code that can't be a North American number are none: those whose area code or exchange would
+ * begin with 0 or 1, and those parted elsewhere than such a number is. But where a blank parts seven of them, written
+ * 3-4, from the other three, the two may be two things, and the seven are found: `555-0100` in "Suite 100 555-0100",
+ * `555 0100` in "555 0100 123 copies"; not where blanks part all ten and the first is 0 or 1. Nor are seven digits
+ * written 3-4 a number where a dash or a point joins them to more digits before or after: a parcel's `024-0481-012` or
+ * `024-0481-12` is no telephone number. But where all that is so joined is whole numbers, as in "555-0100-555-0101",
+ * each of them is found. An address that is part of an organization's name
+ * ("1221 Oak Street LLC") is none, nor is the number of an office or a court ("Division 3 Appellate Court"). Never
+ * throws.
  */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;
+
+/** What stands in a text in place of a telephone number that was left out of it. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL;
+
+/** What stands in a text in place of a street address that was left out of it. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const ADDRESS_LEFT_OUT: "[street address left out]" = ADDRESS_LEFT_OUT_IMPL;
+
+/** What takes telephone numbers and street addresses out of a text: `readsStreets`, as `ContactFinder` has it; and
+ *  `cut`, which answers the text with each stretch that `contactFinder` finds in it replaced by `PHONE_LEFT_OUT` or
+ *  `ADDRESS_LEFT_OUT`, and the words around it as they were. Nothing that `contactFinder` finds is left in an answer. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type ContactCutter = {
+  readonly readsStreets: boolean;
+  readonly cut: (text: string) => string;
+};
+
+/** Takes a view, and returns what takes contacts out of a text. It is made once and asked of many texts, and cuts the
+ *  same text under the same view alike. Never throws. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
+
+/** Whether something was left out of a text: `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` stands in it. */
+export const hasLeftOut: (text: string) => boolean = hasLeftOutImpl;
 
 // ---- public registers ----
 
