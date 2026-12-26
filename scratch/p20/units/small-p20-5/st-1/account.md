@@ -27,6 +27,7 @@ Tests
 - New, in look-again.cases.ts: a member who sees the leg and one who doesn't, over a conclusion and a stance not concluded, two cascades replayed at one instant, each one's look, a copy put back.
 - The cases that made up a cascade over a question now reword it (nobody is told of an instant that no act has). The case in told.cases.ts that left out the flaw (`flagged` filtered for bo) asserts it whole.
 - feeds.cases.ts, the clock set back: extended, since my first tidying of the table lost an event under a clock set back; mended.
-RUNLINE
+- stances.cases.ts, the walk of every act: on this machine under load (20 to 50) it was reset three times, "storage operation exceeded timeout", at about half a minute without a wait. It now lets the storage end its writes at each step; no assertion changed.
+- `pnpm check packages/slice/project-stances` passes whole on the last commit; biome is clean. Dependents were not typechecked (nothing they use changed but comments): ci does it.
 
 Possible questions for Bob: none.

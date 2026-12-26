@@ -13,6 +13,7 @@ Branch claude/w13-case-checks, pushed. In it: claude/w13-case-evidence, origin/c
 - A calculation by a workbook is unread: nothing tells its result cells (flaw n5xgwc82b, substrate/analysis `WorkbookForCase`). To write then, in calculations.ts, where `recipe === null`: copy, original (sealed unless nothing to clean), bindings, recompute, notes, checks, `unbound`.
 - A leg on a portion of a standard that is sold or read in a reading room can't be cited (flaw nsq30m5nw, substrate/norms `portionOf`). Its code stands here; the test then rests on the portion.
 - The address of a row's file after its document was removed (flaw nz270fskv, slice/registers `FileOrigin`): one line in materials.ts, `origin.address || null`.
+- Not tried, since `checkHomeDetails` refuses a mark that can't be covered: nothing is quoted of a document whose covered copy `cannot` be made (quoted.ts).
 - A leg on a connection derived by obligations or contradiction reads as out of sight: the page, "Owed by others".
 
 ## For the coordinator to decide (all on the page, with a recommendation)
@@ -25,6 +26,8 @@ Branch claude/w13-case-checks, pushed. In it: claude/w13-case-evidence, origin/c
 - slots.ts: who may be told of `waiting`, `undetermined`, `ended` (SlotsRead.read has them).
 - lens citations: judge "the public material it cites".
 - Check by running: NO_CASE_YET's form, findingKey, that `debtOf` takes a conclusion's act as the id of the kind "finding", that every feed's page tells its end as `readOn` takes it. With record.ts whole a text can be had of supporting findings: run the document's own checks over it (`checkCaseDocument`), which nothing did yet.
+
+- composer.ts, `mayShow` (part 4): of a document that nobody looked through yet the evidence quotes the record's own words, with `home_details_check` wanted; what a reader outside is shown of it is to be judged there.
 
 ## The next must know
 - An op beneath is called by `call(given.ops, ctx, op, args)`, and its package must be in `dependsOn` of src/declare.ts: else it is refused and the part is silently unread.

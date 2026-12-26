@@ -1,0 +1,14 @@
+# small-p20-8 (Port #20, 26 December 2026): a workbook's results for a case
+src=open('/tmp/claude-0/s/095118760139/scratchpad/p18/runs/small-p20-4-build.py').read()
+exec(src[:src.index('units={}')])
+u=unit('bn-3','substrate/analysis','substrate/analysis`',workers=True,base='claude/w13-case-evidence',
+ name='a workbook says in which cells its results stand',mode='a flaw mended in a finished package',
+ title='A published case can rest on a member\'s workbook: its results are told by sheet and cell',
+ read='the notice `n5xgwc82b` whole (`canon notices substrate/analysis`); `WorkbookForCase`, `calculationForCase`, the lint and what it reads of a workbook\'s references, with their code; `WorkbookCalculation` of slice/case-facts and `calculation_incomplete` of slice/case-judging',
+ notes=notes('`n5xgwc82b` is this unit\'s.','claude/w13-case-evidence (5e59ae48f), finished and not on main, since it changes substrate/analysis too; main is merged in once, first.'),
+ task=DES+'''Mend `n5xgwc82b` by its first recommendation, unless the design shows it wrong: `WorkbookForCase` gives `results`, each formula cell that no other formula of the file reads, by sheet and cell, with the value the file holds as text; a file whose formulas can't all be read says that they aren't all. Think of what a real budget workbook gives: thousands of such cells, hidden sheets, a total beside a check of it, a cell that only a chart or a name reads. Bound the list, say when it is cut, and never tell a cell that a mark was left in (833). Keep out of a case what the member's binding doesn't touch, if the bindings tell it. The contract has little room under 100,000 bytes: it stays under 97,500. One or two cases in the tests that are there. slice/case-checks is being written on its own branch and takes `results` as it finds it: say on your page docs/engineering/slices/port/owed/bn-3.md what it calls. "Must act" by package. At most three packages.''',
+ probes='a workbook with one result, with none, with formulas in a circle, with one the reader can\'t read, with references across sheets, to a whole column, by a name, by INDIRECT; a result whose cached value is empty, an error, a date, a number written long; a hidden sheet; one with thousands of results; whether the same file gives the same list each time and on any machine; a cell with a telephone number left out',
+ land='No pull request: push claude/bn-3, and return "WAITS TO LAND: claude/w13-case-evidence, with which it lands". Bring this unit\'s part of the description to /tmp/claude-0/s/095118760139/scratchpad/p18/wave13-pieces/w13-case-evidence/pr.md, `n5xgwc82b` among the notices it closes.')
+u['check']='blind'
+d=dict(base,scratch=f'{S}/p19/small-p20-8',chains=[[u]],plan='a flaw found on main (rulings 531 and 533).')
+json.dump(d,open(f'{S}/p18/runs/small-p20-8.json','w'),ensure_ascii=False,indent=1)

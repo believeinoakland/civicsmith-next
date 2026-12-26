@@ -1,3 +1,8 @@
+# Finished: this branch lands by claude/w9-registers-family. Read description.md first; it governs over what stands below
+The last commit (nz270fskv: an address cut back is told as null, `origin_changed` in rowsMovedAfter) came after the blind check, and only its author has read it.
+Next: claude/w9-registers-family (merge main, ui/find by the owed page, the landing).
+
+---- the earlier account ----
 # w9-registers-joined: both parts done (points a to f), pushed on claude/w9-registers-joined
 origin/main is merged in as of 836. main is at 839 now, with 6b90aa5dc in edge/words: the landing merges it.
 

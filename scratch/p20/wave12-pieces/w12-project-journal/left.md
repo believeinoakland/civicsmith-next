@@ -1,5 +1,13 @@
 WAITS TO LAND: claude/w12-project-stances must be on main first (with claude/w11-reevaluation in it). No pull request opened.
 
+# Where the lander left it (ee15118ca, pushed)
+- The blind verifier's mends (7a16154ea) were read against the contract. One more fault was found and mended, with tests: setMilestone threw on a question dismissed by somebody who can't know that the project draws on it; tieToClaim named no item for a thing whose edge was severed; bringJournal leaves such a question out. `pnpm check packages/slice/project-journal` passed on that commit's files. Don't run it again unless main's merge touches the package.
+- The pull request's description is written: /tmp/claude-0/s/095118760139/scratchpad/p18/wave12-pieces/w12-project-journal/pr.md. Bring its notices up to date ("LANDER:").
+- Merging main (tried without writing, at 4cefa663a): one conflict, packages/edge/words/src/words/outside/refusals.ts, near line 357: keep both sides, `refusal.fact.milestone`, and `refusal.fact.progression` with `refusal.fact.entity`. Then `pnpm install`, `pnpm typecheck`, `pnpm check packages/edge/words` and `packages/app/plane` (both sides changed them), and `canon package-keys --check --since origin/main`.
+- Two known faults lie beneath, as notices: nap95d25e (substrate/entities: no entity can be selected) and n26mb0d3c (kernel/authority: one who left twice). By step f the unit waits on them unless the coordinator says that item 533 lets it past. Neither is changed by any worktree seen.
+- After the pull request has a number: canon notices-done n5431r6pq,njmekaycm,nsnvkcmt9 --by <number>.
+
+# The builder's account before that
 # w12-project-journal: slice/project-journal written whole, in two parts
 Branch claude/w12-project-journal, pushed. In it: claude/w12-project-stances, main up to 836. The unit's page, /home/user/w12-project-journal/docs/engineering/slices/port/owed/w12-project-journal.md, has every decision with its tradeoff, what is owed and "Must act".
 

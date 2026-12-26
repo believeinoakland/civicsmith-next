@@ -59,3 +59,6 @@
 - w13-case-checks goes on again, 04:35 (rest of the new part 1; say-w13-checks-3.txt).
 - 844 (aspirations) auto-merges, closes nzpdn2b4q,ngk368b6t. wave12-5 (projects) STARTED EARLY from claude/w12-project-journal.
 - 845 (six-owed-import) auto-merges, closes nothing. six-3b (success-records) STARTED from claude/six-determinations.
+- w12-project-journal READY (ee15118ca), lands after stances; closes n5431r6pq,njmekaycm,nsnvkcmt9. Its question decided: nap95d25e, n26mb0d3c, ntfsvcyv1 mended now by small-p20-7 (bn-1), STARTED.
+- small-p20-7 restarted with a second unit: bn-1 (nap95d25e,nn00bfx1t,n26mb0d3c,ntfsvcyv1), bn-2 (n10tfk990,nsq30m5nw,np4h1wrxp). WITHOUT A JOB: n5xgwc82b (substrate/analysis, WorkbookForCase gives no results; blocks cases with a workbook, so slice/case-checks): a unit on claude/w13-case-evidence, which changes that package too.
+- six-determinations READY (0f972954c), lands after stances (closes np71q4whx,njqy49t7d,nep6pe2ba,ndts44z8h,na7x9y2ym,nm3wfs70r,nypm2pjmx,nq9f05t57,nh8xqa8bv,n307xd1gf) and after bn-2; n69amy59s (norms, inForce) belongs to bn-2 too: CHECK that it is met. small-p20-8 (bn-3: n5xgwc82b, from claude/w13-case-evidence, lands with it) STARTED.
