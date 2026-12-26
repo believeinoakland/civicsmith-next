@@ -322,6 +322,8 @@ export const legislativeInterfaces = Object.freeze(["legistar_web_api"] as const
 export const memberCapacities = Object.freeze(["elected", "appointed"] as const);
 export const lawLevels = Object.freeze(["federal", "state", "county", "city"] as const);
 export const counterpartyLevels = Object.freeze(["state", "county", "city", "district"] as const);
+// The levels of the bodies that a records law binds, or that a venue or a deadline is for.
+export const bodyLevels = Object.freeze(["federal", ...counterpartyLevels] as const);
 export const sourceKinds = Object.freeze([
   "statute",
   "regulation",
@@ -387,7 +389,7 @@ export const venueFacts = Object.freeze([
   "delivery_point",
 ] as const);
 export const phrasingKinds = Object.freeze(["assertion", "position", "own_benefit_ask"] as const);
-export const kindShapes = Object.freeze(["recognition"] as const);
+export const kindShapes = Object.freeze(["recognition", "records_request"] as const);
 export const periodUnits = Object.freeze(["days", "hours", "business_hours", "months", "years"] as const);
 export const periodDirections = Object.freeze(["forward", "backward"] as const);
 export const computationRules = Object.freeze(["exclude_first_include_last"] as const);

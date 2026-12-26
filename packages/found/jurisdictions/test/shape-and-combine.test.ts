@@ -1987,6 +1987,7 @@ test("The first profile's action sections: the product's earlier action kinds, t
   const f: any = get(FIRST);
   const renamed: any = [
     "records_request",
+    "federal_records_request",
     "grand_jury",
     "controller_referral",
     "public_comment",
@@ -2007,6 +2008,7 @@ test("The first profile's action sections: the product's earlier action kinds, t
   const tiers = Object.fromEntries(f.action_kinds.map((k: any) => [k.kind, k.tier]));
   assert.deepEqual(Object.fromEntries(Object.entries(tiers).filter(([k]) => renamed.includes(k))), {
     records_request: 1,
+    federal_records_request: 1,
     grand_jury: 1,
     controller_referral: 1,
     public_comment: 1,

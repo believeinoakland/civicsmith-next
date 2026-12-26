@@ -40,6 +40,7 @@ import { heldWordKeys, wordKey, wordValueOk } from "./languages/words.ts";
 import { addressingKey, addressingOk } from "./legislative.ts";
 import {
   amendingRelations,
+  bodyLevels,
   budgetColumns,
   citationSourceKinds,
   classificationKinds,
@@ -207,6 +208,15 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
     statusBasis(path, h);
   };
 
+  // The levels of the bodies a fact is for, each once.
+  const levelsOf = (path: Raw, v: Raw) => {
+    if (!Array.isArray(v) || !v.length || new Set(v).size !== v.length) err(path, "value_invalid");
+    else
+      v.forEach((level: Raw, j: Raw) => {
+        if (!oneOf(bodyLevels, level)) err(`${path}[${j}]`, "level_unknown");
+      });
+  };
+
   // A venue's channel facts: its daily cutoff, its outages and how receipt on a closed day is counted.
   const channel = (path: Raw, v: Raw) => {
     if (own(v, "cutoff")) {
@@ -242,8 +252,11 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         ra = `${path}.receipt`;
       if (!isObj(r)) err(ra, "channel_invalid");
       else {
-        fields(ra, r, ["rule", "citation", "status", "confirm_by", "basis"]);
-        if (!oneOf(receiptRules, r.rule)) err(`${ra}.rule`, "channel_invalid");
+        // canon:8ghvb1 — Undetermined is a first-class answer
+        const untold = own(r, "undetermined");
+        fields(ra, r, [untold ? "undetermined" : "rule", "citation", "status", "confirm_by", "basis"]);
+        if (untold) str(`${ra}.undetermined`, r.undetermined);
+        else if (!oneOf(receiptRules, r.rule)) err(`${ra}.rule`, "channel_invalid");
         if (!isStr(r.citation)) err(`${ra}.citation`, "channel_invalid");
         statusBasis(ra, r, true);
       }
@@ -628,16 +641,30 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       basis(at, t);
     });
   const lawNames = new Set<Raw>();
+  // The levels of the bodies each records law binds, where it says so.
+  const bound = new Map<Raw, Raw[]>();
   // A records law names its first-request window by rule; it is matched once the deadlines are read.
   const lawResponses: Raw[] = [];
   if (own(p, "records_laws"))
     list("records_laws", p.records_laws).forEach((l: Raw, i: Raw) => {
       const at = `records_laws[${i}]`;
       if (!entry(at, l)) return;
-      fields(at, l, ["level", "name", "citation", "stages", "requesters", "response", "basis"]);
+      fields(at, l, ["level", "name", "citation", "binds", "stages", "requesters", "response", "basis"]);
       if (!oneOf(lawLevels, l.level)) err(`${at}.level`, "level_unknown");
       str(`${at}.name`, l.name);
       str(`${at}.citation`, l.citation);
+      if (own(l, "binds")) {
+        const b = l.binds;
+        if (!isObj(b)) err(`${at}.binds`, "value_invalid");
+        else {
+          fields(`${at}.binds`, b, ["levels", "text", "citation", "status", "basis"]);
+          levelsOf(`${at}.binds.levels`, b.levels);
+          str(`${at}.binds.text`, b.text);
+          str(`${at}.binds.citation`, b.citation);
+          statusBasis(`${at}.binds`, b);
+          if (Array.isArray(b.levels)) bound.set(l.name, b.levels);
+        }
+      }
 
       if (own(l, "stages")) {
         const seen = new Set<Raw>();
@@ -671,7 +698,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
 
       if (own(l, "response")) {
         if (!isStr(l.response)) err(`${at}.response`, "value_invalid");
-        else lawResponses.push({ at: `${at}.response`, rule: l.response });
+        else lawResponses.push({ at: `${at}.response`, rule: l.response, law: l.name });
       }
       if (isStr(l.name)) lawNames.add(l.name);
       basis(at, l);
@@ -1045,6 +1072,13 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         });
     }
   };
+  // The levels that the records laws of a kind bind, where they say so: its venue and its deadlines are for no other.
+  const reached = new Map<Raw, Set<Raw>>();
+  const bodiesOf = (path: Raw, v: Raw, kind: Raw) => {
+    levelsOf(path, v);
+    const levels = reached.get(kind);
+    if (levels !== undefined && Array.isArray(v) && v.some((level: Raw) => !levels.has(level))) err(path, "laws_apart");
+  };
   if (own(p, "action_kinds"))
     list("action_kinds", p.action_kinds).forEach((k: Raw, i: Raw) => {
       const at = `action_kinds[${i}]`;
@@ -1076,23 +1110,38 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         list(`${at}.laws`, k.laws).forEach((l: Raw, j: Raw) => {
           if (!lawNames.has(l)) err(`${at}.laws[${j}]`, "law_unknown");
         });
+      // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+      const binding: Raw[][] = (Array.isArray(k.laws) ? k.laws : []).flatMap((l: Raw) => {
+        const levels = bound.get(l);
+        return levels === undefined ? [] : [levels];
+      });
+      if (binding.length) {
+        if (!binding[0]?.some((level) => binding.every((levels) => levels.includes(level))))
+          err(`${at}.laws`, "laws_apart");
+        reached.set(k.kind, new Set(binding.flat()));
+      }
       if (own(k, "venue")) {
         const v = k.venue;
         if (!isObj(v)) err(`${at}.venue`, "value_invalid");
         else {
+          // canon:8ghvb1 — Undetermined is a first-class answer
+          const untold = own(v, "undetermined");
           fields(`${at}.venue`, v, [
-            "name",
-            "how",
-            "hours",
-            "time_zone",
-            "cutoff",
-            "outages",
+            ...(untold
+              ? ["undetermined", "citation"]
+              : ["name", "how", "hours", "time_zone", "cutoff", "outages", "facts"]),
+            "bodies",
             "receipt",
-            "facts",
             "basis",
           ]);
-          str(`${at}.venue.name`, v.name);
-          if (!oneOf(venueHow, v.how)) err(`${at}.venue.how`, "value_invalid");
+          if (untold) {
+            str(`${at}.venue.undetermined`, v.undetermined);
+            str(`${at}.venue.citation`, v.citation);
+          } else {
+            str(`${at}.venue.name`, v.name);
+            if (!oneOf(venueHow, v.how)) err(`${at}.venue.how`, "value_invalid");
+          }
+          if (own(v, "bodies")) bodiesOf(`${at}.venue.bodies`, v.bodies, k.kind);
           if (own(v, "hours")) hours(`${at}.venue.hours`, v.hours);
           if (own(v, "time_zone")) zone(`${at}.venue.time_zone`, v.time_zone);
 
@@ -1113,7 +1162,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
           }
           channel(`${at}.venue`, v);
           basis(`${at}.venue`, v);
-          if (typeof k.kind === "string") venueKinds.add(k.kind);
+          if (typeof k.kind === "string" && !untold) venueKinds.add(k.kind);
         }
       }
 
@@ -1179,6 +1228,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       fields(at, d, [
         "rule",
         "applies_to",
+        "bodies",
         "units",
         "amount",
         "days",
@@ -1208,6 +1258,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
 
       if (own(d, "label")) str(`${at}.label`, d.label);
       if (d.applies_to !== "claim" && !kinds.has(d.applies_to)) err(`${at}.applies_to`, "deadline_kind_unknown");
+      if (own(d, "bodies")) bodiesOf(`${at}.bodies`, d.bodies, d.applies_to);
       // A period written `days: n` with neither units nor amount reads as `units: "days", amount: n`.
       const shortForm = own(d, "days") && !own(d, "units") && !own(d, "amount");
       if (shortForm) {
@@ -1310,9 +1361,16 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       statusBasis(at, d, true);
     });
 
+  // A law's window is one of a records request that names that law, or that names none.
+  const asksUnder = (law: Raw): Raw[] =>
+    (Array.isArray(p.action_kinds) ? p.action_kinds : [])
+      .filter((k: Raw) => isObj(k) && (k.kind === "records_request" || k.shape === "records_request"))
+      .filter((k: Raw) => !Array.isArray(k.laws) || k.laws.includes(law))
+      .map((k: Raw) => k.kind);
   for (const r of lawResponses) {
+    const kindsAsking = asksUnder(r.law);
     const hit = Array.isArray(p.deadlines)
-      ? p.deadlines.find((d: Raw) => isObj(d) && d.rule === r.rule && d.applies_to === "records_request")
+      ? p.deadlines.find((d: Raw) => isObj(d) && d.rule === r.rule && kindsAsking.includes(d.applies_to))
       : null;
     if (!hit) err(r.at, "value_invalid");
   }

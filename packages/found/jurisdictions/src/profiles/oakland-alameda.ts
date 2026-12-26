@@ -14,10 +14,20 @@ const R = String.raw;
 // canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
 const CODES_READ = "2026-12-22 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
 const RECORDS_LAW_READ = "2026-12-23 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
+const RECORDS_BOUND_READ = "2026-12-26 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
+const FOIA_READ = "2026-12-26 https://uscode.house.gov/us/usc/t5/s552";
 const FEDERAL_RULES_READ =
   "2026-12-22 https://www.uscourts.gov/sites/default/files/document/federal-rules-of-civil-procedure.pdf";
 const DISTRICT_RULES_READ = "2026-12-22 https://cand.uscourts.gov/media-library/uploads/local-rule/civil-local-rules";
 const CPUC_RULES_READ = "2026-12-22 https://docs.cpuc.ca.gov/PublishedDocs/Published/G000/M381/K267/381267826.PDF";
+
+const SUNSHINE_READ =
+  "2026-12-26 https://cao-94612.s3.us-west-2.amazonaws.com/documents/Item-6a-Oakland-Sunshine-Ordinance.pdf";
+
+// Whom the state's laws bind here: its local bodies, by the Brown Act (Gov. Code § 54951); those and the state's own, by
+// the Public Records Act and the law of claims against a public entity (Gov. Code §§ 900.4, 900.6).
+const LOCAL = ["county", "city", "district"];
+const LOCAL_AND_STATE = ["state", ...LOCAL];
 
 // What a route that refers a matter to the State Controller says of the referral itself, on which its source is silent.
 const REFERRAL_UNSAID = "the law cited does not say whether, or how, the Controller takes a referral from the public";
@@ -1087,6 +1097,13 @@ export const oaklandAlameda: Profile = {
       level: "state",
       name: "California Public Records Act",
       citation: "Cal. Gov. Code § 7920.000 et seq.",
+      binds: {
+        levels: LOCAL_AND_STATE,
+        text: "every state and local agency; not the Legislature or the courts of the state, nor any federal agency",
+        citation: "Cal. Gov. Code §§ 7920.510, 7920.525(a), 7920.540",
+        status: "researched",
+        basis: RECORDS_BOUND_READ,
+      },
       stages: [
         { stage: "request", label: "request for a copy of records", citation: "Cal. Gov. Code § 7922.530(a)" },
         {
@@ -1120,6 +1137,13 @@ export const oaklandAlameda: Profile = {
       level: "city",
       name: "Oakland Sunshine Ordinance",
       citation: "Oakland Mun. Code ch. 2.20",
+      binds: {
+        levels: ["city"],
+        text: "the City's departments and agencies and its local bodies, the Board of Port Commissioners among them; no County, state or federal body",
+        citation: "Oakland Mun. Code §§ 2.20.030(D), (E), 2.20.230(A)",
+        status: "researched",
+        basis: SUNSHINE_READ,
+      },
       stages: [
         { stage: "request", label: "Immediate Disclosure Request", citation: "Oakland Mun. Code § 2.20.230(A), (B)" },
         {
@@ -1153,6 +1177,13 @@ export const oaklandAlameda: Profile = {
       level: "federal",
       name: "Freedom of Information Act",
       citation: "5 U.S.C. § 552",
+      binds: {
+        levels: ["federal"],
+        text: "agencies of the federal executive branch and independent regulatory agencies; not Congress or the federal courts, nor any state or local body",
+        citation: "5 U.S.C. §§ 551(1), 552(f)(1)",
+        status: "researched",
+        basis: `${FOIA_READ}; 2026-12-26 https://uscode.house.gov/us/usc/t5/s551`,
+      },
       stages: [
         { stage: "request", label: "request for records", citation: "5 U.S.C. § 552(a)(3)(A)" },
         {
@@ -1175,10 +1206,10 @@ export const oaklandAlameda: Profile = {
         text: "any person; an element of the intelligence community does not make records available to a foreign government entity or its representative",
         citation: "5 U.S.C. § 552(a)(3)(A), (E)",
         status: "researched",
-        basis: "NOT_YET_REREAD",
+        basis: FOIA_READ,
       },
       response: "foia_response",
-      basis: "NOT_YET_REREAD",
+      basis: FOIA_READ,
     },
   ],
 
@@ -1429,6 +1460,7 @@ export const oaklandAlameda: Profile = {
       venue: {
         name: "the City's public records request portal (NextRequest)",
         how: "portal",
+        bodies: ["city"],
         basis: "2026-12-23 https://www.oaklandca.gov/Government/Public-Records",
         receipt: {
           rule: "next_business_day",
@@ -1440,6 +1472,33 @@ export const oaklandAlameda: Profile = {
       },
       templates: starter.recordsRequestTemplates,
       evidence: starter.recordsRequestEvidence,
+      basis: "entry 372vkk",
+    },
+    // A federal agency's records are asked for under another law, at another place and by other days than a state or
+    // local body's, so asking one is a kind of its own.
+    // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+    {
+      kind: "federal_records_request",
+      label: "records request to a federal agency",
+      tier: 1,
+      shape: "records_request",
+      laws: ["Freedom of Information Act"],
+      venue: {
+        undetermined:
+          "Each federal agency's own published rules say where and how a request to it is made, and this profile holds none of them.",
+        citation: "5 U.S.C. § 552(a)(3)(A)",
+        bodies: ["federal"],
+        basis: FOIA_READ,
+        receipt: {
+          undetermined:
+            "The time starts when the part of the agency that is to answer first receives the request, and no later than ten days after any part that the agency's rules name to take requests does. Which parts those are, its own rules say.",
+          citation: "5 U.S.C. § 552(a)(6)(A)",
+          status: "researched",
+          basis: FOIA_READ,
+        },
+      },
+      templates: starter.federalRecordsRequestTemplates,
+      evidence: starter.federalRecordsRequestEvidence,
       basis: "entry 372vkk",
     },
     {
@@ -1586,6 +1645,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "records_response",
       applies_to: "records_request",
+      bodies: LOCAL_AND_STATE,
       units: "days",
       amount: 10,
       count: "calendar",
@@ -1623,6 +1683,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "immediate_disclosure",
       applies_to: "records_request",
+      bodies: ["city"],
       units: "days",
       amount: 3,
       count: "business",
@@ -1638,6 +1699,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "agenda_posting_regular",
       applies_to: "public_comment",
+      bodies: LOCAL,
       units: "hours",
       amount: 72,
       direction: "backward",
@@ -1650,6 +1712,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "special_meeting_notice",
       applies_to: "public_comment",
+      bodies: LOCAL,
       units: "hours",
       amount: 24,
       direction: "backward",
@@ -1663,6 +1726,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "omc_special_meeting_notice",
       applies_to: "public_comment",
+      bodies: ["city"],
       units: "business_hours",
       amount: 48,
       direction: "backward",
@@ -1677,6 +1741,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "omc_special_meeting_monday",
       applies_to: "public_comment",
+      bodies: ["city"],
       units: "days",
       amount: 3,
       count: "calendar",
@@ -1692,6 +1757,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "claim_presentation_injury",
       applies_to: "claim",
+      bodies: LOCAL_AND_STATE,
       units: "months",
       amount: 6,
       direction: "forward",
@@ -1706,6 +1772,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "claim_presentation_other",
       applies_to: "claim",
+      bodies: LOCAL_AND_STATE,
       units: "years",
       amount: 1,
       direction: "forward",
@@ -1720,6 +1787,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "claim_suit_after_rejection",
       applies_to: "claim",
+      bodies: LOCAL_AND_STATE,
       units: "months",
       amount: 6,
       direction: "forward",
@@ -1735,7 +1803,8 @@ export const oaklandAlameda: Profile = {
     {
       rule: "foia_response",
       label: "answer to a first request",
-      applies_to: "records_request",
+      applies_to: "federal_records_request",
+      bodies: ["federal"],
       units: "days",
       amount: 20,
       count: "business",
@@ -1765,12 +1834,13 @@ export const oaklandAlameda: Profile = {
       },
       citation: "5 U.S.C. § 552(a)(6)(A)(i)",
       status: "researched",
-      basis: "NOT_YET_REREAD",
+      basis: FOIA_READ,
     },
 
     {
       rule: "claim_board_action",
       applies_to: "claim",
+      bodies: LOCAL_AND_STATE,
       units: "days",
       amount: 45,
       count: "calendar",
@@ -1791,13 +1861,20 @@ export const oaklandAlameda: Profile = {
     {
       rule: "foia_appeal_response",
       label: "decision on an appeal",
-      applies_to: "records_request",
+      applies_to: "federal_records_request",
+      bodies: ["federal"],
       units: "days",
       amount: 20,
       count: "business",
       direction: "forward",
       starts: "received",
       closures: "federal",
+      extension: {
+        days: 10,
+        count: "business",
+        when: "unusual circumstances, by written notice to the requester",
+        citation: "5 U.S.C. § 552(a)(6)(B)(i)",
+      },
       owed_by: "body",
       consequence: {
         text: "shall be deemed to have exhausted his administrative remedies with respect to such request if the agency fails to comply with the applicable time limit provisions of this paragraph",
@@ -1805,12 +1882,13 @@ export const oaklandAlameda: Profile = {
       },
       citation: "5 U.S.C. § 552(a)(6)(A)(ii)",
       status: "researched",
-      basis: "NOT_YET_REREAD",
+      basis: FOIA_READ,
     },
 
     {
       rule: "brown_act_demand",
       applies_to: "brown_act_demand",
+      bodies: LOCAL,
       units: "days",
       amount: 90,
       count: "calendar",
@@ -1827,6 +1905,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "brown_act_demand_agenda",
       applies_to: "brown_act_demand",
+      bodies: LOCAL,
       units: "days",
       amount: 30,
       count: "calendar",
@@ -1843,6 +1922,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "brown_act_cure",
       applies_to: "brown_act_demand",
+      bodies: LOCAL,
       units: "days",
       amount: 30,
       count: "calendar",
@@ -2161,12 +2241,6 @@ export const oaklandAlameda: Profile = {
           citation: "Oakland Mun. Code § 2.20.230(A), (B)",
         },
         {
-          route: "Ask a federal agency for its own records under the Freedom of Information Act",
-          expect:
-            "a determination, with its reasons, within 20 working days of receiving the request, or a written notice of unusual circumstances extending that time by up to 10 working days",
-          citation: "5 U.S.C. § 552(a)(3)(A); 5 U.S.C. § 552(a)(6)(A)(i); 5 U.S.C. § 552(a)(6)(B)(i)",
-        },
-        {
           route: "Ask the public body to put in writing its denial of the whole or a part of a request",
           expect: "the denial in writing",
           citation: "Cal. Gov. Code § 7922.540(a)",
@@ -2176,13 +2250,6 @@ export const oaklandAlameda: Profile = {
           route: "Ask the City to justify in writing what it withheld",
           expect: "a written justification",
           citation: "Oakland Mun. Code § 2.20.250",
-          after: ["denied", "partial"],
-        },
-        {
-          route:
-            "Appeal a federal agency's adverse determination to the head of the agency, within the time the determination states",
-          expect: "a decision within 20 working days of receiving the appeal",
-          citation: "5 U.S.C. § 552(a)(6)(A)(i); 5 U.S.C. § 552(a)(6)(A)(ii)",
           after: ["denied", "partial"],
         },
         {
@@ -2199,6 +2266,42 @@ export const oaklandAlameda: Profile = {
           route: "Seek mediation under the Oakland Sunshine Ordinance",
           citation: "Oakland Mun. Code § 2.20.270(C)",
         },
+      ],
+      status: "researched",
+      // The day the time to answer changes, after which the earlier one is told no more.
+      confirm_by: "2027-01-01",
+      basis: "NOT_YET_REREAD",
+    },
+    {
+      kind: "federal_records_request",
+      items: [
+        {
+          route:
+            "Ask a federal agency for its own records under the Freedom of Information Act, where and how the agency's published rules say",
+          expect:
+            "a determination, with its reasons, within 20 working days of receiving the request, or a written notice of unusual circumstances extending that time by up to 10 working days; the time starts when the part of the agency that is to answer first receives the request, and no later than 10 days after any part that its rules name to take requests does",
+          citation:
+            "5 U.S.C. § 552(a)(3)(A); 5 U.S.C. § 552(a)(6)(A); 5 U.S.C. § 552(a)(6)(A)(i); 5 U.S.C. § 552(a)(6)(B)(i)",
+        },
+        {
+          route: "Answer the agency's one request for information, or its questions about fees",
+          expect: "the time to stand still while the agency waits for the answer, and to run on once it has it",
+          citation: "5 U.S.C. § 552(a)(6)(A)(ii)(I); 5 U.S.C. § 552(a)(6)(A)(ii)(II)",
+        },
+        {
+          route:
+            "Appeal a federal agency's adverse determination to the head of the agency, within the time the determination states, which is at least 90 days from its date",
+          expect:
+            "a decision within 20 working days of receiving the appeal, or a written notice of unusual circumstances extending that time by up to 10 working days",
+          citation: "5 U.S.C. § 552(a)(6)(A)(i); 5 U.S.C. § 552(a)(6)(A)(ii); 5 U.S.C. § 552(a)(6)(B)(i)",
+          after: ["denied", "partial"],
+        },
+        {
+          route:
+            "Ask the agency's FOIA Public Liaison, or the Office of Government Information Services, for help in settling the dispute",
+          citation: "5 U.S.C. § 552(a)(6)(A)(i)",
+          after: ["denied", "partial"],
+        },
         {
           route:
             "File a complaint in the United States district court, where a federal agency still withholds records after the appeal",
@@ -2212,9 +2315,7 @@ export const oaklandAlameda: Profile = {
         },
       ],
       status: "researched",
-      // The day the time to answer changes, after which the earlier one is told no more.
-      confirm_by: "2027-01-01",
-      basis: "NOT_YET_REREAD",
+      basis: FOIA_READ,
     },
     {
       kind: "grand_jury",
