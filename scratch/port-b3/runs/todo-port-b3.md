@@ -14,3 +14,15 @@
 - 934 read, auto-merge, merged.sh runs (closes nbzr8gmdt,nk7v8fv17). small-venue started
 - 937 = see branch
 - 937 (links) auto-merge, merged.sh runs; then tell Arch (with 934)
+- 20:2x design to Arch; wait for its yes: K (record, passages, provenance on sm-23-g), P (5 packages on K), lands with 935. norms contract must be shortened first
+- 20:15 Arch: yes to design and 3d7khy; 935 is MINE whole (mends on it), lands after Bob answers qqwqxsgwr (Arch writes). small-k started on sm-b3-k (from sm-23-g + main); then P (time, norms, other three) on K. If members would see facts vanish untold: tell Arch before P. sm-22-l/-x/-m may land first: then in P
+- 934 merged
+- 20:17 notice nnnrew9xp (closed days of County, state, districts; raised on item get): LAST on the list, after find; primary sources only, date read
+- 938 (venue) auto-merge, merged.sh runs, closes n81025sf8; then tell Arch
+- 20:18 Arch: n45k6r0ge (small-arch, sm-b3-arch) started. RULE item 925: no plain digest of expunged content stays, as mark or key (keyed digest by the copy's secret); sent letter's fingerprint stays plain (905). If K/P keeps the old file's digest elsewhere (provenance REGISTER key? versions kept in rows?): tell Arch. Put into P's task
+- 941 (y2): auto-merge OFF, second blind read -> p19/small-y2/read2/findings.md; if clean: auto-merge, merged.sh 941 nn1h913mj,njyba7fef,nxh1d8dm8
+- 938 merged, Arch told. Closed-days research: www.acgov.org and leginfo reachable; district hosts (ebmud, bart, actransit, ousd) and calhr, sos blocked by the network: ask Bob when its turn comes
+- INTO K (when its workflow returns): nxxtarr6c, comment of OnceExpunged in kernel/passages, by item 925 + qx9bnd: a mark by which the same content is known again elsewhere may stay only where a canon rule needs it, only as digest keyed by the copy's secret, holding no word, answered by no read. Also hold K against 925 (old digests)
+- small-arch STOPPED at Arch's word (diff in runs/stopped-sm-b3-arch.txt). Raised nteejx6fw (slice/docket publishes sold standards whole); Arch to assign; nwa6p886w (renditions) open
+- Arch: nwa6p886w (small-tel, sm-b3-tel) started; nteejx6fw (docket) MINE as soon as sm-23-e is on main, by its judgment; both before find
+- 941: 7 findings in read2; a worker mends (mend.md); then a third small blind read of the mends' diff alone, then land
