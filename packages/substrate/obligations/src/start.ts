@@ -1,6 +1,5 @@
 // Starting obligations: its obligations registered as a row kind with `kernel/record`, its kinds, their read and its
-// answer to a search with `kernel/dimension`, the consumer `obligation-transitions` with `kernel/scheduler`, every op provided, and its handle
-// made.
+// answer to a search with `kernel/dimension`, its two consumers with `kernel/scheduler`, every op provided, and its handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -17,6 +16,7 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { Obligations, ObligationsStart, RegistrationRefused } from "../contract.ts";
 import { declareRun, fromRuleRun, reviseRun, withdrawRun } from "./acts.ts";
 import * as D from "./declare.ts";
+import { obligationsExpunged } from "./expunged.ts";
 import { findDeclaration, OBLIGATION_TYPE } from "./find.ts";
 import { seenHeld } from "./held.ts";
 import { matchRun } from "./matching.ts";
@@ -83,8 +83,10 @@ export function startObligations(
   )
     throw new TypeError("obligations: the registry named fewer kinds than registered");
   state.kinds = { owes, owedTo, holdsPower, metBy, usedIn };
-  const consumer = registerConsumer(state.scheduler, transitionsConsumer(state));
-  if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
+  for (const spec of [transitionsConsumer(state), obligationsExpunged(state)]) {
+    const consumer = registerConsumer(state.scheduler, spec);
+    if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
+  }
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, C, N>,
     run: Run<T, C>,

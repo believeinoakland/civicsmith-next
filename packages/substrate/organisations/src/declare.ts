@@ -127,6 +127,10 @@ export const LINE_KINDS: readonly C.LineKind[] = Object.freeze([
 // canon:t1a1pt — Line kinds are a closed list, revised only by a deliberate change to the specification
 export const TIE_KINDS: readonly C.LineKind[] = Object.freeze([...PERSON_KINDS, "acts_for", "holds"]);
 
+/** The fields that a possible match is explained by, as `samePersonCandidates` of `substrate/people` names them. */
+// canon:96be7r — A possible match is explained field by field, never with a probability
+export const MATCH_FIELDS = Object.freeze(["identifiers", "names", "posts", "dates"] as const);
+
 // canon:myvnev — "Holds" carries a capacity from a closed list
 export const CAPACITIES: readonly C.Capacity[] = Object.freeze([
   "employee",
@@ -324,6 +328,7 @@ const MODEL_USES = modelUses({
   lineKinds: LINE_KINDS,
   structureKinds: STRUCTURE_KINDS,
   capacities: CAPACITIES,
+  matchFields: MATCH_FIELDS,
 });
 
 /** Declares a look, which members in their session and the assistant reach. */

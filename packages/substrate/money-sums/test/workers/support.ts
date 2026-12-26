@@ -41,10 +41,13 @@ import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -58,9 +61,11 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -249,6 +254,8 @@ export type World = {
   readonly docs: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly inquiries: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
+  /** Whether a litigation hold stands, whatever is asked of. */
+  readonly holds: { stands: boolean };
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
   /** The documents whose text is kept inside the team. */
@@ -276,7 +283,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const storeName = value(parseStoreName("harbor-team"));
   const store = value(openStore(state.storage, storeName, clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  const holds = { stands: false };
+  value(registerHoldCheck(store, async () => holds.stands));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
@@ -465,6 +473,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     docs: { store: docsStore, hold: docsHold },
     inquiries,
     ctx,
+    holds,
     hypotheses,
     keptTexts,
     contributors,
@@ -584,6 +593,22 @@ function bundle(
 export const document = (w: World, restricted: boolean | Id<string> = false): string =>
   bundle(w.docs, w, "document", restricted);
 
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expunged(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: docs, store } = w.docs;
+  const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
+  const base = value(readBundle(docs, w.ctx.admin, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(docs, tx, w.ctx.admin, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(docs, tx, w.ctx.admin, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+}
+
 /** A document that states the day it was issued on. */
 export async function issued(w: World, day: string): Promise<string> {
   const doc = document(w);
@@ -606,9 +631,9 @@ export const onPage = (document: string, page = 1): CitedPassage =>
 /** A period of one day in the town's zone. */
 export const day = (value: string) => ({ period: { value, precision: "day", zone: ZONE }, fiscal: null });
 
-/** A single figure's value, or `null` for a range. */
-export const valueOf = (figure: { readonly value?: string } | object): string | null =>
-  "value" in figure && typeof figure.value === "string" ? figure.value : null;
+/** A single figure's value, or `null` for a range, or for none. */
+export const valueOf = (figure: { readonly value?: string } | object | null): string | null =>
+  figure !== null && "value" in figure && typeof figure.value === "string" ? figure.value : null;
 
 /** A fact's arguments: a paid actual payment of $1,000.00 on the cash basis, in March 2026's first day, from page 1 of
  *  the document given, typed by a member; the fields given replace these. */

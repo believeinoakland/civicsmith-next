@@ -189,6 +189,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       time,
       money,
       cover,
+      randomness,
     }),
   );
   value(Money.registerLineReader(money, Organisations.lineReader(organisations)));
