@@ -42,8 +42,11 @@ export const event = async (w: World, date: JsonValue) =>
 
 /** Places an event at another day, which a member says governs. */
 export async function placedAt(w: World, its: string, date: string): Promise<void> {
+  await governs(w, its, { testimony: { basis: "The clerk.", date: day(date) } });
+}
+/** Has an event dated by one attestation more, which a member says governs. */
+export async function governs(w: World, its: string, attestation: JsonValue): Promise<void> {
   const before = (await w.done("ann", readEvent, { event: its })).attestations.map(({ id }) => id);
-  const attestation = { testimony: { basis: "The clerk.", date: day(date) } };
   const held = await w.done("ann", attest, { event: its, attestation });
   const added = held.attestations.find(({ id }) => !before.includes(id));
   await w.done("ann", chooseGoverning, { event: its, attestation: added?.id ?? "", reason: "The clerk knows." });
@@ -212,7 +215,7 @@ export async function breach(w: World) {
   const id = await determined("noncompliant");
   /** A later act of the board's that kept the rule, as the team found. */
   const kept = async () => determined("compliant", await event(w, day("2024-09-10")));
-  return { id, asked, determined, kept, norm: its.norm, found, case: found.edition.case as string, minutes };
+  return { id, act, asked, determined, kept, norm: its.norm, found, case: found.edition.case as string, minutes };
 }
 type Breach = Awaited<ReturnType<typeof breach>>;
 

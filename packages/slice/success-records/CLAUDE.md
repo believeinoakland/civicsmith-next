@@ -42,9 +42,9 @@ What goes through states, and which one place answers each fact, stand in two ta
 - **A row goes with the bundle whose act wrote it,** in a purge and before a hold: what is said of a success with the success, an outcome carried with its project.
 - **Places in the feeds are made of the clock** (`placeAfter`), so they go on past the last one given in a copy put back, where the feeds are not.
 
-- **What a case is given** is answered at once (`Answering`, `src/for-cases.ts`): it says what it lacks, which is then waited for, and is answered anew. Left out of the case is what reads undetermined or holds no more, by its id; what waits for a held case; and what the call may not see whole, as `unseen` alone. What can't be told makes the whole answer `null`.
+- **What a case is given** is answered at once (`Answering`, `src/for-cases.ts`): it says what it lacks, which is then waited for, and is answered anew. Left out of the case is what reads undetermined or holds no more, by its id; what waits for a held case; and what the call may not see whole, or reads otherwise than the whole record does, as `unseen` alone. What can't be told makes the whole answer `null`.
 - **The case's own words for a code** stand in `src/said.ts`. No words of a document are said, whether the case carries it or not: this package is told neither which passages a finding relies on nor what a copy covers. It is said that what shows a thing shows it, and where the case doesn't carry that. A cause is stated only where the case carries something that shows it.
-- **What moved** (`src/moved.ts`) is told by a mark of how everything stands now and by four feeds: the one here, and those of determinations, questions and the project's stances. Its head has the table. What can't be told is `null`, never a mark: a mark that changed voids a held case for good. Nothing there may ask what could ask how a prepared case stands.
+- **What moved** (`src/moved.ts`) is told by a mark of how everything stands now, with `DeterminationMark` of each determination a case may state, and by four feeds: the one here, and those of determinations, questions and the project's stances. Its head has the table. What can't be told is `null`, never a mark: a mark that changed voids a held case for good. Nothing there may ask what could ask how a prepared case stands.
 
 ## Dependencies
 

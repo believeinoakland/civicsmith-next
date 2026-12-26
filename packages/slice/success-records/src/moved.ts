@@ -4,9 +4,9 @@
 //
 // | It is told of | By |
 // |---|---|
-// | a determination on the case's findings, or one that an outcome names | how it stands; `determinationsChangedAfter` |
-// | a cure carried | whether it stands; `determinationsChangedAfter`, of its breach |
-// | a harm carried | its latest statement, and whether it stands |
+// | a determination on the case's findings, or one that an outcome names | how it stands and, while live, the mark of how it reads; `determinationsChangedAfter` |
+// | a cure carried | whether it stands, and the mark of both its determinations; `determinationsChangedAfter`, of its breach |
+// | a harm carried | its latest statement, whether it stands, and the mark of its determination |
 // | a success carried | what took its place; what the questions that show it come to, and whether that is more than the team's own acts; `questionsChangedAfter` and `projectChangedAfter`, of each question under it |
 // | an outcome carried, withdrawn, stated or expunged | the feed here |
 // | anything that rests on a held finding | nothing, until its case is known to be published |
@@ -99,10 +99,11 @@ function standsNow(state: State, project: Id<string>, of: MovedOf) {
   const breaches = new Set<string>();
   const questions = new Set<string>();
   const stands: unknown[] = [];
-  for (const { determination, standing } of determinationsOnFindings(determinations, project, of.findings)) {
+  for (const { determination, standing, mark } of determinationsOnFindings(determinations, project, of.findings)) {
     if (standing === null) continue;
     told.add(determination);
-    stands.push([determination, standing.is]);
+    // Of one that isn't live a case is given its id and no more, so what else it reads counts for nothing.
+    stands.push([determination, standing.is, standing.is === "live" ? mark : null]);
   }
   for (const one of of.case === null ? [] : waitingFor(state, project, of.case)) {
     const { carried } = one;
@@ -124,7 +125,7 @@ function standsNow(state: State, project: Id<string>, of: MovedOf) {
     if (now?.stands === null) continue;
     for (const determination of now?.of ?? []) told.add(determination);
     if (kind === "cure") for (const determination of now?.of ?? []) breaches.add(determination);
-    stands.push([carried, gone, now?.of ?? null, now?.stands ?? null, now?.statement === statement]);
+    stands.push([carried, gone, now?.of ?? null, now?.stands ?? null, now?.mark ?? null, now?.statement === statement]);
   }
   return { stood: markOf(stands), told, breaches, questions };
 }

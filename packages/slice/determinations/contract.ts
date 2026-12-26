@@ -1,15 +1,14 @@
 // The contract of `slice/determinations`: a member's judgment of one government act against the norms that bind the
 // office that did it. A determination names the act, the findings it rests on and one or more norms held in the team's
 // record, and states for each norm that the act complied, did not, or that it is unclear, with the questions still
-// open. Here too stand what follows from a breach (whom it harmed, by how much, whether that came of the act, and
-// whether it was put right) and what a later act cured. What changed for the better, and what a case is given of all
-// this to state, are `slice/success-records`', above.
+// open. Here too stand whom a breach harmed, by how much, whether that came of the act and whether it was put right,
+// and what a later act cured. What changed for the better, and what a case states of all this, are
+// `slice/success-records`', above.
 //
 // The machine sets what a norm requires beside what was done, and never says which outcome that is. Nothing here
-// holds a significance, a severity, a priority or a score, joins the outcomes of several norms into one, or adds up
-// amounts that were computed. What to do about a breach is `slice/action`'s; how an office is pressed through stages
-// is `slice/escalation`'s. It lives in the meaning scope. No record is ever edited: a later one takes its place,
-// with a reason, and the earlier stays readable.
+// holds a significance, a severity, a priority or a score, joins the outcomes of several norms, or adds up computed
+// amounts. What to do about a breach is `slice/action`'s; pressing an office through stages, `slice/escalation`'s. No
+// record is ever edited: a later one takes its place, with a reason, and the earlier stays readable.
 //
 // Rule: who sees a record. Each record here names the project it was made in. `gate` of `slice/project-stances` alone
 // says who reads that project's thinking, how far a published case opened it, and who may act in it. A cure is a record
@@ -603,9 +602,9 @@ export type NormRefused =
 
 /** One norm of a determination as it is read. `outcome` is how it reads now: the member's, or `undetermined` while the
  *  determination is (`Standing`), when `determined` still says what the member found. `inForce` and `binds` are the
- *  norm's own answers for the act's date, read anew (rule: the day of the act): an undetermined one is stated with its
- *  reason, and both are `null` where the event is withheld. `disagrees` says that the rows the call sees point the other way from the outcome, which is stated and
- *  corrects nothing. */
+ *  norm's own answers for the act's date, read anew (rule: the day of the act), an undetermined one with its reason;
+ *  both are `null` where the event is withheld. `disagrees` says that the rows the call sees point the other way from
+ *  the outcome, and corrects nothing. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
@@ -1390,22 +1389,30 @@ export const figureNow: (
   from: FigureFrom,
   stood: FigurePin | null,
 ) => Outcome<{ readonly figure: FigureRead; readonly moved: boolean; readonly pin: FigurePin }, FigureRefused> = figure;
+/** How determinations read to the whole record: opaque, and shown to nobody. In one copy of it that changes when, and
+ *  only when, one of these does, though put back: what `determinationOf` tells but the cures; the act's day and kind;
+ *  an open question's words. A binding of a norm withdrawn counts, whichever office it bound. */
+export type DeterminationMark = Branded<string, "DeterminationMark">;
 /** Takes the handle, a project and questions, and returns the determinations made there that rest on a finding on one
- *  of them, whichever case published it, and whose place none took, with how each stands; `null` for one that rests on
- *  a held finding not yet known to be published, of which nothing is asked, since that case may ask this in turn. It
- *  answers at once. Internal: it applies no sight. */
+ *  of them, whichever case published it, and whose place none took, with how each stands and its mark; both `null` for
+ *  one on a held finding not yet known to be published, of which nothing is asked, since that case may ask this in
+ *  turn. It answers at once. Internal: it applies no sight. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export const determinationsOnFindings: (
   determinations: Determinations,
   project: Id<string>,
   findings: readonly QuestionId[],
-) => readonly { readonly determination: DeterminationId; readonly standing: Standing | null }[] = onFindings;
+) => readonly {
+  readonly determination: DeterminationId;
+  readonly standing: Standing | null;
+  readonly mark: DeterminationMark | null;
+}[] = onFindings;
 /** Takes the handle and the id of a part of a harm or of a cure, and returns whether a case may state it as an outcome
  *  now, the determinations it is of and, for a part, the act of its latest statement; or `null` for none such. A part
  *  `stands` while nobody replaced it, its latest statement says that it is addressed, and its determination is live; a
- *  cure, while it stands and the determination of its breach is live. `stands` is `null` where one of those
- *  determinations rests on a held finding, as above, and nothing is asked of it. It answers at once. Internal: it
- *  applies no sight. */
+ *  cure, while it stands and the determination of its breach is live; `null` where one of those rests on a held
+ *  finding, as above, and nothing is asked of it. `mark` is of those together, `null` unless it `stands`. It answers
+ *  at once. Internal: it applies no sight. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 export const outcomeStands: (
   determinations: Determinations,
@@ -1414,6 +1421,7 @@ export const outcomeStands: (
   readonly of: readonly DeterminationId[];
   readonly statement: DeterminationActId | null;
   readonly stands: boolean | null;
+  readonly mark: DeterminationMark | null;
 } | null = outcome;
 
 /** Whether a determination can carry a claim that the office broke a norm: `live`, reading noncompliant with at least
@@ -1475,9 +1483,8 @@ export type DeterminationsChanged = {
   readonly at: Instant;
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what happened since, in
- *  order, for `slice/success-records`, `slice/action-keeping`, `slice/escalation` and `slice/plans`. What rests on a
- *  determination is marked by this alone: neither its falling nor its being superseded sets the record's flag.
- *  Internal: it applies no sight. */
+ *  order. What rests on a determination is marked by this alone: neither its falling nor its being superseded sets the
+ *  record's flag. Internal: it applies no sight. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const determinationsChangedAfter: (

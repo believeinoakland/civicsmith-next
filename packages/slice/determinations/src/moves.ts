@@ -4,6 +4,7 @@
 // consumer, and none goes through a feed from the look on.
 import { cascadesSetOff } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { reevaluationChangedAfter } from "@civicsmith/slice-reevaluation";
 import { bindingsChangedAfter } from "@civicsmith/substrate-norm-binding";
 import { normsChangedAfter } from "@civicsmith/substrate-norms";
@@ -17,9 +18,15 @@ import { must } from "./values.ts";
  *    determination would be refused for.
  *  - `bindings`: a fact of whom a norm binds, by each norm it names.
  *  - `dates`: that an event was placed at another date, by the event.
- *  - `questions`: that something under a finding moved, by the question. */
-export type Feed = "norms" | "bindings" | "dates" | "questions";
-export const FEEDS: readonly Feed[] = Object.freeze(["norms", "bindings", "dates", "questions"]);
+ *  - `questions`: that something under a finding moved, by the question.
+ *  - `unbound`: that a fact of whom a norm binds was withdrawn, by each norm it names: none is put back otherwise.
+ *  - `words`: that a question was reworded, by the question.
+ *
+ *  The last two make no determination fall, and tell only that one read otherwise for a while (`markOf`). */
+export type Feed = "norms" | "bindings" | "dates" | "questions" | "unbound" | "words";
+/** Those for which the consumer wakes. */
+export const WAKING: readonly Feed[] = Object.freeze(["norms", "bindings", "dates", "questions"]);
+export const FEEDS: readonly Feed[] = Object.freeze([...WAKING, "unbound", "words"]);
 /** What one entry of a feed is about, at its position, and when it was; nothing for one that doesn't bear on a
  *  determination. */
 type Told = { readonly position: number; readonly at: string; readonly things: readonly string[] };
@@ -27,6 +34,13 @@ type Page = { readonly told: readonly Told[]; readonly next: number | null };
 type Reader = (state: State, after: number | null, limit: number) => Page;
 
 const BEARS: ReadonlySet<string> = new Set(["relation", "override", "known_through"]);
+const bindingsMoved =
+  (isTold: (did: "recorded" | "withdrawn") => boolean): Reader =>
+  (state, after, limit) => {
+    const { changes, next } = bindingsChangedAfter(state.given.bindings, after as never, limit);
+    const told = changes.map(({ position, at, norms, did }) => ({ position, at, things: isTold(did) ? norms : [] }));
+    return { told, next };
+  };
 const READERS: Readonly<Record<Feed, Reader>> = Object.freeze({
   norms: (state, after, limit) => {
     const { changes, next } = normsChangedAfter(state.given.norms, after as never, limit);
@@ -36,15 +50,21 @@ const READERS: Readonly<Record<Feed, Reader>> = Object.freeze({
       next,
     };
   },
-  bindings: (state, after, limit) => {
-    const { changes, next } = bindingsChangedAfter(state.given.bindings, after as never, limit);
-    return { told: changes.map(({ position, at, norms }) => ({ position, at, things: norms })), next };
-  },
+  bindings: bindingsMoved(() => true),
+  unbound: bindingsMoved((did) => did === "withdrawn"),
   dates: (state, after, limit) => {
     const { record, whole } = state.given;
     const { cascades, next } = must(cascadesSetOff(record, whole(), "meaning", after as never, limit), "the cascades");
     const about = ({ event }: (typeof cascades)[number]) => (event.cause === "date_moved" ? [event.source] : []);
     return { told: cascades.map((one) => ({ position: one.position, at: one.at, things: about(one) })), next };
+  },
+  words: (state, after, limit) => {
+    const { changes, next } = questionsChangedAfter(state.given.inquiries, after as never, limit);
+    const about = ({ what, question }: (typeof changes)[number]) => (what === "words" ? [question] : []);
+    return {
+      told: changes.map((change) => ({ position: change.position, at: change.at, things: about(change) })),
+      next,
+    };
   },
   questions: (state, after, limit) => {
     const { changes, next } = reevaluationChangedAfter(state.given.reevaluating, after as never, limit);

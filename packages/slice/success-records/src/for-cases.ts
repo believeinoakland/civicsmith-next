@@ -1,7 +1,7 @@
 // What a case is given of what the team determined and of what came of it (`DeterminationsForCases`). What has to be
 // waited for is gathered first, the case is then answered at once from what the record holds, and where that needs
 // something not gathered it is gathered and answered anew.
-import type { Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DeterminationsForCases, StatedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseDetermination, CaseOutcome, JudgedRef, MachineDraft } from "@civicsmith/slice-case-document";
@@ -87,7 +87,7 @@ class Answering {
       this.lacks.push(async () => waited.works.set(workKey(ref), await workOf(state, ctx, stated, ref)));
     if (lacking.length > 0) return null;
     const made = determinationStated(state, ctx, stated, held.value, waited.works);
-    if (made === "unseen") this.unseen = true;
+    if (made === "unseen" || (made !== "unread" && !this.#isSo(id, made))) this.unseen = true;
     else if (made === "unread") this.unread = true;
     else {
       if (causeStated(stated, held.value) !== null) this.#began("determinations", held.value.cause?.says.drafted);
@@ -95,6 +95,18 @@ class Answering {
       return this.#determinations.push(made) - 1;
     }
     return null;
+  }
+
+  /** Whether the call reads of a determination what the whole record holds of it. Where it doesn't, as where a document
+   *  kept from it says which day governs, something is withheld from it; and what it was given could change with nothing
+   *  to tell that, since what moved is told by how the whole record reads. */
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  #isSo(id: Id<string>, made: CaseDetermination): boolean {
+    const { state, stated, waited } = this;
+    const whole = state.given.whole();
+    const held = determinationOf(state.given.determinations, whole, id);
+    const so = held.ok ? determinationStated(state, whole, stated, held.value, waited.works) : null;
+    return canonicalJson(so as unknown as JsonValue) === canonicalJson(made as unknown as JsonValue);
   }
 
   /** The determinations on the case's findings. One that rests on a held finding waits, and nothing is asked of it. */
