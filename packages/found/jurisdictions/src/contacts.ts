@@ -18,15 +18,19 @@ const NO_NUMBER = [
   `\\([01]\\d{2}${CLOSED}`,
   `(?<![\\d$])[01]\\d{2}\\s(?=\\d{3}\\s)`,
 ].join("|");
+/** A whole number that a dash or a point may join to another. */
+const WHOLE = `(?:(?:1${GAP})?(?:\\(${FIRST}${CLOSED}|${FIRST}${GAP}))?${FIRST}[${DASHES}.\\s]\\d{4}`;
+/** Where a number may begin: joined to no digit before it, but where whole numbers alone stand before it. */
+const BEGINS = `(?<=(?<![\\d$])(?<!\\d[${DASHES}.])(?:${WHOLE}[${DASHES}.])*)`;
 const PHONE = [
   // One with its country code.
   `\\+\\d{1,3}(?:\\s?[${DASHES}./]?\\s?\\(?\\d{1,5}\\)?){1,6}(?!\\d)`,
   // One with its area code, in parentheses or with a mark after it.
-  `(?<![\\d$])(?<!\\d[${DASHES}.])(?:1${GAP})?(?:\\(${FIRST}${CLOSED}|${FIRST}${GAP})${FIRST}${GAP}?\\d{4}(?!\\d)`,
+  `${BEGINS}(?:1${GAP})?(?:\\(${FIRST}${CLOSED}|${FIRST}${GAP})${FIRST}${GAP}?\\d{4}(?!\\d)`,
   // One with no area code. More digits that a dash or a point joins to it, before or after, make a run that is parted as
-  // no telephone number is, such as a parcel's. Where a blank parts them they may be another thing's, unless the first
-  // three of ten can't begin a telephone number.
-  `(?<![\\d$])(?<!\\d[${DASHES}.])(?<!${NO_NUMBER})(?![01]\\d{2}\\s\\d{4}\\s\\d{3}(?!\\d))\\d{3}[${DASHES}.\\s]\\d{4}(?!\\d|[${DASHES}.]\\d)`,
+  // no telephone number is, such as a parcel's, unless they are whole numbers themselves. Where a blank parts them they
+  // may be another thing's, unless the first three of ten can't begin a telephone number.
+  `${BEGINS}(?<!${NO_NUMBER})(?<!\\d[${DASHES}.](?=[01]))(?![01]\\d{2}(?:\\s\\d{4}\\s\\d{3}(?!\\d)|[${DASHES}.\\s]\\d{4}[${DASHES}.]\\d))\\d{3}[${DASHES}.\\s]\\d{4}(?=(?:[${DASHES}.]${WHOLE})*(?!\\d|[${DASHES}.]\\d))`,
   // Ten digits, or eleven beginning with 1, run together.
   `(?<!\\d)(?<!\\d[${DASHES}.])1?${FIRST}${FIRST}\\d{4}(?![\\d@${DASHES}])`,
 ].join("|");

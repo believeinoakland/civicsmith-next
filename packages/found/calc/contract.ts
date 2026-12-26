@@ -788,7 +788,10 @@ export interface CellSource {
  *  digits with at most a point, and perhaps an exponent (`1.5E-7`), is the number the file holds, read so whatever the
  *  locale: `1.050` beside that column's `1.050` is 1.05, and differs. Any other cell is text, read as its source is. A bare number is its source's by its
  *  value, since a spreadsheet keeps a number without its unit; a unit, a currency, or that it is rounded or
- *  approximate, where the cell states one, must be its source's. */
+ *  approximate, where the cell states one, must be its source's.
+ *
+ *  A cell from which a telephone number or a street address was left out (`hasLeftOut` of `found/jurisdictions`), on
+ *  either side, can't be told to hold what the other does, and is answered `false`, even where both are written alike. */
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 // canon:xt1he5 — A percentage is never an amount, and a currency mark in a cell wins over its column's

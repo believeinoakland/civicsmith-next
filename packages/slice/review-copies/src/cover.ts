@@ -106,7 +106,7 @@ export type Cover = {
   readonly areCitesTold: (part: DraftPart, sentence: number) => boolean;
 };
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export function coverOf(state: CopiesState, held: DraftHeld): Cover {
   const fields = fieldsIn(held);
