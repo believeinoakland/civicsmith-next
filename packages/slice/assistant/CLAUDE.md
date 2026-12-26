@@ -64,21 +64,21 @@ Beside the rules of the contract's head, three a change must keep:
 | who pays, and what it cost                                       | `slice/ai-use`, by the `act` of each answer (`ANSWER`), asked in one form (`useAsked`, `src/choosing.ts`)          |
 | what a refusal to choose makes of a run                          | `BECOMES`, by `chooses` (`src/choosing.ts`)                                                                        |
 | how a run is shown                                               | `shownRun` (`src/shown.ts`), for every read and act that answers one                                               |
-| does a request of the worker's go on, and under what context | `enters`, with `stillAt` again in each transaction (`src/entering.ts`) |
-| which tools a run has, and what a use counts to | `toolsOf`, `countsTo` (`src/tools.ts`), for the desk, the gate and what is proposed |
-| what a run comes to, and in what form each step is answered | `resultOf`, `formOf` (`src/composed.ts`) |
-| what an answer is checked against | `readSoFar` (`src/composed.ts`) |
-| what a call counts, and is one under way | `tells`, `silentFrom` (`src/calls.ts`) |
-| has a capture the run asked for ended | `takeEnds`, `waitsFor` (`src/captures.ts`) |
-| was a proposal sent before a stop held | `looksFor` (`src/sending.ts`) |
-| may a run use a sign-in, and what opens it | `directed`, `openingAt` (`src/openings.ts`) |
+| does a request of the worker's go on, and under what context     | `enters`, with `stillAt` again in each transaction (`src/entering.ts`)                                             |
+| which tools a run has, and what a use counts to                  | `toolsOf`, `countsTo` (`src/tools.ts`), for the desk, the gate and what is proposed                                |
+| what a run comes to, and in what form each step is answered      | `resultOf`, `formOf` (`src/composed.ts`)                                                                           |
+| what an answer is checked against                                | `readSoFar` (`src/composed.ts`)                                                                                    |
+| what a call counts, and is one under way                         | `tells`, `silentFrom` (`src/calls.ts`)                                                                             |
+| has a capture the run asked for ended                            | `takeEnds`, `waitsFor` (`src/captures.ts`)                                                                         |
+| was a proposal sent before a stop held                           | `looksFor` (`src/sending.ts`)                                                                                      |
+| may a run use a sign-in, and what opens it                       | `directed`, `openingAt` (`src/openings.ts`)                                                                        |
 
 **What goes through states.** A run: the contract's head (rule: how a run stands), as data `MOVES` of `src/moves.ts`, where `move` alone writes its state and its end; a caller writes beside it, in the same transaction, what else the event brings, and then has `carryOn` tell the rest. What a refusal to choose becomes, a call and a use against a bound, proposing, and a run's words: the head too. The others:
 
 | What                                         | States                                                                                                                                                                                                    |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | a call (`CALLED`)                            | `left`, leave given and its most held -> `told`; or, after an hour, `untold`, counted with what was held -> `told`. Told again, only what was unsaid is added                                             |
-| a use (`USED`)                               | `asked`, counted -> `answered`, or `given_back`, no longer counted. Asked again after a stop it is not counted again                                                                                                                                        |
+| a use (`USED`)                               | `asked`, counted -> `answered`, or `given_back`, no longer counted. Asked again after a stop it is not counted again                                                                                      |
 | a proposal (`PROPOSAL`)                      | `sending`, once it passed the check and before it goes out -> `held`; `was_done`, where its holder answered that there is none; `refused`, given back; `not_known`, where it can't be looked for any more |
 | an answer (`ANSWER`)                         | begun -> over (`over_at`, `came`) -> its words gone (`taken`, or `forgotten`). The row stays                                                                                                              |
 | a sign-in a run is directed to use (`LOGIN`) | directed, while the session that did it is live -> withdrawn, or the run over, and the row goes. Its opening is held by the handle, in memory                                                             |
