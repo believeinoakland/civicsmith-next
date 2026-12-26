@@ -3,9 +3,9 @@
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { kindForOffice, kindNow, type OwnActionKind } from "@civicsmith/slice-action-keeping";
+import { kindForOffice, kindNow, type OwnActionKind, type SpokenTo } from "@civicsmith/slice-action-keeping";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
-import { type Entity, type EntityId, type EntityUnknown, entityOf } from "@civicsmith/substrate-entities";
+import { type Entity, type EntityUnknown, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 import { accept, idsOf, isObject, refuse } from "./values.ts";
@@ -27,10 +27,10 @@ const RISK: Readonly<Record<RiskTier, number>> = Object.freeze({
 const rowsOf = (value: unknown): readonly Readonly<Record<string, unknown>>[] =>
   Array.isArray(value) ? value.filter(isObject) : [];
 
-/** A kind as it is offered for an office, or for none. */
+/** A kind as it is offered for whom an action speaks to. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
-export function kindOffered(state: State, key: string, office: EntityId | null): C.KindOffered | null {
-  const [of, there] = [kindNow(state.handle, key), kindForOffice(state.handle, key, office)];
+export function kindOffered(state: State, ctx: CallContext, key: string, to: SpokenTo): C.KindOffered | null {
+  const [of, there] = [kindNow(state.handle, key), kindForOffice(state.handle, ctx, key, to)];
   if (of === null || there === null) return null;
   const { kind, tier, evidenceSeeking, recognition, guide } = of;
   return { kind, tier, evidenceSeeking, recognition, guide, ...there };
@@ -74,7 +74,7 @@ export async function actionKindsRun(
     return venue !== null && names.has(plain(venue));
   };
   const kinds = kindKeys(state)
-    .flatMap((key) => kindOffered(state, key, held?.value.id ?? null) ?? [])
+    .flatMap((key) => kindOffered(state, ctx, key, { office: held?.value.id ?? null, follows: null }) ?? [])
     .sort((a, b) => Number(isFor(b)) - Number(isFor(a)) || RISK[a.tier] - RISK[b.tier]);
   return accept({ kinds });
 }

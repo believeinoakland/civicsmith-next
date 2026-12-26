@@ -122,7 +122,10 @@ export function judged(
   const stands = refusedFor.length === 0 && kind !== null && to !== null;
   return accept({
     ...{ refusedFor, rests: shown, determinations, override },
-    kind: kindOffered(state, states.kind, to?.is === "office" ? to.office : null),
+    kind: kindOffered(state, ctx, states.kind, {
+      office: to?.is === "office" ? to.office : null,
+      follows: follows?.action ?? null,
+    }),
     opening: !stands
       ? null
       : {
