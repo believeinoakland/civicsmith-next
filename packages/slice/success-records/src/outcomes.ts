@@ -1,0 +1,309 @@
+// What a member carries into a case's next edition: a success, a harm put right or a cure. Where one stands is in its
+// row alone, and moves by the table of `state.ts`; whether one that waits holds is worked out at each read, by the one
+// function by which carrying it is refused.
+import { type Id, type Instant, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  consequenceOf,
+  cureOf,
+  type DeterminationActId,
+  determinationOf,
+  type Evidence,
+  outcomeStands,
+} from "@civicsmith/slice-determinations";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
+import { CASE_KIND, editionsOf, publishedEdition } from "@civicsmith/slice-publication";
+import type * as C from "../contract.ts";
+import { actRefused, mayAct, readsProject, Showing } from "./eyes.ts";
+import { type Gathered, ownActsOf } from "./own-acts.ts";
+import { idOf, OUTCOME_MOVES, type OutcomeState, runIn, type State, tell } from "./state.ts";
+import { dayOf, ownActRefused, replacedBy, shownFor, successHeld, successSeen } from "./successes.ts";
+import { CARRIED } from "./tables.ts";
+import { accept, must, type Refusal, refuse, textOrNull } from "./values.ts";
+import { keepWords, wordsJudged, writtenIn } from "./words.ts";
+
+/** What an outcome is of, and, of a harm put right, the statement it is carried on. */
+export type Subject = {
+  readonly kind: "success" | "addressed" | "cure";
+  readonly id: string;
+  readonly statement: string | null;
+};
+/** An outcome carried as its row holds it. */
+export type Carried = {
+  readonly n: number;
+  readonly carried: C.SuccessActId;
+  readonly project: Id<string>;
+  readonly case: Id<"CASE">;
+  readonly of: Subject;
+  readonly state: OutcomeState;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+const carriedIn = (row: Row): Carried => ({
+  n: Number(row.n),
+  carried: String(row.carried) as C.SuccessActId,
+  project: idOf(row.project),
+  case: String(row.case_id) as Id<"CASE">,
+  of: { kind: String(row.kind) as Subject["kind"], id: String(row.id), statement: textOrNull(row.statement) },
+  state: String(row.state) as OutcomeState,
+  by: String(row.by_actor) as Actor,
+  at: String(row.at) as Instant,
+});
+/** An outcome by the act that carried it, whoever may see it. */
+export function carriedHeld(state: State, carried: string): Carried | null {
+  const [row] = state.rows(sql`SELECT * FROM ${CARRIED} WHERE carried = ${carried}`);
+  return row === undefined ? null : carriedIn(row);
+}
+/** The outcomes that wait for a case's next edition, the first carried first. */
+export const waitingFor = (state: State, project: Id<string>, of: string): readonly Carried[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${CARRIED} WHERE case_id = ${of} AND state = 'waits' AND project = ${project} ORDER BY n`,
+    )
+    .map(carriedIn);
+
+/** Moves an outcome as the table of its states has it, and tells of it; one the table leaves as it is, or doesn't move,
+ *  changes nothing. Answers whether it had such a move. */
+export function moveOutcome(
+  state: State,
+  tx: Transaction,
+  { carried, project, case: of, state: from }: Carried,
+  by: { readonly withdrawn: Actor } | { readonly stated: EditionRef },
+): boolean {
+  const move = "withdrawn" in by ? "withdrawn" : "stated";
+  const to = OUTCOME_MOVES[from][move];
+  if (to === null || to === from) return to !== null;
+  if ("withdrawn" in by)
+    runIn(
+      tx,
+      sql`UPDATE ${CARRIED} SET state = ${to}, withdrawn_by = ${by.withdrawn}, withdrawn_at = ${state.instant()} WHERE carried = ${carried}`,
+    );
+  else runIn(tx, sql`UPDATE ${CARRIED} SET state = ${to}, edition = ${by.stated.edition} WHERE carried = ${carried}`);
+  tell(state, tx, to, { project, what: carried, case: of });
+  return true;
+}
+
+// ---- does it hold ----
+
+/** What only waiting tells of outcomes: for each success among them, what the questions that show it rest on. */
+export async function outcomesGathered(
+  state: State,
+  project: Id<string>,
+  of: readonly Subject[],
+): Promise<ReadonlyMap<string, Gathered>> {
+  const gathered = new Map<string, Gathered>();
+  for (const { kind, id } of of)
+    if (kind === "success" && !gathered.has(id))
+      gathered.set(id, await ownActsOf(state, project, evidenceOf(state, id)));
+  return gathered;
+}
+const evidenceOf = (state: State, success: string): readonly Evidence[] =>
+  shownFor(state, success, "shows").map(({ shown }) => shown);
+
+/** How an outcome of a determination that rests on a held finding stands, of which `outcomeStands` tells nothing, so
+ *  that no prepared case asks another in turn. This is asked for a member who carries or reads one, never for a case. */
+function standsOnHeld(state: State, { kind, id, statement }: Subject): boolean {
+  const { determinations, whole } = state.given;
+  const isLive = (determination: string) => {
+    const held = determinationOf(determinations, whole(), determination);
+    return held.ok && held.value.standing.is === "live";
+  };
+  if (kind === "cure") {
+    const cure = cureOf(determinations, whole(), id);
+    return cure.ok && cure.value.stands && isLive(cure.value.breach);
+  }
+  const part = consequenceOf(determinations, whole(), id);
+  if (!part.ok || part.value.replacedBy !== null) return false;
+  const [latest] = part.value.addressed;
+  return latest?.addressed === true && latest.why.act === statement && isLive(part.value.determination);
+}
+
+/** Why an outcome is none to publish, by the sight of the whole record, or `null` where it is one: `carryOutcome`
+ *  refuses by this alone, and one that waits holds while this is `null`. */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+export function outcomeRefused(
+  state: State,
+  ctx: CallContext,
+  project: Id<string>,
+  of: Subject,
+  gathered: ReadonlyMap<string, Gathered>,
+): Refusal<C.NothingToCarry | C.CauseOwnActOnly | C.OwnActsUnreadable> | null {
+  if (of.kind === "success") {
+    const later = replacedBy(state, of.id);
+    if (later !== null) return refuse("nothing_to_carry", { items: [later] });
+    return ownActRefused(state, ctx, gathered.get(of.id) ?? { project, rests: new Map() }, evidenceOf(state, of.id));
+  }
+  const now = outcomeStands(state.given.determinations, of.id as Id<"HARM"> | DeterminationActId);
+  const same = now !== null && (of.kind === "cure" || (now.statement !== null && now.statement === of.statement));
+  return same && (now.stands ?? standsOnHeld(state, of)) ? null : refuse("nothing_to_carry");
+}
+
+// ---- reading what waits ----
+
+/** What an outcome's day and evidence are to the call, or `null` where it may not see what the outcome is of. */
+function outcomeSeen(state: State, showing: Showing, { of }: Carried): { on: string; shownBy: readonly Evidence[] } | null {
+  const { ctx } = showing;
+  const { determinations } = state.given;
+  if (of.kind === "success") {
+    const held = successHeld(state, of.id);
+    return held === null ? null : { on: held.day, shownBy: showing.evidence(evidenceOf(state, of.id)) };
+  }
+  if (of.kind === "addressed") {
+    const part = consequenceOf(determinations, ctx, of.id);
+    const said = part.ok ? part.value.addressed.find(({ why }) => why.act === of.statement) : undefined;
+    return said === undefined ? null : { on: dayOf(state, said.at), shownBy: said.shownBy };
+  }
+  const cure = cureOf(determinations, ctx, of.id);
+  if (!cure.ok) return null;
+  // What shows a cure is what shows the later act that is one.
+  const by = determinationOf(determinations, ctx, cure.value.by);
+  const shownBy = by.ok ? by.value.act.shownBy.map((piece) => ({ piece })) : [];
+  return { on: dayOf(state, cure.value.at), shownBy };
+}
+function carriedShown(
+  state: State,
+  ctx: CallContext,
+  one: Carried,
+  reads: Showing["reads"],
+  gathered: ReadonlyMap<string, Gathered>,
+): C.OutcomeCarried | null {
+  const showing = new Showing(state, ctx, one.project, reads);
+  const seen = outcomeSeen(state, showing, one);
+  if (seen === null) return null;
+  const says = writtenIn(state, one.carried, showing.tells(one.carried))("says");
+  if (says === null) throw new TypeError("success-records: an outcome was carried without words");
+  const holds = says.gone !== "expunged" && outcomeRefused(state, ctx, one.project, one.of, gathered) === null;
+  return {
+    carried: one.carried,
+    case: one.case,
+    what: { [one.of.kind]: one.of.id } as unknown as C.OutcomeCarried["what"],
+    on: seen.on,
+    says,
+    shownBy: seen.shownBy,
+    by: one.by,
+    at: one.at,
+    holds,
+  };
+}
+
+/** The project whose case it is, or `null` for one of which no edition is published. */
+function projectOfCase(state: State, asked: string): Id<string> | null {
+  const { publication } = state.given;
+  const id = parseId(CASE_KIND, asked);
+  const newest = id.ok ? editionsOf(publication, id.value).at(-1) : undefined;
+  if (!id.ok || newest === undefined) return null;
+  const edition = publishedEdition(publication, { case: id.value, edition: newest.edition });
+  return edition.ok ? edition.value.project : null;
+}
+
+/** To whom may not read the case's project, nothing waits: a published case is known to all, what its project carries
+ *  is not. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export async function waitingRun(state: State, ctx: CallContext, asked: { readonly case: string }) {
+  const project = projectOfCase(state, asked.case);
+  if (project === null) return refuse("case_unknown", { items: [idOf(asked.case)] });
+  if (readsProject(state, ctx, project) === null) return accept({ carried: [] });
+  const gathered = await outcomesGathered(
+    state,
+    project,
+    waitingFor(state, project, asked.case).map(({ of }) => of),
+  );
+  const reads = readsProject(state, ctx, project);
+  if (reads === null) return accept({ carried: [] });
+  const carried = waitingFor(state, project, asked.case).flatMap(
+    (one) => carriedShown(state, ctx, one, reads, gathered) ?? [],
+  );
+  return accept({ carried });
+}
+
+// ---- carrying and withdrawing ----
+
+/** What a member asks to carry, seen by them, with its project: a harm's and a cure's is the breach's. */
+function subjectSeen(
+  state: State,
+  ctx: CallContext,
+  what: C.OutcomeCarriedAsked,
+): Outcome<{ readonly project: Id<string>; readonly of: Subject }, "success_unknown" | "consequence_unknown" | "cure_unknown"> {
+  const { determinations, whole } = state.given;
+  if ("success" in what) {
+    const seen = successSeen(state, ctx, what.success);
+    if (seen === null) return refuse("success_unknown", { items: [idOf(what.success)] });
+    const { project, success: id } = seen.held;
+    return accept({ project, of: { kind: "success", id, statement: null } });
+  }
+  const projectOf = (breach: string) => must(determinationOf(determinations, whole(), breach), "a breach").project;
+  if ("addressed" in what) {
+    const part = consequenceOf(determinations, ctx, what.addressed);
+    if (!part.ok) return refuse("consequence_unknown", { items: [idOf(what.addressed)] });
+    const { consequence: id, determination } = part.value;
+    const statement = outcomeStands(determinations, id)?.statement ?? null;
+    return accept({ project: projectOf(determination), of: { kind: "addressed", id, statement } });
+  }
+  const cure = cureOf(determinations, ctx, what.cure);
+  if (!cure.ok) return refuse("cure_unknown", { items: [idOf(what.cure)] });
+  return accept({ project: projectOf(cure.value.breach), of: { kind: "cure", id: cure.value.cure, statement: null } });
+}
+
+export async function carryRun(
+  state: State,
+  ctx: CallContext,
+  asked: { readonly what: C.OutcomeCarriedAsked; readonly case: string; readonly says: Parameters<typeof wordsJudged>[1] },
+) {
+  const judge = () => {
+    const refused = actRefused(state, ctx);
+    if (refused !== null) return refused;
+    const subject = subjectSeen(state, ctx, asked.what);
+    if (!subject.ok) return subject;
+    return mayAct(state, ctx, subject.value.project) ?? subject;
+  };
+  const first = judge();
+  if (!first.ok) return first;
+  const gathered = await outcomesGathered(state, first.value.project, [first.value.of]);
+  const carried = state.transact(ctx, (tx) => {
+    const again = judge();
+    if (!again.ok) return again;
+    const { project, of } = again.value;
+    const says = wordsJudged("says", asked.says);
+    if (!says.ok) return says;
+    if (projectOfCase(state, asked.case) !== project) return refuse("case_unknown", { items: [idOf(asked.case)] });
+    const none = outcomeRefused(state, ctx, project, of, gathered);
+    if (none !== null) return none;
+    const waits = waitingFor(state, project, asked.case).some(
+      ({ of: one }) => one.kind === of.kind && one.id === of.id && one.statement === of.statement,
+    );
+    if (waits) return refuse("already_carried");
+    const act = state.drawn() as C.SuccessActId;
+    const begins: OutcomeState = "waits";
+    runIn(
+      tx,
+      sql`INSERT INTO ${CARRIED} (carried, project, case_id, kind, id, statement, state, by_actor, at) VALUES (${act}, ${project}, ${asked.case}, ${of.kind}, ${of.id}, ${of.statement}, ${begins}, ${ctx.caller}, ${state.instant()})`,
+    );
+    keepWords(tx, act, project, [says.value]);
+    tell(state, tx, "carried", { project, what: act, case: asked.case });
+    return accept(act);
+  });
+  if (!carried.ok) return carried;
+  const one = carriedHeld(state, carried.value);
+  const reads = one === null ? null : readsProject(state, ctx, one.project);
+  const shown = one === null || reads === null ? null : carriedShown(state, ctx, one, reads, gathered);
+  if (shown === null) throw new TypeError("success-records: an outcome just carried is not to be seen");
+  return accept({ carried: shown });
+}
+
+export async function withdrawRun(state: State, ctx: CallContext, asked: { readonly carried: string }) {
+  return state.transact(ctx, (tx) => {
+    const refused = actRefused(state, ctx);
+    if (refused !== null) return refused;
+    const one = carriedHeld(state, asked.carried);
+    const reads = one === null ? null : readsProject(state, ctx, one.project);
+    const seen = one === null || reads === null ? null : outcomeSeen(state, new Showing(state, ctx, one.project, reads), one);
+    if (one === null || seen === null) return refuse("carried_unknown");
+    const not = mayAct(state, ctx, one.project);
+    if (not !== null) return not;
+    return moveOutcome(state, tx, one, { withdrawn: ctx.caller })
+      ? accept({ withdrawn: true as const })
+      : refuse("carried_unknown");
+  });
+}

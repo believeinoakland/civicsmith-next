@@ -1,0 +1,166 @@
+// Whether what is given to show something shows it by anything but the team's own acts. A question is judged by what its
+// standing answer rests on, down through every question under it, which has to be waited for; what is found is kept in
+// memory alone (`ownActsOf`), and `showsOtherwise` judges by it at once, in the act's transaction too, reading again
+// whatever may have moved while it was gathered.
+import type { Id } from "@civicsmith/kernel-grammar";
+import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
+import type { Evidence } from "@civicsmith/slice-determinations";
+import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
+import { stancesNow } from "@civicsmith/slice-project-stances";
+import { type Chain, chainOf, type LegConditionCode } from "@civicsmith/slice-question-reading";
+import { thingOf } from "./eyes.ts";
+import type { State } from "./state.ts";
+
+/** An answer that stands: the version it is, and a mark by which it is that very one, given then and by nobody else. */
+export type Answer = { readonly version: string; readonly mark: string };
+
+/** The answer a question has for a project now: the project's own where it has one, else the team's; or `null`. */
+export function answerNow(state: State, project: Id<string>, question: Id<string>): Answer | null {
+  const { stances, inquiries, whole } = state.given;
+  const [stance] = stancesNow(stances, project, [question]);
+  if (stance !== undefined && stance.concluded !== null && stance.stands !== null)
+    return { version: stance.stands.version, mark: `project:${stance.concluded.act}` };
+  const held = questionOf(inquiries, whole(), question);
+  const made = held.ok ? held.value.conclusion : null;
+  return made === null ? null : { version: made.version, mark: `team:${made.version}@${made.at}` };
+}
+
+/** What an answer rests on that isn't a question: the things in the record it is taken from, none for another team's
+ *  finding, and the piece itself where it is one. */
+type Leaf = { readonly things: readonly Id<string>[]; readonly piece: PieceNamed | null };
+type Rests = {
+  readonly answer: Answer | null;
+  readonly leaves: readonly Leaf[];
+  readonly under: readonly { readonly question: Id<string>; readonly published: boolean }[];
+  /** Something it rests on could not be read. */
+  readonly unread: boolean;
+};
+/** What each question given rests on, and every question under it, for a project. */
+export type Gathered = { readonly project: Id<string>; readonly rests: ReadonlyMap<string, Rests> };
+
+/** What has become of a thing by which a leg on it shows nothing now. */
+const SHOWS_NOTHING: ReadonlySet<LegConditionCode> = new Set<LegConditionCode>([
+  "out_of_use",
+  "account_withdrawn",
+  "gone",
+  "acceptance_ended",
+  "obligation_withdrawn",
+  "underived",
+]);
+
+/** What one finding of a chain rests on: its legs that support it, but for a hunch and one that shows nothing now. */
+function restsIn(chain: Chain, question: string, answer: Answer): Rests {
+  const read = chain.findings.get(question);
+  const facts = chain.facts.get(question);
+  // An answer given while the chain was read is another than the one it read.
+  if (read === undefined || facts === undefined || read.version !== answer.version)
+    return { answer, leaves: [], under: [], unread: true };
+  const leaves: Leaf[] = [];
+  const under: { question: Id<string>; published: boolean }[] = [];
+  let unread = false;
+  for (const [n, { target, conditions }] of read.legs.entries()) {
+    const fact = facts[n];
+    if (fact === undefined || fact.role !== "supports" || fact.hunch) continue;
+    if (conditions.some(({ what }) => SHOWS_NOTHING.has(what))) continue;
+    if (fact.inherits?.from === "unread") unread = true;
+    else if (target.kind === "content")
+      leaves.push({ things: [target.document], piece: { document: target.document, address: target.address } });
+    else if (target.kind === "inquiry") under.push({ question: target.inquiry, published: false });
+    else if (target.kind === "published_case") under.push({ question: target.finding, published: true });
+    else if (target.kind === "imported_finding") leaves.push({ things: [], piece: null });
+    else if (target.kind === "standard") leaves.push({ things: [target.norm], piece: null });
+    else if (target.kind === "calculation") leaves.push({ things: [target.calculation], piece: null });
+    else if (target.kind === "occurrence") leaves.push({ things: [target.obligation], piece: null });
+    else leaves.push({ things: [target.from, target.to], piece: null });
+  }
+  return { answer, leaves, under, unread };
+}
+
+/** Reads what the questions among what is given rest on, by the sight of the whole record. */
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+export async function ownActsOf(state: State, project: Id<string>, given: readonly Evidence[]): Promise<Gathered> {
+  const { stances, reading, whole } = state.given;
+  const stands = new Map(
+    stancesNow(stances, project, null).flatMap(({ question, concluded, stands: on }) =>
+      concluded === null || on === null ? [] : [[question as Id<string>, on.version] as const],
+    ),
+  );
+  const rests = new Map<string, Rests>();
+  const waiting: Id<string>[] = given.flatMap((one) => ("question" in one ? [one.question] : []));
+  for (let question = waiting.pop(); question !== undefined; question = waiting.pop()) {
+    if (rests.has(question)) continue;
+    const answer = answerNow(state, project, question);
+    if (answer === null) {
+      rests.set(question, { answer, leaves: [], under: [], unread: false });
+      continue;
+    }
+    const asked = { question, version: answer.version, stands, audience: "team", credits: [] } as const;
+    const chain = await chainOf(reading, whole(), asked);
+    if (!chain.ok) {
+      rests.set(question, { answer, leaves: [], under: [], unread: true });
+      continue;
+    }
+    // One chain tells of all the questions beneath it, each at the version it stands on.
+    const beneath: Id<string>[] = [question];
+    for (let one = beneath.pop(); one !== undefined; one = beneath.pop()) {
+      if (rests.has(one)) continue;
+      const its = answerNow(state, project, one);
+      const found =
+        its === null ? { answer: its, leaves: [], under: [], unread: false } : restsIn(chain.value, one, its);
+      rests.set(one, found);
+      for (const { question: next, published } of found.under) (published ? waiting : beneath).push(next);
+    }
+  }
+  return { project, rests };
+}
+
+/** Whether something shows what it is given for: `yes`, by something that is no act of the team's own; `no`; or
+ *  `untold`, where that can't be told now. */
+type Shows = "yes" | "no" | "untold";
+/** Judges what is given together: one that shows it is enough. Of a `no` it names each that fell short. */
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+export function showsOtherwise(
+  state: State,
+  { project, rests }: Gathered,
+  given: readonly Evidence[],
+): { readonly shows: Shows; readonly short: readonly Id<string>[] } {
+  const { contents, whole } = state.given;
+  const pieces = given.flatMap((one) => ("piece" in one ? [one.piece] : []));
+  const all = [...rests.values()].flatMap(({ leaves }) => leaves);
+  const things = [...new Set([...pieces.map(({ document }) => document), ...all.flatMap((leaf) => leaf.things)])];
+  const own = state.ownActs === null ? null : state.ownActs(things);
+  const isOwn = new Map(things.map((thing, n) => [thing as string, own?.[n]]));
+
+  const leafShows = ({ things: from, piece }: Leaf): Shows => {
+    if (piece !== null) {
+      const [held] = contentNamed(contents, whole(), [piece]);
+      if (held === null || held === undefined || held.withdrawn) return "no";
+    }
+    if (from.length === 0) return "yes";
+    const answers = from.map((thing) => isOwn.get(thing));
+    return answers.includes(false) ? "yes" : answers.includes(undefined) ? "untold" : "no";
+  };
+  const together = (answers: readonly Shows[]): Shows =>
+    answers.includes("yes") ? "yes" : answers.includes("untold") ? "untold" : "no";
+  const walked = new Set<string>();
+  const questionShows = (question: string): Shows => {
+    // One met again adds nothing: what it shows was counted where it was first met.
+    if (walked.has(question)) return "no";
+    walked.add(question);
+    const its = rests.get(question);
+    if (its === undefined || its.answer?.mark !== answerNow(state, project, question as QuestionId)?.mark) return "untold";
+    if (its.answer === null) return "no";
+    const under = its.under.map(({ question: one, published }) => {
+      const shows = questionShows(one);
+      // A published finding was answered as its case has it, though its question stands open since.
+      return published && rests.get(one)?.answer === null ? "untold" : shows;
+    });
+    return together([...its.leaves.map(leafShows), ...under, ...(its.unread ? (["untold"] as const) : [])]);
+  };
+  const answers = given.map((one) => {
+    if ("piece" in one) return leafShows({ things: [one.piece.document], piece: one.piece });
+    walked.clear();
+    return questionShows(one.question);
+  });
+  return { shows: together(answers), short: [...new Set(given.filter((_, n) => answers[n] === "no").map(thingOf))] };
+}

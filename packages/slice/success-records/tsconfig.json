@@ -4,7 +4,10 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["contract.ts", "src"],
+  "include": [
+    "contract.ts",
+    "src"
+  ],
   "references": [
     {
       "path": "../../found/civil-time"
@@ -20,6 +23,9 @@
     },
     {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
     },
     {
       "path": "../../kernel/record"
