@@ -1,7 +1,7 @@
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import { registerActReader } from "@civicsmith/kernel-provenance";
 import { provenanceOf } from "./kernel-provenance.ts";
-import { at, starter, value, type World } from "./world.ts";
+import { at, packageName, starter, value, type World } from "./world.ts";
 
 export type Page = { readonly type: string; readonly body: Uint8Array };
 const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
@@ -37,7 +37,9 @@ const started = starter("intake-fetch", (w) => {
       randomness: w.randomness,
     }),
   );
+  const isSweeping = w.standing.includes(packageName("slice-sweeps"));
   for (const kind of ["sweep", "follow", "run"] as const) {
+    if (kind === "sweep" && isSweeping) continue;
     value(registerMandateReader(fetching, kind, () => null));
     value(registerActReader(provenance, kind, () => true));
   }

@@ -1,6 +1,6 @@
 # `slice/projects`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w12-projects-contracts.md` and `w12-names.md` beside it, and how it was cut in three in `docs/engineering/slices/splits/projects.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/port/owed/w12-projects-contracts.md`, `w12-names.md` and `w12-projects.md` beside it, and how it was cut in three in `docs/engineering/slices/splits/projects.md`.
 
 ## Keys this package implements
 
@@ -59,6 +59,15 @@ Nine rules a change must keep.
 
 Export classes: everything a member wrote is exported, and the dated measurements; the gaps kept, which news was told and positions, never.
 
+## How it is built
+
+- **Which one place answers each fact, and what goes through states,** is the head of `src/state.ts`. A project's life is data in `src/life-table.ts`: where it stands follows from the acts kept here and authority's own, and `lifeNow` alone says whether it is open.
+- **One bundle, one file an act.** `src/documents.ts` is the only writer (`writeAct`, `rewriteAct`), and `src/acts.ts` has every act's shape. An act's file is named by its place in the project's order, so a copy put back has the order as it was. The index `act` says again what the files say, and is made again from them.
+- **Read through eyes.** The bundle is read by the scheduler's own context (`whole` of the start), which sees everything, since a published case lets in a member whose sight doesn't hold the project. So every op begins with `eyesOf`, `actingIn` or `owningOf` of `src/eyes.ts`, and shows a thing by `Eyes.shows` and words by `Eyes.written`. `Eyes.left` says what was left out. An entity is no row of the record's: `Eyes.of` asks `entitySeen` of it.
+- **An act** judges first without a transaction, waits for what must be waited for, and judges again inside it. What a member may not see of what they replace is kept as it was.
+- **Closing and opening again** go through authority last and first noted here; `noteLanded` writes on a closing the deactivation it landed as. The watches end after both.
+- **Sources** (`src/sources.ts`) are read with sight of everything and given to `slice/operations` whole; the member is answered of those they see. The relations of an entity are asked in the member's call, since the registry admits the scheduler to no read of them (`nn00bfx1t`).
+
 ## Dependencies
 
-`slice/project-stances` and `slice/project-journal`; `slice/inquiry`, `question-reading`, `steps`, `understanding` (what was adopted), `aspirations`, `operations`, `case-drafts`, `publication`, `public-read` (the stake), `find`, `basis` (types), `register-imports` and `standing-acts`, `slice/looks` (its slot's shape, in the type tests alone); `intake/interpretation` and `file-safety` (types); `substrate/calendar`, `money`, `entities`, `organisations` (a type); `kernel/authority`, `grammar`, `notice`, `ops`, `provenance` (a type), `record`, `scheduler`, `store`. What an amount comes to is judged by `substrate/money-sums` and added with `found/calc`, both to be declared with the code. No third-party dependency.
+`slice/project-stances` and `slice/project-journal`; `slice/inquiry`, `question-reading`, `steps`, `understanding` (what was adopted), `aspirations`, `operations`, `case-drafts`, `publication`, `public-read` (the stake), `find`, `basis` (types), `register-imports` and `standing-acts`, `slice/looks` (its slot's shape, in the type tests alone); `intake/interpretation` and `file-safety` (types); `substrate/calendar`, `money`, `entities`, `organisations` (a type); `kernel/authority`, `grammar`, `notice`, `ops`, `provenance` (a type), `record`, `scheduler`, `store`. `intake/capture` (what the id of a document is), `kernel/work` (the mark of a machine's draft), `found/calc` (an amount's one spelling). What an amount comes to is judged by `substrate/money-sums`, to be declared with that code. No third-party dependency.

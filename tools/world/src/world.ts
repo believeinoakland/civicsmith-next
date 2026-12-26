@@ -189,6 +189,9 @@ export type Given = {
   readonly finds?: boolean;
   /** Whether the test starts `slice/standing-acts` itself, whose pause is then the gate of unattended fetching. */
   readonly standsBehind?: boolean;
+  /** The packages of `slice/standing-acts`' family that the test starts itself: an expunging waits for each to forget the
+   *  document, and what stands in for them here leaves them its place. */
+  readonly standing?: readonly PackageDeclaration["name"][];
 };
 
 export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
@@ -562,6 +565,7 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
     resting: given.resting ?? [],
     finds: given.finds === true,
     standsBehind: given.standsBehind === true,
+    standing: given.standing ?? [],
     demandKnown: (kind: string) => here.demandKinds.includes(kind),
     demandKinds: () => here.demandKinds,
     /** The jurisdiction the team works in, with its conflicts; `.view` is the combined profile. */
