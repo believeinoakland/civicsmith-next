@@ -104,7 +104,11 @@ import {
   REEVALUATION_READINGS as REEVALUATION_READINGSImpl,
   reevaluationRebuild as reevaluationRebuildImpl,
 } from "./src/readings.ts";
-import { causesOn as causesOnImpl } from "./src/reads.ts";
+import {
+  causesOnEach as causesOnEachImpl,
+  causesOn as causesOnImpl,
+  causesStanding as causesStandingImpl,
+} from "./src/reads.ts";
 import { startReevaluation as startReevaluationImpl } from "./src/start.ts";
 import {
   reevaluationChangedAfter as reevaluationChangedAfterImpl,
@@ -260,7 +264,8 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
 /** The id of a cause, opaque: the same move of the same thing under the same question has the same id at every reading,
  *  and a later move has another. It is made of the question, the code, the thing and the move, never of a leg, a
  *  version or a role, so that one move reached by three legs is one cause. For a strength, each fall is counted as
- *  `reevaluation-moves` meets it; one that came and went between two of its looks isn't known. */
+ *  `reevaluation-moves` meets it, and so is each time a side was found wrong, for who is told no instant of it
+ *  (`found_wrong_unseen`); one that came and went between two of its looks isn't known. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 export type CauseId = Branded<string, "CauseId">;
 
@@ -588,6 +593,28 @@ export const causesOn: (
   question: Id<string>,
   version: string | null,
 ) => Promise<Outcome<Reevaluation, QuestionUnknown | QuestionDivided>> = causesOnImpl;
+
+/** Takes the handle, the call's context and any questions, and returns of each, in their order, what `causesOn` answers of
+ *  its live basis, `null` where it refuses. It is for a list, which asks for a page at once: one reading serves them
+ *  all, so that what several rest on is read once, and it takes as long as their legs are many. */
+// canon:zj8j2j — The obligation is derived on read from facts about the target
+// canon:rmtb4v — Silence is earned, and only a member re-points a reference
+export const causesOnEach: (
+  reevaluating: Reevaluating,
+  ctx: CallContext,
+  questions: readonly Id<string>[],
+) => Promise<readonly (Reevaluation | null)[]> = causesOnEachImpl;
+
+/** Takes the handle, the scheduler's context and any questions, and returns of each, in their order, the ids of the
+ *  causes that stand on its live basis, whoever may be told of them: a side found wrong by both ids, that for who sees
+ *  both sides and that for who sees one. It is for a package that names a finding, to know what stood by then. A flag on
+ *  another team's edition isn't among them, since the scheduler is told of none. Internal: it applies no sight. */
+// canon:zj8j2j — The obligation is derived on read from facts about the target
+export const causesStanding: (
+  reevaluating: Reevaluating,
+  ctx: CallContext,
+  questions: readonly Id<string>[],
+) => Promise<readonly (readonly CauseId[])[]> = causesStandingImpl;
 
 /** A position in the feeds below. Positions only increase. */
 export type ReevaluationPosition = Branded<number, "ReevaluationPosition">;

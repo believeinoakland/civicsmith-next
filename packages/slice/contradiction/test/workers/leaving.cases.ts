@@ -39,7 +39,7 @@ const refusal = (answer: { readonly ok: boolean }) => {
 };
 /** Has a member say that two things conflict, and why. */
 const flagged = async (w: World, a: C.SideAsked, b: C.SideAsked, reason: string) =>
-  value(await w.raise(a, b, { reason })).candidate;
+  value(await w.raise(a, b, { reason })).candidate ?? assert.fail("not told");
 /** What a member saw for themselves, and the passage it is. */
 async function account(w: World, words: string) {
   const { observation, address } = await w.done("ann", recordObservation, {
@@ -217,7 +217,7 @@ export const Cases = casesObject({
     assert.deepEqual(w.keeps(LEAK), []);
     assert.deepEqual((await w.shown(candidate)).recommended, []);
     const pairs = [{ a: one.side, b: other.side, through: null }];
-    const [pair] = value(C.pairsStanding(w.acting, await w.as("ann"), null, pairs));
+    const [pair] = value(C.pairsStanding(w.acting, await w.as("ann"), null))(pairs);
     assert.deepEqual([pair?.noConflict?.judged, pair?.noConflict?.reason], [judged, null]);
   },
 

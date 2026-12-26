@@ -4,7 +4,7 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { aboutRead, isOf } from "./about.ts";
+import { aboutRead, isInKept, isOf } from "./about.ts";
 import {
   type Act,
   actsSeen,
@@ -223,6 +223,7 @@ export async function listRun(
   C.ContradictionPage<C.CandidateShown> & {
     readonly noConflict: { readonly precision: number; readonly unrelated: number };
     readonly none: C.NoneShown | null;
+    readonly membersOnly?: true;
   },
   ArgumentsMalformed | C.AboutUnknown | C.PositionMalformed
 > {
@@ -271,7 +272,7 @@ export async function listRun(
       ? null
       : placed(state, list, { day: last.day, n: last.one.n }, byDay);
   const none = items.length > 0 || after !== null ? null : judged === 0 ? "none_judged" : "none_asked_for";
-  return accept({ items, next, noConflict, none });
+  return accept({ items, next, noConflict, none, ...(isInKept(eyes, about.value) && { membersOnly: true }) });
 }
 
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals

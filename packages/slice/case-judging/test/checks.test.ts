@@ -793,7 +793,8 @@ test("a standard whose text is not known to be free travels as the passages reli
     has("material_not_presentable", on(access, { as: "fingerprint" }), { finding: "lease", leg: 2, material: MEMO });
   }
   clean("standard_text_carried", on("free", whole));
-  has("material_not_presentable", on("free", passages), { material: MEMO });
+  // Where the one named is free, another text there that no leg names isn't.
+  clean("material_not_presentable", on("free", passages));
   // How its text may be had is said one way by the document and by the leg on the standard it holds.
   // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
   has("material_not_presentable", on("paywalled", { ...passages, access: "reading_room" }), { material: MEMO });

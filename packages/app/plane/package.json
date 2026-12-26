@@ -26,6 +26,7 @@
     "@civicsmith/found-id-spaces": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-part-locks": "workspace:*",
+    "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-redaction": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",

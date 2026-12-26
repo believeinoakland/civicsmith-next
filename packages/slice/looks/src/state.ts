@@ -25,6 +25,7 @@ import type {
   FrontierChannel,
   FrontierSource,
   JoinedReader,
+  KeptReader,
   KnownDemand,
   Looks,
   LooksStart,
@@ -45,6 +46,7 @@ export class LooksState {
   readonly sources = new Map<`${SearchLevel} ${FrontierChannel}`, FrontierSource>();
   readonly repairs = new Map<SearchLevel, RepairReader>();
   entities: EntityReader | null = null;
+  kept: KeptReader | null = null;
 
   constructor(given: LooksStart) {
     this.store = given.store;

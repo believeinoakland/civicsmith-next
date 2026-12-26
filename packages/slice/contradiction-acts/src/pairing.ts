@@ -12,7 +12,6 @@ import {
   type JoinedBy,
   type PairingKey,
   type PairStanding,
-  pairsStanding,
   type Side,
   type SideAsked,
   type SideShown,
@@ -30,7 +29,7 @@ import { HELD_ABOUT, HELD_AMOUNT, HELD_CLAIM, HELD_CONCERN, HELD_CONCLUSION, HEL
 import { asData, idOf, plain } from "./values.ts";
 
 /** Two sides a key joins, as they stand for the call, and what of them the call sees already. */
-export type Formed = JoinedBy & Pick<PairStanding, "a" | "b" | "candidate" | "noConflict">;
+export type Formed = JoinedBy & Pick<PairStanding, "a" | "b" | "candidate" | "noConflict" | "membersOnly">;
 /** Two sides a key brings together, before anything is asked of them; what joins two amounts is read with them. */
 type Found = {
   readonly key: PairingKey;
@@ -183,10 +182,13 @@ function areToldApart({ state, ctx }: Reads, a: Id<string>, b: Id<string>, stand
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
 async function judge(reads: Reads, found: Found, standing: PairStanding): Promise<Judged> {
   const { key, through } = found;
-  const { a, b, turned, candidate, noConflict } = standing;
+  const { a, b, turned, candidate, noConflict, membersOnly } = standing;
   const formedThrough = (joined: JoinedBy["through"]): Judged => {
     const roles = found.roles === null || !turned ? found.roles : { a: found.roles.b, b: found.roles.a };
-    return { formed: { key, through: joined, roles, ...(turned ? { a: b, b: a } : { a, b }), candidate, noConflict } };
+    const sides = turned ? { a: b, b: a } : { a, b };
+    return {
+      formed: { key, through: joined, roles, ...sides, candidate, noConflict, ...(membersOnly && { membersOnly }) },
+    };
   };
   if (key === "same_payment" && "amount" in a && "amount" in b) {
     const [first, second] = [reads.fact(a.amount), reads.fact(b.amount)];
@@ -213,8 +215,7 @@ async function judge(reads: Reads, found: Found, standing: PairStanding): Promis
     return areAbout ? formedThrough(through) : null;
   }
   if (key === "same_entity" && "passage" in a && "passage" in b && "entity" in through) {
-    const areJoined = [a, b].every(({ passage }) => reads.concerns(passage.document).includes(idOf(through.entity)));
-    if (!areJoined || !isCited(reads, a.passage) || !isCited(reads, b.passage)) return null;
+    if (!isCited(reads, a.passage) || !isCited(reads, b.passage)) return null;
     const [one, other] = [await reads.side(a), await reads.side(b)];
     const [kindA, kindB] = [kindOf(one), kindOf(other)];
     const areKinds = kindA !== null && kindB !== null;
@@ -228,14 +229,12 @@ async function judge(reads: Reads, found: Found, standing: PairStanding): Promis
   return formedThrough(through);
 }
 
-/** How pairs stand for the call, each `null` for one that is none; or that it may not see what they are asked of. */
-const standingsOf = (reads: Reads, about: AboutAsked | null, found: readonly Pick<Found, "a" | "b" | "through">[]) =>
-  pairsStanding(reads.state.given.acting, reads.ctx, about, found);
-
 /** The pair a key forms for the call now of two sides as they were asked for, in the order they were given; `null`
- *  where it forms none. */
-export async function formedBy(reads: Reads, { key, a, b }: C.PairAsked): Promise<Formed | null> {
-  const [as] = must(standingsOf(reads, null, [{ a, b, through: null }]), "the whole record");
+ *  where it forms none, or, `forAnyone`, none but by what a text kept inside the team names. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export async function formedBy(reads: Reads, { key, a, b }: C.PairAsked, forAnyone = false): Promise<Formed | null> {
+  const standingsOf = must(reads.standings(null, forAnyone), "the whole record");
+  const [as] = standingsOf([{ a, b, through: null }]);
   if (as == null) return null;
   const wanted = pairName(as.a, as.b);
   const question = questionIn(as.a);
@@ -246,8 +245,7 @@ export async function formedBy(reads: Reads, { key, a, b }: C.PairAsked): Promis
     fact: "amount" in as.a ? as.a.amount : null,
   };
   for (const batch of foundBy(reads.state, key, narrow)) {
-    const standings = must(standingsOf(reads, null, batch), "the whole record");
-    for (const [i, standing] of standings.entries()) {
+    for (const [i, standing] of standingsOf(batch).entries()) {
       const found = batch[i];
       if (standing == null || found === undefined || pairName(standing.a, standing.b) !== wanted) continue;
       const judged = await judge(reads, found, standing);
@@ -285,9 +283,9 @@ async function* pairsOf(reads: Reads, key: PairingKey, about: AboutAsked | null)
   const seen = new Set<string>();
   const narrow = narrowTo(about);
   if (!canBeOf(key, narrow)) return;
+  const standingsOf = must(reads.standings(about), "what was asked about");
   for (const batch of foundBy(reads.state, key, narrow)) {
-    const standings = must(standingsOf(reads, about, batch), "what was asked about");
-    for (const [i, standing] of standings.entries()) {
+    for (const [i, standing] of standingsOf(batch).entries()) {
       const found = batch[i];
       if (standing == null || found === undefined) continue;
       const name = pairName(standing.a, standing.b);
@@ -351,7 +349,7 @@ export async function pairsRun(
   ArgumentsMalformed | AboutUnknown
 > {
   const reads = new Reads(state, ctx);
-  if (!standingsOf(reads, about, []).ok) return refuse("about_unknown");
+  if (!reads.standings(about).ok) return refuse("about_unknown");
   const pairs: C.Pair[] = [];
   const reports: C.KeyReport[] = [];
   for (const key of PAIRING_KEYS) {

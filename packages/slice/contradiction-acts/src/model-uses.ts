@@ -61,7 +61,7 @@ const recommendation = record("The respects in which the two sides of a candidat
 const USES: Readonly<Record<string, ModelUse>> = {
   pairs_to_compare: {
     purpose:
-      "Lists pairs of things the record says or the team holds that may be worth comparing, with why each was paired and what was already judged of it. It says why where a rule finds none.",
+      "Lists pairs of things the record says or the team holds that may be worth comparing, with why each was paired and what was already judged of it; membersOnly says that this last isn't told, since a document of the pair holds text only members may read. It says why where a rule finds none. Two documents are never paired by what one names only in such text.",
     args: record("Which pairs.", {
       keys: orNull(list("The rules to run, or null for every one.", key, { least: 1, most: 6 })),
       about,
@@ -73,7 +73,8 @@ const USES: Readonly<Record<string, ModelUse>> = {
     args: record("Which pairs.", { pairs: list("The pairs, as they were listed.", pair, { least: 1, most: 50 }) }),
   },
   propose_judgment: {
-    purpose: "Proposes whether the two sides of one pair conflict. A member decides what becomes of it.",
+    purpose:
+      "Proposes whether the two sides of one pair conflict. A member decides what becomes of it. membersOnly in the answer says that whether the pair was judged before isn't told; it is no reason to propose again.",
     args: proposedShape(judgment),
   },
   recommend_respects: {

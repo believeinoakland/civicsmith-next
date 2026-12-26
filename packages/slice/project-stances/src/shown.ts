@@ -2,13 +2,13 @@
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { Question } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import type { ActKept } from "./documents.ts";
+import { type ActKept, thingsRested } from "./documents.ts";
 import type { Eyes } from "./gate.ts";
 import { lookAgainAt, lookAgainSaid } from "./look-again.ts";
 import type { Reader } from "./reader.ts";
 import { type Stance, versionTold } from "./stance-table.ts";
 import { standingOf } from "./versions.ts";
-import { written } from "./words.ts";
+import { officeWith, written } from "./words.ts";
 
 type Concluded = Extract<ActKept, { readonly did: "concluded" }>;
 
@@ -19,13 +19,22 @@ function falsifierShown(eyes: Eyes, { act, falsifier }: Concluded): C.FalsifierK
   const { words, gone } = written(eyes, act, falsifier.stated);
   return gone === null ? { stated: words } : { stated: null, gone };
 }
+/** What was answered of an office, kept whole from whoever is kept from anything that a leg it names rests on. One older
+ *  than the asking was made with nobody asked. */
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+// canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+function officeShown(reader: Reader, act: Concluded): NonNullable<C.StanceListed["conclusion"]>["againstOffice"] {
+  const { againstOffice } = act;
+  if (againstOffice === undefined) return "not_asked";
+  if (againstOffice === null) return null;
+  return reader.keepsNames(thingsRested(act)) === null
+    ? officeWith(againstOffice, (says) => written(reader.eyes, act.act, says))
+    : "withheld";
+}
 /** A conclusion, its claim read where it is held, so that none is kept here to outlive an expunging there. */
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
-function conclusionShown(
-  { state, eyes }: Reader,
-  stance: Stance,
-  act: Concluded,
-): NonNullable<C.StanceListed["conclusion"]> {
+function conclusionShown(reader: Reader, stance: Stance, act: Concluded): NonNullable<C.StanceListed["conclusion"]> {
+  const { state, eyes } = reader;
   const { falsifier, comment, lens } = act;
   return {
     act: act.act,
@@ -36,6 +45,7 @@ function conclusionShown(
     claim: standingOf(state, eyes.ctx, stance.question, act.version)?.claim ?? null,
     falsifier: falsifierShown(eyes, act),
     falsifierDrafted: "stated" in falsifier ? falsifier.stated.drafted : null,
+    againstOffice: officeShown(reader, act),
     comment: comment === null ? null : written(eyes, act.act, comment),
     lens,
   };
