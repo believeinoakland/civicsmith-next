@@ -1,0 +1,150 @@
+// What these screens share: their addresses, what a project, a question and a document are called, words a member wrote,
+// the notice of what a court can reach, and the pages of a list.
+
+import { codeWord } from "@civicsmith/edge-words";
+import type { HeldDocument } from "@civicsmith/intake-review";
+import type { Written } from "@civicsmith/slice-project-stances";
+import {
+  called,
+  expunged,
+  gap,
+  identifier,
+  layout,
+  type Phrase,
+  press,
+  type Reading,
+  type SendStep,
+  said,
+  thing,
+  together,
+  type View,
+  written,
+} from "@civicsmith/ui-shell";
+import { type Answer, OPS } from "./ops.ts";
+
+/** The address parts of each screen. */
+export const AT = {
+  projects: ["app", "projects"],
+  themes: ["app", "themes", ":subject"],
+  project: ["app", "project", ":subject"],
+  dashboard: ["app", "project-dashboard", ":subject"],
+  objective: ["app", "objective", ":subject"],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+/** The address of `ui/find`'s screen that searches the record (its contract states it). */
+export const FIND = "/app/find";
+
+/** What is asked only at times, as it stands: still awaited where it was asked just now. */
+export const asked = <T>(reading: Reading<T> | undefined): Reading<T> => reading ?? { is: "waiting" };
+
+export const space = called(" ");
+/** Several said one after another, a separator between each two. */
+export const joined = (all: readonly (View | null)[], by = ", "): View => {
+  const shown = all.filter((one) => one !== null);
+  return together(...shown.flatMap((one, at) => (at === 0 ? [one] : [called(by), one])));
+};
+/** Small facts of one line. */
+export const line = (...all: readonly (View | null)[]): View => joined(all, " · ");
+/** Sentences one after another. */
+export const sentences = (...all: readonly (View | null)[]): View => joined(all, " ");
+/** What a member typed, `null` where that is nothing. */
+export const orNull = (typed: string): string | null => typed.trim() || null;
+
+// ---- pages of a list ----
+
+/** The positions a member has turned to in a list, the last being the page before them; none for its first page. */
+export type Turned = readonly string[];
+export const pageAt = (turned: Turned): string | null => turned.at(-1) ?? null;
+/** The ways to the next page of a list and back, where there is one. `name` tells the list from another here. */
+export function turning(name: string, turned: Turned, next: string | null, turn: (to: Turned) => void): View | null {
+  if (next === null && turned.length === 0) return null;
+  const way = (label: Phrase, icon: "back" | "next", to: Turned): View =>
+    press({ key: name, label, means: "screen.intake.page-means", icon, tone: "quiet", does: () => turn(to) });
+  return layout(
+    "acts",
+    turned.length === 0 ? null : way("screen.intake.page-back", "back", turned.slice(0, -1)),
+    next === null ? null : way("screen.intake.page-next", "next", [...turned, next]),
+  );
+}
+
+// ---- what things are called ----
+
+/** A project by its name, which leads to its page. */
+export const projectNamed = (id: string, name: string): View =>
+  thing({ kind: "project", id, name: called(name), card: [called(name), said("screen.projects.card")] });
+/** A theme by its name, which leads to its page, with its test on its card. */
+export const themeNamed = ({ id, name, test }: Answer<"themes">["items"][number]): View =>
+  thing({
+    kind: "theme",
+    id,
+    name: called(name),
+    card: [called(name), together(said("screen.themes.belongs"), space, written(test)), said("screen.themes.never")],
+  });
+
+/** A document among those asked for by their ids, by the name it came with, else its address, else how a source not
+ *  captured is described; by what it is where nothing is known of it here. */
+export const documentAmong = (each: readonly Reading<HeldDocument>[], id: string): View => {
+  const held = each.flatMap((one) => (one.is === "read" ? [one.value] : [])).find(({ document }) => document === id);
+  const name = held?.name?.trim() || held?.address || held?.uncaptured || "";
+  const shown =
+    held === undefined
+      ? said("screen.document.a-document")
+      : name === ""
+        ? said("screen.intake.no-name")
+        : called(name);
+  return thing({
+    kind: "document",
+    id,
+    name: shown,
+    card: [
+      ...(held === undefined ? [] : [shown]),
+      ...(held?.address ? [identifier(held.address)] : []),
+      said("screen.intake.document-card"),
+    ],
+  });
+};
+/** A place in a document: a page by its number, any other as its reader names it. */
+export const placeOf = ({
+  kind,
+  ref,
+  page,
+}: {
+  readonly kind: string;
+  readonly ref: string;
+  readonly page?: number;
+}) =>
+  kind === "document"
+    ? said("screen.document.whole")
+    : page === undefined
+      ? called(ref)
+      : said({ key: "screen.document.page", values: { page: page + 1 } });
+
+/** Words a member wrote in a project, or why they are not there. */
+// canon:2fvj3r — Expunging
+export const wordsOf = ({ words, gone }: Written): View =>
+  gone === null
+    ? written(words)
+    : gone === "expunged"
+      ? expunged
+      : gone === "source"
+        ? together(gap("withheld"), space, said(codeWord("project-stances", gone)))
+        : said(codeWord("project-stances", gone));
+
+// ---- what a court can reach ----
+
+/** That a court can reach what is not public, once, before a member's first act of a kind, where the team chose so: what
+ *  stands beside the act, and what its press also does. `act` is the op's name. */
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+export function courtBefore(notice: Reading<Answer<"courtNotice">>, act: string) {
+  const tells =
+    notice.is === "read" && notice.value.tell === true && !notice.value.told.some(({ occasion }) => occasion === act);
+  return {
+    note: tells ? layout("note", said("screen.setup.court-says")) : null,
+    after: tells
+      ? {
+          next: async (_answer: unknown, _given: unknown, send: SendStep): Promise<void> => {
+            await send(OPS.toldOfCourt, { occasion: act });
+          },
+        }
+      : {},
+  };
+}

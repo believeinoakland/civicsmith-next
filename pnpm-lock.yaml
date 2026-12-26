@@ -15374,6 +15374,9 @@ importers:
       '@civicsmith/ui-intake':
         specifier: workspace:*
         version: link:../intake
+      '@civicsmith/ui-projects':
+        specifier: workspace:*
+        version: link:../projects
       '@civicsmith/ui-published':
         specifier: workspace:*
         version: link:../published
@@ -15386,6 +15389,43 @@ importers:
       '@civicsmith/ui-subjects':
         specifier: workspace:*
         version: link:../subjects
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/ui/projects:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-instance':
+        specifier: workspace:*
+        version: link:../../kernel/instance
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../../slice/basis
+      '@civicsmith/slice-project-stances':
+        specifier: workspace:*
+        version: link:../../slice/project-stances
+      '@civicsmith/slice-projects':
+        specifier: workspace:*
+        version: link:../../slice/projects
+      '@civicsmith/substrate-ties':
+        specifier: workspace:*
+        version: link:../../substrate/ties
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
     devDependencies:
       '@types/node':
         specifier: ^22

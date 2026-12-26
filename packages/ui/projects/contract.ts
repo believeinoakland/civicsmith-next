@@ -1,0 +1,27 @@
+// The contract of `ui/projects`: the screens of a project and of the team's themes. Each is given to the shell as it is
+// (`InterfaceParts.screens` of `ui/shell`), and is met at its address. None keeps anything once its member has left it.
+//
+// How far a project has come, how its objective is met, what is missing and how ready its cases are is what the record
+// computes for whoever reads it, and never what a member reports. No screen says or implies that hiding a project makes
+// it secret. Another package leads to a screen here by its address as it stands below, or by naming a thing of the kind
+// `project` or `theme`, which these screens open.
+
+import type { AnyScreen } from "@civicsmith/ui-shell";
+import { defineScreen } from "@civicsmith/ui-shell";
+import { projects as projectsImpl } from "./src/projects.ts";
+import { themes as themesImpl } from "./src/themes.ts";
+
+// ---- every project, and the themes across them ----
+
+/** The projects a member may see, at `/app/projects`, where the rail's entry leads: each they take part in, with its
+ *  owners, its questions and its stage; those they are invited to; the listed ones they may ask to join; and, for an
+ *  owner, who asks to join theirs. A member who may start projects starts one here. The team's newest themes stand
+ *  under them. */
+// canon:tg81jp — Projects
+export const projects: AnyScreen = defineScreen(projectsImpl);
+
+/** The team's themes, at `/app/themes`, newest first and searched by name or test, where one is declared; and one theme,
+ *  at `/app/themes/<theme>`: its test, what members placed in it, and its hunches apart, each to be placed or rejected.
+ *  A theme is never evidence, and the screen says so. It opens things of the kind `theme`. */
+// canon:s58h2s — Themes
+export const themes: AnyScreen = defineScreen(themesImpl);

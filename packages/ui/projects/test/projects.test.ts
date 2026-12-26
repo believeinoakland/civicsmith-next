@@ -1,0 +1,256 @@
+// What these screens say and offer, drawn from given readings. They need no browser.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { codeWord } from "@civicsmith/edge-words";
+import * as review from "@civicsmith/intake-review";
+import * as authority from "@civicsmith/kernel-authority";
+import * as instance from "@civicsmith/kernel-instance";
+import * as projectsOf from "@civicsmith/slice-projects";
+import * as ties from "@civicsmith/substrate-ties";
+import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
+import { OPS } from "../src/ops.ts";
+import { projects } from "../src/projects.ts";
+import { themes } from "../src/themes.ts";
+
+const MEMBER = {
+  member: "ana",
+  active: true,
+  administrator: false,
+  founder: false,
+  capabilities: ["contribute", "create_projects"],
+  expertise: [],
+  cover: null,
+};
+const AT = "2026-10-04T16:12:00.000Z";
+const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
+const WAITING: Reading<never> = { is: "waiting" };
+
+type Given = {
+  readonly memory?: object;
+  readonly readings?: Readonly<Record<string, Reading<never>>>;
+  readonly subject?: string | null;
+  readonly me?: object;
+};
+/** A screen as it stands with what is given, by the words it says and the acts it offers. */
+function drawn<R, M>(screen: Screen<R, M>, { memory, readings = {}, subject = null, me = MEMBER }: Given = {}) {
+  const view = screen.draw({
+    address: { subject, within: null, secret: null },
+    beside: null,
+    me,
+    // What a test doesn't give is still being asked for.
+    readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
+    memory: { ...screen.memory, ...memory },
+    remember: () => {},
+    offers: () => true,
+    go: () => {},
+    now: () => Date.parse(AT),
+  } as unknown as ScreenView<R, M>);
+  const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
+  return { keys, acts, says: (key: string) => keys.includes(key) };
+}
+
+// canon:rzqj80 — Every use of another package names an item of its contract
+test("each op is asked for by its own name", () => {
+  const ops = { ...review, ...authority, ...instance, ...projectsOf, ...ties };
+  assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
+});
+
+// ---- Projects ----
+
+const standing = (position: string, project = "PROJ-1") => ({
+  project,
+  name: "The sewer fund",
+  position,
+  administrator: false,
+  sight: "hidden",
+  active: true,
+});
+type Life = { readonly is: "open" } | { readonly is: "closed"; readonly as: string; readonly [more: string]: unknown };
+const work = (life: Life = { is: "open" }, untold = false) => ({
+  stage: {
+    stage: life.is === "closed" ? "closed" : "investigating",
+    atLeast: null,
+    life,
+    withheld: untold,
+    stages: [
+      { stage: "forming", reached: true, earnedBy: null, since: null, needs: null },
+      { stage: "investigating", reached: true, earnedBy: "INQ-1", since: AT, needs: null },
+      {
+        stage: "matured",
+        reached: untold ? null : false,
+        earnedBy: null,
+        since: null,
+        needs: untold || life.is === "closed" ? null : "question_concluded_or_case_published",
+      },
+    ],
+  },
+  questions: { open: 2, concluded: 1, deferred: 0, dismissed: 0, left: 1 },
+  withheld: untold,
+});
+const who = [{ member: "dev", owner: true, joined: true, leaving: null }];
+const mine = (all: readonly object[], each: readonly unknown[] = []) => ({
+  given: all,
+  each: each.map(yes),
+});
+const stage = (code: "forming" | "investigating" | "matured" | "closed") => codeWord("projects", code);
+
+// canon:tg81jp — Projects
+test("a project the member takes part in shows its owner, its questions and its stage, and what the next stage needs", () => {
+  const { says } = drawn(projects, { readings: { mine: yes(mine([standing("joined")], [work(), who])) } });
+  assert.ok(says("screen.projects.owned-by"));
+  assert.ok(says("screen.projects.questions"));
+  for (const one of ["forming", "investigating", "matured", "closed"] as const) assert.ok(says(stage(one)));
+  assert.ok(says(codeWord("projects", "question_concluded_or_case_published")));
+  assert.ok(!says("screen.projects.invited"));
+});
+
+// canon:1j31gn — An abandoned project never reads as a finished one
+test("a closed project's stage says why it was closed, and leaves out the stage it never reached", () => {
+  const life = { is: "closed", as: "abandoned", by: "dev", at: AT, why: null, supersededBy: null, left: null } as const;
+  const { says } = drawn(projects, { readings: { mine: yes(mine([standing("joined")], [work(life), who])) } });
+  assert.ok(says("screen.project.closed-abandoned"));
+  assert.ok(says(stage("investigating")));
+  assert.ok(!says(stage("matured")));
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a stage that can't be told from what the member sees reads as not told, and never as not reached", () => {
+  const { says } = drawn(projects, {
+    readings: { mine: yes(mine([standing("joined")], [work({ is: "open" }, true), who])) },
+  });
+  assert.ok(says("screen.project.stage-untold"));
+  assert.ok(says("screen.projects.some-withheld"));
+  assert.ok(!says("screen.project.stage-needs"));
+});
+
+test("a member in no project is told what one is, and may start one", () => {
+  const { says, acts } = drawn(projects, { readings: { mine: yes(mine([])) } });
+  assert.ok(says("screen.projects.none"));
+  assert.deepEqual(acts, ["create_project"]);
+});
+
+// canon:zvhwga — No interface overstates what membership or hiding protects
+test("whoever starts a project is told that hiding it doesn't make it secret", () => {
+  assert.ok(drawn(projects).says("screen.projects.hidden-is-not-secret"));
+});
+
+test("a member who may not start projects is told whom to ask, and is offered no act for it", () => {
+  const { says, acts } = drawn(projects, { me: { ...MEMBER, capabilities: ["contribute"] } });
+  assert.ok(says("screen.projects.may-not-start"));
+  assert.ok(!acts.includes("create_project"));
+});
+
+test("a project the member is invited to stands apart, with joining it", () => {
+  const { says, acts } = drawn(projects, { readings: { mine: yes(mine([standing("invited")])) } });
+  assert.ok(says("screen.projects.invited"));
+  assert.ok(acts.includes("join_project"));
+});
+
+const request = (member: string, state = "open") => ({
+  member,
+  comment: "I live there.",
+  at: AT,
+  state,
+  answeredBy: null,
+  answerComment: null,
+  words: "w",
+  answerWords: null,
+});
+const listedWith = (stands: string | null) =>
+  drawn(projects, {
+    readings: {
+      listed: yes({
+        given: { entries: [{ project: "PROJ-2", name: "Night buses", request: stands }], limit: 20, more: false },
+        each: stands === null ? [] : [yes([request("ana", stands)])],
+      }),
+    },
+  });
+
+// canon:cecz6q — A member may ask to join a discoverable project
+test("a listed project can be asked to be joined, and a request that waits can only be taken back", () => {
+  assert.ok(listedWith(null).acts.includes("request_to_join"));
+  const asked = listedWith("open");
+  assert.ok(asked.says("screen.projects.you-asked"));
+  assert.ok(asked.acts.includes("withdraw_request") && !asked.acts.includes("request_to_join"));
+  const declined = listedWith("declined");
+  assert.ok(declined.says("screen.projects.was-declined") && declined.acts.includes("request_to_join"));
+});
+
+// canon:ekw4sp — An owner grants or declines a request; administrators answer none
+test("an owner answers who asks to join their project, and one that was answered is not shown", () => {
+  const asking = (...requests: readonly object[]) =>
+    drawn(projects, { readings: { asking: yes(mine([standing("owner")], [requests])) } });
+  const open = asking(request("ben"));
+  assert.ok(open.says("screen.projects.asks-to-join"));
+  assert.equal(open.acts.filter((op) => op === "answer_request").length, 2);
+  assert.ok(!asking(request("ben", "declined")).says("screen.projects.asking"));
+});
+
+// ---- the notice of what a court can reach ----
+
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+test("what a court can reach is said before a member's first project alone, and only where the team chose so", () => {
+  const says = (tell: boolean | null, told: readonly string[]) =>
+    drawn(projects, {
+      readings: { court: yes({ tell, told: told.map((occasion) => ({ occasion, at: AT })) }) },
+    }).says("screen.setup.court-says");
+  assert.ok(says(true, ["declare_theme"]));
+  assert.ok(!says(true, ["create_project"]));
+  assert.ok(!says(null, []));
+});
+
+// ---- Themes ----
+
+const theme = {
+  id: "THEME-1",
+  name: "Deferred maintenance",
+  test: "Work put off past its own date.",
+  declarerHandle: "dev",
+  at: AT,
+};
+const placement = (standing: "member" | "hunch", byHandle: string, proposal: string | null = null) => ({
+  theme: theme.id,
+  target: { document: "INFO-1", extent: { kind: "document", ref: "document" } },
+  standing,
+  grade: standing === "member" ? "D" : null,
+  byHandle,
+  note: "It says so.",
+  at: AT,
+  proposal,
+});
+const oneWith = (members: readonly object[], hunches: readonly object[]) =>
+  drawn(themes, {
+    subject: theme.id,
+    readings: { one: yes({ given: { theme, members, hunches, truncated: false }, each: [] }) },
+  });
+
+// canon:gq7zq1 — A theme carries its test, and cannot be declared without one
+test("each theme is listed with its test and who declared it, and is said never to be evidence", () => {
+  const { says, acts } = drawn(themes, {
+    readings: { listed: yes({ given: { items: [theme], next: null }, each: [] }) },
+  });
+  for (const key of ["belongs", "declared-by", "never", "test-help"]) assert.ok(says(`screen.themes.${key}`));
+  assert.deepEqual(acts, ["declare_theme"]);
+});
+
+test("that the team has no themes is told from none with the words looked for", () => {
+  const none = (words: string) =>
+    drawn(themes, { memory: { words }, readings: { listed: yes({ given: { items: [], next: null }, each: [] }) } });
+  assert.ok(none("").says("screen.themes.none"));
+  assert.ok(none("sewer").says("screen.themes.none-such") && !none("sewer").says("screen.themes.none"));
+});
+
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+test("a hunch stands apart from what is placed, as machine work, to be placed or rejected by any member", () => {
+  const { says, acts } = oneWith([], [placement("hunch", "assistant", "p1")]);
+  assert.ok(says("screen.find.theme-empty") && says("screen.themes.hunch-is") && says("mark.origin.machine.name"));
+  assert.deepEqual(acts, ["accept_theme_proposal", "withdraw_from_theme"]);
+});
+
+// canon:e59nnh — Only the member who made a connection, attached a source or placed material in a theme withdraws it
+test("what is placed is taken out by whoever placed it alone", () => {
+  assert.deepEqual(oneWith([placement("member", "ana")], []).acts, ["withdraw_from_theme"]);
+  const others = oneWith([placement("member", "dev")], []);
+  assert.ok(!others.says("screen.themes.not-placed"));
+  assert.deepEqual(others.acts, []);
+});

@@ -1,0 +1,38 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "lib": ["es2023", "dom", "dom.iterable"]
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../edge/words"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/instance"
+    },
+    {
+      "path": "../../slice/basis"
+    },
+    {
+      "path": "../../slice/project-stances"
+    },
+    {
+      "path": "../../slice/projects"
+    },
+    {
+      "path": "../../substrate/ties"
+    },
+    {
+      "path": "../shell"
+    }
+  ]
+}
