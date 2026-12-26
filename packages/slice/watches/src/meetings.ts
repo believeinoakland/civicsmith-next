@@ -114,7 +114,9 @@ async function workOut(state: State, ctx: CallContext, pair: Pair): Promise<read
     const at = firstOf(when);
     if (at !== null && compareInstants(at, now) > 0) meetings.push({ when, at, held });
   };
-  const events = teamTime(state.given.time, ctx).events(pair.body as EntityId, "meeting");
+  // A meeting's old day is set beside the days expected in the zones of these.
+  const zones = [...new Set(read.value.expected.map(({ instance }) => instance.zone))];
+  const events = teamTime(state.given.time, ctx, zones).events(pair.body as EntityId, "meeting");
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   for (const event of events) {
     const when = dateGiven(event);
