@@ -223,6 +223,10 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["The city has a permit.", "The city has a permit."],
   ];
   const fall: [string, string][] = [
+    ["The city bought the land from Acme for Beta.", "The city bought the land from Beta."],
+    ["The hearing moved from May 1, 2019 to June 1, 2019.", "The hearing moved to May 1, 2019."],
+    ["The rent was cut from $900 to $700.", "The rent was cut to $900."],
+    ["The clerk mailed the notice to the wrong address.", "The clerk mailed the notice to the address."],
     ["The motion to approve the lease failed.", "The motion approved the lease."],
     ["The motion to approve the lease failed.", "The lease was approved."],
     ["The contractor who paid the clerk left the city.", "The clerk left the city."],

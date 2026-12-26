@@ -94,12 +94,14 @@ export const ENGLISH_GRAMMAR: Grammar = {
   has: set("has have had did does do will must shall may"),
   by: set("by"),
   of: set("of"),
+  where: set("in on at during"),
   places: set(
     "on in at for with to from after before under during against as over above below since until till between among",
   ),
   measures: set("time length period amount figure number sum count total value"),
   persons: set("i we me us my our you your he she him his her hers they them their"),
-  others: set(`former ex deputy vice assistant acting interim draft proposed unsigned unapproved uncertified would-be
+  others:
+    set(`former wrong invalid ex deputy vice assistant acting interim draft proposed unsigned unapproved uncertified would-be
     alleged so-called fake forged estimated projected budgeted maximum minimum average median preliminary provisional initial`),
   bounds:
     /(?:^|\s)((?:one|two|three|four|five|six|seven|eight|nine|ten|[$]?[\d,.]+|half|some|most|none|any) of|up to|at least|at most|as (?:much|many) as|(?:no )?(?:more|less|fewer|later|earlier) than|over|under|above|below|about|around|approximately|roughly|some|nearly|almost|a (?:maximum|minimum) of|before|after|until|till|since|by|within)\s+(?:the )?[$]?$/u,

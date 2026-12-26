@@ -22,10 +22,14 @@ export type How = {
 
 const unitOf = (token: Token): string => token.stem.split("|")[1] ?? "";
 
+/** "From Acme" is not "to Acme". Where one of them has no such word, their order tells. */
+const sameWay = (said: Token, read: Token): boolean => said.by === "" || read.by === "" || said.by === read.by;
+
 /** Whether a number of a sentence is one of a source's sentence. */
 const sameNumber = (said: Token, read: Token): boolean =>
   // "Up to $5,000" is no $5,000, and "before April 1" no April 1.
   (read.narrowed === "" || read.narrowed === said.narrowed) &&
+  sameWay(said, read) &&
   (said.number?.is === "figure" || said.number === null
     ? said.number?.keys.every((key) => read.number?.keys.includes(key)) === true
     : read.number?.keys.includes(said.stem) === true);
@@ -140,6 +144,7 @@ function holds(
   for (const [n, token] of words.entries()) {
     if (token.is !== "word") continue;
     const mine = said[n] as Token;
+    if (!sameWay(mine, token)) return false;
     // The former mayor, or a draft contract, is not the mayor or the contract.
     if (token.narrowed !== mine.narrowed) return false;
     // Nor is what is to be done done: "voted to approve the lease".

@@ -29,6 +29,8 @@ export type Token = {
   readonly todo: boolean;
   /** Its run only adds when, where, whose or with whom, so that the rest is said without it. */
   readonly placed: boolean;
+  /** The word that says how it is added: "from", "to", "for"; one for those that only say when or where; else "". */
+  readonly by: string;
   /** It is the first of a part of the sentence. */
   readonly starts: boolean;
   /** It follows "and" alone, as one more thing done by whoever the sentence is of may: "met the vendor and signed". */
@@ -158,6 +160,7 @@ export function parsed(
   let some = "";
   /** The run of words that follows one that says when, where or whose. */
   let placing = false;
+  let adds = "";
   let placedRun = -1;
   /** The clause or segment that the last word was in. */
   let started = -1;
@@ -205,6 +208,7 @@ export function parsed(
             narrowed: boundOf(low, of, grammar),
             todo: false,
             placed: placing,
+            by: placing ? adds : "",
             starts: started !== parts,
             more: false,
           } as const;
@@ -238,6 +242,7 @@ export function parsed(
           narrowed: "",
           todo: false,
           placed: false,
+          by: "",
           starts: started !== parts,
           more: false,
           ...at,
@@ -281,7 +286,10 @@ export function parsed(
       add({ at: "of", token: null });
       after = true;
     } else if (grammar.places.has(word)) add({ at: "place", token: null });
-    if (grammar.of.has(word) || grammar.by.has(word) || grammar.places.has(word)) placing = true;
+    if (grammar.of.has(word) || grammar.by.has(word) || grammar.places.has(word)) {
+      placing = true;
+      adds = grammar.where.has(word) ? "in" : word;
+    }
     if (
       (joining.has(word) && !does && !grammar.telling.has(word) && !grammar.persons.has(word)) ||
       (turn !== undefined && joint)
@@ -317,6 +325,7 @@ export function parsed(
         ends: false,
         narrowed,
         todo: todo(all, n, grammar),
+        by: placedRun === run ? adds : "",
         placed: placedRun === run || grammar.places.has(word) || grammar.stands.has(word),
         starts: started !== parts,
         more: grammar.adds.has(all[n - 1]?.word ?? ""),

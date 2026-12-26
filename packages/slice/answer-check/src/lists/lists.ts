@@ -26,6 +26,8 @@ export type Grammar = {
   readonly has: ReadonlySet<string>;
   readonly by: ReadonlySet<string>;
   readonly of: ReadonlySet<string>;
+  /** Of the places below, the ones that say when or where, each as well as another. */
+  readonly where: ReadonlySet<string>;
   /** Words that begin when, where or to whom. */
   readonly places: ReadonlySet<string>;
   /** Words that name only what a figure measures. */
