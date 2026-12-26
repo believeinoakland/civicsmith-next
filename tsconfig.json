@@ -443,6 +443,9 @@
       "path": "packages/slice/success-records/test"
     },
     {
+      "path": "packages/slice/action-keeping/test"
+    },
+    {
       "path": "packages/slice/action/test"
     },
     {
