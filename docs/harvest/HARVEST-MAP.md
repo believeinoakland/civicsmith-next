@@ -1697,6 +1697,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **830** [What a team writes on an imported case goes with the case, and what brings a case in stands above what a team makes of it](rulings/830.md). 26 December, a session, under Bob's delegation
 - **831** [What a source says of a figure is quoted without a telephone number or a street address, and how settled a figure is goes out with every rendering of money](rulings/831.md). 26 December, a session, under Bob's delegation
 - **832** [A question can be marked and flagged, by a reader of `slice/question-reading`](rulings/832.md). 26 December, a session, under Bob's delegation
+- **833** [A declared table and a member's workbook hold no telephone number and no street address, unless a member says of a column that they are nobody's own](rulings/833.md). 26 December, a session, under Bob's delegation
+- **834** [How a sentence of an AI's is borne out](rulings/834.md). 26 December, a session, under Bob's delegation
+- **835** [What each part of the assistant may use](rulings/835.md). 26 December, a session, under Bob's delegation
+- **836** [How hypotheses and what was noticed are kept](rulings/836.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
