@@ -15,6 +15,8 @@ import {
   PORTION,
   RELATION,
   REWRITING,
+  TEXT_KEY,
+  TEXT_MARK,
   WITHDRAWAL,
 } from "./tables.ts";
 
@@ -33,6 +35,8 @@ export const NORMS_READINGS: OwnerReadings = Object.freeze({
     [DETAIL_NAMES.name]: SAYS_NOTHING,
     [PLACE_UNDETERMINED.name]: SAYS_NOTHING,
     [CHANGE.name]: SAYS_NOTHING,
+    [TEXT_MARK.name]: SAYS_NOTHING,
+    [TEXT_KEY.name]: SAYS_NOTHING,
     [EXPUNGED.gone.name]: SAYS_NOTHING,
     [REWRITING.name]: SAYS_NOTHING,
   }),

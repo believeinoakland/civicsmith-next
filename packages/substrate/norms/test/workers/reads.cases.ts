@@ -3,9 +3,9 @@
 // instrument's versions; whether a norm is a measure; and the sight every read applies, a restricted policy absent to whoever may not see it.
 import assert from "node:assert/strict";
 import { findIn, neighbours, recordedAtIn } from "@civicsmith/kernel-dimension";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { promote, readFile } from "@civicsmith/kernel-record";
+import { promote, readBundle, readFile } from "@civicsmith/kernel-record";
 import { append, read, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -20,12 +20,14 @@ import {
   normDocuments,
   normHeld,
   normOf,
+  normsByDocument,
   normsIn,
   normsOfKinds,
   portionOf,
   portionsOf,
   recordForce,
   recordKnownThrough,
+  registerTextsRead,
   relationsOf,
   roleKinds,
   versionInForce,
@@ -33,12 +35,14 @@ import {
   withdrawFact,
   writeRelation,
 } from "../../contract.ts";
+import { lettersOf, readBack, runsIn, sealOf } from "../../src/likeness.ts";
 import { NORM } from "../../src/tables.ts";
 import {
   act,
   actor,
   captured,
   declaration,
+  expunged,
   hiddenEvent,
   inUse,
   norm,
@@ -453,6 +457,221 @@ export const Cases = casesObject({
       assert.deepEqual(told(cited.id, w.ctx.assistant), [doc]);
       const fenced = await norm(w, { kind: "policy", citation: "Policy 9", restrictedTo: [PROJECT_A] }, hidden);
       refusedWith(normDocuments(w.norms, w.ctx.bo, fenced.id), "norm_unknown");
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+  // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+  "whose texts a document holds is told as the call sees them, a wrong mark by the norm that corrects it, and an older edition still":
+    async (s) => {
+      const w = await world(s);
+      const [doc, next, hidden] = [captured(w), captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
+      const code = (access: string, over: object = {}) => ({
+        ...{ kind: "standard", citation: "MHS 101", detail: { access } },
+        ...over,
+      });
+      const told = (document: string, ctx: CallContext) =>
+        (normsByDocument(w.norms, ctx, [document]).get(document) ?? []).flatMap(({ id, kind, by, stands }) => {
+          assert.equal(by, "document");
+          return stands ? [[id, kind]] : [];
+        });
+      const first = await norm(w, code("reading_room"), doc);
+      for (const ctx of [w.ctx.bo, w.ctx.scheduler]) assert.deepEqual(told(doc, ctx), [[first.id, "standard"]]);
+      assert.deepEqual(told(doc, w.ctx.assistant), []);
+      const law = await norm(w, { held: { state: "text", text: [page(doc, 2)] } });
+      const later = await norm(w, code("reading_room", { supersedes: first.id, corrects: false }), next);
+      const of = (document: string) => told(document, w.ctx.scheduler).map(([id]) => id);
+      assert.deepEqual([of(doc), of(next)], [[first.id, law.id], [later.id]]);
+      // Of a text that is kept a correction alone answers: a later entry on the same place that says it is none doesn't.
+      const newer = await norm(w, code("free", { supersedes: later.id, corrects: false }), next);
+      assert.deepEqual(of(next), [later.id, newer.id]);
+      const other = captured(w);
+      const wrong = await norm(w, code("reading_room", { citation: "MHS 102" }), other);
+      const mended = await norm(w, code("free", { citation: "MHS 102", supersedes: wrong.id, corrects: true }), other);
+      assert.deepEqual(of(other), [mended.id]);
+      const fenced = await norm(w, { kind: "policy", citation: "Policy 9", restrictedTo: [PROJECT_A] }, hidden);
+      assert.deepEqual(told(hidden, w.ctx.scheduler), [[fenced.id, "policy"]]);
+      assert.deepEqual(told(hidden, w.ctx.bo), []);
+      await expunged(w, doc, { ground: "confidential" });
+      assert.deepEqual([of(doc), told(doc, w.ctx.bo)], [[first.id, law.id], []]);
+    },
+
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a text read only after its norm was declared is known again once its document is expunged, by marks nobody can test without their secret, and without it every document may hold it but one declared free":
+    async (s) => {
+      const texts = new Map<string, string>();
+      const w: World = await world(s, {
+        before: (norms) =>
+          value(
+            registerTextsRead(norms, {
+              whole: () => w.ctx.scheduler,
+              isAllText: () => true,
+              randomness: { fill: (bytes) => crypto.getRandomValues(bytes) },
+              readingOf: (document) => (texts.has(document) ? "first" : null),
+              wordsOf: (document) => (texts.has(document) ? [texts.get(document) ?? ""] : null),
+            }),
+          ),
+      });
+      const [doc, again, other, open] = [captured(w), captured(w), captured(w), captured(w)];
+      const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } }, doc);
+      await norm(w, {}, open);
+      const view = value(readBundle(w.intake.hold, w.ctx.ann, doc));
+      const file = view.files.find(({ path }) => path === view.capture)?.sha256 ?? assert.fail("the file is held");
+      for (const one of [doc, again]) texts.set(one, "Every pier is inspected.");
+      texts.set(other, "Every lamp is lit.");
+      await w.fireOnce();
+      await expunged(w, doc, { ground: "confidential" });
+      texts.delete(doc);
+      await w.fireOnce();
+      const told = () => Object.fromEntries(normsByDocument(w.norms, w.ctx.scheduler, [doc, again, other, open]));
+      const held = (by: string) => [{ id: code.id, kind: "standard", kept: true, stands: true, by }];
+      const { [open]: law, ...sold } = told();
+      assert.deepEqual(sold, { [doc]: held("document"), [again]: held("undetermined") });
+      // What the expunged document held is told to no member.
+      assert.equal(normsByDocument(w.norms, w.ctx.ann, [doc, again]).size, 0);
+      const { sql } = s.storage;
+      const tables = sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%norms%'")
+        .toArray()
+        .map(({ name }) => String(name));
+      const kept = JSON.stringify(tables.map((name) => sql.exec(`SELECT * FROM "${name}"`).toArray()));
+      assert.ok(kept.includes(code.id));
+      for (const plain of [file, sha256("everypierisinspected")]) assert.ok(!kept.includes(plain));
+      // As in a copy put back without the secret, though another is drawn there.
+      sql.exec(`DELETE FROM "${tables.find((name) => name.endsWith("text_key")) ?? assert.fail("a secret is held")}"`);
+      const untold = {
+        [doc]: held("document"),
+        [again]: held("undetermined"),
+        [other]: held("undetermined"),
+        [open]: law,
+      };
+      assert.deepEqual(told(), untold);
+      await w.fireOnce();
+      assert.deepEqual(told(), untold);
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  "where a sold text was never read before its document went, every document may hold it but one that a free norm names whole, until the standard is declared again":
+    async (s) => {
+      const texts = new Map<string, string>();
+      const w: World = await world(s, {
+        before: (norms) =>
+          value(
+            registerTextsRead(norms, {
+              whole: () => w.ctx.scheduler,
+              isAllText: () => true,
+              randomness: { fill: (bytes) => crypto.getRandomValues(bytes) },
+              readingOf: (document) => (texts.has(document) ? "first" : null),
+              wordsOf: (document, place) => {
+                const says = texts.get(document);
+                return says === undefined ? null : [place?.kind === "pdf-page" ? says.slice(0, 13) : says];
+              },
+            }),
+          ),
+      });
+      const [doc, other, part, open, fresh] = [captured(w), captured(w), captured(w), captured(w), captured(w)];
+      const standard = { kind: "standard", citation: "MHS 101", detail: { access: null } };
+      const code = await norm(w, standard, doc);
+      await norm(w, { held: { state: "text", text: [page(part, 0)] } }, part);
+      await norm(w, {}, open);
+      for (const [one, says] of [
+        [other, "Every lamp is lit."],
+        [part, "An ordinance, and what else is in the file."],
+        [open, "An ordinance."],
+      ] as const)
+        texts.set(one, says);
+      const asked = [other, part, open];
+      const untold = () => {
+        const told = normsByDocument(w.norms, w.ctx.scheduler, asked);
+        return asked.filter((one) => told.get(one)?.some(({ id, by }) => id === code.id && by === "undetermined"));
+      };
+      await w.fireOnce();
+      assert.deepEqual(untold(), []);
+      await expunged(w, doc, { ground: "confidential" });
+      await w.fireOnce();
+      assert.deepEqual(untold(), [other, part]);
+      await norm(w, { ...standard, citation: "MHS 102" }, other);
+      assert.deepEqual(untold(), [other, part]);
+      await norm(w, { ...standard, supersedes: code.id }, fresh);
+      assert.deepEqual(untold(), []);
+    },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  "of a sold text no two runs that are kept have a letter in common, over every norm and every reading of its document":
+    async (s) => {
+      const letters = (length: number) =>
+        Array.from({ length }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join("");
+      const pages = Array.from({ length: 4 }, () => letters(700));
+      let reading = "first";
+      const w: World = await world(s, {
+        before: (norms) =>
+          value(
+            registerTextsRead(norms, {
+              whole: () => w.ctx.scheduler,
+              isAllText: () => true,
+              randomness: { fill: (bytes) => crypto.getRandomValues(bytes) },
+              readingOf: () => reading,
+              wordsOf: (_, place) => (place?.kind === "pdf-page" ? [pages[place.page] ?? ""] : pages),
+            }),
+          ),
+      });
+      const doc = captured(w);
+      const code = (citation: string, ...of: number[]) => ({
+        ...{ kind: "standard", citation, detail: { access: "reading_room" } },
+        held: { state: "text", text: of.map((one) => page(doc, one)) },
+      });
+      await norm(w, code("MHS 101", 0, 1), doc);
+      await norm(w, code("MHS 102", 1, 2), doc);
+      // One letter is read otherwise.
+      pages[1] = `${pages[1]?.slice(0, 350)}-é${pages[1]?.slice(351)}`;
+      reading = "second";
+      await w.fireOnce();
+      await norm(w, code("MHS 103", 2, 3), doc);
+      const { sql } = s.storage;
+      const [table] = sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%text_mark'").toArray();
+      const [held] = sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%text_key'").toArray();
+      const rows = sql.exec(`SELECT runs FROM "${table?.name}" WHERE runs <> ''`).toArray();
+      assert.equal(rows.length, 3);
+      const kept = new Set(rows.flatMap(({ runs }) => [...readBack(String(runs)).runs]));
+      // Whoever has the secret too finds each run by trying every one of the text.
+      const secret = String(sql.exec(`SELECT secret FROM "${held?.name}"`).one().secret);
+      const all = lettersOf(pages).join("");
+      const seal = sealOf(sha256(`${secret}\nruns`));
+      const begins = Array.from({ length: all.length - 15 }, (_, at) => at).filter(
+        (at) => runsIn([all.slice(at, at + 16)], seal, kept).size > 0,
+      );
+      assert.equal(begins.length, kept.size, "each is a run of the text as it was last read");
+      assert.ok(kept.size > 40);
+      for (const [at, begin] of begins.entries()) assert.ok(begin - (begins[at - 1] ?? -24) >= 24);
+    },
+
+  // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a wrong mark stays answered for by its correction once the text of that is expunged, and a purged norm's text is still told":
+    async (s) => {
+      const w = await world(s);
+      const [doc, own, other] = [captured(w), captured(w), captured(w)];
+      const code = (access: string, over: object = {}) => ({
+        ...{ kind: "standard", citation: "MHS 101", detail: { access } },
+        ...over,
+      });
+      const wrong = await norm(w, code("reading_room"), doc);
+      const mended = await norm(w, code("free", { supersedes: wrong.id, corrects: true }), own);
+      const cleared = await norm(w, code("reading_room", { citation: "MHS 102" }), other);
+      await expunged(w, own, { ground: "confidential" });
+      await w.fireOnce();
+      await w.purged(cleared.id);
+      const told = normsByDocument(w.norms, w.ctx.scheduler, [doc, own, other]);
+      const lies = { kind: "standard", by: "document" };
+      assert.deepEqual(Object.fromEntries(told), {
+        [doc]: [{ ...lies, id: wrong.id, kept: true, stands: false }],
+        [own]: [{ ...lies, id: mended.id, kept: false, stands: true }],
+        [other]: [{ ...lies, id: cleared.id, kept: true, stands: true }],
+      });
     },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

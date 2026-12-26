@@ -16,7 +16,7 @@ export function officeTexts(against: AgainstOffice | null): readonly string[] {
   return [
     office,
     ...[criteria, condition, cause, effect].flatMap((part) =>
-      part === null || part === "not_established" ? [] : [part.says],
+      part === null || typeof part === "string" ? [] : [part.says],
     ),
     ...(recommendation === null ? [] : [recommendation]),
   ];

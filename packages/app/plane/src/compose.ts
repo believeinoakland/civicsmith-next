@@ -91,6 +91,7 @@ import {
 } from "@civicsmith/intake-text";
 import {
   heldInConfidence,
+  passageToldOf,
   type RestingReader,
   registerDocumentForgetter,
   registerPublishedReader,
@@ -189,6 +190,7 @@ import {
   readPassage,
   registerNewerDocumentsReader,
   registerPassageReader,
+  registerWentReader,
   standsOutside,
 } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, provenanceLocked, startProvenance } from "@civicsmith/kernel-provenance";
@@ -324,6 +326,7 @@ import {
   publishedLane,
   startDocketSigning,
 } from "@civicsmith/slice-docket-signing";
+import { ESCALATION_ITEMS, ESCALATION_PACKAGE, ESCALATION_TYPES, startEscalation } from "@civicsmith/slice-escalation";
 import {
   EXPORT_ITEMS,
   EXPORT_PACKAGE,
@@ -394,6 +397,7 @@ import {
   registerAuthority,
   registerEntityReader,
   registerFrontierSource,
+  registerKeptReader as registerKeptInLooks,
   startLooks,
 } from "@civicsmith/slice-looks";
 import {
@@ -736,6 +740,7 @@ import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { curesWorked } from "./cures.ts";
 import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
+import { escalationReaders } from "./escalating.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
@@ -1302,6 +1307,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   kept(registerTextReader(ties, textReader(text)));
   kept(registerKeptInTies(ties, (ctx) => keptFrom(text, ctx)));
+  kept(
+    registerKeptInLooks(looks, (ctx) => {
+      const keptIn = keptFrom(text, ctx);
+      return (document) => keptIn(document) !== null;
+    }),
+  );
   const contents = kept(
     startContent({
       ...holds(CONTENT_PACKAGE),
@@ -1332,6 +1343,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerPassageReader(record, passageReader(contents)));
+  kept(registerWentReader(record, (ctx, letter, until) => passageToldOf(withholding, ctx, letter, until)));
   const inbox = kept(
     startInbox({
       ...holds(INBOX_PACKAGE),
@@ -1910,6 +1922,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...intake,
       reviewing,
       withholding,
+      text,
       derived: derivedOf(REGISTER_IMPORTS_PACKAGE),
       record: recordOf(REGISTER_IMPORTS_PACKAGE, REGISTER_IMPORTS_BUNDLES),
       work: workOf(REGISTER_IMPORTS_PACKAGE, [REGISTER_WORK]),
@@ -2340,6 +2353,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   actionsMade = actions;
   datesMade = dates;
   for (const register of datesReaders(dates, { steps, calendar, checks: checking, watches })) kept(register());
+  const escalations = kept(
+    startEscalation({
+      ...holds(ESCALATION_PACKAGE),
+      ...common,
+      record: recordOf(ESCALATION_PACKAGE, ESCALATION_TYPES),
+      items: itemsOf(ESCALATION_PACKAGE, ESCALATION_ITEMS),
+      ...{ stances, actions, dates, organisations, entities, time },
+      determinations: determining,
+      profiles: jurisdiction,
+    }),
+  );
+  for (const register of escalationReaders(escalations, { dates, time })) kept(register());
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2380,7 +2405,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       journal,
     },
-    ...{ guides, actions, dates },
+    ...{ guides, actions, dates, escalations },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));

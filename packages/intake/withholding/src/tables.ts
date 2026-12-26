@@ -46,13 +46,14 @@ export const REMOVED = table(
 );
 /** One row for each document of which a passage was taken out of one that stays: when, by whose act and on what ground,
  *  which are those of that document's own expunging; and the files that the one that stays held then as an archive, by
- *  their documents (`within`, a list). The day alone is ever told, so that nobody learns from the document that stays
- *  which other it was. */
+ *  their documents (`within`, a list); and whether it was limited to projects then, 1 too where a purge had taken what
+ *  would tell, so that a copy put back, which doesn't know what was purged, tells nobody more. The day alone is ever
+ *  told, so that nobody learns from the document that stays which other it was. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const PASSAGE = table(
   "passage",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, within TEXT NOT NULL, PRIMARY KEY (document, source))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, within TEXT NOT NULL, limited INTEGER NOT NULL, PRIMARY KEY (document, source))`,
   ],
   { key: ["document", "source"], bundleColumn: "document", exportClass: "administrators_only" },
 );
@@ -91,7 +92,7 @@ export const HELD = table("held", holding, { bundleColumn: "document", exportCla
 export const HELD_CONFIDED = table("held_confided", holding, { bundleColumn: "document", exportClass: "never" });
 /** What is kept beside a removal while anything holds the bytes: the projects the document was limited to, as a list, or
  *  null for none; and the digests, as a list, of its own bytes and of each file that gave way in it before (`untoldOf`)
- *  of which a file waited outside the record, or else of those that an archive held. */
+ *  of which a file waited outside the record. */
 export const REMAINS = table(
   "remains",
   (t) => [

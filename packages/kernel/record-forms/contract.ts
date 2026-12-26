@@ -331,8 +331,9 @@ export type EveryVersion = "every";
  *
  *  With `until`, the document stays, and what is followed is a file of it that gave way at that instant, as
  *  `originalsOf` tells it: the ground and the member are those told with it. The versions are then, of those that name the
- *  document, each written up to that instant and at it, and each written later that says anything in a file beside
- *  `bundle.md` that the live version doesn't: so a bundle that grew before it was written anew keeps none of the old
+ *  document, each written up to that instant and at it, and each written later that says anything in a file that the
+ *  live version doesn't, in `bundle.md` beside the fields the record computes, or holds a large file that the live one
+ *  doesn't hold at that path: so a bundle that grew before it was written anew keeps none of the old
  *  words, and a version that holds only what the live one holds, read in the copy, stays. The bundle is therefore
  *  written anew first (`Revising`). A later version that differs from the live one for another reason goes too, and of a
  *  deleted bundle each that names the document. */

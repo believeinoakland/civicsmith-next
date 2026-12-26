@@ -2,49 +2,16 @@
 import { normalizeAddress } from "@civicsmith/found-html-capture";
 import { readPublicAddress } from "@civicsmith/intake-addresses";
 import { cutAddress } from "@civicsmith/intake-attestations";
-import {
-  type AddressShortened,
-  type Arrived,
-  addressServings,
-  arrivalsOf,
-  capturesOf,
-  cutArrivals,
-  documentFacts,
-} from "@civicsmith/intake-capture";
+import { type AddressShortened, arrivalsOf, cutArrivals } from "@civicsmith/intake-capture";
 import { cutGathered } from "@civicsmith/intake-gathering";
 import { cutReviewed } from "@civicsmith/intake-review";
-import type { Id } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
-import { isCutBack, isSameAddress, receiptsOf } from "@civicsmith/kernel-provenance";
+import { isCutBack, isSameAddress } from "@civicsmith/kernel-provenance";
 import { joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import { cutLookAddress } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { isSeen, isSession, runIn, State } from "./state.ts";
 import { APPROVAL, CANDIDATE, REDACTION } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
-
-/** The address at which an arrival came, as it is kept now, `null` for one of none. What a member stated is told with
- *  the instant of the arrival itself. What was fetched says it in its receipt: its own, or the latest before it, since
- *  an arrival that states anything else than the receipts before has one of its own (`observationsOf` of
- *  `intake/capture`). */
-function addressOf(state: State, ctx: CallContext, document: Id<string>, arrival: Arrived): string | null {
-  const { capturing, captureHold, provenance } = state.given;
-  if (arrival.came === "cited") return documentFacts(capturing, [document])[0]?.address ?? null;
-  const servings = addressServings(captureHold, { document });
-  const stated = servings.find((one) => one.by === "stated" && one.at === arrival.at);
-  if (stated !== undefined) return stated.address;
-  // The receipts of a document's arrivals are of the file it came as, though that gave way since.
-  const [capture = null] = capturesOf(captureHold, document);
-  if (capture === null || !["fetched", "own_browser", "with_page"].includes(arrival.came)) return null;
-  const receipt = receiptsOf(provenance, ctx, capture)
-    .filter((one) => one.document === document && one.at <= arrival.at)
-    .at(-1);
-  // The chain runs back to the origin, by whose address the document is held; an archive's own isn't one of those.
-  const stands = new Set(servings.map((one) => one.address));
-  for (const { asserts } of receipt?.hops.toReversed() ?? [])
-    if (asserts.locator.locator === "address" && stands.has(asserts.locator.address)) return asserts.locator.address;
-  throw new TypeError("withholding: at which address the arrival came can't be told");
-}
 
 /** An address as this package's neighbours keep it, or as it was given where it is none that they would. */
 const publicOf = (address: string): string => {
@@ -119,7 +86,8 @@ export const cutPaidAddress: typeof C.cutPaidAddress = (withholding, tx, hold, c
   const arrival = arrivalsOf(given.capturing, document).find((one) => one.at === arrived);
   if (arrival === undefined) throw new TypeError("withholding: the document has no arrival at that instant");
   if (arrival.by !== ctx.caller) return refuse("not_the_capturer");
-  const address = addressOf(state, ctx, document, arrival);
+  // The arrival says it itself: a receipt may be another arrival's, or of another file of the document.
+  const { address } = arrival;
   const kept = address === null ? null : shorterOf(address, keep);
   if (kept === null && (address !== null || keep !== null)) return refuse("address_not_cut");
   if (hold.stands !== false) return refuse(hold.stands === null ? "hold_unknown" : "hold_in_place");

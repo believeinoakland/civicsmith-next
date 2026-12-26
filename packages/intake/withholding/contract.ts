@@ -113,7 +113,11 @@ import {
 import { giveWayToCopy as giveWayToCopyImpl } from "./src/giving-way.ts";
 import { documentsGone as documentsGoneImpl, expungedUnderHold as expungedUnderHoldImpl } from "./src/gone.ts";
 import { WITHHOLDING_ITEMS as WITHHOLDING_ITEMSImpl } from "./src/items.ts";
-import { asItCame as asItCameImpl, removePassage as removePassageImpl } from "./src/passages.ts";
+import {
+  asItCame as asItCameImpl,
+  passageToldOf as passageToldOfImpl,
+  removePassage as removePassageImpl,
+} from "./src/passages.ts";
 import { WITHHOLDING_READINGS as WITHHOLDING_READINGSImpl } from "./src/readings.ts";
 import {
   registerDocumentForgetter as registerDocumentForgetterImpl,
@@ -350,6 +354,21 @@ export const removePassage: (
     DocumentUnknown | NotASentLetter | NotExpunged | HoldInPlace | HoldUnknown | OverLimit | FilesUnavailable
   >
 > = removePassageImpl;
+
+/** Takes the handle, the call's context, a letter and an instant at which its file gave way, and answers what the reader of
+ *  `kernel/passages` that it fills is to answer (`WentReader`): whether the call may be told, on a person or an
+ *  organisation, that something read in that file went. Of what the act took, each passage of a document removed as
+ *  confidential must be of one that the call could see, by what that one was limited to as it was removed; one act that
+ *  took passages on a confidence and on another ground is so told to nobody who couldn't see the first. `false` where
+ *  nothing is kept of that act, or where that document was limited and a purge has taken to whom, in a copy put back
+ *  too; of one that was open all are told still. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const passageToldOf: (
+  withholding: WithholdingActs,
+  ctx: CallContext,
+  document: Id<string>,
+  until: Instant,
+) => boolean = passageToldOfImpl;
 
 /** Takes the handle, the call's context and a document, and answers whether its bytes are those that came: `null` where
  *  they are; else the digest and the size of the file that came, by which a copy that somebody shows can be told to be

@@ -856,7 +856,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "kernel/passages": {
-    starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside"],
+    starting: ["NewerDocumentsReaderRegistered", "PassageReaderRegistered", "StandsOutside", "WentReaderRegistered"],
     between_packages: ["DespiteHold", "DocumentWent", "FileWent", "NotedField"],
     shape: ["RemovedNote"],
   },
@@ -1329,6 +1329,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: [
       "AuthorityRegistered",
       "EntityReaderRegistered",
+      "KeptReaderRegistered",
       "ChannelMisplaced",
       "FrontierSourceRegistered",
       "RepairReaderRegistered",
@@ -1597,6 +1598,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "NormChanged",
       "OverrideHeld",
       "RegistrationMalformed",
+      "TextIn",
     ],
   },
   "substrate/obligations": {

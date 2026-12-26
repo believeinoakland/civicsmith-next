@@ -20,7 +20,7 @@ import type { MemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import type { ArgumentsMalformed, NotAnAdministrator, NotASession } from "@civicsmith/kernel-authority";
 import type { Branded, Id, Instant, Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { CaptureUnseen, Provenance } from "@civicsmith/kernel-provenance";
+import type { CaptureUnseen, Provenance, Receipt } from "@civicsmith/kernel-provenance";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -36,6 +36,7 @@ import {
   armAttestations as armAttestationsImpl,
   attestationsOf as attestationsOfImpl,
   forgetDocument as forgetDocumentImpl,
+  keepArrivalPlace as keepArrivalPlaceImpl,
   oweAttestations as oweAttestationsImpl,
   oweDayEndTimestamp as oweDayEndTimestampImpl,
   retryAttestations as retryAttestationsImpl,
@@ -353,10 +354,32 @@ export const oweAttestations: (
   arrival: ArrivalStated,
 ) => void = oweAttestationsImpl;
 
+/** How a document came, as far as the place it came through goes: by which route, the member it was fetched for, `null`
+ *  for what was not fetched, and whether it was signed in. */
+export type CameThrough = {
+  readonly route: Receipt["route"];
+  readonly member: Actor | null;
+  readonly signedIn: boolean;
+};
+
+/** Takes the handle, the open transaction, which it joins, a document, how it came and the place it was signed in at,
+ *  and keeps that place with it alone, as `oweAttestations` does with what it owes and by the same rule. It is for an
+ *  arrival over which nothing is owed: of the bytes of a letter whose file gave way, or of the team's own copy of one
+ *  (`TeamsOwnCopy`). */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export const keepArrivalPlace: (
+  attesting: Attesting,
+  tx: Transaction,
+  document: Id<string>,
+  through: CameThrough,
+  place: SourcePlace | null,
+) => void = keepArrivalPlaceImpl;
+
 /** Takes the handle, the context of a member's session and a capture, and owes it a timestamp asked for as one of a
  *  day's end, where the document it is at has none, or refuses: for a case that needs one of a document that was owed
  *  none, such as a file cut from an archive a person gave. It answers when it is asked for, the next 03:00 UTC that no
- *  arrival's own day still holds, or `null` where one is held. Only this and `oweAttestations` make such a
+ *  arrival's own day still holds, or `null` where one is held, and over the team's own copy of a letter
+ *  (`TeamsOwnCopy`), which is owed none. Only this and `oweAttestations` make such a
  *  timestamp. */
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
@@ -436,8 +459,8 @@ export const timestampToken: (
  *  not held, but never for a timestamp of a day's end, and returns its attestations as they then stand; for a cut file
  *  it asks for its containers'. An archive is asked only where a member had asked for that save, at the capture or
  *  since, or where the team's setting asked for it then and is on now, so nothing is made public that neither a member
- *  nor the team chose; the act that calls this still says so to its member. It is for the retry before a case is
- *  signed. */
+ *  nor the team chose; the act that calls this still says so to its member. Over the team's own copy of a letter it asks
+ *  nothing (`TeamsOwnCopy`). It is for the retry before a case is signed. */
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:yx50q3 — A timestamp is requested only over bytes the system took in, as its own receipt shows, or made itself
@@ -447,6 +470,13 @@ export const retryAttestations: (
   capture: Sha256Hex,
 ) => Promise<Outcome<Attestations, NotASession | CaptureUnseen>> = retryAttestationsImpl;
 
+/** The capture is the team's own copy of a letter, in the place of the letter as it was sent since a passage went from it
+ *  (`isTeamsCopy` of `kernel/provenance`). It is no letter that was sent, and may give way to another, of which then
+ *  nothing may stay: so no service is asked over it, and nothing is kept here by its digest. What is attested of the
+ *  letter as it was sent stays. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export type TeamsOwnCopy = "teams_own_copy";
+
 /** Takes a capture and asks now for a trusted timestamp over it, answering how that came out. The service is sent the
  *  digest alone. It is never one of a day's end. Admitted to a member's session. */
 // canon:erg9nx — Get a trusted timestamp or co-attest a capture
@@ -454,7 +484,7 @@ export const retryAttestations: (
 export const requestTimestamp: Op<
   { readonly capture: Sha256Hex },
   TimestampHeld | AttestationFailed | AttestationPaced,
-  ArgumentsMalformed | NotASession | CaptureUnseen,
+  ArgumentsMalformed | NotASession | CaptureUnseen | TeamsOwnCopy,
   "authored"
 > = requestTimestampImpl;
 

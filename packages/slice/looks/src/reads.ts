@@ -114,13 +114,14 @@ export function subjectsLooked(
   const state = LooksState.of(looks);
   const viewer = new Viewer(state, ctx);
   const opened = openedOf(state);
-  return asked.map(
-    ({ subject, entered, trace }) =>
-      standingAt(viewer, level, matchOf(subject)) ?? {
-        looked: false as const,
-        missing: readMissing(opened, entered, trace),
-      },
-  );
+  return asked.map(({ subject, entered, trace }) => {
+    const missing = readMissing(opened, entered, trace);
+    // To say whether these words were looked at would tell whether they stand in the text.
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    if (subject.kind === "reference" && viewer.keeps(subject.document))
+      return { looked: false, missing, membersOnly: true };
+    return standingAt(viewer, level, matchOf(subject)) ?? { looked: false, missing };
+  });
 }
 
 /** What a reading of a capture's text and its indexing come to together, `null` where the log holds no look of the

@@ -1,6 +1,6 @@
 // The one act by which a file becomes a document, and what is judged before it.
 
-import { oweAttestations } from "@civicsmith/intake-attestations";
+import { keepArrivalPlace, oweAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_LIMITS, keptFiles, nameFile, namingOf } from "@civicsmith/intake-captured-files";
 import {
   canonicalJson,
@@ -20,7 +20,7 @@ import type * as C from "../contract.ts";
 import { type ArrivalRow, arrivalRows, arrivalsAt, insertArrival, isOwnCopy, putNote } from "./arrivals.ts";
 import { comingAgain, putAbove } from "./below.ts";
 import { ARRIVAL_ID, WORDS_MAX } from "./declare.ts";
-import { hasGivenWay } from "./giving-way.ts";
+import { captureCame, hasGivenWay } from "./giving-way.ts";
 import { gradeHeld, isReceiptSeen, isReceivedLetter, letterKept, noteOf } from "./grade.ts";
 import { isPublic } from "./holding.ts";
 import { cameBy, fetchOf, howItCame, judgeObserved, namesCapturer, saidOf, servedOf, sourceOf } from "./observed.ts";
@@ -281,8 +281,12 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
   const said = saidOf(filing, by, unprotected);
   // Only the latest receipt can stand for an arrival, since what is owed over it is owed over the latest.
   const latest = earlier.findLast(({ ownReceipt }) => ownReceipt);
-  const stated = latest?.said === said ? latest : null;
-  const receipt = stated === null ? receiptOf(state, tx, ctx, arriving, page) : null;
+  // The team's own copy, brought in again, shows no way in of the letter that was sent: a receipt of it would state a
+  // digest of which nothing stays once that copy gives way, and would take with it who brought it and who gave it.
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  const isCopy = captureCame(state, document) !== file.capture;
+  const stated = !isCopy && latest?.said === said ? latest : null;
+  const receipt = !isCopy && stated === null ? receiptOf(state, tx, ctx, arriving, page) : null;
   const at = freeInstant(receipt?.at ?? state.instant(), earlier);
   const { directed, signedIn } = asOf(state, filing, page);
   const letter = letterKept(state, came, filing, behindOf(ctx, filing), from, page?.at ?? null, unprotected);
@@ -341,8 +345,15 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
   if (came === "unpacked" && from !== null) putAbove(state, tx, document, from, false);
   if (filing.note !== null) putNote(tx, arrival, document, filing.note);
   recordPurpose(state, tx, document, filing.purpose, behindOf(ctx, filing), at);
+  // Nothing is owed over bytes that gave way, nor over the team's own copy, and the place they came through is kept.
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  const isGone = hasGivenWay(state, document, file.capture);
+  if (isGone || isCopy) {
+    const through = { route: observed.route, member: fetchedFor(observed, page), signedIn: signedIn === true };
+    keepArrivalPlace(state.given.attesting, tx, document, through, filing.place);
+  }
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-  if (hasGivenWay(state, document, file.capture)) return { arrival, at };
+  if (isGone) return { arrival, at };
   // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
   nameFile(state.given.fileHold, tx, file.capture, {
     as: "document",
@@ -351,6 +362,7 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
     mediaType: filing.mediaType,
     fetched,
   });
+  if (isCopy) return { arrival, at };
   // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
   oweAttestations(state.given.attesting, tx, ctx, file.capture, document, filing.archiveSave, {
     givenByPerson: given,

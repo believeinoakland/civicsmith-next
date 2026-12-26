@@ -64,7 +64,7 @@ export const SOURCE_TOLD = table("source_told", (t) => [
  *
  *  - `at` is its instant, no two of one document's the same, and `receipt_at` that of the receipt that states it: its
  *    own (`own_receipt`), or the one that stated the same before. They are one instant but where two came in one
- *    millisecond.
+ *    millisecond. It is `null` for the team's own copy of a letter, brought in again, which no receipt states.
  *  - `caller` made the call; `by_actor` is the member behind it (`Arrived.by`).
  *  - `address` is as it was captured, and `normal` the form it is compared in, `null` for one that is no version of what
  *    the address serves. `served_at` is when the source served it, or an archive took it: `null` where the

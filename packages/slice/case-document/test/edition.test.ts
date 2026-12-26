@@ -164,6 +164,7 @@ test("nothing the document states is left out of the edition, however long", () 
     "access",
     "answer",
     "cause",
+    "criteria",
     "risk",
     "sign",
     "stands",
@@ -383,7 +384,7 @@ test("the outward acts are shown each as what it is, and what was stopped with i
 });
 
 // canon:nh6ewp — The published form of an obligation-against-act finding
-test("a finding against an office shows its criteria, condition, cause, effect and recommendation, and a cause not established as that", () => {
+test("a finding against an office shows its criteria, condition, cause, effect and recommendation, and what is not cited or not established as that", () => {
   const every = everyForm();
   const shown = section(editionOf(every), "findings");
   for (const said of [
@@ -392,6 +393,7 @@ test("a finding against an office shows its criteria, condition, cause, effect a
     "The agenda left it out",
     "The rent was set by one official",
     "Put the lease to a vote now",
+    words["office.criteria_none_cited"],
     words["office.cause_not_established"],
   ])
     assert.ok(shown.includes(said), said);

@@ -114,11 +114,11 @@ export const Cases = casesObject({
       const other = { kind: "event", eventKind: "vote", entity: clerk };
       await wrote(w, reviseObligation, { obligation: id, changes: { trigger: other }, reason: "It runs from a vote." });
       refusedWith(await read(w, id, first?.key ?? ""), "occurrence_unknown");
-      // What was recorded of one it gives no more is answered a call of any class too.
-      const past = { obligation: id, occurrence: first?.key ?? "", knownOn: null, after: null, limit: 10 };
-      const recorded = await looked(w, transitionsOf, past);
-      assert.equal(recorded.items.length, 1);
-      assert.deepEqual(value(await transitionsFor(w.obligations, w.ctx.scheduler, past)), recorded);
+      // What was recorded of it stays, and is answered a call of any class, as the op answers a member.
+      const kept = { obligation: id, occurrence: first?.key ?? "", knownOn: null, after: null, limit: 10 };
+      const recorded = await looked(w, transitionsOf, kept);
+      assert.notEqual(recorded.items.length, 0);
+      assert.deepEqual(value(await transitionsFor(w.obligations, w.ctx.scheduler, kept)), recorded);
     },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
