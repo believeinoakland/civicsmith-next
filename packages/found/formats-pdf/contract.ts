@@ -615,8 +615,8 @@ export interface ActiveWhere {
  *  A file within is told by the dictionary that names it, and nothing is opened to find one. So it is not looked for,
  *  and no item says so, in: a program's private data (`/PieceInfo`), metadata, a signature's bytes, a script's own
  *  text, a comment, bytes between two objects of one saving or after a stream's own data, and a stream that neither
- *  calls itself an embedded file nor is named as one. An XFA form may hold files as text, and is told as `xfa` alone. Pictures, fonts, colour profiles, sounds and 3D models are parts of
- *  a page, and no files. */
+ *  calls itself an embedded file nor is named as one. An XFA form may hold files as text, and
+ *  is told as `xfa` alone. Pictures, fonts, colour profiles, sounds and 3D models are parts of a page, and no files. */
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
 // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 export type ActiveItem =
@@ -714,8 +714,8 @@ export interface PageRange {
 
 /** A range's reading: the document's page count, where it began and the pages built, those pages' text and markers,
  *  the open's notes then the range's own, what the document says of itself and its page boxes, the links its pages make,
- *  with the files that no page's annotation attaches in the range that reads its first page (so the links of all ranges are
- *  the whole reading's), the active content of the whole document, as a whole reading's `active`, in that same range and
+ *  with the files that no page's annotation attaches in the range that reads its first page (so the links of all ranges
+ *  are the whole reading's), the active content of the whole document, as a whole reading's `active`, in that same range and
  *  null in every other, the images on its pages (null with the reason when one cannot be walked, and then `imagesListed` holds
  *  those of every other page), who made the document's text layer as the whole reading's `text.producer` states it, and
  *  its pages' glyph and word counts. `final` when the document is encrypted: the reading ends here, and `links` is empty

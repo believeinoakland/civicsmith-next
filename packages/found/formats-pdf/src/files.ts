@@ -1,7 +1,7 @@
 // The files a document holds in it, wherever they are named: each stream that a file specification embeds, whatever
 // object the specification stands in, each stream that calls itself an embedded file, and those of an earlier saving
-// that a later one replaced. Only dictionaries are read; none of those streams is decoded. And whether bytes that are no part of
-// the PDF stand after an end of it.
+// that a later one replaced. Only dictionaries are read; none of those streams is decoded. And whether bytes that are
+// no part of the PDF stand after an end of it.
 
 import type { LinkWhy, PdfDictMap, PdfStream } from "../contract.ts";
 import { getBound, REF_HOPS_MAX } from "./bounds.ts";

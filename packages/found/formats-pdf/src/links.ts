@@ -359,7 +359,8 @@ export async function fileLinks(
   return links;
 }
 
-/** Every link of the document: each page's, then the files attached to the whole, then any other file in it; none of an encrypted one. It notes where some may be missing. */
+/** Every link of the document: each page's, then the files attached to the whole, then any other file in it; none of an
+ *  encrypted one. It notes where some may be missing. */
 export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
   const using = linkReading(null);
   const links: RawLink[] = [];
