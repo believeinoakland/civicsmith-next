@@ -186,10 +186,18 @@ async function takePage(at: At): Promise<void> {
   );
 }
 const saidOn = (
-  { identity, matterStake, editions }: Extract<PulledPage, { readonly at: "case" }>,
+  { identity, matterStake, editions, laterMissing }: Extract<PulledPage, { readonly at: "case" }>,
   address: string,
   readAt: Instant,
-): PageSaid => ({ identity, matterStake, address, readAt, editions, docketWhole: false });
+): PageSaid => ({
+  identity,
+  matterStake,
+  address,
+  readAt,
+  editions,
+  docketWhole: false,
+  ...(laterMissing === undefined ? {} : { laterMissing }),
+});
 /** What follows where the store took no file: a wait, or, where the bytes are not their digest's, what the step says. */
 function notPut(at: At, put: Exclude<Put, { readonly put: "held" }>, differs: () => void): void {
   if (put.put === "files_unavailable") wait(at, "files_unavailable", null, false);

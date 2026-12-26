@@ -7,6 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { cascade } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DeletionGround } from "@civicsmith/slice-public-docket";
+import type { LaterMissing } from "@civicsmith/slice-public-read";
 import type {
   ImportId,
   MoveNumber,
@@ -289,6 +290,9 @@ export function publisherStanding(state: HeldState, edition: Edition): Publisher
     withdrawn: withdrawn === undefined ? null : (moveRead(state, withdrawn) as Of<"withdrawn">),
     listed: withdrawn === undefined ? withdrawalListed(state, edition) : null,
     taken: takenFrom(state, edition, last("document_deleted")),
+    laterMissing: jsonOrNull<LaterMissing>(
+      state.row(sql`SELECT later_missing FROM ${PAGES} WHERE imported = ${imported}`)?.later_missing,
+    ),
     readAt: readWhole(state, imported),
   };
 }

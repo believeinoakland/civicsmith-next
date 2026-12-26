@@ -312,7 +312,7 @@ export async function readDocket(asking: Asking, of: Imported, publisher: Publis
     const why: DocketUnread | null = unread?.why ?? (gone ? "entries_gone" : null);
     const last = pages.at(-1);
     if (last !== undefined) {
-      const { identity, matterStake, editions } = last;
+      const { identity, matterStake, editions, laterMissing } = last;
       const { address } = publisher;
       keepSaid(writing, tx, imported, {
         identity,
@@ -321,6 +321,7 @@ export async function readDocket(asking: Asking, of: Imported, publisher: Publis
         readAt: at,
         editions,
         docketWhole: why === null,
+        ...(laterMissing === undefined ? {} : { laterMissing }),
       });
     }
     const tries = why === null ? 0 : unreadDays(state, docket);

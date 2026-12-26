@@ -109,6 +109,33 @@ export const Cases = casesObject({
     assert.equal(kept.length, 2);
   },
 
+  // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
+  "a publisher's copy that may lack something later is said to, until its pages say otherwise": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, first, at } = await brought(w);
+    const missing = async () => (await w.shown(at)).publisher.laterMissing;
+    const says = async (laterMissing: Publisher["laterMissing"]) => {
+      theirs.laterMissing = laterMissing;
+      theirs.refresh();
+      assert.equal((await read(w, at)).outcome, "read");
+      return missing();
+    };
+    assert.equal(await missing(), null);
+    const lost = { numbers: "later_lost", edition: 2, entry: 3 } as const;
+    assert.deepEqual(await says(lost), lost);
+    // The page of an older release doesn't say, which takes nothing back.
+    assert.deepEqual(await says(undefined), lost);
+    assert.equal(await says(null), null);
+    // It is read with the case itself too.
+    theirs.laterMissing = lost;
+    theirs.publish(await pack(caseOf({}, first.document), theirs.key));
+    await w.bring(theirs.casePage(2));
+    assert.deepEqual(await missing(), lost);
+  },
+
   // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
   // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
   "an entry that is not the publisher's is told as refused, and moves nothing": async (state, env: CasesEnv) => {

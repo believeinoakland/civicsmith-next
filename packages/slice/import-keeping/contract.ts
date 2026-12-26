@@ -61,7 +61,7 @@ import type { CaseDocument, FindingRole, PreviousEdition } from "@civicsmith/sli
 import type { CaseCalculation } from "@civicsmith/slice-case-facts";
 import type { Manifest } from "@civicsmith/slice-case-judging";
 import type { DeletionGround, EntryRef } from "@civicsmith/slice-public-docket";
-import type { MatterStake, PulledPage, TeamIdentity, TeamKey } from "@civicsmith/slice-public-read";
+import type { LaterMissing, MatterStake, PulledPage, TeamIdentity, TeamKey } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
 import type {
   CalculationCheck,
@@ -876,8 +876,9 @@ export type PublisherSays = {
 };
 /** What a page of the publisher's said beside anything signed: of the team, and of its stake in the matter,
  *  `stake_untold` where the page does not give it, which takes no place of one that did; its address and when it was
- *  read; the editions it lists, `null` where it lists none, as the team's own page; and whether it was the last page of
- *  a docket read whole. */
+ *  read; the editions it lists, `null` where it lists none, as the team's own page; whether it was the last page of
+ *  a docket read whole; and whether the publisher's copy may lack something later of the case, left out where the page
+ *  does not say, as the team's own page and one of an older release, which takes no place of one that did. */
 export type PageSaid = {
   readonly identity: TeamIdentity;
   readonly matterStake: MatterStake;
@@ -885,6 +886,7 @@ export type PageSaid = {
   readonly readAt: Instant;
   readonly editions: Extract<PulledPage, { readonly at: "docket" }>["editions"] | null;
   readonly docketWhole: boolean;
+  readonly laterMissing?: LaterMissing | null;
 };
 /** Takes the writing handle, an open transaction, an imported case and what a page said, and keeps it in place of what
  *  was said before. Words expunged here are not kept again, only that they were; and of an edition listed, its digest,
@@ -976,7 +978,9 @@ export type TakenFromEdition = {
  *  signed text has shown here (`unverified`), or `null`, which moves nothing and is never left unsaid; the withdrawal
  *  that covers this one, by its verified entry, or as those pages only list it (`listed`), `null` where they don't or
  *  its entry was verified; what it took from it while it
- *  stands, `null` for nothing, none of which takes anything from the copy held here; and when the docket was last read
+ *  stands, `null` for nothing, none of which takes anything from the copy held here; whether the publisher's own copy,
+ *  having been put back, may lack something later of the case, as those pages last said, so that nothing seen there
+ *  says no more than that, `null` where none said so; and when the docket was last read
  *  whole, `null` where it never was, when nothing seen says only that nobody looked. */
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
@@ -988,6 +992,7 @@ export type PublisherStanding = {
   readonly withdrawn: (PublisherMove & { readonly happened: "withdrawn" }) | null;
   readonly listed: OnlyListed | null;
   readonly taken: TakenFromEdition | null;
+  readonly laterMissing: LaterMissing | null;
   readonly readAt: Instant | null;
 };
 /** Which move of a publisher's it is, among all recorded: a later one is greater. */

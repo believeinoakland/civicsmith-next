@@ -10,7 +10,13 @@ import {
   type Stamp,
   writeDocketEntry,
 } from "@civicsmith/slice-public-docket";
-import { type PageTarget, PUBLIC_FORMAT, publicDataPath, publicPath } from "@civicsmith/slice-public-read";
+import {
+  type LaterMissing,
+  type PageTarget,
+  PUBLIC_FORMAT,
+  publicDataPath,
+  publicPath,
+} from "@civicsmith/slice-public-read";
 import { CASE, type Key, newKey, overDigest, type Packed, pathOf, sign, TEAM } from "./case.ts";
 import type { Beneath, Page } from "./world.ts";
 
@@ -41,6 +47,8 @@ export class Publisher {
   /** How many entries a page of its docket holds. */
   pageOf = 100;
   stake: JsonValue = "stake_none";
+  /** What its pages say may be missing of the case, left out of them where it is `undefined`, as an older release does. */
+  laterMissing: LaterMissing | null | undefined = null;
   constructor(w: World, host: string, key: Key) {
     this.w = w;
     this.host = host;
@@ -139,6 +147,7 @@ export class Publisher {
           },
         ],
         matterStake: this.stake,
+        ...(this.laterMissing === undefined ? {} : { laterMissing: this.laterMissing }),
         editions: listed,
         caseFile: {
           manifest: sha256(pack.manifestText),
@@ -173,6 +182,7 @@ export class Publisher {
         after,
         title: "The harbor lease",
         matterStake: this.stake,
+        ...(this.laterMissing === undefined ? {} : { laterMissing: this.laterMissing }),
         namespace: NS_DOCKET,
         editions: listed,
         entries: this.entries.slice(from, from + this.pageOf),

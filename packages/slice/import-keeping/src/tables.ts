@@ -241,11 +241,13 @@ export const UNSAID_ENTRY = table(
   ],
   { key: ["imported", "entry"] },
 );
-/** Of which cases the publisher's pages were read, which nobody signed: whether any gave the list of its editions, and
- *  when the last page of a docket read whole was. */
+/** Of which cases the publisher's pages were read, which nobody signed: whether any gave the list of its editions; when
+ *  the last page of a docket read whole was; and what of the case they last said may be missing at the publisher's. */
 export const PAGES = table(
   "pages",
-  (t) => [sql`CREATE TABLE ${t} (imported TEXT PRIMARY KEY, listed INTEGER NOT NULL, last_whole TEXT)`],
+  (t) => [
+    sql`CREATE TABLE ${t} (imported TEXT PRIMARY KEY, listed INTEGER NOT NULL, last_whole TEXT, later_missing TEXT)`,
+  ],
   NEVER,
 );
 /** The editions those pages last listed, each by the digest of its signed text. */

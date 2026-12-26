@@ -19,6 +19,10 @@ export function keepPage(state: HeldState, tx: Transaction, imported: ImportId, 
     tx,
     sql`INSERT INTO ${PAGES} (imported, listed, last_whole) VALUES (${imported}, ${said.editions === null ? 0 : 1}, ${said.docketWhole ? said.readAt : null}) ON CONFLICT (imported) DO UPDATE SET listed = max(listed, excluded.listed), last_whole = coalesce(excluded.last_whole, last_whole)`,
   );
+  if (said.laterMissing !== undefined) {
+    const missing = said.laterMissing === null ? null : written(said.laterMissing);
+    runIn(tx, sql`UPDATE ${PAGES} SET later_missing = ${missing} WHERE imported = ${imported}`);
+  }
   if (said.editions !== null) keepListed(state, tx, imported, said.editions);
   const { identity, matterStake, address, readAt } = said;
   // A page that does not give the case's own stake says nothing against what one that does gave before.

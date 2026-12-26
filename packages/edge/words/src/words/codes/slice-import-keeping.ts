@@ -19,6 +19,7 @@ type Met = Codes<
   | At<ImportKeeping.TakenFromEdition, "conclusions">
   | ImportKeeping.EntryKey
   | At<ImportKeeping.PublisherStanding, "lists">
+  | At<ImportKeeping.PublisherStanding, "laterMissing.numbers">
   | At<ImportKeeping.KeysRead, "givenBy">
   | At<ImportKeeping.CheckInHand, "keys.givenBy">
   | At<ImportKeeping.FindingInHand, "role">
@@ -94,6 +95,8 @@ export const importKeeping = vocabulary<Met, Record<never, never>, typeof ELSEWH
     this_text: "The publisher lists this edition with this very text.",
     another_text: "The publisher lists another text for this edition.",
     no_such_edition: "The publisher lists no such edition.",
+    to_compare: "The publisher's Civicsmith was put back from a saved copy, and something later may be missing there.",
+    later_lost: "The publisher published something later that its Civicsmith lacks now.",
     member: "The address a member gave",
     case: "The address the case itself gives",
     beneath: "Another finding rests on it",
