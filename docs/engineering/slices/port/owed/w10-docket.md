@@ -55,4 +55,5 @@ For `claude/w10-docket-family`:
 - `slice/docket` `declineFiling`, `CauseNotSo` -> none: a new code, `cause_not_so`, which the family words in `edge/words`.
 - `slice/docket` `FilingNow`, `FilingShown` -> `slice/docket-signing`: `document` is `null` too where a purge took the one in force.
 - `slice/docket` `expungeFromDocket`, `fileToDocket` -> none: their comments say of which document the hold is asked, and that what was sent keeps its arrival when it is filed again as from the same.
+- `slice/docket` `ExpungedPlace`, `PlacingBar` -> none: their comments say that a filing's expunging takes the notes of its marks, and that a link alone is `copy_impossible`.
 - `slice/docket` * -> none: beyond these only comments' wrapping and what each item is bound to changed.

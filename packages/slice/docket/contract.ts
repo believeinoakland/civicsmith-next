@@ -657,8 +657,8 @@ export const filingOfItem: (
  *  - `photo_unchecked`, `copy_being_made`, `copy_impossible`: it is a document the team adds, or what a statement rests
  *    on, and the copy that goes in place of a file a member supplied and of every photo can't go: it is a photo no
  *    member has checked for areas to cover, the copy is still being made, or none can be made, so that another file of
- *    the same is the way on. A file that no case would carry whole or as a copy, as the file kept of a register, counts
- *    as `copy_impossible` too;
+ *    the same is the way on. A link alone, and a file that no case would carry whole or as a copy, as the file kept of
+ *    a register, are `copy_impossible` too;
  *  - `archive_copy_missing`, `summary_missing`: it is a reaction with no copy in a public archive, or with no summary;
  *  - `origin_missing`: it has nothing to say where it came from;
  *  - `expunged`: it states nothing any more;
@@ -1212,8 +1212,9 @@ export const registerPlacings: (docket: Docket, stop: StopsPlacing) => Outcome<t
 // ---- removing what may not be held ----
 
 /** Something held here that may be expunged: all that a filing states and stated, every reason given on it but why
- *  something of it was expunged, and the suggestion it was taken up from; or the note of a mark of pressure. A
- *  suggestion that nobody took up, and why a claim was set aside, are `slice/docket-inbox`'s to expunge. */
+ *  something of it was expunged, the notes of its marks of pressure, and the suggestion it was taken up from; or those
+ *  notes alone. A suggestion that nobody took up, and why a claim was set aside, are `slice/docket-inbox`'s to
+ *  expunge. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungedPlace =
   { readonly at: "filing"; readonly filing: string } | { readonly at: "pressure"; readonly filing: string };
