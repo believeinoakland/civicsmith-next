@@ -8,6 +8,7 @@ import { PROJECTS_PAGE_MAX, type ProjectPosition, projectChangedAfter } from "@c
 import { type StagePosition, stagesChangedAfter } from "@civicsmith/substrate-calendar";
 import { type ResolutionFeedPosition, resolutionsChangedAfter } from "@civicsmith/substrate-entities";
 import { type FactPosition, factsChangedAfter } from "@civicsmith/substrate-money";
+import { type DerivationPosition, derivationsMade } from "@civicsmith/substrate-ties";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, WORK_TYPE } from "./declare.ts";
 import { actInFile, heldAt, type Indexed, indexed, noteAct } from "./documents.ts";
@@ -93,7 +94,7 @@ function documentOf(state: State, project: Id<string>): Id<string> | null {
 }
 
 function madeAgain(state: State, project: Id<string>): void {
-  const { calendar, entities, inquiries, money, operating, stances } = state.given;
+  const { calendar, entities, inquiries, money, operating, stances, ties } = state.given;
   const whole = state.whole();
   const bundle = documentOf(state, project);
   const files =
@@ -103,7 +104,7 @@ function madeAgain(state: State, project: Id<string>): void {
           path.startsWith("acts/"),
         );
   const steps = stepsSince(state, null);
-  // The two that may be long are walked once, since the next project goes on from where the one before it was put.
+  // The three that may be long are walked once, since the next project goes on from where the one before it was put.
   const furthest = furthestOf(state);
   // Nothing from before the copy is told again: each feed is read on from where it ends.
   const reached: Readonly<Partial<Record<KeptName, number | null>>> = {
@@ -133,6 +134,13 @@ function madeAgain(state: State, project: Id<string>): void {
         return { count: moved.length, next };
       },
       furthest.resolutions as ResolutionFeedPosition | null,
+    ),
+    derivations: endOf<DerivationPosition>(
+      (after) => {
+        const { derivations, next } = derivationsMade(ties, after, 500);
+        return { count: derivations.length, next };
+      },
+      furthest.derivations as DerivationPosition | null,
     ),
     stances: endOf<ProjectPosition>((after) => {
       const { changes, next } = projectChangedAfter(stances, project, after, 500);

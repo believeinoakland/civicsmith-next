@@ -8966,6 +8966,9 @@ importers:
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../substrate/organisations
+      '@civicsmith/substrate-ties':
+        specifier: workspace:*
+        version: link:../../substrate/ties
     devDependencies:
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
@@ -9063,9 +9066,6 @@ importers:
       '@civicsmith/substrate-policies':
         specifier: workspace:*
         version: link:../../substrate/policies
-      '@civicsmith/substrate-ties':
-        specifier: workspace:*
-        version: link:../../substrate/ties
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time

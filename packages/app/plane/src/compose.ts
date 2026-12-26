@@ -2074,6 +2074,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
       calendar,
       money,
+      ties,
       lifecycle: lifecycleReader(projects),
       stake: stakeReader(projects),
     }),

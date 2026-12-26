@@ -1,6 +1,6 @@
 // `project-moves`: for each project, what moved since it was last looked at on steps, on questions, in the stages of
-// flows, in the project, on watched sources, and in the amounts and resolutions that its condition is read by
-// (`reached.ts`). It keeps which steps were taken there, whether the work is quiet, the news of watched sources still to
+// flows, in the project, on watched sources, and in the amounts, resolutions and derived connections that its
+// condition is read by (`reached.ts`). It keeps which steps were taken there, whether the work is quiet, the news of watched sources still to
 // be told, and that the project's gaps must be read again. It reads with sight of everything, and nothing of it reaches
 // a member: whatever they are told is worked out under their own sight.
 import { documentsAt } from "@civicsmith/intake-capture";
@@ -151,7 +151,7 @@ function noteQuiet(tx: Transaction, project: Id<string>, isQuiet: boolean, now: 
   else runIn(tx, sql`DELETE FROM ${QUIET} WHERE project = ${project}`);
 }
 
-type Paged = ReturnType<typeof pageFor>;
+type Paged = Awaited<ReturnType<ReturnType<typeof pageFor>>>;
 export function movesConsumer(state: State): ConsumerSpec {
   const isDue = (now: Instant): Instant | null =>
     moved(state, now).length > 0
@@ -173,7 +173,7 @@ export function movesConsumer(state: State): ConsumerSpec {
       const readNews = once((after: NewsPosition | null) => since(newsFeed(state), after));
       const readStages = once((after: StagePosition | null) => since(stagesFeed(state), after));
       const due = inOrderOfWork(state, moved(state, now), now, HOUR, PROJECTS_AT_ONCE);
-      const [amountsOf, resolutionsOf] = teamFeeds(state).map((feed) => pageFor(state, feed, due)) as [Paged, Paged];
+      const team = teamFeeds(state).map((feed) => ({ name: feed.name, of: pageFor(state, feed, due) }));
       for (const project of due) {
         const at = <P extends number>(name: KeptName) => positionOf<P>(keptAt(state, project, name));
         const steps = readSteps(at("steps"));
@@ -190,9 +190,10 @@ export function movesConsumer(state: State): ConsumerSpec {
           questions.changes.some(({ question }) => drawn.has(question));
         const isQuiet = isTouched && (await isQuietAll(state, project));
         const isStaged = await readsStages(state, project, stages.changes);
-        const [amounts, resolutions] = [await amountsOf(project), await resolutionsOf(project)];
-        const isLeft = amounts.isLeft || resolutions.isLeft;
-        const isMet = amounts.isTouched || resolutions.isTouched || keptAt(state, project, "awaiting") !== null;
+        const paged: { readonly name: KeptName; readonly read: Paged }[] = [];
+        for (const { name, of } of team) paged.push({ name, read: await of(project) });
+        const isLeft = paged.some(({ read }) => read.isLeft);
+        const isMet = paged.some(({ read }) => read.isTouched) || keptAt(state, project, "awaiting") !== null;
         const told = newsOf(state, project, news.changes);
         state.transact(ctx, project, (tx) => {
           noteTaken(tx, project, steps.changes);
@@ -219,7 +220,7 @@ export function movesConsumer(state: State): ConsumerSpec {
           const reached = {
             ...{ steps: steps.next, questions: questions.next, news: news.next },
             ...{ stages: stages.next, stances: stances.next },
-            ...{ amounts: amounts.reached, resolutions: resolutions.reached },
+            ...Object.fromEntries(paged.map(({ name, read }) => [name, read.reached])),
           };
           for (const [name, position] of Object.entries(reached))
             if (position !== null) keepAt(tx, project, name as KeptName, String(position));

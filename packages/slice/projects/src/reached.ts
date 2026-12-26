@@ -1,4 +1,4 @@
-// What of the team's amounts and resolutions reaches a project's condition. A register brought in whole tells of very
+// What of the team's amounts, resolutions and derived connections reaches a project's condition. A register brought in whole tells of very
 // many facts at once, so each feed is read a page a firing, once for all projects, and a page is judged by each project
 // whose position it passes.
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
@@ -15,6 +15,7 @@ import {
   resolutionsChangedAfter,
 } from "@civicsmith/substrate-entities";
 import { type FactPosition, factOf, factsChangedAfter } from "@civicsmith/substrate-money";
+import { type DerivationPosition, derivationsMade } from "@civicsmith/substrate-ties";
 import type { NeedHeld } from "./acts.ts";
 import { isCountedFor } from "./amounts.ts";
 import { followed } from "./flows.ts";
@@ -33,7 +34,7 @@ const LINKED_MAX = 10_000;
 
 /** A feed of the whole team's that projects follow by what their needs ask. A position is as `KEPT` holds it. */
 export type TeamFeed = {
-  readonly name: "amounts" | "resolutions";
+  readonly name: "amounts" | "resolutions" | "derivations";
   readonly isFollowedBy: (project: Id<string>) => boolean;
   readonly hasMore: (after: string | null) => boolean;
   /** One page, the position it ends at, and whether anything in it touches what a project's needs are read from. */
@@ -90,13 +91,15 @@ const isEntity = (id: Id<string>): id is EntityId => parseId(ENTITY_ID, id).ok;
 const namedIn = (state: State, whole: CallContext, document: Id<string>): readonly EntityId[] =>
   referencesIn(state.given.entities, whole, document).flatMap((one) => ("entity" in one ? [one.entity] : []));
 
-/** The entities whose resolutions may give the evidence of a condition another letter on connection: those
- *  kept at the last reading, and those that the same documents name now. Where none are kept, any may. */
-function resolutionsFeed(state: State): TeamFeed {
-  const read = (after: string | null, limit: number) =>
-    resolutionsChangedAfter(state.given.entities, positionOf<ResolutionFeedPosition>(after), limit);
+type EntitiesRead = (
+  after: string | null,
+  limit: number,
+) => { readonly entities: readonly EntityId[]; readonly next: number | null };
+/** A feed of entities by which the evidence of a condition may come to another letter on connection: those kept at the
+ *  last reading, and those that the same documents name now. Where none are kept, any may. */
+function connectionFeed(state: State, name: TeamFeed["name"], read: EntitiesRead): TeamFeed {
   return {
-    name: "resolutions",
+    name,
     isFollowedBy: isFollowing(state, asksConnection),
     hasMore: (after) => read(after, 1).entities.length > 0,
     page: (after) => {
@@ -116,14 +119,34 @@ function resolutionsFeed(state: State): TeamFeed {
   };
 }
 
-export const teamFeeds = (state: State): readonly TeamFeed[] => [amountsFeed(state), resolutionsFeed(state)];
+const resolutionsFeed = (state: State) =>
+  connectionFeed(state, "resolutions", (after, limit) =>
+    resolutionsChangedAfter(state.given.entities, positionOf<ResolutionFeedPosition>(after), limit),
+  );
+/** The connections between documents that name one entity are made by `substrate/ties` on its own schedule, which may
+ *  come after the resolutions they follow from were read here: so many at once, or a document not yet in use. */
+const derivationsFeed = (state: State) =>
+  connectionFeed(state, "derivations", (after, limit) => {
+    const { derivations, next } = derivationsMade(state.given.ties, positionOf<DerivationPosition>(after), limit);
+    return { entities: derivations.map(({ entity }) => entity), next };
+  });
+
+export const teamFeeds = (state: State): readonly TeamFeed[] => [
+  amountsFeed(state),
+  resolutionsFeed(state),
+  derivationsFeed(state),
+];
 /** The furthest that any project stands in each feed, by its name. */
 export function furthestOf(state: State): Readonly<Record<TeamFeed["name"], number | null>> {
   const furthest = (name: TeamFeed["name"]) => {
     const all = state.given.everyProject().flatMap((project) => positionOf(keptAt(state, project, name)) ?? []);
     return all.length === 0 ? null : all.reduce((a, b) => Math.max(a, b));
   };
-  return { amounts: furthest("amounts"), resolutions: furthest("resolutions") };
+  return {
+    amounts: furthest("amounts"),
+    resolutions: furthest("resolutions"),
+    derivations: furthest("derivations"),
+  };
 }
 
 // ---- through what evidence is connected ----

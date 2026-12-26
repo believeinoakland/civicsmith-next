@@ -5,6 +5,7 @@ import { drawOn } from "@civicsmith/slice-project-stances";
 import { listCases } from "@civicsmith/slice-public-read";
 import { dischargeStage } from "@civicsmith/substrate-calendar";
 import { declareRelation, testify } from "@civicsmith/substrate-entities";
+import { deriveThrough, editSystemRule } from "@civicsmith/substrate-ties";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, MINE, MINUTE, STRANGER, TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
@@ -238,6 +239,39 @@ export const Cases = casesObject({
         [at(w.clock.now()), second, first],
       ],
     );
+  },
+
+  // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+  "a connection made after what it runs through was named is in the order of work before the day's reading": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const p = projectsOf(w);
+    const pier = await entity(w, "body", "Pier one");
+    const [minutes, roll] = [await paper(w, "Pier one, the minutes."), await paper(w, "Pier one paid 60 dollars.")];
+    const question = await opened(w, "What was paid?", { about: [{ document: minutes }] as never });
+    await cited(w, question, { document: roll as never, place: paragraph(0) });
+    await stated(w, "Whether much was paid for the pier.");
+    await w.done("ann", C.setCondition, condition([evidence(question, { capture: null, connection: "D" })]));
+    const pairing = (enabled: boolean, revises: number) =>
+      w.done("ann", editSystemRule, {
+        ...{ rule: "pair", enabled, pairBound: 500, revises, reason: "The pairs wait." },
+      });
+    await pairing(false, 1);
+    for (const document of [minutes, roll]) {
+      const passage = { document, extent: paragraph(0) };
+      const reference = { passage, text: "Pier one", key: null, name: "Pier one" };
+      await w.done("ann", testify, { document, reference, entity: pier, basis: "I know the pier." });
+    }
+    await w.settle();
+    const serves = () => C.openGapReader(p)(question as never, TIPS);
+    assert.equal(serves(), true);
+    await w.pass(MINUTE);
+    await pairing(true, 2);
+    await w.done("ann", deriveThrough, { entity: pier, bound: null });
+    await w.settle();
+    assert.equal(serves(), false);
   },
 
   // canon:m3nb22 — A count is a disclosure
