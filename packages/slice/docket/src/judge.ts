@@ -195,18 +195,19 @@ export function saidRefused(
 // ---- what it rests on ----
 
 /** Refuses a document that the call may not see, or that is a link alone, of which nothing is captured; and none where
- *  that kind rests on one. */
+ *  that kind rests on one. `given` is the field it was given in. */
 export function documentRefused(
   state: State,
   ctx: CallContext,
   kind: C.FilingKind,
   document: string | null,
+  given: Extract<Field, "document" | "copy"> = "document",
 ): Refusal<C.DocumentUnknown | C.DocumentMissing> {
-  const facts = [fieldFact("document")];
+  const facts = [fieldFact(given)];
   if (document === null)
     return kind === "outcome" || kind === "disclosure" ? null : refuse("document_missing", { facts });
   const items = [document as Id<string>];
-  if (!holdsDocument(state, ctx, document)) return refuse("document_unknown", { items });
+  if (!holdsDocument(state, ctx, document)) return refuse("document_unknown", { items, facts });
   const arrivals = arrivalsOf(state.given.capturing, document);
   return arrivals.every(({ came }) => came === "cited") ? refuse("document_missing", { items, facts }) : null;
 }

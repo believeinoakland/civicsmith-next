@@ -31,27 +31,30 @@ Rules a change must keep:
 
 Each fact has one holder: the table at the head of `src/tables.ts` names it, for every part. The contract's three tables are each data in one file:
 
-- **How a response came:** `src/arrivals.ts`. `ROWS` is the rule. Two reads tell of arrivals: `intake/sources` of what a person gave, or may have; `intake/capture` of what no person gave, on the way over what the document was cut or copied from.
+- **How a response came:** `src/arrivals.ts`. `ROWS` is the rule. What the member says goes before it, that they can't tell too. Two reads tell of arrivals: `intake/sources` of what a person gave, or may have; `intake/capture` of what no person gave, on the way over what the document was cut or copied from. An arrival reached over a redacted copy, all between being held, is none.
 - **Whether its sender withdrew it:** `src/withdrawal.ts`. `FOLLOWS` is the rule. It is asked at each reading and never kept.
 - **How a filing stands:** `src/stands.ts`. `STANDS` is the rule; `standing` of `src/held.ts` reads it, from the newest act that moved the filing and the placing under way. Nothing writes a state.
 
 The rest:
 
-- `src/held.ts`: a filing as it is held, and the one place that says whether a call sees it (`seesFiling`) and is told its words (`wordsTold`, by the document they were said on). Whatever reads a filing goes by these.
+- `src/held.ts`: a filing as it is held, and the one place that says whether a call sees it (`seesFiling`) and is told its words (`wordsTold`, by the document they were said on). `documentTold` names no document that a purge took. Whatever reads a filing goes by these.
 - What an expunging takes stands in the table `words` alone, and what stays in `stated`: `parted` divides what is stated, and `statedTo` puts it together.
 - `src/judge.ts`: every refusal for the form of what is stated or rested on. Filing, restating and an outline share it; `statedRefused` takes what a filing states already, which isn't judged again.
 - `src/filing.ts`: `foreseeFiling` waits, for what was taken out of a copy; `fileFor` judges all again and writes. Every act on a filing is written by `writeAct`, and what one states by `writeStated`.
 - `src/bars.ts`: what keeps a filing from being published whole. `copiesFor` waits, for which copy of a document would go, and selects anew after each wait; `barsOf` waits for nothing. Every other judgment of what may be published goes by these.
-- `src/reads.ts` and `src/acts.ts`: the two reads, and the acts on a filing. An act judges all in its own transaction. Its row says what of it others act on: which edition is contested from then on or no longer, and a mark of pressure put on or taken off, by a taking back too. A feed reads that row and nothing else.
+- `src/reads.ts` and `src/acts.ts`: the two reads, and the acts on a filing. An act judges all in its own transaction. Its row says what of it others act on: which edition is contested from then on or no longer, and the mark of pressure put on or taken off, by a taking back too; `pressure` is `null` where none stood, and the note is kept all the same. A feed reads that row and nothing else.
 - Words given now are said on the document in force, or on the first where a purge took the copy that was (`saidOn` of `src/held.ts`); only what is stated anew needs another copy then.
 
-`src/later.ts` stands for every item not written yet, and throws when one is called. Each is bound in the place of its `later`, and the file goes with the last.
+- `src/publishing.ts`: `weigh` waits, for which copy would go and for what reads as somebody's address or number in a document of which nothing goes; `mayPublish` waits for nothing, and judges by `bars.ts`, so that a filing's `bars` and it can't differ. A weighing keeps what the filing stated by the act that stated it, and what isn't so any more is `weighAgain`. The secret of a sealed fingerprint is drawn as it is weighed, so that judging writes nothing.
+- `src/placing.ts`: how a filing stands for the package that places entries, what waits for an owner, and `entryMoved`, the one writer of `placing` and of the acts by which the public docket has a filing.
+- `src/expunging.ts`: what each place takes is one table of parts of `words`. The litigation hold is asked of the document the filing was filed on where every word to go was said on that one, and of the whole store where they were said on several or on none, since the store covers those by that answer alone. That a filing was expunged is known by its act; the tombstone says on what ground. The hold's answer goes to what `registerFilingExpunged` registered, which can expunge by nothing else.
+- `src/feeds.ts`: a position of `docketMovedAfter` is twice the act's place, and one more for the second thing it did, so that a page may end between the two.
 
 ## Dependencies
 
 - `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/authority`, `kernel/grammar`, `kernel/work`: its tables, ops, who saw what was removed, who the caller is, the shared shapes and the mark of a machine's draft. `kernel/provenance`: whether a reason begins with a web address.
-- `intake/sources`, `intake/capture`, `intake/inbox`: by which arrival a response came and whether it was withdrawn. `intake/withholding`, `intake/attestations`, `intake/file-safety`: what was taken out of a copy, an archive copy, and whether a document is in use.
-- `slice/renditions`: the copy in which a document travels. `slice/public-docket`, `slice/publication`: the published case, its entries and what was deleted as unlawful to hold.
+- `intake/sources`, `intake/capture`, `intake/inbox`: by which arrival a response came and whether it was withdrawn. `intake/withholding`, `intake/attestations`, `intake/file-safety`: what was taken out of a copy, and who is asked before a document is limited; an archive copy; and whether a document is in use.
+- `slice/renditions`: the copy in which a document travels, what reads as a person's address or number in one, and its sealed fingerprint. `slice/public-docket`, `slice/publication`: the published case, its entries and what was deleted as unlawful to hold.
 - `found/civil-time`, `found/jurisdictions`: the team's day, in the zone its profiles govern.
 
 No third-party dependency.

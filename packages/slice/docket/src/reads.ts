@@ -6,8 +6,8 @@ import type { CaseUnknown } from "@civicsmith/slice-public-docket";
 import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { archivedAt, barsOf, type Copies, copiesFor, gradeNow } from "./bars.ts";
-import { DOCKET_PAGE_MAX } from "./bounds.ts";
 import {
+  documentTold,
   filingSeen,
   filingsBefore,
   type Held,
@@ -22,7 +22,7 @@ import { unknownFiling } from "./judge.ts";
 import { isOwed } from "./stands.ts";
 import { placeAt, positionAt, type State } from "./state.ts";
 import { ACT } from "./tables.ts";
-import { accept, refuse } from "./values.ts";
+import { accept, limitOf, refuse } from "./values.ts";
 import { withdrawalOf } from "./withdrawal.ts";
 
 /** A filing as the call is shown it, waiting for nothing; `copies` as `copiesFor` answered it. */
@@ -31,7 +31,8 @@ import { withdrawalOf } from "./withdrawal.ts";
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
 function shown(state: State, ctx: CallContext, held: Held, copies: Copies): C.FilingShown {
   const { filing, kind, item, found, by, at, project, seen } = held;
-  const { document, who } = held.stated;
+  const { who } = held.stated;
+  const document = documentTold(state, held);
   const states = statedShown(state, ctx, held);
   const stands = standing(state, ctx, held);
   const withdrawal = withdrawalOf(state, ctx, held);
@@ -90,7 +91,7 @@ export async function filingsRun(
   const list = `filings\n${of}\n${stands}`;
   const start = placeAt(state, list, args.after, Number.MAX_SAFE_INTEGER);
   if (!start.ok) return start;
-  const limit = Number.isInteger(args.limit) && args.limit > 0 ? Math.min(args.limit, DOCKET_PAGE_MAX) : 1;
+  const limit = limitOf(args.limit);
   const { selected, copies } = await copiesFor(
     state,
     ctx,
