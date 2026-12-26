@@ -18,7 +18,7 @@ import type {
   ParticipantId,
   Where,
 } from "../contract.ts";
-import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
+import { idsOfEvent, type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
 import { mayAttest } from "./citing.ts";
 import { order } from "./dates.ts";
 import {
@@ -683,6 +683,8 @@ export async function mergeEventsRun(
     const now = state.now();
     for (const event of [keep, absorb]) settleFirst(state, tx, ctx, event);
     const [kept, absorbed] = [dateHeld(tx, keep), dateHeld(tx, absorb)];
+    // Each date is told by the ids that gave it until now.
+    const [keptBy, absorbedBy] = [idsOfEvent(tx, keep), idsOfEvent(tx, absorb)];
     // Each is chosen again, the governing one last, so that whichever of them a call may see, the one that governed for
     // it still does.
     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -736,8 +738,8 @@ export async function mergeEventsRun(
     rebuildWhen(state, tx, keep);
     const merged = dateHeld(tx, keep);
     const facts = [
-      ...movedEvent(keep, movedSince(state, tx, kept, merged)),
-      ...movedEvent(absorb, movedSince(state, tx, absorbed, merged)),
+      ...movedEvent(keptBy, movedSince(state, tx, ctx, kept, merged)),
+      ...movedEvent(absorbedBy, movedSince(state, tx, ctx, absorbed, merged)),
     ];
     return accept(facts.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, facts));
   });

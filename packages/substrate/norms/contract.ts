@@ -1299,8 +1299,10 @@ export type VersionInForce = {
 
 /** Takes the handle, the call's context, a norm and a date, and answers whether that version, the whole of it, was in
  *  force, read alone as `binds` of `substrate/norm-binding` reads it: another version of its instrument that covers the
- *  date too leaves the answer as it is, where `inForce` is undetermined. For a package that keeps an answer resting on
- *  it, and shows that only to who may see what states it; writes nothing. */
+ *  date too leaves the answer as it is, where `inForce` is undetermined. A known-through record whose source lies in a
+ *  text kept inside the team is read in the scheduler's call as in a member's (`portionOf`). For a package that keeps an
+ *  answer resting on it, and shows that only to who may see what states it; writes nothing. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:7twzkr — The in-force read writes nothing
 export const versionInForce: (

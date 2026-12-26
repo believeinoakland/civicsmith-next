@@ -16,7 +16,7 @@ import type {
   Role,
   Where,
 } from "../contract.ts";
-import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
+import { idsOfEvent, type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
 import { days, plain, readDate, within } from "./dates.ts";
 import { parseImport } from "./declare.ts";
 import { giveWay, holdParticipant, inTransaction, logChange, newEventId, replaceParticipant } from "./event-acts.ts";
@@ -378,7 +378,7 @@ export async function importSourceRowsRun(
         bringStatus(state, tx, ctx, event, text(held.id) as AttestationId, row.status, dated);
         bringPlace(state, tx, ctx, event, text(held.id) as AttestationId, row.where);
         rebuildWhen(state, tx, event);
-        if (movedSince(state, tx, rested, dateHeld(tx, event)).when)
+        if (movedSince(state, tx, ctx, rested, dateHeld(tx, event)).told.when)
           eventOf.set(`${row.system}\u0000${row.key}`, { ...brought, now: { ...NOTHING_DONE, moved: true } });
         continue;
       }
@@ -417,9 +417,9 @@ export async function importSourceRowsRun(
       });
     }
     for (const [event, was] of gave) {
-      const move = movedSince(state, tx, was, dateHeld(tx, event));
-      changed.push(...movedEvent(event, move));
-      if (move.when) moved.push(event);
+      const movement = movedSince(state, tx, ctx, was, dateHeld(tx, event));
+      changed.push(...movedEvent(idsOfEvent(tx, event), movement));
+      if (movement.told.when) moved.push(event);
       // A row that moved it and another that moved it back moved nothing together.
       else
         for (const [key, one] of eventOf)

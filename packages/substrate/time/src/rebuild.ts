@@ -1,6 +1,6 @@
 // The rebuild of whens a purge left stale, on the one scheduler alarm. A single-bundle purge clears a document's dated
-// facts outside any act of time's, so an event whose governing attestation cited one keeps a when no attestation gives
-// any more; this consumer rebuilds each such when and sets off the cascade over the event, so the removal is not
+// facts, and what says that a passage's document is held, outside any act of time's, so an event whose governing
+// attestation cited one keeps a when no attestation gives any more; this consumer rebuilds each such when and sets off the cascade over the event, so the removal is not
 // silent for what rested on the date.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

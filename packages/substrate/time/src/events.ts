@@ -53,6 +53,7 @@ import {
   EARNED,
   EVENT,
   PARTICIPANT,
+  PASSAGE_ON,
   RELATION,
   STALE,
   STATED,
@@ -277,8 +278,10 @@ export function holdAttestation(
   const id = must(allocateId(tx, ATTESTATION_ID, state.year(), null), "an attestation's id") as string as AttestationId;
   runIn(
     tx,
-    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${state.now()})`,
+    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, fact_from, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, (SELECT document FROM ${DATED_FACT} WHERE id = ${given.datedFact}), ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${state.now()})`,
   );
+  if (event !== null && given.passage !== null)
+    runIn(tx, sql`INSERT INTO ${PASSAGE_ON} (attestation, document) VALUES (${id}, ${given.passage.document})`);
   if (event !== null)
     runIn(
       tx,
@@ -343,14 +346,14 @@ export type DatedAttestation = {
 
 /** The dated attestations of an event in the order in which they govern its when: those a member chose, the latest
  *  choice first, and then all in the order held. The first governs; among those a call may see, the first it sees does,
- *  as though the event held no other. A choice of one whose dated fact was purged counts for nothing, since nobody may
- *  see it any more; one of a source's row that now states no date leaves the first held to govern. */
+ *  as though the event held no other. One that a purge took, with its dated fact or with the document its passage is of,
+ *  gives none, and a choice of it counts for nothing, since nobody may see it any more; one of a source's row that now states no date leaves the first held to govern. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export function datedInOrder(state: TimeState, tx: Transaction | null, event: EventId): readonly DatedAttestation[] {
   const rows = rowsIn(
     state,
     tx,
-    sql`SELECT a.id, a.seq, a.form, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${event} ORDER BY a.seq`,
+    sql`SELECT a.id, a.seq, a.form, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact AND (a.passage IS NULL OR p.attestation IS NOT NULL) WHERE a.event = ${event} ORDER BY a.seq`,
   );
   const dated = rows
     .filter((row) => row.value !== null)
@@ -1059,6 +1062,17 @@ export function documentsOf(state: TimeState, id: string, tx: Transaction | null
   if (row.form !== "dated_fact") return [];
   const passage = row.passage === null ? [] : [json<CitedPassage>(row.passage).document as string];
   return [...new Set([textOrNull(row.fact_document), ...passage])];
+}
+
+/** The documents an attestation rests on, as it was held: those a purge has cleared since too; an attestation's own id for
+ *  one cleared before its id was kept. */
+export function documentsOnce(tx: Transaction, id: AttestationId): readonly string[] {
+  const [row] = runIn(
+    tx,
+    sql`SELECT form, fact_from, json_extract(passage, '$.document') AS passage_of FROM ${ATTESTATION} WHERE id = ${id}`,
+  );
+  if (row === undefined || row.form !== "dated_fact") return [];
+  return [...new Set([textOrNull(row.fact_from) ?? id, textOrNull(row.passage_of)])].filter((one) => one !== null);
 }
 
 export const limitedToOf = (state: TimeState, id: string, tx: Transaction | null = null): LimitedTo =>

@@ -3,27 +3,29 @@
 // act and after it, and compared for each reader there may be. Every act that attests an event, states its status or
 // chooses what governs it runs through here, so that none moves a date and tells nobody.
 import type { DateTime } from "@civicsmith/found-civil-time";
-import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { wholeRestriction } from "@civicsmith/kernel-record";
+import { purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { AttestationId, CascadeReach, EventId, EventStatus } from "../contract.ts";
-import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
+import { idsOfEvent, type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
 import { plain } from "./dates.ts";
 import {
+  attestationIdSeen,
   type DayHeld,
   datedBy,
   dateGiven,
   daysHeld,
   daysThen,
   documentsOf,
+  documentsOnce,
   isPutOff,
   putOffInZone,
   rebuildWhen,
 } from "./events.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { NO_SIGHT, rowsIn, runIn, type TimeState } from "./state.ts";
-import { ATTESTATION, DATED_FACT, STATED, WHEN } from "./tables.ts";
+import { ATTESTATION, DATED_FACT, PASSAGE_ON, STATED, WHEN } from "./tables.ts";
 
 /** All that anybody's reading of an event's date rests on: every day its attestations give, in the order in which they
  *  govern, and every status stated of it, the latest first, with what each that put it off keeps. */
@@ -68,84 +70,122 @@ export const inZone = (held: DateHeld, row: string, was: string, zone: string): 
 /** Whether a reader sees an attestation. */
 type Sees = (by: AttestationId) => boolean;
 
-/** Whether an event's date moved between two readings of what it rests on: `when`, whether somebody read a day as its
- *  when and now reads another or none; `given`, whether what it gives to what is dated by it (`dateGiven`) is another
- *  for somebody, a day given where there was none being one too.
+/** Whether an event's date moved: `when`, a day read as its when is now another or none; `given`, what it gives to what is
+ *  dated by it (`dateGiven`) is another, a day given where there was none being one too. */
+type Move = { readonly when: boolean; readonly given: boolean };
+
+/** How an event's date moved: for anybody; and as the caller may be told, for anybody by what the caller sees alone. */
+export type Movement = { readonly any: Move; readonly told: Move };
+
+/** What one reader reads an event's date as, by the attestations they see: its when, and what it gives. */
+function readAs(state: TimeState, tx: Transaction, held: DateHeld, sees: Sees, purged: Purged) {
+  const when = held.days.find(({ by }) => sees(by))?.when ?? null;
+  const last = held.statuses.find(({ by }) => sees(by));
+  const from = (): DateTime | null => {
+    const [first] = daysThen(sees, last?.from ?? null).held;
+    return first === undefined ? null : (first.row ?? purged.get(first.by) ?? datedBy(state, first.by, tx));
+  };
+  const status = last?.status ?? null;
+  const putOff = status !== null && isPutOff(status, from, when);
+  const day = when === null ? null : plain(when);
+  return { when: sameDay(day), given: sameDay(dateGiven({ status, putOff, when: day })) };
+}
+
+const moveOf = (before: ReturnType<typeof readAs>, after: ReturnType<typeof readAs>): Move => ({
+  when: before.when !== null && before.when !== after.when,
+  given: before.given !== after.given,
+});
+
+/** What a reader must be let in by to see a document that was held before a purge: the projects it was limited to, where
+ *  the record still tells them; where it was purged, itself, since who saw it then is told no more. */
+function limitOnce(state: TimeState, document: Id<string>): string | null {
+  const to = wholeRestriction(state.record, document);
+  if (to !== null) return canonicalJson([...to].sort());
+  return purgedBundle(state.record, document) ? document : null;
+}
+
+/** Whether an event's date moved between two readings of what it rests on, for anybody, and by what the caller sees: an
+ *  attestation hidden from them counts there for nobody, so that nothing told by it tells of it.
  *
  *  A reader is told apart by which of the limits they are let in by, and only where an answer turns on it: an
  *  attestation open to every member ends the search for whoever comes to it. One that nobody sees any more counts for
- *  nobody, and one that a purge has just taken was seen before it. */
+ *  nobody, and one that a purge has just taken was seen before it by whoever saw each document it rested on: somebody
+ *  may have seen one of two that were purged, and not the other. */
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function movedSince(
   state: TimeState,
   tx: Transaction,
+  ctx: CallContext,
   was: DateHeld,
   now: DateHeld,
   purged: Purged = NONE_PURGED,
-): { readonly when: boolean; readonly given: boolean } {
-  const known = new Map<AttestationId, readonly string[] | null>();
+): Movement {
   /** The limits that a reader of an attestation must be let in by, or `null` where nobody sees it. */
   const limits = (by: AttestationId): readonly string[] | null => {
-    const held = known.get(by);
-    if (held !== undefined) return held;
     const out = new Set<string>();
-    let isHeld = true;
     for (const document of documentsOf(state, by, tx)) {
-      if (document === null || !state.sees(NO_SIGHT, document)) isHeld = false;
-      else {
-        const to = wholeRestriction(state.record, document as Parameters<typeof wholeRestriction>[1]);
-        if (to !== null) out.add(canonicalJson([...to].sort()));
-      }
+      if (document === null || !state.sees(NO_SIGHT, document)) return null;
+      const limit = limitOnce(state, document as Id<string>);
+      if (limit !== null) out.add(limit);
     }
-    const answer = isHeld ? [...out] : null;
-    known.set(by, answer);
-    return answer;
+    return [...out];
   };
-  const read = (held: DateHeld, sees: Sees) => {
-    const when = held.days.find(({ by }) => sees(by))?.when ?? null;
-    const last = held.statuses.find(({ by }) => sees(by));
-    const from = (): DateTime | null => {
-      const [first] = daysThen(sees, last?.from ?? null).held;
-      return first === undefined ? null : (first.row ?? purged.get(first.by) ?? datedBy(state, first.by, tx));
-    };
-    const status = last?.status ?? null;
-    const putOff = status !== null && isPutOff(status, from, when);
-    const day = when === null ? null : plain(when);
-    return { when: sameDay(day), given: sameDay(dateGiven({ status, putOff, when: day })) };
-  };
-  const compared = (lets: ReadonlyMap<string, boolean>): { when: boolean; given: boolean } => {
+  const limitsNow = once(limits);
+  const limitsBefore = (by: AttestationId): readonly string[] | null =>
+    purged.has(by) ? documentsOnce(tx, by).flatMap((one) => limitOnce(state, one as Id<string>) ?? []) : limitsNow(by);
+  const limitsThen = once(limitsBefore);
+  const compared = (among: Sees, lets: ReadonlyMap<string, boolean> = new Map()): Move => {
     let unsettled: string | null = null;
-    const isLetIn = (by: AttestationId): boolean =>
-      limits(by)?.every((limit) => {
-        const isIn = lets.get(limit);
-        if (isIn === undefined) unsettled ??= limit;
-        return isIn === true;
-      }) ?? false;
-    const before = read(was, (by) => purged.has(by) || isLetIn(by));
-    const after = read(now, isLetIn);
-    if (unsettled === null)
-      return { when: before.when !== null && before.when !== after.when, given: before.given !== after.given };
-    const inside = compared(new Map([...lets, [unsettled, true]]));
+    const letIn =
+      (limitsOf: typeof limits): Sees =>
+      (by) =>
+        among(by) &&
+        (limitsOf(by)?.every((limit) => {
+          const isIn = lets.get(limit);
+          if (isIn === undefined) unsettled ??= limit;
+          return isIn === true;
+        }) ??
+          false);
+    const before = readAs(state, tx, was, letIn(limitsThen), purged);
+    const after = readAs(state, tx, now, letIn(limitsNow), purged);
+    if (unsettled === null) return moveOf(before, after);
+    const inside = compared(among, new Map([...lets, [unsettled, true]]));
     if (inside.when && inside.given) return inside;
-    const outside = compared(new Map([...lets, [unsettled, false]]));
+    const outside = compared(among, new Map([...lets, [unsettled, false]]));
     return { when: inside.when || outside.when, given: inside.given || outside.given };
   };
-  return compared(new Map());
+  const any = compared(() => true);
+  if (!any.when && !any.given) return { any, told: any };
+  const sees = once((by: AttestationId) => attestationIdSeen(state, ctx, by, tx));
+  return { any, told: compared(sees) };
+}
+
+/** Asks what is told of an attestation once. */
+function once<T>(ask: (by: AttestationId) => T): (by: AttestationId) => T {
+  const known = new Map<AttestationId, { readonly told: T }>();
+  return (by) => {
+    const held = known.get(by) ?? { told: ask(by) };
+    known.set(by, held);
+    return held.told;
+  };
 }
 
 const sameDay = (day: DateTime | null): string | null =>
   day === null ? null : canonicalJson(day as unknown as JsonValue);
 
-/** What an event whose date moved, as `movedSince` tells it, is told by: once for both. */
-export const movedEvent = (
-  event: EventId,
-  moved: { readonly when: boolean; readonly given: boolean },
-): readonly Moved[] => (moved.when || moved.given ? [{ fact: event, event, cause: "date_moved" }] : []);
+/** What an event whose date moved, as `movedSince` tells it, is told by: once for both, by every id that gives its date
+ *  (`idsOfEvent`), the first being its own. */
+export const movedEvent = (ids: readonly EventId[], { any, told }: Movement): readonly Moved[] => {
+  const [event] = ids;
+  if (event === undefined || (!any.when && !any.given)) return [];
+  return [{ event, ids, cause: "date_moved", isTold: told.when || told.given }];
+};
 
 /** Runs an act on one event in the transaction, and sets off the cascade over it, once, where the act moved its date for
- *  anybody; answers what the act did, and what was reached. */
+ *  anybody; answers what the act did, and, where what the caller sees tells of it, what was reached. */
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:tnxf4b — The removal of cited material is never silent
 export function telling<T>(
@@ -158,11 +198,12 @@ export function telling<T>(
   settleFirst(state, tx, ctx, event);
   const was = dateHeld(tx, event);
   const done = act();
-  const moved = movedEvent(event, movedSince(state, tx, was, dateHeld(tx, event)));
+  const moved = movedEvent(idsOfEvent(tx, event), movedSince(state, tx, ctx, was, dateHeld(tx, event)));
   return { done, cascade: moved.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, moved) };
 }
 
-/** An attestation whose dated fact a purge took, with the event whose when still keeps the day it gave. */
+/** An attestation that a purge took, with the event whose when still keeps the day it gave: its dated fact went with its
+ *  document, or the other document that states the happening did (`PASSAGE_ON`). */
 type Taken = { readonly id: string; readonly event: EventId };
 
 const takenOf = (rows: readonly Row[]): readonly Taken[] =>
@@ -174,21 +215,22 @@ export const takenByPurge = (state: TimeState, tx: Transaction | null = null): r
     rowsIn(
       state,
       tx,
-      sql`SELECT a.id, a.event FROM ${ATTESTATION} a JOIN ${WHEN} w ON w.event = a.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.form = 'dated_fact' AND f.id IS NULL AND (a.id = w.governing OR instr(w.days, a.id) > 0) ORDER BY a.event`,
+      sql`SELECT a.id, a.event FROM ${ATTESTATION} a JOIN ${WHEN} w ON w.event = a.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id WHERE a.form = 'dated_fact' AND (f.id IS NULL OR (a.passage IS NOT NULL AND p.attestation IS NULL)) AND instr(w.days, a.id) > 0 ORDER BY a.event`,
     ),
   );
 
-/** Those of one event, which an act on it asks. */
+/** Those that an act on one event asks: those it holds, and those that a split left with another event and that its own
+ *  status still rests on, by what states it or by what it was put off from. */
 const takenOfEvent = (tx: Transaction, event: EventId): readonly Taken[] =>
   takenOf(
     runIn(
       tx,
-      sql`SELECT a.id, a.event FROM ${ATTESTATION} a JOIN ${WHEN} w ON w.event = a.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${event} AND a.form = 'dated_fact' AND f.id IS NULL AND (a.id = w.governing OR instr(w.days, a.id) > 0)`,
+      sql`SELECT a.id, a.event FROM (SELECT id FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation FROM ${STATED} WHERE event = ${event} AND part = 'status' UNION SELECT d.value FROM ${STATED} s JOIN json_tree(s.put_off_from) d WHERE s.event = ${event} AND s.part = 'status' AND d.key = 'by') o JOIN ${ATTESTATION} a ON a.id = o.id JOIN ${WHEN} w ON w.event = a.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id WHERE a.form = 'dated_fact' AND (f.id IS NULL OR (a.passage IS NOT NULL AND p.attestation IS NULL)) AND instr(w.days, a.id) > 0`,
     ),
   );
 
-/** Before an act on an event whose when a purge left stale, tells of what the purge moved, so that it isn't lost in what
- *  the act moves. */
+/** Before an act on an event whose when or status a purge left stale, tells of what the purge moved, so that it isn't lost
+ *  in what the act moves. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const settleFirst = (state: TimeState, tx: Transaction, ctx: CallContext, event: EventId): void =>
   settlePurged(state, tx, ctx, takenOfEvent(tx, event));
@@ -211,7 +253,8 @@ export function settlePurged(state: TimeState, tx: Transaction, ctx: CallContext
   for (const event of new Set([...stale, ...stating])) {
     const was = dateHeld(tx, event);
     if (stale.has(event)) rebuildWhen(state, tx, event);
-    moved.push(...movedEvent(event, movedSince(state, tx, was, dateHeld(tx, event), purged)));
+    const movement = movedSince(state, tx, ctx, was, dateHeld(tx, event), purged);
+    moved.push(...movedEvent(idsOfEvent(tx, event), movement));
   }
   if (moved.length > 0) setOff(state, tx, ctx, moved);
 }

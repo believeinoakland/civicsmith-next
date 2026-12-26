@@ -175,8 +175,9 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what time is given (its work hold already bound with `TIME_WORK_KIND`); registers its event id kind as a row
  *  kind with `kernel/record` (an event is held while time holds it, standing or absorbed), its relationship kinds, its
  *  read and what it answers to a search (`TimeRecordType`, `TimeField`) with `kernel/dimension`, and the consumer
- *  `when-rebuild` with `kernel/scheduler` (it rebuilds, idempotently, each event's when that rested on a dated fact
- *  since purged with its document, and sets off the cascade over the event); provides every op below; and returns the
+ *  `when-rebuild` with `kernel/scheduler` (it rebuilds, idempotently, each event's when that rested on an attestation
+ *  one of whose documents was purged since, its dated fact's or its passage's, and sets off the cascade over each event
+ *  whose date that moved); provides every op below; and returns the
  *  handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const startTime: (
@@ -812,9 +813,9 @@ export const attest: Op<
 export type CascadeLimit = "other_scope";
 
 /** What an act that moves an event's date, or corrects a participant, reached through `kernel/record`'s cascade (cause
- *  `date_moved` over the event, or `participant_corrected` over the participant and over its event, whose dependents
- *  may rest on who took part without citing the participant): the dependents held in time's scope it flagged that the
- *  call may see; the dependents the cascade named in another team-wide scope, which this commit cannot flag, that the
+ *  `date_moved` over the event and those absorbed into it, or `participant_corrected` over the participant, its event and
+ *  those absorbed into that, whose dependents may rest on who took part without citing the participant): the dependents
+ *  held in time's scope it flagged that the call may see; the dependents the cascade named in another team-wide scope, which this commit cannot flag, that the
  *  call may see; and each moved event or corrected participant whose dependents it could not all reach, with why. A
  *  fact it could not reach is always answered here, never dropped: since no project's scope is read in time's commit,
  *  every moved event and corrected participant is answered `other_scope`, and each cascade is kept in the record's feed
@@ -823,12 +824,17 @@ export type CascadeLimit = "other_scope";
  *  An event's date moves where somebody read a day as its when and now reads another or none, and where what it gives to
  *  what is dated by it (`dateGiven`) is another than it was for whoever reads it: it is canceled or put off, or stands
  *  again, or is given a first day. It moves for all, or only for those who see the attestations that tell it. Whichever
- *  act moves it sets the cascade off once over the event, in the act's own transaction; one that moves it for nobody, as
- *  a status stated again, sets off none. */
+ *  act moves it sets the cascade off once over the event, in the act's own transaction, and once over each event absorbed
+ *  into it, whose id gives its date; one that moves it for nobody, as a status stated again, sets off none. An act's
+ *  answer tells of a date only where it moved by what the caller may see: where an attestation hidden from them alone
+ *  makes it one that moved, the cascade is set off all the same, and the answer holds nothing of it. Who could see a
+ *  document that was purged is not known afterward, so a purge moves a date where it would for somebody who saw any of
+ *  the documents purged, and not the others. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type CascadeReach = {
   readonly flagged: readonly Id<string>[];
   readonly named: readonly Id<string>[];
@@ -1006,8 +1012,8 @@ export type FollowsUnreadable = "follows_unreadable";
  *  `correctParticipant` sets it off; whom a member resolved the participant to stays, but where the row names somebody
  *  else. Of two votes it once stated of one person, the one it no longer states gives way likewise to the other. A
  *  participant or a vote the row no longer states stays, since a row may be read in part. It answers the events
- *  written, those whose when is another day than it was or none, those of whom a participant was corrected, and what
- *  the cascade reached and could not reach.
+ *  written, those whose when is another day than it was or none, by what the call may see, those of whom a participant
+ *  was corrected, and what the cascade reached and could not reach.
  *
  *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows;
  *  left out or `null`, there is none. Each row given under a mark is kept with it, and what was done for it, in

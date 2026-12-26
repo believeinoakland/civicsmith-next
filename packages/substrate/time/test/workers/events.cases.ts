@@ -168,6 +168,46 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+  "a date that moves by an attestation hidden from the caller sets off the cascade, and the caller is told nothing of it":
+    async (s) => {
+      const w = await world(s);
+      const held = await event(w, "meeting", "2026-12-01");
+      const citer = finding(w, [held.id]);
+      const secret = await datedFact(w, document(w, true), "2026-12-02");
+      const canceled = { datedFact: secret.id, passage: null };
+      await wrote(w, setStatus, { event: held.id, status: "canceled", attestation: canceled });
+      const again = { event: held.id, status: "scheduled", attestation: testimony("It is on.") };
+      const { cascade } = await wrote(w, setStatus, again, w.ctx.bo);
+      assert.deepEqual(cascade, { flagged: [], named: [], unreached: [] });
+      assert.equal(cascadesFed(w).length, 2, "and for whoever read it canceled it moved");
+      assert.deepEqual(flagged(w), [citer]);
+    },
+
+  // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+  "what cites an event absorbed into another is flagged where that one's date moves": async (s) => {
+    const w = await world(s);
+    const [first, keep, absorb] = [await event(w), await event(w), await event(w)];
+    const reason = "They are one.";
+    await wrote(w, mergeEvents, { keep: absorb.id, absorb: first.id, reason });
+    await wrote(w, mergeEvents, { keep: keep.id, absorb: absorb.id, reason });
+    assert.deepEqual(cascadesFed(w), []);
+    const citers = [keep, first, absorb].map(({ id }) => finding(w, [id]));
+    const attestation = testimony("Called off.");
+    const { cascade } = await wrote(w, setStatus, { event: keep.id, status: "canceled", attestation });
+    const ids = [keep.id, ...[first.id, absorb.id].sort()];
+    assert.deepEqual(cascade.flagged, [...citers].sort());
+    assert.deepEqual(
+      cascade.unreached,
+      ids.map((fact) => ({ fact, why: "other_scope" })),
+    );
+    assert.deepEqual(
+      cascadesFed(w),
+      ids.map((id) => ["date_moved", id]),
+    );
+  },
+
   "choosing refuses a member's absence, an unknown event, an attestation not the event's or undated, and a blank reason":
     async (s) => {
       const w = await world(s);
