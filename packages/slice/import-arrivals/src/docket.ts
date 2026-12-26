@@ -28,7 +28,7 @@ import { type Asking, askPage, type Nothing, nextTry, type PageCame } from "./as
 import { type Imported, importedOf } from "./held.ts";
 import { isEntrySigned, keysOn } from "./keys.ts";
 import { DOCKET_CADENCE_MS, RETRY_MS } from "./limits.ts";
-import { type ImportState, runIn } from "./state.ts";
+import { type ArrivalsState, runIn } from "./state.ts";
 import { DOCKET, ENTRY, ENTRY_SAYS, GONE_ENTRY } from "./tables.ts";
 import { cut, goneAs } from "./texts.ts";
 import { json, jsonOrNull, numberOrNull, written } from "./values.ts";
@@ -125,10 +125,10 @@ const FINAL: readonly string[] = [
 
 // ---- writing what was read ----
 
-const rowOf = (state: ImportState, imported: string, entry: number, sha: string): Row | null =>
+const rowOf = (state: ArrivalsState, imported: string, entry: number, sha: string): Row | null =>
   state.row(sql`SELECT * FROM ${ENTRY} WHERE imported = ${imported} AND entry = ${entry} AND sha = ${sha}`);
 /** The entry of a number that stands: the first read with a text that was verified. */
-const standingOf = (state: ImportState, imported: string, entry: number): Row | null =>
+const standingOf = (state: ArrivalsState, imported: string, entry: number): Row | null =>
   state.row(
     sql`SELECT * FROM ${ENTRY} WHERE imported = ${imported} AND entry = ${entry} AND state <> 'refused' ORDER BY n LIMIT 1`,
   );
@@ -139,7 +139,7 @@ const standingOf = (state: ImportState, imported: string, entry: number): Row | 
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 function keepEntry(
-  state: ImportState,
+  state: ArrivalsState,
   tx: Transaction,
   ctx: CallContext,
   { imported }: Imported,
@@ -188,7 +188,7 @@ function keepEntry(
   return isNew;
 }
 /** That an entry takes back one that is not there, was taken back, or is never taken back. */
-function takesBackNothing(state: ImportState, imported: string, said: DocketEntry | null): EntryFault | null {
+function takesBackNothing(state: ArrivalsState, imported: string, said: DocketEntry | null): EntryFault | null {
   if (said === null || said.body.kind !== "take_back") return null;
   const named = standingOf(state, imported, said.body.entry);
   return named === null || named.taken_back !== null || FINAL.includes(String(named.kind))
@@ -344,14 +344,14 @@ export async function readDocket(asking: Asking, of: Imported, publisher: Publis
 }
 /** Whether a docket read to its end lacks an entry that was read of it before. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-function lacksOne(state: ImportState, imported: string, listed: readonly PublishedEntry[]): boolean {
+function lacksOne(state: ArrivalsState, imported: string, listed: readonly PublishedEntry[]): boolean {
   const there = new Set(listed.map(({ entry }) => entry));
   return state
     .rows(sql`SELECT DISTINCT entry FROM ${ENTRY} WHERE imported = ${imported}`)
     .some((row) => !there.has(Number(row.entry)));
 }
 /** How many days a docket has gone unread, by which it is asked again less often. */
-const unreadDays = (state: ImportState, docket: Row | null): number =>
+const unreadDays = (state: ArrivalsState, docket: Row | null): number =>
   docket?.unread_since == null
     ? 0
     : Math.floor((state.now() - Date.parse(String(docket.unread_since))) / DOCKET_CADENCE_MS);
@@ -359,10 +359,10 @@ const unreadDays = (state: ImportState, docket: Row | null): number =>
 // ---- as it is told ----
 
 /** The last reading of a docket as it was kept, with when it would be tried next if it is watched. */
-export function lastRead(state: ImportState, imported: string): DocketRead | null {
+export function lastRead(state: ArrivalsState, imported: string): DocketRead | null {
   return jsonOrNull(state.row(sql`SELECT last FROM ${DOCKET} WHERE imported = ${imported}`)?.last);
 }
-export function entryRead(state: ImportState, row: Row): EntrySeen {
+export function entryRead(state: ArrivalsState, row: Row): EntrySeen {
   const base = {
     entry: Number(row.entry),
     date: String(row.day),

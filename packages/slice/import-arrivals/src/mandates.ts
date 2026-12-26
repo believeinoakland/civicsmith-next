@@ -4,7 +4,7 @@ import type { Mandate, MandateReader } from "@civicsmith/intake-fetch";
 import type { ActReader } from "@civicsmith/kernel-provenance";
 import { isPageOf } from "./addresses.ts";
 import { bringingHeld } from "./bringings.ts";
-import type { ImportState } from "./state.ts";
+import type { ArrivalsState } from "./state.ts";
 import { behindOf, watchersOf, watchNamed } from "./watching.ts";
 
 const over = (copy: string, member: Mandate["member"], finishes: boolean): Mandate => ({
@@ -19,7 +19,7 @@ const over = (copy: string, member: Mandate["member"], finishes: boolean): Manda
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 export const mandates =
-  (state: ImportState): MandateReader =>
+  (state: ArrivalsState): MandateReader =>
   (ctx, act) => {
     const bringing = bringingHeld(state, act);
     if (bringing !== null)
@@ -34,6 +34,6 @@ export const mandates =
 
 /** Every member may see what brought a case in, or reads its docket. */
 export const actsSeen =
-  (state: ImportState): ActReader =>
+  (state: ArrivalsState): ActReader =>
   (_ctx, act) =>
     bringingHeld(state, act) !== null || watchNamed(state, act) !== null;

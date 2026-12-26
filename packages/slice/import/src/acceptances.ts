@@ -1,6 +1,6 @@
 // The acceptances of imported findings as they stand: in force, suspended or withdrawn; what is raised on one; and what
 // they are to the packages above and below, which rest questions, cases and actions on them.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CreditLevel } from "@civicsmith/slice-basis";
@@ -10,12 +10,13 @@ import type * as C from "../contract.ts";
 import { editionAddress } from "./addresses.ts";
 import { Eyes, flagsNow } from "./flags.ts";
 import { type Edition, editionOf, findingHeld, gapsHeld, isCaveat, raisedSince, saysOf } from "./held.ts";
-import { accept, refuse } from "./outcome.ts";
-import { ImportState, runIn } from "./state.ts";
-import { ACCEPTED, KEPT, STATED } from "./tables.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { batches, orderAfter, positionAt } from "./positions.ts";
+import { ImportState, runIn, withinOf } from "./state.ts";
+import { ACCEPTED, DONE, KEPT, STATED } from "./tables.ts";
 import { ofEdition, tell } from "./telling.ts";
 import { wordsOfAct } from "./texts.ts";
-import { json, textOrNull } from "./values.ts";
+import { json, limitOf, textOrNull } from "./values.ts";
 
 /** The last acceptance of a finding, whatever became of it. */
 export const lastAccepted = (state: ImportState, edition: string, finding: string): Row | null =>
@@ -28,6 +29,55 @@ export const acceptedBy = (rows: readonly Row[]): readonly Actor[] => [
   ...new Set(rows.map((row) => String(row.by_actor) as Actor)),
 ];
 export const isAccepted = (row: Row | null): boolean => row !== null && row.withdrawn === null;
+
+/** What stands raised on the acceptances of an edition, `null` for nothing. */
+// canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
+function raisedOn(state: ImportState, edition: Edition): C.AcceptancesRaised | null {
+  const rows = standingAccepted(state, edition.id);
+  const suspended = rows.filter((one) => one.suspended !== null);
+  const moves = new Map(
+    rows.flatMap((one) => raisedSince(state, edition, Number(one.settled))).map(({ number, move }) => [number, move]),
+  );
+  const unstated = rows.filter((one) => one.suspended === null && unstatedOf(state, one).length > 0);
+  if (suspended.length === 0 && moves.size === 0 && unstated.length === 0) return null;
+  const numbers = [...moves.keys()].sort((a, b) => a - b);
+  const sinces = [
+    ...suspended.map((one) => String(one.suspended)),
+    ...[...moves.values()].map(({ seenAt }) => seenAt as string),
+    ...unstated.map((one) => unstatedSince(state, one)),
+  ].sort();
+  return {
+    edition,
+    accepted: rows.length,
+    suspended: suspended.length,
+    moves: numbers.map((number) => moves.get(number) as C.PublisherMove),
+    unstated: unstated.length > 0,
+    acceptedBy: acceptedBy(rows),
+    since: sinces[0] as Instant,
+    mark: sha256(`${numbers.at(-1) ?? 0} ${sinces.at(-1)} ${suspended.length > 0}`).slice(0, 16),
+  };
+}
+export const acceptancesRaised: typeof C.acceptancesRaised = (hold, after, limit) => {
+  const state = withinOf(hold);
+  const from = must(orderAfter(state, "raised", after, 0), "a position of what is raised");
+  const most = limitOf(limit);
+  const rows = batches(from, (last) =>
+    state.rows(
+      sql`SELECT n, edition FROM ${DONE} WHERE n > ${last} AND did = 'brought_in' AND edition IN (SELECT edition FROM ${ACCEPTED} WHERE withdrawn IS NULL) ORDER BY n LIMIT 100`,
+    ),
+  );
+  const items: C.AcceptancesRaised[] = [];
+  let last = 0;
+  for (const row of rows) {
+    const edition = editionOf(state, String(row.edition));
+    const raised = edition === null ? null : raisedOn(state, edition);
+    if (raised === null) continue;
+    if (items.length === most) return { items, next: positionAt(state, "raised", last) };
+    items.push(raised);
+    last = Number(row.n);
+  }
+  return { items, next: null };
+};
 
 /** The gaps of what a row accepted that no act on it stated. */
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate

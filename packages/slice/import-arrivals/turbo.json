@@ -1,0 +1,58 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/clock/src/**",
+        "$TURBO_ROOT$/tools/world-acquisition/src/**",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
+        "$TURBO_ROOT$/tools/world-imported/src/**",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-questions/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
+        "$TURBO_ROOT$/tools/world-standing-acts/src/**",
+        "!test/**/{bringing,files}.{test,cases}.ts"
+      ]
+    },
+    "test:bringing": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/clock/src/**",
+        "$TURBO_ROOT$/tools/world-acquisition/src/**",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
+        "$TURBO_ROOT$/tools/world-imported/src/**",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-questions/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
+        "$TURBO_ROOT$/tools/world-standing-acts/src/**",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{declared,enduring,expunging,files,import-arrivals,shapes}.{test,cases}.ts"
+      ]
+    },
+    "test:files": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/clock/src/**",
+        "$TURBO_ROOT$/tools/world-acquisition/src/**",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
+        "$TURBO_ROOT$/tools/world-imported/src/**",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-questions/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
+        "$TURBO_ROOT$/tools/world-standing-acts/src/**",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{bringing,declared,enduring,expunging,import-arrivals,shapes}.{test,cases}.ts"
+      ]
+    }
+  }
+}

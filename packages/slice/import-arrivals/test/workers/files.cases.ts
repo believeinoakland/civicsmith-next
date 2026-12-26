@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { limitToProjects } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import * as I from "@civicsmith/slice-import";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {
@@ -31,8 +32,8 @@ import {
 
 const why = (given: C.Bringing): string => (given.state === "failed" ? given.why : given.state);
 const lease = pathOf({ is: "original", material: LEASE });
-const missing = (at: C.ImportedRef): C.BringingFor => ({ for: "missing", at });
-const marks = async (w: World, at: C.ImportedRef) =>
+const missing = (at: I.ImportedRef): C.BringingFor => ({ for: "missing", at });
+const marks = async (w: World, at: I.ImportedRef) =>
   Object.fromEntries((await w.findings(at)).map(({ ref, mark }) => [ref.finding, mark]));
 
 export const Cases = casesObject({
@@ -110,7 +111,7 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const what = { for: "edition", into: "beside", again: false } as const;
     const { bringing } = await w.done("ann", C.openBringing, { what, publisher: null });
-    for (let i = 0; i < C.IMPORT_LIMITS.files; i += 1)
+    for (let i = 0; i < I.IMPORT_LIMITS.files; i += 1)
       await w.done("ann", C.addFile, { bringing, name: null, bytes: 1 });
     assert.equal(await w.refused("ann", C.addFile, { bringing, name: null, bytes: 1 }), "files_over_limit");
     await w.pass(6 * DAY);

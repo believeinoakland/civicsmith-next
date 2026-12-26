@@ -19,7 +19,7 @@ import { pageAddress } from "./addresses.ts";
 import { joined } from "./bytes.ts";
 import { ANSWER_MS } from "./limits.ts";
 import { textOf } from "./platform.ts";
-import type { ImportState } from "./state.ts";
+import type { ArrivalsState } from "./state.ts";
 import { isObject, msOf } from "./values.ts";
 
 /** Nothing came: for good, with the refusal's code; or for now, with what it waits for and until when, a wait on a
@@ -44,7 +44,7 @@ export class BrokenOff extends Error {
 
 /** What a refusal means for the work that asked. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-export function meaningOf(state: ImportState, refusal: FetchRefusal): Nothing {
+export function meaningOf(state: ArrivalsState, refusal: FetchRefusal): Nothing {
   const { code: why } = refusal;
   const never = { why, waits: null, notThere: false };
   const again = (what: BringingWaits["why"], until: Instant | null, counts = false): Nothing => ({
@@ -73,7 +73,7 @@ export function meaningOf(state: ImportState, refusal: FetchRefusal): Nothing {
 }
 
 /** The bytes of an answer as they arrive. */
-export async function* arriving(state: ImportState, { body }: Served): AsyncGenerator<Uint8Array> {
+export async function* arriving(state: ArrivalsState, { body }: Served): AsyncGenerator<Uint8Array> {
   let isDone = false;
   try {
     for (;;) {
@@ -100,7 +100,7 @@ export async function* arriving(state: ImportState, { body }: Served): AsyncGene
 }
 
 export type Asking = {
-  readonly state: ImportState;
+  readonly state: ArrivalsState;
   readonly ctx: CallContext;
   /** The bringing in or the watch that directs it. */
   readonly act: Id<string>;
@@ -120,7 +120,8 @@ export async function ask(
     { routes: "publisher", mostBytes, answerWithinMs: ANSWER_MS, unlessChanged: null, from },
   );
   if (!answer.ok) return { nothing: meaningOf(state, answer) };
-  if (answer.value.answer === "unchanged") throw new TypeError("import: a source said unchanged of what was not held");
+  if (answer.value.answer === "unchanged")
+    throw new TypeError("import-arrivals: a source said unchanged of what was not held");
   return { came: answer.value };
 }
 
@@ -168,7 +169,7 @@ function isPageText(text: string): boolean {
 }
 
 /** When something that waits is next tried: when it says, or after a wait that doubles with each try. */
-export const nextTry = (state: ImportState, until: Instant | null, tries: number, first: number): Instant => {
+export const nextTry = (state: ArrivalsState, until: Instant | null, tries: number, first: number): Instant => {
   const later = state.now() + first * 2 ** Math.min(tries, 6);
   return until !== null && msOf(until) > state.now() ? until : instantAt(later, "millisecond");
 };

@@ -8,7 +8,7 @@ import { type OpenCaseFile, type OpenRefused, openCaseFile } from "@civicsmith/t
 import { joined, type ReadRange } from "./bytes.ts";
 import { piecedFile, storedFile, type Trouble } from "./files.ts";
 import { textOf } from "./platform.ts";
-import type { ImportState } from "./state.ts";
+import type { ArrivalsState } from "./state.ts";
 import { GIVEN } from "./tables.ts";
 import { bit, numberOrNull, textOrNull } from "./values.ts";
 
@@ -16,7 +16,7 @@ export const DOCUMENT_PATH = caseFilePath({ is: "case_document" });
 /** The most bytes a manifest may have, which its reader holds to the format's own bound. */
 export const MANIFEST_MOST = 16 * 1024 * 1024;
 /** A manifest put for a bringing in, `null` where it is held no longer. */
-export async function manifestOf(state: ImportState, sha: Sha256Hex): Promise<Manifest | null> {
+export async function manifestOf(state: ArrivalsState, sha: Sha256Hex): Promise<Manifest | null> {
   const text = textOf(await storedFile(state, sha)(0, MANIFEST_MOST));
   const read = text === null ? null : readManifest(text);
   return read?.ok === true ? read.value : null;
@@ -38,7 +38,7 @@ export type GivenFile = {
   readonly isLooked: boolean;
   readonly read: ReadRange;
 };
-export const givenFiles = (state: ImportState, bringing: string, trouble: Trouble): readonly GivenFile[] =>
+export const givenFiles = (state: ArrivalsState, bringing: string, trouble: Trouble): readonly GivenFile[] =>
   state
     .rows(
       sql`SELECT * FROM ${GIVEN} WHERE bringing = ${bringing} AND state = 'whole' AND sha IS NOT NULL ORDER BY file`,

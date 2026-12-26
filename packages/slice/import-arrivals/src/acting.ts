@@ -12,9 +12,10 @@ import { readForUse } from "@civicsmith/intake-file-safety";
 import { heldDocuments } from "@civicsmith/intake-review";
 import { type Id, type Instant, type Refused, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { heldAndVisible } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
+import { noteAct } from "@civicsmith/slice-import";
+import type * as K from "@civicsmith/slice-import-keeping";
 import {
   addToEdition,
   armImportsHeld,
@@ -36,9 +37,9 @@ import {
   goOn,
   type Held,
   heldRead,
-  isChecking,
+  isAwaited,
   type Step,
-  standsAt,
+  standsNow,
   type What,
 } from "./bringings.ts";
 import { FilesDown, keepPut, letGo, one, putStream } from "./files.ts";
@@ -47,13 +48,12 @@ import { BRINGING_ID } from "./ids.ts";
 import { DAY_MS, ENDED_SHOWN_MS } from "./limits.ts";
 import { type Answer, accept, type Judged, must, refuse, refuseTelling } from "./outcome.ts";
 import { batches, orderAfter, pageOf } from "./positions.ts";
-import { actRefused, type ImportState, runIn } from "./state.ts";
+import { type ArrivalsState, actRefused, runIn } from "./state.ts";
 import { BRINGING, GIVEN, GIVEN_PIECE } from "./tables.ts";
-import { keepDone, ofEdition } from "./telling.ts";
 import { limitOf, written } from "./values.ts";
 
 /** Has what is owed after an act here begin at once, here and by what holds the editions. */
-export async function armBoth(state: ImportState): Promise<Instant | null> {
+export async function armBoth(state: ArrivalsState): Promise<Instant | null> {
   const [ours, theirs] = [await arm(state.given.scheduler), await armImportsHeld(state.given.writing)];
   return ours === null || (theirs !== null && Date.parse(theirs) < Date.parse(ours)) ? theirs : ours;
 }
@@ -62,9 +62,9 @@ const WAIT_MS = IMPORT_LIMITS.waitDays * DAY_MS;
 type Barred = "not_a_session" | "capability_missing";
 type OwnBarred = Barred | C.BringingUnknown | C.BringingStanding;
 
-const shownNow = (state: ImportState, id: string): C.Bringing => {
+const shownNow = (state: ArrivalsState, id: string): C.Bringing => {
   const held = bringingHeld(state, id);
-  if (held === null) throw new TypeError("import: a bringing in just written is not held");
+  if (held === null) throw new TypeError("import-arrivals: a bringing in just written is not held");
   return bringingShown(state, held, WAIT_MS);
 };
 
@@ -73,18 +73,18 @@ type Begun = {
   readonly state: "taking_files" | "coming" | "done";
   readonly step: Step;
   readonly isListed?: boolean;
-  readonly into?: C.BringInto;
+  readonly into?: K.BringInto;
   readonly again?: boolean;
   readonly edition?: Edition | null;
   readonly address?: string | null;
   readonly asked?: { readonly case: Id<"CASE">; readonly edition: number | null } | null;
   readonly publisher?: string | null;
 };
-const newBringing = (state: ImportState, tx: Transaction): C.BringingId =>
+const newBringing = (state: ArrivalsState, tx: Transaction): C.BringingId =>
   must(allocateId(tx, BRINGING_ID, Number(state.instant().slice(0, 4)), null), "a bringing in's id");
 /** Writes a new bringing in, done for the caller. */
 function begin(
-  state: ImportState,
+  state: ArrivalsState,
   tx: Transaction,
   ctx: CallContext,
   given: Begun,
@@ -112,7 +112,7 @@ function endAt(tx: Transaction, id: string, edition: Edition, how: "already" | "
 
 /** The edition an address names by its number, where it is held with every file from that same copy. */
 function heldFrom(
-  state: ImportState,
+  state: ArrivalsState,
   copy: string,
   asked: { readonly case: Id<"CASE">; readonly edition: number | null },
 ): Edition | null {
@@ -140,15 +140,15 @@ const notFetched = <K extends string>(refusal: Refused<K, object>): Refused<K, O
 // canon:z07vta — The member finds the case and imports it into its own read-only project
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 export async function importRun(
-  state: ImportState,
+  state: ArrivalsState,
   ctx: CallContext,
   args: {
     readonly address: string;
     readonly edition: number | null;
-    readonly into: C.BringInto;
+    readonly into: K.BringInto;
     readonly again: boolean;
   },
-): Answer<C.Bringing, Barred | AddressCode | C.NoCaseThere | C.ImportUnknown | FetchRefusal["code"]> {
+): Answer<C.Bringing, Barred | AddressCode | C.NoCaseThere | K.ImportUnknown | FetchRefusal["code"]> {
   const barred = actRefused(state, ctx);
   if (barred !== null) return refuse(barred);
   const { into, again } = args;
@@ -192,10 +192,10 @@ export async function importRun(
 // ---- from files ----
 
 export async function openRun(
-  state: ImportState,
+  state: ArrivalsState,
   ctx: CallContext,
   args: { readonly what: C.BringingFor; readonly publisher: string | null },
-): Answer<C.Bringing, Barred | AddressCode | C.EditionRefused> {
+): Answer<C.Bringing, Barred | AddressCode | K.EditionRefused> {
   const { what } = args;
   const barred = actRefused(state, ctx);
   if (barred !== null) return refuse(barred);
@@ -221,27 +221,27 @@ export async function openRun(
 }
 
 /** That a bringing in is not where an act fits, and where it is. */
-const standingAt = (state: ImportState, held: Held): Refused<C.BringingStanding, OffendingItems> =>
+const standingAt = (state: ArrivalsState, held: Held): Refused<C.BringingStanding, OffendingItems> =>
   refuseTelling("bringing_standing", {}, { state: bringingShown(state, held, WAIT_MS).state });
 /** A bringing in of the caller's own that takes files, or why it does not. */
-function ownTaking(state: ImportState, ctx: CallContext, id: string): Judged<Held, OwnBarred> {
+function ownTaking(state: ArrivalsState, ctx: CallContext, id: string): Judged<Held, OwnBarred> {
   const barred = actRefused(state, ctx);
   if (barred !== null) return refuse(barred);
   const held = bringingHeld(state, id);
   if (held === null || !held.isListed || held.member !== ctx.caller) return refuse("bringing_unknown");
   return held.state === "taking_files" ? accept(held) : standingAt(state, held);
 }
-const touch = (state: ImportState, tx: Transaction, id: string): void => {
+const touch = (state: ArrivalsState, tx: Transaction, id: string): void => {
   const now = state.now();
   runIn(tx, sql`UPDATE ${BRINGING} SET touched = ${now}, due = ${now + WAIT_MS} WHERE bringing = ${id}`);
 };
 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 export async function addFileRun(
-  state: ImportState,
+  state: ArrivalsState,
   ctx: CallContext,
   args: { readonly bringing: string; readonly name: string | null; readonly bytes: number },
-): Answer<C.FileGiven, OwnBarred | C.FileOverLimit | C.FilesOverLimit> {
+): Answer<C.FileGiven, OwnBarred | K.FileOverLimit | C.FilesOverLimit> {
   return state.transact(ctx, (tx): Awaited<ReturnType<typeof addFileRun>> => {
     const own = ownTaking(state, ctx, args.bringing);
     if (!own.ok) return own;
@@ -272,7 +272,7 @@ const notNext = (given: C.FileGiven): Refused<C.PieceMalformed, OffendingItems> 
 };
 
 export async function putPieceRun(
-  state: ImportState,
+  state: ArrivalsState,
   ctx: CallContext,
   args: { readonly bringing: string; readonly file: number; readonly index: number; readonly bytes: Uint8Array },
 ): Answer<C.FileGiven, OwnBarred | C.PieceMalformed | "files_unavailable"> {
@@ -326,7 +326,7 @@ export async function putPieceRun(
 }
 
 export async function finishRun(
-  state: ImportState,
+  state: ArrivalsState,
   ctx: CallContext,
   args: { readonly bringing: string },
 ): Answer<C.Bringing, OwnBarred | C.FilesIncomplete> {
@@ -349,26 +349,22 @@ export async function finishRun(
 
 // ---- a document the team holds ----
 
-/** The digest of a document everybody on the team may use: held, limited to no project and released. */
+/** The digest of a document that everybody on the team may see. Whether it is released is told as it is read. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
-// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-function teamsFile(state: ImportState, ctx: CallContext, document: string): Sha256Hex | null {
-  const { record, reviewing } = state.given;
-  const [held = null] = heldDocuments(reviewing, ctx, [document as Id<string>]);
-  if (held === null || held.limitedTo !== null) return null;
-  const row = heldAndVisible(record, ctx, document as Id<string>);
-  return row.ok && row.value.held === "bundle" && row.value.inUse ? held.capture : null;
+function teamsFile(state: ArrivalsState, ctx: CallContext, document: string): Sha256Hex | null {
+  const [held = null] = heldDocuments(state.given.reviewing, ctx, [document as Id<string>]);
+  return held === null || held.limitedTo !== null ? null : held.capture;
 }
 /** What an edition lacks that a digest is of: a file it lists, or the original of what it does not carry. */
-const wantedFor = (state: ImportState, edition: Edition, sha: string): readonly FileWanted[] =>
+const wantedFor = (state: ArrivalsState, edition: Edition, sha: string): readonly FileWanted[] =>
   [...wantedFiles(state.given.held, edition.id)].filter(({ sha256: its }) => its === sha);
 
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 export async function completeRun(
-  state: ImportState,
+  state: ArrivalsState,
   ctx: CallContext,
-  args: { readonly at: C.ImportedAsked; readonly document: string },
-): Answer<C.Bringing, Barred | C.EditionRefused | C.DocumentNotWanted | "files_unavailable"> {
+  args: { readonly at: K.ImportedAsked; readonly document: string },
+): Answer<C.Bringing, Barred | K.EditionRefused | C.DocumentNotWanted | "files_unavailable"> {
   const document = args.document as InformationId;
   const barred = actRefused(state, ctx);
   if (barred !== null) return refuse(barred);
@@ -381,14 +377,15 @@ export async function completeRun(
   try {
     put = await putStream(state, act, sha, readingOf(state, ctx, document));
   } catch (error) {
-    if (!(error instanceof FilesDown)) throw error;
-    put = { put: "files_unavailable" };
+    if (error instanceof NotReleased) put = { put: "differs" };
+    else if (error instanceof FilesDown) put = { put: "files_unavailable" };
+    else throw error;
   }
   if (put.put !== "held") {
     await armImportsHeld(state.given.writing);
     return refuse(put.put === "differs" ? "document_not_wanted" : put.put);
   }
-  const done = state.transact(ctx, (tx): Judged<true, Barred | C.EditionRefused | C.DocumentNotWanted> => {
+  const done = state.transact(ctx, (tx): Judged<true, Barred | K.EditionRefused | C.DocumentNotWanted> => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
     const now = editionAsked(state, args.at);
@@ -418,7 +415,10 @@ export async function completeRun(
   await armBoth(state);
   return accept(shownNow(state, act));
 }
-async function* readingOf(state: ImportState, ctx: CallContext, document: Id<string>): AsyncGenerator<Uint8Array> {
+/** The document may not be read by the team, or no longer. */
+class NotReleased extends Error {}
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+async function* readingOf(state: ArrivalsState, ctx: CallContext, document: Id<string>): AsyncGenerator<Uint8Array> {
   for (let offset = 0; ; ) {
     const read = await readForUse(state.given.safety, ctx, document, null, {
       offset,
@@ -426,7 +426,7 @@ async function* readingOf(state: ImportState, ctx: CallContext, document: Id<str
     });
     if (!read.ok) {
       if (read.code === "range_malformed" && offset === 0) return;
-      throw new FilesDown();
+      throw read.code === "files_unavailable" || read.code === "range_malformed" ? new FilesDown() : new NotReleased();
     }
     yield read.value.bytes;
     offset += read.value.bytes.length;
@@ -437,10 +437,10 @@ async function* readingOf(state: ImportState, ctx: CallContext, document: Id<str
 // ---- what is under way ----
 
 export async function bringingsRun(
-  state: ImportState,
+  state: ArrivalsState,
   _ctx: CallContext,
   { after, limit }: { readonly after: string | null; readonly limit: number },
-): Answer<C.ImportPage<C.Bringing>, C.PositionMalformed> {
+): Answer<K.ImportPage<C.Bringing>, K.PositionMalformed> {
   const from = orderAfter(state, "bringings", after, Number.MAX_SAFE_INTEGER);
   if (!from.ok) return from;
   const since = state.now() - ENDED_SHOWN_MS;
@@ -459,7 +459,7 @@ export async function bringingsRun(
 
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export async function takeUpRun(
-  state: ImportState,
+  state: ArrivalsState,
   ctx: CallContext,
   args: { readonly bringing: string },
 ): Answer<C.Bringing, OwnBarred> {
@@ -472,7 +472,7 @@ export async function takeUpRun(
     const held = bringingHeld(state, args.bringing);
     if (held === null || !held.isListed) return refuse("bringing_unknown");
     const isWaiting = held.state === "coming" && held.waits !== null;
-    const hasFailed = standsAt(state, held) === "failed" && held.address !== null;
+    const hasFailed = standsNow(state, held).at === "failed" && held.address !== null;
     if (!isWaiting && !hasFailed) return standingAt(state, held);
     runIn(
       tx,
@@ -492,7 +492,7 @@ export async function takeUpRun(
   return accept(shownNow(state, args.bringing));
 }
 export async function stopRun(
-  state: ImportState,
+  state: ArrivalsState,
   ctx: CallContext,
   args: { readonly bringing: string },
 ): Answer<{ readonly stopped: true }, OwnBarred> {
@@ -515,7 +515,7 @@ export async function stopRun(
 /** The address an edition's publisher was asked at before, and who gave it: one a member gave, for the case or for this
  *  edition, before the one the case gives itself, which stays the case's own word however the edition came. */
 // canon:bdshj6 — A package from another team proves integrity, not authorship
-function askedBefore(state: ImportState, edition: Edition): Pick<KeysRead, "address" | "givenBy"> {
+function askedBefore(state: ArrivalsState, edition: Edition): Pick<KeysRead, "address" | "givenBy"> {
   const read = importedOf(state, edition.imported)?.keys ?? null;
   if (read?.givenBy === "member") return read;
   if (edition.from !== null) return { address: edition.from, givenBy: "member" };
@@ -525,10 +525,10 @@ function askedBefore(state: ImportState, edition: Edition): Pick<KeysRead, "addr
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 export async function checkAgainRun(
-  state: ImportState,
+  state: ArrivalsState,
   ctx: CallContext,
-  args: { readonly at: C.ImportedAsked; readonly publisher: string | null },
-): Answer<{ readonly at: C.ImportedRef }, Barred | C.EditionRefused | C.NotYetChecked | AddressCode> {
+  args: { readonly at: K.ImportedAsked; readonly publisher: string | null },
+): Answer<{ readonly at: K.ImportedRef }, Barred | K.EditionRefused | K.NotYetChecked | AddressCode> {
   const barred = actRefused(state, ctx);
   if (barred !== null) return refuse(barred);
   const copy = args.publisher === null ? null : copyOf(args.publisher);
@@ -540,7 +540,7 @@ export async function checkAgainRun(
     if (!asked.ok) return asked;
     if (copy !== null && !copy.ok) return copy;
     const edition = asked.value;
-    if (isChecking(state, edition)) return refuse("not_yet_checked");
+    if (edition.checking || isAwaited(state, edition.id)) return refuse("not_yet_checked");
     const { address, givenBy } = askedBefore(state, edition);
     const id = begin(state, tx, ctx, {
       what: "check",
@@ -551,9 +551,13 @@ export async function checkAgainRun(
       publisher: copy?.value ?? address,
     });
     runIn(tx, sql`UPDATE ${BRINGING} SET given_by = ${copy === null ? givenBy : "member"} WHERE bringing = ${id}`);
-    keepDone(tx, ofEdition(edition), { did: "asked_to_check_again", by: ctx.caller, at: state.instant() });
+    noteAct(state.given.within, tx, edition.imported, {
+      edition: edition.edition,
+      did: "asked_to_check_again",
+      by: ctx.caller,
+    });
     return accept({ at: refOf(edition) });
   });
-  if (done.ok) await arm(state.given.scheduler);
+  if (done.ok) await armBoth(state);
   return done;
 }

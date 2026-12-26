@@ -24,7 +24,7 @@ export async function isEntrySigned(
   key: SshPublicKey,
 ): Promise<boolean> {
   const digest = sha256Hex(of.sha256);
-  if (digest === null) throw new TypeError("import: a digest is not one");
+  if (digest === null) throw new TypeError("import-arrivals: a digest is not one");
   const statement = docketStatement(of.case, of.entry, digest);
   return statement.ok && (await verifySshsig(signature, statement.bytes, NS_DOCKET, [key])).ok;
 }

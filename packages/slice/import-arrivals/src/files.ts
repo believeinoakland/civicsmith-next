@@ -11,7 +11,7 @@ import {
   readCaseFile,
 } from "@civicsmith/slice-import-keeping";
 import { joined, type ReadRange } from "./bytes.ts";
-import type { ImportState } from "./state.ts";
+import type { ArrivalsState } from "./state.ts";
 import { GIVEN_PIECE } from "./tables.ts";
 
 const PART = IMPORT_LIMITS.pieceBytes;
@@ -33,7 +33,7 @@ export class Trouble {
 
 /** Reads a stored file by ranges; one held no longer reads as shorter than it is, and `missed` is told of it. */
 export const storedFile =
-  (state: ImportState, sha: Sha256Hex, trouble: Trouble | null = null, missed: () => void = () => {}): ReadRange =>
+  (state: ArrivalsState, sha: Sha256Hex, trouble: Trouble | null = null, missed: () => void = () => {}): ReadRange =>
   async (offset, length) => {
     const read = await readCaseFile(state.given.writing, sha, offset, length);
     if (read.ok) return read.value;
@@ -46,7 +46,7 @@ export const storedFile =
   };
 /** A file a member sent, read by ranges out of its pieces. */
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
-export function piecedFile(state: ImportState, bringing: string, file: number, trouble: Trouble): ReadRange {
+export function piecedFile(state: ArrivalsState, bringing: string, file: number, trouble: Trouble): ReadRange {
   const missed = (): void => void trouble.gone.add(file);
   const pieces = piecesOf(state, bringing, file).map((sha) => storedFile(state, sha, trouble, missed));
   return async (offset, length) => {
@@ -64,7 +64,7 @@ export function piecedFile(state: ImportState, bringing: string, file: number, t
   };
 }
 /** The digests of the pieces a file was sent in, in order. */
-export const piecesOf = (state: ImportState, bringing: string, file: number): readonly Sha256Hex[] =>
+export const piecesOf = (state: ArrivalsState, bringing: string, file: number): readonly Sha256Hex[] =>
   state
     .rows(sql`SELECT sha FROM ${GIVEN_PIECE} WHERE bringing = ${bringing} AND file = ${file} ORDER BY place`)
     .map((row) => String(row.sha) as Sha256Hex);
@@ -78,7 +78,7 @@ export async function* streamed(read: ReadRange, bytes: number): AsyncGenerator<
   }
 }
 /** A stored file whole, `null` where it is held no longer. */
-export async function wholeFile(state: ImportState, sha: Sha256Hex, bytes: number): Promise<Uint8Array | null> {
+export async function wholeFile(state: ArrivalsState, sha: Sha256Hex, bytes: number): Promise<Uint8Array | null> {
   let isGone = false;
   const parts: Uint8Array[] = [];
   const read = storedFile(state, sha, null, () => {
@@ -101,7 +101,7 @@ export type Put = FilePut | { readonly put: "files_unavailable" };
 type Resuming = { readonly from: FileUpload | null; readonly keep: (upload: FileUpload) => void };
 /** Puts a file for an act under the digest its bytes are said to have. */
 export async function putStream(
-  state: ImportState,
+  state: ArrivalsState,
   act: Id<string>,
   sha: Sha256Hex,
   chunks: AsyncIterable<Uint8Array>,
@@ -117,10 +117,10 @@ export async function* one(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
 type ToKeep = Parameters<typeof keepCaseFiles>[3] extends Iterable<infer F> ? F : never;
 /** Keeps files put for an act until it lets them go, answering whether each is kept: one that holds what was expunged
  *  since it was put is not. */
-export const keepPut = (state: ImportState, tx: Transaction, act: Id<string>, files: Iterable<ToKeep>): boolean =>
+export const keepPut = (state: ArrivalsState, tx: Transaction, act: Id<string>, files: Iterable<ToKeep>): boolean =>
   keepCaseFiles(state.given.writing, tx, act, files).length === 0;
 export const letGo = (
-  state: ImportState,
+  state: ArrivalsState,
   tx: Transaction,
   act: Id<string>,
   digests: Iterable<Sha256Hex> | "all",

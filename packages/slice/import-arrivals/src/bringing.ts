@@ -12,6 +12,7 @@ import {
   readManifest,
   writeManifest,
 } from "@civicsmith/slice-case-judging";
+import type { NotCome } from "@civicsmith/slice-import-keeping";
 import {
   addToEdition,
   armImportsHeld,
@@ -32,10 +33,21 @@ import {
 } from "@civicsmith/slice-import-keeping";
 import type { PulledPage } from "@civicsmith/slice-public-read";
 import type { OpenCaseFile, OpenRefused } from "@civicsmith/tool-case-checker";
-import type { BringingFailure, BringingWaits, NotCome } from "../contract.ts";
+import type { BringingFailure, BringingWaits } from "../contract.ts";
 import { copyOf, fileAddress } from "./addresses.ts";
 import { type Asking, arriving, ask, askPage, BrokenOff, type Nothing, nextTry } from "./asking.ts";
-import { bringingHeld, dropBrought, fail, goOn, type Held, heldRead, type PageFacts, type Step } from "./bringings.ts";
+import {
+  bringingHeld,
+  dropBrought,
+  fail,
+  goOn,
+  type Held,
+  heldRead,
+  isAnyChecked,
+  keepChecked,
+  type PageFacts,
+  type Step,
+} from "./bringings.ts";
 import { joined } from "./bytes.ts";
 import {
   digestOf,
@@ -66,8 +78,8 @@ import {
   openGiven,
 } from "./opening.ts";
 import { textOf, utf8 } from "./platform.ts";
-import { type ImportState, runIn } from "./state.ts";
-import { BRINGING, COMING, DONE, GIVEN, GIVEN_PIECE, GONE_ENTRY } from "./tables.ts";
+import { type ArrivalsState, runIn } from "./state.ts";
+import { BRINGING, COMING, GIVEN, GIVEN_PIECE, GONE_ENTRY, GONE_SAID } from "./tables.ts";
 import { json, textOrNull, written } from "./values.ts";
 
 /** Why a file is not here that nothing a member sent held, and one that was expunged from here. */
@@ -76,7 +88,7 @@ const REMOVED = written({ why: "removed_here" });
 const SIGNATURE_PATH = caseFilePath({ is: "case_signature" });
 
 type At = {
-  readonly state: ImportState;
+  readonly state: ArrivalsState;
   readonly ctx: CallContext;
   readonly held: Held;
   /** When this run ends. */
@@ -127,7 +139,8 @@ function without(at: At, nothing: Nothing, givingUp: () => void): void {
 async function takePage(at: At): Promise<void> {
   const { state, held } = at;
   const { address, askedCase, askedEdition } = held;
-  if (address === null || askedCase === null) throw new TypeError("import: a case's page is asked with no address");
+  if (address === null || askedCase === null)
+    throw new TypeError("import-arrivals: a case's page is asked with no address");
   const copy = copyOf(address);
   if (!copy.ok) return failed(at, "not_a_public_page");
   const target = { at: "case", case: askedCase, edition: askedEdition } as const;
@@ -191,7 +204,7 @@ async function takePage(at: At): Promise<void> {
  *  says is not kept with what is being brought in, since it may give them again. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function hasExpungedWords(
-  state: ImportState,
+  state: ArrivalsState,
   { forEdition }: Held,
   its: { readonly team: string | null; readonly case: string | null },
 ): boolean {
@@ -206,7 +219,7 @@ function hasExpungedWords(
             .map((one) => one.imported);
   return imported.some((one) =>
     state.has(
-      sql`SELECT 1 AS gone FROM ${GONE_ENTRY} WHERE imported = ${one} UNION ALL SELECT 1 FROM ${DONE} WHERE imported = ${one} AND edition IS NULL AND did = 'expunged' LIMIT 1`,
+      sql`SELECT 1 AS gone FROM ${GONE_ENTRY} WHERE imported = ${one} UNION ALL SELECT 1 FROM ${GONE_SAID} WHERE imported = ${one} LIMIT 1`,
     ),
   );
 }
@@ -310,7 +323,7 @@ async function takeManifest(at: At): Promise<void> {
   const { state, held } = at;
   const { publisher, manifest: sha, page } = held;
   if (publisher === null || sha === null || page === null)
-    throw new TypeError("import: a manifest is asked for before the case's page");
+    throw new TypeError("import-arrivals: a manifest is asked for before the case's page");
   const came = await ask(askingOf(at), fileAddress(publisher, sha), MANIFEST_MOST);
   const refused = (nothing: Nothing) => without(at, nothing, () => failed(at, nothing.why));
   if ("nothing" in came) return refused(came.nothing);
@@ -368,7 +381,7 @@ const comingOf = ({ manifest, sha }: Listing, read: EditionComing["read"] = null
   return { team, case: ofCase, edition, document, manifest: sha, read };
 };
 /** The edition held that a bringing in adds files to, where it is of one: the one named, or the one it brings again. */
-function addedTo(state: ImportState, held: Held, listing: Listing | null): Edition | null {
+function addedTo(state: ArrivalsState, held: Held, listing: Listing | null): Edition | null {
   if (held.forEdition !== null) return editionOf(state, held.forEdition);
   if (listing === null) return null;
   const placed = placeOfEdition(state.given.held, comingOf(listing), held.into, held.again);
@@ -383,7 +396,7 @@ function addedTo(state: ImportState, held: Held, listing: Listing | null): Editi
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 function listFiles(
-  state: ImportState,
+  state: ArrivalsState,
   tx: Transaction,
   held: Held,
   listing: Listing | null,
@@ -391,7 +404,7 @@ function listFiles(
 ): void {
   const edition = addedTo(state, held, listing);
   const of = edition?.id ?? listing?.manifest;
-  if (of === undefined) throw new TypeError("import: files are listed of no case");
+  if (of === undefined) throw new TypeError("import-arrivals: files are listed of no case");
   const isGiven = held.forEdition !== null;
   const causeOf = ({ path, bytes: size, expunged }: FileWanted): string | null => {
     if (expunged && !isGiven) return REMOVED;
@@ -491,7 +504,7 @@ function leftOut(at: At, gone: ReadonlySet<number>): boolean {
   if (gone.size > 0) settle(at, (tx) => leaveOut(state, tx, held, gone));
   return gone.size > 0;
 }
-function leaveOut(state: ImportState, tx: Transaction, { id }: Held, files: Iterable<number>): void {
+function leaveOut(state: ArrivalsState, tx: Transaction, { id }: Held, files: Iterable<number>): void {
   for (const file of files)
     runIn(tx, sql`UPDATE ${GIVEN} SET state = 'never' WHERE bringing = ${id} AND file = ${file}`);
 }
@@ -511,7 +524,7 @@ async function takeDigests(at: At): Promise<void> {
 }
 
 /** The signed text of the case that a bringing in has already, or that the edition it is for holds. */
-async function textHeld(state: ImportState, held: Held): Promise<GivenHeld | null> {
+async function textHeld(state: ArrivalsState, held: Held): Promise<GivenHeld | null> {
   const row = state.row(
     sql`SELECT held AS sha, held_bytes AS bytes FROM ${COMING} WHERE bringing = ${held.id} AND path = ${DOCUMENT_PATH} AND held IS NOT NULL`,
   );
@@ -708,10 +721,10 @@ const wantedAt = (row: Row): Manifest["files"][number] => ({
 /** Whether the document of any of these files was expunged by now, as it may have been since they were listed; never for
  *  a member who gives files for an edition that lacks them. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-const isExpunged = (state: ImportState, { forEdition }: Held, files: Manifest["files"]): boolean =>
+const isExpunged = (state: ArrivalsState, { forEdition }: Held, files: Manifest["files"]): boolean =>
   forEdition === null && [...wantedFiles(state.given.held, { files })].some(({ expunged }) => expunged);
 /** Lets a file go that was put and is not taken, unless this bringing in has the same bytes for something else. */
-function letGoUnnamed(state: ImportState, tx: Transaction, { id, manifest }: Held, sha: Sha256Hex): void {
+function letGoUnnamed(state: ArrivalsState, tx: Transaction, { id, manifest }: Held, sha: Sha256Hex): void {
   const isNamed =
     manifest === sha ||
     state.has(
@@ -721,7 +734,7 @@ function letGoUnnamed(state: ImportState, tx: Transaction, { id, manifest }: Hel
 }
 
 /** The case the files given hold, or `null` where they hold none of this edition. */
-async function caseIn(state: ImportState, held: Held, files: readonly GivenFile[], trouble: Trouble) {
+async function caseIn(state: ArrivalsState, held: Held, files: readonly GivenFile[], trouble: Trouble) {
   const wanted = held.manifest ?? editionOf(state, held.forEdition ?? "")?.manifest;
   const opened = await openGiven(files, await textHeld(state, held), trouble);
   return opened.ok && opened.value.manifestSha256 === wanted ? opened : null;
@@ -842,7 +855,7 @@ async function servedAgain(at: At, publisher: string, sha: Sha256Hex, bytes: num
 
 // ---- keeping what came ----
 
-async function textAt(state: ImportState, held: Held, path: string): Promise<string | null> {
+async function textAt(state: ArrivalsState, held: Held, path: string): Promise<string | null> {
   const row = state.row(
     sql`SELECT held, held_bytes FROM ${COMING} WHERE bringing = ${held.id} AND path = ${path} AND held IS NOT NULL`,
   );
@@ -863,7 +876,7 @@ function notReadable(
 }
 
 /** What came of the case's files, each by its path. */
-const comeOf = (state: ImportState, { id, member }: Held): readonly FileCome[] =>
+const comeOf = (state: ArrivalsState, { id, member }: Held): readonly FileCome[] =>
   state.rows(sql`SELECT * FROM ${COMING} WHERE bringing = ${id} ORDER BY n`).map((row) => ({
     path: String(row.path),
     is: row.held === null ? { cause: json(row.cause ?? NOT_SENT) } : { held: String(row.held) as Sha256Hex },
@@ -1019,16 +1032,16 @@ const STEPS: Readonly<Record<Step, (at: At) => Promise<void> | void>> = {
 /** The bringing in to go on with: of those due, the one that has waited longest. One whose member was gone and is back
  *  is due at once. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
-function dueNext(state: ImportState): Held | null {
+function dueNext(state: ArrivalsState): Held | null {
   const rows = state.rows(sql`SELECT * FROM ${BRINGING} WHERE state = 'coming' ORDER BY due, n LIMIT 50`).map(heldRead);
   const now = state.now();
   return rows.find((held) => (held.due ?? 0) <= now || isBack(state, held)) ?? null;
 }
-const isBack = (state: ImportState, { waits, member }: Held): boolean =>
+const isBack = (state: ArrivalsState, { waits, member }: Held): boolean =>
   waits?.why === "member_gone" && state.given.activeMember(member);
 
 /** Ends the bringings in whose files never came. */
-function endUnsent(state: ImportState, ctx: CallContext): boolean {
+function endUnsent(state: ArrivalsState, ctx: CallContext): boolean {
   const row = state.row(
     sql`SELECT bringing FROM ${BRINGING} WHERE state = 'taking_files' AND due <= ${state.now()} ORDER BY due LIMIT 1`,
   );
@@ -1039,10 +1052,11 @@ function endUnsent(state: ImportState, ctx: CallContext): boolean {
 
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
-export async function bringOn(state: ImportState, ctx: CallContext): Promise<{ readonly endedRows: boolean }> {
+export async function bringOn(state: ArrivalsState, ctx: CallContext): Promise<{ readonly endedRows: boolean }> {
   const until = state.now() + RUN_MS;
   let pieces = 0;
   while (endUnsent(state, ctx)) pieces += 1;
+  if (isAnyChecked(state)) state.write(ctx, (tx) => keepChecked(state, tx));
   for (let i = 0; i < RUN_PIECES && state.now() < until; i += 1) {
     const due = dueNext(state);
     if (due === null) break;
@@ -1066,9 +1080,11 @@ export async function bringOn(state: ImportState, ctx: CallContext): Promise<{ r
   if (pieces > 0) await armImportsHeld(state.given.writing);
   return { endedRows: pieces > 0 };
 }
-/** When there is next something to bring in: now for one that goes on or whose member is back. */
+/** When there is next something to bring in: now for one that goes on or whose member is back, and for one whose check
+ *  has ended, which is kept then. */
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-export function bringDue(state: ImportState): Instant | null {
+export function bringDue(state: ArrivalsState): Instant | null {
+  if (isAnyChecked(state)) return state.instant();
   const rows = state
     .rows(
       sql`SELECT * FROM ${BRINGING} WHERE state IN ('coming', 'taking_files') AND due IS NOT NULL ORDER BY due LIMIT 50`,

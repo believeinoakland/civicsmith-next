@@ -5,6 +5,8 @@ import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, allocateId, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { noteAct } from "@civicsmith/slice-import";
+import type * as K from "@civicsmith/slice-import-keeping";
 import { armImportsHeld } from "@civicsmith/slice-import-keeping";
 import { fetchingPause, type PauseNow } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
@@ -15,9 +17,8 @@ import { DOCKET_WATCH_ID } from "./ids.ts";
 import { RETRY_MS, RUN_MS } from "./limits.ts";
 import { type Answer, accept, must, refuse } from "./outcome.ts";
 import { batches, orderAfter, pageOf } from "./positions.ts";
-import { actRefused, type ImportState, isSession, runIn } from "./state.ts";
+import { type ArrivalsState, actRefused, isSession, runIn } from "./state.ts";
 import { DOCKET, ENTRY, WATCH, WATCHER } from "./tables.ts";
-import { keepDone } from "./telling.ts";
 import { limitOf } from "./values.ts";
 
 export type Watch = { readonly id: C.DocketWatchId; readonly imported: string } & Publisher;
@@ -29,42 +30,45 @@ const watchRead = (row: Row): Watch => ({
   address: String(row.address),
   givenBy: String(row.given_by) as Publisher["givenBy"],
 });
-export function watchOf(state: ImportState, imported: string): Watch | null {
+export function watchOf(state: ArrivalsState, imported: string): Watch | null {
   const row = state.row(sql`SELECT * FROM ${WATCH} WHERE imported = ${imported}`);
   return row === null ? null : watchRead(row);
 }
-export function watchNamed(state: ImportState, id: string): Watch | null {
+export function watchNamed(state: ArrivalsState, id: string): Watch | null {
   const row = state.row(sql`SELECT * FROM ${WATCH} WHERE watch = ${id}`);
   return row === null ? null : watchRead(row);
 }
-export const watchersOf = (state: ImportState, imported: string): readonly Watcher[] =>
+export const watchersOf = (state: ArrivalsState, imported: string): readonly Watcher[] =>
   state
     .rows(sql`SELECT member, at FROM ${WATCHER} WHERE imported = ${imported} ORDER BY n`)
     .map((row) => ({ member: String(row.member) as Actor, at: String(row.at) as Instant }));
+/** Whether any member watches a case's docket. */
+export const isWatched = (state: ArrivalsState, imported: string): boolean =>
+  state.has(sql`SELECT 1 AS watched FROM ${WATCHER} WHERE imported = ${imported} LIMIT 1`);
 /** The member a watch presents as: the first who set it that is still on the team, or the first of all. */
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export function behindOf(state: ImportState, watchers: readonly Watcher[]) {
+export function behindOf(state: ArrivalsState, watchers: readonly Watcher[]) {
   const first = watchers.find(({ member }) => state.given.activeMember(member)) ?? watchers[0];
   if (first === undefined) return null;
   return { member: first.member, since: first.at, active: state.given.activeMember(first.member) };
 }
 
-function pauseNow(state: ImportState): PauseNow {
+function pauseNow(state: ArrivalsState): PauseNow {
   const pause = fetchingPause(state.given.acts);
   return pause.ok ? pause.value : "pause_unread";
 }
 /** The last reading of a docket as it is told: when it is tried next is said only where it will be, with a member here
  *  behind its watch and fetching not paused. */
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
-function lastTold(state: ImportState, imported: string): C.DocketRead | null {
+function lastTold(state: ArrivalsState, imported: string): C.DocketRead | null {
   const last = lastRead(state, imported);
   if (last?.outcome !== "unread") return last;
   const isTried = behindOf(state, watchersOf(state, imported))?.active === true && pauseNow(state) === null;
   return isTried ? last : { ...last, next: null };
 }
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
-export function watchShown(state: ImportState, imported: string): C.DocketWatch | null {
+export function watchShown(state: ArrivalsState, imported: string): C.DocketWatch | null {
   const watch = watchOf(state, imported);
   const setBy = watchersOf(state, imported);
   const behind = behindOf(state, setBy);
@@ -84,7 +88,7 @@ export function watchShown(state: ImportState, imported: string): C.DocketWatch 
             : null;
   return {
     watch: watch.id,
-    imported: imported as C.ImportId,
+    imported: imported as K.ImportId,
     publisher: watch.address,
     givenBy: watch.givenBy,
     setBy,
@@ -116,7 +120,7 @@ function publisherOf({ editions, keys }: Imported): Publisher | null {
 }
 /** Keeps the act a case's docket is read under, which a case has one of whether or not anybody watches it. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
-function keepWatch(state: ImportState, tx: Transaction, imported: string, publisher: Publisher): void {
+function keepWatch(state: ArrivalsState, tx: Transaction, imported: string, publisher: Publisher): void {
   const { address, givenBy } = publisher;
   if (watchOf(state, imported) === null) {
     const id = must(allocateId(tx, DOCKET_WATCH_ID, Number(state.instant().slice(0, 4)), null), "a watch's id");
@@ -127,10 +131,10 @@ function keepWatch(state: ImportState, tx: Transaction, imported: string, publis
   } else runIn(tx, sql`UPDATE ${WATCH} SET address = ${address}, given_by = ${givenBy} WHERE imported = ${imported}`);
 }
 
-type ActBarred = "not_a_session" | "capability_missing" | C.ImportUnknown;
+type ActBarred = "not_a_session" | "capability_missing" | K.ImportUnknown;
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 export async function watchRun(
-  state: ImportState,
+  state: ArrivalsState,
   ctx: CallContext,
   args: { readonly imported: string; readonly publisher: string | null },
 ): Answer<C.DocketWatch, ActBarred | AddressCode | C.PublisherUnknown> {
@@ -156,7 +160,7 @@ export async function watchRun(
     const isNew = !watchersOf(state, id).some(({ member }) => member === ctx.caller);
     if (isNew) {
       runIn(tx, sql`INSERT INTO ${WATCHER} (imported, member, at) VALUES (${id}, ${ctx.caller}, ${at})`);
-      keepDone(tx, { imported: id, edition: null, number: null }, { did: "watch_set", by: ctx.caller, at });
+      noteAct(state.given.within, tx, id, { edition: null, did: "watch_set", by: ctx.caller });
     }
     // It is read soon where nobody watched it, or it is another address's, or its last member's browser was never read.
     if (isNew || isOther)
@@ -165,17 +169,17 @@ export async function watchRun(
         sql`INSERT INTO ${DOCKET} (imported, due) VALUES (${id}, ${state.now()}) ON CONFLICT (imported) DO UPDATE SET due = excluded.due`,
       );
     const shown = watchShown(state, id);
-    if (shown === null) throw new TypeError("import: a watch just set is not held");
+    if (shown === null) throw new TypeError("import-arrivals: a watch just set is not held");
     return accept(shown);
   });
   if (done.ok) await arm(state.given.scheduler);
   return done;
 }
 export async function stopRun(
-  state: ImportState,
+  state: ArrivalsState,
   ctx: CallContext,
   args: { readonly imported: string },
-): Answer<{ readonly watch: C.DocketWatch | null }, "not_a_session" | C.ImportUnknown | C.NotWatching> {
+): Answer<{ readonly watch: C.DocketWatch | null }, "not_a_session" | K.ImportUnknown | C.NotWatching> {
   return state.transact(ctx, (tx): Awaited<ReturnType<typeof stopRun>> => {
     if (!isSession(ctx)) return refuse("not_a_session");
     const held = importAsked(state, args.imported);
@@ -183,17 +187,13 @@ export async function stopRun(
     const { imported: id } = held.value;
     if (!watchersOf(state, id).some(({ member }) => member === ctx.caller)) return refuse("not_watching");
     runIn(tx, sql`DELETE FROM ${WATCHER} WHERE imported = ${id} AND member = ${ctx.caller}`);
-    keepDone(
-      tx,
-      { imported: id, edition: null, number: null },
-      { did: "watch_ended", by: ctx.caller, at: state.instant() },
-    );
+    noteAct(state.given.within, tx, id, { edition: null, did: "watch_ended", by: ctx.caller });
     return accept({ watch: watchShown(state, id) });
   });
 }
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 export async function readNowRun(
-  state: ImportState,
+  state: ArrivalsState,
   ctx: CallContext,
   args: { readonly imported: string },
 ): Answer<C.DocketRead, ActBarred | C.PublisherUnknown> {
@@ -205,26 +205,26 @@ export async function readNowRun(
   if (publisher === null) return refuse("publisher_unknown");
   state.write(ctx, (tx) => keepWatch(state, tx, held.value.imported, publisher));
   const watch = watchOf(state, held.value.imported);
-  if (watch === null) throw new TypeError("import: the act a docket is read under is not held");
+  if (watch === null) throw new TypeError("import-arrivals: the act a docket is read under is not held");
   await readDocket({ state, ctx, act: watch.id }, held.value, watch);
   await armImportsHeld(state.given.writing);
   const read = lastTold(state, held.value.imported);
-  if (read === null) throw new TypeError("import: a reading just made is not held");
+  if (read === null) throw new TypeError("import-arrivals: a reading just made is not held");
   return accept(read);
 }
 export async function watchReadRun(
-  state: ImportState,
+  state: ArrivalsState,
   _ctx: CallContext,
   args: { readonly imported: string },
-): Answer<{ readonly watch: C.DocketWatch | null }, C.ImportUnknown> {
+): Answer<{ readonly watch: C.DocketWatch | null }, K.ImportUnknown> {
   const held = importAsked(state, args.imported);
   return held.ok ? accept({ watch: watchShown(state, held.value.imported) }) : held;
 }
 export async function entriesRun(
-  state: ImportState,
+  state: ArrivalsState,
   _ctx: CallContext,
   args: { readonly imported: string; readonly after: string | null; readonly limit: number },
-): Answer<C.ImportPage<C.EntrySeen> & { readonly last: C.DocketRead | null }, C.ImportUnknown | C.PositionMalformed> {
+): Answer<K.ImportPage<C.EntrySeen> & { readonly last: C.DocketRead | null }, K.ImportUnknown | K.PositionMalformed> {
   const held = importAsked(state, args.imported);
   if (!held.ok) return held;
   const { imported: id } = held.value;
@@ -248,7 +248,7 @@ export async function entriesRun(
 type DueDocket = { readonly imported: Imported; readonly watch: Watch; readonly due: number };
 /** The watched dockets whose member is still here, the one that has waited longest first. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
-function watched(state: ImportState): readonly DueDocket[] {
+function watched(state: ArrivalsState): readonly DueDocket[] {
   return state
     .rows(
       sql`SELECT w.*, coalesce(d.due, 0) AS due FROM ${WATCH} w LEFT JOIN ${DOCKET} d ON d.imported = w.imported WHERE EXISTS (SELECT 1 FROM ${WATCHER} r WHERE r.imported = w.imported) ORDER BY due, w.imported`,
@@ -263,13 +263,13 @@ function watched(state: ImportState): readonly DueDocket[] {
 }
 /** When a docket is next read; never while unattended fetching is paused. */
 // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
-export function docketsDue(state: ImportState): Instant | null {
+export function docketsDue(state: ArrivalsState): Instant | null {
   if (pauseNow(state) !== null) return null;
   const [first] = watched(state);
   return first === undefined ? null : instantAt(Math.max(first.due, 0), "millisecond");
 }
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export async function readDockets(state: ImportState, ctx: CallContext): Promise<{ readonly endedRows: boolean }> {
+export async function readDockets(state: ArrivalsState, ctx: CallContext): Promise<{ readonly endedRows: boolean }> {
   const until = state.now() + RUN_MS;
   let isAny = false;
   while (state.now() < until && pauseNow(state) === null) {

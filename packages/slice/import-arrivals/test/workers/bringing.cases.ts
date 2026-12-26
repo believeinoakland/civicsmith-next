@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
+import * as I from "@civicsmith/slice-import";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {
@@ -93,9 +94,9 @@ export const Cases = casesObject({
         [LOCKED, "beneath", "recreated", true],
       ],
     );
-    const { items } = await w.done("ann", C.importedCalculations, { at, after: null, limit: 5 });
+    const { items } = await w.done("ann", I.importedCalculations, { at, after: null, limit: 5 });
     assert.deepEqual([items.length, items[0]?.check?.result], [1, "recreated"]);
-    const read = await C.importedDocument(w.importing, await w.as("bo"), at);
+    const read = await I.importedDocument(w.importing, await w.as("bo"), at);
     assert.ok(read.ok && read.value.document.title === "The harbor lease");
     // Everything was asked of the publisher's own host, but for the timestamps of what was filed.
     const hosts = w.asked.filter((address) => !address.includes("timestamp") && !address.includes("rfc3161"));
@@ -241,7 +242,7 @@ export const Cases = casesObject({
     assert.deepEqual([second.imported, second.edition], [first.imported, 2]);
     const again = await w.bring(theirs.casePage(1));
     assert.ok(again.state === "done" && again.held === "already" && again.edition.edition === 1);
-    const { items } = await w.done("bo", C.importedCases, { after: null, limit: 10 });
+    const { items } = await w.done("bo", I.importedCases, { after: null, limit: 10 });
     assert.deepEqual(
       items.map((one) => [
         one.imported,
@@ -253,7 +254,7 @@ export const Cases = casesObject({
       ]),
       [[first.imported, "harbor-watch", "Harbor Watch", 2, 2, []]],
     );
-    const { items: editions } = await w.done("ann", C.importedEditions, {
+    const { items: editions } = await w.done("ann", I.importedEditions, {
       imported: first.imported,
       after: null,
       limit: 1,
@@ -262,7 +263,7 @@ export const Cases = casesObject({
       editions.map(({ edition }) => edition),
       [2],
     );
-    assert.equal((await w.done("ann", C.importedEdition, { imported: first.imported, edition: null })).edition, 2);
+    assert.equal((await w.done("ann", I.importedEdition, { imported: first.imported, edition: null })).edition, 2);
     // The older one says that a newer was published, and that it is held.
     const { newer } = (await w.shown(first)).publisher;
     assert.deepEqual([newer?.edition, newer?.held, newer?.verifiedBy], [2, true, "signed_text"]);
@@ -294,7 +295,7 @@ export const Cases = casesObject({
 
     const apart = w.editionIn(await w.send(forged.parts, { for: "edition", into: "apart", again: false }));
     assert.notEqual(apart.imported, true1.imported);
-    const read = (imported: string) => w.done("ann", C.importedCase, { imported });
+    const read = (imported: string) => w.done("ann", I.importedCase, { imported });
     assert.deepEqual((await read(true1.imported)).disagreesWith, [apart.imported]);
     assert.deepEqual((await read(apart.imported)).disagreesWith, [true1.imported]);
     // The forged one is not shown to be the team's, by the page its own text names.
@@ -359,7 +360,7 @@ export const Cases = casesObject({
     const waits = await w.bringing(bringing);
     assert.ok(waits.state === "coming" && waits.waits?.why === "member_gone" && waits.waits.until === null);
     assert.deepEqual(await w.said("ann"), [["bringing_paused", "bringing_paused"]]);
-    const standing = await C.importsStandingBehind(w.importing)("bo" as never);
+    const standing = await C.importsStandingBehind(w.arrivals)("bo" as never);
     assert.deepEqual(standing, [{ ref: bringing, project: null }]);
     await w.done("ann", C.takeUpBringing, { bringing });
     await w.settle();
@@ -379,7 +380,7 @@ export const Cases = casesObject({
     await w.done("ann", C.stopBringing, { bringing: other.bringing });
     await w.settle();
     assert.equal((await w.bringing(other.bringing)).state, "stopped");
-    assert.equal((await w.done("ann", C.importedCases, { after: null, limit: 10 })).items.length, 1);
+    assert.equal((await w.done("ann", I.importedCases, { after: null, limit: 10 })).items.length, 1);
   },
 
   "a bringing in that failed begins again when it is taken up, and one long over leaves the list": async (
@@ -573,8 +574,7 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const { theirs } = await published(w);
     const at = w.editionIn(await w.bring(theirs.casePage()));
-    const { imported } = at;
-    const [bringing, reason] = ["BRING-2026-0", "x"];
+    const bringing = "BRING-2026-0";
     const acts: readonly (readonly [unknown, object])[] = [
       [C.importFromAddress, { address: theirs.casePage(), edition: null, into: "beside", again: false }],
       [C.openBringing, { what: { for: "missing", at }, publisher: null }],
@@ -585,16 +585,6 @@ export const Cases = casesObject({
       [C.takeUpBringing, { bringing }],
       [C.stopBringing, { bringing }],
       [C.checkAgain, { at, publisher: null }],
-      [C.fileMaterials, { at, reason }],
-      [C.acceptImported, { at, seen: "x", findings: "all", gaps: [], checked: "x", reason, credit: "team" }],
-      [C.withdrawAcceptance, { at, findings: "all", reason }],
-      [C.keepAcceptance, { at, seen: "x", gaps: [], reason }],
-      [C.flagImported, { at, finding: null, issue: "x" }],
-      [C.clearFlag, { flag: "x", reason }],
-      [C.watchDocket, { imported, publisher: null }],
-      [C.stopWatching, { imported }],
-      [C.readDocketNow, { imported }],
-      [C.expungeImported, { at, what: { at: "edition" }, ground: { ground: "unlawful_to_hold" }, reason }],
     ];
     const before = await w.shown(at);
     for (const [op, args] of acts)

@@ -6,6 +6,7 @@ import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import type { Op } from "@civicsmith/kernel-ops";
 import { citeLeg, withdrawLeg } from "@civicsmith/slice-citing";
+import * as I from "@civicsmith/slice-import";
 import { IMPORT_KEEPING_PACKAGE } from "@civicsmith/slice-import-keeping";
 import { openQuestion } from "@civicsmith/slice-inquiry";
 import { type CallerName, type CasesEnv, id, value } from "@civicsmith/world-imported";
@@ -23,10 +24,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const w = await wire(state, env, options);
   const { as, done, settle, pass, tableOf } = w;
 
-  /** Has the two packages forget all that no export carries, as in a copy put back, and the check of one edition. */
-  function forgets({ imported, edition }: C.ImportedRef): void {
+  /** Has the three packages forget all that no export carries, as in a copy put back, and the check of one edition. */
+  function forgets({ imported, edition }: I.ImportedRef): void {
     for (const [owner, { tables }] of [
-      ["slice_import", C.IMPORT_PACKAGE],
+      ["slice_import", I.IMPORT_PACKAGE],
+      ["slice_import_arrivals", C.IMPORT_ARRIVALS_PACKAGE],
       ["slice_import_keeping", IMPORT_KEEPING_PACKAGE],
     ] as const)
       for (const { name, exportClass } of tables)
@@ -77,7 +79,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     const { bringing: named } = await done(who, C.openBringing, { what, publisher });
     for (const [i, bytes] of files.entries()) {
       const { file } = await done(who, C.addFile, { bringing: named, name: `file ${i}`, bytes: bytes.length });
-      const size = C.IMPORT_LIMITS.pieceBytes;
+      const size = I.IMPORT_LIMITS.pieceBytes;
       for (let index = 0; index * size < bytes.length; index += 1)
         await done(who, C.putPiece, {
           bringing: named,
@@ -91,25 +93,25 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     return bringing(named);
   }
   /** The edition a bringing in that ended well is of. */
-  function editionIn(given: C.Bringing): C.ImportedRef {
+  function editionIn(given: C.Bringing): I.ImportedRef {
     if (given.state !== "done") assert.fail(`not brought in: ${JSON.stringify(given)}`);
     return given.edition;
   }
 
   // ---- reading ----
 
-  const shown = (at: C.ImportedRef, who: CallerName = "ann") => done(who, C.importedEdition, at);
-  const findings = async (at: C.ImportedRef, who: CallerName = "ann") =>
-    (await done(who, C.importedFindings, { at, after: null, limit: 200 })).items;
-  const materials = async (at: C.ImportedRef, who: CallerName = "ann") =>
-    (await done(who, C.importedMaterials, { at, after: null, limit: 200 })).items;
-  const history = async (at: C.ImportedRef, who: CallerName = "ann") =>
-    (await done(who, C.importHistory, { imported: at.imported, after: null, limit: 200 })).items;
-  const changes = () => C.importChangesAfter(w.importing, null, 500).items;
-  /** What import puts before a member now. */
+  const shown = (at: I.ImportedRef, who: CallerName = "ann") => done(who, I.importedEdition, at);
+  const findings = async (at: I.ImportedRef, who: CallerName = "ann") =>
+    (await done(who, I.importedFindings, { at, after: null, limit: 200 })).items;
+  const materials = async (at: I.ImportedRef, who: CallerName = "ann") =>
+    (await done(who, I.importedMaterials, { at, after: null, limit: 200 })).items;
+  const history = async (at: I.ImportedRef, who: CallerName = "ann") =>
+    (await done(who, I.importHistory, { imported: at.imported, after: null, limit: 200 })).items;
+  const changes = () => I.importChangesAfter(w.importing, null, 500).items;
+  /** What this package puts before a member now. */
   async function items(who: CallerName = "ann"): Promise<readonly ReadItem[]> {
     const { producers } = value(await readItems(itemReader(w.catalog), await as(who), 200, new Promise(() => {})));
-    const read = producers.find((one) => one.producer.owner === C.IMPORT_PACKAGE.name);
+    const read = producers.find((one) => one.producer.owner === C.IMPORT_ARRIVALS_PACKAGE.name);
     if (read?.answered !== true) assert.fail(`not answered: ${JSON.stringify(read)}`);
     return read.items;
   }
@@ -120,13 +122,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   /** Accepts findings of an edition as the member reads it now, stating every gap there is. */
   async function accepts(
-    at: C.ImportedRef,
-    given: Partial<ArgsOf<typeof C.acceptImported>> = {},
+    at: I.ImportedRef,
+    given: Partial<ArgsOf<typeof I.acceptImported>> = {},
     who: CallerName = "ann",
-  ): Promise<C.AcceptanceGiven> {
+  ): Promise<I.AcceptanceGiven> {
     const { seen } = await shown(at, who);
-    const { items: gaps } = await done(who, C.importedGaps, { at, finding: null, after: null, limit: 200 });
-    return done(who, C.acceptImported, {
+    const { items: gaps } = await done(who, I.importedGaps, { at, finding: null, after: null, limit: 200 });
+    return done(who, I.acceptImported, {
       ...accepting(at, seen),
       gaps: gaps.map(({ gap }) => ({ gaps: [gap], says: "We looked at it and can do without." })),
       ...given,
@@ -145,7 +147,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     return made.question;
   }
   /** Rests a question on an imported finding. */
-  const rest = (on: string, ref: C.ImportedFindingRef, who: CallerName = "ann") => done(who, citeLeg, citing(on, ref));
+  const rest = (on: string, ref: I.ImportedFindingRef, who: CallerName = "ann") => done(who, citeLeg, citing(on, ref));
   const unrest = (on: string, leg: string) =>
     done("ann", withdrawLeg, { question: on, leg, reason: "No longer." } as never);
 
@@ -171,7 +173,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
 // ---- arguments ----
 
-export const citing = (question: string, rests: C.ImportedFindingRef): ArgsOf<typeof citeLeg> => ({
+export const citing = (question: string, rests: I.ImportedFindingRef): ArgsOf<typeof citeLeg> => ({
   question,
   rests: { target: rests as unknown as JsonValue },
   role: "supports",
@@ -182,7 +184,7 @@ export const citing = (question: string, rests: C.ImportedFindingRef): ArgsOf<ty
   limited: false,
 });
 
-export const accepting = (at: C.ImportedRef, seen: string): ArgsOf<typeof C.acceptImported> => ({
+export const accepting = (at: I.ImportedRef, seen: string): ArgsOf<typeof I.acceptImported> => ({
   at,
   seen,
   findings: "all",

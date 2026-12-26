@@ -10,22 +10,29 @@ import {
   type ItemKind,
   type ItemProducerSpec,
 } from "@civicsmith/kernel-notice";
-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import {
+  type AcceptancesRaised,
+  acceptancesRaised,
+  importedEdition,
+  keepAcceptance,
+  withdrawAcceptance,
+} from "@civicsmith/slice-import";
+import type * as K from "@civicsmith/slice-import-keeping";
 import { IMPORT_LIMITS } from "@civicsmith/slice-import-keeping";
+import { restingOn } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
-import { acceptedBy, standingAccepted, unstatedOf, unstatedSince } from "./acceptances.ts";
-import { bringingShown, endedAt, type Held, heldRead } from "./bringings.ts";
+import { bringingShown, type Held, heldRead, standsNow } from "./bringings.ts";
 import * as D from "./declare.ts";
 import { ENTRY_KINDS, entryRead, lastRead } from "./docket.ts";
-import { questionsOn } from "./flags.ts";
-import { type Edition, editionOf, importedOf, raisedSince } from "./held.ts";
+import { type Edition, editionOf, importedOf } from "./held.ts";
 import { DAY_MS, DOCKET_UNREAD_MS, ENDED_SHOWN_MS } from "./limits.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { orderAfter, positionAt } from "./positions.ts";
-import { type ImportState, isSession } from "./state.ts";
-import { ACCEPTED, BRINGING, DOCKET, DONE, ENTRY, WATCH } from "./tables.ts";
+import { batches, orderAfter, positionAt } from "./positions.ts";
+import { type ArrivalsState, isSession } from "./state.ts";
+import { BRINGING, DOCKET, ENTRY, WATCH } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 import { behindOf, watchersOf, watchOf, watchShown } from "./watching.ts";
 
@@ -73,7 +80,7 @@ export const ACCEPTANCE_RAISED: ItemKind<C.AcceptanceRaisedCode> = must(
     ...base(4, "acceptance_raised"),
     says: ["newer_edition", "withdrawn_by_publisher", "key_not_listed", "no_longer_recreates", "gap_not_stated"],
     class: "to_do",
-    resolves: [D.keepAcceptance, D.withdrawAcceptance],
+    resolves: [keepAcceptance, withdrawAcceptance],
   }),
   "the kind of item for what is raised on an acceptance",
 );
@@ -139,7 +146,7 @@ function made<K extends string>(given: Raising<K>): Item {
   return item as unknown as Item;
 }
 const to = (member: Actor): Addressed => [{ to: "member", member }];
-const caseOf = (state: ImportState, imported: string) => {
+const caseOf = (state: ArrivalsState, imported: string) => {
   const held = importedOf(state, imported);
   const newest = held?.editions[0];
   return {
@@ -151,7 +158,7 @@ const caseOf = (state: ImportState, imported: string) => {
 // ---- bringings in ----
 
 const dated = (ms: number): Instant => instantAt(ms, "millisecond");
-function bringingItem(state: ImportState, ctx: CallContext, row: Row): Item | null {
+function bringingItem(state: ArrivalsState, ctx: CallContext, row: Row): Item | null {
   const held = heldRead(row);
   const isGone = !state.given.activeMember(held.member);
   if (held.state === "coming" && isGone)
@@ -167,7 +174,7 @@ function bringingItem(state: ImportState, ctx: CallContext, row: Row): Item | nu
   if (held.member !== ctx.caller) return null;
   const said = endedAs(state, held);
   if (said === null) return null;
-  const ended = held.state === "coming" ? held.touched : endedAt(state, held);
+  const ended = standsNow(state, held).since;
   if (held.state !== "coming" && ended <= state.now() - ENDED_SHOWN_MS) return null;
   const shown = bringingShown(state, held, IMPORT_LIMITS.waitDays * DAY_MS);
   const { code, edition } = said;
@@ -186,7 +193,7 @@ function bringingItem(state: ImportState, ctx: CallContext, row: Row): Item | nu
       why: shown.state === "failed" ? shown.why : null,
       ...(edition === null ? {} : countsOf(edition)),
     },
-    options: edition === null ? [D.takeUpBringing] : [D.importedEdition],
+    options: edition === null ? [D.takeUpBringing] : [importedEdition],
     at: dated(ended),
     addressed: to(held.member),
   });
@@ -197,14 +204,14 @@ const countsOf = (edition: Edition) => {
 };
 /** What there is to tell of a bringing in to the member it is done for, `null` while it goes on. */
 function endedAs(
-  state: ImportState,
+  state: ArrivalsState,
   held: Held,
 ): { readonly code: C.BringingEndedCode; readonly edition: Edition | null } | null {
   if (held.state === "coming")
     return held.waits?.why === "browser_unread" ? { code: "waits_for_member", edition: null } : null;
   if (held.state === "failed")
     return { code: held.row.why === "not_published_by_us" ? "in_our_name" : "nothing_brought", edition: null };
-  if (held.state !== "done") return null;
+  if (standsNow(state, held).at !== "done") return null;
   const edition = editionOf(state, String(held.row.edition ?? ""));
   if (edition === null) return null;
   if (held.row.held === "added") return { code: "files_added", edition };
@@ -219,7 +226,7 @@ function endedAs(
 /** An entry that came since the caller set their watch; those the first reading found are told in one item, by the last
  *  of them. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
-function entryItem(state: ImportState, ctx: CallContext, row: Row): Item | null {
+function entryItem(state: ArrivalsState, ctx: CallContext, row: Row): Item | null {
   const imported = String(row.imported);
   const mine = watchersOf(state, imported).find(({ member }) => member === ctx.caller);
   if (mine === undefined) return null;
@@ -271,7 +278,7 @@ const NOT_READ: readonly string[] = [
 /** What there is to tell of a watch: that nobody is behind it any longer, or that its docket goes unread. */
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-function watchItem(state: ImportState, ctx: CallContext, row: Row): Item | null {
+function watchItem(state: ArrivalsState, ctx: CallContext, row: Row): Item | null {
   const imported = String(row.imported);
   const watchers = watchersOf(state, imported);
   const behind = behindOf(state, watchers);
@@ -320,23 +327,30 @@ function watchItem(state: ImportState, ctx: CallContext, row: Row): Item | null 
 
 // ---- acceptances ----
 
+/** The most of the team's questions resting on an edition that are counted. */
+const QUESTIONS_MOST = 1000;
+/** How many of the team's questions that the call may see have a leg on an edition that counts. */
+// canon:m3nb22 — A count is a disclosure
+async function questionsOn(state: ArrivalsState, ctx: CallContext, edition: string): Promise<number> {
+  const found = new Set<string>();
+  for (let after: string | null = null; found.size < QUESTIONS_MOST; ) {
+    const page = await call(state.given.ops, ctx, restingOn, { on: edition, after, limit: 200 });
+    if (!page.ok) break;
+    const { items, next } = page.value as K.ImportPage<{ readonly question: string; readonly live: boolean }>;
+    for (const { question, live } of items) if (live && found.size < QUESTIONS_MOST) found.add(question);
+    if (next === null) break;
+    after = next;
+  }
+  return found.size;
+}
 /** What is raised on the acceptances of an edition, by what weighs most of it. */
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
-async function raisedItem(state: ImportState, ctx: CallContext, row: Row): Promise<Item | null> {
-  const edition = editionOf(state, String(row.edition));
-  if (edition === null) return null;
-  const rows = standingAccepted(state, edition.id);
-  const suspended = rows.filter((one) => one.suspended !== null);
-  const moves = new Map(
-    rows.flatMap((one) => raisedSince(state, edition, Number(one.settled))).map(({ number, move }) => [number, move]),
-  );
-  const unstated = rows.filter((one) => one.suspended === null && unstatedOf(state, one).length > 0);
-  if (suspended.length === 0 && moves.size === 0 && unstated.length === 0) return null;
-  const all = [...moves.values()];
-  const last = (happened: C.PublisherMove["happened"]) => all.findLast((move) => move.happened === happened);
+async function raisedItem(state: ArrivalsState, ctx: CallContext, raised: AcceptancesRaised): Promise<Item> {
+  const { edition, suspended, moves, since } = raised;
+  const last = (happened: K.PublisherMove["happened"]) => moves.findLast((move) => move.happened === happened);
   const move = last("withdrawn") ?? last("new_edition");
   const code: C.AcceptanceRaisedCode =
-    suspended.length > 0
+    suspended > 0
       ? "no_longer_recreates"
       : move === undefined
         ? "gap_not_stated"
@@ -345,18 +359,11 @@ async function raisedItem(state: ImportState, ctx: CallContext, row: Row): Promi
           : move.happened === "withdrawn"
             ? "withdrawn_by_publisher"
             : "newer_edition";
-  const members = acceptedBy(rows).filter((member) => state.given.activeMember(member));
-  const [first, ...others] = members;
-  const resting = await questionsOn(state, ctx, edition.id, 1000);
-  const at = [
-    ...suspended.map((one) => String(one.suspended)),
-    ...all.map(({ seenAt }) => seenAt),
-    ...unstated.map((one) => unstatedSince(state, one)),
-  ].sort()[0] as Instant;
+  const [first, ...others] = raised.acceptedBy.filter((member) => state.given.activeMember(member));
   const newer = last("new_edition");
   return made({
     kind: ACCEPTANCE_RAISED,
-    key: `${edition.id}:${code}:${Math.max(0, ...moves.keys())}`,
+    key: `${edition.id}:${code}:${raised.mark}`,
     on: { kind: "imported_edition", id: edition.id, title: edition.title },
     code,
     values: {
@@ -364,11 +371,11 @@ async function raisedItem(state: ImportState, ctx: CallContext, row: Row): Promi
       edition: edition.edition,
       newer: newer?.happened === "new_edition" ? newer.edition : null,
       happened: move?.happened ?? null,
-      findings: suspended.length > 0 ? suspended.length : rows.length,
-      questions: resting.size,
+      findings: suspended > 0 ? suspended : raised.accepted,
+      questions: await questionsOn(state, ctx, edition.id),
     },
     options: newer === undefined ? [] : [D.importFromAddress],
-    at,
+    at: since,
     addressed:
       first === undefined
         ? "nobody_yet"
@@ -378,60 +385,73 @@ async function raisedItem(state: ImportState, ctx: CallContext, row: Row): Promi
 
 // ---- the producer ----
 
-/** The rows each kind of thing is told from, in the order of their numbers, and what each tells the caller. */
-type Shelf = {
-  readonly rows: (state: ImportState, after: number) => readonly Row[];
-  readonly item: (state: ImportState, ctx: CallContext, row: Row) => Item | null | Promise<Item | null>;
+/** Each kind of thing that is told of, in the order they are told: what comes after a position, each with the position
+ *  after it, `null` for the last, and what it tells the caller. */
+type Told = { readonly at: string | null; readonly item: Item | null };
+type Shelf = (state: ArrivalsState, ctx: CallContext, after: string | null) => AsyncGenerator<Told>;
+/** A shelf of this package's own rows, by their column `n`. */
+const rowsOf = (
+  index: number,
+  rows: (state: ArrivalsState, after: number) => readonly Row[],
+  item: (state: ArrivalsState, ctx: CallContext, row: Row) => Item | null,
+): Shelf =>
+  async function* (state, ctx, after) {
+    const list = ["items", index, ctx.caller];
+    const from = must(orderAfter(state, list, after, 0), "a position of the items");
+    for (const row of batches(from, (last) => rows(state, last)))
+      yield { at: positionAt(state, list, Number(row.n)), item: item(state, ctx, row) };
+  };
+/** What `slice/import` says is raised, at that package's own positions. */
+const raisedOnes: Shelf = async function* (state, ctx, after) {
+  const { within } = state.given;
+  for (let at = after; ; ) {
+    const { items, next } = acceptancesRaised(within, at, 1);
+    for (const raised of items) yield { at: next, item: await raisedItem(state, ctx, raised) };
+    if (next === null) return;
+    at = next;
+  }
 };
 const SHELVES: readonly Shelf[] = [
-  {
-    rows: (state, after) =>
+  rowsOf(
+    0,
+    (state, after) =>
       state.rows(
         sql`SELECT * FROM ${BRINGING} WHERE listed = 1 AND n > ${after} AND state IN ('coming', 'checking', 'failed', 'done') AND (state IN ('coming', 'checking') OR touched > ${state.now() - ENDED_SHOWN_MS}) ORDER BY n LIMIT 100`,
       ),
-    item: bringingItem,
-  },
-  {
-    rows: (state, after) =>
-      state.rows(
-        sql`SELECT n, edition FROM ${DONE} WHERE n > ${after} AND did = 'brought_in' AND edition IN (SELECT edition FROM ${ACCEPTED} WHERE withdrawn IS NULL) ORDER BY n LIMIT 100`,
-      ),
-    item: raisedItem,
-  },
-  {
-    rows: (state, after) => state.rows(sql`SELECT * FROM ${WATCH} WHERE n > ${after} ORDER BY n LIMIT 100`),
-    item: watchItem,
-  },
-  {
-    rows: (state, after) => state.rows(sql`SELECT * FROM ${ENTRY} WHERE n > ${after} ORDER BY n LIMIT 200`),
-    item: entryItem,
-  },
+    bringingItem,
+  ),
+  raisedOnes,
+  rowsOf(
+    2,
+    (state, after) => state.rows(sql`SELECT * FROM ${WATCH} WHERE n > ${after} ORDER BY n LIMIT 100`),
+    watchItem,
+  ),
+  rowsOf(
+    3,
+    (state, after) => state.rows(sql`SELECT * FROM ${ENTRY} WHERE n > ${after} ORDER BY n LIMIT 200`),
+    entryItem,
+  ),
 ];
 
-export const producer = (state: ImportState): ItemProducerSpec => ({
+export const producer = (state: ArrivalsState): ItemProducerSpec => ({
   name: "import",
   raises: IMPORT_ITEMS as unknown as ItemProducerSpec["raises"],
   read: async (ctx, after, limit) => {
-    // A position names the shelf that was being read, and how far.
-    const [shelf = "0", position = null] = after === null ? [] : after.split(".", 2);
-    const list = (index: number) => ["items", index, ctx.caller];
-    const first = Number(shelf);
-    const from = orderAfter(state, list(first), after === null ? null : position, 0);
-    if (!/^[0-3]$/.test(shelf) || !from.ok) return refuse("position_malformed" as ForeignCode);
+    // A position names the shelf that was being read, and how far, which is nothing at its start.
+    const [, shelf, position] = /^([0-3])\.([0-9a-f]{28})?$/.exec(after ?? "0.") ?? [];
+    if (shelf === undefined) return refuse("position_malformed" as ForeignCode);
     // Every item leads to an act a member takes in their session.
     if (!isSession(ctx)) return accept({ items: [], next: null });
     const items: Item[] = [];
-    for (let index = first; index < SHELVES.length; index += 1) {
-      const { rows, item } = SHELVES[index] as Shelf;
-      let last = index === first ? from.value : 0;
-      for (let batch = rows(state, last); batch.length > 0; batch = rows(state, last))
-        for (const row of batch) {
-          last = Number(row.n);
-          const one = await item(state, ctx, row);
-          if (one !== null) items.push(one);
-          if (items.length === limit)
-            return accept({ items, next: `${index}.${positionAt(state, list(index), last)}` });
-        }
+    let from = position ?? null;
+    for (const [index, read] of [...SHELVES.entries()].slice(Number(shelf))) {
+      for await (const { at, item } of read(state, ctx, from)) {
+        if (item !== null) items.push(item);
+        if (items.length < limit) continue;
+        if (at !== null) return accept({ items, next: `${index}.${at}` });
+        return accept({ items, next: index + 1 < SHELVES.length ? `${index + 1}.` : null });
+      }
+      from = null;
     }
     return accept({ items, next: null });
   },

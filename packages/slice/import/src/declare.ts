@@ -12,7 +12,6 @@ import {
 } from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { BRINGING_ID, DOCKET_WATCH_ID } from "./ids.ts";
 import { modelUse } from "./model-uses.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { must } from "./outcome.ts";
@@ -21,23 +20,23 @@ import { parser } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 
 const DEPENDENCIES = [
-  ...["grammar", "store", "ops", "record", "authority", "provenance", "scheduler", "notice"].map(
-    (name) => `kernel-${name}`,
-  ),
-  "found-signatures",
-  ...["fetch", "capture", "file-safety", "review", "withholding"].map((name) => `intake-${name}`),
-  ...[
-    "basis",
-    "case-document",
-    "case-facts",
-    "case-judging",
-    "import-keeping",
-    "inquiry",
-    "public-docket",
-    "public-read",
-    "question-reading",
-    "standing-acts",
-  ].map((name) => `slice-${name}`),
+  "intake-capture",
+  "intake-fetch",
+  "intake-withholding",
+  "kernel-authority",
+  "kernel-grammar",
+  "kernel-ops",
+  "kernel-provenance",
+  "kernel-record",
+  "kernel-store",
+  "slice-basis",
+  "slice-case-document",
+  "slice-case-facts",
+  "slice-case-judging",
+  "slice-import-keeping",
+  "slice-inquiry",
+  "slice-public-read",
+  "slice-question-reading",
   "tool-case-checker",
 ];
 
@@ -45,7 +44,7 @@ export const IMPORT_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([BRINGING_ID, DOCKET_WATCH_ID]),
+  idKinds: Object.freeze([]),
   dependsOn: Object.freeze(DEPENDENCIES.map((name) => must(parsePackageName(`@civicsmith/${name}`), name))),
 }) as PackageDeclaration<MeaningScope>;
 
@@ -95,25 +94,9 @@ function look<A, T extends JsonValue, Codes extends string>(
 const { text, flag, orNull, list, number, whole, at } = S;
 const page = { after: orNull(text), limit: number };
 const imported = text;
-const bringing = text;
 
 /** The parser of each op's arguments, by the op. */
 export const PARSE = {
-  importFromAddress: parser<ArgsOf<typeof C.importFromAddress>>({
-    address: text,
-    edition: orNull(whole(1)),
-    into: S.into,
-    again: flag,
-  }),
-  openBringing: parser<ArgsOf<typeof C.openBringing>>({ what: S.bringingFor, publisher: orNull(text) }),
-  addFile: parser<ArgsOf<typeof C.addFile>>({ bringing, name: orNull(text), bytes: whole(1) }),
-  putPiece: parser<ArgsOf<typeof C.putPiece>>({ bringing, file: whole(1), index: whole(0), bytes: S.bytes }),
-  finishFiles: parser<ArgsOf<typeof C.finishFiles>>({ bringing }),
-  completeWith: parser<ArgsOf<typeof C.completeWith>>({ at, document: text }),
-  bringings: parser<ArgsOf<typeof C.bringings>>(page),
-  takeUpBringing: parser<ArgsOf<typeof C.takeUpBringing>>({ bringing }),
-  stopBringing: parser<ArgsOf<typeof C.stopBringing>>({ bringing }),
-  checkAgain: parser<ArgsOf<typeof C.checkAgain>>({ at, publisher: orNull(text) }),
   importedCases: parser<ArgsOf<typeof C.importedCases>>(page),
   importedCase: parser<ArgsOf<typeof C.importedCase>>({ imported }),
   importedEditions: parser<ArgsOf<typeof C.importedEditions>>({ imported, ...page }),
@@ -135,39 +118,14 @@ export const PARSE = {
   flagImported: parser<ArgsOf<typeof C.flagImported>>({ at, finding: orNull(text), issue: text }),
   clearFlag: parser<ArgsOf<typeof C.clearFlag>>({ flag: text, reason: text }),
   importHistory: parser<ArgsOf<typeof C.importHistory>>({ imported, ...page }),
-  watchDocket: parser<ArgsOf<typeof C.watchDocket>>({ imported, publisher: orNull(text) }),
-  stopWatching: parser<ArgsOf<typeof C.stopWatching>>({ imported }),
-  readDocketNow: parser<ArgsOf<typeof C.readDocketNow>>({ imported }),
-  docketWatch: parser<ArgsOf<typeof C.docketWatch>>({ imported }),
-  docketSeen: parser<ArgsOf<typeof C.docketSeen>>({ imported, ...page }),
   expungeImported: parser<ArgsOf<typeof C.expungeImported>>({
     at: S.record({ imported: text, edition: orNull(whole(1)) }),
     what: S.place,
     ground: S.ground,
     reason: text,
   }),
-  expungeDocketEntry: parser<ArgsOf<typeof C.expungeDocketEntry>>({
-    imported,
-    entry: whole(1),
-    ground: S.ground,
-    reason: text,
-  }),
 };
 
-export const importFromAddress: typeof C.importFromAddress = authored(
-  "import_from_address",
-  PARSE.importFromAddress,
-  "reversible",
-);
-export const openBringing: typeof C.openBringing = authored("open_bringing", PARSE.openBringing, "reversible");
-export const addFile: typeof C.addFile = authored("add_file", PARSE.addFile, "reversible");
-export const putPiece: typeof C.putPiece = authored("put_piece", PARSE.putPiece, "reversible");
-export const finishFiles: typeof C.finishFiles = authored("finish_files", PARSE.finishFiles, "reversible");
-export const completeWith: typeof C.completeWith = authored("complete_with", PARSE.completeWith, "reversible");
-export const bringings: typeof C.bringings = look("bringings", PARSE.bringings);
-export const takeUpBringing: typeof C.takeUpBringing = authored("take_up_bringing", PARSE.takeUpBringing, "reversible");
-export const stopBringing: typeof C.stopBringing = authored("stop_bringing", PARSE.stopBringing, "reversible");
-export const checkAgain: typeof C.checkAgain = authored("check_again", PARSE.checkAgain, "reversible");
 export const importedCases: typeof C.importedCases = look("imported_cases", PARSE.importedCases);
 export const importedCase: typeof C.importedCase = look("imported_case", PARSE.importedCase);
 export const importedEditions: typeof C.importedEditions = look("imported_editions", PARSE.importedEditions);
@@ -185,20 +143,9 @@ export const keepAcceptance: typeof C.keepAcceptance = authored("keep_acceptance
 export const flagImported: typeof C.flagImported = authored("flag_imported", PARSE.flagImported, "reasoned");
 export const clearFlag: typeof C.clearFlag = authored("clear_flag", PARSE.clearFlag, "reasoned");
 export const importHistory: typeof C.importHistory = look("import_history", PARSE.importHistory);
-export const watchDocket: typeof C.watchDocket = authored("watch_docket", PARSE.watchDocket, "reversible");
-export const stopWatching: typeof C.stopWatching = authored("stop_watching", PARSE.stopWatching, "reversible");
-export const readDocketNow: typeof C.readDocketNow = authored("read_docket_now", PARSE.readDocketNow, "reversible");
-export const docketWatch: typeof C.docketWatch = look("docket_watch", PARSE.docketWatch);
-export const docketSeen: typeof C.docketSeen = look("docket_seen", PARSE.docketSeen);
 export const expungeImported: typeof C.expungeImported = authored(
   "expunge_imported",
   PARSE.expungeImported,
-  "terminal",
-  true,
-);
-export const expungeDocketEntry: typeof C.expungeDocketEntry = authored(
-  "expunge_docket_entry",
-  PARSE.expungeDocketEntry,
   "terminal",
   true,
 );
