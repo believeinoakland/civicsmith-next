@@ -68,3 +68,4 @@
 - Unit C2 = item 882 (docs/engineering/slices/port/owed/882-correction-or-edition.md): after 888 + Port22 K on main, check blind.
 - Unit P = contactFinder "mob. 612 345 678" (notice on found/jurisdictions), small, blind.
 - canon refuses unknown options: doing it myself, branch claude/sm-22-opts
+- 16:58 Bob asked for a refresh session: HANDOVER-PORT-B2.md. #2 takes: canon options, mob., 882, X, nn1h913mj. I finish S, g2, U, V, W and take nothing new.
