@@ -1,6 +1,6 @@
-# What of waves 11 to 14 and the six can be written before the docket lands (26 December 2026, 01:20 UTC, main at 811)
+# The order of waves 11 to 14 and the six (26 December 2026, 01:45 UTC, main at 811)
 
-Judged by contracts, papers and code, item by item, with scripts (`impx.py` imports, `where.py` names in comments; beside this file). It replaces, for these runs, "The graph, 25 December 2026" of todo-p17.md. No test was run.
+Judged by contracts, papers and code, item by item, with scripts (`impx.py` imports, `where.py` names in comments; beside this file). It replaces, for these runs, "The graph, 25 December 2026" of todo-p17.md. No test was run. Every script named here was tried dry with its SAY where it has one.
 
 ## The finding
 
@@ -9,25 +9,82 @@ Judged by contracts, papers and code, item by item, with scripts (`impx.py` impo
 - **slice/reevaluation's paper takes types alone from slice/understanding,** so its code is written beside slice/understanding's, not after it. It needs neither w9-import-lens nor -arrivals: `importChangesAfter` is slice/import's, on main. slice/project-stances takes nothing of slice/understanding.
 - Canon: every piece has its entry and its keys but slice/docket-signing, which gets its own with the docket.
 
-## The order
+## The order, with the start command of every run
 
-| | Run | Starts from | When | Leaves out until the docket is in | Its landing waits for |
-|---|---|---|---|---|---|
-| 1 | wave11-pieces-2-names | origin/main | **now** | two lines of slice/reevaluation's start | nothing |
-| 2 | six-pieces-9-answer-check (then run-kinds) | origin/main | **now**, into a free place; on no other's way | nothing (`InterviewQuestion` from slice/projects until slice/project-journal stands) | nothing |
-| 3 | wave12-pieces-2-names-users | claude/w11-names | once 1 has committed its contracts | nothing | 1 |
-| 4 | wave11-pieces-5-reevaluation | claude/w11-names | likewise; **needs a SAY and `after`, not yet written** (below) | the two causes of `undisclosedOf` | the docket (or see "A choice") |
-| 5 | wave11-pieces-3-understanding | claude/w11-names | likewise | nothing | 1 |
-| 6 | wave13-pieces-2-names | claude/w12-users | once 3 has committed | the import of `DocketSigning` and `docketSigning` of slice/case-checks' start | 3 |
-| 7 | six-pieces-2b-names | claude/w13-names | once 6 has committed | nothing | 6 |
-| 8 | wave14-pieces-1-names-contracts | claude/w12-users for its first; its second merges claude/six-names in | first once 3, second once 7 has committed | nothing | 7 |
-| 9 | six-pieces-2c (two units) | claude/w14-contracts | once 8 has committed | nothing | 8 |
-| 10 | wave11-pieces-4-aspirations | claude/w11-understanding | 5 checked (`decisionsBy`, a real start) | nothing | 5 |
-| 11 | wave12-pieces-3-project-stances | claude/w12-users, with claude/w11-reevaluation and claude/w9-import-lens merged in | 3 and 4 written, `w9-import-lens` written | nothing of its own | 4, w9-import-lens |
-| 12 | wave12-pieces-4-project-journal | claude/w12-project-stances | 11 and 5 written | nothing | 11, 5 |
-| 13 | six-pieces-3-determinations | claude/w12-project-stances with claude/six-names | 11 and 7 written | nothing (slice/case-preparation's three functions are stood in for, as its script has it) | 11, 7 |
+In /tmp/claude-0/s/095118760139/scratchpad/p18/runs. **`R <run> [<say>]`** stands for: `SAY="$(cat <say>.txt)" python3 start.py <run>` (without a say: `python3 start.py <run>`), then Workflow with `scriptPath` runs/<run>.js. Run start.py right before each start, since it takes later.md as it then is. The `base` stands in the .json; **where that branch has merged by then, put `BASE=origin/main` before.** "Written" is: the branch is finished and pushed.
 
-The longest way is 1, 3 and 4, 11, 12, wave12-5, wave13-3 to -5: so where places are short, 3 and 4 go before 5, and 6 to 9 fill places: they are short, mechanical, and nobody's code needs 8 or 9 before wave 14.
+**The names (contracts alone; none waits for the docket)**
+
+| | Command | Base | Start when | Lands after |
+|---|---|---|---|---|
+| 1 | `R wave11-pieces-2-names say-w11-names` | origin/main | started | at once |
+| 2 | `R six-pieces-9-answer-check say-answer-check` | origin/main | started | at once |
+| 3 | `R wave12-pieces-2-names-users say-w12-names` | claude/w11-names | 1 has committed its contracts | 1 |
+| 4 | `R wave13-pieces-2-names say-w13-names` | claude/w12-users | 3 written | 3 |
+| 5 | `R six-pieces-2b-names say-six-names` | claude/w13-names | 4 has committed | 4 |
+| 6 | `R wave14-pieces-1-names-contracts say-w14-names` | claude/six-names | 5 has committed | 5 |
+| 7 | `R six-pieces-2c-names-filings-plans say-six-names-2` | claude/w14-contracts | 6 written | 6 |
+
+**The code, beside the names** (8 goes before 9 where places are short: it is on the longest way)
+
+| | Command | Base | Start when | Lands after |
+|---|---|---|---|---|
+| 8 | `R wave11-pieces-5-reevaluation say-w11-reevaluation` | claude/w11-names | 1 has committed its contracts | never by itself: 10 lands it |
+| 9 | `R wave11-pieces-3-understanding say-w11-understanding` | claude/w11-names | the same | 1 |
+| 10 | `R wave11-pieces-5b-undisclosed` | its branch, claude/w11-reevaluation | 8 written, **and claude/w10-docket-family on main** | at once |
+| 11 | `R wave11-pieces-4-aspirations` | claude/w11-understanding | 9 written | 9 |
+| 12 | `R wave12-pieces-3-project-stances` | claude/w12-users | 3, 8 and claude/w9-import-lens written | 10, claude/w9-import-lens |
+| 13 | `BASE=claude/w12-project-stances R wave12-pieces-4-project-journal` | | 9 and 12 written | 12, 9 |
+| 14 | `BASE=claude/w12-project-stances R six-pieces-3-determinations` | | 5 and 12 written | 5, 12 |
+| 15 | `BASE=claude/six-determinations R six-pieces-3b-success-records` | | 14 written | 14 |
+| 16 | `BASE=claude/w12-project-stances R wave13-pieces-3-case-evidence` | | 4, 12 and claude/w9-registers-family written | 4, 12, claude/w9-registers-family |
+| 17 | `BASE=claude/six-answer-check R six-pieces-9b-run-web` | | 2 and 12 written | 2, 12 |
+| 18 | `BASE=claude/w12-project-journal R wave12-pieces-5-projects` | | 13, 11 and claude/w9-registers-family written | 13, 11, claude/w9-registers-family |
+| 19 | `BASE=claude/w9-import-arrivals R six-pieces-2d-owed-import` | | claude/w9-import-arrivals written | claude/w9-import-arrivals |
+
+**After the docket** (wave10-pieces-6-docket-family on main)
+
+| | Command | Start when | Lands after |
+|---|---|---|---|
+| 20 | `BASE=claude/w13-case-evidence R wave13-pieces-4-case-checks` | 16 written, the docket on main | 16 |
+| 21 | `BASE=claude/w13-case-checks R wave13-pieces-5-case-preparation` | 20 written | 20 |
+| 22 | `BASE=claude/w13-case-preparation R six-pieces-4-case-signing` | 21, 18 and 6 written | 21, 18, 6 |
+| 23 | `BASE=claude/w13-case-preparation R wave14-pieces-2-action-keeping` (makes tools/world-actions) | 21, 18, 6 and 15 written | 21, 18, 6, 15 |
+| 24 | `BASE=claude/w14-action-keeping R wave14-pieces-3-action` | 23 written | 23 |
+| 25 | `BASE=claude/w14-action R wave14-pieces-4-litigation-holds` (tell Arch that `8tgk19` is retired) | 24 written | 24 |
+| 26 | `BASE=claude/w14-litigation-holds R wave14-pieces-5-action-dates` | 25 written | 25 |
+| 27 | `BASE=claude/w14-action-dates R six-pieces-5-filings` | 26, 7, 19 written | 26, 7, 19 |
+| 28 | `BASE=claude/w14-action-dates R six-pieces-6-escalation`, beside 27 | 26, 7 written | 26, 7 |
+| 29 | `BASE=claude/six-filings R six-pieces-5b-counsel-packets` | 27 written | 27 |
+| 30 | `BASE=claude/six-filings R six-pieces-7-plans` | 27, 28, 7 written | 27, 28, 7 |
+| 31 | `BASE=claude/six-plans R six-pieces-8-plan-replies` | 30 written | 30 |
+| 32 | `BASE=claude/six-plan-replies R six-pieces-10-assistant` | 31, 17, 2, 18 written | 31, 17, 2, 18 |
+
+With `BASE=<x> R ...` the variable stands before `python3 start.py`. A run whose row names more branches than its base merges the others in itself (its notes say so). Rows 10 and from 11 on have no SAY: what they lacked is in their tasks, and later.md carries the state. Before each, look whether what merged since asks one; most of all before 18, 20 and 23, and before 27 and 30, whose contracts stand at their limit.
+
+The longest way: 1, 3 and 8, 12, 16, 20, 21, 23 to 26, 27, 30 to 32. The docket has to be on main by the time 16 is written, or it is what everything waits for.
+
+## What is left out for the docket, and who puts it in
+
+| Left out | By | Put in by |
+|---|---|---|
+| `DocketSigning` and `signing` of `ReevaluationStart` (contract) | 1 | **10**, a new run: wave11-pieces-5b-undisclosed (build, blind check, fix, land on 8's branch) |
+| the causes `conflict_found`, `conflict_found_unseen` (code) | 8 | 10 |
+| the same in tools/world-stances | 12 | whoever lands 12, by its task (f) |
+| `DocketSigning` and `docketSigning` of `CaseChecksStart` (contract), `registerLateDisclosures` (code) | 4 | **20**, whose task (d) says it now, and whose `after` names the docket |
+| `pressureOf` of slice/docket, a comment that names it before it is there | 6 | 25, by its task |
+
+`InterviewQuestion` in slice/answer-check goes from slice/projects to slice/project-journal by whichever of 2 and 3 lands second.
+
+## Added to prepared runs (originals in `before/`, made by `amend.py`)
+
+- 11 (wave11-4): `registerFollowOrder`; `progressionsHolding` with a context.
+- 12 (wave12-3): `question_earlier`, `armCiting`; its true bases, without slice/understanding.
+- 18 (wave12-5): `Watched.sources` asked anew at each read; closes `nwzv1bjhs`, `n2xjgvr41`.
+- 20 (wave13-4): the docket's two lines; five notices of slice/case-preparation, Bob's rule on figures among them; the reasons that the refusal reaches.
+- 25 (wave14-4): `pressureOf`; the two feeds of authority (`n0kawkytq`).
+- 31 (six-8): `newRequestId` (`n4y7ew6m4`).
+- `base` and `after` in 3 to 8, 11, 12, 20; `after` empty in 2.
 
 ## Item by item: what each needs that is on neither main nor a finished branch
 
@@ -42,22 +99,12 @@ The longest way is 1, 3 and 4, 11, 12, wave12-5, wave13-3 to -5: so where places
 - **six-9:** `InterviewQuestion` of slice/project-journal, which slice/projects has on main with the same six.
 - **six-3:** the code of slice/project-stances (`gate`, `tellsOfSource`, tools/world-stances) and slice/reevaluation; its contract. Not claude/w9-import-arrivals: `movesOf` and `acceptedWork` are on main in slice/import.
 
-**What truly waits for the docket:** the two causes of slice/reevaluation (`undisclosedOf`); slice/case-checks' code (wave13-4), then 13-5, six-4 and wave14-2 after it; and the landing of whatever stands on slice/reevaluation (11, 12, 13 above).
-
-## For the SAY of runs not yet prepared
-
-- **wave11-5 (reevaluation), the next to prepare.** `after` in its .json is claude/w11-understanding: make it claude/w10-docket-family, `base` claude/w11-names. Say: beside slice/understanding, not after it. Written whole but for `conflict_found` and `conflict_found_unseen`, with `signing`; both come back once claude/w10-docket-signing is written, by a short build before the landing. World: tools/world-contradiction, -published and -docket as on main; the docket's starter changes with its family, and the lander follows. It takes `obligations`. The note of `recordReevaluation` is not refused for a web address (`settleFlag` keeps an id alone; OWED.md's row is met by 788). Words of `flag_moved`: w8-question-family.md.
-- **wave11-4 (aspirations):** fills `registerFollowOrder` of slice/follow-readings (w8-following-family.md, "Owed by others"); `progressionsHolding` takes a context (w11-beneath.md).
-- **wave12-3 (stances):** `conclude` passes `question_earlier` on, and calls `armCiting` once its transaction has committed.
-- **wave12-5 (projects):** closes `nwzv1bjhs`, `n2xjgvr41`: `Watched.sources` asked anew at each read.
-- **wave13-2 (names):** as wave11-2: leave out `DocketSigning`'s import and `docketSigning` of `CaseChecksStart`. `qr37stc50` is answered (772). A reason that nothing could cut later (769 (e)): the act that expunges, in each of the three; look through the papers for others.
-- **All later names jobs:** the same sentence on the reason, act by act.
+**What truly waits for the docket:** the two causes of slice/reevaluation (`undisclosedOf`); slice/case-checks' code (wave13-4), then 13-5, six-4 and wave14-2 after it; and the landing of whatever stands on slice/reevaluation (12 to 16 and 18 above).
 
 ## A choice, the session's and no question for Bob
 
-Once slice/reevaluation is written, its landing may either wait for the docket, or land before it: its contract has a way to say that something couldn't be read (`Unread` can name an edition, where `undisclosedOf` answers `whole: false`), so until slice/docket-signing is there every published finding could say so of itself, truthfully. That lands stances, journal and determinations hours earlier, for a few lines written twice. Recommended only if the docket is still far off when 4 and 11 are ready.
+Once slice/reevaluation is written, its landing may either wait for the docket, or land before it: its contract has a way to say that something couldn't be read (`Unread` can name an edition, where `undisclosedOf` answers `whole: false`), so until slice/docket-signing is there every published finding could say so of itself, truthfully. That lands stances, journal and determinations hours earlier, for a few lines written twice. Recommended only if the docket is still far off when 8 and 12 are ready.
 
-## Prepared, each tried dry, nothing started
+## Folds
 
-`SAY="$(cat say-w11-names.txt)" python3 start.py wave11-pieces-2-names`; `say-answer-check.txt` with six-pieces-9-answer-check; `say-w12-names.txt` with wave12-pieces-2-names-users; `say-w11-understanding.txt` with wave11-pieces-3-understanding. Run start.py again right before each start, since it takes later.md as it then is.
-Changed in the .json: `base` claude/w11-names in wave11-3 and wave12-2 (`BASE=origin/main` before start.py once w11-names has merged); `after` claude/w11-names in wave12-2; `after` empty in six-9 (its second still lands after its first). As they were: `before/`.
+None before any of these: every piece has its entry and its keys but slice/docket-signing, which gets its own right before the docket lands. After the landings, to number: which reasons are refused where they begin with a web address (why something is expunged, in each package; and `acknowledgeForCase`, whose reason a case states in public).
