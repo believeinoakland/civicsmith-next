@@ -1,10 +1,11 @@
 # `w12-project-stances`: `slice/project-stances` with its code
 
-Written in three parts. This page has the first: the ground.
+Written in three parts. This page has the first two: the ground, and a project and its questions.
 
 ## Owed by others
 
 - `slice/projects`, with its code: `stanceFlags` and `stanceWords` answer `withheld` alone, and `ProjectsPage` of `flagsOn` and `wordsKept` has `sourceWithheld` beside it. To a caller whom a published case alone let in, what would tell of a source is left out as withheld, without that reason. *Recommended:* both of these answers, and those of `slice/project-journal`, take `sourceWithheld` before `slice/projects` is written.
+- `slice/inquiry`, `Question` (a flaw notice of it stands): nothing tells another package that a question is concluded by the package that opened it, until it is handed back. So `conclude` can't refuse `concluded_elsewhere`, which it promises, and a project can conclude on a contradiction's question. *Recommended:* `Question.concludedBy`; the refusal is then one line in `concludeRun` (`src/acts.ts`).
 
 ## Decided
 
@@ -16,6 +17,18 @@ Written in three parts. This page has the first: the ground.
 - An event under a stance's flag whose source the stance never cited comes of a replay over an expunged version. It is told as `untold`, so that whoever may act can clear the flag, and nobody learns what it was.
 - `openToAll` answers `false` for every row, held ones too, since a row's owner says who sees it of a caller alone.
 - Nobody is told of words on a question that is withheld from them: `askStanceWords` answers such an act as one that names nothing.
+- An act that names an act since replaced is `moved` before anything is said of where the stance stands, a stance left meanwhile included; and `not_drawn_on` where the project never drew on the question.
+- A project that left a question stands on no version of it, and reads it on its live basis, as one it never drew on. What it stood on is in its record.
+- That something of the project's is withheld is said by `stances` and `whereEvidenceStands` whichever states are asked for, so that nobody learns how it stands. *Tradeoff:* it is said too where the only question withheld is one the project left.
+- A question purged is left out as withheld, since it has no words left to list it by.
+- **Which effects a statement has:** scrutiny lowers a letter or sets a leg aside, an inference statement that blocks refuses the inference, and a licence and a pattern do nothing (`rjh0x2`, and the entries of the three kinds). `EffectMalformed` of `slice/citing` says only that each kind has its own.
+- A statement on the claim is told with the reading and lowers no letter, there being no place for it in the method of `slice/basis`; `appliedToClaim` of `slice/case-facts` names it in the same way. One that would raise the claim's letter is refused, as on a leg.
+- `applyInProject` takes a leg of the basis that the project reads: of the version it stands on, or of the live basis while it stands on none. Applied again under a lens that moved since, the same statement is another act, and else `stance_unchanged`.
+- The legs that support and cut against are counted with the hunches among them, as `legs` of `slice/citing` counts; the strength counts no hunch.
+- A version that was expunged reads undetermined on every axis, with `whole` false, and never as another version. One accepted no longer is read as it stands; what moves under it is watched for by nobody, so `LookAgain.unread` says `version`, and `question` for one divided.
+- The record's flag is a cause to look again only where the stance stands concluded, as `stanceFlags` has it. A `conclude` that was shown it clears it, as `lookedAgain` does, or it would be told again once the conclusion is withdrawn.
+- What a member is said to have been shown settles only what stands as they act: a name in a stamp that is no cause then settles nothing.
+- A mark of a machine's draft beside an absence of a falsifier is `arguments_malformed`, there being no text that it could mark.
 
 ## Must act
 

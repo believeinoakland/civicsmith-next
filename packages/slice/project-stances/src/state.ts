@@ -14,14 +14,19 @@
 //   what the bar is, and the last act on it                `barFrom` (`bar.ts`), likewise
 //   which words an act wrote, and whether they are shown   `textsOf`, `written` (`words.ts`)
 //   what stands under a flag                               `flagStands` (`flags.ts`)
+//   whether a reader is told of a stance's question        `Reader.question` (`reader.ts`), by `thingsSeen`
+//   what a version named is now                            `standingOf` (`versions.ts`), asked of `slice/citing`
+//   how the project reads a question                       `readingUnder` (`strength.ts`), over `Reader.chain`
+//   what is to be looked at again, and a cause's name      `lookAgainAt` (`look-again.ts`)
+//   how a drawing stands, and its number                   `drawingNow` (`drawings.ts`)
 //
 // What goes through states:
 //
 //   a stance            the table STANCE; the bundle's own state is what its last act left
 //   the bar             declared, changed, withdrawn, declared again: one state, whose last act says which
 //   words               written, then expunged, which nothing undoes. Withheld as a source's is no state but an answer
-//   a flag              none; standing, with its events; cleared by a member's look at it, or by `lookedAgain` where the
-//                       stance stands concluded; set again by the next event
+//   a flag              none; standing, with its events; cleared by a member's look at it, or, where the stance stands
+//                       concluded, by a `lookedAgain` or a `conclude` that was shown it; set again by the next event
 //   a drawing           told under a number (TOLD); to be told while the number worked out is higher
 //   a cause to look at  worked out at each reading; settled by name, by the acts whose `settled` holds it; when the same
 //                       thing moves again its name is another

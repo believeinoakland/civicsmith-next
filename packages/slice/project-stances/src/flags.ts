@@ -12,9 +12,9 @@ import {
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { stanceRead, stancesHeld, targetOf, type Written, writeAct } from "./documents.ts";
-import { actingIn, type Eyes, eyesOf } from "./gate.ts";
+import { actingIn, eyesOf } from "./gate.ts";
 import { pageAfter } from "./pages.ts";
-import { thingsSeen } from "./seen.ts";
+import { questionSeen, thingsSeen } from "./seen.ts";
 import type { Stance } from "./stance-table.ts";
 import { Joining, type State } from "./state.ts";
 import { accept, must, refuse, textOf } from "./values.ts";
@@ -45,12 +45,6 @@ export function flagStands(flag: ReevaluationFlag, question: Id<string>, seenAs:
     untold: shown.length > told.length,
     withheld: isWithheld,
   };
-}
-
-/** Whether a stance's question is told to a reader at all, and by what it is kept from them. */
-export function questionSeen(state: State, eyes: Eyes, question: Id<string>): C.ThingSeen | "source" {
-  const [seenAs = "untold"] = thingsSeen(state as unknown as C.ProjectStances, eyes.ctx, [question]);
-  return seenAs !== "withheld" && eyes.tells(question) ? "source" : seenAs;
 }
 
 export const stanceFlags: typeof C.stanceFlags = (joining, ctx, project, after, limit) => {

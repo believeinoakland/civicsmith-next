@@ -7109,9 +7109,24 @@ importers:
       '@civicsmith/slice-contradiction':
         specifier: workspace:*
         version: link:../contradiction
+      '@civicsmith/slice-docket':
+        specifier: workspace:*
+        version: link:../docket
+      '@civicsmith/slice-import':
+        specifier: workspace:*
+        version: link:../import
+      '@civicsmith/slice-import-keeping':
+        specifier: workspace:*
+        version: link:../import-keeping
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
+      '@civicsmith/slice-standing-acts':
+        specifier: workspace:*
+        version: link:../standing-acts
+      '@civicsmith/slice-steps':
+        specifier: workspace:*
+        version: link:../steps
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis

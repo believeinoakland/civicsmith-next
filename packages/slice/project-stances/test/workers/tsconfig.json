@@ -172,6 +172,24 @@
     },
     {
       "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../../slice/docket"
+    },
+    {
+      "path": "../../../../slice/import"
+    },
+    {
+      "path": "../../../../slice/import-keeping"
+    },
+    {
+      "path": "../../../../slice/standing-acts"
+    },
+    {
+      "path": "../../../../slice/steps"
+    },
+    {
+      "path": "../../../../slice/reevaluation"
     }
   ]
 }

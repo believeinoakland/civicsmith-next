@@ -37,15 +37,15 @@ export const STANCE = {
 
 export const STATES = ["open", "concluded", "deferred", "dismissed", "left"] as const satisfies readonly State[];
 
+type Acts = Exclude<keyof typeof STANCE, "drawOn">;
+type ElseOf<A extends Acts> = (typeof STANCE)[A]["else"];
+type RefusedFrom<A extends Acts> = "not_drawn_on" | Extract<ElseOf<A>[keyof ElseOf<A>], string>;
 /** Why an act is refused on a stance by where that stands, `null` where it isn't. A question the project never drew on
  *  stands as `left` does. */
-export function refusedFrom(
-  act: Exclude<keyof typeof STANCE, "drawOn">,
-  state: State | "none",
-): "not_drawn_on" | "stance_concluded" | "stance_aside" | "not_concluded_here" | null {
+export function refusedFrom<A extends Acts>(act: A, state: State | "none"): RefusedFrom<A> | null {
   if (state === "none" || state === "left") return "not_drawn_on";
   const row: Row = STANCE[act];
-  return row.from.includes(state) ? null : (row.else[state] ?? null);
+  return row.from.includes(state) ? null : ((row.else[state] ?? null) as RefusedFrom<A> | null);
 }
 
 /** Every move of a state that some act makes, for the bundle's type. Each binds. */
@@ -74,8 +74,7 @@ export type Stance = {
   readonly bundle: C.StanceId;
   readonly question: C.StanceNow["question"];
   readonly state: State;
-  /** Its last act, by which the next one says what it saw. An expunging, or a look at a flag, replaces nothing that a
-   *  later act would write over, so neither is one. */
+  /** Its last entry, by which the next act says what it saw. */
   readonly last: ActKept;
   /** The act that drew on it, since when it was never left. */
   readonly drawn: Did<"drawn_on">;
@@ -91,12 +90,23 @@ export type Stance = {
   readonly acts: readonly ActKept[];
 };
 
+/** Whether an act is an entry of a stance's record. An expunging, and a look at a flag, judge and change nothing of where
+ *  it stands: the words that are gone tell of the first, and the second is the flag's. */
+export const isEntry = ({ did }: ActKept): boolean => did !== "expunged" && did !== "flag_looked_at" && did !== "bar";
+
 /** Whether two acts named one version: by name and digest together, or by the digest where a name was expunged. */
 export const isSameVersion = (one: VersionNamed | null, other: VersionNamed | null): boolean =>
   one !== null &&
   other !== null &&
   one.digest === other.digest &&
   (one.name === other.name || one.name === null || other.name === null);
+
+/** Whether one statement is applied to one place: a leg, or the claim. */
+export const isSamePlace = (
+  { statement, leg }: Pick<Did<"applied">, "statement" | "leg">,
+  asked: { readonly statement: Readonly<Record<"set" | "statement", string>>; readonly leg: string | null },
+): boolean =>
+  leg === asked.leg && statement.set === asked.statement.set && statement.statement === asked.statement.statement;
 
 /** Reads a stance from its acts, oldest first: the one place that says where it stands. */
 // canon:sbm7k6 — A project's record of conclusions and withdrawals is append-only, and the latest entry is its stance
@@ -114,7 +124,7 @@ export function stanceFrom(bundle: C.StanceId, question: Id<string>, acts: reado
     ever = ever.map((one) => (one.until === null ? { ...one, until: at } : one));
     concluded = null;
   };
-  for (const act of acts) {
+  for (const act of acts.filter(isEntry)) {
     switch (act.did) {
       case "drawn_on":
         drawn = act;
@@ -127,7 +137,11 @@ export function stanceFrom(bundle: C.StanceId, question: Id<string>, acts: reado
       case "set":
         state = act.to;
         aside = act.to === "open" ? null : act;
-        if (act.to === "left") applied = [];
+        if (act.to === "left") {
+          stoodBy = null;
+          stands = null;
+          applied = [];
+        }
         break;
       case "stood_on":
         stoodBy = act.version === null ? null : act;
@@ -150,19 +164,12 @@ export function stanceFrom(bundle: C.StanceId, question: Id<string>, acts: reado
         applied = applied.filter((one) => one.leg !== null);
         break;
       case "applied": {
-        const others = applied.filter(
-          (one) =>
-            one.leg !== act.leg ||
-            one.statement.set !== act.statement.set ||
-            one.statement.statement !== act.statement.statement,
-        );
+        const others = applied.filter((one) => !isSamePlace(one, act));
         applied = act.effect === null ? others : [...others, act];
         break;
       }
-      case "looked_again":
-        break;
       default:
-        continue;
+        break;
     }
     last = act;
   }
