@@ -2832,6 +2832,10 @@ export const REFUSALS = {
     "This can't be limited to certain projects as asked.",
     "Rules of this kind are always the team's; if a passage you cite is limited, limit this to the same projects.",
   ],
+  correction_refused: [
+    "It isn't said whether this corrects the entry it replaces or follows it, or it is said where nobody asks.",
+    "Say it where the text of the entry it replaces is kept with your members, and nowhere else.",
+  ],
   supersession_refused: [
     "That can't be recorded as replacing the other.",
     "Check that both exist, and that the older one has not been replaced already.",
