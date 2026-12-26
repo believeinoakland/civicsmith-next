@@ -7,22 +7,52 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/calc"
+    },
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
       "path": "../../intake/withholding"
     },
     {
       "path": "../../kernel/authority"
     },
     {
+      "path": "../../kernel/dimension"
+    },
+    {
       "path": "../../kernel/grammar"
     },
     {
+      "path": "../../kernel/notice"
+    },
+    {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
     },
     {
       "path": "../../kernel/scheduler"
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../basis"
+    },
+    {
+      "path": "../citing"
     },
     {
       "path": "../content"
@@ -41,6 +71,9 @@
     },
     {
       "path": "../../substrate/money"
+    },
+    {
+      "path": "../../substrate/money-sums"
     }
   ]
 }

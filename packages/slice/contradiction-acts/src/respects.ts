@@ -1,5 +1,5 @@
-// The respects in which two sides may differ and both be so, and what of the record's own bears on each.
-import type { Respect, RespectFact, Side } from "../contract.ts";
+// The respects in which two sides may differ and both be so.
+import type { Respect, RespectFact, Side } from "@civicsmith/slice-contradiction";
 import { isPlural } from "./sides.ts";
 
 // canon:mb1ahy — Coordinate
@@ -13,6 +13,7 @@ export const RESPECTS: { readonly assertions: readonly Respect[]; readonly concl
       "meaning",
       "observer_or_method",
       "precision",
+      "standing",
       "applicability",
     ] as const),
     conclusions: Object.freeze(["scope", "time_or_occasion", "standard", "evidence", "weighing"] as const),
@@ -25,22 +26,22 @@ export const ALL_RESPECTS: readonly Respect[] = Object.freeze([
 export const respectsFor = (a: Side, b: Side): readonly Respect[] =>
   isPlural(a, b) ? RESPECTS.conclusions : RESPECTS.assertions;
 
-/** What of the record's own bears on a respect. That two figures of one precision differ is the conflict itself; and how
- *  settled their sources say that they are bears on none of these respects, so it isn't told here. */
-export type Bearing = Exclude<RespectFact["what"], "amount" | "standing">;
-/** The respect each thing the record holds bears on. */
-export const FACT_RESPECT: Readonly<Record<Bearing, Respect>> = Object.freeze({
-  document_date: "time_or_occasion",
-  document_kind: "observer_or_method",
-  entities: "subject",
-  project: "scope",
-  rounding: "precision",
-  basis: "observer_or_method",
-  period: "time_or_occasion",
-  kind: "meaning",
-  phase: "meaning",
-  stage: "meaning",
-  currency: "meaning",
-  parties: "subject",
-});
-export const FACTS: readonly string[] = Object.freeze([...Object.keys(FACT_RESPECT), "amount"]);
+/** What the record may fill in for a respect, by its name. That two figures of one precision differ is the conflict
+ *  itself, and shows nothing. */
+// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
+export const FACTS: readonly RespectFact["what"][] = Object.freeze([
+  "document_date",
+  "document_kind",
+  "entities",
+  "project",
+  "standing",
+  "amount",
+  "rounding",
+  "basis",
+  "period",
+  "kind",
+  "phase",
+  "stage",
+  "currency",
+  "parties",
+] as const);

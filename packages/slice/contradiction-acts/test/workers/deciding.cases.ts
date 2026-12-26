@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
+import * as L from "@civicsmith/slice-contradiction";
 import { reopenQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -93,7 +94,7 @@ export const Cases = casesObject({
       const place = await w.entity("office", "the north pier");
       const { one, other } = await w.apart({ about: [place] });
       const candidate = await w.flag(one.side, other.side);
-      const say = (shownBy: readonly C.EvidenceAsked[], respect: C.Respect = "subject") =>
+      const say = (shownBy: readonly C.EvidenceAsked[], respect: L.Respect = "subject") =>
         ({ ...DIFFERS, candidate, respects: [{ respect, accepted: null, shownBy }] }) as const;
       const unasked = await w.open("Are these two offices?");
       for (const [shownBy, respect] of [
@@ -132,16 +133,16 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const { one, other } = await w.apart();
       const candidate = await w.flag(one.side, other.side);
-      const heard = async (since: C.ContradictionPosition | null, wait = 2 * DAY) => {
+      const heard = async (since: L.ContradictionPosition | null, wait = 2 * DAY) => {
         if (wait === 0) await w.settle();
         else await w.pass(wait);
-        const { changes } = C.contradictionsChangedAfter(w.contradictions, since, 100);
+        const { changes } = L.contradictionsChangedAfter(w.contradictions, since, 100);
         return changes.map((change) => [change.candidate, change.state]);
       };
       const now = () => {
-        let last: C.ContradictionPosition | null = null;
+        let last: L.ContradictionPosition | null = null;
         for (;;) {
-          const { next } = C.contradictionsChangedAfter(w.contradictions, last, 100);
+          const { next } = L.contradictionsChangedAfter(w.contradictions, last, 100);
           if (next === last) return last;
           last = next;
         }
@@ -232,13 +233,13 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const { one, other } = await w.apart();
     const candidate = await w.flag(one.side, other.side);
-    const start = C.contradictionsChangedAfter(w.contradictions, null, 100).next;
+    const start = L.contradictionsChangedAfter(w.contradictions, null, 100).next;
     await w.move(one.question, "first", "rejected");
     await w.settle();
     const shown = await w.shown(candidate);
     assert.deepEqual([shown.weight, shown.state], ["duty", "open"]);
     assert.equal(Number(shown.held.a) + Number(shown.held.b), 1);
-    const { changes } = C.contradictionsChangedAfter(w.contradictions, start, 100);
+    const { changes } = L.contradictionsChangedAfter(w.contradictions, start, 100);
     assert.deepEqual(
       changes.map((change) => [change.candidate, change.state, change.held]),
       [[candidate, "open", shown.held]],
@@ -315,7 +316,7 @@ export const Cases = casesObject({
     const say = { ...DIFFERS, candidate };
     const refused = (who: Parameters<typeof w.refused>[0], given: object) =>
       w.refused(who, C.sayHowTheyDiffer, { ...say, ...given });
-    const respect = (name: string) => ({ respect: name as C.Respect, accepted: null, shownBy: [] });
+    const respect = (name: string) => ({ respect: name as L.Respect, accepted: null, shownBy: [] });
     assert.equal(await refused("ann", { respects: [] }), "respect_unknown");
     assert.equal(await refused("ann", { respects: [respect("weighing")] }), "respect_unknown");
     assert.equal(await refused("ann", { respects: [respect("scope"), respect("scope")] }), "respect_unknown");
@@ -383,7 +384,7 @@ export const Cases = casesObject({
     const { one, other } = await w.apart();
     const report = await w.read("The harbor office paid 90,000 dollars.\n\nIt paid them in May.\n");
     const [all, first, second] = [await w.passage(report), await w.passage(report, 0), await w.passage(report, 1)];
-    const flag = (a: C.SideAsked, b: C.SideAsked, reason = "They conflict.") =>
+    const flag = (a: L.SideAsked, b: L.SideAsked, reason = "They conflict.") =>
       w.refused("ann", C.flagCandidate, { a, b, reason });
     await w.version(one.question, "second", "Another claim, not accepted.");
     await w.version(one.question, "third", null);
@@ -392,7 +393,7 @@ export const Cases = casesObject({
     for (const side of [claim("second"), claim("third"), claim("none"), { amount: "MNY-2026-aaaaaaaaaaaaaaaa" }])
       assert.equal(await flag(side, other.side), "side_unknown");
     const named = await w.ask("ann", C.flagCandidate, { a: other.side, b: claim("none"), reason: "They conflict." });
-    assert.deepEqual(named.ok ? [] : named.items, ["b"]);
+    assert.deepEqual(named.ok ? [] : named.facts, [{ name: "side", value: "b" }]);
     assert.equal(await flag(one.side, one.side), "sides_one");
     assert.equal(await flag(all, first), "sides_one");
     const same = await w.claims("What did it cost?", one.claim);

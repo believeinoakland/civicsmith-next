@@ -20,7 +20,7 @@ The contract is [`slice-contradiction.ts`](../../splits/contracts/slice-contradi
 Mended after the blind check, each a flaw that `main` has too:
 
 - Asking to resolve a conflict that only a hidden project's run had judged opens it, and is now told in `contradictionsChangedAfter`. Until it is asked about, `CandidateShown.asking` names the caller's projects that may ask.
-- An amount in a table's row is in the document that its table's binding names (`bindings`, below): it goes with that document when it is expunged, is held only while that is in use, and is limited as it is. On `main` it was in none, so what was said of it stayed for good. The same table may be declared from two documents: see "A known fault".
+- An amount in a table's row is in the document that its table's binding names (`bindings`, below): it goes with that document when it is expunged, is held only while that is in use, and is limited as it is. On `main` it was in none, so what was said of it stayed for good. Of a table declared from several documents, see below.
 - A passage longer than one answer of `slice/content` holds says `readInPart`, and so does a judgment on it.
 - What showed a difference and was expunged under a hold is told in `contradictionsExpungedUnderHold`, by the candidate it showed it of.
 - A rule's quoted words are kept with their digest, and are `null` once other words stand at their place.
@@ -31,10 +31,15 @@ Mended after the blind check, each a flaw that `main` has too:
 - A passage in which both sides of a conflict lie has a mark that is the same of both once.
 - `restingReader` counts asking to resolve among what members did.
 
-## A known fault
+## A table declared from several documents
 
-- **A table declared from two documents.** A side keeps the one document that the whole record's binding named as the conflict was raised (`SIDE.document`). Where that one goes out of use, or the caller sees only the other, the side is shown as of the other; if that other is then expunged, what was said of the conflict stays, though it may repeat it, against `startContradiction` ("A document or an observation expunged"). `main` finds neither. Seen in the code, not run. *Mend:* keep every document that the table was declared from beside a side, and take one that is declared later too. Nothing that `slice/contradiction` is given tells them: `bindingResolver` names one declaration, so `substrate/datasets` would have to.
-- Of the same: expunging the first removes the conflict though the other declaration still stands. That is what the contract says of an amount read from it, and no fault.
+One table's bytes may be declared from several documents, in the record as it is raised or later. `tableSources` of `substrate/datasets` is new: it names every declaration a call sees, and, with no call's context, every one there is, told to nobody. By it:
+
+- What was said of a conflict on an amount in a table's row goes as any document goes that the table was declared from, whether expunged or purged; and nobody is answered it from then on. One that the table had lost before the conflict was raised counts for nothing.
+- A leg that takes in the whole table in any of those documents rests on the amount, and a conflict is found by any of them.
+- That the conflict goes with one of them, though another declaration still stands, is what the contract says of an amount read from it, and no fault.
+
+`ContradictionStart.tables` takes that reader. One test walks it (`leaving.cases.ts`), and one of `substrate/datasets` holds its sight (`fence.cases.ts`).
 
 ## Changed in the paper
 

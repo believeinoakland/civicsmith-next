@@ -1,109 +1,88 @@
 // What a member decides of a candidate where its two sides stand: how they differ, that one is wrong, that no
-// difference lets both stand, that a lead is not pursued; and taking that back.
+// difference lets both stand, that a lead is not pursued; and taking that back. Whether an act may be made is judged
+// here; which act gives way to it, and whether its words can be held, `slice/contradiction` says.
+import { heldDocument } from "@civicsmith/intake-review";
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { cite, type NotCitableNow, type ObservationWithdrawn, type PlaceRefused } from "@civicsmith/slice-content";
+import type {
+  CandidateShown,
+  CandidateToActOn,
+  DismissedAs,
+  Evidence,
+  Respect,
+  RespectFact,
+  SideName,
+  TextMalformed,
+} from "@civicsmith/slice-contradiction";
+import { questionOf } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import { type ActRefused, act, actedOn, isClosed, notHeld } from "./acting.ts";
-import { type Candidate, isUndoable, type Standing } from "./candidate.ts";
-import { factsOn } from "./facts.ts";
-import { TEXT_MAX } from "./limits.ts";
-import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
-import { recommendedOn, respectsRead } from "./recommendations.ts";
-import { Stated } from "./shown.ts";
-import { isTeams, otherName, questionIn } from "./sides.ts";
-import type { Eyes } from "./sight.ts";
-import type { ContradictionState } from "./state.ts";
-import { lineOf, lineOrLeft, plain } from "./values.ts";
-import { keepAct } from "./write.ts";
-
-/** What is to be said beside each side, or `undefined` where a text of it is malformed. */
-export function saidRead(said: {
-  readonly a: string | null;
-  readonly b: string | null;
-}): { readonly a: string | null; readonly b: string | null } | undefined {
-  const [a, b] = [lineOrLeft(said.a, TEXT_MAX.said), lineOrLeft(said.b, TEXT_MAX.said)];
-  return a === undefined || b === undefined ? undefined : { a, b };
-}
-
-/** What decided a candidate before, whose place an act takes, so that taking that act back returns the candidate to
- *  open. */
-const replacedIn = ({ decided }: Standing): string | null =>
-  decided !== null && decided.question === null ? decided.act : null;
+import { type ActRefused, act, actedOn, areHeld, isClosed, shownNow } from "./acting.ts";
+import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
+import { respectsRead } from "./recommendations.ts";
+import { isTeams, NAMES, otherName, questionIn } from "./sides.ts";
+import type { ActsState } from "./state.ts";
 
 type EvidenceRefused = C.ShowsNothing | NotCitableNow | PlaceRefused | ObservationWithdrawn;
 /** What a member gave to show one respect, each held and the call's to see. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 async function evidenceRead(
-  eyes: Eyes,
-  one: Candidate,
-  facts: readonly C.RespectFact[],
-  respect: C.Respect,
+  state: ActsState,
+  ctx: CallContext,
+  { one, facts }: { readonly one: CandidateToActOn; readonly facts: readonly RespectFact[] },
+  respect: Respect,
   asked: C.EvidenceAsked,
-): Promise<Judged<C.Evidence, EvidenceRefused>> {
-  const { state, ctx } = eyes;
+): Promise<Judged<Evidence, EvidenceRefused>> {
+  const { given } = state;
   if ("fact" in asked) {
     const fact = facts.find((each) => each.what === asked.fact && each.respect === respect);
     return fact === undefined || fact.same !== false ? refuse("shows_nothing") : accept({ fact });
   }
   if ("question" in asked) {
     // What a side says is what the difference is to be shown of, and shows none.
-    if ([one.a, one.b].some((side) => questionIn(side) === asked.question)) return refuse("shows_nothing");
-    const question = eyes.question(asked.question);
-    return question === null || question.conclusion === null
-      ? refuse("shows_nothing")
-      : accept({ question: question.id });
+    if (NAMES.some((name) => questionIn(one[name].side) === asked.question)) return refuse("shows_nothing");
+    const read = questionOf(given.inquiries, ctx, asked.question);
+    return !read.ok || read.value.conclusion === null ? refuse("shows_nothing") : accept({ question: read.value.id });
   }
-  const { document, place } = asked.passage;
-  if (!eyes.thing(document)) return refuse("shows_nothing");
-  const cited = await cite(state.given.contents, ctx, document as Id<string>, place);
+  const document = asked.passage.document as Id<string>;
+  const cited = await cite(given.contents, ctx, document, asked.passage.place);
   if (cited.ok) return accept({ passage: { document: cited.value.document, address: cited.value.address } });
   const { code, outside, facts: told } = cited;
   if (code === "document_unknown") return refuse("shows_nothing");
-  const heldFor = code === "document_not_in_use" ? eyes.heldFor(document) : null;
+  const held = code === "document_not_in_use" ? await call(given.ops, ctx, heldDocument, { document }) : null;
+  const heldFor = held?.ok === true ? held.value.heldFrom : null;
   return refuse(code, {
-    items: [document as Id<string>],
-    ...(heldFor === null ? {} : { heldFor }),
+    items: [document],
+    ...(heldFor === null ? {} : { heldFor: String(heldFor) }),
     ...(outside === undefined ? {} : { outside }),
     ...(told === undefined ? {} : { facts: told }),
   });
 }
 
-export type Differing = {
+type Differing = {
   readonly candidate: string;
   readonly respects: readonly {
-    readonly respect: C.Respect;
+    readonly respect: Respect;
     readonly accepted: string | null;
     readonly shownBy: readonly C.EvidenceAsked[];
   }[];
   readonly words: string | null;
   readonly said: { readonly a: string | null; readonly b: string | null };
 };
-type DifferRefused =
-  C.NotStanding | C.OnlyALead | C.RespectUnknown | C.RecommendationUnknown | C.WordsMissing | C.TextMalformed;
+type DifferRefused = C.NotStanding | C.OnlyALead | C.RespectUnknown | C.RecommendationUnknown | C.WordsMissing;
 
-/** Why a difference cannot be said of a candidate as it stands, or the respects and texts to be kept. */
-function differRead(eyes: Eyes, one: Candidate, standing: Standing, args: Differing) {
-  type Read = {
-    readonly respects: readonly {
-      readonly respect: C.Respect;
-      readonly accepted: Differing["respects"][number]["accepted"];
-    }[];
-    readonly words: string | null;
-    readonly said: NonNullable<ReturnType<typeof saidRead>>;
-  };
+/** The respects a member may say that a candidate differs in as it stands, or why they may not. */
+function differRead(one: CandidateToActOn, { respects: asked, words }: Differing) {
+  type Read = Extract<ReturnType<typeof respectsRead<Differing["respects"][number]>>, { readonly ok: true }>["value"];
   const judge = (): Judged<Read, DifferRefused> => {
-    const closed = isClosed(standing);
+    const closed = isClosed(one);
     if (!closed.ok) return closed;
-    if (standing.weight === "lead") return refuse("only_a_lead");
-    const respects = respectsRead(eyes, one, args.respects);
+    if (one.weight === "lead") return refuse("only_a_lead");
+    const respects = respectsRead(one, asked);
     if (!respects.ok) return respects;
     // canon:k5fkfs — Accepting a recommendation is an attributed act that names the proposal accepted
-    if (args.words === null && respects.value.some(({ accepted }) => accepted === null)) return refuse("words_missing");
-    const words = lineOrLeft(args.words, TEXT_MAX.explanation);
-    const said = saidRead(args.said);
-    if (words === undefined || said === undefined) return refuse("text_malformed");
-    return accept({ respects: respects.value, words, said });
+    const isUnaided = respects.value.some(({ accepted }) => accepted === null);
+    return words === null && isUnaided ? refuse("words_missing") : respects;
   };
   return judge();
 }
@@ -112,119 +91,93 @@ function differRead(eyes: Eyes, one: Candidate, standing: Standing, args: Differ
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
 export async function differRun(
-  state: ContradictionState,
+  state: ActsState,
   ctx: CallContext,
   args: Differing,
-): Answer<C.CandidateShown, ActRefused | DifferRefused | EvidenceRefused> {
+): Answer<CandidateShown, ActRefused | DifferRefused | EvidenceRefused | TextMalformed> {
   const first = actedOn(state, ctx, args.candidate);
   if (!first.ok) return first;
-  const { eyes, one, standing } = first.value;
-  const read = differRead(eyes, one, standing, args);
+  const one = first.value;
+  const read = differRead(one, args);
   if (!read.ok) return read;
   // What may take waiting is asked before the act's transaction opens.
-  const facts = await factsOn(new Stated(eyes), one.a, one.b);
-  const shownBy = new Map<C.Respect, C.Evidence[]>();
-  for (const { respect, shownBy: given } of args.respects)
-    for (const asked of given) {
-      const evidence = await evidenceRead(eyes, one, facts, respect, asked);
+  const isFact = args.respects.some(({ shownBy }) => shownBy.some((each) => "fact" in each));
+  const facts = isFact ? (await shownNow(state, ctx, one.candidate)).facts : [];
+  const shown = new Map<Respect, Evidence[]>();
+  for (const { respect, shownBy } of args.respects)
+    for (const asked of shownBy) {
+      const evidence = await evidenceRead(state, ctx, { one, facts }, respect, asked);
       if (!evidence.ok) return evidence;
-      shownBy.set(respect, [...(shownBy.get(respect) ?? []), evidence.value]);
+      shown.set(respect, [...(shown.get(respect) ?? []), evidence.value]);
     }
-  return act(state, ctx, args.candidate, (tx, on) => {
-    const again = differRead(on.eyes, on.one, on.standing, args);
+  return act(state, ctx, args.candidate, (now) => {
+    const again = differRead(now, args);
     if (!again.ok) return again;
-    const { respects, words, said } = again.value;
-    const recommended = recommendedOn(on.eyes, on.one).map(({ proposal }) => proposal);
-    keepAct(state, tx, ctx, on.one.id, {
-      did: "said_to_differ",
-      said: plain<never>({ respects, recommended }),
-      wrote: { words, ...said },
-      shownBy,
-      undoes: replacedIn(on.standing),
-    });
-    return accept(true);
+    const respects = again.value.map(({ respect, accepted }) => ({
+      respect,
+      accepted,
+      shownBy: shown.get(respect) ?? [],
+    }));
+    return accept({ did: "said_to_differ", respects, words: args.words, said: args.said });
   });
 }
 
 /** Whether a side is a conclusion its project stands on still, set against another project's. */
 // canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
-export const isStoodOn = (whole: Eyes, one: Candidate, name: C.SideName): boolean =>
-  "conclusion" in one[name] && "conclusion" in one[otherName(name)] && whole.isHeld(one[name]);
+export const isStoodOn = (one: CandidateToActOn, name: SideName): boolean =>
+  "conclusion" in one[name].side && "conclusion" in one[otherName(name)].side && one[name].held;
 
 // canon:77cw21 — "One of them is wrong" names which side and a written reason
 // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
-export function wrongRun(
-  state: ContradictionState,
+export const wrongRun = (
+  state: ActsState,
   ctx: CallContext,
-  args: { readonly candidate: string; readonly wrong: C.SideName; readonly reason: string },
-): Answer<C.CandidateShown, ActRefused | C.NotStanding | C.OnlyALead | C.NoWrongSide | C.TextMalformed> {
-  return act(state, ctx, args.candidate, (tx, { eyes, one, standing }) => {
-    const closed = isClosed(standing);
+  { candidate, wrong, reason }: { readonly candidate: string; readonly wrong: SideName; readonly reason: string },
+): Answer<CandidateShown, ActRefused | C.NotStanding | C.OnlyALead | C.NoWrongSide | TextMalformed> =>
+  act(state, ctx, candidate, (one) => {
+    const closed = isClosed(one);
     if (!closed.ok) return closed;
-    if (standing.weight === "lead") return refuse("only_a_lead");
-    if (isStoodOn(eyes.whole, one, args.wrong)) return refuse("no_wrong_side");
-    const reason = lineOf(args.reason, TEXT_MAX.reason);
-    if (reason === null) return refuse("text_malformed");
-    const said = { wrong: args.wrong };
-    const undoes = replacedIn(standing);
-    keepAct(state, tx, ctx, one.id, { did: "one_said_wrong", said, wrote: { words: reason }, undoes });
-    return accept(true);
+    if (one.weight === "lead") return refuse("only_a_lead");
+    if (isStoodOn(one, wrong)) return refuse("no_wrong_side");
+    return accept({ did: "one_said_wrong", wrong, words: reason });
   });
-}
 
 // canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
-export function noDifferenceRun(
-  state: ContradictionState,
+export const noDifferenceRun = (
+  state: ActsState,
   ctx: CallContext,
-  args: { readonly candidate: string; readonly reason: string },
-): Answer<C.CandidateShown, ActRefused | C.NotStanding | C.SideNotHeld | C.NotPlurality | C.TextMalformed> {
-  return act(state, ctx, args.candidate, (tx, on) => {
-    const { one, standing } = on;
-    const closed = isClosed(standing);
+  { candidate, reason }: { readonly candidate: string; readonly reason: string },
+): Answer<CandidateShown, ActRefused | C.NotStanding | C.SideNotHeld | C.NotPlurality | TextMalformed> =>
+  act(state, ctx, candidate, (one) => {
+    const closed = isClosed(one);
     if (!closed.ok) return closed;
-    if (standing.weight !== "plurality") return refuse("not_plurality");
-    const gone = notHeld(on);
-    if (gone.length > 0) return refuseOf("side_not_held", gone);
-    const reason = lineOf(args.reason, TEXT_MAX.reason);
-    if (reason === null) return refuse("text_malformed");
-    keepAct(state, tx, ctx, one.id, { did: "no_difference_found", wrote: { words: reason } });
-    return accept(true);
+    if (one.weight !== "plurality") return refuse("not_plurality");
+    const held = areHeld(one);
+    return held.ok ? accept({ did: "no_difference_found", words: reason }) : held;
   });
-}
 
 // canon:m3g05t — A world candidate is a lead; an undetermined candidate is a lead, never a duty
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
-export function dismissRun(
-  state: ContradictionState,
+export const dismissRun = (
+  state: ActsState,
   ctx: CallContext,
-  args: { readonly candidate: string; readonly as: C.DismissedAs; readonly words: string | null },
-): Answer<C.CandidateShown, ActRefused | C.NotStanding | C.NotALead | C.RealInTheRecord | C.TextMalformed> {
-  return act(state, ctx, args.candidate, (tx, { one, standing }) => {
-    const closed = isClosed(standing);
+  { candidate, as, words }: { readonly candidate: string; readonly as: DismissedAs; readonly words: string | null },
+): Answer<CandidateShown, ActRefused | C.NotStanding | C.NotALead | C.RealInTheRecord | TextMalformed> =>
+  act(state, ctx, candidate, (one) => {
+    const closed = isClosed(one);
     if (!closed.ok) return closed;
-    if (standing.weight !== "lead") return refuse("not_a_lead");
-    if (args.as === "real_not_pursued" && isTeams(one.a) && isTeams(one.b)) return refuse("real_in_the_record");
-    const words = lineOrLeft(args.words, TEXT_MAX.reason);
-    if (words === undefined) return refuse("text_malformed");
-    const undoes = replacedIn(standing);
-    keepAct(state, tx, ctx, one.id, { did: "dismissed", said: { as: args.as }, wrote: { words }, undoes });
-    return accept(true);
+    if (one.weight !== "lead") return refuse("not_a_lead");
+    if (as === "real_not_pursued" && isTeams(one.a.side) && isTeams(one.b.side)) return refuse("real_in_the_record");
+    return accept({ did: "dismissed", as, words });
   });
-}
 
 // canon:abaztj — A contradiction settled or dismissed on the spot can be reopened by a member, with a reason
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export function reopenRun(
-  state: ContradictionState,
+export const reopenRun = (
+  state: ActsState,
   ctx: CallContext,
-  args: { readonly candidate: string; readonly reason: string },
-): Answer<C.CandidateShown, ActRefused | C.NothingToReopen | C.TextMalformed> {
-  return act(state, ctx, args.candidate, (tx, { one, standing }) => {
-    const latest = standing.acts.find((each) => isUndoable(each) && !each.undone);
-    if (latest === undefined || standing.taken !== null) return refuse("nothing_to_reopen");
-    const reason = lineOf(args.reason, TEXT_MAX.reason);
-    if (reason === null) return refuse("text_malformed");
-    keepAct(state, tx, ctx, one.id, { did: "reopened", wrote: { words: reason }, undoes: latest.act });
-    return accept(true);
-  });
-}
+  { candidate, reason }: { readonly candidate: string; readonly reason: string },
+): Answer<CandidateShown, ActRefused | C.NothingToReopen | TextMalformed> =>
+  act(state, ctx, candidate, (one) =>
+    one.undoable ? accept({ did: "reopened", words: reason }) : refuse("nothing_to_reopen"),
+  );

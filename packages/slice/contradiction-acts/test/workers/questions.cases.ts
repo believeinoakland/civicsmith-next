@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { changeLeg, concludeQuestion, divideQuestion } from "@civicsmith/slice-citing";
 import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
+import * as L from "@civicsmith/slice-contradiction";
 import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { resolutionsFor } from "@civicsmith/substrate-entities";
@@ -46,7 +47,7 @@ export const Cases = casesObject({
       read.respects.map((one) => one.respect),
       C.RESPECTS.assertions,
     );
-    assert.equal((await C.contradictionOf(w.contradictions, await w.as("ann"), question))?.candidate, candidate);
+    assert.equal((await C.contradictionOf(w.acts, await w.as("ann"), question))?.candidate, candidate);
     // Taken up again, by anybody, it is that question.
     const again = await w.done("bo", C.takeUpCandidate, { ...TAKING, candidate });
     assert.deepEqual(again, { question, already: true });
@@ -169,11 +170,17 @@ export const Cases = casesObject({
       const side = basis.legs.find((each) => each.leg === legs.a)?.target;
       const again = await w.cite(question, { target: side } as never, { role: "cuts_against" });
       const args = await w.conclude(question, differ([]));
-      for (const shownBy of [[legs.a], [again], ["0".repeat(64)]])
-        assert.equal(
-          await w.refused("ann", C.concludeCandidate, { ...args, turnedOut: differ(shownBy) }),
-          "leg_shows_nothing",
-        );
+      const scope = (shownBy: readonly string[]) =>
+        ({ ...differ([]), respects: [{ respect: "scope", accepted: null, shownBy }] }) as const;
+      for (const [leg, turnedOut] of [
+        [legs.a, scope([legs.a])],
+        [again, scope([again])],
+        ["0".repeat(64), differ(["0".repeat(64)])],
+      ] as const) {
+        const answer = await w.ask("ann", C.concludeCandidate, { ...args, turnedOut });
+        const told = answer.ok ? null : [answer.code, answer.facts];
+        assert.deepEqual(told, ["leg_shows_nothing", [{ name: "leg", value: leg }]]);
+      }
       await w.done("ann", C.concludeCandidate, args);
       const explained = await w.shown(candidate);
       assert.deepEqual([explained.state, explained.resolved, explained.difference?.shown], ["explained", null, false]);
@@ -196,6 +203,26 @@ export const Cases = casesObject({
       await w.done("ann", reopenQuestion, { question: child, seen: before, reason: "It is unsure.", acknowledged: [] });
       assert.equal((await w.shown(candidate)).state, "explained");
     },
+
+  // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
+  // canon:n8e337 — Figures that differ in standing or in date are stated as they are, and are never a contradiction for that alone
+  "that one figure is preliminary and the other final is shown by the very passages, and neither side is wrong": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { one, candidate, question } = await takenUp(w, "Preliminary: 1,204 dollars.", "Final: 1,240 dollars.");
+    const { legs } = await w.done("ann", C.contradictionQuestion, { question });
+    const respects = [{ respect: "standing", accepted: null, shownBy: [legs.a, legs.b] }] as const;
+    const turnedOut = { kind: "differ", respects, said: SAID, wrongSubject: [] } as const;
+    await w.done("ann", C.concludeCandidate, await w.conclude(question, turnedOut));
+    const shown = await w.shown(candidate);
+    assert.deepEqual([shown.state, shown.resolved?.kind], ["resolved", "differ"]);
+    assert.deepEqual(
+      (await w.marks(one)).map((mark) => mark.mark),
+      ["qualified"],
+    );
+  },
 
   // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
   // canon:537qee — Obligation against act is routed to the determination
@@ -228,7 +255,7 @@ export const Cases = casesObject({
     const plain = await w.open("Another question?");
     assert.equal(await w.refused("ann", C.concludeCandidate, { ...good, question: plain }), "not_a_contradiction");
     assert.equal(await w.refused("ann", C.contradictionQuestion, { question: plain }), "not_a_contradiction");
-    assert.equal(await C.contradictionOf(w.contradictions, await w.as("ann"), plain), null);
+    assert.equal(await C.contradictionOf(w.acts, await w.as("ann"), plain), null);
     assert.equal((await w.shown(candidate)).state, "taken_up");
     await w.done("ann", C.concludeCandidate, { ...good, acknowledged: [], limited: true });
     const { resolved } = await w.shown(candidate);
@@ -316,7 +343,7 @@ export const Cases = casesObject({
     // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
     const claim = "https://db.example.com/?q=jane doe names another office.";
     await w.done("bo", C.concludeCandidate, await w.conclude(taken, turnedOut, "bo", "as found", claim));
-    const disputed = async (side: C.SideShown) =>
+    const disputed = async (side: L.SideShown) =>
       (await w.done("ann", resolutionsFor, { document: String(side.document?.id) })).map((one) =>
         "entity" in one && one.disputed !== null ? [one.disputed.by, one.disputed.reason] : null,
       );
@@ -367,7 +394,9 @@ export const Cases = casesObject({
     const answer = await w.ask("ann", C.takeUpCandidate, { ...TAKING, candidate: lead });
     assert.equal(answer.ok ? "accepted" : answer.code, "side_uncitable");
     const sides = await w.shown(lead);
-    assert.deepEqual(answer.ok ? [] : answer.items, ["rule" in sides.a.side || "passage" in sides.a.side ? "a" : "b"]);
+    const limited = "passage" in sides.a.side ? "a" : "b";
+    const named = answer.ok ? [] : (answer.facts ?? []).filter(({ name }) => name === "side");
+    assert.deepEqual(named, [{ name: "side", value: limited }]);
     await w.takeUp(lead, { limited: true });
 
     const mine = await w.takeUp(candidate, { project: MINE });
@@ -395,12 +424,12 @@ export const Cases = casesObject({
     const { request } = await w.done("ann", C.askForRespects, { candidate });
     assert.deepEqual(w.requests.at(-1)?.ask, { candidate });
     const why = "One speaks of March and the other of May.";
-    const recommend = (respects: readonly C.Respect[], reason = why) => ({
+    const recommend = (respects: readonly L.Respect[], reason = why) => ({
       request: request as never,
       proposal: { candidate, respects: respects.map((respect) => ({ respect, reason })) },
     });
     // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
-    C.registerMeasured(w.contradictions, () => ({ work: "recommendation", named: { count: 9, of: 9 } }));
+    C.registerMeasured(w.acts, () => ({ work: "recommendation", named: { count: 9, of: 9 } }));
     assert.equal(await w.refused("run", C.recommendRespects, recommend(["scope"])), "judge_untested");
     assert.equal(await w.refused("bo", C.recommendRespects, recommend([])), "respect_unknown");
     assert.equal(await w.refused("bo", C.recommendRespects, recommend(["standard"])), "respect_unknown");
@@ -417,6 +446,8 @@ export const Cases = casesObject({
       [[why, why], [why]],
     );
     const setting = { proposal: aside.proposal as never, reason: "No word is used twice." };
+    const twoLines = { ...setting, reason: "No word\nis used twice." };
+    assert.equal(await w.refused("ann", C.setAsideRecommendation, twoLines), "text_malformed");
     assert.equal((await w.done("ann", C.setAsideRecommendation, setting)).by, "ann");
     assert.equal(await w.refused("ann", C.setAsideRecommendation, setting), "recommendation_unknown");
     const taking = { respect: "time_or_occasion", accepted: proposal, shownBy: [] } as const;

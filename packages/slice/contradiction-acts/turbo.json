@@ -1,0 +1,68 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/clock/src/**",
+        "$TURBO_ROOT$/tools/world-acquisition/src/**",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-questions/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
+        "!test/**/{deciding,pairing,questions}.{test,cases}.ts"
+      ]
+    },
+    "test:pairing": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/clock/src/**",
+        "$TURBO_ROOT$/tools/world-acquisition/src/**",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-questions/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{contradiction-acts,crossing,deciding,declared,judging,projects,questions,shapes,telling}.{test,cases}.ts"
+      ]
+    },
+    "test:deciding": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/clock/src/**",
+        "$TURBO_ROOT$/tools/world-acquisition/src/**",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-questions/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{contradiction-acts,crossing,declared,judging,pairing,projects,questions,shapes,telling}.{test,cases}.ts"
+      ]
+    },
+    "test:questions": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/clock/src/**",
+        "$TURBO_ROOT$/tools/world-acquisition/src/**",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-questions/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{contradiction-acts,crossing,deciding,declared,judging,pairing,projects,shapes,telling}.{test,cases}.ts"
+      ]
+    }
+  }
+}
