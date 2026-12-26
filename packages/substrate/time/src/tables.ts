@@ -107,7 +107,7 @@ export const EVENT = table(
  *  the source's system and key, the testimony's author and basis, the date a source row or a testimony states (value,
  *  precision, zone; a dated fact's date is read from the fact, never copied), its directness and grade (as JSON),
  *  the document its dated fact was read from, which stays when a purge takes the fact (`null` where it did before that
- *  was kept) or an expunging does, which leaves neither the fact's id nor more of the passage than its document (nor does a purge of the passage's document), the bound its passage went unchecked at, or `null`, who held it and when. */
+ *  was kept) or an expunging does, which leaves neither the fact's id nor more of the passage than its document, the bound its passage went unchecked at, or `null`, who held it and when; and whether what a purge or an expunging of what it rests on moved has been told (`gone_told`), so that a copy put back tells of what hasn't been. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const ATTESTATION = table(
   "attestation",
@@ -141,6 +141,10 @@ export const ATTESTATION = table(
         sql`ALTER TABLE ${t} ADD COLUMN fact_from TEXT`,
         sql`UPDATE ${t} SET fact_from = (SELECT f.document FROM ${DATED_FACT} f WHERE f.id = ${t}.dated_fact) WHERE dated_fact IS NOT NULL`,
       ],
+    })
+    .concat({
+      step: 5,
+      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN gone_told INTEGER NOT NULL DEFAULT 0`],
     }),
 );
 
@@ -365,8 +369,8 @@ export const CHANGE = table(
 );
 
 /** Whom each cascade that time set off is told to: the event or the participant it was set off over; two instants that
- *  enclose the cascade's; and the kinds of reader (`Readers`, as JSON), told apart by the documents they see and don't,
- *  each by its id. It holds no day, no word, and nothing read from a document. */
+ *  enclose the cascade's; and whom (`Readers`, as JSON), by the documents they see, each by its id. It holds no day and no
+ *  word. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const MOVED_FOR = table(
   "moved_for",

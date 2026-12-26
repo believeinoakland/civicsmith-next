@@ -21,13 +21,13 @@ export type Moved =
       readonly cause: "date_moved";
       readonly ids: readonly EventId[];
       readonly isTold: boolean;
-      readonly readers: readonly Readers[];
+      readonly readers: Readers;
     }
   | {
       readonly fact: ParticipantId;
       readonly event: EventId;
       readonly cause: "participant_corrected";
-      readonly readers: readonly Readers[];
+      readonly readers: Readers;
     };
 
 /** Every id that a standing event answers to: its own, and those of the events absorbed into it, however far back. What

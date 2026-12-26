@@ -156,7 +156,7 @@ export const timeRebuild: (time: Time) => OwnerRebuild = timeRebuildImpl;
 export const TIME_WORK_KIND: WorkKind<JsonValue, TimeProposal> = TIME_WORK_KINDImpl;
 
 /** What time is given at startup: its store handle; its holds on ops, the dimension registry, the record, the scheduler
- *  and work; the handle of entities; the jurisdiction reader; and the clock, the one that the record was made with. */
+ *  and work; the handle of entities; the jurisdiction reader; and the clock. */
 export type TimeStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -1414,14 +1414,17 @@ export type ChangesSeen<Handle, Change> = (
 ) => readonly ("seen" | "withheld")[];
 
 /** Answers, as `ChangesSeen` says, of cascades that time set off (`CascadeReach`), each by its source, an event or a
- *  participant, and its instant. A moved date is seen by whoever it moved for, by what they may see; a corrected
- *  participant, by whoever sees the attestation that named them. Of several at one instant one is enough. One brought
- *  to another scope by a replay is asked by `at` of its `CascadeSetOff`.
+ *  participant, and its instant. A moved date is seen by whoever may see all by which somebody who could read the event
+ *  then read it as moved, though by more that they may see now it did not move; and by whoever it moved for by what they
+ *  may see now. To one who saw nothing of the event before, its first day is none that moved. A corrected participant is
+ *  seen by whoever sees the attestation that named them. Of several at one instant one is enough. One brought to another
+ *  scope by a replay is asked by `at` of its `CascadeSetOff`. Time knows a cascade's instant by its own clock, so
+ *  `TimeStart` has to give the clock that the record was made with.
  *
- *  Kept with each cascade, in its own transaction, are the documents this turns on, by id, with no day and no word. No
- *  deletion, expunging or purge of one removes that, since only whether the call may see it is judged by it, at each
- *  asking; and a complete copy of a team's record brings it along. A cascade set off before time kept this is `withheld`
- *  from everybody. */
+ *  Kept with each cascade, in its own transaction, are the documents this turns on, by id, which of the days they gave
+ *  were the same, and whether one put the event off or canceled it, with no day and no word. No deletion, expunging or
+ *  purge of one removes that, since only what the call may be told is judged by it, at each asking; and a complete copy of
+ *  a team's record brings it along. A cascade set off before time kept this is `withheld` from everybody. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently

@@ -6,15 +6,25 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Time } from "../contract.ts";
+import { type Basis, movedForReader } from "./day-moves.ts";
 import { documentsOf, nextSeq } from "./events.ts";
 import { json } from "./shapes.ts";
 import { NO_SIGHT, runIn, TimeState } from "./state.ts";
 import { MOVED_FOR } from "./tables.ts";
 
-/** A kind of reader, told apart from others by the documents they see and those they don't. */
-export type Readers = { readonly seeing: readonly string[]; readonly notSeeing: readonly string[] };
+/** Whom a cascade is told to. `by` holds, for each reader it was on something for, the documents they read that by: told
+ *  to whoever sees all of one of these, who may be that reader, whatever else they see by now. `basis` is what a date
+ *  rested on, where that is not everybody: told as well to whoever it moved for by what they see now, as though they had
+ *  seen that then. */
+export type Readers = { readonly by: readonly (readonly string[])[]; readonly basis: Basis | null };
 
-export const EVERYBODY: Readers = { seeing: [], notSeeing: [] };
+export const NOBODY: Readers = { by: [], basis: null };
+
+/** Those that a move is told to, by the documents that each it moved for read it by and what the date rested on. */
+export function readersBy(by: readonly (readonly string[])[], basis: Basis): Readers {
+  if (by.some((one) => one.length === 0)) return { by: [[]], basis: null };
+  return { by: [...new Map(by.map((one) => [canonicalJson(one), one])).values()], basis };
+}
 
 /** The documents that a reader of an attestation sees, none for one that every member sees; or `null` where the record
  *  holds one of them no more, and nobody sees it. */
@@ -28,9 +38,9 @@ export function documentsHeld(state: TimeState, by: string, tx: Transaction): re
 }
 
 /** Those who see an attestation as it stands. */
-export function readersOf(state: TimeState, by: string, tx: Transaction): readonly Readers[] {
+export function readersOf(state: TimeState, by: string, tx: Transaction): Readers {
   const seeing = documentsHeld(state, by, tx);
-  return seeing === null ? [] : [{ seeing, notSeeing: [] }];
+  return seeing === null ? NOBODY : { by: [seeing], basis: null };
 }
 
 /** Keeps, for a cascade over the source, whom it is told to. The record stamps a cascade by the clock that time is given
@@ -39,7 +49,7 @@ export function keepReaders(
   tx: Transaction,
   source: string,
   between: { readonly since: Instant; readonly until: Instant },
-  readers: readonly Readers[],
+  readers: Readers,
 ): void {
   runIn(
     tx,
@@ -67,11 +77,17 @@ export function eventMovesSeen(
     known.set(document, isSeen);
     return isSeen;
   };
+  const tells = ({ by, basis }: Readers): boolean => {
+    if (by.some((documents) => documents.every(sees))) return true;
+    if (basis === null) return false;
+    const seen = (side: "was" | "now") => (one: number) =>
+      basis.rests[one]?.[side]?.every((document) => sees(basis.documents[document] ?? "")) ?? false;
+    return movedForReader(basis, seen("was"), seen("now"));
+  };
   return changes.map(({ source, at }) =>
     state
       .rows(sql`SELECT readers FROM ${MOVED_FOR} WHERE source = ${source} AND since <= ${at} AND until >= ${at}`)
-      .flatMap(({ readers }) => json<readonly Readers[]>(readers))
-      .some(({ seeing, notSeeing }) => seeing.every(sees) && !notSeeing.some(sees))
+      .some(({ readers }) => tells(json<Readers>(readers)))
       ? "seen"
       : "withheld",
   );

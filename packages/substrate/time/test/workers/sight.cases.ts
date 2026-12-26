@@ -535,14 +535,15 @@ export const Cases = casesObject({
       const between = await meeting(said5);
       await govern(between, await cited(papers, "3"));
       await govern(between, said3);
-      assert.deepEqual(told(between), ["Ann", "Bo"], "Ann read the third since the papers governed");
+      // Whether somebody who sees the papers now saw them then isn't known, so what moved by open words alone is told.
+      assert.deepEqual(told(between), ["Ann", "Ann Bo"], "Bo read the fifth and then the third, both by open words");
 
       const lost = await meeting(await cited(gone, "3"));
       w.clock.advance(1000);
       await wrote(w, attest, { event: lost, attestation: said5 });
       const forgotten = await meeting(said3);
       await govern(forgotten, await cited(purged, "5"));
-      assert.deepEqual([told(lost), told(forgotten)], [["Bo"], ["Ann Bo"]]);
+      assert.deepEqual([told(lost), told(forgotten)], [[""], ["Ann Bo"]], "to Bo the first was unknown");
 
       const part = await wrote(w, addParticipant, {
         ...{ event: hidden, entity: await entity(w, "person", "Sam Ortiz"), role: "present", vote: null },
@@ -557,15 +558,43 @@ export const Cases = casesObject({
       await expungeDocument(w, gone, { ground: "unlawful_to_hold" });
       await w.purgeBundle(purged);
       await fireOnce(w);
-      assert.deepEqual(told(lost), ["Bo", "Ann"], "an expunged document is told of to whoever could see it");
+      assert.deepEqual(told(lost), ["", "Ann"], "an expunged document is told of to whoever could see it");
       assert.deepEqual(told(forgotten), ["", ""], "and a purged one to nobody");
 
       const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
       const release = { bundle: papers as Id<string>, reason: "It may be read now." };
       value(transact(w.docs.store, by, (tx) => releaseRestriction(w.docs.hold, tx, w.ctx.admin, release)));
       assert.deepEqual([told(part.id), told(hidden)], [["Ann Bo"], ["Ann Bo", "Ann Bo", "Ann Bo"]]);
+      assert.deepEqual(told(between), ["Ann Bo", "Ann Bo"], "what Bo was told of is told him still");
 
       const never = { source: openly, at: "2026-01-01T00:00:00.000Z" as Instant };
       assert.deepEqual(eventMovesSeen(w.time, w.ctx.ann, [never]), ["withheld"]);
     },
+
+  // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+  "a new day of an event put off many times, each time by a document of its own, is chosen and told of": async (s) => {
+    const w = await world(s);
+    const stated = async (isLimited: boolean, day: string) => ({
+      ...{ datedFact: (await datedFact(w, document(w, isLimited), day)).id, passage: null },
+    });
+    const { id } = await wrote(w, holdEvent, {
+      ...{ kind: "meeting", status: "scheduled", attestation: await stated(false, "2026-12-01"), ...NOTHING_MORE },
+    });
+    const put = async (status: string, isLimited: boolean, day: string) =>
+      (await wrote(w, setStatus, { event: id, status, attestation: await stated(isLimited, day) })).attestations.at(-1)
+        ?.id;
+    for (let day = 2; day < 26; day += 1)
+      await put("postponed", day % 2 === 0, `2026-12-${String(day).padStart(2, "0")}`);
+    const attestation = await put("rescheduled", false, "2026-12-28");
+    w.clock.advance(1000);
+    await wrote(w, chooseGoverning, { event: id, attestation, reason: "It is the new day." });
+    const fed = value(cascadesSetOff(w.findings.hold, w.ctx.scheduler, "meaning", null, 100)).cascades;
+    const last = fed.at(-1);
+    assert.ok(last !== undefined);
+    const change = { source: last.event.source, at: last.at };
+    assert.deepEqual(
+      [w.ctx.ann, w.ctx.bo].map((ctx) => eventMovesSeen(w.time, ctx, [change])),
+      [["seen"], ["seen"]],
+    );
+  },
 });
