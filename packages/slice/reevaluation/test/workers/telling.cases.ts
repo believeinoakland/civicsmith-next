@@ -10,7 +10,11 @@ import { asked, concluded, fed, items, looksAgain, onDocument, onQuestion, rest,
 import { DUES, MINE, TIPS, type World, world } from "./world.ts";
 
 const PAGE = { project: null, after: null, limit: 10 };
-const listed = async (w: World, who: "ann" | "bo" | "cy" | "team", given: Partial<typeof PAGE | { project: string }> = {}) => {
+const listed = async (
+  w: World,
+  who: "ann" | "bo" | "cy" | "team",
+  given: Partial<typeof PAGE | { project: string }> = {},
+) => {
   const page = await w.done(who, reevaluations, { ...PAGE, ...given });
   return { ...page, questions: page.items.map(({ question }) => question as string) };
 };
@@ -64,10 +68,13 @@ export const Cases = casesObject({
     w.here.left.delete("ann");
     assert.deepEqual(await items(w, "dee"), []);
     const told = fed(w, from);
-    assert.deepEqual(told.changes.map(({ did, question, by }) => [did, question, by]), [
-      ["finding_moved", finding, null],
-      ["finding_moved", finding, null],
-    ]);
+    assert.deepEqual(
+      told.changes.map(({ did, question, by }) => [did, question, by]),
+      [
+        ["finding_moved", finding, null],
+        ["finding_moved", finding, null],
+      ],
+    );
 
     await w.pass(31 * DAY);
     assert.deepEqual(await items(w, "ann"), [{ ...item, says: "nobody_looked" }]);
@@ -75,7 +82,10 @@ export const Cases = casesObject({
     assert.deepEqual(fed(w, told.next).changes, []);
     await looksAgain(w, finding, "Neither matters.");
     assert.deepEqual([await items(w, "ann"), (await listed(w, "ann")).questions], [[], []]);
-    assert.deepEqual(fed(w, told.next).changes.map(({ did, by }) => [did, by]), [["reevaluated", "ann"]]);
+    assert.deepEqual(
+      fed(w, told.next).changes.map(({ did, by }) => [did, by]),
+      [["reevaluated", "ann"]],
+    );
   },
 
   // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted

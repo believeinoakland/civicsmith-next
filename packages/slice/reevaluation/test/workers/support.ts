@@ -98,9 +98,7 @@ export async function looksAgain(w: World, question: string, words: string, who:
 /** What a member's queue holds of this package, by its kind, its question, what it says and how many causes it names. */
 export async function items(w: World, who: CallerName) {
   const never = new Promise(() => {});
-  const read = value(
-    await readItemsAfter(itemReader(w.catalog), await w.as(who), "reevaluations", null, 50, never),
-  );
+  const read = value(await readItemsAfter(itemReader(w.catalog), await w.as(who), "reevaluations", null, 50, never));
   assert.ok(read.answered, JSON.stringify(read));
   assert.equal(read.next, null);
   return read.items.map((item) => ({
@@ -113,3 +111,10 @@ export async function items(w: World, who: CallerName) {
 /** What the feed for the packages above has told since a position. */
 export const fed = (w: World, after: ReevaluationPosition | null = null) =>
   reevaluationChangedAfter(w.reevaluating, after, 200);
+/** Every table of the object that holds some words, this package's own. */
+export const holding = (state: DurableObjectState, words: string): readonly string[] =>
+  [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%reevaluation%'")]
+    .map(({ name }) => String(name))
+    .filter((name) =>
+      [...state.storage.sql.exec(`SELECT * FROM "${name}"`)].some((row) => JSON.stringify(row).includes(words)),
+    );

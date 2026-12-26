@@ -5,12 +5,13 @@ import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type QuestionId, servesNow } from "@civicsmith/slice-inquiry";
+import { causeId } from "./causes.ts";
 import { editionsOf } from "./editions.ts";
 import { FEED_NAMES, hasTold, hear } from "./feeds.ts";
-import { isFlagged } from "./heard.ts";
+import { flagsOn } from "./heard.ts";
 import { nextLeaving, removeLeaving } from "./leaving.ts";
 import { forgetLooked, lookedAt, meet, nextLook, timesAsked, waiting } from "./met.ts";
-import { lookAt, Reading } from "./reading.ts";
+import { type Look, lookAt, Reading } from "./reading.ts";
 import { writeRests } from "./rests.ts";
 import type { State } from "./state.ts";
 import { meetStrength } from "./strengths.ts";
@@ -45,6 +46,18 @@ function nextUp(state: State, now: Instant): readonly string[] {
   return [...late, ...others].slice(0, LOOKS_A_FIRING).map(({ question }) => question);
 }
 
+/** The imported editions a question rests on that carry an open flag, each as one thing met: only a member may read a
+ *  flag, so the look itself meets none. */
+const flagsMet = (state: State, question: string, legs: Look["legs"]) =>
+  legs.flatMap(({ target }) => {
+    if (target.kind !== "imported_finding") return [];
+    const thing = target.imported;
+    const { open, raised } = flagsOn(state, thing);
+    return open === 0
+      ? []
+      : [{ cause: causeId(question, "flagged", thing, raised), code: "flagged" as const, thing, since: null }];
+  });
+
 /** Looks whole at one question, and keeps what the look met. */
 async function look(state: State, ctx: CallContext, question: string): Promise<void> {
   const asked = timesAsked(state, question);
@@ -59,9 +72,15 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
     const { legs, causes, unread, strengths, heldBack } = looked.value;
     writeRests(tx, question, legs, editionsOf(state, question));
     for (const one of strengths) meetStrength(state, tx, question, one.strength, one.now, one.then);
-    if (meet(state, tx, question, causes, state.instant()).length > 0) tell(state, tx, "finding_moved", question, null);
-    const flagged = legs.some(({ target }) => target.kind === "imported_finding" && isFlagged(state, target.imported));
-    lookedAt(tx, question, { at, asked, stands: flagged || causes.length > 0 || unread.length > 0, heldBack });
+    const flagged = flagsMet(state, question, legs);
+    if (meet(state, tx, question, [...causes, ...flagged], state.instant()).length > 0)
+      tell(state, tx, "finding_moved", question, null);
+    lookedAt(tx, question, {
+      at,
+      asked,
+      stands: flagged.length > 0 || causes.length > 0 || unread.length > 0,
+      heldBack,
+    });
     return accept(true);
   });
 }

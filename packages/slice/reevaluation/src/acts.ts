@@ -188,7 +188,13 @@ export async function expungeRun(
       if ("purged" in what && (acts.length === 0 || isKept)) return accept({ expunged: "not_said" });
       const removed = removeNotes(state, tx, acts, ground, ctx.caller, hold);
       if (!removed.ok) return removed;
-      const kept = { removal: drawn(state), by_actor: ctx.caller, at: state.instant(), ground: written(ground), reason };
+      const kept = {
+        removal: drawn(state),
+        by_actor: ctx.caller,
+        at: state.instant(),
+        ground: written(ground),
+        reason,
+      };
       must(append(tx, REMOVAL, kept), "keeping why notes were removed");
       return accept({ expunged: "acts" in what ? (true as const) : ("not_said" as const) });
     }),

@@ -23,7 +23,6 @@ import { leave } from "./leaving.ts";
 import { owe } from "./met.ts";
 import { questionsAbove, questionsOn } from "./rests.ts";
 import { keep, type State } from "./state.ts";
-import { tell } from "./telling.ts";
 import { accept, must } from "./values.ts";
 
 /** What one thing told in a feed comes to here. */
@@ -105,16 +104,7 @@ const FEEDS: Readonly<Record<Feed, Read>> = {
   },
   imports: (state, after, limit) => {
     const { items, next } = importChangesAfter(state.given.importing, after, limit);
-    return page(items, next, (one) => ({
-      ids: [one.edition],
-      keeps: (tx) => {
-        hearImport(tx, one);
-        // Only a member may read a flag, so no look of the consumer's meets one.
-        if (one.happened === "flagged")
-          for (const question of questionsOn(state, [one.edition], "leg"))
-            tell(state, tx, "finding_moved", question, null);
-      },
-    }));
+    return page(items, next, (one) => ({ ids: [one.edition], keeps: (tx) => hearImport(tx, one) }));
   },
   obligations: (state, after, limit) => {
     const { changes, next } = obligationsChangedAfter(state.given.obligations, after, limit);

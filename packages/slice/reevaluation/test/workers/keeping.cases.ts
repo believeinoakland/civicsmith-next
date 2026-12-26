@@ -14,19 +14,12 @@ import {
   reevaluationWords,
 } from "../../contract.ts";
 import { value } from "./callers.ts";
-import { asked, concluded, looksAgain, onDocument, onQuestion, rest, seenOf, told } from "./support.ts";
+import { asked, concluded, holding, looksAgain, onDocument, onQuestion, rest, seenOf, told } from "./support.ts";
 import { MINE, type World, world } from "./world.ts";
 
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const CONFIDENTIAL = { ground: "confidential" } as const;
 const WHY = "It names a source.";
-/** Every table of the object that holds some words, this package's own. */
-const holding = (state: DurableObjectState, words: string): readonly string[] =>
-  [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%reevaluation%'")]
-    .map(({ name }) => String(name))
-    .filter((name) =>
-      [...state.storage.sql.exec(`SELECT * FROM "${name}"`)].some((row) => JSON.stringify(row).includes(words)),
-    );
 const underHold = (w: World) =>
   reevaluationExpungedUnderHold(w.reevaluating, null, 10).expunged.map(({ ground, by, hold }) => [ground, by, hold]);
 const wordsOn = async (w: World, question: string, who: "ann" | "bo" = "ann") =>
@@ -69,10 +62,7 @@ export const Cases = casesObject({
   },
 
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
-  "a note that may repeat a document is answered to nobody once that is gone, and goes with it": async (
-    state,
-    env,
-  ) => {
+  "a note that may repeat a document is answered to nobody once that is gone, and goes with it": async (state, env) => {
     const w = await world(state, env);
     const text = "The Board approved the lease.\n";
     const document = await w.read(text);
@@ -83,7 +73,10 @@ export const Cases = casesObject({
     // The litigation hold is placed once the document is gone, and keeps the note while it stands.
     await w.done("ann", expungeDocument, { document, ground: CONFIDENTIAL, reason: WHY });
     w.here.hold = true;
-    assert.deepEqual((await wordsOn(w, question)).map(({ words }) => words), [null]);
+    assert.deepEqual(
+      (await wordsOn(w, question)).map(({ words }) => words),
+      [null],
+    );
     await w.settle();
     assert.equal(holding(state, "Marlow").length, 1);
     w.here.hold = false;

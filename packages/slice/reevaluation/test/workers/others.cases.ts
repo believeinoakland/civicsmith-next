@@ -13,11 +13,12 @@ import {
   importedFindings,
   importedGaps,
   importFromAddress,
+  readDocketNow,
   withdrawAcceptance,
 } from "@civicsmith/slice-import";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { caseOf, LEASED, Publisher, pack } from "@civicsmith/world-imported";
-import { asked, concluded, one, onQuestion, rest, told } from "./support.ts";
+import { asked, concluded, fed, items, looksAgain, one, onQuestion, rest, told } from "./support.ts";
 import { MINE, TIPS, type World, world } from "./world.ts";
 
 const PAGE = { after: null, limit: 200 };
@@ -56,16 +57,39 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const { at, ref } = await accepted(w);
+    const { theirs, at, ref } = await accepted(w);
     const question = await asked(w, "Was the lease lawful?");
     await rest(w, question, { target: ref as unknown as JsonValue });
+    await concluded(w, question, "The lease was lawful");
     assert.deepEqual((await told(w, question)).codes, []);
     const { flag } = await w.done("ann", flagImported, { at, finding: null, issue: "The minutes were amended." });
     const { codes, causes } = await told(w, question, "bo");
     assert.deepEqual(codes, ["flagged"]);
-    assert.equal(one(causes, "flagged").through.length, 1);
+    // In the live basis, and in the version concluded on.
+    assert.equal(one(causes, "flagged").through.length, 2);
+    // The consumer may read no flag, and tells of one all the same.
+    await w.settle();
+    assert.deepEqual(
+      (await items(w, "ann")).map(({ says }) => says),
+      ["flagged"],
+    );
+    assert.equal(fed(w).changes.at(-1)?.did, "finding_moved");
     await w.done("ann", clearFlag, { flag, reason: "It was another meeting." });
     assert.deepEqual((await told(w, question)).codes, []);
+
+    // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
+    const placed = async (body: object) => {
+      await theirs.place(body);
+      await w.pass(20 * MINUTE);
+      await w.done("ann", readDocketNow, { imported: at.imported });
+      await w.settle();
+      return (await told(w, question)).codes;
+    };
+    const newer = { kind: "new_edition", newer: 2, whatChanged: ["We corrected the date."] };
+    assert.deepEqual(await placed(newer), ["later_edition"]);
+    await looksAgain(w, question, "The date doesn't matter here.");
+    assert.deepEqual(await placed({ kind: "withdrawal", reason: "We misread the minutes." }), ["edition_withdrawn"]);
+    await looksAgain(w, question, "Our own reading stands.");
 
     await w.done("ann", withdrawAcceptance, { at, findings: "all", reason: "We were wrong to." } as never);
     assert.deepEqual((await told(w, question)).codes, ["acceptance_ended"]);

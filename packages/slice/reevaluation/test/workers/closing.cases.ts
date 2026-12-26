@@ -6,7 +6,7 @@ import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { recordReevaluation, reevaluationWords } from "../../contract.ts";
-import { asked, looksAgain, onDocument, onQuestion, one, rest, seenOf, told } from "./support.ts";
+import { asked, looksAgain, onDocument, one, onQuestion, rest, seenOf, told } from "./support.ts";
 import { MINE, type World, world } from "./world.ts";
 
 /** What a member could close now, by its ids. */
@@ -48,10 +48,10 @@ export const Cases = casesObject({
     // Of two members who close one cause the second is refused.
     assert.equal(await w.refused("bo", recordReevaluation, { ...empty, note: note("So did I.") }), "cause_unknown");
     const after = await told(w, above, "bo");
-    assert.deepEqual([after.codes, after.closed.map((its) => [its.cause.why, its.by, its.note.words])], [
-      [],
-      [["set_aside", "ann", "I looked: it stands."]],
-    ]);
+    assert.deepEqual(
+      [after.codes, after.closed.map((its) => [its.cause.why, its.by, its.note.words])],
+      [[], [["set_aside", "ann", "I looked: it stands."]]],
+    );
 
     // It moves again, twice: each move is a cause of its own.
     w.clock.advance(MINUTE);
