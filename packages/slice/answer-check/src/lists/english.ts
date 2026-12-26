@@ -1,7 +1,8 @@
 // The lists of words for English.
 
+import { plainly, wordsOf } from "../form.ts";
 import { ENGLISH_GRAMMAR } from "./english-grammar.ts";
-import { alike, less } from "./english-less.ts";
+import { alike, apart, less } from "./english-less.ts";
 import { isEnglish } from "./guide-words.ts";
 import type { WordLists } from "./lists.ts";
 
@@ -211,6 +212,103 @@ const TELLS = new Set(
   below against without yet like whole full brief ours yours mine theirs not no well back out up off down into onto`),
 );
 
+/** Words that no English sentence ends on, and those of them that no part of one between commas or in brackets does. */
+const NEVER_LAST = new Set(
+  words("the a an and or nor but its their our your my every than because unless although whether during"),
+);
+const NEVER_LAST_WITHIN = new Set(words("the a an its their our your my every than"));
+/** Words that lead to another, and end only what has that one before: "who was it paid to?", "the lease he asked for". */
+const LEADS_ON = new Set(words("with by to of from into at in on for"));
+/** What was done, told with a word that leads and a thing between: nothing has to follow it. */
+const WITH_ITS_OWN =
+  /(?<!\p{L})(?:is|are|was|were|be|been|being) (?:taken care of|done away with|made use of|gotten rid of)$/iu;
+const DONE_BEFORE = /(?<!\p{L})(?:is|are|was|were|be|been|being) (?:\p{L}+ly )?(\p{L}+) (?!by$)\p{L}+$/iu;
+/** What such a word leads to stands before it: "what it was spent on", "the lease you asked for", "the deed the clerk sent
+ *  in". */
+const LED_BEFORE = new RegExp(
+  `(?<!\\p{L})(?:what|whom|where) [^,;:]+ \\p{L}+$|(?<!\\p{L})(?!(?:and|but|or|if|when|while|because|as|did|do|does|is|was|are|were|have|has|had|can|could|will|would|may|must|should|shall) )\\p{L}+ (?:that |which )?(?:(?:you|we|i|he|she|they|it) (?:\\p{L}+ ){1,4}|(?:the|an?) \\p{L}+ (?:${words(
+    "sent asked paid signed looked voted relied spoke wrote agreed objected referred moved put handed turned",
+  ).join("|")}) )\\p{L}+$`,
+  "iu",
+);
+/** Words after which one that leads leads to nothing: "written to again". */
+const GOES_BY = new Set(words("again early late today yesterday here there twice once soon only also if"));
+
+/** Whether a stretch ends on a letter that names something: "Exhibit A", "Portland, OR", but not "with A". */
+function endsOnName(text: string, written: string, before: string): boolean {
+  if (!/\p{Ll}/u.test(text)) return false;
+  return written === "OR" || (written === "A" && !LEADS_ON.has(before) && !NEVER_LAST.has(before));
+}
+
+const breaksOff: WordLists["breaksOff"] = (text, { isAsked, isFollowed, isFree }) => {
+  const found: { from: number; to: number }[] = [];
+  let from = 0;
+  for (const m of text.matchAll(/(?<!\d)[,;:)]|[,;:)](?!\d)|$/gu)) {
+    const stretch = text.slice(from, m.index);
+    const [start, isEnd] = [from, !/[\p{L}\p{N}]/u.test(text.slice(m.index))];
+    from = m.index + m[0].length;
+    const all = wordsOf(stretch);
+    const last = all.at(-1);
+    if (last === undefined || (isEnd && found.at(-1)?.to === start + last.to)) continue;
+    const after = stretch.slice(last.to);
+    // "(a) the lease", "section 5(a)"; and points show that a quote goes on.
+    const isMark = last.word === "a" && /\(["']?a$/iu.test(stretch.slice(0, last.to));
+    if (isMark || (!isEnd && /\.{3}/u.test(after))) continue;
+    const before = all.at(-2)?.word ?? "";
+    if (endsOnName(text, stretch.slice(last.from, last.to), before)) continue;
+    const isLeading = LEADS_ON.has(last.word);
+    if (!isLeading && !(isEnd ? NEVER_LAST : NEVER_LAST_WITHIN).has(last.word)) continue;
+    if (isLeading) {
+      const upTo = stretch.slice(0, last.to);
+      // "The lease was signed by:" leads to what stands below it, or after it.
+      if (m[0] === ":" ? !isEnd || isFollowed : !isEnd && all.length < 2) continue;
+      if (isEnd && isFollowed && /^\s*:/u.test(text.slice(start + last.to))) continue;
+      if (WITH_ITS_OWN.test(upTo) || ((isFree || isAsked) && LED_BEFORE.test(upTo))) continue;
+      if (isAsked && /(?<!\p{L})(?:who|whom|whose|what|which|where)(?!\p{L})/iu.test(upTo)) continue;
+    }
+    found.push({ from: start, to: start + last.to });
+  }
+  return found;
+};
+
+const endsSo: WordLists["endsSo"] = (stretch, source) => {
+  const said = wordsOf(plainly(stretch));
+  const last = said.at(-1)?.word ?? "";
+  const before = said.at(-2)?.word;
+  if (before === undefined) return false;
+  const isA = last === "a" && /A$/u.test(stretch);
+  const its = wordsOf(plainly(source));
+  if (!LEADS_ON.has(last) && !isA) {
+    const same = said.map(({ word }) => word).join(" ");
+    return source.split(/[,;:)]/u).some(
+      (one) =>
+        wordsOf(plainly(one))
+          .map(({ word }) => word)
+          .join(" ") === same,
+    );
+  }
+  const { stem, places, be } = ENGLISH_GRAMMAR;
+  const isGone = last === "in" || last === "on";
+  const done = DONE_BEFORE.exec(plainly(stretch).trimEnd())?.[1];
+  // "The clerk sent the form in": that the form was sent in.
+  const at = done === undefined || !isGone ? -1 : its.findIndex(({ word }) => stem(word) === stem(before));
+  if (at !== -1 && at < its.length - 1 && its.at(-1)?.word === last) return true;
+  return its.some(({ word, to }, n) => {
+    if (n === 0 || word !== last || stem(its[n - 1]?.word ?? "") !== stem(before)) return false;
+    if (isA && source.slice(to - 1, to) !== "A") return false;
+    // "The city paid for the roof": that the roof was paid for.
+    if (done !== undefined && !its.slice(Math.max(0, n - 3), n - 1).some((one) => be.has(one.word))) return true;
+    const next = its[n + 1];
+    if (next === undefined) return true;
+    const between = source.slice(to, next.from);
+    if (/[.;:!?)]/u.test(between)) return true;
+    // "He moved in and signed it", where "signed by and for the city" leads on.
+    if (/^(?:and|or|but)$/u.test(next.word)) return isGone || isA;
+    if (between.includes(",")) return isGone || isA;
+    return places.has(next.word) || next.word === "by" || GOES_BY.has(next.word) || /ly$/u.test(next.word);
+  });
+};
+
 /** Whoever or whatever stands in the place of one that was named. */
 const STANDS =
   "(?:he|she|it|they|we|you|i|that|this|these|those|all|both|others?|one|everyone|everybody|someone|somebody)";
@@ -220,6 +318,9 @@ export const ENGLISH: WordLists = {
   grammar: ENGLISH_GRAMMAR,
   less,
   alike,
+  apart,
+  breaksOff,
+  endsSo,
   reads,
   common: COMMON_SET,
   known,
@@ -647,6 +748,7 @@ export const ENGLISH: WordLists = {
     "gave way to",
   ),
   causeNamed: any("caus(?:e|es|ed|ing|al|ally|ation)"),
+  causeDenied: any("(?:was|were|is|are)(?: not|n't) (?:caused by|due to|because of)", "did(?: not|n't) cause"),
   causeOpen: any(
     "(?:the |a |its |any )?causes?(?: of (?:\\p{L}+ ){1,6}?)? ?(?:(?:is|was|are|were|has|have) )?(?:been )?(?:not|never)(?: yet)?(?: been)? (?:established|known|stated|determined|given|found)",
     "(?:the |a )?causes?(?: of (?:\\p{L}+ ){1,6}?)? ?(?:is |was |are |remains? )?un(?:known|determined|established|stated)",

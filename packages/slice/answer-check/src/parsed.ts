@@ -240,6 +240,7 @@ export function parsed(
   if (grammar.conditions.test(low)) turns.add("if");
 
   const all = wordsOf(low);
+  const named = [...low.matchAll(grammar.tellsWhich)].map((m) => ({ from: m.index, to: m.index + m[0].length }));
   for (const [n, { word, from, to }] of all.entries()) {
     const between = low.slice(last, from);
     last = to;
@@ -366,7 +367,8 @@ export function parsed(
     const leaves =
       grammar.excepts.has(word) &&
       (!grammar.begins.has(all[n + 1]?.word ?? "") || grammar.denies.has(before) || grammar.whole.has(before));
-    const turn = leaves ? "pending" : grammar.turns.get(word);
+    const isNamed = named.some((one) => one.from <= from && one.to > from);
+    const turn = leaves ? "pending" : isNamed ? undefined : grammar.turns.get(word);
     if (turn !== undefined) turns.add(turn);
     if (turn === "said") saidFrom ??= clause;
 
@@ -488,6 +490,8 @@ export function parsed(
     const [first = []] = segments.splice(0, 1);
     segments.push(first);
   }
+  const led = grammar.ledLast.exec(low)?.[1];
+  const firstWord = all.find(({ word }) => !grammar.begins.has(word))?.word;
   const tokens = segments
     .flatMap((items) => ordered(round ? turnedRound(items) : items, grammar.participle))
     .flatMap(({ token }) => (token === null ? [] : [token]));
@@ -501,6 +505,9 @@ export function parsed(
     tokens: tokens.map((token) => {
       if (token.is === "number") return floor && token.narrowed === "at least" ? { ...token, narrowed: "" } : token;
       const isEither = either.has(token.run);
+      // "The roof was paid for" tells of the roof what "paid for the roof" does.
+      if (led !== undefined && token.word === firstWord)
+        return { ...token, ends: true, either: isEither, by: led, slight: grammar.slight.has(led), placed: true };
       return token.is === "word" && lastOf.has(`${token.run} ${token.word}`)
         ? { ...token, ends: true, either: isEither }
         : { ...token, either: isEither };
