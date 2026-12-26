@@ -394,6 +394,8 @@ export const periodUnits = Object.freeze(["days", "hours", "business_hours", "mo
 export const periodDirections = Object.freeze(["forward", "backward"] as const);
 export const computationRules = Object.freeze(["exclude_first_include_last"] as const);
 export const receiptRules = Object.freeze(["next_business_day"] as const);
+// Who sets a venue's cutoff or receipt rule: the law, or the body by a rule of its own.
+export const receiptSetters = Object.freeze(["law", "body"] as const);
 export const codeCopies = Object.freeze(["official", "codifier", "undetermined"] as const);
 export const sectionMarkers = Object.freeze(["letter", "numeral", "paren_letter", "paren_numeral", "roman"] as const);
 export const amendingRelations = Object.freeze(["amends", "adds", "repeals", "renumbers", "recodifies"] as const);
