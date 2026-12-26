@@ -120,13 +120,13 @@ const MANIFEST: Readonly<Record<string, Judge>> = {
   parts: list(record({ entries: count, fingerprint: digest })),
 };
 
-// A copy is read whenever it was made: before exports said their kind, which tables did not hold still, or what they
-// leave out, or
-// once they leave out something more.
+// A copy is read whenever it was made: before exports said their kind, which tables did not hold still or were written in
+// once taken, or what they leave out, or once they leave out something more.
 // canon:k0cnxx — A team can leave
 const SAID_SINCE: Readonly<Record<string, Judge>> = {
   leftOut: list(record({ owner, what: named })),
   unsettled: list(record({ scope: isScope, owner, table })),
+  apart: list(record({ scope: isScope, owner, table })),
   lacks: list(named),
 };
 

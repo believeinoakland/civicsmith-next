@@ -13,10 +13,6 @@ The package whole, its start in `app/plane`, its words in `edge/words`, and `too
 - `slice/project-journal`: `journalFlags` and `journalWords` answer `sourceWithheld` beside `withheld`, as the two here and `ProjectsPage` do.
 - `slice/restore` needs no line: its test lists what never leaves of the packages that its own world starts, and that world starts none of the question family. That the rebuild puts back every act in its place, and has every drawing told anew, is shown here (`test/workers/told.cases.ts`).
 
-## Owed by others
-
-- `slice/question-keeping`, `QuestionChanged` (its flaw notice `nhz76abt1` stands): an act on a leg that names something limited flags whatever rests on the question, for everybody. So a member who sees neither the document nor the hidden project is told that the question their project concluded on moved, and when (`m3nb22`, `s801ga`). *Recommended:* such an act sets off no cascade over the question; what rests on it learns of the leg by the causes worked out for each reader.
-
 ## Decided
 
 - The documents are read by the scheduler's own context, since a published case lets in a member whose sight doesn't hold the project, and `stancesNow` and `thinkingOf` are given no caller. Who is shown what is judged by `gate`, `thingsSeen` and `tellsOfSource` alone. *Tradeoff:* a reader written without `eyesOf` would leak; so `CLAUDE.md` says that each begins with it.
@@ -50,7 +46,7 @@ The package whole, its start in `app/plane`, its words in `edge/words`, and `too
 - `findingsUnderLens` holds no finding that a withdrawal ended, whether or not it was given before, so that nothing is owed for it.
 - `thinkingOf` gives one mark for a question that is kept back, and none for each act on it, whose number would tell how much is. An act whose words would tell of a source is replaced whole. A question since purged is told as limited, there being no third word. `lookAgain` is `null` there always.
 - `stanceWords` counts an expunging's own reason as no text of the project's: it is the tombstone's.
-- `bringStances` brings a question that the team set aside, and one that was divided, the latter without its version, which nobody may stand on anew. A stance is brought in one transaction with its version, so that an act cut short leaves none half brought.
+- `bringStances` brings a question that the team set aside, where the project didn't, and one that was divided, the latter without its version, which nobody may stand on anew. A stance is brought in one transaction with its version, so that an act cut short leaves none half brought.
 - `importReader` answers `undetermined` for the bar of a project that the call may not read, and `null` for its reading.
 - A mark of a machine's draft beside an absence of a falsifier is `arguments_malformed`, there being no text that it could mark.
 

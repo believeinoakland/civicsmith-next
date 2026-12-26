@@ -94,7 +94,7 @@ export const Cases = casesObject({
     const application = await applied(w, at);
     const { rerun } = await w.done("ann", C.startRerun, { project: MINE, at });
     const gone = await w.done("bo", expungeImported, { at, what: { at: "edition" }, ground, reason: REASON });
-    assert.deepEqual(gone, { expunged: "edition", stillFiled: [] });
+    assert.deepEqual(gone, { expunged: "edition", stillFiled: [], copiesLeft: [] });
     assert.deepEqual(kindsHeld(state, w), []);
     assert.equal(
       await w.refused("ann", C.expungeAppliedWords, { application, ground, reason: REASON }),

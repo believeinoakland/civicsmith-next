@@ -33,6 +33,8 @@ export const guides = vocabulary<Met>()({
   document: "A document",
   action: "An action",
   loosens_rules: "Some of its words would loosen a rule the assistant always keeps.",
+  language_unlisted:
+    "The assistant isn't given this guide, because its check can't read the language it's written in. You can use it as ever.",
   rules_unread: "Whether its words fit the assistant's rules can't be told just now.",
   legal_information_not_legal_advice: "This is information about the law. It is not legal advice.",
   held: "Held",

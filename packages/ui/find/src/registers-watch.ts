@@ -171,7 +171,7 @@ function alertRow(one: Alert): View {
     mark: withIcon("clock"),
     words: strong(said(codeWord("following", "docket")), space, identifier(one.identifier)),
     beneath: line(
-      said(codeWord("registers", one.service)),
+      said(codeWord("register-imports", one.service)),
       one.asked === null
         ? said("screen.registers.not-read-yet")
         : together(said("screen.registers.asked-on"), space, moment(asText(one.asked))),
@@ -193,13 +193,16 @@ function alertRow(one: Alert): View {
                 called(". "),
                 said("screen.registers.its-own-word"),
               ),
-          running.runs ? null : whyNot("@civicsmith/slice-registers", running.why),
+          running.runs ? null : whyNot("@civicsmith/slice-register-imports", running.why),
         ),
       ),
       stopped
         ? null
         : layout(
             "acts",
+            !running.runs && running.why.some((why) => why === "member_gone")
+              ? act(OPS.takeOverStanding, { on: id, args: () => ({ standing: id }) })
+              : null,
             act(OPS.stopAlert, { on: id, label: "screen.registers.stop-watching", args: () => ({ alert: id }) }),
           ),
     ),
@@ -342,7 +345,7 @@ export function outsideAlerts(view: RegistersView): View {
           ...services.map(({ service, host, connected, most, full }) =>
             layout(
               "box",
-              paragraph(strong(said(codeWord("registers", service))), called(" · "), identifier(host)),
+              paragraph(strong(said(codeWord("register-imports", service))), called(" · "), identifier(host)),
               connected === null
                 ? form(
                     layout("small", said("screen.registers.connect-says")),

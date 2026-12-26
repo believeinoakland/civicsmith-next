@@ -153,6 +153,9 @@ function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?:
 /** Whether the call is a member acting in their own signed-in session. */
 export const isSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null && !ctx.away;
 
+/** Whether the call is the system's own, which sees the whole record and reaches none of the ops that read it. */
+export const isSystem = (ctx: CallContext): boolean => ctx.class === "scheduler";
+
 /** Why a call may not make a member's authored act. */
 // canon:s51edd — Members pose questions, take steps, hold hunches, follow leads, decide what becomes evidence, conclude, publish, determine and act
 export function actRefused(state: ContradictionState, ctx: CallContext): "not_a_session" | "capability_missing" | null {

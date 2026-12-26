@@ -53,7 +53,6 @@ import {
   type HowTheyKnow,
   isFindingKey,
   type LeftOutOfCopy,
-  type LeftVisible,
   type LevelSearched,
   type Look,
   type Material,
@@ -110,7 +109,6 @@ import type {
   StatementKind,
   StatementWriter,
   TieAttestation,
-  WithheldByOrder,
 } from "../contract.ts";
 import {
   chosen,
@@ -561,7 +559,6 @@ const documentFields = {
   is: oneOf<Exclude<Material["is"], "observation">>({ document: true, photo: true, member_document: true }),
   releases: list(release),
   sealed: flag,
-  leftVisible: list(object<LeftVisible>({ what: word("home_address"), reason: text })),
   // canon:jnt858 — A co-attested Grade B is sufficient to publish
   captureGrade: orNull(oneOf<"A" | "B" | "C">({ A: true, B: true, C: true })),
 };
@@ -862,41 +859,15 @@ const thinking: Shape<OpenedThinking> = tagged<OpenedThinking, "is">("is", {
     for: oneOf<"source" | "limited_material">({ source: true, limited_material: true }),
   }),
 });
-/** What is of its shape, or is said to be withheld by a court order. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-const orWithheld =
-  <T>(shape: Shape<T>): Shape<T | WithheldByOrder> =>
-  (value, at) =>
-    isRow(value) && has(value, "withheldBy")
-      ? object({ withheldBy: object({ case: id("CASE"), entry: ordinal }) })(value, at)
-      : shape(value, at);
-type Deleted = Extract<PreviousEdition, { readonly deletedBy: unknown }>;
-const deletedEdition = object<Deleted>({
-  edition: ordinal,
-  document: digest,
-  deletedBy: object<Deleted["deletedBy"]>({
-    entry: ordinal,
-    on: day,
-    ground: word("court_order"),
-  }),
-});
-type Stated = Exclude<PreviousEdition, { readonly deletedBy: unknown }>;
-const statedEdition = object<Stated>({
+const previous = object<PreviousEdition>({
   edition: ordinal,
   document: digest,
   preparedAt: moment,
-  title: orWithheld(text),
+  title: text,
   findings: list(
-    object<Stated["findings"][number]>({
-      inquiry: id("INQ"),
-      claim: orWithheld(text),
-      role: orWithheld(findingRole),
-      strength: orWithheld(strength),
-    }),
+    object<PreviousEdition["findings"][number]>({ inquiry: id("INQ"), claim: text, role: findingRole, strength }),
   ),
 });
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-const previous = chosen<PreviousEdition>((row) => (has(row, "deletedBy") ? deletedEdition : statedEdition));
 const calculation: Shape<CaseCalculation> = calculationMalformedAt;
 const relatedWork: Shape<RelatedWork> = object({ team: text, title: text, address: text });
 

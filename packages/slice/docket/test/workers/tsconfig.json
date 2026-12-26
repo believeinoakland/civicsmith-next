@@ -11,52 +11,22 @@
       "path": "../.."
     },
     {
-      "path": "../../../../../tools/clock"
-    },
-    {
-      "path": "../../../../found/signatures"
-    },
-    {
-      "path": "../../../../intake/inbox"
-    },
-    {
-      "path": "../../../../intake/withholding"
-    },
-    {
-      "path": "../../../../kernel/grammar"
-    },
-    {
-      "path": "../../../../kernel/notice"
-    },
-    {
-      "path": "../../../../kernel/ops"
-    },
-    {
-      "path": "../../../../kernel/store"
-    },
-    {
-      "path": "../../../citing"
-    },
-    {
-      "path": "../../../contradiction-acts"
-    },
-    {
-      "path": "../../../public-docket"
-    },
-    {
-      "path": "../../../publication"
-    },
-    {
-      "path": "../../../../substrate/time"
-    },
-    {
       "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/clock"
     },
     {
       "path": "../../../../../tools/world-docket"
     },
     {
       "path": "../../../../../tools/world-published"
+    },
+    {
+      "path": "../../../../intake/gathering"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
     }
   ]
 }

@@ -47,7 +47,10 @@
       "path": "../../slice/following"
     },
     {
-      "path": "../../slice/registers"
+      "path": "../../slice/register-imports"
+    },
+    {
+      "path": "../../slice/register-list"
     },
     {
       "path": "../../substrate/analysis"

@@ -1,0 +1,23 @@
+{
+ "reason": "Harvest map §6 item 846: pull request #848 put slice/register-list, slice/registers and slice/register-imports on main, which hold a register's files side by side by their periods and in the order of their own dates (items 713 and 715, Bob, 25 December 2026). One entry said that this isn't built, another that whoever brings in a part of a register can't give a reason.",
+ "source": "docs/harvest/HARVEST-MAP.md",
+ "ops": [
+  {
+   "op": "retire",
+   "key": "0vxfpt",
+   "note": "Item 846, pull request #848 (docs/engineering/slices/port/owed/w9-registers-family.md, For the canon): what it says is ruled and not built is built. The rules themselves stand: kq53rp, fnvpg0, xrz93h and jfhj0y."
+  },
+  {
+   "op": "edit",
+   "key": "1a76ee",
+   "body": "What a sweep finds, or the assistant asks to have captured, is listed and not brought in where the words of its link tell that the team holds the same data in a later or more final state. A member can bring in what a sweep passed over, and can give a reason as they do. Each entry that a followed portal lists is compared in the same way as the list is read, and names the more final document to whoever may see it; a reading brings in the portal's lists alone, and a member brings an entry in, with a reason if they give one. No screen shows a portal's list yet. Who brings in a part of a register is asked why, where a better file of the same data has been read already, and can give the reason later too. A member who adds a file or an address isn't asked why beforehand, and one who pulls a file from the inbox can't give a reason yet. Once such a document is in, its page shows whoever may see the more final document that the team holds one, asks for the reason, and marks it as having none until one is given.",
+   "note": "Item 846, pull request #848 (docs/engineering/slices/port/owed/w9-registers-family.md, For the canon): the plan of an import names the better file and its screen asks why, and settleFile takes the reason later, so \"or brings in a part of a register\" goes and the sentence on registers is new. What is left, read on main: PullStated of intake/inbox takes no reason, and no screen shows a portal's list."
+  },
+  {
+   "op": "source",
+   "key": "1a76ee",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 846"
+  }
+ ]
+}

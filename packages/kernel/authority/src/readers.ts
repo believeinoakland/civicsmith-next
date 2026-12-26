@@ -1,7 +1,7 @@
 // The readers the composition root gives other packages: a project's fence, owners, counsel mark and hiding, whether it
 // is active or a member's own matter, who last closed or reopened it, the caller's position, whether a member has joined
-// a project and since when, every project, for the scheduler or for no call, and whether material may go to an AI. Each
-// is read from the record at every call.
+// a project, since when and since when last, every project, for the scheduler or for no call, and whether material may go
+// to an AI. Each is read from the record at every call.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
@@ -12,6 +12,7 @@ import type {
   HiddenReader,
   JoinedReader,
   JoinedSinceReader,
+  LastJoinedReader,
   LifecycleReader,
   MaterialForAi,
   OwnMatterReader,
@@ -149,6 +150,23 @@ export function joinedSinceReader(root: AuthorityRoot): JoinedSinceReader {
   return (project, member) => {
     if (!hasJoined(project, member)) return null;
     const row = auth.one(sql`SELECT joined_at FROM ${PARTICIPANTS} WHERE project = ${project} AND member = ${member}`);
+    return (row?.joined_at ?? null) as Instant | null;
+  };
+}
+
+// A removal or a leaving keeps the time that its participant's row had, and one of somebody only invited has none.
+// canon:xchknf — A member's position in a project
+export function lastJoinedReader(root: AuthorityRoot): LastJoinedReader {
+  const auth = Authority.of(root);
+  return (project, member) => {
+    const row =
+      auth.one(
+        sql`SELECT joined_at FROM ${PARTICIPANTS} WHERE project = ${project} AND member = ${member} AND state = 'joined'`,
+      ) ??
+      auth.one(
+        sql`SELECT joined_at FROM ${HISTORY} WHERE project = ${project} AND member = ${member} AND joined_at IS NOT NULL
+          ORDER BY coalesce(place, write_order) DESC LIMIT 1`,
+      );
     return (row?.joined_at ?? null) as Instant | null;
   };
 }

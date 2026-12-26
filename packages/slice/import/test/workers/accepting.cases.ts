@@ -97,6 +97,30 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", C.acceptImported, accepting(at, given.seen)), "nothing_accepted");
   },
 
+  // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+  "whose a finding is, and when it was last accepted, is told after its acceptance ended too": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { at } = await brought(w);
+    const [first] = await w.findings(at);
+    const ref = first?.ref ?? assert.fail();
+    assert.equal(C.workNamed(w.importing, ref), null);
+    await w.accepts(at);
+    const work = await C.acceptedWork(w.importing, await w.as("ann"), ref);
+    assert.ok(work.ok);
+    const { team, edition, shown, says, accepted } = work.value;
+    const names = { team, case: work.value.case, edition, shown, says, acceptedAt: accepted.at };
+    assert.deepEqual(C.workNamed(w.importing, ref), names);
+    await w.pass(DAY);
+    await w.done("ann", C.withdrawAcceptance, { at, findings: "all", reason: "We no longer need it." });
+    assert.deepEqual(C.workNamed(w.importing, ref), names);
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", C.expungeImported, { at, what: { at: "edition" }, ground, reason: "It names somebody." });
+    assert.equal(C.workNamed(w.importing, ref), null);
+  },
+
   // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
   // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
   "what did not recreate is never accepted, and a gap must be stated in the act": async (state, env: CasesEnv) => {

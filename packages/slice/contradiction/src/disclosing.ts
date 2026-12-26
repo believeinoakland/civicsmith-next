@@ -4,8 +4,9 @@ import type { ContestedReader } from "@civicsmith/intake-review";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import { readVersion } from "@civicsmith/slice-citing";
+import { readVersion, versionStanding } from "@civicsmith/slice-citing";
 import { type LegKey } from "@civicsmith/slice-inquiry";
+import { chainOf } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { type Candidate, candidateHeld, candidatesIn, type Standing, seesWhole, standingOf } from "./candidate.ts";
 import { DISCLOSED_MOST } from "./limits.ts";
@@ -16,12 +17,39 @@ import { differenceOf } from "./reading.ts";
 import { Stated } from "./shown.ts";
 import { claimSide, conclusionSide, otherName, passageSide, ruleSide } from "./sides.ts";
 import { Eyes } from "./sight.ts";
-import { ContradictionState, isSession } from "./state.ts";
+import { ContradictionState, isSession, isSystem } from "./state.ts";
 import { isStanding, toldOf, unseenStanding } from "./unseen.ts";
 import { plain } from "./values.ts";
 
 type HeldSide = { readonly side: C.Side; readonly leg: LegKey | null };
 type HeldIn = HeldSide & Met;
+
+/** A version as a finding pins it: its digest, and what each leg that the call may see names. */
+type Pinned = {
+  readonly digest: string;
+  readonly legs: readonly { readonly leg: LegKey; readonly target: LegTarget }[];
+};
+/** Reads a version, whatever state it is in. The op admits no call of the system's own, for which alone it is read by
+ *  the functions that take any context. */
+async function pinnedAt(
+  { given }: ContradictionState,
+  ctx: CallContext,
+  { question, version }: { readonly question: Id<string>; readonly version: string },
+): Promise<Outcome<Pinned, "question_unknown" | "version_unknown">> {
+  if (!isSystem(ctx)) {
+    const read = await call(given.ops, ctx, readVersion, { question, version });
+    if (!read.ok) return refuse(read.code === "version_unknown" ? "version_unknown" : "question_unknown");
+    const legs = read.value.basis.legs.map(({ leg, target }) => ({ leg, target: plain<never>(target) as LegTarget }));
+    return accept({ digest: read.value.digest, legs });
+  }
+  const standing = versionStanding(given.citing, ctx, question, version);
+  if (!standing.ok) return refuse(standing.code);
+  const asked = { question, version, stands: new Map(), audience: "team", credits: [] } as const;
+  const chain = await chainOf(given.reading, ctx, asked);
+  if (!chain.ok) return refuse(chain.code);
+  const legs = (chain.value.findings.get(question)?.legs ?? []).filter(({ seen }) => seen);
+  return accept({ digest: standing.value.digest, legs });
+}
 
 /** The conflicts on what a finding holds at one level: its claim, its project's conclusion on it, and what each leg
  *  names. A leg on a question names the claim that question stands on, and the project's own conclusion on it. */
@@ -30,7 +58,7 @@ function heldBy(
   eyes: Eyes,
   { project, question, version }: { readonly project: string; readonly question: string; readonly version: string },
   digest: string,
-  legs: readonly { readonly leg: LegKey; readonly target: LegTarget }[],
+  legs: Pinned["legs"],
 ): readonly HeldIn[] {
   const own = [claimSide(question, version), conclusionSide(question, project, version, digest)];
   const held: HeldIn[] = [];
@@ -101,13 +129,12 @@ export async function conflictsToDisclose(
   const list = ["disclosed", project, question, version];
   const from = orderAfter(state, list, after, Number.MAX_SAFE_INTEGER);
   if (!from.ok) return from;
-  const read = await call(state.given.ops, ctx, readVersion, { question, version });
-  if (!read.ok) return refuse(read.code === "version_unknown" ? "version_unknown" : "question_unknown");
+  const pinned = await pinnedAt(state, ctx, finding);
+  if (!pinned.ok) return pinned;
   const eyes = new Eyes(state, ctx);
-  const legs = read.value.basis.legs.map(({ leg, target }) => ({ leg, target: plain<never>(target) as LegTarget }));
 
   const found = new Map<string, HeldIn>();
-  for (const held of heldBy(eyes, finding, read.value.digest, legs)) {
+  for (const held of heldBy(eyes, finding, pinned.value.digest, pinned.value.legs)) {
     const { one, side } = held;
     if (found.has(one.id) || one.n >= from.value || !eyes.sees(side)) continue;
     // One only a run over a hidden project judged is nobody else's to be told of.

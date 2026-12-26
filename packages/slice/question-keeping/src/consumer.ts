@@ -5,14 +5,14 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type CascadeSetOff, purgedBundle, replayCascade } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
-import { caseFileOf, type Move, movesAfter, publishedEdition } from "@civicsmith/slice-publication";
+import { type Move, movesAfter } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
+import { type Thing, thingNames } from "./acts.ts";
 import { INQUIRY_ID, ITSELF, PRODUCED_BY } from "./declare.ts";
 import { tell } from "./effects.ts";
 import { CASCADES, cascadesOf, type Feed, isOwn, placeOf, setOffMove, tellSetOff } from "./flag.ts";
 import { keep, runIn, type State } from "./state.ts";
-import { ACT, LEG, LEG_NAMES } from "./tables.ts";
-import { namedBy } from "./targets.ts";
+import { ACT, ACT_ON, LEG, LEG_NAMES } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 /** How many moves and rows one firing takes, beside the cascades of one page of each feed. */
@@ -82,32 +82,15 @@ const movesOwed = (state: State, limit: number): readonly Move[] =>
   movesAfter(state.given.publication, state.kept(MOVED) as Position, limit).items;
 
 /** Which edition a move left standing no longer as it was, and how; `null` for a move that leaves every edition so. A
- *  document deleted from an edition, or withheld from it, is one: the edition stands. */
+ *  document deleted from an edition is one: the edition stands. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-function editionMoved(state: State, move: Move): Omit<Parameters<typeof setOffMove>[3], "moved"> | null {
-  const { publication } = state.given;
+function editionMoved(move: Move): Omit<Parameters<typeof setOffMove>[3], "moved"> | null {
   if (move.happened === "published")
     return move.supersedes === null
       ? null
       : { at: { case: move.case, edition: move.supersedes }, became: "superseded" };
-  if (move.happened === "withdrawn" || move.happened === "deleted")
-    return { at: { case: move.case, edition: move.edition }, became: move.happened };
-  if (move.happened !== "ordered" || move.effect === "unseal") return null;
-  const at = { case: move.case, edition: move.edition };
-  const shown = publishedEdition(publication, at);
-  if (!shown.ok || shown.value.document.shown !== "withheld") return null;
-  // It is withheld whole, and this order did it by naming the edition or the file of its text.
-  const { withheld } = shown.value.standing;
-  const file = caseFileOf(publication, at);
-  const texts = file.ok ? file.value.manifest.files.filter(({ sha256 }) => sha256 === shown.value.sha256) : [];
-  const whole = withheld.some(
-    ({ by, at: field, part }) =>
-      field === null &&
-      by.case === move.by.case &&
-      by.entry === move.by.entry &&
-      (part.part === "edition" || (part.part === "file" && texts.some(({ path }) => path === part.path))),
-  );
-  return whole ? { at, became: "withheld" } : null;
+  if (move.happened !== "withdrawn") return null;
+  return { at: { case: move.case, edition: move.edition }, became: move.happened };
 }
 function moves(state: State, ctx: CallContext): boolean {
   let done = 0;
@@ -116,7 +99,7 @@ function moves(state: State, ctx: CallContext): boolean {
     const [move] = items;
     if (move === undefined || next === null) break;
     inOwn(state, (tx) => {
-      const moved = editionMoved(state, move);
+      const moved = editionMoved(move);
       if (moved !== null) tellFlagged(state, tx, setOffMove(state, tx, ctx, { ...moved, moved: move.at }));
       keep(tx, MOVED, next);
     });
@@ -128,7 +111,11 @@ function moves(state: State, ctx: CallContext): boolean {
 
 const PASS = "purges marked";
 /** The day's turn over everything that names something: when it began, and how far it has come, `null` once it is done. */
-type Pass = { readonly began: number; readonly at: { readonly in: "legs" | "acts"; readonly after: number } | null };
+type Pass = {
+  readonly began: number;
+  readonly at: { readonly in: "legs" | "acts" | "things"; readonly after: number } | null;
+};
+const THEN = { legs: { in: "acts", after: 0 }, acts: { in: "things", after: 0 }, things: null } as const;
 const passOf = (state: State): Pass | null => {
   const kept = state.kept(PASS);
   return kept === null ? null : (JSON.parse(kept) as Pass);
@@ -138,7 +125,7 @@ function passOwed(state: State, now: number): number | null {
   const pass = passOf(state);
   if (pass !== null && pass.at !== null) return now;
   const names = state.rows(
-    sql`SELECT 1 WHERE EXISTS (SELECT 1 FROM ${LEG}) OR EXISTS (SELECT 1 FROM ${ACT} WHERE stood IS NOT NULL)`,
+    sql`SELECT 1 WHERE EXISTS (SELECT 1 FROM ${LEG}) OR EXISTS (SELECT 1 FROM ${ACT} WHERE stood IS NOT NULL) OR EXISTS (SELECT 1 FROM ${ACT_ON} WHERE stood = 1)`,
   );
   if (names.length === 0) return null;
   return pass === null ? now : pass.began + DAY;
@@ -150,10 +137,11 @@ function markPurged(state: State, now: number): boolean {
   const owed = passOwed(state, now);
   if (owed === null || owed > now) return false;
   const pass = passOf(state);
-  const { began, at } = pass?.at ? { began: pass.began, at: pass.at } : { began: now, at: { in: "legs", after: 0 } };
+  const began = pass?.at ? pass.began : now;
+  const at: NonNullable<Pass["at"]> = pass?.at ?? { in: "legs", after: 0 };
   const cleared = new Map<string, boolean>();
   const isPurged = (row: Row): boolean =>
-    namedBy(JSON.parse(String(row.target)) as C.HeldLeg["target"]).some((id) => {
+    thingNames(JSON.parse(String(row.target)) as Thing).some((id) => {
       const known = cleared.get(id) ?? purgedBundle(state.given.record, id);
       cleared.set(id, known);
       return known;
@@ -164,10 +152,14 @@ function markPurged(state: State, now: number): boolean {
         ? state.rows(
             sql`SELECT n, target, limited FROM ${LEG} WHERE n > ${at.after} AND stood = 1 ORDER BY n LIMIT ${ROWS}`,
           )
-        : state.rows(
-            sql`SELECT place AS n, target, json_extract(stood, '$.limited') AS limited FROM ${ACT} WHERE place > ${at.after} AND stood IS NOT NULL ORDER BY place LIMIT ${ROWS}`,
-          );
-    // A leg's row holds the word in JSON, and a line of the history gives it out of its JSON.
+        : at.in === "things"
+          ? state.rows(
+              sql`SELECT n, target, limited FROM ${ACT_ON} WHERE n > ${at.after} AND stood = 1 ORDER BY n LIMIT ${ROWS}`,
+            )
+          : state.rows(
+              sql`SELECT place AS n, target, json_extract(stood, '$.limited') AS limited FROM ${ACT} WHERE place > ${at.after} AND stood IS NOT NULL ORDER BY place LIMIT ${ROWS}`,
+            );
+    // The row of a leg or a thing holds the word in JSON, and a line of the history gives it out of its JSON.
     const purged = JSON.stringify("purged");
     for (const row of rows) {
       const { n = null } = row;
@@ -176,16 +168,13 @@ function markPurged(state: State, now: number): boolean {
         tx,
         at.in === "legs"
           ? sql`UPDATE ${LEG} SET limited = ${purged} WHERE n = ${n}`
-          : sql`UPDATE ${ACT} SET stood = json_set(stood, '$.limited', 'purged') WHERE place = ${n}`,
+          : at.in === "things"
+            ? sql`UPDATE ${ACT_ON} SET limited = ${purged} WHERE n = ${n}`
+            : sql`UPDATE ${ACT} SET stood = json_set(stood, '$.limited', 'purged') WHERE place = ${n}`,
       );
     }
     const last = rows.at(-1);
-    const on =
-      rows.length === ROWS && last !== undefined
-        ? { in: at.in, after: Number(last.n) }
-        : at.in === "legs"
-          ? { in: "acts", after: 0 }
-          : null;
+    const on = rows.length === ROWS && last !== undefined ? { in: at.in, after: Number(last.n) } : THEN[at.in];
     keep(tx, PASS, JSON.stringify({ began, at: on }));
   });
   return true;

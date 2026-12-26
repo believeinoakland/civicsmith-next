@@ -29,8 +29,10 @@ import type * as Provenance from "@civicsmith/kernel-provenance";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
+import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Bias from "@civicsmith/slice-bias";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
+import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
 import type * as Citing from "@civicsmith/slice-citing";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
@@ -38,6 +40,8 @@ import type * as ContradictionActs from "@civicsmith/slice-contradiction-acts";
 import type * as Packets from "@civicsmith/slice-counsel-packets";
 import type * as Determinations from "@civicsmith/slice-determinations";
 import type * as Docket from "@civicsmith/slice-docket";
+import type * as DocketInbox from "@civicsmith/slice-docket-inbox";
+import type * as DocketSigning from "@civicsmith/slice-docket-signing";
 import type * as Export from "@civicsmith/slice-export";
 import type * as Filings from "@civicsmith/slice-filings";
 import type * as Find from "@civicsmith/slice-find";
@@ -52,6 +56,7 @@ import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
 import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
@@ -59,10 +64,12 @@ import type * as Publication from "@civicsmith/slice-publication";
 import type * as QuestionReading from "@civicsmith/slice-question-reading";
 import type * as Reevaluation from "@civicsmith/slice-reevaluation";
 import type * as RegisterImports from "@civicsmith/slice-register-imports";
+import type * as RegisterList from "@civicsmith/slice-register-list";
 import type * as Registers from "@civicsmith/slice-registers";
 import type * as Renditions from "@civicsmith/slice-renditions";
 import type * as Restore from "@civicsmith/slice-restore";
 import type * as ReviewCopies from "@civicsmith/slice-review-copies";
+import type * as RunWeb from "@civicsmith/slice-run-web";
 import type * as Standing from "@civicsmith/slice-standing";
 import type * as StandingActs from "@civicsmith/slice-standing-acts";
 import type * as Steps from "@civicsmith/slice-steps";
@@ -93,7 +100,13 @@ import type * as Time from "@civicsmith/substrate-time";
 import type * as Traverse from "@civicsmith/substrate-traverse";
 import type * as Feed from "@civicsmith/ui-feed";
 import type { Codes, OwnRefusals, RefusalPair, RefusedBy } from "../bind.ts";
-import { OUTSIDE_OWNERS_REFUSALS, OUTSIDE_REFUSALS } from "./outside/refusals.ts";
+import {
+  DOCKET_DAY_MALFORMED,
+  DOCKET_ENTRY_UNKNOWN,
+  DOCKET_FILED_ALREADY,
+  OUTSIDE_OWNERS_REFUSALS,
+  OUTSIDE_REFUSALS,
+} from "./outside/refusals.ts";
 
 /** What the ops of each package refuse with. */
 type OfOps =
@@ -123,6 +136,7 @@ type OfOps =
   | RefusedBy<typeof AiUse>
   | RefusedBy<typeof Bias>
   | RefusedBy<typeof CaseDrafts>
+  | RefusedBy<typeof CaseEvidence>
   | RefusedBy<typeof Citing>
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
@@ -130,6 +144,8 @@ type OfOps =
   | RefusedBy<typeof Packets>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Docket>
+  | RefusedBy<typeof DocketInbox>
+  | RefusedBy<typeof DocketSigning>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
   | RefusedBy<typeof Find>
@@ -144,19 +160,23 @@ type OfOps =
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
   | RefusedBy<typeof Operations>
+  | RefusedBy<typeof ProjectJournal>
   | RefusedBy<typeof ProjectStances>
   | RefusedBy<typeof PublicRead>
   | RefusedBy<typeof QuestionReading>
   | RefusedBy<typeof Reevaluation>
   | RefusedBy<typeof RegisterImports>
+  | RefusedBy<typeof RegisterList>
   | RefusedBy<typeof Registers>
   | RefusedBy<typeof Renditions>
   | RefusedBy<typeof Restore>
   | RefusedBy<typeof ReviewCopies>
+  | RefusedBy<typeof RunWeb>
   | RefusedBy<typeof Standing>
   | RefusedBy<typeof StandingActs>
   | RefusedBy<typeof Steps>
   | RefusedBy<typeof Sweeps>
+  | RefusedBy<typeof Aspirations>
   | RefusedBy<typeof Understanding>
   | RefusedBy<typeof Watches>
   | RefusedBy<typeof WebSearch>
@@ -194,23 +214,18 @@ type OfTheDoor = Codes<
   | Authority.SightCode
 >;
 
-/** What a person meets of a package outside its ops: as a file is opened, a page of the public door asked for, or the
- *  web searched for them; and what the packages that act on a question will pass on, and no op tells yet. */
+/** What a person meets of a package outside its ops: as a file is opened, or a page of the public door asked for; and
+ *  what the packages that act on a question will pass on, and no op tells yet. */
 type OfOthers = Codes<
   | FileSafety.WarningsUnconfirmed
   | FileSafety.ScanPending
   | FileSafety.NotMade
-  | WebSearch.WordsTooLong
-  | WebSearch.SearchNoCredit
-  | WebSearch.SearchRefused
-  | WebSearch.SearchUnreached
   | PublicRead.NothingPublished
   | PublicRead.AddressUnknown
   | PublicRead.ProgramUnavailable
   | PublicRead.LogoUnset
   | PublicRead.KeysNotCopied
   | PublicRead.OriginUnknown
-  | Publication.FileWithheld
   | Publication.FileDeleted
   | Publication.FileLost
 >;
@@ -372,6 +387,10 @@ export const REFUSALS = {
     "Another member brought in one of these documents, or something that would be limited along with it.",
     "Ask that member to limit it, or leave it out.",
   ],
+  copy_not_fitting: [
+    "This is not a redacted copy that this may rest on. What somebody sent or said is filed as they gave it, and a copy takes a document's place only if it was made from that document and everyone who sees the one may see the other.",
+    "Choose the document itself, or another copy.",
+  ],
   copy_not_in_use: [
     "This copy has not been checked for safety yet, or was found unsafe, so nobody could have looked at it.",
     "Wait for the check to end, or make another copy.",
@@ -520,6 +539,10 @@ export const REFUSALS = {
   address_in_confidence: [
     "Only a confidential document holds that address, so visiting it could tell its owner who has the document.",
     "Decide yourself whether to capture it.",
+  ],
+  address_composed: [
+    "The assistant worked that address out, and found it in nothing it read, so it neither visits it nor has it captured.",
+    "Visit or capture the address yourself, if you think it leads somewhere.",
   ],
   address_malformed: ["That is not a web address.", "Check the address and enter it again."],
   address_not_covered: ["The request or watch does not name that address.", "Add the address to it first."],
@@ -683,6 +706,10 @@ export const REFUSALS = {
   tools_changed: [
     "The tools that would check this file are not the ones you were shown.",
     "Look at the tools again, then decide.",
+  ],
+  arrival_unclear: [
+    "This document came to the team more than once, or in a way that isn't clear, so it can't be told which time this response came.",
+    "Say which time it came, or that you can't tell.",
   ],
   arrival_unknown: [
     "The document has no such arrival that you can see.",
@@ -1264,6 +1291,36 @@ export const REFUSALS = {
     "Your team has no cover name for you.",
     "Ask an administrator to give you one, or choose another way to be credited.",
   ],
+  not_your_contribution: [
+    "Only the member who wrote this, or gave their word for it, chooses how they are named for it.",
+    "Ask them, or let the project do without it.",
+  ],
+  not_in_the_case: [
+    "The case this draft would make holds no such thing that you can see.",
+    "Reload the page to see what the case rests on.",
+  ],
+  ask_unknown: ["Nobody asked you that.", "Go back to your To-dos to see what you are asked."],
+  tells_no_hour: [
+    "This tells no hour at which a source who isn't named handed something in, so it stays in the case.",
+    "Nothing is left out of a case for any other reason.",
+  ],
+  source_not_withheld: [
+    "The case withholds the name of no source of this.",
+    "There is nothing to say here. The case names the source, or needs none.",
+  ],
+  shown_moved: ["This has changed since you read it.", "Read it again as it now stands, then decide."],
+  detail_unknown: [
+    "One of the things you named was not found in this document, or is no place in it.",
+    "Reload the page, and choose from what it shows.",
+  ],
+  detail_unplaced: [
+    "Something found here can't be covered by itself, because a machine read it in a picture or it stands in a menu of the page.",
+    "Mark the area where it stands, say that it is no person's, or let the finding do without this document.",
+  ],
+  cover_refused: [
+    "No copy of this document can be made in which these places are covered.",
+    "Look at the reason given. Mark a wider area, or let the finding do without this document.",
+  ],
   credit_not_yours: ["Only the author chooses how they are credited.", "Ask the author."],
   day_malformed: ["That is not a day in the calendar, or it lies on the wrong side of today.", "Check the date."],
   draft_aside: ["This draft has been set aside.", "Take it up again first."],
@@ -1389,7 +1446,40 @@ export const REFUSALS = {
     "This figure is in another unit or currency than the part, or says none.",
     "Choose the unit the figure is in, or another figure.",
   ],
+  account_unknown: [
+    "The project has nothing of that kind that you can see.",
+    "Go back to what its members recalled and reported.",
+  ],
+  member_not_joined: ["This member takes no part in the project.", "Choose one of its members."],
+  milestone_unknown: [
+    "The project has no such milestone, or it was taken off.",
+    "Go back to the project's milestones.",
+  ],
+  not_in_account: [
+    "These words aren't in what they are said to be from, or that was taken back or removed.",
+    "Quote them exactly, or write the claim in your own words.",
+  ],
+  not_yours_to_withdraw: [
+    "Only whoever gave this can take it back, and a status report nobody takes back.",
+    "Ask its author. What may not be held at all can be removed for good.",
+  ],
+  nothing_to_undo: [
+    "There is nothing of that change left to undo.",
+    "Look at what the project has selected now, and change that.",
+  ],
+  own_words_unchecked: [
+    "Your words can't be checked here yet, so they aren't kept.",
+    "Keep them outside Civicsmith for now.",
+  ],
+  waits_for_nothing: [
+    "A milestone has to wait for something.",
+    "Choose a question or a step, or take the whole milestone off.",
+  ],
   bar_unchanged: ["The project's bar is that already.", "There is nothing more to do."],
+  set_moved: [
+    "What you chose from a search holds other things now than when you saw it.",
+    "Look at it again, or say that you want it as it is now.",
+  ],
   moved: [
     "Somebody has changed this since you read it, or there is something new to look at.",
     "Read it again as it now stands, then decide.",
@@ -1695,10 +1785,7 @@ export const REFUSALS = {
   ],
   sides_over: ["You named more things than can be compared at once.", "Choose fewer."],
   determination_unknown: ["There is no such determination that you can see.", "Go back to the list."],
-  edition_not_standing: [
-    "This edition was withdrawn or deleted, or a newer one replaced it.",
-    "Begin from the current edition.",
-  ],
+  edition_not_standing: ["This edition was withdrawn, or a newer one replaced it.", "Begin from the current edition."],
   held_untold: [
     "A case your project has prepared holds this finding, and whether its check still holds can't be told now.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
@@ -2112,7 +2199,7 @@ export const REFUSALS = {
   regrouping_unexplained: ["The reasons were grouped before, and you did not say why that should change.", "Say why."],
   requirement_held: ["A question already asks about that requirement.", "Open the one named here."],
   requirement_unknown: ["There is no such rule, or part of one, that you can see.", "Choose it again."],
-  rested_on: ["Other questions rest on this one.", "Change those first. They are named here."],
+  rested_on: ["Something else rests on this question.", "Change what is named here first."],
   rests_on_limited: [
     "This rests on another question the whole team can't see.",
     "Open that one to the team first, or leave it out.",
@@ -2295,6 +2382,33 @@ export const REFUSALS = {
     "Questions still refer to this step for your team.",
     "Take off those references first. They are named here.",
   ],
+  aim_unknown: [
+    "Something this directs work at is not in your team's record, or is not something you can see.",
+    "Choose it again, or leave it out.",
+  ],
+  aims_over: [
+    "This names more people, bodies and places, or more progressions, than fit here.",
+    "Leave out some of them.",
+  ],
+  aspiration_retired: ["This was retired, and stays as it is.", "Say what you want to achieve now in a new one."],
+  aspiration_unknown: [
+    "There is nothing of this kind that you can see.",
+    "Go back to the list of what your team wants to achieve.",
+  ],
+  departure_unchanged: ["Your project's stand on this is already so.", "There is nothing more to do."],
+  goal_closed: ["This goal was closed, and stays as it is.", "Set a new goal."],
+  goal_unknown: ["There is no such goal.", "Go back to the list of goals."],
+  link_unchanged: ["This is already said of your project and this goal.", "There is nothing more to do."],
+  no_contact: [
+    "These two do not touch each other, or not any more.",
+    "Reload the page to see which ones touch each other now.",
+  ],
+  not_the_teams: [
+    "This is not your whole team's, so there is nothing for a project to depart from.",
+    "Choose one of your team's.",
+  ],
+  not_your_aspiration: ["This is another member's own.", "Say what you want to achieve in one of your own."],
+  thing_unknown: ["There is no such thing that you can see.", "Go back to the list, and choose it again."],
   about_over: ["This names more things than fit here.", "Leave out some of them."],
   ends_missing: [
     "This kind of hypothesis joins two different things, and two were not given.",
@@ -3016,7 +3130,7 @@ export const REFUSALS = {
     "Leave telephone numbers out, and say of the other that it holds street addresses.",
   ],
   source_unread: [
-    "The site did not answer, or what it gave holds no rows.",
+    "The site did not answer, or what it gave can't be read.",
     "Try again in a few minutes, or capture the file yourself and use that document.",
   ],
   no_longer_listed: [
@@ -3044,14 +3158,56 @@ export const REFUSALS = {
     "Leave that part out, or choose another register.",
   ],
   not_that_register: [
-    "This document is not a file of that register: its headings are others, or it holds no rows.",
+    "This is not a file of that register: its headings are others.",
     "Choose the document again, or the register it belongs to.",
   ],
   plan_counting: ["The rows are still being counted.", "Wait for the count, or stop it."],
-  plan_stale: ["What is said of the register has changed since you planned this.", "Plan it again."],
+  plan_stale: [
+    "What is said of the register, or which period a file covers, has changed since you planned this.",
+    "Plan it again.",
+  ],
   nothing_under_way: ["It is not being read just now.", "There is nothing more to do."],
   unwatchable: ["This can't be watched.", "Open it to see why. You can have it read again yourself."],
+  period_unconfirmed: [
+    "Nobody has said which period this file covers, and no row comes in before a member has.",
+    "Say it. Where neither the file nor its site does, name the first and the last day of its rows.",
+  ],
+  file_misstated: [
+    "What you say of this file can't be so: a period or a day is none, a period ends before it begins, or the words for how final it is are missing, too long, or not at the place named.",
+    "Put right the part named here.",
+  ],
+  source_file_unknown: ["There is no such file of a register that you can see.", "Go back to the register's files."],
+  file_being_kept: ["Rows of this file are still being taken in.", "Try again in a few minutes."],
   row_unknown: ["There is no such row.", "Search the register again."],
+  row_being_kept: ["A file with this row in it is still being taken in.", "Try again in a few minutes."],
+  not_same_data: [
+    "These two files don't cover the same, or are one file, so what one has and the other hasn't is no change.",
+    "Choose two files of one part of the register and one period.",
+  ],
+  no_difference: ["This row doesn't differ between the two files.", "Cite the row itself, or choose other files."],
+  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+  difference_untold: [
+    "This difference can't be cited yet: one of the two files was read only for a project that not everyone could see then.",
+    "Bring in that file for the whole team first. Until then you can cite the row as it stands in each file.",
+  ],
+  file_damaged: [
+    "The file is damaged, ends too early, or is no archive that can be opened.",
+    "Try again later, or get the file once more from the register's own site.",
+  ],
+  not_in_archive: [
+    "The archive has no file of that name, or has several and none was named; or the file is no archive.",
+    "Name the file inside the archive, or none if it is no archive.",
+  ],
+  file_locked: ["The file is locked with a password.", "Get a copy that is not locked."],
+  sheet_unknown: ["The spreadsheet has no sheet of that name.", "Choose one that it has."],
+  file_too_large: [
+    "The spreadsheet is larger than Civicsmith reads.",
+    "Look for the same rows as plain text, which may be larger.",
+  ],
+  beginning_too_long: [
+    "The file's first row doesn't end within the part that Civicsmith reads to tell how it is written.",
+    "Look at the file, and say how its rows are parted.",
+  ],
   row_removed: ["This row was removed for good.", "There is nothing more to do."],
   row_held: ["The file this row stands in is being held back.", "Open the file's document to see why."],
   name_alone: [
@@ -3084,6 +3240,14 @@ export const REFUSALS = {
   scan_pending: ["The file is being checked once more before it opens.", "Try again in a moment."],
   not_made: ["There is no such view or copy.", "Ask for one first."],
   words_too_long: ["The search is too long.", "Use fewer words."],
+  web_unreached: [
+    "The page was not reached before the assistant's work ended.",
+    "Open the page yourself, or ask again.",
+  ],
+  web_unreadable: [
+    "What that address holds is no web page whose words can be read here.",
+    "Capture it, so that Civicsmith can read it as a document.",
+  ],
   search_no_credit: [
     "What pays for this search engine is used up.",
     "Choose another search engine, or ask an administrator.",
@@ -3095,14 +3259,10 @@ export const REFUSALS = {
   ],
   already_deleted: ["This was deleted already.", "There is nothing more to do."],
   already_withdrawn: ["Every edition named was withdrawn already.", "There is nothing more to do."],
-  copy_would_wait: [
-    "The copy of this order is too large to be published at once, and an order can't wait.",
-    "Enter the order without its copy, and say why the copy is not shown.",
-  ],
-  deletion_moved: ["What you were told about this deletion has changed since.", "Read it again, then decide."],
+  deletion_moved: ["What you were told about this deletion has changed since.", "Read it again before you delete."],
   document_barred: [
-    "This document can't be published: it is held back, limited to projects, or came from somebody who has not agreed to be shown.",
-    "Open the document to see which. A court order can be entered without its copy.",
+    "This document can't be published as things stand.",
+    "See what keeps it back, or leave the document out.",
   ],
   document_missing: [
     "This has to rest on a document, and none is given.",
@@ -3113,7 +3273,7 @@ export const REFUSALS = {
     "Prepare it again and sign it.",
   ],
   entry_final: [
-    "This entry can't be taken back. A withdrawal, a deletion and a court order stand, and so does an entry that gives or ends the right to have responses listed, or that takes another back.",
+    "This entry can't be taken back. A withdrawal and a deletion stand, and so does an entry that gives or ends the right to have responses listed, or that takes another back.",
     "Add a later entry that says what has changed.",
   ],
   entry_misdated: [
@@ -3123,13 +3283,18 @@ export const REFUSALS = {
   entry_stale: ["Another entry or edition was published since you prepared this.", "Prepare it again and sign it."],
   entry_too_long: [
     "This is longer than an entry of the docket may be, and nothing is ever cut.",
-    "Shorten what you wrote. An order that names many parts can be divided between several entries.",
+    "Shorten what you wrote. What a new edition says has changed is quoted whole, so a very long one can't be listed.",
   ],
   file_being_destroyed: [
     "A file this would publish is being destroyed just now, because what carried it was deleted.",
     "Try again in a few minutes.",
   ],
+  file_there: [
+    "The file of this is here. It did not stay behind.",
+    "Read it, then file it or say why it isn't a response.",
+  ],
   file_not_carried: ["The document's copy did not reach the published record.", "Prepare it again and sign it."],
+  cause_not_so: ["That isn't so of this filing.", "Choose the reason that applies."],
   filing_barred: ["This can't be listed as things stand.", "Open it to see what keeps it back."],
   filing_moved: ["Somebody changed this since you read it.", "Read it again as it now stands, then decide."],
   filing_settled: [
@@ -3147,26 +3312,22 @@ export const REFUSALS = {
   ],
   material_unlawful: [
     "This would show a document that your team deleted because it may not be held.",
-    "Leave the document out.",
+    "Leave the document out. If it may be held after all, an owner of the case's project can let it be published again, with why.",
   ],
   bytes_unknown: [
-    "Your team no longer holds the original of a document this would publish, so nobody can tell whether a court order withholds it.",
+    "Your team no longer holds the original of a document this would publish, so nobody can tell whether it is one that was deleted because it may not be held.",
     "Bring the original in again, or leave the document out.",
   ],
   numbers_unsure: [
     "This copy of your team's Civicsmith was put back, and something may have been published after it was made. Nothing new can be numbered in this case until that is known.",
-    "Compare the case with what your team's old public address or a reader's copy shows, and publish nothing on it before.",
-  ],
-  material_under_order: [
-    "This would show a document that a court order withholds.",
-    "Leave the document out. It can be shown again only after a later order.",
+    "Compare the case with what your team's old public address or a reader's copy shows. An owner of its project then says what was published.",
   ],
   material_unknown: [
     "None of the editions named carries that document.",
     "Look again at what each edition carries. One that gives only a document's fingerprint has nothing to destroy.",
   ],
   must_be_listed: [
-    "A response or a statement from the subject of a case, and a court order, have to be listed in public.",
+    "A response or a statement from somebody a case is about, or from somebody given the same right, has to be listed in public.",
     "Choose the public docket for it.",
   ],
   no_claim_made: [
@@ -3186,6 +3347,10 @@ export const REFUSALS = {
     "Ask one of them.",
   ],
   nothing_carried: ["The entry carries no copy to delete.", "Look again at what the entry carries."],
+  not_refused: [
+    "Nothing keeps this document from being published: no deletion of it, or of the same file, stands in the way.",
+    "There is nothing more to do.",
+  ],
   nothing_owed: [
     "The docket has nothing left of this to list. It may have been listed since.",
     "Reload the page to see what is still to be done.",
@@ -3193,14 +3358,6 @@ export const REFUSALS = {
   nothing_replaced: [
     "What this is said to replace was not listed as received without its text, or came from somebody else.",
     "Choose the earlier response it was sent in place of, or say that there is none.",
-  ],
-  order_not_fitting: [
-    "That entry is no court order that stands and requires this to be deleted. An order that only seals, covers or removes something from view is no ground to delete it, and one that names a document in an edition is no ground to delete the edition.",
-    "Choose the order that requires it, or enter that order first.",
-  ],
-  order_unmatched: [
-    "The order names a part that this case, this edition or its docket does not have, or that an earlier order does not withhold.",
-    "Check each part it names.",
   ],
   owner_decides: [
     "Only an owner of the case's project can do this, because the docket would no longer list a response it has to list.",
@@ -3215,8 +3372,8 @@ export const REFUSALS = {
     "Prepare it again; the words are taken from the edition.",
   ],
   receipt_not_fitting: [
-    "Nobody has said that this names a private person, or gives a home address or a phone number that is not to be public, so it is listed with its text.",
-    "List it as it is, or first say what in it is not to be public.",
+    "Nobody has said that this names a private person, or gives a person's home address or phone number, so it is listed with its text.",
+    "List it as it is. If it does name one or give one, say so first in what is filed.",
   ],
   signer_not_owner: [
     "Whoever signed this does not own the case's project, so it can't be published under that signature.",
@@ -3239,7 +3396,6 @@ export const REFUSALS = {
     "This names another team than yours, or your team's name has not been recorded.",
     "Ask an administrator to look at how your team is named, then prepare it again.",
   ],
-  words_under_order: ["This repeats words that a court order withholds.", "Say it without them."],
   check_untaken: ["Nobody has taken this check yet.", "If you were asked for it, take it first."],
   check_taken: ["Another member has taken this check already.", "There is nothing more to do here."],
   nobody_to_ask: [
@@ -3279,6 +3435,12 @@ const REASON_TEXT_MALFORMED = [
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
+  "project-journal": {
+    person_unacknowledged: [
+      "These words name a person who holds no public role.",
+      "Say that you mean to name them, or leave the name out.",
+    ],
+  },
   analysis: {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
@@ -3303,6 +3465,9 @@ export const OWNERS_REFUSALS = {
   },
   "case-drafts": {
     entry_unknown: ["That list has no such entry.", "Read the draft again and choose an entry it has."],
+  },
+  "case-evidence": {
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   citing: {
     opens_to_team: [
@@ -3339,6 +3504,16 @@ export const OWNERS_REFUSALS = {
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
     set_unknown: ["There is no such set or sample that you can see.", "Go back to the list of sets."],
     ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  docket: {
+    day_malformed: DOCKET_DAY_MALFORMED,
+    filed_already: DOCKET_FILED_ALREADY,
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "docket-signing": {
+    day_malformed: DOCKET_DAY_MALFORMED,
+    entry_unknown: DOCKET_ENTRY_UNKNOWN,
     text_malformed: REASON_TEXT_MALFORMED,
   },
   entities: {
@@ -3426,6 +3601,13 @@ export const OWNERS_REFUSALS = {
   inquiry: {
     nothing_to_reopen: ["This question is already open.", "There is nothing more to do."],
   },
+  aspirations: {
+    nothing_there: [
+      "Some of these words are not held any more, or are not something you can see.",
+      "Reload the page to see what is still there.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   understanding: {
     matter_unknown: [
       "Something named here is not in your team's record, or is not something you can see, or is what no hypothesis is about.",
@@ -3491,14 +3673,11 @@ export const OWNERS_REFUSALS = {
     text_malformed: NORM_TEXT_MALFORMED,
   },
   "public-docket": {
-    entry_unknown: [
-      "The case's docket has no such entry, or it is of another kind.",
-      "Open the docket to see its entries.",
-    ],
+    entry_unknown: DOCKET_ENTRY_UNKNOWN,
   },
-  registers: {
+  "register-imports": {
     document_limited: [
-      "This document is limited to certain projects, and the rows of a register are the whole team's.",
+      "This document is limited to certain projects, and a register's rows, with what is said of its files, are the whole team's.",
       "Open the document to the whole team first, if it may be.",
     ],
     identifier_unnamed: [
@@ -3509,9 +3688,10 @@ export const OWNERS_REFUSALS = {
       "Your team has brought in nothing of that name that you can see.",
       "Go back to the list of what was brought in.",
     ],
+    no_rows: ["The file holds no headings, or nothing that reads as rows.", "Check that it is the register's file."],
     not_connected: ["This alert service is not connected.", "Give it your team's own free key first."],
     nothing_to_expunge: [
-      "There is nothing here that you can see and that could be removed.",
+      "There are no older words here to remove, or no member named this register.",
       "To remove what is said of a register now, correct it first.",
     ],
     part_unknown: ["The register has no such part.", "Choose one of the parts it lists."],
@@ -3525,6 +3705,23 @@ export const OWNERS_REFUSALS = {
     standing_unknown: [
       "There is nothing of that name being watched that you can see.",
       "Go back to the list of what was brought in, or of the alerts.",
+    ],
+  },
+  "register-list": {
+    document_limited: [
+      "This document is limited to certain projects, and the rows of a register are the whole team's.",
+      "Open the document to the whole team first, if it may be.",
+    ],
+  },
+  registers: {
+    document_limited: [
+      "The document that would show how final the file is, is limited to certain projects, and whoever reads the file reads it there.",
+      "Name a place that the whole team may read, or open the document to the whole team first.",
+    ],
+    part_unknown: ["The register has no such part.", "Choose one of the parts it lists."],
+    reason_malformed: [
+      "The reason is empty, longer than fits, or begins with a web address.",
+      "Say why in your own words, or shorten it.",
     ],
   },
   review: {
@@ -3565,17 +3762,21 @@ export const OWNERS_REFUSALS = {
   },
   ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
+  "project-journal": OwnRefusals<typeof ProjectJournal>;
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;
   "case-drafts": OwnRefusals<typeof CaseDrafts>;
+  "case-evidence": OwnRefusals<typeof CaseEvidence>;
   citing: OwnRefusals<typeof Citing>;
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
   determinations: OwnRefusals<typeof Determinations>;
   datasets: OwnRefusals<typeof Datasets>;
+  docket: OwnRefusals<typeof Docket>;
+  "docket-signing": OwnRefusals<typeof DocketSigning>;
   entities: OwnRefusals<typeof Entities>;
   export: OwnRefusals<typeof Export>;
   feed: OwnRefusals<typeof Feed>;
@@ -3602,12 +3803,15 @@ export const OWNERS_REFUSALS = {
   people: OwnRefusals<typeof People>;
   policies: OwnRefusals<typeof Policies>;
   "public-docket": OwnRefusals<typeof PublicDocket>;
+  "register-imports": OwnRefusals<typeof RegisterImports>;
+  "register-list": OwnRefusals<typeof RegisterList>;
   registers: OwnRefusals<typeof Registers>;
   review: OwnRefusals<typeof Review>;
   standards: OwnRefusals<typeof Standards>;
   ties: OwnRefusals<typeof Ties>;
   time: OwnRefusals<typeof Time>;
   watches: OwnRefusals<typeof Watches>;
+  aspirations: OwnRefusals<typeof Aspirations>;
   understanding: OwnRefusals<typeof Understanding>;
   withholding: OwnRefusals<typeof Withholding>;
 };

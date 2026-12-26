@@ -26,7 +26,7 @@ import type { registerWorkProducts } from "@civicsmith/slice-bias";
 import type { registerMeasured } from "@civicsmith/slice-contradiction-acts";
 import type { registerRulesCheck } from "@civicsmith/slice-guides";
 import type { LookId, registerAuthority, registerFrontierSource } from "@civicsmith/slice-looks";
-import type { registerReplyRuns } from "@civicsmith/slice-plans";
+import type { registerReplyRuns } from "@civicsmith/slice-plan-replies";
 import type { registerTranslator } from "@civicsmith/slice-renditions";
 import type { registerStandingReader } from "@civicsmith/slice-standing";
 import type { registerFalseAlarms } from "@civicsmith/slice-understanding";

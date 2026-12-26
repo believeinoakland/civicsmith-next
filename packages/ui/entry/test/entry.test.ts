@@ -99,8 +99,8 @@ const LISTED = {
   title: "T",
   newest: 1,
   publishedAt: "2026-12-24T00:00:00.000Z",
-  standing: { withdrawn: false, deletedBy: null, stamps: [] as readonly unknown[] },
-  firstReliedOn: null as unknown,
+  standing: { withdrawn: false, stamps: [] as readonly unknown[] },
+  firstReliedOn: null,
   laterMissing: null as unknown,
 };
 
@@ -113,15 +113,6 @@ test("the front page says beside a case that something later may be missing, and
   const destroyed = { standing: { ...LISTED.standing, stamps: [{ is: "document_deleted" }] } };
   assert.ok(text(later).includes("to_compare") && !text({}).includes("to_compare"));
   assert.ok(text(destroyed).includes("document_deleted") && !text({}).includes("document_deleted"));
-});
-
-// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
-test("a published case says its first finding as the list gives it, or that an order withholds it", () => {
-  const listed = (firstReliedOn: unknown) => {
-    return drawn(front, { readings: { team: UNREAD, cases: yes({ cases: [{ ...LISTED, firstReliedOn }] }) } });
-  };
-  assert.ok(listed("The bridge was not inspected.").text.includes("The bridge was not inspected."));
-  assert.notDeepEqual(listed({ withheld: "o" }).keys, listed(null).keys);
 });
 
 // canon:4bdaaa — Forgot your password

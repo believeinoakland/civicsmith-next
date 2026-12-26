@@ -32,7 +32,6 @@ import {
   ROW,
   register,
   rowPassage,
-  said,
   workbook,
 } from "./support.ts";
 
@@ -138,32 +137,15 @@ test("a fingerprint is sealed where a copy travels that is another file than the
       );
 });
 
-test("a cover says what it covers, each thing once, and what is left visible says why, in what the case carries", () => {
-  const reason = "Whether she lives in the district is the question";
-  const visible = [{ what: "home_address", reason }];
+test("a cover says what it covers, each thing once", () => {
   const unsound = [
-    { travels: { ...covered, covered: [] } },
-    { travels: { ...covered, covered: ["home_address", "home_address"] } },
-    { travels: { ...covered, leftOut: ["links", "links"] } },
-    { leftVisible: [{ what: "home_address", reason: " " }] },
-    { travels: { as: "fingerprint" }, text: null, leftVisible: visible },
-    {
-      is: "photo",
-      travels: { as: "photo_copy", copy: digest("p"), pixels: digest("q"), covered: true },
-      text: null,
-      leftVisible: visible,
-    },
+    { ...covered, covered: [] },
+    { ...covered, covered: ["home_address", "home_address"] },
+    { ...covered, leftOut: ["links", "links"] },
   ];
-  for (const over of unsound) assert.equal(faults("cover_unexplained", over), 1, JSON.stringify(over));
-  const both = {
-    travels: { ...covered, covered: ["phone_number"], leftOut: ["links", "fonts"] },
-    leftVisible: visible,
-  };
-  assert.equal(faults("cover_unexplained", both), 0);
-  // A sentence may say what the reason says, by the document it cites.
-  const cites = [{ to: "material", material: SEALED }] as const;
-  const account = [said("The case turns on “Whether she lives in the district is the question”.", { cites })];
-  assert.deepEqual(faultsOf(caseOf({ ...resting(both), account }), "sentence_fact_not_cited"), []);
+  for (const travels of unsound) assert.equal(faults("cover_unexplained", { travels }), 1, JSON.stringify(travels));
+  const sound = { ...covered, covered: ["phone_number"], leftOut: ["links", "fonts"] };
+  assert.equal(faults("cover_unexplained", { travels: sound }), 0);
 });
 
 // canon:fp4kz9 — What the case file holds

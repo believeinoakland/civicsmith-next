@@ -1,6 +1,6 @@
 # `six-plans-contracts`: the contracts of `slice/plans` and `slice/plan-replies`, on paper
 
-The papers are [`slice-plans.ts`](../../splits/contracts/slice-plans.ts) and [`slice-plan-replies.ts`](../../splits/contracts/slice-plan-replies.ts), made from the contract of `slice/plans` as `main` had it at `983acae9b`; the drawing of the cut is [`plans.md`](../../splits/plans.md). No package has changed, and no other paper. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are [`slice-plans.ts`](../../../../../packages/slice/plans/contract.ts) and [`slice-plan-replies.ts`](../../../../../packages/slice/plan-replies/contract.ts), made from the contract of `slice/plans` as `main` had it at `983acae9b`; the drawing of the cut is [`plans.md`](../../splits/plans.md). No package has changed, and no other paper. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | | Formatted | Bound |
 |---|---|---|
@@ -36,7 +36,7 @@ On paper, for the units that write the code to make true; the notices are closed
 - *An escalation of the matter's own norm:* a determination has one escalation, which pursues only the norms found broken, and a matter is one norm. So where a matter stands, and what is offered for it, asks one that pursued its norm, worked out from `determinationOf` along the line (`supersedes`, `determined`, `at`) and from when the escalation was opened (`escalationsOf`).
 - *A judgment* counts while its phase is started, its scenario not set aside and its condition the same (T4).
 - *How far a case opened a project:* `gate` and `tellsOfSource`; `position` leaves the start, and `registerOpened` goes, with `hcfewr`, which `gate` answers for. `tellsOfSource` is given no digest, as for any read. Neither `openToAll` nor `thinkingOf` is asked: nothing here is told outside the team.
-- *`fileFor` of `slice/docket`:* **not used.** A plan files nothing: nothing of it is published, and an outcome goes on a docket by an act of its own (`fileToDocket`), as `slice/action`'s family found of a reply. So the line of `w10-docket-contracts.md` asks nothing of this package.
+- *`fileFor` of `slice/docket`:* **not used.** A plan files nothing: nothing of it is published, and an outcome goes on a docket by an act of its own (`fileToDocket`), as `slice/action`'s family found of a reply. So the line on it of `w10-docket-family.md` asks nothing of this package.
 - *Refusals* (`p16-refusal-facts.md`: `PhaseMalformed`, `DateOnClock`): a rule in each head, and each one's facts at the code.
 - *Expunging* asks for the password, is `terminal`, never undone and repeated after a stop; `over`, the plan, in both feeds. A proposal's words are never held twice: as it is adopted its text passes to `slice/plans`, so one act there empties both.
 - `OWED.md`: `registerReplyFollower`, `takeReminder` and `registerReplyRuns`; `calendar: Calendar` in the start; `registerMarkable`; the password.

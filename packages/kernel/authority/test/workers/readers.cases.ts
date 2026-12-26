@@ -16,6 +16,7 @@ import {
   joinedReader,
   joinedSinceReader,
   joinProject,
+  lastJoinedReader,
   lifecycleReader,
   materialForAi,
   ownMatterReader,
@@ -241,6 +242,35 @@ export const Cases = casesObject({
       assert.equal(since(), now());
       assert.equal(joinedSinceReader(w.root)(NOWHERE, bea), null);
     },
+
+  // canon:xchknf — A member's position in a project
+  "since when a member was last joined is told of who left twice, and an invitation taken back changes nothing": async (
+    state,
+  ) => {
+    const { w, hidden: project } = await team(state);
+    const [last, since] = [lastJoinedReader(w.root), joinedSinceReader(w.root)];
+    const bea = actor("bea");
+    const invite = () => w.done("session:ann", inviteToProject, { project, member: bea });
+    const leave = () => w.done("session:ann", removeParticipant, { project, member: bea, comment: null });
+    const first = since(project, bea);
+    assert.equal(last(project, bea), first);
+    await leave();
+    assert.deepEqual([since(project, bea), last(project, bea)], [null, first]);
+    w.clock.advance(1000);
+    await invite();
+    assert.equal(last(project, bea), first, "invited, and not joined");
+    await w.done("session:bea", joinProject, { project });
+    const second = since(project, bea);
+    assert.notEqual(second, first);
+    await w.done("session:fay", deactivateMember, { member: bea, reason: null });
+    assert.equal(last(project, bea), second, "deactivated, and in the project still");
+    await w.done("session:fay", reactivateMember, { member: bea });
+    await leave();
+    await invite();
+    await leave();
+    assert.deepEqual([since(project, bea), last(project, bea)], [null, second]);
+    assert.deepEqual([last(project, actor("cal")), last(NOWHERE, bea)], [null, null]);
+  },
 
   // canon:6c8cbn — A project is discoverable or hidden, and nothing else
   // canon:fywx56 — With no setting, a project is hidden

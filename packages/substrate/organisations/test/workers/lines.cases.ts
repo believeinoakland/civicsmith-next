@@ -13,6 +13,7 @@ import {
   type Line,
   linesOf,
   type OfficeState,
+  officeActsMark,
   officeReadAs,
   officesAsHeld,
   readLine,
@@ -67,7 +68,7 @@ async function seated(w: World) {
 }
 
 export const Cases = casesObject({
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "no telephone number is taken into a line's title, nor an address into what a member states of it, and a title that only resembles one is":
     async (s) => {
       const w = await world(s);
@@ -723,6 +724,35 @@ export const Cases = casesObject({
         (await held(other, named)).map(({ readAs }) => readAs),
         [named, null],
       );
+    },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "the mark of the acts on an office tells of one corrected and confirmed again between two looks, on it or on one its corrections lead to":
+    async (s) => {
+      const w = await world(s);
+      const [first, second, third] = [
+        (await entity(w, "office", "Clerk's Office")) as EntityId,
+        (await entity(w, "office", "Clerk of Harbor")) as EntityId,
+        (await entity(w, "office", "Town Clerk")) as EntityId,
+      ];
+      const confirm = (office: EntityId) => wrote(w, confirmOffices, { offices: [office] }, w.ctx.admin);
+      const correct = (office: EntityId, to: EntityId) => wrote(w, correctOffice, { office, to }, w.ctx.admin);
+      const look = () => [officeReadAs(w.organisations, first), officeActsMark(w.organisations, first)];
+      await confirm(first);
+      const alone = look();
+      assert.deepEqual(look(), alone, "the same with no act between");
+      await correct(first, second);
+      await confirm(first);
+      const [readAs, mark] = look();
+      assert.equal(readAs, alone[0]);
+      assert.notEqual(mark, alone[1]);
+      await correct(first, second);
+      const led = look();
+      await correct(second, third);
+      await confirm(second);
+      const [readAsLed, markLed] = look();
+      assert.equal(readAsLed, led[0]);
+      assert.notEqual(markLed, led[1], "corrected and confirmed again where its corrections lead");
     },
 
   // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity

@@ -14,7 +14,7 @@ For a builder (`docs/engineering/substrate/workflows/BUILDERS.md`, rule 3). What
 - the start function, registrations, providing ops, a slot another package fills, a feed for others: `src/start.ts`
 - the handle and its state, transactions, a position kept, sight, a member's session, capability and position, sealed page positions: `src/state.ts`
 - reads, paging, acts, refusals, a provider's write inside one transaction (`askRun`), expunging and the hold: `src/acts.ts`
-- a consumer: wake, due, a feed read by position, done before marked: `src/consumer.ts`
+- a consumer: wake, due, a feed read by position, done before marked, what a hold stops tried again a day later: `src/consumer.ts`
 - a kind of item, its producer: `src/items.ts`
 - `READINGS`, the rebuild after a copy is put back, the resting reader: `src/readings.ts`
 
@@ -35,7 +35,7 @@ A slice that keeps something about a document, or drawn from one, owes all of th
 
 1. **Sight at each reading:** `heldAndVisible`, never a copy of the answer. A document may be limited later.
 2. **Limiting:** a resting reader, registered with `intake/withholding`, which names what of yours others would still see (`src/readings.ts`). The composition root lists your package in its `resting`.
-3. **Expunging:** a consumer on its `documentsGone`, which removes your words and derived rows on the same ground and by the same member (`src/consumer.ts`).
+3. **Expunging:** a consumer on its `documentsGone`, which removes your words and derived rows on the same ground and by the same member (`src/consumer.ts`). What a litigation hold stops waits apart for its next try, at an instant to come: a wake of now that nothing ends has the alarm fire without end (`gcrkad`).
 4. **Use:** cite or read a passage by `kernel/passages`' `readPassage`, which refuses one held out of use; and only through `intake/file-safety` read a file.
 5. **Purge:** the document is the row's bundle column.
 6. **A newer copy** never changes what you keep; say that there is one.
@@ -63,7 +63,7 @@ The clock is `keepTime` of `tools/clock`: time stands still but for the platform
 From `@civicsmith/world/…`, the starter, then the helpers:
 
 - `intake-capture`: `capturingOf`, `gatheringOf`, `reviewingOf`, `withholdingOf`, one handle for each of the packages that share capture's work: `bring` a file; `capture` an address, and again for its newer copy; `limit`; `arrivedAt`
-- `intake-fetch`, `intake-file-safety`: `fetchingOf`, `safetyOf`: `pagesOf`, what addresses answer; `threatsOf`, what the scanner finds
+- `intake-fetch`, `intake-file-safety`: `fetchingOf`, `safetyOf`: `pagesOf`, what addresses answer; `mandatesOf`, what the acts of each kind direct; `threatsOf`, what the scanner finds
 - `intake-acquisition`: `textKeepingOf`, `interpretingOf`, `acquiringOf`, the handles of `intake/text`, `intake/interpretation` and `intake/acquisition`
 - `slice-content`: `contentsOf`: `passage`, marked to be cited; `paragraph`, a place
 - `intake-sources`: `sourcesOf`, `inboxOf`, the handles of `intake/sources` and `intake/inbox`: `givenBySomeone`, `knocks`
@@ -75,7 +75,7 @@ From `@civicsmith/world/…`, the starter, then the helpers:
 - `keys`: `keyOf`, `sign`, `revoke`, `newKey`
 - the others, by package name: `tiesOf`, `timeOf`, `calendarOf`, `moneyOf`, `normsOf` …
 
-Stood in for, not started: authority (its readers are `w.authority`, over `w.here`), sign-in, projects, the layers of law, the network, the scanner, readers of PDF and of scans, find's index, and the run a call of the assistant's is in.
+Stood in for, not started: authority (its readers are `w.authority`, over `w.here`), sign-in, projects, the layers of law, the network, the scanner, readers of PDF and of scans, find's index, and the run a call of the assistant's is in. A test that needs `slice/find` itself begins its world with `finds: true`, and one that needs `slice/standing-acts` with `standsBehind: true`; each starts it by hand.
 
 **A world that isn't made of these starters** starts capture by `startCaptureFamily` of `tools/world-capture`, the one starter of `intake/captured-files`, `capture`, `gathering`, `review` and `withholding`, on which `tools/world` rests too. It gives what is true in it by name, and takes the four handles, and `keeping`, the captured files, which `intake/file-safety` is given. Its package has `@civicsmith/world-capture` as a `devDependency`, `$TURBO_ROOT$/tools/world-capture/src/**` among the `inputs` of its test tasks, and `tools/world-capture` among the references of its tests' `tsconfig.json`.
 
@@ -95,6 +95,8 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 **Whoever rests on what members follow** starts it by `startFollowingFamily` of `tools/world-following`, likewise: `slice/follow-readings`, `slice/following` and `slice/watches`, over what the three starters before it answered; gives `readings`, `following` and `watches`. `tools/world` starts none of them.
 
 **Whoever rests on a project's stances** takes `stancesOf` and `joiningOf` of `@civicsmith/world-stances`, starters like those of `tools/world` and over the same world, which start `slice/project-stances` with all it rests on; `aboveOf` stands in for what the packages above it say (how far a case opened a project, whether one is open). `reevaluatingOf` of `@civicsmith/world-stances/reevaluating` is `slice/reevaluation`, and `concludedFor` of `@civicsmith/world-stances/cases` a conclusion ready made. By the same three lines.
+
+**Whoever composes, prepares or signs a case** takes `caseDraftsOf`, `reviewCopiesOf` and `renditionsOf` of `@civicsmith/world-drafts`, likewise over the world of `tools/world`, which is given `forgetters: DRAFTS_FORGETTERS`; `draftOn` is a draft ready made. By the same three lines.
 
 **The pieces of the docket** alone have a whole world of their own to begin over: `startBeneathDocket` of `tools/world-docket` starts everything beneath `slice/docket` by the starters above, and none of the pieces; `published` of `@civicsmith/world-docket/cases` is a case ready made.
 

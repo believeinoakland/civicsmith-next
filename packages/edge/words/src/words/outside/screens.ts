@@ -39,7 +39,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.entry.passwords-differ": { en: "The two passwords differ. Type the same one twice." },
   "screen.front.about": { en: "More about this team" },
   "screen.front.both-needed": { en: "Enter your handle and your password first." },
-  "screen.front.case-deleted": { en: "Deleted for cause. Its docket says why." },
   "screen.front.case-withdrawn": { en: "Withdrawn. Its docket says why." },
   "screen.front.edition": { en: "Edition {edition}" },
   "screen.front.ended": { en: "Your sign-in has ended." },
@@ -808,7 +807,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.docket-public.every-edition": { en: "Every edition up to edition {edition}" },
   "screen.docket-public.feed": { en: "Follow this docket with a feed reader" },
   "screen.docket-public.lede": {
-    en: "Everything that happened to this case after it was published: each new edition, response, withdrawal and court order, dated and signed.",
+    en: "Everything that happened to this case after it was published: each new edition, response and withdrawal, dated and signed.",
   },
   "screen.docket-public.name-needed": { en: "Give the name your response is to be listed under." },
   "screen.docket-public.named-here": { en: "The newest edition names:" },
@@ -844,9 +843,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.about-document": { en: "Where it came from, and who vouches for it" },
   "screen.published.acknowledged-by": { en: "Read by" },
   "screen.published.addressed": { en: "Whom it is addressed to, and for what" },
-  "screen.published.against-untold": {
-    en: "How it stands to the project's bar can't be told, since a court order withholds part of it.",
-  },
   "screen.published.archived": { en: "Its copy in a public archive" },
   "screen.published.area": { en: "Area of government" },
   "screen.published.author": { en: "Written by" },
@@ -855,7 +851,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.bar-none": { en: "The project has set no bar" },
   "screen.published.bar-unset": { en: "not set" },
   "screen.published.beneath": { en: "A finding this case rests on" },
-  "screen.published.by-order": { en: "by a court order" },
   "screen.published.calculations-whole": {
     en: "Every input, step and result stands at the end of this page.",
   },
@@ -901,7 +896,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.copy-leaves-out": {
     en: "The copy leaves out some of the file's hidden details, since they could show what is covered.",
   },
-  "screen.published.corrections": { en: "Corrections and orders" },
+  "screen.published.corrections": { en: "Corrections and withdrawals" },
   "screen.published.corrections-none": { en: "Nothing has been added since it was published." },
   "screen.published.corrections-none-here": { en: "No entry of its docket is held here." },
   "screen.published.corrections-some": { en: "Entries on its docket:" },
@@ -967,7 +962,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.file-go": { en: "Check it" },
   "screen.published.file-here": { en: "This edition holds it:" },
   "screen.published.file-later": {
-    en: "This team's Civicsmith was put back from a saved copy, so this file may have been withheld or deleted since.",
+    en: "This team's Civicsmith was put back from a saved copy, so this file may have been deleted since.",
   },
   "screen.published.file-named-elsewhere": {
     en: "The team names this file by its fingerprint, and doesn't carry it. It is named in:",
@@ -1037,13 +1032,12 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.later-edition": { en: "The last edition published is edition {edition}." },
   "screen.published.later-entry": { en: "The last entry on its docket is entry {entry}." },
   "screen.published.later-means": {
-    en: "A newer edition, a correction, a withdrawal or a court order may be missing here.",
+    en: "A newer edition, a correction or a withdrawal may be missing here.",
   },
   "screen.published.left-out": { en: "Left out of this case" },
   "screen.published.left-out-means": {
     en: "What the team says its case does not cover, so that nobody takes the gap for something the case settles.",
   },
-  "screen.published.left-visible": { en: "Where a person lives was left visible in it, because" },
   "screen.published.leg": { en: "Leg {n}" },
   "screen.published.leg-of": { en: "leg {n}" },
   "screen.published.leg-published": { en: "A finding of another published edition" },
@@ -1072,9 +1066,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.not-carried": { en: "something in the team's record that the case doesn't carry" },
   "screen.published.office": { en: "The office" },
   "screen.published.open-file": { en: "Open the file" },
-  "screen.published.order-edition": { en: "A whole edition" },
-  "screen.published.order-ended": { en: "This order has ended, in whole or in part. See" },
-  "screen.published.order-repeats": { en: "What is repeated here of another edition, which the order names whole" },
   "screen.published.origin": { en: "Where it was taken from" },
   "screen.published.overturn": { en: "What would overturn it" },
   "screen.published.owed-by": { en: "Owed by" },
@@ -1173,9 +1164,6 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.signature-text-differs": {
     en: "The text on this page is not the text that was signed. Load the page again, and use the checker if this stays so.",
   },
-  "screen.published.signature-withheld": {
-    en: "The signature isn't shown, because a court order withholds part of what it is over. Whoever holds the whole text can still check it.",
-  },
   "screen.published.signed-by": { en: "Signed by" },
   "screen.published.signed-on": { en: "signed" },
   "screen.published.signed-text": { en: "The whole page, as it was signed" },
@@ -1198,10 +1186,6 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "because part of what the findings rest on isn't shown, so whether anything else supports it can't be told here",
   },
   "screen.published.text-digest": { en: "The fingerprint of the signed text" },
-  "screen.published.text-in-part": {
-    en: "The whole text can't be shown, because a court order withholds part of it. Everything else it states follows, line by line, under the names its format gives.",
-  },
-  "screen.published.text-not-shown": { en: "The text of this edition is not shown." },
   "screen.published.theirs": { en: "Its signature and the keys on that team's own page show it to be theirs." },
   "screen.published.theirs-not-shown": { en: "That it is that team's has not been shown." },
   "screen.published.thinking-says": { en: "The team chose to open this. It is thinking, and no finding rests on it." },
@@ -1209,7 +1193,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.timeline": { en: "Timeline" },
   "screen.published.timeline-undated": { en: "With no date:" },
   "screen.published.title": { en: "Published case" },
-  "screen.published.to-docket": { en: "Every correction, withdrawal and court order is on its docket" },
+  "screen.published.to-docket": { en: "Every correction and withdrawal is on its docket" },
   "screen.published.token": { en: "Its timestamp, as a file" },
   "screen.published.two-strengths": {
     en: "A case has two strengths, never one: how well its documents are held, and how firmly they are linked.",
@@ -1221,13 +1205,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.vouched-not": {
     en: "No member says that they know who the source is, so nobody vouches for them.",
   },
-  "screen.published.vouched-untold": {
-    en: "because a court order withholds whether a member vouches for the source",
-  },
   "screen.published.vouchers": { en: "Who vouches for it" },
-  "screen.published.vouchers-untold": {
-    en: "because a court order withholds part of what could show who vouches for this copy",
-  },
   "screen.published.who-else-read": { en: "Who else read this statement" },
   "screen.published.whole": { en: "Back to the whole case" },
   "screen.published.whole-means": { en: "Shows every finding again." },

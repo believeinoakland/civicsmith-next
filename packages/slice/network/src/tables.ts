@@ -51,8 +51,9 @@ const sealing = (
   );
 
 /** Where the reading of each feed stands: a team-wide scope's by its name, a project's by its id, and the published
- *  record's as `published`, that of the steps as `steps`, that of hypotheses and what was noticed as `understanding`, and a project's of its drafts by `drafts` and its id; `null` for a project seen whose feed was not read yet. A copy made from an export reads
- *  them from their start. */
+ *  record's as `published`, that of the steps as `steps`, that of hypotheses and what was noticed as `understanding`,
+ *  that of aspirations and goals as `aspirations`, and a project's of its drafts by `drafts` and its id; `null` for a
+ *  project seen whose feed was not read yet. A copy made from an export reads them from their start. */
 export const POSITIONS = sealing("positions", "mutable", [], { derivedFrom: [RECORD_NAME] }, (t) => [
   sql`CREATE TABLE ${t} (feed TEXT NOT NULL PRIMARY KEY, position TEXT)`,
 ]);

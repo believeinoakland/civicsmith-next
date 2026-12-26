@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import type { FieldCondition } from "@civicsmith/found-query";
 import { restoreDocuments, setAsideDocuments } from "@civicsmith/intake-review";
 import { type FindAsk, findIn, neighbours, recordedAtIn } from "@civicsmith/kernel-dimension";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { transact } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { receiveDrawings } from "@civicsmith/slice-inquiry";
@@ -390,6 +390,61 @@ export const Cases = casesObject({
       assert.equal(await flag(), null);
       assert.equal(await settle("ann", String(second?.stamp)), "flag_moved");
     },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+  "of an act on a leg withheld from a member no flag, history, page, account or mark tells them": async (
+    state,
+    env,
+  ) => {
+    const t = await begin(state, env);
+    const beneath = await t.asked("Was it signed?");
+    const above = await t.asked("Is the lease good?");
+    await t.cited(above.id, t.cites({ kind: "inquiry", inquiry: beneath.id }));
+    const paper = await t.read("Given in confidence.\n");
+    await t.limit(paper, [DUES]);
+    const kept = await t.cited(beneath.id, t.cites({ document: paper, place: null }), {}, true);
+    const by = "ann" as never;
+    const then = new Date(t.w.clock.now() + 1000).toISOString() as Instant;
+    const grounds = [{ label: "a", statement: "It is enough", assertedBy: by, at: then, drafted: null }];
+    const live = { legs: [{ ...kept, ground: "a" }], grounds };
+    await t.write(beneath.id, { live, structure: { by, at: then } }, { did: "legs_grouped" });
+    const told = async (who: CallerName) => {
+      const ctx = await t.w.as(who);
+      const { items } = await t.done(who, questionHistory, { question: beneath.id, after: null, limit: 50 });
+      const { structure } = await t.done(who, readQuestion, { question: beneath.id });
+      const [account] = value(basesHeld(t.w.reading, ctx, beneath.id, null, 1)).items;
+      return {
+        flag: value(flagOf(t.w.reading, ctx, above.id))?.events.map((one) => [one.seen, one.through.length]),
+        history: items.map((one) => one.did),
+        structure: structure?.by ?? null,
+        account: account?.at === beneath.at,
+        marked: questionMarkable(t.w.reading).changes(ctx, beneath.id, beneath.at).length,
+      };
+    };
+    const flag = (seen: boolean) => Array(2).fill([seen, seen ? 1 : 0]);
+    const history = ["legs_grouped", "leg_cited", "asked"];
+    const all = { flag: flag(true), history, structure: "ann", account: false, marked: 2 };
+    assert.deepEqual(await told("ann"), all);
+    const none = { flag: flag(false), history: ["asked"], structure: null, account: true, marked: 0 };
+    assert.deepEqual(await told("bo"), none);
+    // What both see is told to both, though the last to say how the legs belong together acted on what one may not see.
+    const open = await t.cited(beneath.id, t.cites({ kind: "inquiry", inquiry: (await t.asked("Who signed?")).id }));
+    const sets = [
+      { ...live, legs: [...live.legs, { ...open, ground: "a" }] },
+      { ...live, legs: [...live.legs, open] },
+    ];
+    for (const next of sets)
+      await t.write(beneath.id, { live: next, structure: { by, at: then } }, { did: "legs_grouped" });
+    assert.equal((await told("bo")).structure, "ann");
+    const withdrawn = [{ leg: kept, by, at: then }];
+    const left = new Date(t.w.clock.now() + 1000).toISOString() as Instant;
+    const gone = { live: { legs: [open], grounds: [] }, withdrawn, structure: { by, at: left } };
+    await t.write(beneath.id, gone, { did: "leg_withdrawn", said: { on: kept } });
+    const last = async (who: CallerName) => (await t.done(who, readQuestion, { question: beneath.id })).structure?.at;
+    assert.equal(await last("ann"), left);
+    assert.ok(Date.parse(String(await last("bo"))) < Date.parse(left));
+  },
 
   // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
   // canon:xndp3h — Strength is derived, never stated

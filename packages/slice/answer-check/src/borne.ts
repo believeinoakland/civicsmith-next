@@ -2,6 +2,7 @@
 // anything, in the same order of who did what, with the same denials, the same leave or duty, and nothing left out that
 // turns it. Words picked from here and there bear out nothing, since a sentence made of them may say what none says.
 
+import { told } from "./cells.ts";
 import { formed, plainly, wordsOf } from "./form.ts";
 import type { WordLists } from "./lists/index.ts";
 import { type Parsed, parsed, type Token } from "./parsed.ts";
@@ -18,17 +19,23 @@ export type How = {
   readonly names: boolean;
   /** It says back what was asked, and not that it is so. */
   readonly asAsked: boolean;
+  /** It tells what somebody did, and that nobody is named for it is no fault of it. */
+  readonly anybody?: boolean;
 };
 
-const unitOf = (token: Token): string => token.stem.split("|")[1] ?? "";
+/** "From Acme" is not "to Acme", and "paid for Acme" not "paid Acme". Where one of them has no such word their order
+ *  tells, but for a word that tells more than that does; and "rose to $5" is not "rose $5". */
+const sameWay = (said: Token, read: Token, isAsked = false): boolean =>
+  said.by === read.by || ((said.by === "" || read.by === "") && (isAsked || (said.slight && read.slight)));
 
-/** "From Acme" is not "to Acme". Where one of them has no such word, their order tells. */
-const sameWay = (said: Token, read: Token): boolean => said.by === "" || read.by === "" || said.by === read.by;
+/** Whether two numbers are one, however each is bounded. */
+const sameKey = (said: Token, read: Token): boolean =>
+  said.number?.keys.some((key) => read.number?.keys.includes(key) === true) === true;
 
 /** Whether a number of a sentence is one of a source's sentence. */
 const sameNumber = (said: Token, read: Token): boolean =>
   // "Up to $5,000" is no $5,000, and "before April 1" no April 1.
-  (read.narrowed === "" || read.narrowed === said.narrowed) &&
+  read.narrowed === said.narrowed &&
   sameWay(said, read) &&
   (said.number?.is === "figure" || said.number === null
     ? said.number?.keys.every((key) => read.number?.keys.includes(key)) === true
@@ -36,24 +43,6 @@ const sameNumber = (said: Token, read: Token): boolean =>
 
 const sameWord = (said: Token, read: Token): boolean =>
   said.is === read.is && read.inside && (said.is === "number" ? sameNumber(said, read) : said.stem === read.stem);
-
-/** Whether the numbers beside the words are those that stand there: a date is the source's own, and so is a figure
- *  where the source gives another of its kind, or where it is the member's word. */
-function numbersAgree(said: readonly Token[], read: Parsed, by: Source["by"]): boolean {
-  const there = read.tokens.filter(({ is }) => is === "number");
-  // "Phase 2" is no "phase 1", though a phase 1 is told of where the words are cited from.
-  const named = ({ number }: Token): boolean => number?.is === "name";
-  const lacks = (these: readonly Token[], those: readonly Token[]): boolean =>
-    these.some((one) => named(one) && !those.some((other) => sameNumber(one, other)));
-  if (lacks(said, there) && lacks(there, said)) return false;
-  return said.every((one) => {
-    if (one.is !== "number" || there.some((other) => sameNumber(one, other))) return true;
-    if (by === "member" || one.number?.is === "date") return false;
-    return !there.some(
-      (other) => one.number?.is === "figure" && other.number?.is === "figure" && unitOf(other) === unitOf(one),
-    );
-  });
-}
 
 /** The places in a source's sentence where these words stand in their order, from one place on, or `null`. */
 function places(said: readonly Token[], read: readonly Token[], from: number): number[] | null {
@@ -72,61 +61,98 @@ function places(said: readonly Token[], read: readonly Token[], from: number): n
 const begun = (read: readonly Token[], n: number): boolean =>
   read[n + 1]?.is === "word" && read[n + 1]?.run !== read[n]?.run && read[n + 1]?.under === false;
 
-/** Whether what is taken keeps each aside with the word it tells of: of "the contractor who paid the clerk left the
- *  city" neither that the clerk left nor that the contractor paid the city. */
-function keepsAsides(words: readonly Token[], read: Parsed): boolean {
-  const took = new Set(words.map(({ run }) => run));
-  return read.asides.every(({ run: from, clause }) => {
-    const runs = [...new Set(read.tokens.filter((one) => one.clause === clause).map(({ run }) => run))]
-      .filter((run) => run >= from)
-      .sort((a, b) => a - b);
-    const taken = runs.flatMap((run, n) => (took.has(run) ? [n] : []));
-    const [first, last] = [taken[0], taken.at(-1)];
-    if (first === undefined || last === undefined) return true;
-    if (last - first + 1 !== taken.length) return false;
-    const before = [...took].some((run) => run < from);
-    return before ? took.has(from - 1) : first === 0;
+/** Whether every word that a source's sentence has is taken, and each of its figures and dates told: what is left out may
+ *  turn the rest, bound it or make another of it, so what a sentence says that is less is asked of its language
+ *  (`less`), and never of what is left. */
+function takesAll(said: Parsed, at: readonly number[], read: Parsed, { beside }: How): boolean {
+  const took = new Set(at);
+  return read.tokens.every((token, n) => {
+    // An item "appearing on the agenda" is one on it.
+    const isWhere = token.stands && read.tokens.some(({ run, placed }) => placed && run === token.run + 1);
+    if (took.has(n) || token.is === "denies" || isWhere) return true;
+    const isSaid = said.tokens.some((one) => (one.is === "number" ? sameNumber(one, token) : one.stem === token.stem));
+    // One that only stands beside what is told was not looked for.
+    return isSaid && (token.is === "number" || beside.has(token.word));
   });
 }
 
-/** Whether what is left out between what is taken only adds to it. Of "the appeal of the permit was denied" it may not
- *  be left out that it was the appeal, nor of "the mayor met the vendor and signed the lease" that it was the mayor. */
-function leavesDetail(said: Parsed, at: readonly number[], read: Parsed, { beside }: How, lists: WordLists): boolean {
-  const took = new Set(at.map((n) => read.tokens[n]?.run));
-  const drops = (from: number, to: number): Token[] =>
-    read.tokens
-      .slice(from, to)
-      .filter(({ is, run, placed, word }) => is === "word" && !placed && !took.has(run) && !beside.has(word));
-  // "One of the vendors was paid", and "half of them", tell of no more.
-  const some = read.tokens.some(
-    (token) =>
-      token.is === "number" &&
-      token.number?.is === "figure" &&
-      !took.has(token.run) &&
-      read.tokens.some(({ run, under }) => under && run === token.run + 1 && took.has(run)),
-  );
-  if (some) return false;
-  for (const [k, n] of at.entries()) {
-    const token = read.tokens[n] as Token;
-    if (token.is !== "word") continue;
-    if (k === 0) {
-      // "The vendor was paid" needn't say by whom.
-      const unsaid = said.passive && token.stem === said.tokens[0]?.stem;
-      // "The vendor hid it", of "they sued the vendor who hid it".
-      const headed = read.asides.some(({ run }) => run === token.run + 1 && took.has(run));
-      if (!token.starts && !unsaid && !headed && drops(0, n).some(({ clause }) => clause === token.clause))
-        return false;
-      continue;
-    }
-    const from = (at[k - 1] ?? 0) + 1;
-    const left = drops(from, n);
-    if (token.more && lists.grammar.participle(token.word)) continue;
-    // "Resigned as director and became mayor" is not "resigned as mayor".
-    if (read.tokens.slice(from, n).some(({ more, clause }) => more && clause === token.clause)) return false;
-    if (left.length === 0) continue;
-    if (!read.asides.some(({ run }) => run === left[0]?.run)) return false;
+/** Whether each number that is taken is told of the very words it is taken with. "The rent and the fee are $900 and $50"
+ *  gives no rent of $50, nor "approved in 2018 and signed in 2019" an approval in 2019: where a sentence has several, one
+ *  is told of what stands in its own part of it, and of a part before that it goes on from. */
+function numbersStand(said: readonly Token[], read: Parsed, at: readonly number[]): boolean {
+  const words = new Set(at.map((n) => read.tokens[n] as Token).filter(({ is }) => is === "word"));
+  const pairs = said
+    .filter(({ is }) => is === "number")
+    .map((one) => ({
+      one,
+      other:
+        read.tokens[at.find((n) => sameWord(one, read.tokens[n] as Token)) ?? -1] ??
+        read.tokens.find((token) => sameNumber(one, token)),
+    }));
+  if (pairs.length === 0) return true;
+  const taken = new Set<Token>([...words, ...pairs.flatMap(({ other }) => other ?? [])]);
+  const isIn = (token: Token, chunk: number): boolean => token.is !== "denies" && token.chunk === chunk;
+  const numbers = read.tokens.filter(({ is }) => is === "number");
+  const kindOf = (token: Token): string => token.number?.is ?? "";
+  const inOrder = [...read.tokens].sort((a, b) => a.run - b.run);
+  // Who or what is told of together is told of alone by nobody: "the rent and the fee were $900".
+  const isListed = (chunk: number): boolean =>
+    read.chunks[chunk]?.says === false &&
+    read.chunks[chunk + 1]?.joined === true &&
+    !numbers.some((one) => isIn(one, chunk));
+  const listed = read.chunks.flatMap((_, chunk) => (isListed(chunk) ? [chunk] : []));
+  for (const { other } of pairs) {
+    if (other === undefined) return false;
+    if (listed.some((chunk) => chunk < other.chunk && !read.tokens.some((one) => isIn(one, chunk) && taken.has(one))))
+      return false;
+    const its = inOrder.filter((one) => isIn(one, other.chunk));
+    const isListEnd = listed.includes(other.chunk - 1);
+    const [head] = its.filter(({ is }) => is === "word");
+    if (isListEnd && head !== undefined && head.run < other.run && !taken.has(head)) return false;
+    // "$5,000 to $9,000" is neither.
+    const next = inOrder[inOrder.indexOf(other) + 1];
+    const isRange = next !== undefined && next.by === "to" && kindOf(next) === kindOf(other) && other.by !== "from";
+    if (next?.is === "number" && isRange && !taken.has(next)) return false;
+    const alike = numbers.filter((one) => kindOf(one) === kindOf(other) && !taken.has(one));
+    if (alike.length === 0) continue;
+    if (listed.some((chunk) => [...words].some((word) => word.chunk === chunk))) return false;
+    if (alike.some((one) => one.chunk === other.chunk)) {
+      const before = inOrder[inOrder.indexOf(other) - 1];
+      const { one } = pairs.find((pair) => pair.other === other) as { one: Token };
+      const isAlone = other.by !== "" && !alike.some((next) => next.chunk === other.chunk && next.by === other.by);
+      const isBeside = before !== undefined && before.is === "word" && words.has(before);
+      if (one.by !== other.by || !(isAlone ? isBeside || before?.is === "number" : isBeside)) return false;
+    } else if (its.some((one) => one.is === "word" && !one.placed && !taken.has(one))) return false;
+    // Each part with a number of its own tells of that alone.
+    const apart = pairs.some((pair) => pair.other !== undefined && pair.other.chunk !== other.chunk);
+    if (apart) return false;
   }
   return true;
+}
+
+/** Whether a verb, or what somebody or something is said to be, is told of the same time: "expires" is not "expired", nor
+ *  is who was a member one. What a source says is so was so when it said it. */
+function sameTime(said: Token, read: Token, grammar: WordLists["grammar"]): boolean {
+  if (said.time === null || read.time === null) return true;
+  if (said.copula && read.copula) return !(said.time === "present" && read.time === "past");
+  if (!grammar.isPast(said.word) && !grammar.isPast(read.word)) return true;
+  // "The payment" names what "was paid" tells.
+  if (!grammar.isPast(said.word) && said.time === "plain" && grammar.acts.test(said.word)) return true;
+  const past = (token: Token): boolean => token.time === "past";
+  return past(said) === past(read) || (past(said) && read.time === "present" && grammar.isPast(read.word));
+}
+
+/** Whether one names several where the other names one: "the clerks" are not the clerk. A verb has such an end as well, so
+ *  it is asked only of a word that begins its part, or stands beside a verb of what was. */
+function isOtherNumber(
+  said: Token,
+  read: Token,
+  all: readonly Token[],
+  { isPast, now }: WordLists["grammar"],
+): boolean {
+  if (said.word === read.word || now.has(said.word) || now.has(read.word)) return false;
+  if (`${said.word}s` !== read.word && said.word !== `${read.word}s`) return false;
+  return read.starts || all.some((one) => one !== read && one.clause === read.clause && isPast(one.word));
 }
 
 /** Whether these places say what the sentence says, and take nothing out of its hold. */
@@ -135,8 +161,8 @@ function holds(
   read: readonly Token[],
   at: readonly number[],
   how: How,
-  measured: boolean,
   { grammar }: WordLists,
+  says: boolean,
 ): boolean {
   const took = new Set(at);
   const words = at.map((n) => read[n] as Token);
@@ -144,9 +170,15 @@ function holds(
   for (const [n, token] of words.entries()) {
     if (token.is !== "word") continue;
     const mine = said[n] as Token;
-    if (!sameWay(mine, token)) return false;
+    if (!sameWay(mine, token, how.asAsked)) return false;
+    if (!how.asAsked && isOtherNumber(mine, token, read, grammar)) return false;
     // The former mayor, or a draft contract, is not the mayor or the contract.
     if (token.narrowed !== mine.narrowed) return false;
+    // "Smith or Jones" is neither of them, and no more is it both.
+    if (!how.names && !how.asAsked && token.either !== mine.either) return false;
+    if (!how.names && !how.asAsked && !sameTime(mine, token, grammar)) return false;
+    // "The mayor is the clerk" is not told by a sentence that has them beside each other.
+    if (!how.names && mine.copula && !token.copula && says) return false;
     // Nor is what is to be done done: "voted to approve the lease".
     if (token.todo && !mine.todo && (token.word !== mine.word || begun(read, at[n] ?? 0))) return false;
     if (token.word !== mine.word && grammar.acts.test(token.word) && grammar.participle(mine.word)) return false;
@@ -166,23 +198,18 @@ function holds(
       if (follows?.run === mine.run && next?.run === token.run && !joined) return false;
     }
   }
-  // "The price is $5 and the term 540 days" gives no price of 540 days: a figure is of the name before it. And "$5 in
-  // 2018 and $9 in 2019" gives no $5 in 2019.
-  for (const [n, token] of words.entries()) {
-    if (n === 0 || token.is !== "number" || measured) continue;
-    const between = read.slice((at[n - 1] ?? 0) + 1, at[n]);
-    if (words[n - 1]?.is === "number" && between.some(({ number }) => number?.is === token.number?.is)) return false;
-    const other = between.findIndex(({ is }) => is === "number");
-    if (token.number?.is === "figure" && other !== -1 && between.slice(other).some(({ is }) => is === "word"))
-      return false;
-  }
   const clauses = words.map(({ clause }) => clause);
   const [first, last] = [Math.min(...clauses), Math.max(...clauses)];
   // "Approved only the first part" is not "approved the first part".
   if (read.some(({ word, clause }, n) => word === "only" && !took.has(n) && clause >= first && clause <= last))
     return false;
-  const denied = read.filter(({ is, clause }) => is === "denies" && clause >= first && clause <= last).length;
-  return denied === said.filter(({ is }) => is === "denies").length;
+  const denials = (tokens: readonly Token[]): string =>
+    tokens
+      .filter(({ is }) => is === "denies")
+      .map(({ stem }) => (how.asAsked ? "" : stem))
+      .sort()
+      .join();
+  return denials(read.filter(({ clause }) => clause >= first && clause <= last)) === denials(said);
 }
 
 /** What is allowed or demanded in these clauses. Where it is denied leave and duty are one: "may not", "shall not". */
@@ -197,12 +224,12 @@ function saysSo(
   read: Parsed,
   source: Source,
   how: How,
-  measured: boolean,
   lists: WordLists,
 ): boolean {
-  if (!numbersAgree(tokens, read, source.by)) return false;
+  // "Acme was paid" gives no $9,000, wherever else that stands.
+  if (!tokens.every((one) => one.is !== "number" || read.tokens.some((other) => sameNumber(one, other)))) return false;
   if (!how.asAsked) {
-    const turned = [...read.turns].some((turn) => !said.turns.has(turn));
+    const turned = [...read.turns].some((turn) => turn !== "said" && !said.turns.has(turn));
     if (turned || (source.supposed && !said.turns.has("if") && !said.turns.has("asks"))) return false;
   }
   const numbered = (all: readonly Token[]) => all.filter(({ is }) => is === "number");
@@ -220,111 +247,104 @@ function saysSo(
     (one) => one.is !== "number" || (placed.has(kindOf(one)) && read.tokens.some((other) => sameNumber(one, other))),
   );
   const first = sought[0];
-  if (first === undefined) return true;
+  if (first === undefined) return how.names || how.asAsked || takesAll(said, [], read, how);
   const denied = tokens.some(({ is }) => is === "denies");
+  const says = read.chunks.some((chunk) => chunk.says);
   for (const [n, token] of read.tokens.entries()) {
     if (!sameWord(first, token)) continue;
     const at = places(sought, read.tokens, n);
     if (at === null) return false;
-    if (!holds(sought, read.tokens, at, how, measured, lists)) continue;
-    if (
-      !how.names &&
-      !how.asAsked &&
-      !keepsAsides(
-        at.map((m) => read.tokens[m] as Token),
-        read,
-      )
-    )
-      continue;
-    if (!how.names && !how.asAsked && !measured && !leavesDetail(said, at, read, how, lists)) continue;
+    if (!holds(sought, read.tokens, at, how, lists, says)) continue;
+    if (!how.names && !how.asAsked && !(numbersStand(tokens, read, at) && takesAll(said, at, read, how))) continue;
     const clauses = at.map((m) => read.tokens[m]?.clause ?? 0);
+    const isTold = read.saidFrom !== null && read.saidFrom <= Math.max(...clauses);
+    if (isTold && !said.turns.has("said") && !how.asAsked) continue;
     const allowed = leave(read, denied, Math.min(...clauses), Math.max(...clauses));
     if ((how.asAsked || allowed === leave(said, denied)) && (!how.rule || allowed !== "")) return true;
   }
   return false;
 }
 
-/** A label names a thing and says nothing of it, so the words of one stand beside the names of the record's fields and
- *  of no other label. */
-function labelled(tokens: readonly Token[], sources: Sources, lists: WordLists): boolean {
-  const { places: beginning, measures } = lists.grammar;
-  const figured = tokens.some(({ number }) => number?.is === "figure");
-  const words = tokens.filter(
-    ({ is, word }) => is !== "number" && !beginning.has(word) && !(figured && measures.has(word)),
-  );
-  if (words.some(({ is }) => is === "denies")) return false;
-  const names = sources.named(lists);
-  if (names.size === 0) return false;
-  const others = words.filter(({ stem }) => !names.has(stem));
-  if (others.length === 0) return true;
-  const stems = others.map(({ stem }) => stem);
-  return sources.holding(stems, lists).some((source) => {
-    if (source.by !== "label") return false;
-    const read = sources.parsed(source, lists);
-    if (read.turns.size > 0 || read.tokens.some(({ is }) => is === "denies")) return false;
-    const its = new Set(read.tokens.map(({ stem }) => stem));
-    if (!stems.every((stem) => its.has(stem))) return false;
-    return (
-      places(
-        words.filter(({ stem }) => its.has(stem)),
-        read.tokens,
-        0,
-      ) !== null
-    );
-  });
-}
-
 /** What a part of a sentence tells: its words but those that only stand beside. */
 const telling = (of: Parsed, beside: ReadonlySet<string>): Token[] =>
   of.tokens.filter(({ is, word }) => is !== "word" || !beside.has(word));
 
+/** Whether a sentence is a source's own, word for word, but for what may stand before it and say nothing ("also"). */
+function verbatim(text: string, from: readonly Sources[], lists: WordLists, how: How): boolean {
+  const all = wordsOf(plainly(text)).map(({ word }) => word);
+  const start = all.findIndex((word) => !lists.grammar.leads.has(word));
+  if (start === -1 || how.names || how.asAsked) return false;
+  const isAsked = /\?["')\s]*$/u.test(text);
+  const wanted = [all, all.slice(start)].map((words) => words.join(" "));
+  const stems = [...new Set(all.slice(start).map((word) => lists.grammar.stem(word)))];
+  return from.some((sources) =>
+    sources.holding(stems, lists).some((source) => {
+      if (source.supposed || (how.cause !== null && !source.states) || isAsked !== /\?["')\s]*$/u.test(source.text))
+        return false;
+      const { inside } = source;
+      const its = wordsOf(plainly(source.text));
+      if (inside !== null && its.some((one) => one.from < inside.from || one.to > inside.to)) return false;
+      if (!wanted.includes(its.map(({ word }) => word).join(" "))) return false;
+      return !how.rule || sources.parsed(source, lists).modals.length > 0;
+    }),
+  );
+}
+
 /** Whether one sentence of what was read says what these words say. Words that tell nothing need none. */
 function partBorne(text: string, from: readonly Sources[], lists: WordLists, how: How): boolean {
+  if (verbatim(text, from, lists, how)) return true;
   const as = (round: boolean): boolean => saidIn(parsed(text, lists, null, round), from, lists, how);
   return as(false) || (wordsOf(plainly(text)).some(({ word }) => lists.grammar.of.has(word)) && as(true));
 }
 function saidIn(said: Parsed, from: readonly Sources[], lists: WordLists, how: How): boolean {
   const tokens = telling(said, how.beside);
   const words = tokens.filter(({ is }) => is === "word");
+  const has = (stretch: string, isWhole = false): boolean => {
+    const its = parsed(stretch, lists).tokens;
+    const isSaid = (read: Token): boolean =>
+      said.tokens.some((one) =>
+        read.is === "number"
+          ? sameKey(one, read)
+          : one.is === read.is && one.stem === read.stem && !lists.grammar.places.has(one.word),
+      );
+    return isWhole ? its.every((read) => lists.grammar.places.has(read.word) || isSaid(read)) : its.some(isSaid);
+  };
+  // "The lease was signed", "the payment": what was done, and not by whom.
+  const isDone = how.anybody === true || said.passive || words.some(({ word }) => lists.grammar.acts.test(word));
+  const isOutright = said.modals.length === 0 && !["if", "asks", "false", "part"].some((turn) => said.turns.has(turn));
   if (words.length === 0 && !tokens.some(({ is }) => is === "denies")) {
     const bare = tokens.length === 0 || from.every((sources) => sources.all.every(({ by }) => by !== "member"));
     if (bare && !how.rule && how.cause === null) return true;
   }
-  // A look at what was measured: "contract time 540 days" where the term of the contract is 540 days.
-  const measures = words.filter(({ word }) => !lists.grammar.measures.has(word));
-  const figured = tokens.some(({ number }) => number?.is === "figure");
   return from.some((sources) => {
-    if (how.cause === null && !how.rule && said.modals.length === 0 && labelled(tokens, sources, lists)) return true;
-    const by = (sought: readonly Token[], measured: boolean): boolean =>
-      sources
-        .holding(
-          sought.filter(({ is }) => is === "word").map(({ stem }) => stem),
-          lists,
-        )
-        .some((source) => {
-          if (source.by === "label") return false;
-          if (how.cause !== null) {
-            const low = plainly(source.text);
-            if (!source.states || !how.cause.every((cue) => low.includes(cue))) return false;
-          }
-          const read = sources.parsed(source, lists);
-          if (measured) {
-            const its = sought.filter(({ number }) => number?.is === "figure");
-            if (!its.every((one) => read.tokens.some((other) => other.inside && sameNumber(one, other)))) return false;
-          }
-          return saysSo(said, sought, read, source, how, measured, lists);
-        });
-    if (by(tokens, false)) return true;
-    return (
-      figured &&
-      measures.length > 0 &&
-      measures.length < words.length &&
-      by(
-        tokens.filter((one) => one.is !== "word" || measures.includes(one)),
-        true,
-      )
+    if (how.cause === null && !how.rule && isOutright && told(tokens, sources.cells(lists), lists)) return true;
+    const holding = sources.holding(
+      words.map(({ stem }) => stem),
+      lists,
     );
+    return holding.some((source) => {
+      if (how.cause !== null) {
+        const low = plainly(source.text);
+        if (!source.states || !how.cause.every((cue) => low.includes(cue))) return false;
+      }
+      if (saysIt(source, sources.parsed(source, lists))) return true;
+      // What a sentence says that is less than all of it, where nothing turns the whole.
+      if (how.names || how.asAsked) return false;
+      const isTurned = sources.parsed(source, lists).turns.size > 0;
+      return lists.less(source.text, { has, isDone, isTurned }).some((text) => {
+        const one = { ...source, text };
+        return saysIt(one, parsed(text, lists, one.inside));
+      });
+    });
   });
+  /** Whether a sentence says it: as it stands, or with "the lease's term" for "the term of the lease". */
+  function saysIt(source: Source, read: Parsed): boolean {
+    if (saysSo(said, tokens, read, source, how, lists)) return true;
+    return (
+      tokens.some(({ owns }) => owns) &&
+      saysSo(said, tokens, parsed(source.text, lists, source.inside, true), source, how, lists)
+    );
+  }
 }
 
 /** The parts of a sentence that each tell something for themselves: "the Council approved it, and the price is ...".
@@ -365,25 +385,38 @@ export function partsOf(text: string, lists: WordLists): string[] {
 /** Takes a sentence in the one form, and returns whether what was read says it: one sentence there all of it, or one for
  *  each of the parts it has. */
 export function borne(text: string, from: readonly Sources[], lists: WordLists, how: How): boolean {
-  if (partBorne(text, from, lists, how)) return true;
+  if ([text, ...lists.alike(text)].some((one) => partBorne(one, from, lists, how))) return true;
   // A cause joins what stands on either side of it, so its sentence has no parts.
   if (how.cause !== null) return false;
   const parts = partsOf(text, lists);
   if (parts.length < 2) return false;
+  // "..., and it hid the deed": what "it" is of another part no source tells.
+  const { before } = lists.grammar;
+  const isOfAnother = (part: string): boolean =>
+    !how.asAsked && parsed(part, lists).tokens.some(({ is, word }) => is === "word" && before.has(word));
+  if (parts.slice(1).some(isOfAnother)) return false;
+  // "The roof collapsed: rain flooded the site" says why, where a heading before a colon says nothing.
+  const says = (part: string): boolean =>
+    wordsOf(plainly(part))
+      .slice(1)
+      .some(({ word }) => lists.grammar.isFinite(word));
+  if (!how.asAsked && parts.some((part, n) => /:\s*$/u.test(part) && says(part) && says(parts[n + 1] ?? "")))
+    return false;
   const rules = (part: string): boolean => plainly(part).search(lists.rule) !== -1;
   return parts.every((part) => partBorne(part, from, lists, { ...how, rule: how.rule && rules(part) }));
 }
 
 /** Whether what a quote leaves out, or what stands before it in its sentence, turns what is quoted: a denial, a
- *  condition, that somebody only asked or tried. */
+ *  condition, that somebody only said, asked or tried it. */
 export function turnsIt(left: string, lists: WordLists): boolean {
   const { tokens, turns } = parsed(formed(left).text, lists);
-  return tokens.some(({ is }) => is === "denies") || [...turns].some((turn) => turn !== "said");
+  return tokens.some(({ is }) => is === "denies") || turns.size > 0;
 }
 
 /** Whether words left out of a quote are of one clause, and nothing that turns the rest. */
 export function mayLeaveOut(left: string, lists: WordLists): boolean {
   if (/[.,;:?!()]/u.test(left) || turnsIt(left, lists)) return false;
-  const { joints, modals } = lists.grammar;
-  return wordsOf(plainly(left)).every(({ word }) => !joints.has(word) && !modals.has(word));
+  const { joints, modals, isFinite } = lists.grammar;
+  // What says something of its own has its own doer: "the Council heard Smith had approved the lease".
+  return wordsOf(plainly(left)).every(({ word }) => !joints.has(word) && !modals.has(word) && !isFinite(word));
 }

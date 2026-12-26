@@ -19,6 +19,7 @@ import type * as C from "../contract.ts";
 import { INQUIRY_PAGE_MAX, NAMING_MAX } from "./declare.ts";
 import { readsThinking } from "./drawings.ts";
 import { Look } from "./earns.ts";
+import { structureSeen } from "./history.ts";
 import { FOR_THE_TEAM } from "./legs.ts";
 import { basisShown, legsSeen } from "./show.ts";
 import { pageOf, placeAfter, positionAt, State } from "./state.ts";
@@ -114,7 +115,7 @@ export async function questionRun(
     requirement: requirement !== null && normOf(state.given.norms, ctx, requirement.norm).ok ? requirement : null,
     drafted: question.drafted,
     basis: basisShown(state, ctx, question, walked, live),
-    structure: question.structure,
+    structure: structureSeen(state, ctx, question),
     conclusion: question.conclusion === null ? null : await conclusionRead(handle, ctx, question),
     aside: question.aside,
     dividedInto: parts.filter((_, place) => partsSeen[place]),

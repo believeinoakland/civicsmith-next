@@ -1,6 +1,6 @@
-// The words of `slice/registers`' codes.
+// The words of `slice/registers`' codes: the files of a register side by side, the rows held of them, and what its
+// refusals tell. What a register, its columns and a file's date and standing are is worded under `register-list`.
 
-import type * as RegisterImports from "@civicsmith/slice-register-imports";
 import type * as Registers from "@civicsmith/slice-registers";
 import {
   type AnswerOf,
@@ -12,92 +12,71 @@ import {
   vocabulary,
 } from "../../bind.ts";
 
+/** What a refusal tells as a fact of its own: which part of a filter, or of what was said of a file, it is about; and on
+ *  what ground a row was removed. The contract has no type of the first two. */
+type Told =
+  | "amount"
+  | "covers"
+  | "date"
+  | "days"
+  | "entry_kinds"
+  | "identifiers"
+  | "names"
+  | "organizations"
+  | "period"
+  | "place"
+  | "places"
+  | "standing"
+  | "words"
+  | "unlawful_to_hold"
+  | "confidential"
+  | "court_order"
+  | "lawful_demand";
+
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | Registers.RegisterAccess
-  | Registers.ColumnLeftOut
-  | Registers.DayOrder
-  | At<Registers.ColumnRole, "holds" | "is">
-  | At<Registers.RegisterFound, "columns.reads">
-  | At<Registers.Figure, "how" | "why">
-  | At<Registers.RegisterFrom, "from">
-  | At<RegisterImports.ImportFrom, "at">
-  | RegisterImports.ImportFor
-  | RegisterImports.NotWatched
-  | At<RegisterImports.ImportPlan, "watched.every">
-  | At<RegisterImports.ImportReading, "because">
-  | At<RegisterImports.ImportReading, "doing">
-  | At<Registers.FileOrigin, "came">
+  | Told
+  | Registers.FileOrder
+  | Extract<Registers.WhyLesser, string>
   | At<Registers.SourceFile, "of">
   | At<Registers.RowStanding, "standing">
+  | At<Registers.RowAmendment, "of">
   | At<Registers.Searched, "others">
-  | RegisterImports.AlertServiceName
-  | At<RegisterImports.RegisterWork, "want">
-  | At<RegisterImports.RegisterProposal, "propose">
-  | At<AnswerOf<typeof RegisterImports.acceptForRegisters>, "took">
+  | At<Registers.RowExtract, "is">
+  | At<Registers.RowExtract, "amendment.of">
+  | At<Registers.RowExtract, "says.says">
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
 const ELSEWHERE = {
-  following: [
-    "open",
-    "account",
-    "fee",
-    "act_required",
-    "filer",
-    "license",
-    "docket",
-    "registration",
-    "other",
-    "member_asked",
-  ],
+  store: ["unlawful_to_hold", "confidential", "court_order", "lawful_demand"],
 } as const satisfies Elsewhere<Met>;
 
-export const registers = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
+/** What nobody meets, each with why (`UnmetWhy`). */
+const UNMET = { register_extract: "shape" } as const satisfies Unworded<Met>;
+
+export const registers = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
   {
-    phone: "It holds telephone numbers, which are never kept.",
-    not_said: "Nobody has said what it holds, so it is not kept.",
-    year_month_day: "Year, month, day",
-    month_day_year: "Month, day, year",
-    day_month_year: "Day, month, year",
-    organization: "An organization's name",
-    address: "A street address. Only its town, ZIP code and neighborhood are kept.",
-    entry_kind: "What kind of filing or entry it is",
-    words: "Other words",
-    place: "A place",
-    town: "A town",
-    region: "A state or country",
-    postal_code: "A ZIP code",
-    name: "A name, which may be a person's",
-    day: "A day",
-    identifier: "A number that tells one from another",
-    amount: "An amount of money",
-    stated: "as its source says",
-    counted: "counted",
-    estimated: "estimated from a part of it",
-    not_stated: "because its source doesn't say",
-    not_asked: "because nobody has asked yet",
-    profiles: "Listed for the places your team works in",
-    no_longer_listed: "It is no longer listed for the places your team works in.",
-    member: "Named by a member",
-    source: "From the register's own site",
-    document: "From a document in the record",
-    team: "For the whole team",
-    no_project: "It was brought in for the whole team, and no project has said that it is interested.",
-    asks_by_name: "It asks by a name that may be a person's, and only a member makes such a search.",
-    source_whole: "Its site gives the file only as a whole, and it is too large to be read that way.",
-    ended: "Its last day has passed.",
-    member_chose: "A member chose not to watch it.",
-    weekly: "Every week",
-    watched: "It is watched, and its turn came.",
-    waiting: "Waiting",
-    reading: "Reading",
-    awaiting_verdict: "Waiting until its files are checked",
-    taking_rows: "Taking in the rows",
-    done: "Done",
-    cut: "Ended before all of it was read",
-    served: "Taken from its site",
-    given: "Given to a member",
+    amount: "Amount",
+    covers: "The period it covers",
+    date: "The file's own date",
+    days: "Days",
+    entry_kinds: "Kinds of entry",
+    identifiers: "Numbers",
+    names: "Names",
+    organizations: "Organizations",
+    period: "The period it covers",
+    place: "The place in the document",
+    places: "Places",
+    standing: "What its source says of how final it is",
+    words: "The source's words for how final it is",
+    last: "The latest",
+    earlier: "An earlier one",
+    out_of_order: "Its date can't be set against the others, so it stands beside them.",
+    // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+    none_given:
+      "Your team holds a better file that covers the same, and no reason was given yet for bringing this one in.",
+    none_needed: "No reason is needed for bringing it in.",
     file: "The whole file",
     file_in_archive: "One file inside an archive",
     answer: "Its site's answer to a question",
@@ -105,100 +84,32 @@ export const registers = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     gone: "It is gone from the register.",
     not_found: "It was looked for and not found. It can't be told whether it is gone or now says something else.",
     not_read: "It is not looked for any more.",
+    held: "It amends another entry held here.",
+    not_held: "It amends an entry that isn't held here.",
     not_told: "Rows may also have come in for work you can't see.",
-    courtlistener: "CourtListener",
-    search: "A search of the rows held",
-    matches: "Whom the numbers in the rows belong to",
-    watches: "Numbers worth watching",
-    match: "Whose a number is",
-    watch: "A number to watch",
+    read_so: "This file has the row the same.",
+    otherwise: "This file has the row otherwise.",
   },
   ELSEWHERE,
 );
 
-export const registersRegisterKind = vocabulary<Codes<Registers.RegisterKind>>()({
-  campaign_finance: "Campaign money",
-  economic_interests: "Economic interests of officials",
-  lobbyists: "Lobbyists",
-  licenses: "Licenses",
-  company_officers: "Company officers",
-  other: "Another register",
-});
-
-export const registersNamePart = vocabulary<Codes<At<Registers.NamePart, "is">>>()({
-  title: "Title",
-  given: "First name",
-  middle: "Middle name",
-  family: "Last name, or an organization's whole name",
-  suffix: "What follows the name, such as Jr.",
-});
-
-/** What nobody meets of a form, each with why (`UnmetWhy`). */
-const FORM_UNMET = {
-  "utf-8": "format",
-  "utf-16": "format",
-  "windows-1252": "format",
-} as const satisfies Unworded<Codes<At<Registers.RegisterForm, "encoding">>>;
-
-export const registersRegisterForm = vocabulary<
+/** What a row did from the first of two files to the second, and which of the two is the earlier: the first beside the
+ *  second, or in an extract another file beside the one cited. */
+// canon:xrz93h — The difference between two states of a register can be seen and cited as evidence
+export const registersBetween = vocabulary<
   Codes<
-    | At<Registers.RegisterForm, "as">
-    | At<Registers.RegisterForm, "encoding">
-    | At<Registers.RegisterForm, "delimiter">
-    | At<Registers.RegisterForm, "headings.stand">
-  >,
-  typeof FORM_UNMET
+    | At<Registers.RowBetween, "did">
+    | At<AnswerOf<typeof Registers.rowsBetween>, "stands">
+    | At<Registers.RowExtract, "says.stands">
+  >
 >()({
-  delimited: "Rows of text",
-  spreadsheet: "A sheet of a spreadsheet",
-  json_rows: "A list of rows in JSON",
-  comma: "Parted by commas",
-  tab: "Parted by tabs",
-  pipe: "Parted by upright bars",
-  semicolon: "Parted by semicolons",
-  first_row: "The headings are its first row.",
-  at_address: "The headings are at another address.",
-  given: "A member gave the headings.",
+  added: "Not in the first file, and in the second",
+  changed: "Reads otherwise in the second file",
+  gone: "In the first file, and gone from the second",
+  not_found: "In the first file, and not found in the second. It can't be told whether it is gone.",
+  earlier: "The earlier of the two",
+  later: "The later of the two",
+  undetermined: "Undetermined",
 });
 
-export const registersPlanCount = vocabulary<Codes<At<RegisterImports.PlanCount, "count">>>()({
-  not_asked: "Not counted",
-  going_on: "Being counted",
-  done: "Counted",
-  ended: "Ended before every row was counted",
-});
-
-export const registersReadingCut = vocabulary<
-  Codes<At<RegisterImports.ReadingCut, "why"> | At<RegisterImports.PlanCount, "cut.why">>,
-  Record<never, never>,
-  { operations: readonly ["member_gone"] }
->()(
-  {
-    source: "Its site refused, failed or could not be reached.",
-    file_changed: "The file changed while it was being read.",
-    headings_changed: "The headings of the file are not the ones this register had.",
-    register_changed: "What is said of the register has changed since.",
-    source_whole: "Its site gives the file only as a whole, and it is too large to be read that way.",
-    held_from_use: "What came is being held back.",
-    stopped: "A member stopped it.",
-  },
-  { operations: ["member_gone"] },
-);
-
-export const registersAlertNotRunning = vocabulary<
-  Codes<RegisterImports.AlertNotRunning>,
-  Record<never, never>,
-  {
-    operations: readonly ["fetching_paused", "pause_unread", "member_gone", "stopped", "ended", "project_deactivated"];
-  }
->()(
-  {
-    not_connected: "Its service is not connected.",
-    key_refused: "Its service refuses your team's key.",
-  },
-  {
-    operations: ["fetching_paused", "pause_unread", "member_gone", "stopped", "ended", "project_deactivated"],
-  },
-);
-
-export const registersUnmet: Readonly<Record<string, UnmetWhy>> = FORM_UNMET;
+export const registersUnmet: Readonly<Record<string, UnmetWhy>> = UNMET;

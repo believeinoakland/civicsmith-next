@@ -8,23 +8,18 @@ import { readPublishedKeys } from "@civicsmith/tool-case-checker";
 import { type FeedPage, type FeedWords, writeFeed, writePublishedKeys } from "../contract.ts";
 
 const of = "CASE-2026-abcdefgh12345678" as Id<"CASE">;
-const other = "CASE-2026-zzzzzzzz12345678" as Id<"CASE">;
 const at = (time: string) => `2026-12-21T${time}Z` as Instant;
 const ORIGIN = "https://harbor.example.org/watch";
 const FEED = `${ORIGIN}/public/cases/${of}/feed`;
 
 // Each word is its own key with what fills it, so a test reads which was printed and never its English.
-const FILLED =
-  "{team} {slug} {case} {title} {stake} {since} {entry} {date} {what} {by} {byDate} {orderCase} {orderEntry}";
+const FILLED = "{team} {slug} {case} {title} {stake} {since} {entry} {date} {what} {by} {byDate}";
 const KEYS = [
   "feed.title",
-  "feed.title_withheld",
-  "feed.title_deleted",
   "feed.stake",
   "feed.matter_stake",
   "feed.matter_stake_untold",
   "feed.later_missing",
-  "entry.withheld",
   "entry.taken_back",
   "entry.response",
   "entry.statement",
@@ -34,13 +29,11 @@ const KEYS = [
   "entry.disclosure",
   "entry.outcome",
   "entry.withdrawal",
-  "entry.deletion",
   "entry.document_deletion",
   "entry.copy_deletion",
   "entry.standing_granted",
   "entry.standing_withdrawn",
   "entry.take_back",
-  "entry.court_order",
 ] as const satisfies readonly (keyof FeedWords)[];
 const WORDS = Object.fromEntries(KEYS.map((key) => [key, `${key}: ${FILLED}`])) as FeedWords;
 
@@ -107,30 +100,22 @@ test("an entry is named by its text's digest and the feed by the first edition's
     entries: [entry(2), entry(1)].map((one) => ({ ...one, address: "https://moved.example.org/x" })),
   });
   assert.deepEqual(named(written(moved), "id"), named(text, "id"));
-  const withheld = entry(1, { says: { withheld: { case: other, entry: 9 } } });
-  assert.deepEqual(named(written(feed({ entries: [entry(2), withheld] })), "id"), named(text, "id"));
   assert.equal(written(feed()), text);
   assert.match(text, new RegExp(`<link rel="self" type="application/atom\\+xml" href="${FEED}"/>`));
   assert.match(text, new RegExp(`<link rel="alternate" href="${ORIGIN}/public/cases/${of}/docket"/>`));
 });
 
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-test("each word is the edge's, filled from the page, and what an order withholds or was taken back is said", () => {
+test("each word is the edge's, filled from the page, and what was taken back is said", () => {
   const taken = entry(1, { kind: "outcome", takenBack: { by: 2, date: "2026-12-22" } });
-  const withheld = entry(3, { says: { withheld: { case: other, entry: 9 } } });
   const [title, third, second, first] = named(
-    written(feed({ entries: [withheld, entry(2, { kind: "take_back" }), taken] })),
+    written(feed({ entries: [entry(3), entry(2, { kind: "take_back" }), taken] })),
     "title",
   );
   assert.match(title ?? "", new RegExp(`^feed.title: Harbor &amp; Watch harbor-watch ${of} The lease \\{stake\\}`));
   assert.match(third ?? "", /^entry.response: .* 3 2026-12-21 \{what\}/);
   assert.match(second ?? "", /^entry.take_back: .* 2 2026-12-21/);
-  assert.match(first ?? "", /^entry.taken_back: .* 1 2026-12-21 entry.outcome: .* 2 2026-12-22 \{orderCase\}/);
-  const text = written(feed({ title: { withheld: { case: other, entry: 9 } }, entries: [withheld] }));
-  assert.match(named(text, "title")[0] ?? "", new RegExp(`^feed.title_withheld: .*${other} 9$`));
-  const gone = written(feed({ title: { deleted: { case: of, entry: 4 } } }));
-  assert.match(named(gone, "title")[0] ?? "", new RegExp(`^feed.title_deleted: .*${of} 4$`));
-  assert.match(named(text, "content")[0] ?? "", new RegExp(`^entry.withheld: .*${other} 9$`));
+  assert.match(first ?? "", /^entry.taken_back: .* 1 2026-12-21 entry.outcome: .* 2 2026-12-22$/);
   // When each last changed is the page's to say, beside when it was placed.
   assert.deepEqual(named(written(feed()), "updated"), [at("10:00:02"), at("11:00:02"), at("11:00:01")]);
   assert.deepEqual(named(written(feed()), "published"), [at("10:00:02"), at("10:00:01")]);

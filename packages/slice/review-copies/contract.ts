@@ -38,8 +38,8 @@
 //
 // | Of | Is shown | Is not |
 // |---|---|---|
-// | the draft's words | what a case states of itself and what it leaves out, with its title, area, related work and whom it is addressed to, and what it says of a thing it discloses, though that stands within the evidence, as they now stand | a telephone number or a street address in them, told by its form, unless a member wrote it among the draft's `offices` (`DraftWords`): `COVER_MARK` stands in its place. A text that a court order withholds wherever it is the whole of a field (`barsOver` of `slice/public-docket`), and a sentence that cites what may not be shown now, a finding that rests on such a thing, an entry so withheld, and the edition before once it was deleted or is withheld whole included, or of which that can't be told (`DraftComposer.mayShow`): `COVER_MARK` stands for the whole of it |
-// | the evidence | what the member who last changed or drew the draft could see, and of that what a published case might state | all of it, once any of it may be shown so no longer (`DraftComposer.stands`): a document removed, taken out of use, limited to other projects or named by a court order; words it quotes covered since, read otherwise since, or found since to have been read only in part; a source who withdrew |
+// | the draft's words | what a case states of itself and what it leaves out, with its title, area, related work and whom it is addressed to, and what it says of a thing it discloses, though that stands within the evidence, as they now stand | a telephone number or a street address in them, told by its form, unless a member wrote it among the draft's `offices` (`DraftWords`): `COVER_MARK` stands in its place. A sentence that cites what may not be shown now, a finding that rests on such a thing included, or of which that can't be told (`DraftComposer.mayShow`): `COVER_MARK` stands for the whole of it |
+// | the evidence | what the member who last changed or drew the draft could see, and of that what a published case might state | all of it, once any of it may be shown so no longer (`DraftComposer.stands`): a document removed, taken out of use or limited to other projects; words it quotes covered since, read otherwise since, or found since to have been read only in part; a source who withdrew |
 // | a finding that member could not see | its role | anything else of it |
 // | names | the persons the case names; members as the case would credit them; a source as the public may be told of them; to the reader, their own | a source who may not be named, who is said to be withheld; and who wrote or drew the copy, made the link, reads, comments or acknowledged |
 // | what is missing | what any reader may be told | the rest, of which it says that there is more, and no number |
@@ -130,7 +130,7 @@ import type {
 import type { Credit, HowTheyKnow, Material } from "@civicsmith/slice-case-facts";
 import type { CheckFault, DocumentCheck, RecordCheck } from "@civicsmith/slice-case-judging";
 import type { Inquiries } from "@civicsmith/slice-inquiry";
-import type { EditionRef, PublicDocket } from "@civicsmith/slice-public-docket";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
 import type { EditionRefusal, Publication } from "@civicsmith/slice-publication";
 import { COVER_MARK as COVER_MARKImpl } from "./src/cover.ts";
@@ -212,11 +212,11 @@ export type CoverReader = (member: Actor) => string | null;
 
 /** What review-copies is given at startup: the handle of `slice/case-drafts`; its store handle, which names no project
  *  yet; its holds on ops, the scheduler, and items, bound with `CASE_DRAFTS_ITEMS`; the handles of withholding, which
- *  tells of a document removed, of the inbox, which holds what a reader sends, of sources, of inquiry, of the public
- *  docket, which judges what a court order withholds, of the published record, and of the public door, which stamps a
- *  file; authority's readers; the reader of a member's cover, for the file they save; the team's jurisdiction, in whose
- *  zone a day is read, and by which a telephone number or a street address is told in a text; the kinds of lawful
- *  demand its profiles list; the clock and the randomness every secret is drawn from. */
+ *  tells of a document removed, of the inbox, which holds what a reader sends, of sources, of inquiry, of the
+ *  published record, and of the public door, which stamps a file; authority's readers; the reader of a member's
+ *  cover, for the file they save; the team's jurisdiction, in whose zone a day is read, and by which a telephone
+ *  number or a street address is told in a text; the kinds of lawful demand its profiles list; the clock and the
+ *  randomness every secret is drawn from. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ReviewCopiesStart = {
   readonly drafts: CaseDrafts;
@@ -228,7 +228,6 @@ export type ReviewCopiesStart = {
   readonly inbox: Inbox;
   readonly sources: Sources;
   readonly inquiries: Inquiries;
-  readonly docket: PublicDocket;
   readonly publication: Publication;
   readonly publicRead: PublicRead;
   readonly contribute: ContributeReader;
@@ -281,8 +280,8 @@ export const startReviewCopies: (
 /** What a publication would refuse the draft for, in the publication checks' own codes; or `not_factual`: the draft
  *  holds commentary or narrative, which this package judges, since a case document has no form for either. It judges
  *  one of the checks' own too, `framing_carried`, since which sentences are framed is the draft's to say.
- *  `not_publishable`: the published record would refuse the case as it stands, as for a court order over what it
- *  states, by the reason `Missing.why` gives. It is told to owners alone. */
+ *  `not_publishable`: the published record would refuse the case as it stands, as for a document in it that was
+ *  deleted as unlawful to hold, by the reason `Missing.why` gives. It is told to owners alone. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
@@ -426,16 +425,15 @@ export const COVER_MARK: "▮▮▮" = COVER_MARKImpl;
  *  which sentence of it, or which entry of its list, from 0, and which text of that, by its name in `DraftWords`
  *  (`entry` is `null` in a part that is no list), or `null` for a part that is one text; and why. `contact`: a
  *  telephone number or a street address stands there, told by its form and not among the draft's `offices`, and it
- *  alone is covered. `by_order`: a court order that stands withholds the text. `not_shown`: the sentence cites
- *  something that may not be shown now, or of which that can't be told, and no more is said. The last two cover the
- *  text whole. A member rewords it, takes the cite out, or writes `offices`. */
+ *  alone is covered. `not_shown`: the sentence cites something that may not be shown now, or of which that can't be
+ *  told, and no more is said. The last covers the text whole. A member rewords it, takes the cite out, or writes
+ *  `offices`. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:fef1ad — The outside reviewer
 export type WordsCovered = {
   readonly part: DraftPart;
   readonly place: { readonly sentence: number } | { readonly entry: number | null; readonly field: string } | null;
-  readonly why: "contact" | "by_order" | "not_shown";
+  readonly why: "contact" | "not_shown";
 };
 
 /** A sentence as a copy shows it: its words, how it is stated, whether it carries framing under a declared bias, and
@@ -801,8 +799,8 @@ export const sendReading: Op<
 /** Nobody has written what the draft leaves out, so there is nothing to acknowledge. */
 export type StatementMissing = "statement_missing";
 
-/** A sentence of the statement, or what an entry of it leaves out or why, is covered whole from this reader
- *  (`WordsCovered`: `by_order`, `not_shown`), so nobody could say that they read it. */
+/** A sentence of the statement is covered whole from this reader (`WordsCovered`: `not_shown`), so nobody could say
+ *  that they read it. */
 // canon:n55d14 — Who may acknowledge the statement
 export type StatementCovered = "statement_covered";
 
@@ -1065,28 +1063,26 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
 
 /** What `slice/case-checks` gives.
  *  - `compose` takes a member's context and a draft, and returns what a publication of it would state and refuse, by
- *    the checks a preparation runs and in their own codes, all of them and not the first alone. It writes nothing. It
- *    holds to what that member may see, and shows only what a published case might: a source as the public may be shown
- *    them, nothing limited to projects this one is not among, and nothing a court order withholds; and of what it
- *    quotes every telephone number and home address is covered, as in the copies a case carries, but one that a member
- *    said is no person's. Where nobody has looked, each is covered that is found by its form.
+ *    the checks a preparation runs and in their own codes, all of them and not the first alone. It writes nothing.
+ *    It holds to what that member may see, and shows only what a published case might: a source as the public may be
+ *    shown them, and nothing limited to projects this one is not among; and of what it quotes every telephone number
+ *    and home address is covered, as in the copies a case carries, but one that a member said is no person's. Where
+ *    nobody has looked, each is covered that is found by its form.
  *  - `stands` takes what a composed copy rested on, and answers whether all of it may still be shown so, to a reader
- *    outside the team too: nothing of it removed, destroyed or taken out of use since, limited to projects this one is
- *    not among, named by a court order, or of a source who withdrew; and no words it quotes covered since, read
- *    otherwise since, or found since to have been read only in part. It asks no caller and waits for nothing, since a
- *    reader with no account is answered by it. `false` where it cannot tell.
+ *    outside the team too: nothing of it removed, destroyed or taken out of use since, limited to projects this one
+ *    is not among, or of a source who withdrew; and no words it quotes covered since, read otherwise since, or found
+ *    since to have been read only in part. It asks no caller and waits for nothing, since a reader with no account
+ *    is answered by it. `false` where it cannot tell.
  *  - `sees` takes a context, a project and cites, and answers for each whether that caller may see what it names,
  *    `false` for one that names nothing. Questions, levels, exclusions and the edition before are judged by
  *    `slice/case-drafts` and never asked.
- *  - `mayShow` takes a project and cites of any kind but an exclusion and the edition before, which this package judges,
- *    and answers for each whether what it names, and what that rests on, may be shown now to a reader outside: a finding
- *    or a leg by all it rests on. What was removed, destroyed or taken
- *    out of use, limited to projects this one is not among, named by a court order, or is of a source who withdrew, may
- *    not. So a sentence that may repeat it is covered. It asks no caller and waits for nothing. `false` where it cannot
- *    tell, and so is a throw. */
+ *  - `mayShow` takes a project and cites of any kind but an exclusion and the edition before, which this package
+ *    judges, and answers for each whether what it names, and what that rests on, may be shown now to a reader
+ *    outside: a finding or a leg by all it rests on. What was removed, destroyed or taken out of use, limited to
+ *    projects this one is not among, or is of a source who withdrew, may not. So a sentence that may repeat it is
+ *    covered. It asks no caller and waits for nothing. `false` where it cannot tell, and so is a throw. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:fef1ad — The outside reviewer
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

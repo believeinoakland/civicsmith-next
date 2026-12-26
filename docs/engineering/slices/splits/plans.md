@@ -1,6 +1,6 @@
 # Splitting `slice/plans`
 
-*On paper, 25 December 2026, with its contracts written: [`slice-plans.ts`](contracts/slice-plans.ts) and [`slice-plan-replies.ts`](contracts/slice-plan-replies.ts). Measured on them. A second reader has read them, and they were mended by what he found.*
+*25 December 2026, with its contracts written, which are the two packages' now: [`slice-plans.ts`](../../../../packages/slice/plans/contract.ts) and [`slice-plan-replies.ts`](../../../../packages/slice/plan-replies/contract.ts). Measured on them. A second reader has read them, and they were mended by what he found.*
 
 **In short.** Two packages, since what the design and the rulings ask would bring the one contract to some 105 KB bound to its code.
 - `slice/plans`, **90 KB** bound: the plan, its matters, options and scenarios, what a reply changes in it, and how it is kept, read and closed.

@@ -37,7 +37,6 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { caseFilePath } from "@civicsmith/slice-case-judging";
 import {
   appendDocketEntry,
   type CapturedAsSent,
@@ -47,19 +46,14 @@ import {
   type DeletionPlaced,
   DOCKET_FORMAT,
   type DocketEntry,
-  type EditionReached,
   type EditionRef,
   type EditionsAsked,
   type EntryBody,
   type EntryCapture,
   type EntryFacts,
   type EntryMove,
-  type EntryRef,
   fileOfEntry,
   nextDocketEntry,
-  type OrderEffect,
-  type OrderedPart,
-  type OrderRef,
   PUBLIC_DOCKET_PACKAGE,
   type PublicDocket,
   type PublicDocketStart,
@@ -125,28 +119,23 @@ export async function sign(by: Key, namespace: string, message: Uint8Array): Pro
 export const id = <P extends string>(text: string) => text as Id<P>;
 export const caseId = (n: number): Id<"CASE"> => id(`CASE-2026-${String(n).padStart(16, "0")}`);
 
-/** A document as an edition states it: its fingerprint, the bytes it is of, the files it goes by, and what is said of
- *  it. */
+/** A document as an edition states it: its fingerprint, and the files it goes by. */
 export type Stated = {
   readonly document: Id<string>;
   readonly material: Sha256Hex;
   readonly files?: readonly Sha256Hex[];
-  readonly says?: string;
 };
 /** What a case needs an edition to be. */
 export type Edition = {
   readonly text: Sha256Hex;
   readonly publishedAt: Instant;
   readonly documents: readonly Stated[];
-  /** Words that are the whole of a field, by its path. */
-  readonly words: Readonly<Record<string, string>>;
   readonly whatChanged: readonly string[];
 };
 
 /** Answers for the published editions as `EditionsAsked` says, from what a case published. */
 export class Editions implements EditionsAsked {
   readonly cases = new Map<Id<"CASE">, { readonly project: Id<string>; readonly editions: Edition[] }>();
-  readonly deleted = new Set<string>();
   /** Each file that a document's deletion took, with the edition it took it from. */
   readonly taken = new Set<string>();
   /** Every file the store of published files has. */
@@ -161,10 +150,6 @@ export class Editions implements EditionsAsked {
     [...this.cases].flatMap(([of, { editions }]) =>
       editions.map((its, i) => ({ at: { case: of, edition: i + 1 }, its })),
     );
-  readonly #standing = () => this.#each().filter(({ at }) => !this.deleted.has(`${at.case} ${at.edition}`));
-  readonly #edition = (at: EditionRef) =>
-    this.#standing().find((one) => one.at.case === at.case && one.at.edition === at.edition)?.its;
-
   readonly caseHeld = (of: Id<"CASE">): CaseHeld | null => {
     const held = this.cases.get(of);
     const [first, ...rest] = (held?.editions ?? []).map((one) => one.publishedAt);
@@ -173,19 +158,14 @@ export class Editions implements EditionsAsked {
       ? null
       : { project: held.project, newest, publishedAt: [first, ...rest] };
   };
-  readonly whatChanged: EditionsAsked["whatChanged"] = (at) => {
-    const says = this.#edition(at)?.whatChanged;
-    return says === undefined ? null : { says, format: "civicsmith-case/1" };
-  };
+  readonly whatChanged: EditionsAsked["whatChanged"] = (at) =>
+    this.cases.get(at.case)?.editions[at.edition - 1]?.whatChanged ?? null;
   readonly documentsStated: EditionsAsked["documentsStated"] = (by) =>
     this.#each().flatMap(({ at, its }) =>
       its.documents
-        .filter(({ document, material }) => {
-          if ("materials" in by) return by.materials.includes(material);
-          if ("documents" in by) return by.documents.includes(document);
-          const isIn = by.at.case === at.case && by.at.edition === at.edition;
-          return isIn && by.path === caseFilePath({ is: "original", material });
-        })
+        .filter(({ document, material }) =>
+          "materials" in by ? by.materials.includes(material) : by.documents.includes(document),
+        )
         .map(({ document, material }) => ({ document, material, at })),
     );
   readonly documentFiles: EditionsAsked["documentFiles"] = (at, material) =>
@@ -193,42 +173,10 @@ export class Editions implements EditionsAsked {
       .get(at.case)
       ?.editions[at.edition - 1]?.documents.filter((one) => one.material === material)
       .flatMap((one) => one.files ?? [one.material]) ?? [];
-  readonly reached: EditionsAsked["reached"] = ({ case: of, concerned, part, documents, materials }) => {
-    const reached: EditionReached[] = [];
-    const files = new Set<Sha256Hex>();
-    const words = new Set<string>();
-    let matched = part.part === "entry";
-    if (part.part === "edition")
-      for (const edition of concerned) {
-        matched = true;
-        reached.push({ reached: "edition", in: { case: of, edition }, namesFinding: true });
-      }
-    for (const { at, its } of this.#standing()) {
-      const isIn = at.case === of && "edition" in part && part.edition === at.edition && concerned.includes(at.edition);
-      if (part.part === "file" && isIn)
-        matched ||= its.documents.some(({ material }) => part.path === caseFilePath({ is: "original", material }));
-      if (part.part === "field" && isIn && its.words[part.at] !== undefined) {
-        matched = true;
-        words.add(its.words[part.at] ?? "");
-      }
-      for (const [i, one] of its.documents.entries()) {
-        if (!documents.includes(one.document) && !materials.includes(one.material)) continue;
-        for (const file of one.files ?? [one.material]) files.add(file);
-        if (part.part !== "material") continue;
-        matched ||= at.case === of && one.material === part.material;
-        reached.push({ reached: "field", in: at, at: `materials[${i}].title`, namesFinding: false });
-        if (one.says !== undefined) words.add(one.says);
-      }
-    }
-    for (const { at, its } of this.#standing())
-      for (const [path, says] of Object.entries(its.words))
-        if (words.has(says)) reached.push({ reached: "field", in: at, at: path, namesFinding: false });
-    return { matched, reached, files: [...files], words: [...words] };
-  };
   readonly carrying: EditionsAsked["carrying"] = (files) =>
     files.map((file) => ({
       file,
-      at: this.#standing()
+      at: this.#each()
         .filter(({ at, its }) => {
           const isTaken = this.taken.has(`${at.case} ${at.edition} ${file}`);
           return !isTaken && its.documents.some((one) => (one.files ?? [one.material]).includes(file));
@@ -246,7 +194,6 @@ export class Editions implements EditionsAsked {
     this.moves.push(...moves);
     if (deletion === null) return;
     this.deletions.push(deletion);
-    if (deletion.deletes === "edition") this.deleted.add(`${deletion.at.case} ${deletion.at.edition}`);
     if (deletion.deletes === "document")
       for (const { at, material } of deletion.from)
         for (const file of [material, ...this.documentFiles(at, material)])
@@ -372,7 +319,6 @@ export function publish(w: World, of: Id<"CASE">, over: Partial<Edition> = {}): 
     text: sha256(`${of} ${edition}`),
     publishedAt: nowOf(w),
     documents: [],
-    words: {},
     whatChanged: [],
     ...over,
   });
@@ -416,48 +362,19 @@ export const withdrawal = (reason = "We no longer stand behind this"): EntryBody
   shelf: "listed",
   reason,
 });
-export const order = (
-  effect: OrderEffect,
-  parts: readonly [OrderedPart, ...OrderedPart[]],
-  over: Partial<EntryCapture> = {},
-): EntryBody => ({
-  kind: "court_order",
-  shelf: "listed",
-  captured: { ...captured(`an order to ${effect} ${JSON.stringify(parts)}`), carried: false, ...over },
-  order: { effect, parts },
-  says: "A judge ordered that part of this case be withheld.",
-});
-export const unseal = (earlier: number, parts: readonly [OrderedPart, ...OrderedPart[]] | null = null): EntryBody => ({
-  kind: "court_order",
-  shelf: "listed",
-  captured: captured(`an order that ends ${earlier}`),
-  order: { effect: "unseal", order: earlier, parts },
-  says: "The judge ended the earlier order.",
-});
 export const UNLAWFUL: DeletionGround = { is: "unlawful_to_hold" };
-export const deletion = (order: OrderRef): EntryBody => ({
-  kind: "deletion",
-  shelf: "listed",
-  ground: { is: "court_order", order },
-  reason: "A judge ordered that this edition be deleted.",
-});
-/** Has an edition of a case ordered deleted, whole, and deletes it; returns the entry that did. */
-export async function deleteEdition(w: World, of: Id<"CASE">, over: Over = {}): Promise<EntryRef> {
-  const ordered = await place(w, of, order("delete", [{ part: "edition" }]), over);
-  return { case: of, entry: await place(w, of, deletion({ case: of, entry: ordered }), over) };
-}
-export const documentDeletion = (material: Sha256Hex, ground: DeletionGround = UNLAWFUL): EntryBody => ({
+export const documentDeletion = (material: Sha256Hex): EntryBody => ({
   kind: "document_deletion",
   shelf: "listed",
   material,
-  ground,
+  ground: UNLAWFUL,
   reason: "It showed something nobody may hold.",
 });
-export const copyDeletion = (entry: number, ground: DeletionGround = UNLAWFUL): EntryBody => ({
+export const copyDeletion = (entry: number): EntryBody => ({
   kind: "copy_deletion",
   shelf: "listed",
   entry,
-  ground,
+  ground: UNLAWFUL,
   reason: "Nobody may hold it.",
 });
 

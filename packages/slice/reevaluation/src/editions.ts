@@ -21,7 +21,7 @@ export function editionsOf(state: State, question: string): readonly FindingPubl
     after = page.next;
   }
 }
-/** Of each case the newest edition that has the finding, unless it was withdrawn or is held no more. */
+/** Of each case the newest edition that has the finding, unless it was withdrawn. */
 // canon:pjbq25 — A published finding that now reads weaker than its edition carries that as a cause
 export function editionsNow(all: readonly FindingPublished[]): readonly FindingPublished[] {
   const newest = new Map<string, FindingPublished>();
@@ -29,7 +29,7 @@ export function editionsNow(all: readonly FindingPublished[]): readonly FindingP
     const before = newest.get(one.at.case);
     if (before === undefined || one.at.edition > before.at.edition) newest.set(one.at.case, one);
   }
-  return [...newest.values()].filter(({ standing }) => !standing.withdrawn && standing.deletedBy === null);
+  return [...newest.values()].filter(({ standing }) => !standing.withdrawn);
 }
 
 type Signed = { readonly chain: ReadonlyMap<string, string>; readonly levels: ReadonlyMap<string, string> };

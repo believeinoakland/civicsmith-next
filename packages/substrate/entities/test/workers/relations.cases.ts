@@ -13,6 +13,17 @@ import {
 import { act, entity, refusedWith, value, whole, world } from "./support.ts";
 
 export const Cases = casesObject({
+  "the scheduler reads an entity's relations, each with its kind and its ends": async (s) => {
+    const w = await world(s);
+    const [from, to] = [await entity(w, "person", "Pat Lee"), await entity(w, "body", "Harbor Board")];
+    value(await act(w, declareRelation, { from, to, kind: "member_of", justification: "sits on it", cites: null }));
+    const read = value(await act(w, relationsOf, { entity: to }, w.ctx.scheduler));
+    assert.deepEqual(
+      read.map((one) => [one.kind, one.from, one.to]),
+      [["member_of", from, to]],
+    );
+  },
+
   // canon:pmmj9c — A relation the team declares between two entities is constitutive, not evidentiary
   // canon:rzgax3 — The registry holds relations no source identifier could derive
   "a relation is declared with its author, instant, justification and citation, and carries no grade": async (s) => {

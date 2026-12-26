@@ -12,10 +12,10 @@ import {
   type HeldQuestion,
   heldQuestion,
   limitSeen,
+  linesSeen,
   type QuestionId,
   type QuestionUnknown,
   type SuggestionActed,
-  targetsSeen,
 } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { INQUIRY_PAGE_MAX } from "./declare.ts";
@@ -35,8 +35,9 @@ function suggestionSeen(state: State, ctx: CallContext, question: QuestionId, on
     : one.limited.every((limit) => limitSeen(ctx, limit));
 }
 
-/** Of acts on a question, those the call may see, in the order given. An act on a leg goes by what the leg names, one on
- *  a suggestion by whether the call sees that. */
+/** Of acts on a question, those the call may see, in the order given: by what each was on, as the keeper says, and one
+ *  on a suggestion by whether the call sees that too. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 function seenAmong(
   state: State,
@@ -44,12 +45,11 @@ function seenAmong(
   question: QuestionId,
   acts: readonly HeldActDone[],
 ): readonly HeldActDone[] {
-  const named = acts.flatMap(({ on }) => (on === null ? [] : [{ target: on.target, stood: on.stood }]));
-  const seen = targetsSeen(state.given.held, ctx, named)[Symbol.iterator]();
+  const places = acts.map((one) => one.place);
+  const seen = linesSeen(state.given.held, ctx, question, places);
   return acts.filter(
-    ({ on, suggestion }) =>
-      (on === null || seen.next().value === "seen") &&
-      (suggestion === null || suggestionSeen(state, ctx, question, suggestion)),
+    ({ suggestion }, n) =>
+      seen[n] === "seen" && (suggestion === null || suggestionSeen(state, ctx, question, suggestion)),
   );
 }
 /** The next acts after a place, newest first, that the call may see, with the place to go on from. */
@@ -217,6 +217,28 @@ export function basisWritten(
 const authorOf = ({ did, by }: HeldActDone): C.HunchHeld["by"] =>
   by === null || did === "surfaced" ? { by: "machine" } : { by: "member", member: by };
 
+/** The acts by which a leg may leave its set of reasons, which says anew how the legs belong together. */
+const MAY_REGROUP: ReadonlySet<ActDone> = new Set(["leg_changed", "leg_withdrawn", "hunch_cleared"]);
+/** Who last said how the legs belong together, as far as the call may be told: the newest grouping among the acts it may
+ *  see, or `null`. What is held of it applies no sight, and may be of a leg withheld. A leg taken out of its set is told
+ *  by the line that has the person and the second of what is held, since no line says that it did so. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:m3nb22 — A count is a disclosure
+export function structureSeen(state: State, ctx: CallContext, question: HeldQuestion): C.QuestionShown["structure"] {
+  const { structure } = question;
+  if (structure === null) return null;
+  const second = (at: string) => Math.floor(Date.parse(at) / 1000);
+  const isHeld = ({ did, by, at }: HeldActDone) =>
+    MAY_REGROUP.has(did) && by === structure.by && second(at) === second(structure.at);
+  for (let after: number | null = null; ; ) {
+    const page: ReturnType<typeof actsSeen> = actsSeen(state, ctx, question.id, after, INQUIRY_PAGE_MAX);
+    const newest = page.items.find((one) => one.did === "legs_grouped" || isHeld(one));
+    if (newest !== undefined) return newest.by === null ? null : { by: newest.by, at: newest.at };
+    if (page.next === null) return null;
+    after = page.next;
+  }
+}
+
 // ---- what changed in a question that a member marked ----
 
 type Change = ReturnType<ReturnType<typeof C.questionMarkable>["changes"]>[number];
@@ -237,7 +259,6 @@ function toldAs(state: State, ctx: CallContext, question: HeldQuestion, act: Hel
       return ["words_changed"];
     case "subjects":
       return question.about.some((one) => one.seen && one.by === by && one.at === at) ? PARTS_CHANGED : [];
-    // Its page tells whoever sees the question who grouped its legs and when, so a grouping is told them here too.
     case "basis":
     case "whole":
       return PARTS_CHANGED;

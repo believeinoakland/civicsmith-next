@@ -572,24 +572,6 @@ test("a register's row is held to its extract, and that its file has the row is 
   );
 });
 
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-test("an edition whose predecessor was deleted recreates as any other does", async () => {
-  const { statements } = caseOf();
-  const [reason] = statements.left_out;
-  assert.ok(reason !== undefined);
-  const deletedBy = { entry: 3, on: "2026-09-04", ground: "court_order" } as const;
-  const what_changed = [
-    { ...reason, text: "The first edition was deleted, and this one does without what it carried." },
-  ];
-  const second = caseOf({
-    edition: 2,
-    previous: { edition: 1, document: digest("the first"), deletedBy },
-    statements: { ...statements, what_changed },
-  });
-  const check = await checkOf(second);
-  assert.deepEqual([check.differs, results(check)["lease"]], [[], "recreated"]);
-});
-
 // canon:bas156 — Published case
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant

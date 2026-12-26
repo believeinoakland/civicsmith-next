@@ -69,11 +69,11 @@ export type RowsWorked = (after: number | null, limit: number) => readonly RowWo
 
 /** What network is given at startup: its own handles, that on ops among them; a projector of its own, opened on every
  *  scope but the published; the readers of what was done on steps (`stepsChangedAfter` of `slice/steps`), on the
- *  drafts of a project's cases (`draftsWorkedAfter` of `slice/case-drafts`), and on hypotheses and what the system
- *  noticed (`understandingChangedAfter` of `slice/understanding`); the published record; the reader of the projects; the reader of the producing team
- *  recorded, the one `kernel/record` is given; the handle of `intake/attestations`, by which it calls `timestampMade` and
- *  nothing else; the clock; and the randomness every salt, every place and every empty branch of a seal is drawn
- *  from. */
+ *  drafts of a project's cases (`draftsWorkedAfter` of `slice/case-drafts`), on hypotheses and what the system noticed
+ *  (`understandingChangedAfter` of `slice/understanding`), and on aspirations and goals (`aspirationsChangedAfter` of
+ *  `slice/aspirations`); the published record; the reader of the projects; the reader of the producing team recorded,
+ *  the one `kernel/record` is given; the handle of `intake/attestations`, by which it calls `timestampMade` and nothing
+ *  else; the clock; and the randomness every salt, every place and every empty branch of a seal is drawn from. */
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type NetworkStart = {
@@ -85,6 +85,7 @@ export type NetworkStart = {
     readonly steps: RowsWorked;
     readonly drafts: (project: Id<string>) => RowsWorked;
     readonly understanding: RowsWorked;
+    readonly aspirations: RowsWorked;
   };
   readonly scheduler: SchedulerHold;
   readonly publication: Publication;
@@ -274,8 +275,8 @@ export const sealsBehind: Op<
  *  own session by an authored write, to a record kept in the project's own scope, or to a team-wide one that
  *  belongs to the project, as `kernel/record`'s `focusOf` answers: one that belongs to several counts for each. So does
  *  what a member did by their own act on a step taken in the project, one deleted since included, on a draft of one
- *  of its cases, on a hypothesis held in it, or on something noticed, which are no records of the feed
- *  (`NetworkStart.worked`). Work on a shared question counts through the project's own records of it. An
+ *  of its cases, on a hypothesis held in it, on something noticed, or on an aspiration or a goal in it, which are no
+ *  records of the feed (`NetworkStart.worked`). Work on a shared question counts through the project's own records of it. An
  *  assistant's, a scheduled and a mechanical write never count, nor does reading or searching, nor work on the
  *  project's own record, such as a new name or member; no line names the project. A project closed since is sealed
  *  like any other.
@@ -306,11 +307,9 @@ export type OpeningPosition = Branded<string, "OpeningPosition">;
  *  **Which weeks:** each one, up to and including the one the edition was published in, that has a line whose record
  *  the edition's signed text names, once it is sealed and timestamped. Every edition is opened for by itself, though
  *  an earlier one opened the same line. Nobody chooses: publishing opens them, and `weeksToOpen` tells the signer
- *  before. A line whose record the text names only where a court order then withholds the naming stays closed, and
- *  the edition's own stamps tell of the order. How many lines stay closed is never said. */
+ *  before. How many lines stay closed is never said. */
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type OpeningMade = EditionRef & { readonly week: SealWeek; readonly at: Instant; readonly text: string };
 
 /** The most bytes of text a page of openings holds, 1 MiB. */
@@ -322,7 +321,7 @@ export const OPENINGS_PAGE_BYTES: 1048576 = OPENINGS_PAGE_BYTESImpl;
  *  at most the limit, at most 100, and no more than `OPENINGS_PAGE_BYTES` of text together, so only a page of none
  *  says that nothing follows; a limit that is not a positive whole number gives none. It takes no caller: an opening
  *  is public from when it is made, whatever becomes of the edition. The public door does not read this scope, so
- *  `slice/public-read` keeps its own copy, and withholds one that names what a court order has withheld since. */
+ *  `slice/public-read` keeps its own copy. */
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const openingsAfter: (

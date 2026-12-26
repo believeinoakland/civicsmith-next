@@ -8,7 +8,8 @@ import {
   neighbours,
   registerDimension,
 } from "@civicsmith/kernel-dimension";
-import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
+import { bindOpsPackage, type CallContext, createOps } from "@civicsmith/kernel-ops";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import { bindPackage, openStore, parseStoreName } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -24,6 +25,7 @@ import {
   markReferencesStale,
   mentionAt,
   mentionsOf,
+  registerEntityRows,
   reportWrongResolution,
   resolutionsChangedAfter,
   resolve,
@@ -74,6 +76,26 @@ export const Cases = casesObject({
       declared: { proxy_for: "proxy_for", member_of: "member_of", overlaps: "overlaps" },
       resolvesTo: "resolves_to",
     });
+  },
+
+  // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "the record answers every entity held to every call, whatever documents name it, and no other id": async (s) => {
+    const w = await world(s);
+    const record = w.record();
+    value(registerEntityRows(w.entities, record));
+    const [named, unnamed] = [await entity(w, "person", "Pat", ["Pat"]), await entity(w, "body", "Harbor Board")];
+    value(await act(w, resolve, { document: D1, references: [ref(D1, "x", null, "Pat")] }));
+    w.hidden.add(D1);
+    const answered = (ctx: CallContext) =>
+      [named, unnamed, id("ENT-2026-0404")].map((one) => heldAndVisible(record, ctx, one).ok);
+    assert.deepEqual(
+      [answered(w.ctx.ann), answered(w.ctx.bo)],
+      [
+        [true, true, false],
+        [true, true, false],
+      ],
+    );
   },
 
   "starting refuses kinds the registry will not take, naming its code, a second start of the same ops, and ops bound to another package":

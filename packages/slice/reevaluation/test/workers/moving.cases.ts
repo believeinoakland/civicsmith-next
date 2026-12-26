@@ -109,7 +109,7 @@ export const Cases = casesObject({
       where: { on: "public" },
       homeDetails: "none",
     };
-    const { filing } = await w.done("bo", fileToDocket, { states, rests: { document } } as never);
+    const { filing } = await w.done("bo", fileToDocket, { states, rests: { document, came: null } } as never);
     const { codes, causes } = await told(w, finding.question);
     assert.deepEqual(codes, ["contested", ...weaker]);
     const cause = one(causes, "contested");

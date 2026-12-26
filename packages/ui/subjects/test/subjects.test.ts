@@ -11,7 +11,8 @@ import * as content from "@civicsmith/slice-content";
 import * as find from "@civicsmith/slice-find";
 import * as followReadings from "@civicsmith/slice-follow-readings";
 import * as following from "@civicsmith/slice-following";
-import * as registers from "@civicsmith/slice-registers";
+import * as registerImports from "@civicsmith/slice-register-imports";
+import * as registerList from "@civicsmith/slice-register-list";
 import * as analysis from "@civicsmith/substrate-analysis";
 import * as calendar from "@civicsmith/substrate-calendar";
 import * as datasets from "@civicsmith/substrate-datasets";
@@ -221,7 +222,8 @@ test("each op is asked for by its own name", () => {
     ...find,
     ...followReadings,
     ...following,
-    ...registers,
+    ...registerImports,
+    ...registerList,
     ...ties,
     ...time,
     ...calendar,

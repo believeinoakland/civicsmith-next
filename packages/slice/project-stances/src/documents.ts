@@ -81,7 +81,7 @@ export type ActBody =
       readonly effect: AppliedStatement["effect"] | null;
       readonly fingerprint: LensFingerprint | null;
     }
-  | { readonly did: "flag_looked_at"; readonly note: Words }
+  | { readonly did: "flag_looked_at"; readonly note: Words; readonly settled: readonly string[] }
   | {
       readonly did: "expunged";
       readonly acts: readonly C.ActId[];
@@ -136,7 +136,7 @@ export const pathOf = (act: string): string => `acts/${act}.json`;
 export const actAt = (path: string): string | null => /^acts\/(.+)\.json$/.exec(path)?.[1] ?? null;
 /** A bundle of the package's own, as it is live. It is read whoever asks, since `gate` has judged who may be shown of
  *  it, and may have let in a member whose sight doesn't hold the project. */
-const viewOf = (state: State, hold: RecordHold, bundle: Id<string>): BundleView =>
+export const viewOf = (state: State, hold: RecordHold, bundle: Id<string>): BundleView =>
   must(readBundle(hold, state.given.whole(), bundle), "a document of the project's");
 
 export function actKept(state: State, project: Id<string>, bundle: string, act: string): ActKept {

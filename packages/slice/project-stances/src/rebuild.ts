@@ -1,20 +1,27 @@
-// What this package's rows name for an export, which is nothing, since none leaves; and its tables made again from the
-// bundles once a copy is put back.
+// What this package's rows name for an export, which is nothing; and its tables made again from the bundles once a copy
+// is put back, but for the one that travels.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type BundleView, changesAfter, type FeedPosition, readBundle } from "@civicsmith/kernel-record";
-import { type OwnerReadings, type OwnerRebuild, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import {
+  type OwnerReadings,
+  type OwnerRebuild,
+  SAYS_NOTHING,
+  sql,
+  type Transaction,
+  transact,
+} from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TO_TELL_ALL } from "./consumers.ts";
 import { type ActKept, actAt, actKept, BAR, STANCE_TYPE } from "./documents.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./ids.ts";
 import { ask } from "./needs-look.ts";
 import { keep, runIn, State } from "./state.ts";
-import { ACT, KEPT, NEEDS_LOOK, TABLES } from "./tables.ts";
+import { ACT, KEPT, NEEDS_LOOK, REBUILT, REPLAYED } from "./tables.ts";
 import { accept } from "./values.ts";
 
 export const PROJECT_STANCES_READINGS: typeof C.PROJECT_STANCES_READINGS = Object.freeze({
   owner: PACKAGE_NAME,
-  tables: Object.freeze({}),
+  tables: Object.freeze({ [REPLAYED.name]: SAYS_NOTHING }),
   accounts: () => ({ items: [], texts: [] }),
 }) satisfies OwnerReadings;
 
@@ -68,7 +75,7 @@ export const projectStancesRebuild: typeof C.projectStancesRebuild = (stances): 
       const read = held.map((view) => ({ bundle: view.id, acts: actsIn(state, project, view) }));
       transact(state.store(project), { producedBy: PRODUCED_BY, actor: state.given.whole().caller }, (tx) => {
         if (place === null) {
-          for (const table of TABLES) runIn(tx, sql`DELETE FROM ${table} WHERE project = ${project}`);
+          for (const table of REBUILT) runIn(tx, sql`DELETE FROM ${table} WHERE project = ${project}`);
           keep(tx, project, TO_TELL_ALL, "all");
         }
         for (const { bundle, acts } of read) putBack(state, tx, project, bundle, acts);

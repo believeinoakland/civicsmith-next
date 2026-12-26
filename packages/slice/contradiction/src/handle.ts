@@ -23,6 +23,7 @@ export function contradictionsChangedAfter(
     sql`SELECT * FROM ${CHANGED} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, FEED_MOST)}`,
   );
   const whole = Eyes.whole(state);
+  const readFrom = (side: C.Side) => ("amount" in side ? whole.documentsOf(side) : []);
   const changes = rows.flatMap((row): readonly C.ContradictionChanged[] => {
     const one = candidateHeld(state, String(row.candidate));
     if (one === null || one.hides || isNoConflict(one) || !seesWhole(whole, one)) return [];
@@ -34,9 +35,11 @@ export function contradictionsChangedAfter(
         a: one.a,
         b: one.b,
         held: { a: whole.isHeld(one.a), b: whole.isHeld(one.b) },
+        readFrom: { a: readFrom(one.a), b: readFrom(one.b) },
         weight,
         state: stands,
         stale: stands === "resolved" ? (decided?.said.wrong ?? null) : null,
+        raised: one.at,
         at: String(row.at) as Instant,
       },
     ];

@@ -4,7 +4,6 @@ import { workersSuite } from "@civicsmith/workers-test";
 for (const cases of [
   "publish",
   "reads",
-  "orders",
   "documents",
   "case-files",
   "deletion",

@@ -13,8 +13,8 @@
 //
 // A question the call may not see answers exactly as one that does not exist, in every item that takes a context. An
 // item said to apply no sight tells what is shown to nobody as it stands: whoever answers a caller leaves out what the
-// call may not see, judged by `heldQuestion` and `targetsSeen` alone. Nothing here waits for anything: each item may be
-// asked within an open transaction, and sees what that has written.
+// call may not see, judged by `heldQuestion` and `targetsSeen`, and of an act by `linesSeen` and `movesSeen`, alone.
+// Nothing here waits for anything: each item may be asked within an open transaction, and sees what that has written.
 
 import type {
   ActiveMemberReader,
@@ -61,6 +61,7 @@ import type { LensFingerprint, LensStamp, StatementRef } from "@civicsmith/slice
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
+import { linesSeen as linesSeenImpl, movesOn as movesOnImpl, movesSeen as movesSeenImpl } from "./src/acts.ts";
 import {
   INQUIRY_ID as INQUIRY_IDImpl,
   INQUIRY_TYPES as INQUIRY_TYPESImpl,
@@ -243,12 +244,12 @@ export type RegistrationRefused = "registration_refused";
  *
  *  **`inquiry-cascades`,** its consumer, replays into the meaning scope every cascade set off in the corpus,
  *  whichever package's record it reaches there, so that no other package of the scope does; and sets off there one
- *  of its own for each published edition that was superseded, withdrawn, deleted whole or ordered withheld. An edge
- *  names a case and no edition, so that flags every question with a leg on any edition of the case; it keeps which
- *  edition moved and how (`heldFlag`). One document of an edition destroyed or withheld alone sets off nothing,
- *  since the edition stands. Each question flagged is told of (`QuestionChanged`) in the commit that flags it. Once
- *  a day it marks what a purge cleared (`LegStood`). It takes a bounded batch a firing, in the order things
- *  happened, keeps its own position, does its work before it marks it done, and wants no wake with nothing to do. */
+ *  of its own for each published edition that was superseded or withdrawn. An edge names a case and no edition, so
+ *  that flags every question with a leg on any edition of the case; it keeps which edition moved and how (`heldFlag`).
+ *  One document of an edition destroyed alone sets off nothing, since the edition stands. Each question flagged is
+ *  told of (`QuestionChanged`) in the commit that flags it. Once a day it marks what a purge cleared (`LegStood`). It
+ *  takes a bounded batch a firing, in the order things happened, keeps its own position, does its work before it marks
+ *  it done, and wants no wake with nothing to do. */
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 // canon:75741y — Severing an edge discharges support, never connection
 // canon:hhkkv6 — The basis is a directed acyclic graph, enforced at every write
@@ -320,8 +321,9 @@ export type InPublishedCase = "in_published_case";
  *  edition: what was published stays so. */
 // canon:z7fmf4 — A published finding cannot be set down
 export type PublishedFinding = "published_finding";
-/** Another question the member may see rests on it, and it was to be dismissed or divided; the items name each. One
- *  they may not see is not told of: the act goes on, and that question is flagged. */
+/** Something the member may see rests on it, and it was to be dismissed or divided: another question, or what a project
+ *  holds that cites it, such as a selection or a status report; the items name each. One they may not see is not told
+ *  of: the act goes on, and a question that rests on it unseen is flagged. */
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
 export type RestedOn = "rested_on";
@@ -358,8 +360,12 @@ export const textJudged: (
 ) => Outcome<string, TextMalformed, OffendingItems> = textJudgedImpl;
 
 /** A question as it stood when a member read it, opaque: given back with an act that judges the question as a whole, so
- *  that nobody groups, divides, clears or concludes over something they have not seen. */
+ *  that nobody groups, divides, clears or concludes over something they have not seen. It is of what the call that read
+ *  it may see: what an act does in the live basis to a leg withheld from them, or to a document withheld that the
+ *  question is about, leaves it as it was, but that whether any leg is withheld is part of it, as a page says it. A
+ *  version is the question's own: one written or moved changes it, whatever its legs name. */
 // canon:343836 — A write over a stale base is never silently applied
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export type Seen = Branded<string, "Seen">;
 
 // ---- what a question is about, and what it came of ----
@@ -698,7 +704,9 @@ export type HeldWait = {
  *    as it is to a call that may not learn of it;
  *  - `askedBy`: its asker, `null` while nobody has asked it. Whoever first asks it becomes that; but one surfaced in
  *    a member's own private matter has that member for its asker, whoever asks it;
- *  - `live`: its live basis; `structure`: who last said how its legs belong together, `null` while nobody has;
+ *  - `live`: its live basis; `structure`: who last said how its legs belong together, `null` while nobody has, with no
+ *    sight applied: a call is told in its place, where it is not `null`, who did so by the newest line of a grouping
+ *    that `linesSeen` lets it be told of, and otherwise that nobody has;
  *  - `withdrawn`: each leg withdrawn and not put back since, as it stood, with who withdrew it and when. One
  *    withdrawn as a hunch keeps that mark until what it names is cleared (`hunchOwed`);
  *  - `cleared`: each hunch cleared, as it stood, with how, by whom, when and why, `null` once that was expunged. One
@@ -709,11 +717,12 @@ export type HeldWait = {
  *  - why it was set aside, `null` once that was expunged, by whom, `null` for the system, and when; the questions it
  *    was divided into, with the legs each took; and its waits, oldest first;
  *  - `published`: whether it is a finding of a published case: `never`; `locked`; or `reopened` since the last
- *    edition that has it. Editions withdrawn or deleted count. It is told by which editions there were as it was
+ *    edition that has it. Editions withdrawn count. It is told by which editions there were as it was
  *    reopened, and no two instants are compared;
  *  - and how it stands now (`seen`): its words, state, limit, live basis, subjects, versions and how they stand,
- *    conclusion and `published`. Waits, drawings, suggestions, instances and the record's flag are no part of that:
- *    they would tell of a hidden project, or have a member judge again for nothing. */
+ *    conclusion and `published`; of a leg the call may not see that one is withheld, and of such a subject nothing.
+ *    Waits, drawings, suggestions, instances and the record's flag are no part of that: they would tell of a hidden
+ *    project, or have a member judge again for nothing. */
 // canon:b2jv60 — Inquiry
 // canon:343836 — A write over a stale base is never silently applied
 // canon:ddfese — A finding in a published case is reopened before it is divided or regrouped, and is never set down
@@ -831,7 +840,9 @@ export type QuestionPosition = Branded<number, "QuestionPosition">;
  *  state; its waits, one set, answered or ended; that the record's flag was set on it, or another event came under
  *  it; or that a version was expunged, which names none where the name went too, so that whoever stands on a version
  *  of the question reads it again. What a project makes of it is never here, since whoever is told that the question
- *  changed would be told of a hidden project (`drawingsMovedAfter` of `slice/inquiry`). */
+ *  changed would be told of a hidden project (`drawingsMovedAfter` of `slice/inquiry`). `basis`, `subjects` and
+ *  `flagged` may come of an act on what only some of those who see the question may see, so it is for a package to look
+ *  again by: a member is told that something moved, and when, only as `linesSeen` and `movesSeen` allow. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:m3nb22 — A count is a disclosure
 export type QuestionChanged = {
@@ -897,7 +908,7 @@ export type ActDone =
   | "expunged";
 
 /** What a line of a question's history says of an act, each `null` where the act has none: why; the leg it concerns,
- *  with its target and how that stood, by which `targetsSeen` judges the line; the version; the earlier words; the
+ *  with its target and how that stood, by which `linesSeen` judges the line; the version; the earlier words; the
  *  wait; and the suggestion set aside or expunged. */
 export type ActSaid = {
   readonly reason: string | null;
@@ -933,8 +944,8 @@ export type HeldActDone = ActSaid & {
   readonly ground: ExpungeGround | null;
 };
 /** Takes the reading handle, a question, a place to read after (`null` for the newest) and a limit, and returns its
- *  history, newest first, with no sight applied. What was done to a document captured for it isn't here:
- *  `asideActsOf` of `intake/review` tells that, oldest first. */
+ *  history, newest first, with no sight applied: `linesSeen` says which lines a call is told. What was done to a
+ *  document captured for it isn't here: `asideActsOf` of `intake/review` tells that, oldest first. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const actsHeld: (
   held: HeldQuestions,
@@ -942,6 +953,23 @@ export const actsHeld: (
   after: number | null,
   limit: number,
 ) => readonly HeldActDone[] = actsHeldImpl;
+/** Takes the reading handle, the call's context, a question and places in its history, and answers of each line, in
+ *  the order given, whether the call may be told of it: neither what was done nor when of one `withheld`. A line that
+ *  names a leg is seen by whoever sees what that leg names. One of an act that names none and was on some of the legs
+ *  or subjects alone, as a grouping that moves one leg to another set, is seen by whoever sees one of the things it
+ *  was on. Any other is on the question itself, and is seen by whoever sees that; so is an expunging of anything the
+ *  question itself holds, a leg's note too: every earlier state and the reasons of past acts, which all could read, go
+ *  with it, and it names no leg. It is judged as things stand now, so that what was done on a document released since
+ *  is told then. Who sees a suggestion that a line keeps is `SuggestionActed`'s to say, and is not judged here. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:m3nb22 — A count is a disclosure
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const linesSeen: (
+  held: HeldQuestions,
+  ctx: CallContext,
+  question: QuestionId,
+  places: readonly number[],
+) => readonly ("seen" | "withheld")[] = linesSeenImpl;
 
 // ---- writing a question ----
 
@@ -977,6 +1005,10 @@ export const actsHeld: (
 //   wait_set, wait_answered                    `waits`                                waits                    no
 //   expunged                                   what was named, and every earlier      what it was, a version   no
 //                                                state                                  as version_expunged
+//
+// The flag is set on whatever rests there, whoever may see what the act was on, and for whom it was set is answered by
+// `movesSeen`: an act that flags by what is told of the basis or of the subjects was on the legs it wrote otherwise, or
+// on the documents it tied or untied, and any other on the question itself.
 //
 // Where waits end, `waits` is told too. An act of the sixth row is the newest act on the live basis (`BasisHeld.at` of
 // `slice/question-reading`), and what is told of the basis makes the letters a search reads stale.
@@ -1025,8 +1057,8 @@ export type HeldAct = {
  *  still is as it was read; that the act may be made in its state, and of a finding of a published case; that one
  *  opened to the team is opened by its asker, or once they have left by an owner of a project it is limited to, and
  *  rests on no question that the team may not read; that a version goes only where its table lets it, and one
- *  concluded on nowhere; that no live leg of a question the caller may see rests on one that is dismissed or
- *  divided; and that the member meant to name each person it names.
+ *  concluded on nowhere; that nothing the caller may see cites, by an edge that still supports, one that is
+ *  dismissed or divided; and that the member meant to name each person it names.
  *
  *  Whether the caller may act at all, and whether a leg may rest on what it names, is judged before by whoever
  *  calls: `judgeLeg` and `citableStill` of `slice/question-reading`. What no act comes to is a defect and throws: a
@@ -1205,12 +1237,42 @@ export type HeldFlagEvent = CascadeEvent & {
   readonly at: Instant;
   readonly edition: {
     readonly at: EditionRef;
-    readonly became: "superseded" | "withdrawn" | "deleted" | "withheld";
+    readonly became: "superseded" | "withdrawn";
   } | null;
 };
 /** Takes the reading handle and a question, and returns every event under the flag on it, oldest first; none where
- *  it carries no flag. It applies no sight. */
+ *  it carries no flag. It applies no sight: of an event of cause `source_status` whose source is a question,
+ *  `movesSeen` says who is told. */
 export const heldFlag: (held: HeldQuestions, question: QuestionId) => readonly HeldFlagEvent[] = heldFlagImpl;
+/** Takes the reading handle, the call's context, a question, and the instants at which cascades of cause
+ *  `source_status` over it were set off, and answers of each, in the order given, whether the call may be told of it:
+ *  neither that the question moved nor when of one `withheld`, which still stands under the flag for whoever sees it.
+ *  Only an act on a question sets off such a cascade; an event of another cause comes of none and is not asked here.
+ *  Under a flag on what is held beside the questions (`heldFlag`), an event has that instant. One that a replay
+ *  brought to another scope has the replay's own, so whoever replays keeps `at` of the `CascadeSetOff` with it and
+ *  asks by that; an instant at which no act on the question set one off is `withheld` from everybody. An event is seen
+ *  by whoever sees one of the legs or subjects that the act was on, or, where that was on the question itself, by
+ *  whoever sees the question; of several acts at one instant, by whoever sees one. It is judged as things stand now,
+ *  so that a move of a document released since is told then. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:m3nb22 — A count is a disclosure
+export const movesSeen: (
+  held: HeldQuestions,
+  ctx: CallContext,
+  question: Id<string>,
+  instants: readonly Instant[],
+) => readonly ("seen" | "withheld")[] = movesSeenImpl;
+/** Takes the reading handle, a question and instants as `movesSeen` does, and answers of each, in the order given, the ids
+ *  of everything that the acts which set a cascade off then were on, by which `movesSeen` judges them: none for an act on
+ *  the question itself, for an instant at which none set one off, or once the question itself was purged. It applies no
+ *  sight, and is for a removal alone, which finds by it the words that a purge left withheld from every member: no member
+ *  is told what it answers. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const movesOn: (
+  held: HeldQuestions,
+  question: Id<string>,
+  instants: readonly Instant[],
+) => readonly (readonly Id<string>[])[] = movesOnImpl;
 /** Takes the reading handle, the open transaction of the package that settles, which it joins, the context of a
  *  member's own act, a question, and that package's id of their re-evaluation, and clears the flag by recording it,
  *  since the record lets only the owner of a type do so. Of an event under it that wasn't told of yet,

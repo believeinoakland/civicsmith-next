@@ -13,6 +13,9 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/withholding"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
@@ -23,6 +26,9 @@
     },
     {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/record"
@@ -37,34 +43,43 @@
       "path": "../../kernel/work"
     },
     {
-      "path": "../../slice/action"
+      "path": "../action"
     },
     {
-      "path": "../../slice/determinations"
+      "path": "../action-dates"
     },
     {
-      "path": "../../slice/escalation"
+      "path": "../case-facts"
     },
     {
-      "path": "../../slice/filings"
+      "path": "../determinations"
     },
     {
-      "path": "../../slice/find"
+      "path": "../escalation"
     },
     {
-      "path": "../../slice/following"
+      "path": "../filings"
     },
     {
-      "path": "../../slice/guides"
+      "path": "../find"
     },
     {
-      "path": "../../slice/inquiry"
+      "path": "../guides"
     },
     {
-      "path": "../../slice/project-journal"
+      "path": "../inquiry"
     },
     {
-      "path": "../../slice/project-stances"
+      "path": "../litigation-holds"
+    },
+    {
+      "path": "../project-journal"
+    },
+    {
+      "path": "../project-stances"
+    },
+    {
+      "path": "../watches"
     },
     {
       "path": "../../substrate/calendar"
@@ -80,21 +95,6 @@
     },
     {
       "path": "../../substrate/time"
-    },
-    {
-      "path": "../ai-use"
-    },
-    {
-      "path": "../case-facts"
-    },
-    {
-      "path": "../watches"
-    },
-    {
-      "path": "../action-dates"
-    },
-    {
-      "path": "../litigation-holds"
     }
   ]
 }
