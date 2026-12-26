@@ -1,14 +1,17 @@
 // A case composed: what each part of it states, from what the record holds. The parts that `src/record.ts` doesn't
 // write yet are unread, so none of these has a text.
 import assert from "node:assert/strict";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { recordObservation } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { composed, drafted, finding, wants } from "./support.ts";
 import { world } from "./world.ts";
 
 const MINUTES = "Item 7. The Board approved the lease.\n\nNo vote was taken.";
+const passageOf = (document: string, para: number) => ({ document, place: paragraph(para) });
 /** What a case still wants of a part that this test is about. */
 const wanted = (made: Parameters<typeof wants>[0], part: string) =>
   wants(made).filter((one) => !one.startsWith("readable") || one === `readable ${part}`);
@@ -72,7 +75,27 @@ export const Cases = casesObject({
     assert.deepEqual(wanted(made, "materials"), ["credit"]);
     const [one] = made.evidence.facts.materials ?? [];
     if (one?.is !== "observation") assert.fail("no account");
-    assert.deepEqual([one.source, one.attestations[0].by, one.travels.as], [null, "member", "whole"]);
+    assert.deepEqual([one.source, one.attestations[0]?.by, one.travels.as], [null, "member", "whole"]);
     assert.doesNotMatch(JSON.stringify(one), /"ann"/);
   },
+
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  "a passage of a document in which something is covered is quoted as its copy has it, at an address of its own":
+    async (state, env) => {
+      const w = world(state, env);
+      const text = `${MINUTES}\n\nMr. Ruiz, 123 Elm Street, Oakland, CA 94607, spoke against it.`;
+      const { document, bytes } = await capture(w, "https://port.example.gov/minutes", text);
+      const rests = [passageOf(document, 0), passageOf(document, 2)];
+      const draft = await drafted(w, [await finding(w, rests)], [document], { covers: true });
+      const made = await composed(w, draft);
+      const [chained] = made.evidence.facts.chain ?? [];
+      const passages = chained?.legs.flatMap((leg) => ("passages" in leg ? leg.passages : [])) ?? [];
+      assert.equal(passages[0]?.quoted, "Item 7. The Board approved the lease.");
+      assert.match(passages[1]?.quoted ?? "", /^Mr\. Ruiz, .*spoke against it\.$/);
+      assert.doesNotMatch(JSON.stringify(made.evidence.facts), /Elm Street/);
+      const [one] = made.evidence.facts.materials ?? [];
+      assert.deepEqual([one?.travels.as, passages[0]?.capture], ["covered_copy", one?.sha256]);
+      // The original's own fingerprint, by which what is covered could be found by trying, stands nowhere.
+      assert.ok(!JSON.stringify(made.evidence.facts).includes(sha256(bytes)));
+    },
 });

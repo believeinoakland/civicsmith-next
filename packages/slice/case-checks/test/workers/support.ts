@@ -32,12 +32,17 @@ export async function finding(
   await w.settle();
   return question;
 }
-/** A draft over these findings, each supporting unless said to be relied on, whose publisher says to be credited by the team, with its documents looked through. */
+/** A draft over these findings, each supporting unless said to be relied on, whose publisher says to be credited by the team, with its documents looked through:
+ *  what is found of a person in one is said to be nobody's, or, with `covers`, is covered. */
 export async function drafted(
   w: World,
   questions: readonly string[],
   documents: readonly string[],
-  { role = "supporting", who = "ann" }: { readonly role?: "relied_on" | "supporting"; readonly who?: Who } = {},
+  {
+    role = "supporting",
+    covers = false,
+    who = "ann",
+  }: { readonly role?: "relied_on" | "supporting"; readonly covers?: boolean; readonly who?: Who } = {},
 ): Promise<string> {
   const draft = await draftOn(
     w,
@@ -49,7 +54,7 @@ export async function drafted(
   for (const document of documents) {
     await pause();
     const { shown, found } = await w.done(who, homeDetails, { ...on, document });
-    const notPersonal = found.map(({ key }) => key);
+    const notPersonal = covers ? [] : found.map(({ key }) => key);
     await w.done(who, checkHomeDetails, { ...on, document, shown, notPersonal, marked: [] });
   }
   const credit = { level: "team" } as const;

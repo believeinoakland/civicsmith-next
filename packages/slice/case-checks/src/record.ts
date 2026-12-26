@@ -1,5 +1,5 @@
-// The parts of a case drawn from the shared record beside its findings: its documents, its calculations, the conflicts
-// it discloses, its timeline, and what was searched.
+// The parts of a case drawn from the shared record beside its findings and its documents: its calculations, the
+// conflicts it discloses, its timeline, and what was searched.
 //
 // Not written yet: each answers `null`, by which the part is unread and wanted, and no case has a text. What each has
 // to do stands in the package's CLAUDE.md, "Left to write".

@@ -2,16 +2,18 @@
 // can't be read answers `null`, and then no part of the chain is stated.
 
 import { contentAddress } from "@civicsmith/found-passages";
-import type { Id } from "@civicsmith/kernel-grammar";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import type { CitedPassage, LegRests } from "@civicsmith/slice-case-facts";
+import { checkPassage, writeExtractedText } from "@civicsmith/slice-case-judging";
 import { contentNamed } from "@civicsmith/slice-content";
 import type { ImportedFindingRef } from "@civicsmith/slice-import";
 import { type PublicTarget, publicAddressOf } from "@civicsmith/slice-public-read";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
+import { coveredText } from "@civicsmith/slice-renditions";
 import { acceptedStated } from "./accepted.ts";
-import type { Making } from "./making.ts";
+import type { Making, Stated } from "./making.ts";
+import { asJson } from "./values.ts";
 
 type Of<K extends LegTarget["kind"]> = Extract<LegTarget, { readonly kind: K }>;
 /** Where a leg stands: its finding's question, and its place there, from 0. */
@@ -31,6 +33,23 @@ function editionWith(making: Making, target: Of<"published_case">) {
 export const addressOf = (making: Making, target: PublicTarget): string | null =>
   publicAddressOf(making.state.given.publicRead, target);
 
+/** A passage in the words that travel. Of a copy in which something is covered they are the copy's: the record's own
+ *  where they stand there still, else those of the part cited, with what is covered marked. Of a part that the copy's
+ *  text leaves out nothing may be quoted, since what is covered may stand in it. */
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+function asCarried(making: Making, { material, travels }: Stated, passage: CitedPassage): CitedPassage | null {
+  if (travels.as !== "covered_copy") return passage;
+  const text = coveredText(making.state.given.renditions, making.ctx, material, travels.copy.digest);
+  if (!text.ok) return null;
+  const { units } = text.value;
+  const stands = (one: CitedPassage) => checkPassage(one, writeExtractedText(units)).ok;
+  if (stands(passage)) return passage;
+  const place = canonicalJson(asJson(passage.extent));
+  const unit = units.find(({ extent }) => canonicalJson(asJson(extent)) === place);
+  const covered = unit === undefined ? null : { ...passage, quoted: unit.text };
+  return covered !== null && stands(covered) ? covered : null;
+}
+
 const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, at: At) => Rests | Promise<Rests> } = {
   // canon:gmhdxy — Everything a conclusion rests on must be presentable
   content: (making, target) => {
@@ -39,20 +58,19 @@ const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, 
     if (material === null || piece == null || piece.text.words === null) return null;
     const cited = making.cited.get(target.document) ?? new Map();
     making.cited.set(target.document, cited.set(target.address, { address: target.address, place: piece.place }));
-    // Of a copy that covers something the words are the copy's, which `passages.ts` is to read; until then such a leg
-    // can't be stated.
-    if (material.travels.as === "covered_copy") return null;
     // Neither the leg's address nor the passage's is the record's own where the fingerprint is sealed.
     const address = material.sealed
       ? contentAddress(material.stated, piece.place, piece.chain, sha256)
       : target.address;
-    const passage: CitedPassage = {
+    const asRecorded: CitedPassage = {
       capture: material.stated,
       extent: piece.place,
       chain: piece.chain,
       quoted: piece.text.words,
       address,
     };
+    const passage = piece.place.kind === "document" ? asRecorded : asCarried(making, material, asRecorded);
+    if (passage === null) return null;
     return {
       target: { ...target, address },
       version: piece.capture === material.own ? { capture: material.stated } : "undetermined",
@@ -72,7 +90,7 @@ const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, 
     const accepted = await acceptedStated(making, target as ImportedFindingRef, at);
     return accepted === null ? null : { target, accepted };
   },
-  // The three that follow wait for `rests.ts`: until it is written a case that rests on one can't be stated.
+  // The three that follow aren't written yet: until they are, a case that rests on one can't be stated.
   standard: () => null,
   occurrence: () => null,
   derived_connection: () => null,
