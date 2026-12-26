@@ -171,12 +171,15 @@ class Reading {
       evidence([
         ...says,
         ...saidByOf(mine.value).map((one) => this.labelOf(one)),
-        ...[held, receipt?.held].flatMap((one) => this.holding(one ?? null)),
+        ...this.holding(held, all.ok ? all.value.held : null),
+        ...this.holding(receipt?.held ?? null, all.ok ? (all.value.receipt?.held ?? null) : null),
       ]),
     ];
   }
-  private holding(held: EntryShown["held"]): readonly string[] {
+  private holding(held: EntryShown["held"], whole: EntryShown["held"]): readonly string[] {
     if (held === null || "account" in held) return [];
+    const document = whole !== null && "document" in whole ? whole.document : null;
+    if (document !== null && this.eyes.gone(document)) return [];
     if (held.document === null || !this.eyes.sees(held.document)) {
       this.eyes.withheld = true;
       return [];

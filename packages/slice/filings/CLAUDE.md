@@ -46,7 +46,7 @@ The rules a change must keep stand at the head of `contract.ts`, each under its 
 
 1. Nothing is refused for its wording or its grade. What refuses an approval is what `ApproveRefused` names, judged by the one function behind `beforeApproving` and `approveText`.
 2. The sentences are checked by `slice/case-judging`'s `checkSentences`, and by no second check.
-3. What a text and a packet must say alike is made once, by the four functions for `slice/counsel-packets`. None answers a shorter list without `withheld`, but for what was removed that the call could see until then, which is kept from nobody; none asks who may see a packet, or keeps anything.
+3. What a text and a packet must say alike is made once, by the four functions for `slice/counsel-packets`. None answers a shorter list without `withheld`, but for a document removed that the call could see until then, which is kept from nobody; none asks who may see a packet, or keeps anything.
 
 Export classes: texts, approvals, templates, reviews and signatories are exported, each of a project marked with it; proposals, the positions of the feed and the secret behind `TextSeen`, never.
 

@@ -5,7 +5,7 @@ Bob's answer to `qnje2dew5`, "option 2" (item 899; `xr88q9`, `0c0fxw`), on top o
 ## Met
 
 - `slice/filings`: the blank for what was done (`act`) is filled with the passages of documents that show the act, where everybody who reads the letter may see them, with the document as its source; and once the document is expunged, that blank and each approved file with it are emptied in every version of every letter, approved or sent, by the same member's act and on its ground (`filings-expunged`, by `whenExpunged` of `kernel/passages`).
-- `slice/filings`: a document that was expunged is withheld from nobody who could see it until then (`thingsSeen` of `slice/project-stances`). Before, its exhibit counted as withheld from everybody, so nobody could approve any letter on a determination that names it, and each was told that somebody else could.
+- `slice/filings`: a document that was expunged is withheld from nobody who could see it until then (`thingsSeen` of `slice/project-stances`). Before, its exhibit counted as withheld from everybody, so nobody could approve any letter on a determination that names it, or on a letter that the document holds, and each was told that somebody else could.
 
 ## Decided
 

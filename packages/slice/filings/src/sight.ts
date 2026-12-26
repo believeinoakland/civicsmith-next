@@ -1,5 +1,6 @@
 // Who sees a text and who may act on it (the contract's head), what a call is shown of what a member wrote, and what
 // every reader of a text may see. A text is seen as its action is, which `slice/action` alone judges.
+import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
@@ -60,15 +61,17 @@ export class Eyes {
     this.withheld = true;
     return true;
   }
-  /** Whether the call may see a thing the record holds; said to be withheld where it may not. One that was removed, and
-   *  that the call could see until then, is kept from nobody: it is only there no more (`gone`). */
+  /** Whether the call may see a thing the record holds; said to be withheld where it may not. A document that was removed,
+   *  and that the call could see until then, is kept from nobody: it is only there no more (`gone`). */
   sees(thing: Id<string>): boolean {
     if (heldAndVisible(this.state.given.record, this.ctx, thing).ok) return !this.tells(thing);
     if (!this.gone(thing)) this.withheld = true;
     return false;
   }
-  /** Whether a thing was removed that the call could see until then, and may be told so. */
+  /** Whether a document was removed that the call could see until then, and may be told so. Of anything else a text rests
+   *  on, what it would have to say can't be told once that is gone, so it counts as withheld. */
   gone(thing: Id<string>): boolean {
+    if (!parseId(INFORMATION_ID, thing).ok) return false;
     return thingsSeen(this.state.given.stances, this.ctx, [thing])[0] === "gone" && !this.tells(thing);
   }
   /** What an act gave in a slot, as this call is shown it, or `null` where it gave nothing there. */

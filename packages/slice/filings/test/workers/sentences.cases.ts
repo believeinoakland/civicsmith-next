@@ -1,6 +1,7 @@
 // The sentences of a text: what a member may say of one, what each cites and what of that is withheld, how it stands to
 // the record, why it is pointed out, how that is resolved, and what is proposed.
 import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { expungeFromAction } from "@civicsmith/slice-action-dates";
 import { entryOf } from "@civicsmith/slice-action-keeping";
 import type { FindingAsked } from "@civicsmith/slice-determinations";
@@ -201,6 +202,10 @@ export const Cases = casesObject({
       const ground = { ground: "unlawful_to_hold" } as const;
       await w.done("ann", expungeFromAction, { what, ground, reason: "It names a child." });
       assert.deepEqual((await read()).slice(0, 2), [[], ["sentence_fact_not_cited"]]);
+      // A document that was expunged bears out nothing, and is withheld from nobody who could see it.
+      await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+      await w.settle();
+      assert.deepEqual((await read())[0], ["sentence_fact_not_cited"]);
     },
 
   // canon:343836 — A write over a stale base is never silently applied
