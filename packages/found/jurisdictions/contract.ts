@@ -533,10 +533,11 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
  *  pattern writes them. To a word of counting `#` and `%` are words too.
  *
- *  Four more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
+ *  Five more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
  *  number right before it, "APN" or "parcel no." (`parcel_words`); what says that a telephone number stands right after
  *  it or, in parentheses, right before, "tel", "mobile", "call", or "reach her at", its other words among it
- *  (`phone_words`); what says so right after digits with no parentheses, "612 345 678 mobile" (`phone_after_words`); and
+ *  (`phone_words`); what says so right after digits with no parentheses, "612 345 678 mobile" (`phone_after_words`);
+ *  what says so by a colon after it or by its brackets, "home: 612 345 678", "612 345 678 (h)" (`phone_side_words`); and
  *  what names a number of another kind right before it, as a case's, an account's or a permit's
  *  (`reference_words`), "case no." or "permit number". */
 // canon:r36beb — "Find in this", and browse
@@ -757,7 +758,7 @@ export type ContactFinder = {
  * 12/26/2026, or any of an amount right after "$" or of a second that a dash joins to it ("$12.50-15.75").
  *
  * A number is found in four ways, and in doubt it is one: by the "+" and code of its country; as a North American one,
- * of seven digits or ten; by a word; and by the way other countries group theirs.
+ * of seven digits or ten; by a word or a slighter sign; and by the way other countries group theirs.
  *
  * By a word: where one of the language's words for a telephone (`phone_words`) stands right before digits, with only
  * blanks, a note in parentheses and signs such as ":" between, or in parentheses right after them, as in "91 123 45 67
@@ -765,15 +766,25 @@ export type ContactFinder = {
  * points, slashes or parentheses; and so is each of 7 digits or more that follows in one list on that line, or after
  * "/", a blank or a line's end. Where such unlike numbers have only blanks between, where one ends is a guess. Where a
  * parcel's word is the nearer before them, they are the parcel's. None is a whole date or a range of dates, a time, or
- * an amount with commas. Such a word is also one letter of a contact line, T, M, C, H, W, P or F, with a colon, a point
- * or a blank after it and 7 digits or more, "M 612 345 678"; but with no colon it is none right after "-", an initial
- * ("P.C."), a figure of one to four digits, or what a letter names one of ("Lot C", "Section C"), nor where years, a
- * section's decimals ("7920.545"), a range of sections or pages, or a court's docket ("22-01234") follow. And it is
- * "no." or "number" before 7 digits or more, where a line, a comma, a colon, a parenthesis or a word such as "her" or
- * "new" stands before it: "Pat Lee, no. 612 345 678". Right after 7 digits or more, on their line, with a blank or one
- * sign between, a word of `phone_after_words` makes them a number, "612 345 678 mobile", unless digits follow it, which
- * it then speaks for, or the digits are two years or named as another kind's. A number ends at a sentence's point, at a
- * line's end after nine digits run together, and before a date, a time, a street or a North American number.
+ * an amount with commas. A number ends at a sentence's point, at a line's end after nine digits run together, and
+ * before a date, a time, a street or a North American number.
+ *
+ * By a slighter sign, 7 digits or more beside it are a number: a letter of a contact line, T, M, C, H, W, P or F, as a
+ * capital with a point or a blank after it, "M 612 345 678"; that letter, large or small, or a word of
+ * `phone_side_words`, with a colon before the digits or in brackets on either side of them, "home: 612 345 678", "(m)
+ * 612 345 678", "612 345 678 (work)", and so any other word for a telephone in brackets; and a word of
+ * `phone_after_words` right after them on their line, with a blank or one sign between, "612 345 678 mobile", unless
+ * digits follow that word, which it then speaks for. A capital with no colon is none right after "-", an initial
+ * ("P.C."), a figure of one to four digits, or what a letter names one of ("Lot C", "Section C"). Whatever the sign,
+ * but for a letter with a colon, which takes digits of any shape, these are none by theirs: a postal code with four
+ * digits more, "94612-2034", before a word in brackets too; years and spans of them; two clock hours that a dash joins,
+ * "0900-1700"; a range of two fives, or of two fours that begin with 1 or 2; a court's docket, "22-01234"; a figure
+ * with one decimal point; and a section of a code, "17.128.110". But for these, what is no telephone's can't be told
+ * from one and is marked: a name's initial and a sum or an employee's number after it, "Lee, Pat M. 1234567"; a row
+ * such as "F 100 200 300"; "W 1 234 567"; "1 234 567 fax". And "no." or "number" is a sign before 7 digits or more
+ * where a line, a comma, a colon, a parenthesis or a word such as "her" or "new" stands before it, "Pat Lee, no. 612
+ * 345 678", but where a docket's number or a year begins them; so an identifier that nothing right before it names is
+ * marked, "Smith v. Jones, No. 21-1234567".
  *
  * By its shape alone: 9 to 12 digits that begin with 0, run together, or in groups of two or more, as "06 12 34 56 78",
  * "020 7946 0958", "(0)20 7946 0958", "030 1234 567", "0171/1234567", "(0)6 12 34 56 78", "06·12·34·56·78", "0 30 / 12
@@ -795,9 +806,13 @@ export type ContactFinder = {
  * "55-1234-5678" and "11 91234-5678"; the second of "(11) 91234-5678 / 91234-5679"; any other run together that is no
  * North American number; any of eight digits or fewer that isn't grouped 3-4; a 0 that a blank parts from the rest, but
  * as above ("0 6 12 34 56 78", "0 171 1234567"); groups parted by a sign not named here, "06_12_34_56_78"; digits right
- * after a letter, "M0612345678"; and those named above as none. Nor are these words for a telephone: one after the
- * digits that isn't in `phone_after_words`, "612 345 678 home"; a letter after them; "no." or "number" after any other
- * word, "Pat Lee no. 612 345 678"; or one with more between than the language's words allow.
+ * after a letter, "M0612345678"; and those named above as none. Nor are these signs of one: "home", "work", "office",
+ * "direct" and "mob" with neither a colon nor brackets, "work 612 345 678", "612 345 678 home", "mob. 612 345 678";
+ * "telephone" and "cellular" right after the digits with no brackets, "612 345 678 telephone", for a budget's line and
+ * a code's title begin so; a small letter before them, "m 612 345 678", and any letter after them, with neither; a
+ * slighter sign beside digits of a shape named above, "M 6123.4567", "T 2123-2245" and "98765-43210 mobile" among them;
+ * "no." or "number" after any other word, "Pat Lee no. 612 345 678"; or one with more between than the language's words
+ * allow.
  *
  * Ten digits with no 0 before them, no country code and no word that can't be a North American number are none,
  * where nothing more is joined to them: those run together or with the area code in parentheses whose area code

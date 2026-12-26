@@ -287,6 +287,7 @@ export const languageWordKinds = Object.freeze([
   "parcel_words",
   "phone_words",
   "phone_after_words",
+  "phone_side_words",
   "reference_words",
 ] as const);
 // What a value is for the kinds that carry one: a month's number (1 to 12), a weekday's (1, Monday, to 7), a number

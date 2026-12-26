@@ -6,7 +6,6 @@
 
 ## Owed by others
 
-- `app/plane`, in the landing of the registers family: `listed` of `startRegisterList` is `(view) => ({ registers: [], ...publicRegisters(view) })`, limits and words both; on `main` it stands in `startRegisters`, with the limits alone, and goes from there (`w9-registers-contracts.md`). `RegisterFileWord` fits `RegisterWord` of `slice/register-list`, and `RegisterUseLimit` fits its `ListedLimit`, as they stand. The case "a register that a member names at the federal commission's site…" of `test/workers/program.cases.ts` stays, and asks the op that then names a register.
 - `slice/register-list`, in the landing: the words are in small letters. Besides those its page lists, "partial" and "amended" are given; "provisional" is `preliminary` and "revised" is `amended`.
 
 ## Owes
