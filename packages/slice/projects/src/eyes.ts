@@ -34,6 +34,10 @@ export class Eyes {
     this.project = gate.project;
     this.gate = gate;
   }
+  /** The same reader, for another answer: nothing left out of it yet. */
+  anew(): Eyes {
+    return new Eyes(this.state, this.ctx, this.gate);
+  }
   #tells(what: string): boolean {
     return this.gate.reads === "opened" && tellsOfSource(this.state.given.stances, this.project, what, []);
   }
@@ -57,6 +61,11 @@ export class Eyes {
     if (kept.includes("withheld")) this.left.withheld = true;
     if (kept.includes("source")) this.left.sourceWithheld = true;
     return kept.length === 0;
+  }
+  /** Whether what was read in the reader's own call may be told them. Nothing in it is hidden from them, so this asks
+   *  only whether it would tell one whom a published case let in of a source. */
+  tells(read: readonly Id<string>[]): boolean {
+    return this.gate.reads !== "opened" || this.shows(read);
   }
   /** Words a member wrote, as the reader is given them (rule: words that are gone, of `slice/project-stances`). */
   written(act: ActId, { words, drafted }: Text): Written {

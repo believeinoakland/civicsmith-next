@@ -51,6 +51,7 @@
 // of `slice/project-journal`. Each goes once no package takes it from here, and whoever is written now takes it from
 // its own package.
 
+import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { PurposeWordsReader } from "@civicsmith/intake-interpretation";
 import type {
@@ -154,18 +155,28 @@ import type { ProjectConcernsReader } from "@civicsmith/substrate-organisations"
 import {
   caseReadiness as caseReadinessImpl,
   closeProject as closeProjectImpl,
+  draftReport as draftReportImpl,
+  gapsOf as gapsOfImpl,
+  instancesOf as instancesOfImpl,
   objectiveHistory as objectiveHistoryImpl,
   PROJECT_WORK_ID as PROJECT_WORK_IDImpl,
   PROJECTS_PACKAGE as PROJECTS_PACKAGEImpl,
   PROJECTS_TYPES as PROJECTS_TYPESImpl,
+  progressOf as progressOfImpl,
   projectLife as projectLifeImpl,
   projectStage as projectStageImpl,
   reopenProject as reopenProjectImpl,
   setCondition as setConditionImpl,
   stateObjective as stateObjectiveImpl,
+  watchWork as watchWorkImpl,
 } from "./src/declare.ts";
 import { OBJECTIVE_MAX as OBJECTIVE_MAXImpl } from "./src/objective.ts";
-import { registerEvaluations as registerEvaluationsImpl, startProjects as startProjectsImpl } from "./src/start.ts";
+import { INSTANCES_MAX as INSTANCES_MAXImpl } from "./src/sources.ts";
+import {
+  registerEvaluations as registerEvaluationsImpl,
+  registerNoneExists as registerNoneExistsImpl,
+  startProjects as startProjectsImpl,
+} from "./src/start.ts";
 
 export type { InterviewQuestion } from "@civicsmith/slice-project-journal";
 export type {
@@ -239,6 +250,7 @@ export type ProjectsStart = {
   readonly publicRead: PublicRead;
   readonly operating: Operating;
   readonly acts: StandingActs;
+  readonly capturing: Capturing;
   readonly entities: Entities;
   readonly calendar: Calendar;
   readonly money: Money;
@@ -777,7 +789,7 @@ export type Progress = {
   readonly at: Instant;
 };
 /** The most instances one need reads. Past it the need is undetermined, `cut_short`. */
-export declare const INSTANCES_MAX: 1000;
+export const INSTANCES_MAX: 1000 = INSTANCES_MAXImpl;
 /** Takes a project, and answers how far the record has come, worked out now and kept nowhere. No member's word, no
  *  count of work done and no conclusion enters it. What is held is read under the caller's own sight, so where a
  *  document is limited to other projects two members may read different counts, and neither is told of it: `withheld`
@@ -788,7 +800,8 @@ export declare const INSTANCES_MAX: 1000;
 // canon:f4mp44 — An objective with no condition shows that its progress cannot be computed, never that it is met
 // canon:sjvtj7 — Showing that a rule was followed meets the objective as fully as showing it was broken
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export declare const progressOf: Op<{ readonly project: string }, Progress, ArgumentsMalformed | NotForYou, "look">;
+export const progressOf: Op<{ readonly project: string }, Progress, ArgumentsMalformed | NotForYou, "look"> =
+  progressOfImpl;
 /** The condition has no need of that name, or it is no flow's. */
 export type NeedUnknown = "need_unknown";
 /** One instance of a flow as a need reads it: whose; whether it meets it, falls short, or cannot be told; the stages it
@@ -816,7 +829,7 @@ export type InstanceRead = {
 /** Takes a project, a need of its condition on a flow, a state or `null` for any, a position (or `null`) and a limit,
  *  and answers the instances it reads, those short first. */
 // canon:wz8wnr — Set the objective's success condition and read progress and gaps
-export declare const instancesOf: Op<
+export const instancesOf: Op<
   {
     readonly project: string;
     readonly need: string;
@@ -827,7 +840,7 @@ export declare const instancesOf: Op<
   ProjectsPage<InstanceRead>,
   ArgumentsMalformed | NotForYou | NeedUnknown | PositionMalformed,
   "look"
->;
+> = instancesOfImpl;
 
 /** The name of a gap: the same while the same thing is missing, whoever asks and whatever need asks for it. */
 export type GapKey = Branded<string, "GapKey">;
@@ -866,7 +879,7 @@ export type Gap = { readonly gap: GapKey; readonly need: NeedKey } & (
 // canon:erj0js — Gap
 // canon:gxsbf8 — An objective states what would satisfy it in the record's own vocabulary
 // canon:t2phg0 — From aspiration to finding
-export declare const gapsOf: Op<
+export const gapsOf: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   {
     readonly progress: ProgressState;
@@ -875,7 +888,7 @@ export declare const gapsOf: Op<
   },
   ArgumentsMalformed | NotForYou | PositionMalformed,
   "look"
->;
+> = gapsOfImpl;
 
 /** Answers the records requests, of those the call may see, that were answered that no record exists for a stage of an
  *  entity's flow, the first answered first; or `null` where they cannot be read. */
@@ -886,7 +899,8 @@ export type NoneExistsReader = (
 ) => readonly { readonly request: Id<string>; readonly at: Instant }[] | null;
 /** Takes the handle and the reader `slice/action` offers, and registers it; there is one. Until it is, a stage is met by
  *  what is placed in it alone. */
-export declare const registerNoneExists: (projects: Projects, reader: NoneExistsReader) => Outcome<true, SlotFilled>;
+export const registerNoneExists: (projects: Projects, reader: NoneExistsReader) => Outcome<true, SlotFilled> =
+  registerNoneExistsImpl;
 
 // ---- the draft of a report ----
 
@@ -923,7 +937,7 @@ export type ReportLine = {
 // canon:e2q1k0 — Status report
 // canon:8c4vng — A status report is never published, carries no figures about individual members, and is never required on a schedule
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
-export declare const draftReport: Op<
+export const draftReport: Op<
   {
     readonly project: string;
     readonly question: string | null;
@@ -933,7 +947,7 @@ export declare const draftReport: Op<
   { readonly since: Instant | null; readonly progress: ProgressState; readonly lines: ProjectsPage<ReportLine> },
   ArgumentsMalformed | NotForYou | QuestionUnknown | NotDrawnOn | PositionMalformed,
   "look"
->;
+> = draftReportImpl;
 
 // ---- watching, and when the work goes quiet ----
 
@@ -973,12 +987,12 @@ export type WatchUnchanged = "watch_unchanged";
 // canon:wqpag1 — With the condition unmet and nothing left to try, the members choose to watch, close or revise
 // canon:0k5j2t — Only a member asks that a document be monitored, or no longer monitored
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export declare const watchWork: Op<
+export const watchWork: Op<
   { readonly project: string; readonly watched: boolean; readonly reason: string },
   { readonly watched: Watched | null },
   ActRefused | ProjectClosed | ObjectiveMissing | ConditionMissing | WatchUnchanged | TextMalformed,
   "authored"
->;
+> = watchWorkImpl;
 /** The project is closed, and closing it ended the watching of its work. */
 export type ProjectClosed = "project_closed";
 /** The project has no condition, so its objective names no source. */

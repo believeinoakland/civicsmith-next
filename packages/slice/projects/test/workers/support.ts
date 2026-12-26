@@ -1,7 +1,12 @@
 // What the cases do again and again.
-import type { JsonValue } from "@civicsmith/kernel-grammar";
-import { declareProgression } from "@civicsmith/substrate-calendar";
+import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
+import { drawOn } from "@civicsmith/slice-project-stances";
+import { planStep, type StepId, type StepPlaceAsked } from "@civicsmith/slice-steps";
+import { declareProgression, placeInStage } from "@civicsmith/substrate-calendar";
+import { recordFact } from "@civicsmith/substrate-money";
 import { type ArgsOf, TIPS, type Who, type World } from "@civicsmith/world";
+import { paragraph } from "@civicsmith/world/slice-content";
+import { opened } from "@civicsmith/world/slice-inquiry";
 import * as C from "../../contract.ts";
 
 export const bare = (words: string) => ({ words, drafted: null });
@@ -70,3 +75,37 @@ export const purchase = (w: World) =>
     basis: null,
     revises: null,
   });
+/** Has a member place something in a stage of a purchase. */
+export const placed = (w: World, of: string, stage: string, item: string, who: Who = "ann") =>
+  w.done(who, placeInStage, { progression: "purchase", entity: of, stage, item, reason: "It is that." });
+/** A payment of the entity's, as one paragraph of a document states it. */
+export const paid = async (w: World, of: string, document: string, figure: string, day: string) =>
+  (
+    await w.done("ann", recordFact, {
+      figure,
+      kind: "payment",
+      phase: "actual",
+      stage: "paid",
+      adjusts: null,
+      standing: null,
+      basis: "cash",
+      period: { period: { value: day, precision: "day", zone: "America/Los_Angeles" }, fiscal: null },
+      debtPart: null,
+      payer: { stated: false },
+      payee: { stated: false },
+      balanceClass: null,
+      buys: null,
+      concerns: [of],
+      source: { passage: { document, extent: paragraph(0) } },
+      method: "typed",
+      inquiry: null,
+    } as never)
+  ).fact;
+/** A question that a project draws on; one opened in `hidden` is seen by that project's members alone. */
+export async function drawn(w: World, words: string, hidden: Id<string> | null = null, project = TIPS) {
+  const question = await opened(w, words, { project: hidden });
+  await w.done("ann", drawOn, { project, question });
+  return question;
+}
+export const planned = async (w: World, work: string, place: StepPlaceAsked, start = false): Promise<StepId> =>
+  (await w.done("ann", planStep, { work, place, project: TIPS, day: null, apart: [], start })).step.step;

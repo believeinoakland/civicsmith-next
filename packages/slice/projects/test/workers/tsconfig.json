@@ -217,6 +217,12 @@
     },
     {
       "path": "../../../../slice/sweeps"
+    },
+    {
+      "path": "../../../../slice/aspirations"
+    },
+    {
+      "path": "../../../../substrate/money-sums"
     }
   ]
 }

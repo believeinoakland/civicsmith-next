@@ -19,7 +19,20 @@ import { type BundleType, declareBundleType, type StateName } from "@civicsmith/
 import { type PackageDeclaration, type ProjectScope, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { type Check, either, fields, list, must, number, oneOf, orNull, parser, text, wording } from "./values.ts";
+import {
+  type Check,
+  either,
+  fields,
+  list,
+  must,
+  number,
+  oneOf,
+  orNull,
+  parser,
+  text,
+  wording,
+  yesNo,
+} from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-projects");
@@ -41,7 +54,8 @@ export const PROJECTS_PACKAGE: PackageDeclaration<ProjectScope> = Object.freeze(
       .concat(["slice-project-stances", "slice-project-journal", "slice-inquiry", "slice-question-reading"])
       .concat(["slice-steps", "slice-understanding", "slice-aspirations", "slice-case-drafts", "slice-publication"])
       .concat(["slice-public-read", "slice-operations", "slice-standing-acts"])
-      .concat(["substrate-entities", "substrate-calendar", "substrate-money"])
+      .concat(["substrate-entities", "substrate-calendar", "substrate-money", "substrate-money-sums"])
+      .concat(["intake-capture"])
       .map(nameOf),
   ),
 }) as PackageDeclaration<ProjectScope>;
@@ -157,6 +171,16 @@ export const PARSE = {
     was: orNull(text),
   }),
   objectiveHistory: parser<ArgsOf<typeof C.objectiveHistory>>({ project: text, ...PAGE }),
+  progressOf: parser<ArgsOf<typeof C.progressOf>>({ project: text }),
+  instancesOf: parser<ArgsOf<typeof C.instancesOf>>({
+    project: text,
+    need: text,
+    state: orNull(oneOf("meets", "short", "undetermined")),
+    ...PAGE,
+  }),
+  gapsOf: parser<ArgsOf<typeof C.gapsOf>>({ project: text, ...PAGE }),
+  draftReport: parser<ArgsOf<typeof C.draftReport>>({ project: text, question: orNull(text), ...PAGE }),
+  watchWork: parser<ArgsOf<typeof C.watchWork>>({ project: text, watched: yesNo, reason: text }),
 };
 
 const said = shapes.text;
@@ -186,3 +210,33 @@ export const objectiveHistory: typeof C.objectiveHistory = look("objective_histo
   purpose: "Lists every objective and condition a project had, with who wrote each, when and why, newest first.",
   args: shapes.record("Whose objective.", { ...PROJECT, ...PAGED }),
 });
+export const progressOf: typeof C.progressOf = look("progress_of", PARSE.progressOf, {
+  purpose:
+    "Tells how far the record has come toward a project's condition, need by need, worked out from the record now.",
+  args: shapes.record("Which project.", PROJECT),
+});
+export const instancesOf: typeof C.instancesOf = look("instances_of", PARSE.instancesOf, {
+  purpose: "Lists the instances of a flow that one need of a project's condition reads, those that fall short first.",
+  args: shapes.record("Which need, and which of its instances.", {
+    ...PROJECT,
+    need: said("The need's key, as the project's progress gives it."),
+    state: shapes.orNull(
+      shapes.word("Only instances that stand so, or null for any.", ["meets", "short", "undetermined"]),
+    ),
+    ...PAGED,
+  }),
+});
+export const gapsOf: typeof C.gapsOf = look("gaps_of", PARSE.gapsOf, {
+  purpose: "Lists what a project's condition needs that the record doesn't hold yet: the work list.",
+  args: shapes.record("Whose gaps.", { ...PROJECT, ...PAGED }),
+});
+export const draftReport: typeof C.draftReport = look("draft_report", PARSE.draftReport, {
+  purpose:
+    "Drafts a status report from the record: what was done, found, waits and is missing since the last one kept for the same.",
+  args: shapes.record("What the report is on.", {
+    ...PROJECT,
+    question: shapes.orNull(said("The id of a question the project draws on, or null for all its work.")),
+    ...PAGED,
+  }),
+});
+export const watchWork: typeof C.watchWork = act("watch_work", PARSE.watchWork, "reversible");

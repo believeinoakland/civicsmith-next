@@ -8212,6 +8212,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
+      '@civicsmith/substrate-money-sums':
+        specifier: workspace:*
+        version: link:../../substrate/money-sums
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../substrate/organisations

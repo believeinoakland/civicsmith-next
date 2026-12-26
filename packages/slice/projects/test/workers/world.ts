@@ -1,5 +1,7 @@
 // The world of this package's tests: what it rests on, started by the shared starters, and itself over it. Authority is
 // stood in for, as `tools/world` does, with the two acts by which it closes and opens a project.
+
+import type { View } from "@civicsmith/found-jurisdictions";
 import {
   AUTHORITY_PACKAGE,
   deactivateProject,
@@ -9,6 +11,9 @@ import {
 } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, provideOp } from "@civicsmith/kernel-ops";
+import { openProjector } from "@civicsmith/kernel-record";
+import type { PackageDeclaration } from "@civicsmith/kernel-store";
+import { ASPIRATIONS_PACKAGE, startAspirations } from "@civicsmith/slice-aspirations";
 import {
   CASE_DRAFTS_PACKAGE,
   type CopyKeeper,
@@ -16,20 +21,40 @@ import {
   registerCopyKeeper,
   startCaseDrafts,
 } from "@civicsmith/slice-case-drafts";
+import { FIND_PACKAGE, startFind } from "@civicsmith/slice-find";
+import {
+  PROJECT_JOURNAL_ITEMS,
+  PROJECT_JOURNAL_PACKAGE,
+  PROJECT_JOURNAL_TYPES,
+  startProjectJournal,
+} from "@civicsmith/slice-project-journal";
+import {
+  HYPOTHESIS_WORK,
+  startUnderstanding,
+  UNDERSTANDING_ITEMS,
+  UNDERSTANDING_PACKAGE,
+} from "@civicsmith/slice-understanding";
+import { MONEY_SUMS_PACKAGE, startMoneySums } from "@civicsmith/substrate-money-sums";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { actor, at, world as begin, type Given, starter, value, type World } from "@civicsmith/world";
-import { interpretingOf, textKeepingOf } from "@civicsmith/world/intake-acquisition";
-import { captureFamilyOf } from "@civicsmith/world/intake-capture";
+import { actor, at, world as begin, type Given, START, starter, value, type World } from "@civicsmith/world";
+import { acquiringOf, interpretingOf, textKeepingOf } from "@civicsmith/world/intake-acquisition";
+import { captureFamilyOf, capturingOf, reviewingOf, withholdingOf } from "@civicsmith/world/intake-capture";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
+import { dimensionOf, everyDimension } from "@civicsmith/world/kernel-dimension";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { biasOf } from "@civicsmith/world/slice-bias";
-import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
+import { contentsOf } from "@civicsmith/world/slice-content";
+import { inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
+import { interestChecksOf } from "@civicsmith/world/substrate-interest-checks";
 import { moneyOf } from "@civicsmith/world/substrate-money";
+import { obligationsOf } from "@civicsmith/world/substrate-obligations";
+import { timeOf } from "@civicsmith/world/substrate-time";
+import { traverseOf } from "@civicsmith/world/substrate-traverse";
 import { joiningOf, leaveLife, stancesOf } from "@civicsmith/world-stances";
 import { stepsOf } from "@civicsmith/world-stances/reevaluating";
 import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
@@ -124,11 +149,121 @@ const draftsOf = starter("slice-case-drafts", (w) => {
   return drafts;
 });
 
+/** What each package started here by hand is given alike: its own holds, authority's readers and the rest. */
+const given = (w: World, declaration: PackageDeclaration) => {
+  const { store, ops, scheduler } = w.holds(declaration);
+  return {
+    ...w.authority,
+    fence: w.authority.fence as never,
+    ...{ store: store as never, ops, scheduler },
+    jurisdiction: w.jurisdiction,
+    demandKinds: w.demandKinds,
+    clock: w.clock,
+    randomness: w.randomness,
+    whole: w.whole,
+  };
+};
+const sumsOf = starter("substrate-money-sums", (w) =>
+  value(
+    startMoneySums({
+      ...given(w, MONEY_SUMS_PACKAGE),
+      record: w.holds(MONEY_SUMS_PACKAGE).record(),
+      money: moneyOf(w),
+      entities: entitiesOf(w),
+      time: timeOf(w),
+      traverse: traverseOf(w),
+      fiscalYear: () => null,
+    }),
+  ),
+);
+/** `slice/understanding`, for what was adopted and the notes that are shared: no pattern is noticed here. */
+const understandingOf = starter("slice-understanding", (w) => {
+  const own = w.holds(UNDERSTANDING_PACKAGE);
+  return value(
+    startUnderstanding({
+      ...given(w, UNDERSTANDING_PACKAGE),
+      record: own.record(),
+      work: own.work([HYPOTHESIS_WORK]),
+      items: own.items(UNDERSTANDING_ITEMS),
+      dimension: dimensionOf(w, UNDERSTANDING_PACKAGE),
+      opener: openerOf(w, UNDERSTANDING_PACKAGE.name),
+      inquiries: inquiriesOf(w),
+      reading: questionReadingOf(w),
+      steps: stepsOf(w),
+      contents: contentsOf(w),
+      withholding: withholdingOf(w),
+      entities: entitiesOf(w),
+      money: moneyOf(w),
+      moneySums: sumsOf(w),
+      checks: interestChecksOf(w),
+      patterns: null as never,
+      obligations: obligationsOf(w),
+      stands: () => () => null,
+    }),
+  );
+});
+const aspiringOf = starter("slice-aspirations", (w) =>
+  value(
+    startAspirations({
+      ...given(w, ASPIRATIONS_PACKAGE),
+      record: w.holds(ASPIRATIONS_PACKAGE).record(),
+      custody: () => ({ administrators: [actor("ann")], founder: null }),
+      understanding: understandingOf(w),
+      inquiries: inquiriesOf(w),
+      entities: entitiesOf(w),
+      calendar: calendarOf(w),
+    }),
+  ),
+);
+/** `slice/find`, by hand, since `tools/world` stands in for its index. */
+export const findingOf = starter("slice-find", (w) => {
+  const scopes = ["corpus", "meaning", "project"] as const;
+  return value(
+    startFind({
+      ...given(w, FIND_PACKAGE),
+      record: w.holds(FIND_PACKAGE).record(),
+      projector: value(openProjector(w.recordKernel, FIND_PACKAGE.name, scopes)),
+      scopes,
+      dimensions: everyDimension(w),
+      capturing: capturingOf(w),
+      reviewing: reviewingOf(w),
+      withholding: withholdingOf(w),
+      provenance: provenanceOf(w),
+      text: textKeepingOf(w),
+      interpreting: interpretingOf(w),
+      acquiring: acquiringOf(w),
+      contents: contentsOf(w),
+      entities: entitiesOf(w),
+      view: (): View => w.jurisdiction().view,
+    }),
+  );
+});
+export const journalOf = starter("slice-project-journal", (w) => {
+  const own = w.holds(PROJECT_JOURNAL_PACKAGE);
+  return value(
+    startProjectJournal({
+      ...given(w, PROJECT_JOURNAL_PACKAGE),
+      record: own.record(PROJECT_JOURNAL_TYPES),
+      items: own.items(PROJECT_JOURNAL_ITEMS),
+      stances: stancesOf(w),
+      inquiries: inquiriesOf(w),
+      steps: stepsOf(w),
+      understanding: understandingOf(w),
+      contents: contentsOf(w),
+      finding: findingOf(w),
+      entities: entitiesOf(w),
+      acts: operatingOf(w).acts,
+      joinedSince: (project, member) => (w.authority.joined(project, member) ? at(START) : null),
+    }),
+  );
+});
+
 export const projectsOf = starter("slice-projects", (w) => {
   leaveLife(w);
   const own = w.holds(PROJECTS_PACKAGE);
   const { authority } = w;
   const { acts, operating } = operatingOf(w);
+  const journal = journalOf(w);
   return value(
     startProjects({
       store: own.store,
@@ -138,18 +273,19 @@ export const projectsOf = starter("slice-projects", (w) => {
       items: null as never,
       stances: stancesOf(w),
       stancesJoining: joiningOf(w),
-      journal: null as never,
-      journalJoining: null as never,
+      journal: journal.journal,
+      journalJoining: journal.joining,
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),
       steps: stepsOf(w),
-      understanding: null as never,
-      aspiring: null as never,
+      understanding: understandingOf(w),
+      aspiring: aspiringOf(w),
       caseDrafts: draftsOf(w),
       publication: publicationOf(w),
       publicRead: null as never,
       operating,
       acts,
+      capturing: capturingOf(w),
       entities: entitiesOf(w),
       calendar: calendarOf(w),
       money: moneyOf(w),
@@ -169,7 +305,7 @@ export const projectsOf = starter("slice-projects", (w) => {
 });
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Given = {}): World {
-  const w = begin(state, env, { ...given, standsBehind: true, standing: STANDING_ACTS_FAMILY_FORGETTERS });
+  const w = begin(state, env, { ...given, finds: true, standsBehind: true, standing: STANDING_ACTS_FAMILY_FORGETTERS });
   projectsOf(w);
   return w;
 }

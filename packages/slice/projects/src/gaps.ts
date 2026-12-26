@@ -1,0 +1,114 @@
+// `project-gaps`: works out each project's progress and gaps again when something of them moved, and once a day besides,
+// since what is placed in a flow is told by no feed and a stage falls overdue by the day alone. It keeps them for the
+// order of work, with the documents that the objective rests on, and as dated measurements. It reads with sight of
+// everything, and no answer about progress is taken from what it keeps.
+import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+import { sql } from "@civicsmith/kernel-store";
+import { fromKept, namedByNeed } from "./acts.ts";
+import { bundleOf, lastOn } from "./documents.ts";
+import { eyesOf } from "./eyes.ts";
+import { type DueProject, inOrderOfWork } from "./kept.ts";
+import { isOpen } from "./life.ts";
+import { needsHeld } from "./objective.ts";
+import { conditionRead } from "./progress.ts";
+import { chainRead, sourcesNamed } from "./sources.ts";
+import { runIn, type State } from "./state.ts";
+import { GAP_OF, MEASURED, READING, RESTS } from "./tables.ts";
+import { accept, must } from "./values.ts";
+
+const PROJECTS_AT_ONCE = 5;
+const DAY = 24 * 60 * 60_000;
+
+/** The acts that a reading was made of, by which another on either is known. */
+const readBy = (state: State, project: Id<string>): string =>
+  (["objective", "condition"] as const).map((on) => lastOn(state, project, on)?.act ?? "-").join(" ");
+/** Whether a project's gaps are kept: while it is open and has a condition. */
+const isRead = (state: State, project: Id<string>): boolean =>
+  isOpen(state, project) && needsHeld(state, project).length > 0;
+
+/** When a project's gaps are to be read next; `null` for never. */
+function nextOf(state: State, project: Id<string>, now: Instant): Instant | null {
+  const [read] = state.rows(project, sql`SELECT at, read_by, moved FROM ${READING} WHERE project = ${project}`);
+  if (!isRead(state, project)) return read === undefined ? null : now;
+  if (read === undefined) return lastOn(state, project, "condition")?.at ?? now;
+  if (Number(read.moved) > 0 || read.read_by !== readBy(state, project)) return now;
+  return instantAt(Date.parse(String(read.at)) + DAY, "millisecond");
+}
+function planned(state: State, now: Instant): readonly DueProject[] {
+  return state.given.everyProject().flatMap((project) => {
+    const since = nextOf(state, project, now);
+    return since === null ? [] : [{ project, since }];
+  });
+}
+
+/** How often something moved in what was read of a project, since it was read. */
+const movedIn = (state: State, project: Id<string>): number =>
+  Number(state.rows(project, sql`SELECT moved FROM ${READING} WHERE project = ${project}`)[0]?.moved ?? 0);
+
+/** Reads one project, and keeps what was read in one transaction. */
+async function readAgain(state: State, project: Id<string>, now: Instant): Promise<void> {
+  const whole = state.whole();
+  const by = readBy(state, project);
+  const moved = movedIn(state, project);
+  const isKept = isRead(state, project);
+  const eyes = must(eyesOf(state, whole, project), "the gate, for the scheduler");
+  const read = await conditionRead(eyes);
+  const needs = isKept ? needsHeld(state, project) : [];
+  const documents = isKept ? await sourcesNamed(state, whole, project) : [];
+  const names = new Set(needs.map(namedByNeed));
+  for (const need of needs) {
+    if (need.needs !== "evidence") continue;
+    const chain = await chainRead(state, whole, project, need.question);
+    for (const beneath of chain?.findings.keys() ?? []) names.add(beneath as Id<string>);
+  }
+  const bundle = bundleOf(state, project);
+  state.transact(whole, project, (tx) => {
+    // What came while it was read is read at the next firing.
+    const later = Math.max(0, movedIn(state, project) - moved);
+    for (const table of [READING, GAP_OF, RESTS]) runIn(tx, sql`DELETE FROM ${table} WHERE project = ${project}`);
+    if (bundle === null) return accept(true);
+    if (isKept) {
+      const [things, gaps] = [new Set(read.gaps.flatMap(({ over }) => over)), read.gaps.length];
+      for (const thing of things) runIn(tx, sql`INSERT INTO ${GAP_OF} (project, thing) VALUES (${project}, ${thing})`);
+      for (const document of documents)
+        runIn(tx, sql`INSERT INTO ${RESTS} (project, document) VALUES (${project}, ${document})`);
+      runIn(
+        tx,
+        sql`INSERT INTO ${READING} (project, bundle, at, read_by, state, open, names, moved) VALUES (${project}, ${bundle}, ${now}, ${by}, ${read.progress.state}, ${gaps}, ${JSON.stringify([...names])}, ${later})`,
+      );
+    }
+    // How a closed project stands is measured no more.
+    if (!isOpen(state, project)) return accept(true);
+    const [last] = runIn(tx, sql`SELECT n, state FROM ${MEASURED} WHERE project = ${project} ORDER BY n DESC LIMIT 1`);
+    const before = last === undefined ? "cannot_be_computed" : String(last.state);
+    if (before !== read.progress.state)
+      runIn(
+        tx,
+        sql`INSERT INTO ${MEASURED} (project, n, bundle, at, state, read_from) VALUES (${project}, ${Number(last?.n ?? 0) + 1}, ${bundle}, ${now}, ${read.progress.state}, ${JSON.stringify(fromKept(read.from))})`,
+      );
+    return accept(true);
+  });
+}
+
+export function gapsConsumer(state: State): ConsumerSpec {
+  const wake = (now: Instant): Instant | null =>
+    planned(state, now).reduce<Instant | null>(
+      (a, { since }) => (a === null || compareInstants(since, a) < 0 ? since : a),
+      null,
+    );
+  return {
+    name: "project-gaps",
+    phase: must(parsePhase(8), "a phase"),
+    wake,
+    due: wake,
+    holdsItself: false,
+    run: async () => {
+      const now = state.instant();
+      const due = planned(state, now).filter(({ since }) => compareInstants(since, now) <= 0);
+      const batch = inOrderOfWork(state, due, now, DAY, PROJECTS_AT_ONCE);
+      for (const project of batch) await readAgain(state, project, now);
+      return { endedRows: batch.length > 0 };
+    },
+  };
+}

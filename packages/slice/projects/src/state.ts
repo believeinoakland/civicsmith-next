@@ -9,7 +9,10 @@
 //   when a need is the same, and its key              `needKey` (needs.ts)
 //   which sources the work names                      `sourcesNamed` (sources.ts)
 //   which instances a need on a flow reads            `flowRead` (sources.ts)
-//   whether the work is watched, by whom, since when  `watchHeld` (watching.ts)
+//   how an instance stands to a need, and why         `instancesRead` (instances.ts), its amount `amountRead` (amounts.ts)
+//   how the condition stands, and what is missing     `conditionRead` (progress.ts), for reads, closings and consumers
+//   whether the work is watched, by whom, since when  `watchHeld`; and as a reader is told it, `watchedShown` (watching.ts)
+//   which steps are the project's, and what goes on   `stepsSeen`, `workNow` (work.ts)
 //   the stage                                         `stageRead` (stage.ts)
 //   may a call read, act, see a thing, read words     `eyesOf`, `actingIn`, `Eyes` (eyes.ts), by `gate` and `thingsSeen`
 //   where the project stands on a question            `stancesNow` of `slice/project-stances`

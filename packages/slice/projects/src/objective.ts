@@ -14,7 +14,7 @@ import { inOrder, keyed, needOf, questionsIn } from "./needs.ts";
 import { type Asked, pageOf } from "./pages.ts";
 import type { State } from "./state.ts";
 import { accept, dayAtFault, facts, refuse, textOf, twiceIn } from "./values.ts";
-import { fitWatches } from "./watching.ts";
+import { fitWatches, sourcesTold } from "./watching.ts";
 
 export const OBJECTIVE_MAX: { readonly about: 50; readonly needs: 20 } = Object.freeze({ about: 50, needs: 20 });
 
@@ -176,7 +176,8 @@ export async function setConditionRun(state: State, ctx: CallContext, asked: Con
     return accept({ condition: conditionShown(eyes.value, held), act: held.act });
   });
   if (!written.ok) return written;
-  return accept({ ...written.value, watched: await fitWatches(state, ctx, project) });
+  await fitWatches(state, ctx, project);
+  return accept({ ...written.value, watched: await sourcesTold(first.value.anew()) });
 }
 
 // ---- the history ----

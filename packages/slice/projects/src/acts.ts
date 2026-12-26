@@ -9,8 +9,12 @@ import type { Text } from "./values.ts";
 
 export type NeedHeld = C.Need & { readonly key: C.NeedKey };
 /** What was missing as a project was closed, with the ids of all that the condition was read from, by which a later
- *  reader is told how it stood or not. */
-export type LeftHeld = C.LeftUnknown & { readonly from: readonly Id<string>[] };
+ *  reader is told how it stood or not; `null` where they were too many to keep, and nobody is told. */
+export type LeftHeld = C.LeftUnknown & { readonly from: readonly Id<string>[] | null };
+/** The most ids kept of what a reading was made from: some 400 KB, which a file and a row can each hold. */
+const FROM_MAX = 10_000;
+export const fromKept = (from: readonly Id<string>[]): readonly Id<string>[] | null =>
+  from.length > FROM_MAX ? null : from;
 
 export type Body =
   | {
@@ -107,7 +111,7 @@ export function namedBy(body: Body): readonly Id<string>[] {
     case "condition_set":
       return body.needs.map(namedByNeed);
     case "closed":
-      return [...(body.supersededBy === null ? [] : [body.supersededBy]), ...body.left.from];
+      return [...(body.supersededBy === null ? [] : [body.supersededBy]), ...(body.left.from ?? [])];
     case "watched":
       return body.sources.map(({ document }) => document);
     case "begun_from_another":

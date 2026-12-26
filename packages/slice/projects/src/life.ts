@@ -9,12 +9,13 @@ import type * as C from "../contract.ts";
 import { type BodyOf, type Held, type LeftHeld, namedByGap } from "./acts.ts";
 import { actsOn, heldAt, type Indexed, rewriteAct, writeAct } from "./documents.ts";
 import { type Eyes, eyesOf, owningOf } from "./eyes.ts";
-import { leftNow, workNow } from "./left.ts";
+import { leftNow } from "./left.ts";
 import { LIFE, type LifeAct, type Lifecycle, type LifeStands, lifeStands } from "./life-table.ts";
 import { type Asked, pageOf } from "./pages.ts";
 import type { State } from "./state.ts";
 import { accept, refuse, type Text, textOf } from "./values.ts";
 import { endWatching, watchHeld } from "./watching.ts";
+import { workNow } from "./work.ts";
 
 export type LifeNow = LifeStands & { readonly authority: Lifecycle };
 const lifeAct = ({ n, act, did, word, lifecycle, by, at }: Indexed): LifeAct => ({
@@ -44,10 +45,10 @@ export function isOpen(state: State, project: Id<string>): boolean {
 // canon:m3nb22 — A count is a disclosure
 export function leftShown(eyes: Eyes, left: LeftHeld): C.LeftUnknown {
   const gaps = left.gaps.filter((gap) => eyes.shows(namedByGap(gap)));
-  const isWhole = eyes.shows(left.from) && gaps.length === left.gaps.length;
+  const isSeen = eyes.shows(left.from ?? []) && gaps.length === left.gaps.length;
   // What a condition could not be computed for is told to all alike: it rests on nothing that anybody could be kept from.
-  const state = isWhole || left.state === "cannot_be_computed" ? left.state : "undetermined";
-  return { state, gaps, more: left.more, withheld: left.withheld || !isWhole };
+  const isTold = (isSeen && left.from !== null) || left.state === "cannot_be_computed";
+  return { state: isTold ? left.state : "undetermined", gaps, more: left.more, withheld: left.withheld || !isSeen };
 }
 /** The project that took this one's place, where the reader may learn of it. */
 function supersederShown(eyes: Eyes, project: Id<string> | null): Id<string> | null {

@@ -7,7 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { stancesNow, stancesTaken } from "@civicsmith/slice-project-stances";
 import { chainOf } from "@civicsmith/slice-question-reading";
 import { type Instance, instancesFor } from "@civicsmith/substrate-calendar";
-import { type EntityId, entityOf, relationsOf } from "@civicsmith/substrate-entities";
+import { type EntityId, entityOf, entitySeen, relationsOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import type { NeedHeld } from "./acts.ts";
 import { needsHeld } from "./objective.ts";
@@ -32,10 +32,14 @@ async function followed(state: State, ctx: CallContext, need: FlowNeed, by: Call
   const relations = await state.ask(by, relationsOf, { entity: of });
   // One that the registry no longer knows has no relation to read.
   if (!relations.ok) return [];
+  const held = entityOf(state.given.entities, ctx, of);
+  // One merged since is related by the id it has now.
+  const named = held.ok ? held.value.id : of;
   const ends = relations.value
     .filter(({ kind }) => kind === through)
-    .flatMap(({ from, to }) => (to === of ? [from] : through === "overlaps" ? [to] : []));
-  return [...new Set(ends)].filter(kindFits);
+    .flatMap(({ from, to }) => (to === of || to === named ? [from] : through === "overlaps" ? [to] : []));
+  // No need names these, so one that the call may be told nothing of is as none, and is not said to be left out.
+  return [...new Set(ends)].filter((end) => entitySeen(state.given.entities, ctx, end) && kindFits(end));
 }
 
 /** The instances a need on a flow reads, at most `INSTANCES_MAX`, and whether there are more. Whether one comes to the
