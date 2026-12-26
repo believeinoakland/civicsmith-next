@@ -16,8 +16,7 @@ type Resting = { readonly question: QuestionId; readonly leg: LegKey | null };
 export function restingOn(whole: Eyes, side: Side): readonly Resting[] {
   const own = questionIn(side);
   if (own !== null) return [{ question: own, leg: null }];
-  const target = "rule" in side ? (side.rule.norm as string as Id<string>) : whole.documentOf(side);
-  if (target === null) return [];
+  const targets = "rule" in side ? [side.rule.norm as string as Id<string>] : whole.documentsOf(side);
   const isOn = (named: LegTarget): boolean => {
     if ("rule" in side)
       return (
@@ -25,10 +24,10 @@ export function restingOn(whole: Eyes, side: Side): readonly Resting[] {
         named.norm === side.rule.norm &&
         (named.portion === null || named.portion === side.rule.portion)
       );
-    if (named.kind !== "content" || named.document !== target) return false;
+    if (named.kind !== "content") return false;
     return whole.restsOn(passageSide(named.document, named.address), side);
   };
-  return whole.dependents(target).flatMap((question) => {
+  return [...new Set(targets.flatMap((target) => whole.dependents(target)))].sort().flatMap((question) => {
     const legs = whole
       .bases(question)
       .flatMap((basis) => basis.legs.filter(({ hunch, target: named }) => !hunch && isOn(named)));

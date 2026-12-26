@@ -45,7 +45,8 @@ export const CANDIDATE = table(
   ],
   OF_CANDIDATE,
 );
-/** The question, project, document or norm each side of a candidate is of: each row goes with a purge of its own. */
+/** The question, project, document or norm each side of a candidate is of, and every document held then that the table
+ *  of an amount was declared from: each row goes with a purge of its own. */
 // canon:a19qth — Purge clears declared tables only, and names the store it clears
 export const STANDS_ON = table(
   "stands_on",
@@ -56,16 +57,18 @@ export const STANDS_ON = table(
   { ...OF_CANDIDATE, bundle: "named" },
 );
 /** The sides of the candidates, by what each is of. `document` is the passage's, the one an amount was read from, or
- *  the one that states a rule. */
+ *  the one that states a rule; and `data_table` the table a row of which an amount is, which may have been declared from
+ *  more documents than that one. */
 export const SIDE = table(
   "side",
   (t) => [
-    sql`CREATE TABLE ${t} (candidate TEXT NOT NULL, side TEXT NOT NULL, side_key TEXT NOT NULL, kind TEXT NOT NULL, question TEXT, version TEXT, project TEXT, document TEXT, address TEXT, norm TEXT, fact TEXT, PRIMARY KEY (candidate, side))`,
+    sql`CREATE TABLE ${t} (candidate TEXT NOT NULL, side TEXT NOT NULL, side_key TEXT NOT NULL, kind TEXT NOT NULL, question TEXT, version TEXT, project TEXT, document TEXT, address TEXT, norm TEXT, fact TEXT, data_table TEXT, PRIMARY KEY (candidate, side))`,
     sql`CREATE INDEX ${t}_by_key ON ${t} (side_key)`,
     sql`CREATE INDEX ${t}_by_question ON ${t} (question)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     sql`CREATE INDEX ${t}_by_norm ON ${t} (norm)`,
     sql`CREATE INDEX ${t}_by_fact ON ${t} (fact)`,
+    sql`CREATE INDEX ${t}_by_table ON ${t} (data_table)`,
   ],
   OF_CANDIDATE,
 );

@@ -9,6 +9,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {
   asked,
+  at,
   bytesOf,
   CONFIDENTIAL,
   DAY,
@@ -258,8 +259,9 @@ export const Cases = casesObject({
     const report = await w.read(text("What the office paid.", "Marsh & Sons,90000"));
     const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
     const [table, binding] = [sha256("the table"), sha256("its binding")];
-    w.here.tables.set(table, { document: report, extent: PARA(1) });
     const source = { tableRow: { table, row: "1", binding } };
+    const read = (document: typeof report) => ({ document, extent: PARA(1), at: at(w.clock.now()) });
+    w.here.tables.set(table, [read(report)]);
     const amount = { amount: await w.paid(report, "$90,000", town, firm, { source }) };
     const candidate = await flagged(w, one.side, amount, LEAK);
     const { a, b } = await w.shown(candidate);
@@ -272,6 +274,59 @@ export const Cases = casesObject({
     await w.done("ann", expungeDocument, { document: report, ground: UNLAWFUL, reason: "It is of her health." });
     assert.equal(await w.refused("ann", C.readCandidate, { candidate }), "candidate_unknown");
     await w.settle();
+    assert.deepEqual(w.keeps(LEAK), []);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:a19qth — Purge clears declared tables only, and names the store it clears
+  "what was said of an amount in a table goes with any document the table was declared from": async (state, env) => {
+    const w = await world(state, env);
+    const { one } = await w.apart();
+    const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+    const [table, binding] = [sha256("the table"), sha256("its binding")];
+    const declare = async (words: string) => {
+      const document = await w.read(text(words, "Marsh & Sons,90000"));
+      const declared = { document, extent: PARA(1), at: at(w.clock.now()) };
+      w.here.tables.set(table, [...(w.here.tables.get(table) ?? []), declared]);
+      return document;
+    };
+    const report = await declare("What the office paid.");
+    const copy = await declare("What the office paid, as the auditor has it.");
+    const source = { tableRow: { table, row: "1", binding } };
+    const amount = { amount: await w.paid(report, "$90,000", town, firm, { source }) };
+    const raised = async () => {
+      w.clock.advance(1000);
+      const candidate = await flagged(w, one.side, amount, LEAK);
+      const { a, b } = await w.shown(candidate);
+      assert.ok([a, b].some(({ document }) => document?.id === report));
+      return candidate;
+    };
+    const isGone = async (candidate: string) => {
+      assert.equal(await w.refused("ann", C.readCandidate, { candidate }), "candidate_unknown");
+      assert.notDeepEqual(w.keeps(LEAK), []);
+    };
+    const expunged = (document: string) =>
+      w.done("ann", expungeDocument, { document, ground: UNLAWFUL, reason: "It is of her health." });
+
+    const first = await raised();
+    await expunged(copy);
+    await isGone(first);
+    await w.settle();
+    assert.deepEqual(w.keeps(LEAK), []);
+    // What the table had lost before takes nothing of what is said of it now; what it is declared from later does.
+    const second = await raised();
+    const later = await declare("What the office paid, as the paper has it.");
+    await w.shown(second);
+    await expunged(later);
+    await isGone(second);
+    await w.settle();
+    assert.deepEqual(w.keeps(LEAK), []);
+
+    const third = await raised();
+    const last = await declare("What the office paid, as the minutes have it.");
+    await w.cleared({ form: "bundle", bundle: last } as never);
+    await isGone(third);
+    await w.pass(DAY + 1);
     assert.deepEqual(w.keeps(LEAK), []);
   },
 

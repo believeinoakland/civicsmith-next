@@ -97,7 +97,7 @@ import {
   registerHypothesisTest as registerHypothesisTestImpl,
   rosterSource as rosterSourceImpl,
 } from "./src/handle.ts";
-import { bindingResolver as bindingResolverImpl } from "./src/ingest.ts";
+import { bindingResolver as bindingResolverImpl, tableSources as tableSourcesImpl } from "./src/ingest.ts";
 import {
   countedOf as countedOfImpl,
   drawWhole as drawWholeImpl,
@@ -253,6 +253,20 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest) 
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export const bindingResolver: (datasets: Datasets) => BindingResolver = bindingResolverImpl;
+
+/** One declaration of a table, by where it was read from: the passage that `bindingResolver` names of it, and when it was
+ *  declared. */
+export type TableSource = { readonly passage: CitedPassage; readonly at: Instant };
+/** Takes a call's context, or `null` where no call asks, and a table's key, and answers where the table was read from, by
+ *  every declaration of it, in the order declared; nothing for a frozen table of uses, or for a table not held. A call is
+ *  told the declarations it sees and never that there are others (rule: what the call may not see). With `null` it is
+ *  internal and applies no sight: it tells every declaration, one whose document is no longer held among them, so that
+ *  whoever keeps something said of the table can remove it with any document the table was read from; whoever asks so
+ *  shows none of it to anybody. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export type TableSourcesReader = (ctx: CallContext | null, table: TableKey) => readonly TableSource[];
+/** Takes the handle, and answers that reader, which the composition root gives to `slice/contradiction`. */
+export const tableSources: (datasets: Datasets) => TableSourcesReader = tableSourcesImpl;
 
 /** Takes the handle, and answers the source `substrate/organisations`' `registerRosterSource` is filled with, under the
  *  name `datasets`: for an organisation, its units and a date, each table with roster roles whose vintage is valid on

@@ -5,7 +5,7 @@ import { dimensionsReader, neighbours, ownerOf, rederive } from "@civicsmith/ker
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { type CallerName, DUES, id, LISTING, MINE, PARA, TIPS, text, value, type World, world } from "./support.ts";
+import { at, type CallerName, DUES, id, LISTING, MINE, PARA, TIPS, text, value, type World, world } from "./support.ts";
 
 const disclosed = async (w: World, project: string, question: string, version: string, who: CallerName) => {
   const finding = { project: id(project), question: id(question), version };
@@ -101,7 +101,7 @@ export const Cases = casesObject({
       const report = await w.read(text("It paid $1,200.", "Marsh & Sons,1300"));
       const other = await w.paid(await w.read("It paid $1,204.\n"), "$1,204", town, firm);
       const [table, binding] = [sha256("the table"), sha256("its binding")];
-      w.here.tables.set(table, { document: report, extent: PARA(1) });
+      w.here.tables.set(table, [{ document: report, extent: PARA(1), at: at(w.clock.now()) }]);
       const row = { source: { tableRow: { table, row: "1", binding } } };
       const law = await w.law(await w.read("No fee is owed.\n"));
       const pairs: (readonly [C.SideAsked, C.SideAsked])[] = [

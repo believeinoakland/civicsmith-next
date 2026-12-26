@@ -20,7 +20,15 @@ import {
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { listToHandBack } from "./acting.ts";
-import { type Act, actsSeen, type Candidate, candidateHeld, seesRecommendation, seesWhole } from "./candidate.ts";
+import {
+  type Act,
+  actsSeen,
+  type Candidate,
+  candidateHeld,
+  candidatesOn,
+  seesRecommendation,
+  seesWhole,
+} from "./candidate.ts";
 import { candidateId, drawn } from "./ids.ts";
 import { DAY_MS, FEED_MOST, TEXT_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse, textRead } from "./outcome.ts";
@@ -39,7 +47,6 @@ import {
   RECOMMENDATION,
   RESPONSE,
   RESPONSE_WORDS,
-  SIDE,
   UNDER_HOLD,
   WORDS,
 } from "./tables.ts";
@@ -320,8 +327,7 @@ export function noteGone(
     tx,
     sql`INSERT OR REPLACE INTO ${GONE} (document, ground, by_actor, due) VALUES (${thing}, ${JSON.stringify(ground)}, ${by}, ${state.now()})`,
   );
-  for (const { candidate } of runIn(tx, sql`SELECT DISTINCT candidate FROM ${SIDE} WHERE document = ${thing}`))
-    listToHandBack(tx, String(candidate), state.instant());
+  for (const candidate of candidatesOn(state, thing)) listToHandBack(tx, candidate, state.instant());
 }
 
 /** When what the next one left is to be removed, in milliseconds since the epoch; `null` where none waits. */
@@ -353,15 +359,12 @@ function forget(
   document: string,
 ): Judged<true, HoldInPlace | HoldUnknown | GroundIncomplete> {
   const { tx } = clearing;
-  for (const { candidate = null } of runIn(
-    tx,
-    sql`SELECT DISTINCT candidate FROM ${SIDE} WHERE document = ${document}`,
-  )) {
+  for (const candidate of candidatesOn(state, document)) {
     for (const table of OF_ONE) {
       const cleared = clear(clearing, table, { candidate });
       if (!cleared.ok) return cleared;
     }
-    keepHold(state, tx, clearing, String(candidate));
+    keepHold(state, tx, clearing, candidate);
   }
   // What it showed of a difference elsewhere goes too, and that difference is only explained again.
   const showed = runIn(tx, sql`SELECT DISTINCT candidate FROM ${EVIDENCE} WHERE named = ${document}`);

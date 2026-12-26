@@ -35,7 +35,7 @@ import * as C from "../../contract.ts";
 import { ABOVE, bytesOf, type CallerName, DUES, id, type Options, TIPS, value, world as wire } from "./world.ts";
 
 export * from "@civicsmith/clock";
-export { ABOVE, actor, bytesOf, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts";
+export { ABOVE, actor, at, bytesOf, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts";
 export type { CasesEnv };
 
 export const ZONE = "America/New_York";

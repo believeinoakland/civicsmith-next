@@ -24,7 +24,7 @@ import { candidateId } from "./ids.ts";
 import { isPlural, isTeams, pairKey } from "./sides.ts";
 import type { Eyes } from "./sight.ts";
 import type { ContradictionState } from "./state.ts";
-import { ACT, CANDIDATE, EVIDENCE, RECOMMENDATION, RUN, STANDS_ON, TAKEN, WORDS } from "./tables.ts";
+import { ACT, CANDIDATE, EVIDENCE, GONE, RECOMMENDATION, RUN, SIDE, STANDS_ON, TAKEN, WORDS } from "./tables.ts";
 import { asData, bit, idOf, json, textOrNull } from "./values.ts";
 import { type Did, WAYS } from "./ways.ts";
 
@@ -91,9 +91,64 @@ export const candidateRead = (row: Row): Candidate => ({
 export const isNoConflict = ({ label }: Pick<Candidate, "label">): boolean =>
   label === "precision" || label === "unrelated";
 
-/** Whether all that a candidate stands on is held, none of it purged. */
-const isWhole = (state: ContradictionState, { id, standsOn }: Candidate): boolean =>
-  Number(state.row(sql`SELECT count(*) AS n FROM ${STANDS_ON} WHERE candidate = ${id}`)?.n) === standsOn;
+/** The documents that a table an amount of a candidate stands in was declared from, whether or not each is held still:
+ *  those it stood on as it was raised, and any the table was declared from since. One that was gone before is none. */
+function tableDocuments(state: ContradictionState, { id, at }: Pick<Candidate, "id" | "at">): readonly Id<string>[] {
+  const rows = state.rows(
+    sql`SELECT DISTINCT data_table FROM ${SIDE} WHERE candidate = ${id} AND data_table IS NOT NULL ORDER BY data_table`,
+  );
+  if (rows.length === 0) return [];
+  const stood = new Set(
+    state.rows(sql`SELECT named FROM ${STANDS_ON} WHERE candidate = ${id}`).map((row) => row.named),
+  );
+  return rows
+    .flatMap((row) => state.given.tables(null, String(row.data_table) as never))
+    .filter(({ passage, at: declared }) => stood.has(passage.document) || Date.parse(declared) >= Date.parse(at))
+    .map(({ passage }) => passage.document as string as Id<string>);
+}
+/** Whether all that a candidate stands on is held, none of it purged, nor any document of a table it stands in gone. */
+const isWhole = ({ state, whole }: Eyes, one: Candidate): boolean =>
+  Number(state.row(sql`SELECT count(*) AS n FROM ${STANDS_ON} WHERE candidate = ${one.id}`)?.n) === one.standsOn &&
+  tableDocuments(state, one).every((document) => whole.thing(document));
+/** The candidates over a table that lost a document no expunging of which waits to be done here: it was purged. */
+export function purgedFrom({ state, whole }: Eyes): readonly string[] {
+  const rows = state.rows(
+    sql`SELECT candidate, at FROM ${CANDIDATE} WHERE candidate IN (SELECT candidate FROM ${SIDE} WHERE data_table IS NOT NULL) ORDER BY n`,
+  );
+  const waits = new Set(state.rows(sql`SELECT document FROM ${GONE}`).map((row) => String(row.document)));
+  return rows
+    .map((row) => ({ id: String(row.candidate) as CandidateId, at: String(row.at) as Instant }))
+    .filter((one) => tableDocuments(state, one).some((document) => !waits.has(document) && !whole.thing(document)))
+    .map(({ id }) => id);
+}
+
+/** The candidates a side of which is in one of some documents, as its passage, by the words of a rule, or by a row of a
+ *  table declared from it. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export function candidatesIn(state: ContradictionState, documents: readonly string[]): readonly string[] {
+  const tables = state
+    .rows(sql`SELECT DISTINCT data_table FROM ${SIDE} WHERE data_table IS NOT NULL ORDER BY data_table`)
+    .map((row) => String(row.data_table))
+    .filter((table) =>
+      state.given.tables(null, table as never).some(({ passage }) => documents.includes(passage.document)),
+    );
+  return state
+    .rows(
+      sql`SELECT candidate FROM ${SIDE} WHERE document IN (SELECT value FROM json_each(${JSON.stringify(documents)})) UNION SELECT candidate FROM ${SIDE} WHERE data_table IN (SELECT value FROM json_each(${JSON.stringify(tables)})) ORDER BY 1`,
+    )
+    .map((row) => String(row.candidate));
+}
+/** Those of them that go as one document does, held or not: each but one over a table that had lost that document before
+ *  it was raised. */
+export const candidatesOn = (state: ContradictionState, document: string): readonly string[] =>
+  candidatesIn(state, [document]).filter((id) => {
+    const row = state.row(
+      sql`SELECT c.at, (SELECT count(*) FROM ${SIDE} s WHERE s.candidate = c.candidate AND s.document = ${document}) AS own FROM ${CANDIDATE} c WHERE c.candidate = ${id}`,
+    );
+    if (row === null) return false;
+    const one = { id: id as CandidateId, at: String(row.at) as Instant };
+    return Number(row.own) > 0 || tableDocuments(state, one).some((each) => each === document);
+  });
 
 /** Whether a thing a run over a hidden project made, on which no member has acted, is the call's to see. One whose
  *  project is not held here, as in a copy put back, is nobody's. */
@@ -107,7 +162,7 @@ export function seesRunOf(eyes: Eyes, thing: string): boolean {
  *  on what a run over a hidden project judged, that project. */
 // canon:gmn2hs — A candidate is shown only to a member who may see both sides
 export const seesWhole = (eyes: Eyes, one: Candidate): boolean =>
-  isWhole(eyes.state, one) && eyes.sees(one.a) && eyes.sees(one.b) && (!one.hides || seesRunOf(eyes, one.id));
+  isWhole(eyes, one) && eyes.sees(one.a) && eyes.sees(one.b) && (!one.hides || seesRunOf(eyes, one.id));
 
 /** A candidate of an id, whoever may see it; none that gave way to another. */
 export function candidateHeld(state: ContradictionState, id: string): Candidate | null {
@@ -346,6 +401,5 @@ export function standingOf(eyes: Eyes, one: Candidate): Standing {
 export function stoodOn(whole: Eyes, one: Side): readonly Id<string>[] {
   if ("claim" in one) return [one.claim.question];
   if ("conclusion" in one) return [one.conclusion.question, one.conclusion.project];
-  const document = whole.documentOf(one);
-  return [...(document === null ? [] : [document]), ...("rule" in one ? [idOf(one.rule.norm)] : [])];
+  return [...whole.documentsOf(one), ...("rule" in one ? [idOf(one.rule.norm)] : [])];
 }

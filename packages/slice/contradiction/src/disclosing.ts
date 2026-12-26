@@ -3,12 +3,11 @@
 import type { ContestedReader } from "@civicsmith/intake-review";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { readVersion } from "@civicsmith/slice-citing";
 import { type LegKey } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import { type Candidate, candidateHeld, type Standing, seesWhole, standingOf } from "./candidate.ts";
+import { type Candidate, candidateHeld, candidatesIn, type Standing, seesWhole, standingOf } from "./candidate.ts";
 import { DISCLOSED_MOST } from "./limits.ts";
 import { amountsOn, type Met, portionsOf, sidedBy } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -18,7 +17,6 @@ import { Stated } from "./shown.ts";
 import { claimSide, conclusionSide, otherName, passageSide, ruleSide } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState, isSession } from "./state.ts";
-import { SIDE } from "./tables.ts";
 import { isStanding, toldOf, unseenStanding } from "./unseen.ts";
 import { plain } from "./values.ts";
 
@@ -139,14 +137,11 @@ export const contestedReader = (contradictions: C.Contradictions): ContestedRead
   return (ctx, document) => {
     try {
       const eyes = new Eyes(state, ctx);
-      return state
-        .rows(
-          sql`SELECT DISTINCT candidate FROM ${SIDE} WHERE document = ${document} AND kind IN ('passage', 'amount') ORDER BY candidate`,
-        )
-        .some((row) => {
-          const one = candidateHeld(state, String(row.candidate));
-          return one !== null && isContested(eyes, one);
-        });
+      return candidatesIn(state, [document]).some((id) => {
+        const one = candidateHeld(state, id);
+        const isIn = (side: C.Side): boolean => !("rule" in side) && eyes.whole.documentsOf(side).includes(document);
+        return one !== null && (isIn(one.a) || isIn(one.b)) && isContested(eyes, one);
+      });
     } catch {
       return null;
     }

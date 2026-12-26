@@ -84,6 +84,7 @@ import type {
   VersionUnknown,
 } from "@civicsmith/slice-inquiry";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
+import type { TableSourcesReader } from "@civicsmith/substrate-datasets";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { BindingResolver, Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { ReconcileDimension } from "@civicsmith/substrate-money-sums";
@@ -166,7 +167,7 @@ export type Contradictions = Branded<object, "Contradictions">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler, items, bound
  *  with `UNSEEN_ITEMS`, and the registry of dimensions; the handles of the packages whose records a side is, or that
- *  tell what became of one; datasets' reader of the document a table is from; authority's readers; the kinds of lawful
+ *  tell what became of one; datasets' readers of what a table was read from; authority's readers; the kinds of lawful
  *  demand; the clock and the randomness; and the scheduler's own context, admitted by the composition root once the
  *  whole Durable Object is started. That one sees the whole record, so that a conflict stands alike whoever is told of
  *  it; nothing is written under it, and what is read under it is shown to nobody who may not see it. What a document
@@ -191,6 +192,7 @@ export type ContradictionStart = {
   readonly money: Money;
   readonly norms: Norms;
   readonly bindings: BindingResolver;
+  readonly tables: TableSourcesReader;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly fence: ProjectFence;
@@ -226,7 +228,7 @@ export type RegistrationRefused = "registration_refused";
  *
  *  **A document or an observation expunged** (`documentsGone` of `intake/withholding`, `observationsChangedAfter` of
  *  `slice/content`): the consumer removes, on its ground and in the name of the member who expunged it, every candidate
- *  a side of which is a passage of it, an amount read from it or a rule whose words are its, with every reason,
+ *  a side of which is a passage of it, an amount read from it, by any declaration of its table, or a rule whose words are its, with every reason,
  *  quotation, recommendation, asking and response on it, since any may repeat it; and it from what shows a difference;
  *  leaving a tombstone for each table, all in one transaction. However late that comes, nobody is answered any of it
  *  from the moment the thing is gone, since no candidate is answered a side of which isn't there to be seen. Where it

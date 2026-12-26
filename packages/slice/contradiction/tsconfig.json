@@ -67,6 +67,9 @@
       "path": "../../slice/inquiry"
     },
     {
+      "path": "../../substrate/datasets"
+    },
+    {
       "path": "../../substrate/entities"
     },
     {

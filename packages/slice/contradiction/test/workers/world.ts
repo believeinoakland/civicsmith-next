@@ -83,6 +83,7 @@ import { receiveDrawings } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, registerAuthority, startLooks } from "@civicsmith/slice-looks";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
+import type { TableSourcesReader } from "@civicsmith/substrate-datasets";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
   type BindingResolver,
@@ -305,8 +306,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     parted: new Set<string>(),
     /** The cover the administrators gave each member. */
     covers: new Map<string, string>(),
-    /** The passage each table was read from, by its key; one it does not hold is bound to none. */
-    tables: new Map<string, { readonly document: Id<string>; readonly extent: JsonValue }>(),
+    /** The passages each table was read from, by its key, in the order declared; one it does not hold is bound to none. */
+    tables: new Map<
+      string,
+      readonly { readonly document: Id<string>; readonly extent: JsonValue; readonly at: Instant }[]
+    >(),
     /** The question the run of the caller `asking` is over. */
     question: null as string | null,
   };
@@ -756,11 +760,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   value(registerMoneyHypothesisTest(money, never));
-  /** What document a table is from, as `substrate/datasets` tells it to a call that sees it. */
+  /** What a table is from, as `substrate/datasets` tells it: every declaration that the call sees; or, where no call
+   *  asks, every one. */
+  const tables: TableSourcesReader = (ctx, table) =>
+    (here.tables.get(table) ?? [])
+      .filter(({ document }) => ctx === null || sees(ctx, document))
+      .map(({ at: declared, ...passage }) => ({ passage: passage as never, at: declared }));
   const tableBindings: BindingResolver = (ctx, table, binding) => {
-    const passage = here.tables.get(table);
-    if (passage === undefined || !sees(ctx, passage.document)) return { ok: true, value: null };
-    const bound = { binding, table, passage: passage as never, adoptedBy: actor("ann"), at: at(START) };
+    const [first] = tables(ctx, table);
+    if (first === undefined) return { ok: true, value: null };
+    const bound = { binding, table, passage: first.passage, adoptedBy: actor("ann"), at: at(START) };
     return { ok: true, value: bound };
   };
   value(registerBindingResolver(money, tableBindings));
@@ -983,6 +992,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     money,
     norms,
     bindings: tableBindings,
+    tables,
     contribute,
     position,
     fence,

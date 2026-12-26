@@ -17,7 +17,7 @@ import {
 import { type FactPosition, factsChangedAfter } from "@civicsmith/substrate-money";
 import { type NormsPosition, normsChangedAfter } from "@civicsmith/substrate-norms";
 import { listToHandBack } from "./acting.ts";
-import { candidateHeld } from "./candidate.ts";
+import { candidateHeld, candidatesIn, purgedFrom } from "./candidate.ts";
 import { forgetOne, goneDue, noteGone } from "./expunge.ts";
 import { DAY_MS } from "./limits.ts";
 import { must } from "./outcome.ts";
@@ -50,13 +50,9 @@ const PIECES = 60;
  *  difference of which it shows. */
 function moved(eyes: Eyes, tx: Transaction, things: readonly Id<string>[]): void {
   const rows = eyes.state.rows(
-    sql`WITH moved (id) AS (SELECT value FROM json_each(${JSON.stringify(things)})) SELECT candidate FROM ${SIDE} WHERE question IN (SELECT id FROM moved) OR document IN (SELECT id FROM moved) OR norm IN (SELECT id FROM moved) OR fact IN (SELECT id FROM moved) UNION SELECT candidate FROM ${TAKEN} WHERE question IN (SELECT id FROM moved) UNION SELECT candidate FROM ${EVIDENCE} WHERE named IN (SELECT id FROM moved)`,
+    sql`WITH moved (id) AS (SELECT value FROM json_each(${JSON.stringify(things)})) SELECT candidate FROM ${SIDE} WHERE question IN (SELECT id FROM moved) OR norm IN (SELECT id FROM moved) OR fact IN (SELECT id FROM moved) UNION SELECT candidate FROM ${TAKEN} WHERE question IN (SELECT id FROM moved) UNION SELECT candidate FROM ${EVIDENCE} WHERE named IN (SELECT id FROM moved)`,
   );
-  lookAgain(
-    eyes,
-    tx,
-    rows.map((row) => String(row.candidate)),
-  );
+  lookAgain(eyes, tx, [...rows.map((row) => String(row.candidate)), ...candidatesIn(eyes.state, things)]);
 }
 /** Names those left to each other on every conflict they asked about, where whoever was waited for holds a side no
  *  more. */
@@ -177,10 +173,12 @@ function lookDue(state: ContradictionState): number {
   return first == null ? Number.POSITIVE_INFINITY : (state.reached(LOOKED) ?? Number(first)) + DAY_MS;
 }
 /** Looks again, a batch at a time, at every candidate that a purge may have moved: one that a question decides, or a
- *  difference that something shows. One whose own side went with a purge is found by what it stood on. */
+ *  difference that something shows; and removes one over a table that a purge took a document from. Any other whose own
+ *  side went with a purge is found by what it stood on. */
 function lookDaily(state: ContradictionState, ctx: CallContext): boolean {
   const due = lookDue(state);
-  if (due > state.now()) return false;
+  // What was expunged is heard of first, so that nothing here takes it for purged.
+  if (due > state.now() || FEEDS.some(({ isWaiting }) => isWaiting(state))) return false;
   const rows = state.rows(
     sql`SELECT candidate FROM ${CANDIDATE} WHERE gave_way = 0 AND told IN ('explained', 'taken_up', 'resolved') AND looked < ${due} ORDER BY looked LIMIT ${LOOKED_AT_ONCE}`,
   );
@@ -192,6 +190,10 @@ function lookDaily(state: ContradictionState, ctx: CallContext): boolean {
       rows.map((row) => String(row.candidate)),
     );
     if (rows.length === LOOKED_AT_ONCE) return;
+    for (const candidate of purgedFrom(eyes)) {
+      listToHandBack(tx, candidate, state.instant());
+      removeCandidate(tx, candidate);
+    }
     settleAll(eyes, tx);
     setReached(tx, LOOKED, state.now());
   });

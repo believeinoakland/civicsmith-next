@@ -5,7 +5,15 @@ import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Candidate, candidateHeld, isNoConflict, seesWhole, standingOf, textsOf } from "./candidate.ts";
+import {
+  type Candidate,
+  candidateHeld,
+  candidatesIn,
+  isNoConflict,
+  seesWhole,
+  standingOf,
+  textsOf,
+} from "./candidate.ts";
 import { holdersOf } from "./holders.ts";
 import { MARKED_MAX, MARKS_MOST } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
@@ -47,8 +55,10 @@ export function sidedBy(eyes: Eyes, side: C.Side): readonly Met[] {
 }
 /** The conflicts on an amount that whoever cites a passage rests on by it, since an amount is cited by nothing else. */
 export function amountsOn(eyes: Eyes, passage: C.Side): readonly Met[] {
+  const document = eyes.documentOf(passage);
+  const near = JSON.stringify(document === null ? [] : candidatesIn(eyes.state, [document]));
   const rows = eyes.state.rows(
-    sql`SELECT DISTINCT side_key, fact FROM ${SIDE} WHERE kind = 'amount' AND document = ${eyes.documentOf(passage)}`,
+    sql`SELECT DISTINCT side_key, fact FROM ${SIDE} WHERE kind = 'amount' AND candidate IN (SELECT value FROM json_each(${near}))`,
   );
   const on = rows.filter(({ fact }) => eyes.restsOn(passage, amountSide(String(fact))));
   return withSides(
