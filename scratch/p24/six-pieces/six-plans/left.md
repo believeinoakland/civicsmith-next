@@ -1,4 +1,12 @@
-# NOW (26 Dec, after 949): read this first; what stands below it is older, and wrong where it differs
+# NOW (26 Dec, latest): read this first; what stands below it is older, and wrong where it differs
+
+**Branch** claude/six-plans at 877dbcb08, pushed; no pull request. It changes substrate/obligations too (`changeSeen`, `changeLimits`, two new items of its contract).
+**Read by another:** af98c9243 (`changeSeen` and the marks): sound. **Not yet read by another:** 877dbcb08 (`changeLimits`, and `limitsOn` of src/told.ts by it: a checkpoint's day that hangs on a duty's change goes to nobody who may not see that change; one case in days.cases.ts).
+**Passed** on what is pushed: `pnpm check packages/slice/plans packages/substrate/obligations`, Biome, `package-keys --check --since origin/main`. Don't run them again unless main brings changes to these.
+Main was not merged in again here. What waits, the notices to close and pr.md are as in the next section, but that pr.md must name the two new items of substrate/obligations.
+
+---
+# Before (26 Dec, after 949)
 
 **Branch** claude/six-plans at 1bd8b7695, pushed; main merged in at 673008058 (949) by bc557a37c. To be read by another: bc557a37c (app/plane alone: the conflict in its CLAUDE.md, and `registerNoneExists` in compose.ts, which the merge had dropped) and 1bd8b7695.
 **Passed** on what is pushed: `pnpm check packages/slice/plans packages/edge/words packages/app/plane` (189 tasks), Biome, `package-keys --check`. Don't run them again unless main brings changes to these.

@@ -14,3 +14,8 @@
 - 21:45 six-plans 1bd8b7695 pushed; bc557a37c + 1bd8b7695 being READ. claude/sm-24-a: transitionsOf of substrate/obligations for any caller (then one call in plans readFrom/phases before it lands). Plans closes also n4nvaf0kp,n6xnwyvs1.
 - 21:42 sm-23-e = 952 MERGED; Port #23 STOPPED (its watch matters no more). b3 waits: b1, 950. Case-signing: b3 and nteejx6fw with attachments.
 - 21:55 six-plans b49c7b67c (3 faults mended, transitionsFor called) being READ by a third. 954 merging (nwktzst3k).
+- 21:51 950 MERGED, 954 MERGED. b3 waits for b1 alone.
+- 22:05 plan-replies WRITTEN and checked (38eda65e2), waits for plans; closes nxccyyr9q,n4y7ew6m4,n81m164bb; 373dbfdb4 being READ. plans af98c9243 being READ + limitsOn.
+- 22:03 STARTED six-pieces-10-assistant (five writers, halves; base six-plan-replies).
+- 22:08 plan-replies f84bc35e4 read by the coordinator
+- 22:12 six-plans 877dbcb08; read by its LANDER: SAY="$(cat say-24-plans-land.txt)" python3 land.py six-pieces-7-plans six-plans land, after filings.
