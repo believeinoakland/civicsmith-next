@@ -167,6 +167,51 @@ test("waits for the shared cache that overlap count once, and what it was not gi
 });
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("a run waits for no pass on its way to the shared cache, and one that failed at the end is offered again before the run says what was lost", async () => {
+  let now = 0;
+  const under = new Map<string, { done: () => void; fail: (error: Error) => void }>();
+  const offered: string[] = [];
+  const shared: Store = {
+    name: "slow to keep",
+    read: async () => {
+      now += 1_000;
+      return null;
+    },
+    keep: (hash) =>
+      new Promise((done, fail) => {
+        offered.push(hash);
+        under.set(hash, { done, fail });
+      }),
+  };
+  const relay = await startRelay(storeIn(new Map()), shared, FREE, () => now);
+  const headers = { authorization: `Bearer ${relay.env.TURBO_TOKEN}` };
+  const at = `${relay.env.TURBO_API}/v8/artifacts/`;
+  const broke = () => new TypeError("fetch failed", { cause: { code: "ECONNRESET" } });
+  const [a, b, c] = ["00000000000000aa", "00000000000000bb", "00000000000000cc"];
+  for (const hash of [a, b, c])
+    assert.equal((await fetch(at + hash, { method: "PUT", headers, body: "x" })).status, 202, "answered meanwhile");
+  now += 600_000;
+  under.get(a)?.done();
+  await fetch(at + HASH, { headers });
+  assert.deepEqual([relay.counts.kept, relay.trouble(), now], [1, null, 601_000], "a slow write uses up no patience");
+
+  const fail = async (hashes: readonly string[]) => {
+    const next = offered.length + hashes.length;
+    for (const hash of hashes) under.get(hash)?.fail(broke());
+    while (offered.length < next) await new Promise((done) => setImmediate(done));
+  };
+  const stopped = relay.stop();
+  await fail([b, c]);
+  await fail([b, c]);
+  under.get(b)?.done();
+  under.get(c)?.fail(broke());
+  await stopped;
+  assert.deepEqual(offered, [a, b, c, b, c, b, c]);
+  assert.equal(relay.counts.kept, 2);
+  assert.equal(relay.trouble(), "fetch failed, ECONNRESET; new passes it still lacks: 1");
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("the relay serves only the run it was started for, finds and keeps nothing for a test that must run each time, and keeps nothing once the code changed", async () => {
   const BARRED = "fedcba9876543210";
   const pass = new Uint8Array([7]);
