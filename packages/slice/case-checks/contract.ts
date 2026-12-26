@@ -127,6 +127,7 @@ import type {
   OutwardAct,
   RiskTier,
   ShownGenuine,
+  StandardAccess,
 } from "@civicsmith/slice-case-facts";
 import type { CheckFault, DocumentCheck, HourToldBy, RecordCheck } from "@civicsmith/slice-case-judging";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
@@ -602,7 +603,8 @@ export type MovedCause =
   | "conflict_moved"
   /** A calculation it states changed, its method note or a check of it included. */
   | "calculation_changed"
-  /** A standard it states is held otherwise now: how its text may be had, or whether it binds the body. */
+  /** A standard it states is held otherwise now: how its text may be had, or whether it binds the body; or one that it
+   *  doesn't name, or a policy kept from the public, was declared from a document it brings, or was released. */
   | "standard_changed"
   /** A register's row it states changed, went or came back. */
   | "register_changed"
@@ -908,6 +910,15 @@ export type CaseNotice =
       readonly notice: "not_included";
       readonly document: Id<string>;
       readonly why: "copy_unmade" | "copy_waiting" | "not_whole";
+    }
+  /** Of this document only the passages relied on go along, since it holds a text not known to be free to publish, whether
+   *  or not a leg names the standard whose it is: how the case cites that, and how it may be had. */
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  | {
+      readonly notice: "passages_only";
+      readonly document: Id<string>;
+      readonly citedAs: string;
+      readonly access: Exclude<StandardAccess, "free">;
     }
   /** A conflict in the record that an owner acknowledged and the case states: what it says of it, `record_not_shown`
    *  being highlighted there; whether the other side is one the owner may not see; whether more stands, or may, in a side they

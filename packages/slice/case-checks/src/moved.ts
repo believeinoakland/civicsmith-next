@@ -27,6 +27,7 @@ import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
 import { ACKNOWLEDGED } from "./tables.ts";
 import { personStood, stakesMark } from "./team.ts";
+import { bearsOnText } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Checked = keyof typeof C.CHECKED;
@@ -188,9 +189,15 @@ const TOLD: Told = {
       looking.moveAt("extract_misstated", "register_changed", one.material);
     }
   },
-  norms: (looking, { pins }, entry) => {
+  // One that the case doesn't name bears on it where its text lies in what the case brings. That another took its place
+  // is told of that one too.
+  norms: (looking, { pins }, entry, state) => {
     const named = "norm" in entry ? [entry.norm] : entry.norms;
-    if (named.some((norm) => pins.norms.includes(norm))) looking.move("standard_misstated", "standard_changed");
+    const isNamed = named.some((norm) => pins.norms.includes(norm));
+    const isTexts =
+      !isNamed && "norm" in entry && entry.did !== "superseded" && bearsOnText(state, entry.norm, entry.did, pins);
+    if (isNamed || isTexts === true) looking.move("standard_misstated", "standard_changed");
+    looking.untold ||= isTexts === null;
   },
   bindings: (looking, { pins }, { norms }) => {
     if (norms.some((norm) => pins.norms.includes(norm))) looking.move("standard_misstated", "standard_changed");

@@ -138,7 +138,8 @@ export class Making {
   /** What the case quotes: each piece, or place in a document, whose words it gives, by which a copy of a draft is known
    *  to quote what reads otherwise since (`copied.ts`). */
   readonly quoted = new Map<string, Quoted>();
-  /** The documents that hold the text of a standard not free to publish, and how each travels. */
+  /** The documents that hold the text of a standard not free to publish which a leg, or a duty that one names, rests on,
+   *  and how each travels. */
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   readonly standards = new Map<string, Extract<Travels, { readonly as: "passages_only" }>>();
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
@@ -250,6 +251,7 @@ export class Making {
       material,
       behind,
       opens: opensOf(this.state, this.ctx, material),
+      own: this.stated(material)?.own ?? null,
       tells: this.stated(material)?.source.sources.length !== 0,
     }));
   }

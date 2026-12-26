@@ -1,10 +1,11 @@
-// The one answer to whether a place in a document lies in a text kept inside the team: read at once from the norms
-// held, whoever asks. Whoever gives a document's words asks it, and keeps them from a caller that is no member.
+// Which text lies in a document. The one answer to whether a place in it lies in a text kept inside the team: read at
+// once from the norms held, whoever asks. Whoever gives a document's words asks it, and keeps them from a caller that is
+// no member. And whose texts a document holds, by which a case knows what of it may be published.
 import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { heldText } from "./norms.ts";
+import { heldText, kindOf, notPublicOf, textKnown } from "./norms.ts";
 import { canonical, json, text, within } from "./shapes.ts";
 import { NormsState } from "./state.ts";
 import { NORM, PLACE_UNDETERMINED } from "./tables.ts";
@@ -14,12 +15,13 @@ const isKept = (state: NormsState, row: Row): boolean =>
 
 const isPlaced = (one: CitedPassage): boolean => (one as Partial<CitedPassage>).extent !== undefined;
 
+type Later = { readonly id: string; readonly text: readonly CitedPassage[]; readonly kept: boolean };
 /** What the norms that supersede one, the next first, hold as their text, each with whether that is kept. */
-function* after(state: NormsState, norm: Row): Generator<{ readonly text: readonly CitedPassage[]; kept: boolean }> {
+function* after(state: NormsState, norm: Row): Generator<Later> {
   for (let id: unknown = norm.id; ; ) {
     const [next] = state.rows(sql`SELECT id, kind, held, detail FROM ${NORM} WHERE supersedes = ${text(id)}`);
     if (next === undefined) return;
-    yield { text: (heldText(next) ?? []).filter(isPlaced), kept: isKept(state, next) };
+    yield { id: text(next.id), text: (heldText(next) ?? []).filter(isPlaced), kept: isKept(state, next) };
     id = next.id;
   }
 }
@@ -69,6 +71,26 @@ export const keptTexts: typeof C.keptTexts = (norms) => {
     if (kept === undefined) return null;
     return (place) => kept === "whole" || kept.some((one) => !standApart(one, place));
   };
+};
+
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const normsByDocument: typeof C.normsByDocument = (norms, ctx) => {
+  const state = NormsState.of(norms).serve();
+  const rows = state.rows(
+    sql`SELECT id, kind, held, detail, restricted FROM ${NORM} WHERE held_state = 'text' ORDER BY coalesce(place, write_order)`,
+  );
+  const told = new Map<string, NonNullable<ReturnType<ReturnType<typeof C.normsByDocument>["get"]>>>();
+  for (const row of rows) {
+    const id = text(row.id) as C.NormId;
+    if (!state.sees(ctx, id) || !textKnown(state, ctx, row)) continue;
+    const norm = { id, kind: kindOf(row), notPublic: notPublicOf(state, ctx, row) !== null };
+    const later = [...after(state, row)].filter((one) => state.sees(ctx, one.id));
+    // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+    const own = (heldText(row) ?? []).filter((one) => !isPlaced(one) || !later.some((next) => within(one, next.text)));
+    for (const document of new Set(own.map((one) => one.document)))
+      if (state.sees(ctx, document)) told.set(document, [...(told.get(document) ?? []), norm]);
+  }
+  return told;
 };
 
 // ---- whether two places stand apart ----

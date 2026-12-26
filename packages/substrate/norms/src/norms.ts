@@ -109,7 +109,7 @@ export function successorOf(state: NormsState, ctx: Asker, id: string): C.NormId
 
 /** "Not public" with the projects whose owners may release it, while the norm is restricted and not released. */
 // canon:dcpr8s — Members' words for such a policy are "Not public", with whose it is to release, never "confidential"
-function notPublicOf(state: NormsState, ctx: CallContext, row: Row): C.NotPublic {
+export function notPublicOf(state: NormsState, ctx: CallContext, row: Row): C.NotPublic {
   if (Number(row.restricted) !== 1) return null;
   const view = readBundle(state.record, ctx, text(row.id) as Id<string>);
   if (!view.ok || view.value.restrictedTo === null) return null;

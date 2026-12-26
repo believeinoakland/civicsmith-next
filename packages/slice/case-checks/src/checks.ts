@@ -307,11 +307,16 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     const { document, now, kept } = judging;
     const legs = legsDiffering(judging, bindingOf);
     if (kept === null || now.undrawn.has("materials")) return legs;
-    const passages = ({ travels }: CaseDocument["materials"][number]) =>
-      travels.as === "passages_only" ? travels : null;
+    type Travels = CaseDocument["materials"][number]["travels"];
+    const passages = (travels: Travels) => (travels.as === "passages_only" ? travels : null);
+    const archive = (travels: Travels) => (travels.as === "whole" ? travels.container : null);
     const travelling = document.materials.flatMap((one) => {
       const other = now.document.materials.find((read) => read.document === one.document);
-      return other === undefined || same(passages(one), passages(other)) ? [] : [{ material: one.sha256 }];
+      if (other === undefined) return [];
+      const [was, is] = [one.travels, other.travels];
+      // An archive that it brought and may bring no more holds such a text besides.
+      const isSame = same(passages(was), passages(is)) && (archive(was) === null || archive(is) !== null);
+      return isSame ? [] : [{ material: one.sha256 }];
     });
     return [...legs, ...travelling];
   },

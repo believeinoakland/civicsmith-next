@@ -1,16 +1,34 @@
 // The documents a case states otherwise than as a page the team fetched: a photo, one released from a hold, one from a
-// source who may be named, and a register's row.
+// source who may be named, a register's row, and one that holds a text not free to publish.
 import assert from "node:assert/strict";
 import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
+import { beginUpload, captureAddress, filesInArchive, putUploadPart } from "@civicsmith/intake-gathering";
 import { recordDisclosure } from "@civicsmith/intake-sources";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { approveRedaction, openToTeam, redactDocument, redactionsOf } from "@civicsmith/intake-withholding";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { markPhoto } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { SECOND } from "@civicsmith/world";
-import { bring, capture } from "@civicsmith/world/intake-capture";
+import { MINE, SECOND, value, type World } from "@civicsmith/world";
+import { bring, capture, gatheringOf } from "@civicsmith/world/intake-capture";
+import { pagesOf } from "@civicsmith/world/intake-fetch";
 import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
-import { composed, drafted, finding, LICENSES, LICENSES_AT, rowFrom, wants } from "./support.ts";
+import { paragraph } from "@civicsmith/world/slice-content";
+import {
+  calculated,
+  column,
+  composed,
+  drafted,
+  finding,
+  judged,
+  LICENSES,
+  LICENSES_AT,
+  normIn,
+  rowFrom,
+  sheet,
+  standard,
+  wants,
+} from "./support.ts";
 import { world } from "./world.ts";
 
 /** A picture of one point. */
@@ -24,7 +42,170 @@ function documentOf(made: Awaited<ReturnType<typeof composed>>) {
   return one === undefined || one.is === "observation" ? assert.fail("no document") : one;
 }
 
+/** A TAR archive of these texts, each under its name. */
+function tarred(files: Readonly<Record<string, string>>): Uint8Array {
+  const block = (text: string, size = 512) => {
+    const bytes = new Uint8Array(Math.ceil(text.length / size) * size);
+    bytes.set(new TextEncoder().encode(text));
+    return bytes;
+  };
+  const octal = (n: number, width: number) => `${n.toString(8).padStart(width - 1, "0")}\0`;
+  const all = Object.entries(files).flatMap(([name, text]) => {
+    const [before, after] = [
+      `${name.padEnd(100, "\0")}${octal(0o644, 8)}${octal(0, 8)}${octal(0, 8)}${octal(text.length, 12)}${octal(0, 12)}`,
+      `0${"\0".repeat(100)}ustar\x0000`.padEnd(512 - 156, "\0"),
+    ];
+    const sum = [...`${before}        ${after}`].reduce((total, letter) => total + letter.charCodeAt(0), 0);
+    return [block(`${before}${octal(sum, 7)} ${after}`), block(text)];
+  });
+  return new Uint8Array([...all, new Uint8Array(1024)].flatMap((one) => [...one]));
+}
+/** Has a member capture an archive, and answers the documents its files are held as, in their order. */
+async function unpacked(w: World, files: Readonly<Record<string, string>>): Promise<readonly Id<string>[]> {
+  const address = "https://port.example.gov/files.tar";
+  pagesOf(w).set(address, { type: "application/x-tar", body: tarred(files) });
+  const ended = await w.done("ann", captureAddress, {
+    ...{ address, page: "as_served", archiveSave: "declined", signIn: null },
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+  });
+  if (ended.outcome !== "captured") assert.fail(ended.outcome);
+  await w.settle();
+  const { entries } = value(filesInArchive(gatheringOf(w), ended.document, null, 10));
+  return entries.items.map(({ state }) =>
+    "document" in state ? (state.document as Id<string>) : assert.fail("not cut"),
+  );
+}
+/** Has a member bring a redacted copy that they made of a document, and approve it. */
+async function redacted(w: World, document: string, text: string): Promise<Id<string>> {
+  const bytes = new TextEncoder().encode(text);
+  const { upload } = await w.done("ann", beginUpload, {
+    ...{ sha256: sha256(bytes), bytes: bytes.length, name: "copy.txt", mediaType: null },
+    arrival: { came: "given", from: "made by hand", where: null },
+    ...{ evidence: "document", letter: "B", limitedTo: null },
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+  } as never);
+  await w.done("ann", putUploadPart, { upload, index: 0, bytes });
+  const place = { at: "metadata", field: "Author" } as const;
+  const removals = [{ place, class: "identity", reason: "It is not for everybody." }] as const;
+  await w.done("ann", redactDocument, { document, removals, copy: { made: "by_member", upload } });
+  await w.settle();
+  const [made = assert.fail("no copy")] = (await w.done("ann", redactionsOf, { document })).redactions;
+  const approving = { redaction: made.redaction, copyTo: "team", reason: "The rest can be read." } as const;
+  const { approved } = await w.done("ann", approveRedaction, approving);
+  await w.settle();
+  return approved?.document ?? assert.fail("not approved");
+}
+
 export const Cases = casesObject({
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+  "a document that holds a text that is sold goes along as its passages, whatever brings it in and whichever copy it is, though no leg names the standard":
+    async (state, env) => {
+      const w = world(state, env);
+      const at = "https://institute.example/pc-7";
+      const { document: earlier } = await capture(w, at, "Pier Code 7.\n\nEvery pier is inspected.\n\nDraft.");
+      await w.pass(SECOND);
+      const { document: code } = await capture(w, at, "Pier Code 7.\n\nEvery pier is inspected.\n\nFinal.");
+      const copy = await redacted(w, code, "Pier Code 7.\n\nEvery pier is inspected.\n\n[removed]");
+      const paid = await sheet(w, "loads.csv", [column("pier")], ["1", "2"], true);
+      const [cover, inside] = await unpacked(w, {
+        "a-cover.txt": "The Board's papers on piers.",
+        "b-code.txt": "Lamp Code 3.\n\nEvery lamp is lit.\n\nFinal.",
+      });
+      if (cover === undefined || inside === undefined) assert.fail("the archive is empty");
+      const calculation = await calculated(w, {
+        inputs: [{ name: "loads", ref: paid.ref }],
+        recipe: {
+          ...{ method: "bio-calc/2", inputs: [{ name: "loads", kind: "table" }], output: "count" },
+          steps: [{ as: "count", op: "count", from: "loads" }],
+        },
+      });
+      const documents = [earlier, copy, paid.document, cover];
+      const question = await finding(w, [
+        { document: earlier, place: paragraph(1) },
+        { document: copy, place: paragraph(1) },
+        { target: { kind: "calculation", calculation } } as never,
+        cover,
+      ]);
+      const draft = await drafted(w, [question], [...documents, inside], { role: "relied_on" });
+      const travelling = async () => {
+        const made = await composed(w, draft);
+        const materials = made.evidence.facts.materials ?? assert.fail(wants(made).join(", "));
+        const how = documents.map((document) => materials.find((one) => one.document === document)?.travels.as);
+        return { made, materials, how };
+      };
+      const before = await travelling();
+      assert.deepEqual(before.how, ["whole", "whole", "whole", "whole"]);
+      assert.ok(before.made.files.some(({ is }) => is === "container"));
+
+      const norm = await normIn(w, code, standard());
+      const text = [{ document: paid.document, extent: { kind: "document", ref: "the whole document" } }];
+      await normIn(w, paid.document, { ...standard("reading_room"), held: { state: "text", text } });
+      await normIn(w, inside, standard(null));
+      await w.pass(SECOND);
+      const { made, materials, how } = await travelling();
+      assert.deepEqual(how, ["passages_only", "passages_only", "passages_only", "whole"]);
+      // The archive holds the third text, so that the document cut from it goes without it.
+      assert.deepEqual(
+        materials.flatMap(({ travels }) => (travels.as === "whole" ? [travels.container] : [])),
+        [null],
+      );
+      assert.deepEqual(
+        made.files.filter(({ is }) => is !== "attestation").map((one) => ["material" in one && one.material, one.is]),
+        [
+          [cover, "original"],
+          [cover, "text"],
+        ],
+      );
+      const [input] = made.evidence.facts.calculations?.[0]?.inputs ?? [];
+      const table = materials.find((one) => one.document === paid.document)?.sha256;
+      assert.deepEqual([input?.carried, input?.sha256], [{ notCarried: table }, null]);
+      const legs = made.evidence.facts.chain?.[0]?.legs ?? [];
+      assert.deepEqual(
+        legs.slice(0, 2).map((leg) => ("passages" in leg ? leg.passages.map(({ quoted }) => quoted) : null)),
+        [["Every pier is inspected."], ["Every pier is inspected."]],
+      );
+      const told = (await judged(w, made)).notices.flatMap((one) =>
+        one.notice === "passages_only" ? [[one.document, one.citedAs, one.access]] : [],
+      );
+      assert.deepEqual(told, [
+        [earlier, "PC 7-2020", "paywalled"],
+        [copy, "PC 7-2020", "paywalled"],
+        [paid.document, "PC 7-2020", "reading_room"],
+      ]);
+
+      // Once the mark is corrected each copy goes along as it did.
+      await normIn(w, code, { ...standard("free"), supersedes: norm });
+      assert.deepEqual((await travelling()).how.slice(0, 2), before.how.slice(0, 2));
+    },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  "a document that holds a policy its reader may not see goes along as its passages, and the case tells nothing of the policy":
+    async (state, env) => {
+      const w = world(state, env);
+      const text = "Order 9.\n\nNobody boards after dusk.\n\nSigned.";
+      const { document } = await bring(w, text, { name: "order.txt", limitedTo: [MINE] });
+      const citation = "Harbor Police Order 9";
+      const norm = await normIn(w, document, { kind: "policy", citation, restrictedTo: [MINE] });
+      await w.done("ann", openToTeam, { documents: [document], reason: "It may be shared." });
+      await w.settle();
+      const draft = await drafted(w, [await finding(w, [{ document, place: paragraph(1) }])], [document]);
+      const citedBy = async (who: "ann" | "bo") => {
+        const made = await composed(w, draft, {}, who);
+        const { travels } = documentOf(made);
+        assert.deepEqual(travels.as === "passages_only" ? travels.access : travels.as, "undetermined");
+        return { made, citedAs: travels.as === "passages_only" ? travels.citedAs : null };
+      };
+      assert.equal((await citedBy("ann")).citedAs, citation);
+      const { made, citedAs } = await citedBy("bo");
+      assert.equal(citedAs, "order.txt");
+      const all = JSON.stringify([made, await judged(w, made, "bo")]);
+      for (const hidden of [citation, norm]) assert.ok(!all.includes(hidden));
+    },
+
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   "a register's row goes along as an extract, with the file it was read from and the limit on its use": async (

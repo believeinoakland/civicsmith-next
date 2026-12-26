@@ -32,9 +32,11 @@ import {
   judged,
   kept,
   LICENSES_AT,
+  normIn,
   normOf,
   rowFrom,
   sheet,
+  standard,
   wants,
   worded,
   written,
@@ -193,6 +195,29 @@ export const Cases = casesObject({
     const all = moved(w, on.of).causes;
     for (const step of steps) assert.ok(all.includes(step), step);
   },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  "a prepared case that carries a document whole is void once a standard that is sold is declared from it, and not by one declared elsewhere":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, document, made } = await prepared(w);
+      const { document: other } = await capture(w, "https://institute.example/pc-9", "Pier Code 9.");
+      await normIn(w, other, standard(), 1);
+      await w.pass(SECOND);
+      const before = moved(w, of);
+      assert.deepEqual([before.causes, before.untold], [[], false]);
+      await normIn(w, document, { ...standard(), citation: "PC 7-2021" }, 2);
+      await w.pass(SECOND);
+      assert.deepEqual(moved(w, of, before.mark).causes, ["standard_changed"]);
+      const stated = made.document?.materials.find((one) => one.document === document)?.sha256;
+      assert.deepEqual(
+        (await judged(w, of)).faults.flatMap(({ check, material }) =>
+          check === "standard_misstated" ? [material] : [],
+        ),
+        [stated],
+      );
+    },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason

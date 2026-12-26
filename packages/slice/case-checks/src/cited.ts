@@ -15,7 +15,6 @@ import type {
   CitedPassage,
   CitedStandard,
   LegRests,
-  StandardAccess,
   StandardBinding,
 } from "@civicsmith/slice-case-facts";
 import { questionOf } from "@civicsmith/slice-inquiry";
@@ -23,7 +22,6 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { type Binding, type BindingBasis, binds } from "@civicsmith/substrate-norm-binding";
 import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type Obligation, obligationOf, obligationRests, occurrenceAt } from "@civicsmith/substrate-obligations";
-import { readStandard } from "@civicsmith/substrate-standards";
 import { dateGiven, eventListed } from "@civicsmith/substrate-time";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
@@ -35,7 +33,6 @@ import {
   DUTY_OF,
   EVENT_STANDS,
   EVENTS,
-  HOW_TO_READ,
   MATCHED,
   MATCHED_UNHELD,
   MEMBER_UNNAMED,
@@ -47,6 +44,7 @@ import {
   WITHDRAWN,
 } from "./said.ts";
 import type { State } from "./state.ts";
+import { accessOf, passagesOnly } from "./unfree.ts";
 import { asJson } from "./values.ts";
 
 type Of<K extends LegTarget["kind"]> = Extract<LegTarget, { readonly kind: K }>;
@@ -76,36 +74,26 @@ const labelOf = (making: Making, id: string): string | null => {
 
 // ---- a standard ----
 
-/** A standard, a law or a policy as the case holds it, whether a leg names it or a duty that one names rests on it. A
- *  document that holds one not known to be free to publish goes along as the passages relied on, and no more. */
+/** A standard, a law or a policy as the case holds it, whether a leg names it (`isNamed`) or a duty that one names rests
+ *  on it. A document that holds one not known to be free to publish goes along as the passages relied on, and no more,
+ *  and is cited as the one that a leg names, whose access the leg states too. What holds one that nothing here names is
+ *  found where it is said how each document travels (`unfree.ts`). */
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-async function normBehind(making: Making, id: NormId) {
+async function normBehind(making: Making, id: NormId, isNamed = false) {
   const { given } = making.state;
   const read = normOf(given.norms, making.ctx, id);
   const documents = normDocuments(given.norms, making.ctx, id);
   if (!read.ok || !documents.ok) return null;
   const norm = read.value;
-  const detail = await call(given.ops, making.ctx, readStandard, { standard: id });
-  if (!detail.ok && detail.code !== "not_a_standard") return null;
-  // How a text may be had is held of a standard alone. A law, a policy or an order is a public body's own words, and is
-  // free but where the team itself keeps it from being public.
-  // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
-  const access: StandardAccess = detail.ok
-    ? (detail.value.detail.access ?? "undetermined")
-    : norm.notPublic === null
-      ? "free"
-      : "undetermined";
+  const had = await accessOf(making, { id, notPublic: norm.notPublic !== null });
+  if (had === null) return null;
+  const { access, detail } = had;
   if (access !== "free")
     for (const document of documents.value)
-      if (!making.standards.has(document))
-        making.standards.set(document, {
-          as: "passages_only",
-          citedAs: norm.citation,
-          access,
-          howToRead: HOW_TO_READ[access],
-        });
+      if (isNamed || !making.standards.has(document))
+        making.standards.set(document, passagesOnly(norm.citation, access));
   making.rests.norms.push(id);
-  return { norm, detail: detail.ok ? detail.value.detail : null, documents: documents.value, access };
+  return { norm, detail, documents: documents.value, access };
 }
 /** A standard, a law or a policy that a leg is measured by. */
 // canon:b0cqe7 — Edition, citation, adoption and access are held whatever is held of the text
@@ -114,7 +102,7 @@ export async function standardStated(
   { norm: id, portion }: Of<"standard">,
   at: At,
 ): Promise<CitedStandard | null> {
-  const behind = await normBehind(making, id);
+  const behind = await normBehind(making, id, true);
   if (behind === null) return null;
   const { norm, detail, documents, access } = behind;
   const { issuer, citation } = norm;

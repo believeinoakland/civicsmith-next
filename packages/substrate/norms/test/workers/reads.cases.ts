@@ -20,6 +20,7 @@ import {
   normDocuments,
   normHeld,
   normOf,
+  normsByDocument,
   normsIn,
   normsOfKinds,
   portionOf,
@@ -453,6 +454,33 @@ export const Cases = casesObject({
       assert.deepEqual(told(cited.id, w.ctx.assistant), [doc]);
       const fenced = await norm(w, { kind: "policy", citation: "Policy 9", restrictedTo: [PROJECT_A] }, hidden);
       refusedWith(normDocuments(w.norms, w.ctx.bo, fenced.id), "norm_unknown");
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+  "whose texts a document holds is told as the call sees them, a wrong mark by the norm that corrects it, and an older edition still":
+    async (s) => {
+      const w = await world(s);
+      const [doc, next, hidden] = [captured(w), captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
+      const code = (access: string, over: object = {}) => ({
+        ...{ kind: "standard", citation: "MHS 101", detail: { access } },
+        ...over,
+      });
+      const told = (document: string, ctx: CallContext) =>
+        (normsByDocument(w.norms, ctx).get(document) ?? []).map(({ id, kind, notPublic }) => [id, kind, notPublic]);
+      const first = await norm(w, code("reading_room"), doc);
+      for (const ctx of [w.ctx.bo, w.ctx.scheduler]) assert.deepEqual(told(doc, ctx), [[first.id, "standard", false]]);
+      assert.deepEqual(told(doc, w.ctx.assistant), []);
+      const law = await norm(w, { held: { state: "text", text: [page(doc, 2)] } });
+      const later = await norm(w, code("reading_room", { supersedes: first.id }), next);
+      const of = (document: string) => told(document, w.ctx.scheduler).map(([id]) => id);
+      assert.deepEqual([of(doc), of(next)], [[first.id, law.id], [later.id]]);
+      const mended = await norm(w, code("free", { supersedes: later.id }), next);
+      assert.deepEqual(of(next), [mended.id]);
+      const fenced = await norm(w, { kind: "policy", citation: "Policy 9", restrictedTo: [PROJECT_A] }, hidden);
+      assert.deepEqual(told(hidden, w.ctx.scheduler), [[fenced.id, "policy", true]]);
+      assert.deepEqual(told(hidden, w.ctx.bo), []);
     },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

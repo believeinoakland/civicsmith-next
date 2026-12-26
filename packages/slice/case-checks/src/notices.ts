@@ -231,6 +231,13 @@ const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) =>
             : "not_whole";
       return [{ document: material, why } as const];
     }),
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  passages_only: ({ now: { making } }) =>
+    [...making.travelling].flatMap(([document, travels]) =>
+      travels.as === "passages_only"
+        ? [{ document: document as Id<string>, citedAs: travels.citedAs, access: travels.access }]
+        : [],
+    ),
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   // canon:kz6rn4 — The disclosure is stated and attributed
   conflict_stated: ({ now: { making, pins } }) =>

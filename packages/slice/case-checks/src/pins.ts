@@ -30,6 +30,8 @@ export type MaterialPin = {
   readonly material: string;
   readonly behind: readonly string[];
   readonly opens: Opens;
+  /** Its capture, by which a norm declared since from another document of the same text is known to bear on it. */
+  readonly own: Sha256Hex | null;
   /** Whether the case tells of who gave it, names them or withholds them: a change of that is a cause. */
   readonly tells: boolean;
 };

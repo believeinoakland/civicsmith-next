@@ -67,7 +67,7 @@ import {
 import { normsChangedAfter as normsChangedAfterImpl } from "./src/feed.ts";
 import { FIND_SCAN_MAX as FIND_SCAN_MAXImpl } from "./src/find.ts";
 import * as inforce from "./src/inforce.ts";
-import { keptTexts as keptTextsImpl } from "./src/kept.ts";
+import * as kept from "./src/kept.ts";
 import { namedDetail as namedDetailImpl } from "./src/named.ts";
 import { NORMS_READINGS as NORMS_READINGSImpl } from "./src/readings.ts";
 import * as reads from "./src/reads.ts";
@@ -1394,22 +1394,33 @@ export const normDocuments: (
 
 /** Takes the handle, and returns what tells of a document where a text kept inside the team lies in it: `null` where none
  *  was declared from it, and else a test of any place in it, `true` for one that lies in such a text or touches it, or
- *  that nothing tells apart from it, as a part beside the body whose place there isn't said. The document whole is no
- *  place apart: that it isn't `null` says it of that. A passage of such a text whose place could not be told as it was cited keeps the whole
- *  document. It reads every such text at once, as they stand at the asking, and is kept no longer than the call it is
- *  asked in. Where there is no such text at all it returns `null` in the place of what tells. It knows a document by its id
- *  alone: another of the same bytes holds the same text, and `keptFrom` of `intake/text` sets the two together.
+ *  that nothing tells apart from it, as a part beside the body whose place there isn't said. Of the document whole, that
+ *  it isn't `null` says it. A passage of such a text whose place could not be told as it was cited keeps the whole
+ *  document. It reads every such text at once, as they stand, and is kept no longer than the call it is asked in. Where
+ *  there is no such text it returns `null` in the place of what tells. It knows a document by its id alone: another of
+ *  the same bytes holds the same text, and `keptFrom` of `intake/text` sets the two together.
  *
- *  A norm superseded keeps its text so, since an older edition is no freer for being replaced; but of a passage that a
- *  norm after it in its line holds too, the last of these says whether it is kept, since that is how a wrong mark is
- *  corrected. One that no later norm holds stays kept: a new edition or a newer capture supersedes in the same form as a
- *  correction of the place, and the older text is no freer for either. Internal: it takes no context and applies no
- *  sight. Whoever gives a document's words, its pages or its files asks it, by `keptFrom` where that is in reach, and
- *  gives nothing of such a text to a caller that is no member, signed in or away. */
+ *  A norm superseded keeps its text so; but of a passage that a norm after it in its line holds too, the last of these
+ *  says whether it is kept, since that is how a wrong mark is corrected. One that no later norm holds stays kept: a new
+ *  edition or a newer capture supersedes in the same form as a correction, and the older text is no freer for either.
+ *  Internal: it takes no context and applies no sight. Whoever gives a document's words, pages or files asks it, by
+ *  `keptFrom` where that is in reach, and gives nothing of such a text to a caller that is no member, signed in or
+ *  away. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent) => boolean) | null) | null =
-  keptTextsImpl;
+  kept.keptTexts;
+
+/** Takes the handle and the call's context, and answers by document every norm whose text lies in it, one superseded
+ *  too, with its kind and whether it is not public, as far as the call may see them (`normDocuments`). Of a passage that
+ *  later norms of a line hold too, the last of those alone is told. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+export const normsByDocument: (
+  norms: Norms,
+  ctx: CallContext,
+) => ReadonlyMap<string, readonly (Pick<Norm, "id" | "kind"> & { readonly notPublic: boolean })[]> =
+  kept.normsByDocument;
 
 /** How a norm stands on a date, whoever may see it: its kind, who declared it, the documents its text is in, each
  *  once, in the text's order (none where its text isn't held; one no longer held is left out), and the norm that
@@ -1616,9 +1627,9 @@ export type NormTaking<C extends string> = {
 /** Takes the hold, the call's context and a proposal being taken up, and makes what it proposes as the caller's own
  *  act and marks the proposal in one transaction, answering the id made. It refuses whatever that act refuses, with
  *  what it names (`OffendingItems`), and whatever `open` and `mark` refuse. It runs as `actCiting` runs an act, `open`
- *  being asked before each judging of the whole, after a wait too: so a proposal decided meanwhile is refused as
- *  decided, never for what that decision changed. `mark` runs last in the act's transaction, which its package joins
- *  with its own store handle; where it refuses or throws, nothing of the act stands, and its refusal is the answer. */
+ *  being asked before each judging of the whole, so that a proposal decided meanwhile is refused as decided. `mark` runs
+ *  last in the act's transaction, which its package joins with its own store handle; where it refuses or throws, nothing
+ *  of the act stands, and its refusal is the answer. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
 export const takeUpInNorms: <C extends string>(
