@@ -31,9 +31,12 @@
 // `intake/text`, given at the start, of anything else. To a caller that is no member, signed in or away, nor the
 // scheduler's own call, a calculation that a member keeps tells its result, how many figures it was made from and how
 // settled they are, which are the record's own statement. Of a table so kept it gives nothing else: the recipe is
-// `null`, there are no steps, and no figure of it is listed; of a cited figure, not what else was read there (`says`);
-// and of a workbook, not the cells that differ from such a table, nor, where its own text is kept, any that a recompute
-// or lint names. `membersOnly` says so. What isn't kept is not worked out for such a caller either, so a trial, a
+// `null` and there are no steps. Of a figure cited from a kept passage, or a threshold's value, it gives no text it was
+// read from (`asRead`) and nothing else that was read there (`says`). Of neither is any figure listed or its period told:
+// `span` is `null`, and each counts as `unplaced`. What a digest covers could be guessed at by it: so the `fingerprint` is
+// `null` of an input of which anything is kept, a money fact's print and what lies beneath a calculation included, and
+// where one is, or the threshold's, so is the `resultKey`. Of a workbook it gives no cells that differ from such a table
+// or figure, nor, where its own text is kept, any that a recompute or lint names. `membersOnly` says so. What isn't kept is not worked out for such a caller either, so a trial, a
 // suggestion and an export over one are refused as `not_a_session`.
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
@@ -490,9 +493,10 @@ export type InputRef =
 
 /** One input as computed over: its name in the recipe (never `threshold`, the name a recipe reads the threshold's
  *  figure under), what it refers to, and the fingerprint of the bytes it was computed over (of money facts, those that
- *  counted; rule: which figures a calculation counts; of a table whose rows' periods a member said, with these). */
+ *  counted; rule: which figures a calculation counts; of a table whose rows' periods a member said, with these), `null`
+ *  where any of these are kept from the call. */
 // canon:h3d8hy — Each input states the fingerprint of the bytes it was computed over
-export type Input = { readonly name: string; readonly ref: InputRef; readonly fingerprint: Sha256Hex };
+export type Input = { readonly name: string; readonly ref: InputRef; readonly fingerprint: Sha256Hex | null };
 
 /** A threshold: a value with the passage that states it, or a held norm cited at its version (and the portion's path,
  *  or `null`), whose target gives the value. */
@@ -716,7 +720,7 @@ export type Calculation = {
   readonly method: MethodVersion;
   readonly methodNote: string | null;
   readonly evidenceOf: readonly EvidenceOf[];
-  readonly resultKey: Sha256Hex;
+  readonly resultKey: Sha256Hex | null;
   readonly results: Results;
   readonly computedAt: Instant;
   readonly target: TargetReading | null;

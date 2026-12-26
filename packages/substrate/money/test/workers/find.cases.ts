@@ -11,7 +11,14 @@ import {
 } from "@civicsmith/kernel-dimension";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MONEY_FACT_TYPE, MONEY_FIND_FIELDS, MONEY_LOOK_MAX, readFact, withdrawFact } from "../../contract.ts";
+import {
+  factLabelsOf,
+  MONEY_FACT_TYPE,
+  MONEY_FIND_FIELDS,
+  MONEY_LOOK_MAX,
+  readFact,
+  withdrawFact,
+} from "../../contract.ts";
 import {
   act,
   copies,
@@ -102,6 +109,36 @@ export const Cases = casesObject({
         undeterminedAt: false,
         undetermined: [],
       });
+
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      const other = await next(w, doc, { figure: "$20.00", payee: { stated: true, asWritten: "Bay Salt Co." } });
+      w.keptPlaces.set(doc, () => true);
+      const assistant = w.ctx.assistant;
+      for (const word of ["Paving", "Bay", "1,000.00", "road"]) {
+        assert.deepEqual(found(w, { terms: term(word) }, assistant), [], word);
+        assert.equal(found(w, { terms: term(word) }).length, 1, word);
+      }
+      const quoted = ["as_printed", "payee_as_written", "buys"];
+      const [kept] = found(w, {}, assistant);
+      assert.deepEqual(kept, {
+        ...item,
+        shown: [
+          ...(item?.shown ?? []).filter((one) => !quoted.includes(one.part)),
+          { part: "members_only", value: true },
+        ],
+      });
+      const told = await looked(w, readFact, { fact: id }, assistant);
+      const { asRead, ...figure } = held.figure;
+      assert.equal(asRead, "$1,000.00");
+      const without = { figure, payee: { ...held.payee, asWritten: null }, buys: null, membersOnly: true };
+      assert.deepEqual(told.fact, { ...held, ...without });
+      assert.deepEqual([told.states.states[0]?.figure, told.states.states[0]?.membersOnly], [figure, true]);
+      const [{ label } = { label: null }] = await looked(w, factLabelsOf, { ids: [other] }, assistant);
+      assert.deepEqual(
+        [label?.figure, label?.payee, label?.membersOnly],
+        ["20.00", { stated: true, asWritten: null }, true],
+      );
+      assert.deepEqual((await looked(w, readFact, { fact: id })).fact, held);
     },
 
   // canon:qfmd7w — An amount is an exact decimal with a currency; no floating-point arithmetic on money

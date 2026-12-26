@@ -254,10 +254,13 @@ export type AssertedBy =
  *  at the bound of the first such passage; and `stale` where an inferred membership is no longer given by a later
  *  reading of the document it was read in.
  *
- *  A reference is its document's own words. To a caller that is no member, `connectionsOf` and `asserted` give the
- *  connection without each reference that stands in a text kept inside the team (`registerKeptReader`), or that a later
- *  reading no longer gives in a document with such a text, and `membersOnly` says so. */
+ *  A reference is its document's own words, and that it stands there is told by them. So to a caller that is no member,
+ *  signed in or away, nor the scheduler's own call, no reference counts that stands in a text kept inside the team
+ *  (`registerKeptReader`), or that a later reading no longer gives in a document with such a text. In a page, a walk, a
+ *  search and a re-derivation alike, a connection through an entity stands for that caller, at each end, on the strongest
+ *  mention left, by which its grade goes, and is as one not held where an end has none. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:zetkjr — Connection
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 // canon:4r3bz2 — A connection's grade is the one the record earns from how it was established
@@ -282,7 +285,6 @@ export type Connection = {
   readonly derivation: Derivation | null;
   readonly judgment: MembershipJudgment | null;
   readonly at: Instant;
-  readonly membersOnly?: true;
 } & Unchecked &
   Stale;
 
@@ -344,8 +346,8 @@ export const registerTextReader: (ties: Ties, reader: TextReader) => Outcome<tru
 export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Extent) => boolean) | null;
 
 /** Takes the handle and the reader of what is kept inside the team, and registers it; there is one. Filled once at
- *  startup by the composition root, since ties does not import `intake/text`. Until it is, every reference is kept from
- *  everybody but a member, signed in or away, and the scheduler's own call (`Connection`). */
+ *  startup by the composition root, since ties does not import `intake/text`. Until it is, every reference in a document
+ *  is kept from everybody but a member, signed in or away, and the scheduler's own call (`Connection`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const registerKeptReader: (ties: Ties, kept: KeptReader) => Outcome<true, SlotClosed> = registerKeptReaderImpl;
 
@@ -912,12 +914,14 @@ export const readTheme: Op<
  *  was, as the call's sight reaches it, cut or is incomplete (`Derived`). So a document that the bound left out of every
  *  pair is told that too, and never that it has no connection. Admits a member's session, the assistant and the
  *  scheduler, for a package that reads the same for everybody: its context sees everything, and a cut list says so to it
- *  as to anyone. */
+ *  as to anyone. `membersOnly` says to every caller that a text may be kept from that a connection resting on such a text
+ *  is left out (`Connection`), whether or not one is: to say it only where one was would tell whom the text names. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export const connectionsOf: Op<
   { readonly of: string; readonly after: string | null; readonly limit: number },
-  Page<Connection> & { readonly truncated: boolean },
+  Page<Connection> & { readonly truncated: boolean; readonly membersOnly?: true },
   ArgumentsMalformed | EndUnknown | PositionMalformed,
   "look"
 > = connectionsOfImpl;
@@ -967,7 +971,8 @@ export type ConnectionFrom = {
  *  it whole. A derived connection is held under the id of its last derivation, and an earlier one's is unknown. Worked
  *  out at each asking, synchronously, for any caller. Read by the package that keeps passages, to say what a connection
  *  earns a leg on a part of a document, and by the one that keeps questions. It gives every reference whatever the call,
- *  since grades are worked out by it: whoever answers a call with words it gave asks `keptFrom` of `intake/text`. */
+ *  since grades are worked out by it: whoever answers a call with words it gave, or with whether such a
+ *  connection stands, asks `keptFrom` of `intake/text`. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:zgzxbd — A connection points at the specific mention in each document that established it
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL

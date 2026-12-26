@@ -27,7 +27,17 @@ import {
   PHASES,
   STAGES,
 } from "./declare.ts";
-import { concernsSeen, factSeen, figureOf, partiesGrade, passageUnder, readingGrade, withdrawnOf } from "./facts.ts";
+import {
+  concernsSeen,
+  factSeen,
+  figureOf,
+  isUnquoted,
+  partiesGrade,
+  passageUnder,
+  readingGrade,
+  withdrawnOf,
+} from "./facts.ts";
+import { unprinted, unwritten } from "./kept.ts";
 import { rowNow, validityOf } from "./period.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { standingOf } from "./standing.ts";
@@ -101,16 +111,21 @@ const written = (party: Party): readonly (string | null)[] =>
   party.stated ? [party.asWritten, party.identifier?.value ?? null] : [];
 const partIn = <T>(value: T | null): T | undefined => value ?? undefined;
 
-/** A fact as a search looks at it. Its period is read afresh, so one placed since it was recorded is judged by where it
+/** A fact as a search looks at it: the words it was read from, where they are kept from the call, are neither searched
+ *  nor shown, since a word that finds the fact is told to stand there. Its period is read afresh, so one placed since it was recorded is judged by where it
  *  now lies. */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
   const row = rowNow(state, ctx, held);
   const id = text(row.id);
-  const [payer, payee] = [json<Party>(row.payer), json<Party>(row.payee)];
-  const figure = figureOf(row);
-  const buys = row.buys === null ? null : json<NonNullable<MoneyFact["buys"]>>(row.buys);
+  const isKept = isUnquoted(state, ctx, row);
+  const [payer, payee] = [row.payer, row.payee].map((held) =>
+    isKept ? unwritten(json<Party>(held)) : json<Party>(held),
+  ) as [Party, Party];
+  const figure = isKept ? unprinted(figureOf(row)) : figureOf(row);
+  const buys = isKept || row.buys === null ? null : json<NonNullable<MoneyFact["buys"]>>(row.buys);
   const { period, fiscal } = json<AccountingPeriod>(row.period);
   const concerned = () => concernsSeen(state, ctx, id);
   const concerning = (prefix: string) => keysHeld(...concerned().filter((one) => one.startsWith(prefix)));
@@ -190,6 +205,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
           buys: buys?.what,
           method: text(row.method),
           recorded: text(row.made_at),
+          members_only: isKept ? true : undefined,
         }),
         concerns: concerns(),
         cites: cites(),

@@ -24,6 +24,7 @@ import type {
   Party,
   Withdrawal,
 } from "../contract.ts";
+import { areWordsKept, factUnquoted } from "./kept.ts";
 import { rowNow } from "./period.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
 import { standingOf } from "./standing.ts";
@@ -183,12 +184,18 @@ export function concernsSeen(state: MoneyState, ctx: CallContext, fact: string):
   });
 }
 
-/** The fact as answered to the call: what it concerns and the inquiry, each shown only to who may see it. */
+/** Whether the words a fact was read from are kept from the call, by the passage it rests on in the end. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const isUnquoted = (state: MoneyState, ctx: CallContext, row: Row): boolean =>
+  areWordsKept(state, ctx, () => passageUnder(state, ctx, row));
+
+/** The fact as answered to the call: what it concerns and the inquiry, each shown only to who may see it; and the words
+ *  it was read from only where they are not kept from the call, unless `all` are asked for. */
 // canon:ztmym0 — A fact recorded while asking an inquiry keeps that inquiry beside it, shown only to who may see the inquiry
-export function factView(state: MoneyState, ctx: CallContext, row: Row): MoneyFact {
+export function factView(state: MoneyState, ctx: CallContext, row: Row, words?: "all"): MoneyFact {
   const id = text(row.id);
   const inquiry = textOrNull(row.inquiry);
-  return {
+  const fact: MoneyFact = {
     id: id as MoneyFactId,
     figure: json<AsJson<Figure>>(row.figure),
     kind: text(row.kind) as MoneyFact["kind"],
@@ -197,7 +204,7 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row): MoneyFa
     adjusts: textOrNull(row.adjusts) as MoneyFactId | null,
     basis: text(row.basis) as MoneyFact["basis"],
     period: json<AccountingPeriod>(row.period),
-    standing: standingOf(state, ctx, row),
+    standing: standingOf(state, ctx, row, words),
     debtPart: textOrNull(row.debt_part) as MoneyFact["debtPart"],
     payer: json<Party>(row.payer),
     payee: json<Party>(row.payee),
@@ -213,6 +220,8 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row): MoneyFa
     at: text(row.made_at) as Instant,
     withdrawn: withdrawnOf(state, id),
   };
+  if (!isUnquoted(state, ctx, row)) return fact;
+  return words === "all" ? { ...fact, membersOnly: true } : factUnquoted(fact);
 }
 
 /** The fact's figure as `found/calc` reads it. */

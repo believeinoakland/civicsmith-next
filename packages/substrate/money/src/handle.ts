@@ -68,8 +68,8 @@ export function registerHypothesisTest(money: Money, test: HypothesisTest): Outc
   });
 }
 
-export function factOf(money: Money, ctx: CallContext, id: unknown) {
-  return factOfRun(MoneyState.of(money).serve(), ctx, id);
+export function factOf(money: Money, ctx: CallContext, id: unknown, words?: "all") {
+  return factOfRun(MoneyState.of(money).serve(), ctx, id, words);
 }
 
 export function factsOfParty(

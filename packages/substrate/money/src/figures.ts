@@ -11,7 +11,8 @@ import type { FigureState, MayBeOne, Money, MoneyFactId, SameSaid, StatesAnswere
 import { inTransaction, isMember } from "./acts.ts";
 import { Alike, type Axis } from "./alike.ts";
 import { parseSayWhetherSame } from "./declare.ts";
-import { boundOf, concernsSeen, factRow, factSeen, figureOf, seenRow, withdrawnOf } from "./facts.ts";
+import { boundOf, concernsSeen, factRow, factSeen, figureOf, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
+import { unprinted } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { rowNow } from "./period.ts";
 import { idText, memberReason, text, textOrNull } from "./shapes.ts";
@@ -393,12 +394,14 @@ export class Figures {
     return {
       states: this.ordered(id).map((state) => {
         const row = this.#row(state.fact);
+        const isKept = isUnquoted(this.#state, this.#ctx, row);
         return {
           fact: state.fact,
-          figure: figureOf(row) as FigureState["figure"],
+          figure: (isKept ? unprinted(figureOf(row)) : figureOf(row)) as FigureState["figure"],
           standing: standingOf(this.#state, this.#ctx, row),
           place: state.place,
           laterThan: state.laterThan,
+          ...(isKept ? { membersOnly: true as const } : {}),
         };
       }),
       others: [...others].filter((one) => !this.#withdrawn.has(one)).sort() as MoneyFactId[],

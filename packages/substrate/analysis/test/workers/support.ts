@@ -111,6 +111,7 @@ import {
   type MoneyFactId,
   recordFact,
   registerBindingResolver,
+  registerKeptReader,
   registerLineReader,
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
@@ -669,6 +670,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     value(registerSuggestionsReader(analysis, (member) => fakes.suggesting.has(member)));
   options.before?.(analysis, start);
   value(registerBindingResolver(money, bindingResolver(datasets)));
+  value(registerKeptReader(money, (ctx) => (document) => keptFrom(ctx)(document)));
   value(registerRosterSource(organisations, "datasets", rosterSource(datasets)));
   value(registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)));
   value(registerCommitmentsReader(bindings, commitmentsReader(obligations)));

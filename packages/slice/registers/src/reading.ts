@@ -6,7 +6,7 @@ import type * as C from "../contract.ts";
 import { removedAlready, rowAsked, rowHeld } from "./asked.ts";
 import { ROWS_ANSWER_MAX } from "./bounds.ts";
 import { jobOf, type RowRow } from "./moving.ts";
-import { bytesOf, historyIn, registerRows, type Shelf, shelfFor, versionOf } from "./rows.ts";
+import { bytesOf, historyIn, isVersionKept, registerRows, type Shelf, shelfFor, versionOf } from "./rows.ts";
 import { numberAt, positionAt, State } from "./state.ts";
 import { cellsOf, keptAt } from "./texts.ts";
 import { accept, jsonOf, limitOf, refuse, there } from "./values.ts";
@@ -46,6 +46,9 @@ export async function readRun(
   const { row, shelf } = found.value;
   const list = jsonOf(["row", row.row]);
   const { runs } = historyIn(shelf, row);
+  // It is judged of every version, not of a page's, or one that is given could not be reached past those kept.
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if (runs.every((run) => isVersionKept(shelf, run))) return refuse("not_a_session");
   let begins = 0;
   if (after !== null) {
     // Each version is known by the file that is told to have it first.
@@ -68,8 +71,6 @@ export async function readRun(
   }
   const last = page[items.length - 1];
   const whole = await oneRow(shelf, row);
-  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  if ([whole.latest, ...items].every((version) => version.membersOnly === true)) return refuse("not_a_session");
   return accept({
     row: whole,
     items,

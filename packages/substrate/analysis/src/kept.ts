@@ -4,8 +4,12 @@ import { type Extent, readExtent } from "@civicsmith/found-passages";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { tableWhole } from "@civicsmith/substrate-datasets";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import type { BindingComparison, Calculation, InputRef, Results, Workbook } from "../contract.ts";
+import { factOf } from "@civicsmith/substrate-money";
+import type { BindingComparison, Calculation, InputRef, Results, Threshold, Workbook } from "../contract.ts";
+import { calculationRow, inputsHeld } from "./inputs.ts";
+import { json } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
+import { unprinted } from "./states.ts";
 
 /** Whether an input is a table whose rows are kept from the call. One it doesn't see is answered as none by whoever
  *  binds it. */
@@ -20,6 +24,11 @@ export function isRowsKept(
   return whole.ok && whole.value.membersOnly === true;
 }
 
+/** Whether nothing is ever kept from a call: a member's own session, a member who is away, and the scheduler's own call,
+ *  which answers nobody. */
+const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
+  away || is === "scheduler" || (is === "interface" && session !== null);
+
 /** Tells whether the words at a passage are kept from the call. */
 function passagesKept(state: AnalysisState, ctx: CallContext): (passage: CitedPassage) => boolean {
   const keptIn = state.keptFrom(ctx);
@@ -31,43 +40,104 @@ function passagesKept(state: AnalysisState, ctx: CallContext): (passage: CitedPa
   };
 }
 
-/** A calculation as a call is told it: its result, and nothing a table kept from the call holds beside it, neither the
- *  recipe, which names the table's columns and may name what stands in them, nor the steps, nor the rows behind the
- *  result one by one; and no words quoted from a passage so kept. */
+/** Tells whether the bytes an input was computed over hold anything kept from the call: a kept table's rows, what was
+ *  read at a kept passage, the print of a money fact read from one, or, of a calculation, any of these beneath it. By
+ *  their fingerprint, or a result key made of it, a guess at them could be confirmed. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export function calculationTold(state: AnalysisState, ctx: CallContext, held: Calculation): Calculation {
+function inputsKept(state: AnalysisState, ctx: CallContext): (ref: InputRef) => boolean {
   const isPassageKept = passagesKept(state, ctx);
-  const ofTables = new Set(held.inputs.filter(({ ref }) => isRowsKept(state, ctx, ref)).map(({ name }) => name));
-  let isLeftOut = ofTables.size > 0;
-  const inputs = held.inputs.map((input) => {
-    const { ref } = input;
-    if (!("figure" in ref) || !ref.says || !isPassageKept(ref.cites)) return input;
-    isLeftOut = true;
-    return { ...input, ref: { ...ref, says: null } };
-  });
-  if (!isLeftOut) return held;
-  if (ofTables.size === 0) return { ...held, inputs, membersOnly: true };
-  const figures: Results["figures"] =
-    held.results.figures?.map((one) =>
-      ofTables.has(one.input) ? { ...one, listed: [], leftOut: { count: one.leftOut.count, listed: [] } } : one,
-    ) ?? null;
-  return { ...held, inputs, recipe: null, results: { ...held.results, figures, trace: [] }, membersOnly: true };
+  const known = new Map<string, boolean>();
+  const isKept = (ref: InputRef): boolean => {
+    if ("table" in ref) return isRowsKept(state, ctx, ref);
+    if ("figure" in ref) return isPassageKept(ref.cites);
+    if ("moneyFacts" in ref)
+      return ref.moneyFacts.some((id) => {
+        const fact = factOf(state.money, ctx, id);
+        return fact.ok && fact.value.membersOnly === true;
+      });
+    if (!("calculation" in ref)) return false;
+    const before = known.get(ref.calculation);
+    if (before !== undefined) return before;
+    const row = calculationRow(state, ctx, ref.calculation);
+    const is =
+      row !== null &&
+      (inputsHeld(state, ref.calculation).some((one) => isKept(one.ref)) ||
+        isThresholdKept(isPassageKept, row.threshold === null ? null : json<Threshold>(row.threshold)));
+    known.set(ref.calculation, is);
+    return is;
+  };
+  return isKept;
 }
 
-/** A workbook as a call is told it: without what stands in the cells of a table kept from the call, where a binding to it
- *  differs; and where any text of the workbook's own document is kept, with no cell named or read of it but those that
+const isThresholdKept = (
+  isPassageKept: (passage: CitedPassage) => boolean,
+  threshold: Threshold | null,
+): threshold is Extract<Threshold, { readonly cites: unknown }> =>
+  threshold !== null && "value" in threshold && isPassageKept(threshold.cites);
+
+/** A calculation as a call is told it: its result, and nothing else that a table kept from the call holds, neither the
+ *  recipe, which names the table's columns and may name what stands in them, nor the steps; nothing read at a passage so
+ *  kept but its figure; of neither the rows or periods behind the result; and no digest by which a guess at any of it
+ *  could be confirmed. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function calculationTold(state: AnalysisState, ctx: CallContext, held: Calculation): Calculation {
+  if (isGivenAll(ctx)) return held;
+  const isKept = inputsKept(state, ctx);
+  const isMeasureKept = isThresholdKept(passagesKept(state, ctx), held.threshold);
+  const kept = new Map(held.inputs.filter(({ ref }) => isKept(ref)).map(({ name, ref }) => [name, ref]));
+  if (kept.size === 0 && !isMeasureKept) return held;
+  const inputs = held.inputs.map((input) => {
+    if (!kept.has(input.name)) return input;
+    const { name, ref } = input;
+    if (!("figure" in ref)) return { name, ref, fingerprint: null };
+    const says = ref.says === undefined ? {} : { says: null };
+    return { name, ref: { ...ref, figure: unprinted(ref.figure), ...says }, fingerprint: null };
+  });
+  const threshold =
+    isMeasureKept && held.threshold !== null && "value" in held.threshold
+      ? { ...held.threshold, value: unprinted(held.threshold.value) }
+      : held.threshold;
+  const isOfTable = [...kept.values()].some((ref) => "table" in ref);
+  const figures: Results["figures"] =
+    held.results.figures?.map((one) => {
+      const ref = kept.get(one.input);
+      if (ref === undefined || !("table" in ref || "figure" in ref)) return one;
+      const leftOut = { count: one.leftOut.count, listed: [] };
+      return { ...one, span: null, unplaced: one.count, listed: [], leftOut };
+    }) ?? null;
+  return {
+    ...held,
+    inputs,
+    threshold,
+    recipe: isOfTable ? null : held.recipe,
+    resultKey: null,
+    results: { ...held.results, figures, trace: isOfTable ? [] : held.results.trace },
+    membersOnly: true,
+  };
+}
+
+/** A workbook as a call is told it: without what stands in the cells of a table, or is printed at a passage, kept from the
+ *  call, where a binding to it differs; and where any text of the workbook's own document is kept, with no cell named or read of it but those that
  *  members bound. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function workbookTold(state: AnalysisState, ctx: CallContext, held: Workbook, document: string): Workbook {
   const isOwnKept = state.keptFrom(ctx)(document) !== null;
-  const ofTables = new Set(
-    held.bindings.filter(({ source }) => "table" in source && isRowsKept(state, ctx, source)).map(({ id }) => id),
+  const isPassageKept = passagesKept(state, ctx);
+  const ofKept = new Set(
+    held.bindings
+      .filter(({ source }) => ("table" in source ? isRowsKept(state, ctx, source) : isPassageKept(source.cites)))
+      .map(({ id }) => id),
   );
-  if (!isOwnKept && ofTables.size === 0) return held;
+  if (!isOwnKept && ofKept.size === 0) return held;
+  const bindings = held.bindings.map((one) =>
+    "figure" in one.source && ofKept.has(one.id)
+      ? { ...one, source: { ...one.source, figure: unprinted(one.source.figure) } }
+      : one,
+  );
   const comparisons: readonly BindingComparison[] = held.comparisons.map((one) =>
-    isOwnKept || ofTables.has(one.binding) ? { ...one, differing: [] } : one,
+    isOwnKept || ofKept.has(one.binding) ? { ...one, differing: [] } : one,
   );
-  if (!isOwnKept) return { ...held, comparisons, membersOnly: true };
+  if (!isOwnKept) return { ...held, bindings, comparisons, membersOnly: true };
   const recomputes = held.recomputes.map((one) => ({ ...one, differing: [], cannotCompute: [], volatile: [] }));
-  return { ...held, comparisons, recomputes, lint: [], membersOnly: true };
+  return { ...held, bindings, comparisons, recomputes, lint: [], membersOnly: true };
 }

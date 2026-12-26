@@ -291,6 +291,28 @@ export const Cases = casesObject({
           { dimension: "parties", a: `not_stated > ${vendor}`, b: "not_stated > not_stated" },
         ],
       });
+
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      const text = document(w);
+      const paidTo = (asWritten: string, figure = "$10.00") =>
+        fact(w, text, { figure, payee: { stated: true, asWritten } });
+      const [bay, sea, more] = [await paidTo("Bay Co."), await paidTo("Sea Co."), await paidTo("Bay Co.", "$12.00")];
+      w.keptTexts.add(text);
+      const parties = { dimension: "parties", a: "not_stated > Bay Co.", b: "not_stated > Sea Co." };
+      const [whole, told, apart] = [
+        await looked(w, reconcile, { a: bay, b: sea }),
+        await looked(w, reconcile, { a: bay, b: sea }, w.ctx.assistant),
+        await looked(w, reconcile, { a: more, b: sea }, w.ctx.assistant),
+      ];
+      assert.deepEqual(whole, { related: TWO, consistent: false, differs: [parties] });
+      assert.deepEqual(told, {
+        related: TWO,
+        consistent: "undetermined",
+        periodUndetermined: [],
+        membersOnly: true,
+      });
+      const differs = [{ dimension: "amount", a: "12.00", b: "10.00" }];
+      assert.deepEqual(apart, { related: TWO, consistent: false, differs, membersOnly: true });
       const paid = await fact(w, doc);
       assert.deepEqual(
         await looked(w, summable, { facts: [paid, adopted], chosen: null }),

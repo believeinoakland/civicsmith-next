@@ -137,12 +137,13 @@ const isSeen = (state: MoneyState, ctx: CallContext, standing: FactStanding): bo
 };
 
 /** A fact's standing for a call: the first of what is said of it whose passage the call may see, else that nobody has
- *  said. */
+ *  said. With `all`, its words are given though they are kept from the call. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function standingOf(state: MoneyState, ctx: CallContext, row: Row): FactStanding {
+export function standingOf(state: MoneyState, ctx: CallContext, row: Row, words?: "all"): FactStanding {
   for (const one of standings(state, ctx, row))
-    if (isSeen(state, ctx, one)) return standingTold(state, ctx, one, () => passageUnder(state, ctx, row));
+    if (isSeen(state, ctx, one))
+      return words === "all" ? one : standingTold(state, ctx, one, () => passageUnder(state, ctx, row));
   return { standing: "undetermined", why: "not_read" };
 }
 

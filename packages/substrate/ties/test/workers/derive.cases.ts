@@ -3,7 +3,8 @@
 // entities' feed; derived again by a checker; a member's choice of the mention on one end; and one connection read from
 // one of its ends.
 import assert from "node:assert/strict";
-import { derivedRelationshipId } from "@civicsmith/kernel-dimension";
+import { isDeepStrictEqual } from "node:util";
+import { derivedRelationshipId, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { addAlias, addIdentifier, markReferencesStale, resolve } from "@civicsmith/substrate-entities";
@@ -21,6 +22,7 @@ import {
   type Mention,
   PAIRS_DEFAULT,
   PAIRS_MAX,
+  TIES_PACKAGE,
   withdrawConnection,
 } from "../../contract.ts";
 import { act, capture, entity, onPage, ref, refusedWith, UNCHECKED, value, type World, world } from "./support.ts";
@@ -82,17 +84,27 @@ export const Cases = casesObject({
 
       // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
       const toldTo = async (ctx: typeof w.ctx.ann) => {
-        const [one] = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 }, ctx)).items;
-        const given = one?.from === strong ? one.references : { from: one?.references.to, to: one?.references.from };
-        return [given.from?.text ?? null, given.to?.text ?? null, one?.membersOnly ?? false];
+        const told = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 }, ctx));
+        const walk = { node: strong, kinds: [kind], at: null, after: null, limit: 10 } as const;
+        const walked = value(neighbours(w.reader, ctx, TIES_PACKAGE.name, walk)).items;
+        const ends = told.items.map((one) => {
+          const end = one.from === strong ? "from" : "to";
+          assert.ok(one.cites.some((passage) => isDeepStrictEqual(passage, one.references[end]?.passage)));
+          return [one.references[end]?.text, one.ends?.[end].letter];
+        });
+        assert.deepEqual(
+          walked.map(({ from, grounds }) => (from === strong ? grounds.ends?.from : grounds.ends?.to)?.letter),
+          ends.map(([, letter]) => letter),
+        );
+        return [ends, told.membersOnly ?? false];
       };
       // The number stands on the second page that was read, and nothing else there does.
       w.keptPlaces.set(strong, (place) => place.kind === "pdf-page" && place.page === 1);
-      assert.deepEqual(await toldTo(w.ctx.assistant), [null, "Pat Lee", true]);
-      assert.deepEqual(await toldTo(w.ctx.ann), ["C12345", "Pat Lee", false]);
+      assert.deepEqual(await toldTo(w.ctx.assistant), [[["Pat Lee", "C"]], true]);
+      assert.deepEqual(await toldTo(w.ctx.ann), [[["C12345", "A"]], false]);
       w.keptPlaces.set(strong, (place) => place.kind === "pdf-page" && place.page !== 1);
-      assert.deepEqual(await toldTo(w.ctx.assistant), ["C12345", "Pat Lee", false]);
-      // Once a later reading gives it no longer, nothing tells where it stands.
+      assert.deepEqual(await toldTo(w.ctx.assistant), [[["C12345", "A"]], true]);
+      // Once a later reading gives it no longer, nothing tells where it stands, and the other mention is kept.
       value(
         await act(
           w,
@@ -101,7 +113,7 @@ export const Cases = casesObject({
           w.ctx.scheduler,
         ),
       );
-      assert.deepEqual(await toldTo(w.ctx.assistant), [null, "Pat Lee", true]);
+      assert.deepEqual(await toldTo(w.ctx.assistant), [[], true]);
     },
 
   // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most

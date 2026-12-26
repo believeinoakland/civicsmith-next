@@ -122,6 +122,11 @@ export const thenIn = (shelf: Shelf, n: number): C.RegisterThen =>
 export const historyIn = (shelf: Shelf, row: RowRow): History =>
   historyOf(shelf.ready.says.get(row.n) ?? [], worldIn(shelf, row), alikeIn(shelf.ready.texts));
 
+/** Whether a version's cells are kept from the call. */
+export function isVersionKept(shelf: Shelf, run: Run): boolean {
+  const text = there(shelf.ready.texts.get(run.text), "a text");
+  return shelf.isKept(there(shelf.kept.get(text.kept), "a kept file"), text);
+}
 /** One version of a row, with its cells, which are left out while its file is held from use, and where they are kept
  *  from the call. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -130,7 +135,7 @@ export function versionOf(shelf: Shelf, run: Run, cells: readonly CellOf[] | nul
   const text = there(shelf.ready.texts.get(run.text), "a text");
   const kept = there(shelf.kept.get(text.kept), "a kept file");
   const closed = closedFor(shelf.state, kept) ?? (cells === null ? "index_not_ready" : null);
-  const isKept = shelf.isKept(kept, text);
+  const isKept = isVersionKept(shelf, run);
   return {
     then: thenIn(shelf, text.described),
     document: kept.document as C.RowVersion["document"],

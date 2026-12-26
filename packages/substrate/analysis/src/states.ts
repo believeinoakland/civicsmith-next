@@ -14,7 +14,7 @@ import { comparePeriods } from "@civicsmith/found-civil-time";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { countedOf, type Table, type TableKey, tableWhole } from "@civicsmith/substrate-datasets";
-import type { DocumentId } from "@civicsmith/substrate-entities";
+import type { AsJson, DocumentId } from "@civicsmith/substrate-entities";
 import {
   type FactSource,
   type FigureState,
@@ -103,7 +103,8 @@ export function moneyCounted(
   const read = (id: MoneyFactId): MoneyFact | null => {
     const held = known.get(id);
     if (held !== undefined) return held;
-    const fact = factOf(state.money, ctx, id);
+    // By its words too, or what is worked out here, as a fingerprint, would be another for a call they are kept from.
+    const fact = factOf(state.money, ctx, id, "all");
     known.set(id, fact.ok ? fact.value : null);
     return fact.ok ? fact.value : null;
   };
@@ -117,7 +118,8 @@ export function moneyCounted(
     return {
       input,
       fact: id,
-      figure: fact.figure as unknown as Figure,
+      // What a refusal tells of it.
+      figure: (fact.membersOnly ? unprinted(fact.figure) : fact.figure) as unknown as Figure,
       period: periodOfFact(fact),
       standing: standingOf(fact),
       source: sourceOf(state, ctx, fact.source),
@@ -444,6 +446,12 @@ export function acrossInputs(
 
 /** The most figures one refusal names. */
 const NAMED_MAX = 100;
+
+/** A figure without the text it was read from. */
+export function unprinted(figure: AsJson<Figure>): AsJson<Figure> {
+  const { asRead: _, ...held } = figure;
+  return held as AsJson<Figure>;
+}
 
 /** A figure as its source wrote it, or its digits with its unit. */
 function figureText(figure: Figure): string {

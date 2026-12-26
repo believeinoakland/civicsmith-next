@@ -131,14 +131,14 @@ export const Cases = casesObject({
       [made.engine, made.kind, made.status, made.accepted, made.method],
       ["recipe", "count", "unchecked", null, "bio-calc/1"],
     );
-    assert.match(made.resultKey, /^[0-9a-f]{64}$/);
+    assert.match(made.resultKey ?? "", /^[0-9a-f]{64}$/);
     assert.deepEqual(await looked(w, readCalculation, { calculation: made.id }), made);
     assert.equal(made.results.trace.length, 1);
 
     // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
     const cites = page(captured(w));
-    const says = { measures: "Requests closed", period: null, standing: { standing: "final", words: "As adopted" } };
-    const cited = { name: "cited", ref: { figure: figure("4"), cites, says } };
+    const says = { measures: "Requests closed", period: YEAR, standing: { standing: "final", words: "As adopted" } };
+    const cited = { name: "cited", ref: { figure: { ...figure("4"), asRead: "four" }, cites, says } };
     const over = [{ name: "requests", ref: { table: t.key } }, cited];
     const recipe = {
       method: "bio-calc/1",
@@ -164,9 +164,14 @@ export const Cases = casesObject({
       [valueOf(told), told.membersOnly, told.recipe, told.results.trace],
       [valueOf(whole), true, null, []],
     );
-    const [counted] = told.results.figures ?? [];
-    assert.deepEqual([counted?.count, counted?.listed], [whole.results.figures?.[0]?.count, []]);
-    assert.deepEqual(told.inputs[1]?.ref, { ...cited.ref, says: null });
+    assert.notEqual(whole.results.figures?.[1]?.span, null);
+    for (const [at, one] of (told.results.figures ?? []).entries()) {
+      const count = whole.results.figures?.[at]?.count;
+      assert.deepEqual([one.count, one.unplaced, one.span, one.listed], [count, count, null, []]);
+    }
+    assert.deepEqual(told.inputs[1]?.ref, { ...cited.ref, figure: figure("4"), says: null });
+    // By a digest a guess at what is kept could be confirmed.
+    assert.deepEqual([told.resultKey, ...told.inputs.map(({ fingerprint }) => fingerprint)], [null, null, null]);
     const trial = asked([{ name: "requests", ref: { table: t.key } }]);
     refusedWith(await act(w, trialEvaluation, trial, assistant), "not_a_session");
     refusedWith(await act(w, suggestResolution, { inputs: trial.inputs }, assistant), "not_a_session");
@@ -355,6 +360,18 @@ export const Cases = casesObject({
       createCalculation,
       args([{ name: "paid", ref: { calculation: made.id } }, goal], { kind: "difference" }),
     );
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    const { source } = (await looked(w, readFact, { fact })).fact;
+    w.fakes.kept.set("passage" in source ? source.passage.document : "", () => true);
+    const digests = async (calculation: string) => {
+      const told = await looked(w, readCalculation, { calculation }, w.ctx.assistant);
+      return [told.resultKey, ...told.inputs.map(({ fingerprint }) => fingerprint), told.recipe !== null];
+    };
+    assert.deepEqual(await digests(made.id), [null, null, true]);
+    assert.deepEqual(await digests(over.id), [null, null, over.inputs[1]?.fingerprint, true]);
+    // It rests on the same words whoever asks, so it hasn't moved for a call that they are kept from.
+    assert.equal(value(calculationForCase(w.analysis, w.ctx.assistant, made.id)).calculation.status, made.status);
+    w.fakes.kept.clear();
     assert.deepEqual(over.grade.parties, parties);
     assert.deepEqual(
       over.grade.inputs.map((one) => one.parties),

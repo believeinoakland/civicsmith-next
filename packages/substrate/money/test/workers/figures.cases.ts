@@ -10,6 +10,7 @@ import {
   factLabelsOf,
   moneyMoved,
   moneyOf,
+  openMoneyProposals,
   proposeToMoney,
   readFact,
   recordFact,
@@ -181,6 +182,15 @@ export const Cases = casesObject({
         { request: null, proposal: { fact: proposed } },
         w.ctx.assistant,
       );
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      w.keptPlaces.set(doc, () => true);
+      const [open] = (await looked(w, openMoneyProposals, { request: null, after: null, limit: 9 }, w.ctx.assistant))
+        .items;
+      const words = { words: null, passage: null, membersOnly: true };
+      assert.deepEqual(open?.proposal, {
+        fact: { ...proposed, figure: "USD 1000.00", standing: { ...stated, ...words }, membersOnly: true },
+      });
+      w.keptPlaces.delete(doc);
       const taken = { uptake: "as_proposed" };
       const { made } = await wrote(w, acceptMoneyProposal, { proposal, taken, reason: "It is so." });
       assert.deepEqual(await read(made ?? ""), stated);

@@ -29,8 +29,16 @@ import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { MONEY_WORK_KINDS, parseAcceptMoneyProposal } from "./declare.ts";
 import { seenRow } from "./facts.ts";
-import { holdFact, type Judging, judgeProposed, type ProposedCode, readProposed, refused } from "./judge.ts";
-import { standingTold } from "./kept.ts";
+import {
+  holdFact,
+  type Judging,
+  judgeProposed,
+  type ProposedCode,
+  readFigure,
+  readProposed,
+  refused,
+} from "./judge.ts";
+import { areWordsKept, digitsOf, standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { decidedSince, holdAct, latestActs, setRow } from "./sets.ts";
 import { isObject, json, keysAre, memberReason, memberText, passage, text, textOrNull } from "./shapes.ts";
@@ -175,11 +183,16 @@ export async function proposeToMoneyRun(
   });
 }
 
-/** A proposal as a call is told it: the words of its standing only where they are not kept from the call. */
+/** A proposal as a call is told it: the text of its figure, and the words of its standing, only where they are not kept
+ *  from the call. */
 function proposalTold(state: MoneyState, ctx: CallContext, proposal: MoneyProposal): MoneyProposal {
   if (!("fact" in proposal)) return proposal;
   const { fact } = proposal;
-  return { fact: { ...fact, standing: standingTold(state, ctx, fact.standing, () => fact.passage) } };
+  const standing = standingTold(state, ctx, fact.standing, () => fact.passage);
+  if (!areWordsKept(state, ctx, () => fact.passage)) return { fact: { ...fact, standing } };
+  const read = readFigure(fact.figure);
+  const figure = refused(read) ? "" : [read.currency, digitsOf(read)].join(" ");
+  return { fact: { ...fact, figure, standing, membersOnly: true } };
 }
 
 /** A page of the proposals not yet decided, oldest first, each only where the call may see all it names. */

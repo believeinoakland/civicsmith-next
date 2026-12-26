@@ -39,6 +39,7 @@ import type {
 import { mayCite, notInUse } from "./citing.ts";
 import { connectionOf, standingConnection, writeConnection } from "./connections.ts";
 import type { ChooseArgs, DeriveArgs } from "./declare.ts";
+import { referencesKept, strongestGiven } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule, isPairBound } from "./rules.ts";
 import { asJson, heldBound, isObject } from "./shapes.ts";
@@ -399,7 +400,9 @@ function deriveFromFeed(state: TiesState, ctx: CallContext): boolean {
 }
 
 /** A checker's re-derivation: the pair named, derived again over the resolutions held now, under the derivation it
- *  cites; `null` when either document no longer resolves to the entity the method names, or the call cannot see it. */
+ *  cites; `null` when either document no longer resolves to the entity the method names, or the call cannot see it or is
+ *  not told that it does. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
 export function rederivePair(
   state: TiesState,
@@ -415,8 +418,11 @@ export function rederivePair(
   const a = strongest.value.documents.find((held) => held.document === from);
   const b = strongest.value.documents.find((held) => held.document === to);
   if (a === undefined || b === undefined) return null;
-  const fromGrade = a.strongest.grade;
-  const toGrade = b.strongest.grade;
+  const keptIn = referencesKept(state, ctx);
+  const [fromGrade, toGrade] = [a, b].map(
+    ({ document, strongest: one }) => strongestGiven(state, ctx, document, entity, one, keptIn(document))?.grade,
+  );
+  if (fromGrade === undefined || toGrade === undefined) return null;
   return {
     id: derivedRelationshipId(state.names().mentioned_together, a.document, b.document, derivation),
     ends: { from: fromGrade, to: toGrade, weaker: weakerGrade(fromGrade, toGrade) },

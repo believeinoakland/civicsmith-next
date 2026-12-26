@@ -104,6 +104,10 @@ export const Cases = casesObject({
         ["100.00", undefined],
       ],
     );
+    // The version kept is alone on the first page, and the one given is reached past it.
+    const paged = await w.done(nobody, readRow, { row: ada.row, after: null, limit: 1 });
+    const beyond = await w.done(nobody, readRow, { row: ada.row, after: paged.next, limit: 1 });
+    assert.deepEqual([paged.items[0]?.membersOnly, written(beyond.items[0] ?? null)], [true, "100.00"]);
     const [last, before] = (await filesOf(w, read)).map(({ file }) => file);
     const pair = { first: String(before), second: String(last), after: null, limit: 9 };
     assert.equal(await w.refused(nobody, rowsBetween, { ...pair, which: "changed" }), "not_a_session");

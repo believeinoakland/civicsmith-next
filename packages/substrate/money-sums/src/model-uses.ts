@@ -64,7 +64,7 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
   },
   money_reconcile: {
     purpose:
-      "Compare two money facts: how they differ, and whether they state one figure, with the earlier of the two.",
+      "Compare two money facts: how they differ, and whether they state one figure, with the earlier of the two. Where membersOnly is given, whether their parties differ can't be told, since only members may read who they are.",
     args: record("The two facts.", { a: fact, b: text("The other fact's id.") }),
   },
   contract_checks: {
