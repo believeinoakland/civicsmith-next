@@ -461,10 +461,11 @@ export function seenBy(row: Row): {
 export const sourceDigest = (key: string): Sha256Hex => sha256(key);
 
 /** Keeps beside the tombstone of a line which entity it led from, what it was seen by and a digest of the source's row
- *  it was from, in the transaction that expunges it; of a declared tie, nothing. */
+ *  it was from, and whether it went along with its document, in the transaction that expunges it; of a declared tie,
+ *  nothing. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:ttfbje — A member's ties are seen by that member and by administrators
-export function keepRemoved(state: OrgState, tx: Transaction, row: Row): void {
+export function keepRemoved(state: OrgState, tx: Transaction, row: Row, along = false): void {
   if (isTie(row)) return;
   const id = must(allocateId(tx, ROW_ID, state.year(), null), "the id of what is kept");
   const { documents, events } = seenBy(row);
@@ -476,6 +477,7 @@ export function keepRemoved(state: OrgState, tx: Transaction, row: Row): void {
     cited: documents.length,
     events: JSON.stringify([...new Set(events)]),
     source: row.source_key === null ? null : sourceDigest(text(row.source_key)),
+    along: along ? 1 : null,
   };
   must(append(tx, LINE_REMOVED, kept), "what is kept of a line removed");
   for (const document of documents)

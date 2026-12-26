@@ -120,6 +120,8 @@ const UNSEEN: readonly string[] = ["passage_unknown", "set_unknown", "fact_unkno
  *  neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function seen(state: MoneyState, ctx: CallContext, held: MoneyProposal): boolean {
+  // A decided one that cited a document since expunged holds nothing of what it proposed.
+  if (Object.keys(held).length === 0) return false;
   const read = judged(state, ctx, held);
   return !refused(read) || !UNSEEN.includes(read.code);
 }

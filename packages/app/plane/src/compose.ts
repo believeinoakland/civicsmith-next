@@ -572,6 +572,7 @@ import {
   entityOf,
   entitySeen,
   registerEntityRows,
+  registerKeptReader,
   registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
@@ -2322,6 +2323,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerRowPlaces(contents, rowsAt));
   kept(registerRegisterFiles(text, rowsAt.holds));
   registerKeptTexts(text, () => keptTexts(norms));
+  registerKeptReader(entities, (ctx) => keptFrom(text, ctx));
   kept(registerInterestSource(readings, interestSource(bringingIn)));
   kept(registerInterestTurns(bringingIn, interestTurns(readings)));
 

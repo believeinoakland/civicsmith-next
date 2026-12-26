@@ -1,6 +1,9 @@
 // Organisations' tables in the meaning scope, under no project. Every row is team data a whole-store purge clears. A
 // line is never changed in place but by its withdrawal, kept beside it; the tables an expunging reaches declare the key
-// it names, so its tombstone holds no content.
+// it names, so its tombstone holds no content. Once a document is expunged, the lines read from it go and what else cites
+// it is taken out of its row (`src/expunged.ts`), and a column that comes to hold any joins there. A line belongs to no
+// bundle, so a purge of its document leaves it, seen by nobody, and every mark made of the lines stands.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -73,8 +76,8 @@ export const LINE_WITHDRAWAL = table(
 
 /** What is kept of each line expunged, but a declared tie, beside its tombstone: an opaque id of its own, the line's id,
  *  which the tombstone's key holds, the entity the line led from, whether it cited a document, and the events (as JSON)
- *  that bound it; and of one from a source's row a digest of the row's system and key, by which the machine doesn't write
- *  it again. Which entity it led to is not kept: with both, the row would say the line. */
+ *  that bound it; whether it went with its document (`along`); and of one from a source's row a digest of the row's system
+ *  and key, by which the machine doesn't write it again. Which entity it led to is not kept: with both, the row would say the line. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const LINE_REMOVED = table(
@@ -82,12 +85,15 @@ export const LINE_REMOVED = table(
   "administrators_only",
   "append-only",
   ["id"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT NOT NULL, line TEXT NOT NULL, entity TEXT NOT NULL, cited INTEGER NOT NULL, events TEXT NOT NULL, source TEXT)`,
-    sql`CREATE INDEX ${t}_by_line ON ${t} (line)`,
-    sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
-    sql`CREATE INDEX ${t}_by_entity ON ${t} (entity)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (id TEXT NOT NULL, line TEXT NOT NULL, entity TEXT NOT NULL, cited INTEGER NOT NULL, events TEXT NOT NULL, source TEXT)`,
+      sql`CREATE INDEX ${t}_by_line ON ${t} (line)`,
+      sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
+      sql`CREATE INDEX ${t}_by_entity ON ${t} (entity)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN along INTEGER`],
+  ),
 );
 
 /** The document that each of them cited, which a purge of the document takes with it: so one that cited a document with
@@ -276,17 +282,28 @@ export const RUN = table(
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
  *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. It holds what
- *  the line made of it says, so it goes when that line is expunged. */
+ *  the line made of it says, so it goes when that line is expunged. A match names its fields alone. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
   "exported",
   "mutable",
   ["id"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
+    ],
+    // A match held with what each field said keeps the fields' names.
+    (t) => [
+      sql`UPDATE ${t} SET proposal = json_set(proposal, '$.match.candidate.fields', json((SELECT json_group_array(value ->> 'field') FROM json_each(proposal, '$.match.candidate.fields') WHERE value ->> 'field' IN ('identifiers', 'names', 'posts', 'dates')))) WHERE json_type(proposal, '$.match') IS NOT NULL`,
+      sql`UPDATE ${t} SET uptake = json_set(uptake, '$.content.match.candidate.fields', json((SELECT json_group_array(value ->> 'field') FROM json_each(uptake, '$.content.match.candidate.fields') WHERE value ->> 'field' IN ('identifiers', 'names', 'posts', 'dates')))) WHERE json_type(uptake, '$.content.match') IS NOT NULL`,
+    ],
+  ),
 );
+
+/** How far the record's feed was read, and each document something is held of that was expunged. */
+export const EXPUNGED = declareExpungedTables();
+export const GONE = EXPUNGED.gone;
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINE,
@@ -307,4 +324,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINES_MARK,
   RUN,
   PROPOSAL,
+  EXPUNGED.read,
+  GONE,
 ]);
