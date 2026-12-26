@@ -174,11 +174,18 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what time is given (its work hold already bound with `TIME_WORK_KIND`); registers its event id kind as a row
  *  kind with `kernel/record` (an event is held while time holds it, standing or absorbed), its relationship kinds, its
- *  read and what it answers to a search (`TimeRecordType`, `TimeField`) with `kernel/dimension`, and the consumer
- *  `when-rebuild` with `kernel/scheduler` (it rebuilds, idempotently, each event's when that rested on an attestation
- *  one of whose documents was purged since, its dated fact's or its passage's, and sets off the cascade over each event
- *  whose date that moved); provides every op below; and returns the
- *  handle, or refuses. Called once, at startup. */
+ *  read and what it answers to a search (`TimeRecordType`, `TimeField`) with `kernel/dimension`, and two consumers with
+ *  `kernel/scheduler`; provides every op below; and returns the handle, or refuses. Called once, at startup.
+ *
+ *  `when-rebuild` rebuilds, idempotently, each event's when that rested on an attestation one of whose documents was
+ *  purged since, its dated fact's or its passage's, and sets off the cascade over each event whose date that moved.
+ *  `when-expunged` does the same once such a document is expunged, as the record's feed of cascades tells at the next
+ *  firing; an act on such an event before then tells of it first. It then removes, by an expunging on the document's own
+ *  ground and by its member, what time read out of the document, with the words other rows hold of it and the proposals
+ *  not decided that cite it. A hold that stops the removal is asked again a day later, and nobody is shown any of it
+ *  meanwhile. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const startTime: (
   start: TimeStart,

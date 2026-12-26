@@ -1730,6 +1730,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **863** [The open web in a run of the assistant's](rulings/863.md). 26 December, a session, under Bob's delegation
 - **864** [A case's evidence is read twice, and nothing it can't tell is taken for nothing](rulings/864.md). 26 December, a session, under Bob's delegation
 - **865** [A workbook's results are the cells that nothing in the file takes further, and no member is asked to name them](rulings/865.md). 26 December, a session, under Bob's delegation
+- **866** [How a determination stands is worked out at each read, and every look pins what it was shown](rulings/866.md). 26 December, a session, under Bob's delegation
+- **867** [A flow's current definition is answered at once, within a transaction too, and with no sight applied](rulings/867.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
